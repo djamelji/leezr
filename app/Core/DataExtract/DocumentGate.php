@@ -41,6 +41,9 @@ final class DocumentGate
 
     private ?User $holder;
 
+    /** @var array<string, true> documents a domain declared unprovable (ADR-966.22) */
+    private array $unprovable = [];
+
     private function __construct(private readonly Company $company, private readonly ExtractSink $sink)
     {
         $this->holder = $sink->holderId ? User::find($sink->holderId) : null;
@@ -53,7 +56,9 @@ final class DocumentGate
                 if (! $claim instanceof DocumentClaim) {
                     throw new \UnexpectedValueException("Dataset {$dataset->key} : a document claim must be a DocumentClaim");
                 }
-                if ($claim->copyOfSource !== null) {
+                if ($claim->unprovable) {
+                    $this->unprovable[$claim->ref()] = true;
+                } elseif ($claim->copyOfSource !== null) {
                     $this->copies[$claim->ref()][] = $claim->copyOfSource.'#'.$claim->copyOfId;
                 } else {
                     $this->claims[$claim->ref()][] = [$dataset->key, $claim->employeeId];
@@ -107,6 +112,9 @@ final class DocumentGate
             return null; // a cycle of copies proves nothing
         }
         $seen[$ref] = true;
+        if (isset($this->unprovable[$ref])) {
+            return null; // ADR-966.22 : a domain says its content cannot be proven
+        }
         $claims = $this->claims[$ref] ?? [];
         foreach ($this->copies[$ref] ?? [] as $original) {
             $inherited = $this->resolve($original, $seen);

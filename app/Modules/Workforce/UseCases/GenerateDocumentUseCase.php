@@ -141,7 +141,8 @@ class GenerateDocumentUseCase
                 'generation_snapshot' => $snapshot,
                 'idempotency_key' => $idempotencyKey,
                 'member_document_id' => $memberDocumentId,
-                'metadata' => $extraMetadata,
+                // ADR-966.22 : what this version may contain, frozen (never declassified by a later template edit)
+                'metadata' => array_merge($extraMetadata ?? [], ['provenance' => \App\Modules\Workforce\Documents\Provenance\TemplateProvenance::ofTemplate($template)]),
             ]);
         });
         } catch (\Throwable $e) {

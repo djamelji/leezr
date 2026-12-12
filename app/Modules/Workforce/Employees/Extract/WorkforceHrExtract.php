@@ -59,7 +59,7 @@ final class WorkforceHrExtract
             sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), withFiles: true,
             tables: $tables, sourceColumns: $sources,
             excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t] ?? self::TENANT, $tables)),
-            documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['employee']), // ADR-966.19 : every document generated about a person is HR file content (other domains add theirs)
+            documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(\App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['employee']), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce:hr_details'), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::unprovable($c)), // ADR-966.19 / 966.22 : every document generated about a person is HR file content (other domains add theirs)
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 

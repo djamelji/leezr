@@ -165,7 +165,7 @@ class WorkforceDocumentController extends Controller
 
         // ADR-805 — on ne génère que ce qu'on pourrait ouvrir (périmètre collaborateur + rémunération).
         $probe = new \App\Core\Documents\GeneratedDocument(['company_id' => $companyId, 'subject_type' => $validated['subject_type'], 'subject_id' => $validated['subject_id']]);
-        abort_unless(\App\Modules\Workforce\Documents\Security\GeneratedDocumentAccess::canOpen($request, $probe), 403, 'Not authorized for this subject.');
+        abort_unless(\App\Modules\Workforce\Documents\Security\GeneratedDocumentAccess::canOpen($request, $probe) && \App\Modules\Workforce\Documents\Security\GeneratedDocumentAccess::canRenderTemplate($request, (int) $companyId, $validated['template_code']), 403, 'Not authorized for this subject.');
 
         try {
             $document = app(GenerateDocumentUseCase::class)->execute(

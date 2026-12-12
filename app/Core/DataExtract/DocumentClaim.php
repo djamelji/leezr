@@ -22,6 +22,7 @@ final class DocumentClaim
         public readonly ?int $employeeId = null,
         public readonly ?string $copyOfSource = null,
         public readonly ?int $copyOfId = null,
+        public readonly bool $unprovable = false,
     ) {
         if (! in_array($source, self::SOURCES, true) || ($copyOfSource !== null && ! in_array($copyOfSource, self::SOURCES, true))) {
             throw new \InvalidArgumentException("Unknown document source « $source »");
@@ -38,6 +39,15 @@ final class DocumentClaim
     public static function copy(string $source, int $id, string $ofSource, int $ofId): self
     {
         return new self($source, $id, null, $ofSource, $ofId);
+    }
+
+    /**
+     * ADR-966.22 — the declaring domain cannot prove what this document contains (e.g. rendered from a template version whose
+     * content is no longer known) : the document is of unknown origin, whatever other claims say — never delivered.
+     */
+    public static function unprovable(string $source, int $id): self
+    {
+        return new self($source, $id, null, null, null, true);
     }
 
     public function ref(): string

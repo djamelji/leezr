@@ -53,7 +53,7 @@ final class DisciplineExtract implements DataExtractProvider
                 'workforce_discipline_sanctions' => self::TENANT + self::LOCK,
                 'workforce_discipline_settings' => self::TENANT + self::LOCK + ['id' => 'technical id (one row per company)'],
             ],
-            documents: fn (Company $c) => self::letterClaims($c), // ADR-966.19 : the letters of a procedure, linked by the procedure itself
+            documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(self::letterClaims($c), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce_discipline:discipline')), // ADR-966.19 / 966.22 : the letters of a procedure, linked by the procedure itself
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 

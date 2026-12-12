@@ -145,7 +145,7 @@ final class DocumentDetailsExtract
                         'subject' => $subject($d->subject_type, $d->subject_id), 'file_size_bytes' => $d->file_size_bytes, 'generated_by' => $names[$d->generated_by] ?? '',
                         'generated_at' => $d->generated_at, 'signature_status' => $d->signature_status, 'signature_provider' => $d->signature_provider,
                         'signature_metadata' => $json->keep($d->signature_metadata, self::SIGNATURE_META_KEYS, 'generated_documents.signature_metadata'), 'signed_at' => $d->signed_at,
-                        'member_document_id' => $d->member_document_id, 'metadata' => $json->keep($d->metadata, [], 'generated_documents.metadata'),
+                        'member_document_id' => $d->member_document_id, 'metadata' => $json->keep($d->metadata, [], 'generated_documents.metadata', ['provenance']), // ADR-966.22 : internal classification
                         'created_at' => $d->created_at, 'updated_at' => $d->updated_at];
                 }
             },

@@ -36051,3 +36051,32 @@ Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et l
 - la personne : lettre préparée invisible (404), puis visible une fois communiquée, toujours fermée à la RH sans droit Discipline.
 
 Les suites Discipline, documents générés, espace personnel, signature et recherche sont vertes (223 tests).
+
+### ADR-966.22 — Un modèle personnalisé hérite des restrictions des données qu'il écrit (2026-12-12)
+
+**Contexte.** C'était la réserve 2 de l'ADR-966.19, non acceptée en l'état par ChatGPT. Un document généré d'après un modèle de sujet « employee » n'était revendiqué que par `workforce:hr_details`, même quand le modèle écrit le salaire, une somme de solde de tout compte ou des éléments disciplinaires. Le snapshot de génération ne permet pas de le savoir : il contient toutes les variables disponibles pour le sujet, utilisées ou non.
+
+**Décision.**
+- **Classification automatique et déclarative** (`TemplateProvenance`). Les variables réellement rendues par la version du modèle (substitutions `{{ x.y }}` et clauses `{{#if x.y}}`) sont classées par espace de nom, et clé par clé pour les clés de paie d'un espace ordinaire (`exit.net_paid`, `exit.sum.*`…). Chaque espace correspond au domaine qui possède la donnée :
+  - paie → `workforce_contract:compensation`, `workforce_payroll:payroll` ou `workforce:exit_pay` ;
+  - absences → `workforce_leave:leave_requests` ;
+  - discipline → `workforce_discipline:discipline` ;
+  - identité, contrat, fonction, sortie → `workforce:hr_details` ;
+  - identité de l'entreprise et dates → données ordinaires.
+
+  Les restrictions se cumulent. La classification ne dépend jamais d'un choix de l'utilisateur, ni du texte du PDF ou du HTML : le texte libre n'est pas analysé.
+- **Variable inconnue.** Une variable dont l'espace n'est pas classé n'est jamais ordinaire : le document est « inconnu ». Les modèles sont déjà validés sur une liste fermée de variables. Le test `test_every_allowed_variable_is_classified` échoue dès qu'une variable autorisée n'est pas classée.
+- **Figée par document.** La classification est enregistrée dans les métadonnées du document à la génération (`metadata.provenance`). Une modification ultérieure du modèle, nouvelle version ou édition sur place, ne déclasse jamais un document déjà produit.
+- **Documents historiques.** Un document produit avant cet enregistrement est classé d'après la version de modèle qu'il référence, si elle est toujours celle d'origine (`version` identique). Sinon sa provenance n'est pas démontrable : `DocumentClaim::unprovable`, **refusé à l'extraction quoi qu'ouvre la politique**. Les données sont conservées et une régularisation reste possible.
+- **Extraction.** Chaque jeu Workforce revendique aussi les documents qui rendent des variables de son domaine (`GeneratedDocumentClaims::byProvenance`). `workforce:hr_details` déclare les documents non démontrables. `DocumentGate` traite une revendication `unprovable` comme une origine inconnue.
+- **Application.**
+  - `GeneratedDocumentAccess::embedsCompensation` vaut vrai pour un document qui rend des variables de paie, ou dont la provenance est inconnue : `compensation_read` est exigé.
+  - Rendre des variables disciplinaires rattache le document à la règle de la procédure (`canReadCase`), même sans lien de procédure.
+  - `canRenderTemplate` : on ne génère jamais ce qu'on ne pourrait pas lire (droit de paie pour un modèle qui écrit la paie, lecture des procédures pour un modèle disciplinaire).
+- **Pas de configuration manuelle**, pas de nouveau champ : la classification se déduit de ce que le modèle utilise. La clé `provenance` n'est pas exportée dans les métadonnées (classification interne).
+
+**Limites.**
+- Le texte libre saisi dans un modèle (montant écrit en dur) n'est pas détecté, conformément à la consigne : pas d'analyse de mots.
+- Un document historique dont le modèle a été modifié sur place sans changer de version (en-tête ou pied de page) est classé d'après le contenu actuel du modèle.
+
+**Tests.** `Adr96622TemplateProvenanceTest` couvre la classification, la couverture de toutes les variables autorisées, la provenance figée malgré une modification du modèle, ainsi que l'extraction : document ordinaire livré, document de paie verrouillé puis livré une fois son domaine ouvert, document historique non démontrable refusé dans tous les cas. Les suites Data Extract, documents, paie, contrats, sortie, Discipline et signature sont vertes (866 tests).

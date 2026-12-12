@@ -22,6 +22,63 @@ final class GeneratedDocumentClaims
         'payroll_line' => 'workforce_payroll_lines',
     ];
 
+    /** the claims of several sources, in order */
+    public static function merge(iterable ...$sources): \Generator
+    {
+        foreach ($sources as $source) {
+            yield from $source;
+        }
+    }
+
+    /** @var \WeakMap<Company, list<array{id: int, employee: ?int, provenance: ?array}>>|null one pass per archive */
+    private static ?\WeakMap $provenances = null;
+
+    /**
+     * ADR-966.22 — the generated documents whose template version renders variables of $datasetKey's domain (a custom
+     * HR template writing the salary is the pay's, whatever its subject). Yielded by that dataset : its restrictions apply.
+     */
+    public static function byProvenance(Company $c, string $datasetKey): \Generator
+    {
+        foreach (self::provenances($c) as $row) {
+            if ($row['provenance'] !== null && in_array($datasetKey, $row['provenance']['datasets'], true)) {
+                yield DocumentClaim::of('generated_documents', $row['id'], $row['employee']);
+            }
+        }
+    }
+
+    /** ADR-966.22 — the generated documents whose content cannot be proven (template version gone, unknown variable) */
+    public static function unprovable(Company $c): \Generator
+    {
+        foreach (self::provenances($c) as $row) {
+            if (\App\Modules\Workforce\Documents\Provenance\TemplateProvenance::isUnknown($row['provenance'])) {
+                yield DocumentClaim::unprovable('generated_documents', $row['id']);
+            }
+        }
+    }
+
+    /** @return list<array{id: int, employee: ?int, provenance: ?array}> */
+    private static function provenances(Company $c): array
+    {
+        self::$provenances ??= new \WeakMap;
+        if (isset(self::$provenances[$c])) {
+            return self::$provenances[$c];
+        }
+        $owners = [];
+        foreach (self::SUBJECT_OWNER as $type => $table) {
+            $owners[$type] = DB::table($table)->where('company_id', $c->id)->pluck('employee_id', 'id');
+        }
+        $templates = DB::table('document_templates')->whereIn('id', DB::table('generated_documents')->where('company_id', $c->id)->select('document_template_id'))
+            ->get(['id', 'version', 'header_html', 'body_html', 'footer_html'])->keyBy('id')->all();
+        $rows = [];
+        foreach (DB::table('generated_documents')->where('company_id', $c->id)->orderBy('id')->cursor() as $d) {
+            $employee = $d->subject_type === 'employee' ? $d->subject_id : ($owners[$d->subject_type][$d->subject_id] ?? null);
+            $rows[] = ['id' => (int) $d->id, 'employee' => $employee === null ? null : (int) $employee,
+                'provenance' => \App\Modules\Workforce\Documents\Provenance\TemplateProvenance::of($d, $templates)];
+        }
+
+        return self::$provenances[$c] = $rows;
+    }
+
     /** every generated document whose subject is one of these types (optionally filtered on the row) */
     public static function bySubject(Company $c, array $subjectTypes, ?\Closure $filter = null): \Generator
     {

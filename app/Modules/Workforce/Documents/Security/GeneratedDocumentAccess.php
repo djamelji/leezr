@@ -40,8 +40,17 @@ class GeneratedDocumentAccess
 
     public static function embedsCompensation(GeneratedDocument $document): bool
     {
-        return in_array($document->subject_type, self::EMBEDS_COMPENSATION, true)
-            || \App\Modules\Workforce\Departures\Documents\ExitDocumentService::carriesPay($document); // ADR-943 : settlement receipt, France Travail
+        if (in_array($document->subject_type, self::EMBEDS_COMPENSATION, true)
+            || \App\Modules\Workforce\Departures\Documents\ExitDocumentService::carriesPay($document)) { // ADR-943 : settlement receipt, France Travail
+            return true;
+        }
+        if (! $document->exists) {
+            return false; // a probe before generation : the template's own check is the generator's (ADR-966.22)
+        }
+        // ADR-966.22 : a template version rendering pay variables, or whose content cannot be proven, is treated as pay
+        $provenance = \App\Modules\Workforce\Documents\Provenance\TemplateProvenance::of($document);
+
+        return \App\Modules\Workforce\Documents\Provenance\TemplateProvenance::isUnknown($provenance) || $provenance['pay'];
     }
 
     /**
@@ -56,6 +65,10 @@ class GeneratedDocumentAccess
             return false;
         }
         $caseEmployee = self::disciplineCaseEmployee($document);
+        if ($caseEmployee === null && $employeeId !== null && $document->exists
+            && (\App\Modules\Workforce\Documents\Provenance\TemplateProvenance::of($document)['discipline'] ?? false)) {
+            $caseEmployee = $employeeId; // ADR-966.22 : rendering disciplinary variables makes it the discipline's, linked or not
+        }
 
         return $caseEmployee === null || \App\Modules\Workforce\Discipline\Http\DisciplineAccess::canReadCase($request, $caseEmployee);
     }
@@ -115,6 +128,22 @@ class GeneratedDocumentAccess
         }
 
         return ! self::embedsCompensation($document) || WorkforceAccess::canReadCompensation($request);
+    }
+
+    /**
+     * ADR-966.22 — one never produces what one could not read : a template rendering pay variables needs the pay right,
+     * one rendering disciplinary variables the right to read cases. An unknown template code is left to the generator (422).
+     */
+    public static function canRenderTemplate(Request $request, int $companyId, string $templateCode): bool
+    {
+        try {
+            $template = \App\Core\Documents\Services\DocumentTemplateResolver::resolve($companyId, $templateCode);
+        } catch (\Throwable) {
+            return true;
+        }
+        $p = \App\Modules\Workforce\Documents\Provenance\TemplateProvenance::ofTemplate($template);
+
+        return (! $p['pay'] || WorkforceAccess::canReadCompensation($request)) && (! $p['discipline'] || \App\Modules\Workforce\Discipline\Http\DisciplineAccess::readsCases($request));
     }
 
     /** The signed version of a document : only a COMPLETED request with a sealed file counts. */
