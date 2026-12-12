@@ -87,7 +87,9 @@ class DataExtractPayrollTest extends TestCase
             'ytd_tax_cents' => 0, 'ytd_net_before_tax_cents' => 0, 'ytd_net_payable_cents' => 0, 'ytd_contribution_lines' => json_encode([]), 'snapshot_version' => 1,
             'calc_rule_version' => 'FR-2026.1', 'months_included' => json_encode([1, 2]), 'rule_versions_used' => json_encode(['1' => 'FR-2026.1', '2' => 'FR-2026.1'])] + $at);
         DB::table('company_payroll_rule_overrides')->insert(['company_id' => $c->id, 'domain' => 'contributions', 'rule_type' => 'rate', 'rule_key' => "mutuelle_$m",
-            'value' => json_encode(1550), 'effective_from' => '2026-01-01', 'source' => 'accord', 'justification' => "Accord d'entreprise $m"] + $at);
+            'value' => json_encode(['code' => 'MUT', 'label' => "Mutuelle $m", 'employer_rate_bps' => 1550, 'internal' => "OVR-INTERNAL-$m"]), 'effective_from' => '2026-01-01', 'source' => 'accord', 'justification' => "Accord d'entreprise $m"] + $at);
+        DB::table('company_payroll_rule_overrides')->insert(['company_id' => $c->id, 'domain' => 'contributions', 'rule_type' => 'contribution', 'rule_key' => "scalar_$m",
+            'value' => json_encode(98765), 'effective_from' => '2026-01-01', 'source' => 'accord'] + $at);
 
         $disk = Storage::disk('local');
         $disk->put("workforce/dsn/{$c->id}/dsn-2026-02.txt", "S10.G00.00.001 DSN-$m");
@@ -166,7 +168,9 @@ class DataExtractPayrollTest extends TestCase
         $this->assertStringContainsString('"label":"CSG déductible"', $calc['Cotisations (JSON)']);
         $ytd = $this->rows($f['workforce/payroll/year_to_date.csv'])[0];
         $this->assertSame(['543656', '[1,2]', '{"1":"FR-2026.1","2":"FR-2026.1"}'], [$ytd['Cumul brut (centimes)'], $ytd['Mois inclus (JSON)'], $ytd['Versions des règles par mois (JSON)']]);
-        $this->assertSame('1550', $this->rows($f['workforce/payroll/rule_overrides.csv'])[0]['Valeur'], 'a scalar JSON value has no key : exported as is');
+        $overrides = collect($this->rows($f['workforce/payroll/rule_overrides.csv']))->keyBy('Règle');
+        $this->assertSame('{"code":"MUT","label":"Mutuelle EXP","employer_rate_bps":1550}', $overrides['mutuelle_EXP']['Valeur'], 'a rule object, by classified keys');
+        $this->assertSame('', $overrides['scalar_EXP']['Valeur'], 'a scalar is not classified : never exported (review of ADR-966.9)');
 
         $dsn = $this->rows($f['workforce/payroll/dsn_declarations.csv'])[0];
         $this->assertSame('S10.G00.00.001 DSN-EXP', $f[$dsn['Fichier de déclaration']]);
@@ -183,10 +187,12 @@ class DataExtractPayrollTest extends TestCase
 
         $manifest = json_decode($f['manifest.json'], true);
         $this->assertContains('payroll_runs.anomalies : keys not yet classified : *.secret_new_key', array_column($manifest['exclusions'], 'what'));
+        $this->assertContains('payroll_rule_overrides.value : keys not yet classified : internal', array_column($manifest['exclusions'], 'what'));
+        $this->assertContains('1 payroll rule override value(s) that are not a rule object', array_column($manifest['exclusions'], 'what'));
         $this->assertContains(['part' => 'dsn', 'reason' => 'foreign_reference', 'count' => 1], $manifest['missing']);
 
         $all = implode("\n", $f);
-        foreach (['1850775123456', 'RUN-SNAPSHOT', 'COMP-SNAPSHOT', 'CALC-SNAPSHOT', 'DSN-SNAPSHOT', 'TRANSPORT-', 'IDEM-', 'FOREIGN-REPORT', 'SQLSTATE', 'Stack trace', 'UNCLASSIFIED', 'TWIN'] as $never) {
+        foreach (['1850775123456', 'RUN-SNAPSHOT', 'COMP-SNAPSHOT', 'CALC-SNAPSHOT', 'DSN-SNAPSHOT', 'TRANSPORT-', 'IDEM-', 'FOREIGN-REPORT', 'SQLSTATE', 'Stack trace', 'UNCLASSIFIED', 'OVR-INTERNAL', '98765', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }
     }

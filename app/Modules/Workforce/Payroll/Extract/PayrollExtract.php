@@ -89,6 +89,11 @@ final class PayrollExtract implements DataExtractProvider
         foreach (self::projections($json, $employee, $user) as $file => $x) {
             $sink->csv("workforce/payroll/$file.csv", "payroll_$file", $x->columns(), $x->rows($company->id));
         }
+        $scalars = DB::table('company_payroll_rule_overrides')->where('company_id', $company->id)->pluck('value')
+            ->filter(fn ($v) => ! is_array(json_decode((string) $v, true)) && json_decode((string) $v, true) !== null)->count();
+        if ($scalars) {
+            $sink->exclude("$scalars payroll rule override value(s) that are not a rule object", 'unclassified scalar — never exported until classified');
+        }
         $json->declareDropped($sink);
     }
 
@@ -127,15 +132,13 @@ final class PayrollExtract implements DataExtractProvider
         $json->declareDropped($sink);
     }
 
-    /** a JSON value that is a scalar (an override value, a rate) has no key to classify : exported as is */
-    private static function scalarOr(JsonProjection $json, string $label): callable
-    {
-        return function ($v) use ($json, $label) {
-            $data = $v === null ? null : json_decode((string) $v, true);
-
-            return is_array($data) ? $json->keep($v, [], $label) : ($data === null ? '' : json_encode($data, JSON_UNESCAPED_UNICODE));
-        };
-    }
+    /**
+     * An override only targets a contribution or a benefit rule (PayrollRuleResolver) : its value is a rule object, projected
+     * by the classified keys of those rules. A scalar value is NOT exported (no classification says what it is) : it is
+     * counted and declared (ADR-966.11, review of ADR-966.9).
+     */
+    public const OVERRIDE_VALUE = ['code', 'label', 'category', 'base_type', 'employee_rate_bps', 'employer_rate_bps', 'bulletin_group', 'amount', 'amount_cents',
+        'taxable', 'is_cash', 'frequency'];
 
     /** @return array<string, TableProjection> */
     private static function projections(JsonProjection $json, callable $employee, callable $user): array
@@ -190,7 +193,7 @@ final class PayrollExtract implements DataExtractProvider
                 'rule_versions_used' => ['rule_versions_used', $keep('payroll_ytd.rule_versions_used', $months)],
                 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['fiscal_year', 'period_month', 'employee_id']),
             'rule_overrides' => new TableProjection('company_payroll_rule_overrides', ['override_id' => 'id', 'domain' => 'domain', 'rule_type' => 'rule_type', 'rule_key' => 'rule_key',
-                'value' => ['value', self::scalarOr($json, 'payroll_rule_overrides.value')], 'effective_from' => 'effective_from', 'effective_until' => 'effective_until',
+                'value' => ['value', fn ($v) => $json->keep($v, self::OVERRIDE_VALUE, 'payroll_rule_overrides.value')], 'effective_from' => 'effective_from', 'effective_until' => 'effective_until',
                 'override_mode' => 'override_mode', 'approved_by' => ['approved_by', $user], 'justification' => 'justification', 'source' => 'source', 'reference' => 'reference',
                 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['domain', 'rule_key', 'effective_from']),
         ];

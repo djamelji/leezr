@@ -35820,3 +35820,5 @@ Les permissions sont celles que l'application exige déjà :
 - fermé par défaut : aucun montant ni référence dans l'archive, alors que les changements ordinaires des avenants restent exportés ;
 - une fois ouvert : valeurs réelles de chaque table ; clés JSON inconnues déclarées ; jamais l'auteur, l'empreinte ni la jumelle ;
 - un lecteur RH (`workforce.view` seul) reçoit les actes, mais ni la rémunération ni les soldes.
+
+**Complément ADR-966.11 : valeurs des dérogations de paie (revue de l'ADR-966.9).** Une dérogation ne vise qu'une règle de cotisation ou d'avantage (PayrollRuleResolver). Sa valeur est donc un objet règle, projeté par les clés classées de ces règles : code, libellé, catégorie, assiette, taux salarial et patronal, groupe de bulletin, montant, imposable, en nature, périodicité. Une **valeur scalaire n'est plus exportée telle quelle** : aucune classification ne dit ce qu'elle représente. Elle est comptée et déclarée en exclusion. Les fichiers DSN originaux contiennent des NIR : ils restent dans `workforce_payroll:dsn` (confidentiel, `workforce.payroll_export`), octets préservés, fermé par défaut.
