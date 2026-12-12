@@ -55,7 +55,7 @@ class BillingRegularizeCurrentSubscriptionsCommand extends Command
                         continue;
                     }
                     $from = $sub->status;
-                    $sub->update(['status' => 'cancelled']);
+                    \App\Core\Billing\SubscriptionLifecycle::because('superseded', fn () => $sub->update(['status' => 'cancelled']), ['supersede_reason' => 'regularization']); // ADR-968.2
                     app(\App\Core\Audit\AuditLogger::class)->logPlatform('subscription.superseded', 'subscription', (string) $sub->id, [
                         'actorType' => 'system',
                         'metadata' => ['company_id' => $sub->company_id, 'from_status' => $from, 'replaced_by' => $current->id, 'reason' => 'regularized'],

@@ -490,11 +490,11 @@ class BillingRenewCommand extends Command implements Isolatable
                         return;
                     }
 
-                    $sub->update([
+                    \App\Core\Billing\SubscriptionLifecycle::because('end_of_period', fn () => $sub->update([ // ADR-968.2
                         'status' => 'cancelled',
                         'is_current' => null,
                         'cancel_at_period_end' => false,
-                    ]);
+                    ]));
 
                     // Deactivate active addons
                     CompanyAddonSubscription::where('company_id', $sub->company_id)

@@ -50,9 +50,8 @@ class AlertEvaluatorCommand extends Command
 
     private function evaluateInvoiceOverdue7d(): void
     {
-        $invoices = Invoice::withoutCompanyScope()
-            ->whereIn('status', ['overdue', 'open'])
-            ->where('due_at', '<', now()->subDays(7))
+        // ADR-968.3 — the canonical past due (remaining amount, written-off excluded), late by 7 to 30 days
+        $invoices = app(\App\Core\Billing\ReadModels\ReceivablesReadService::class)->pastDue(null, now(), 7)
             ->where('due_at', '>=', now()->subDays(30))
             ->get();
 

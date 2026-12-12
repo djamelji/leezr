@@ -78,7 +78,7 @@ class BillingRevenueMtdWidget implements WidgetManifest
 
     public function defaultConfig(): array
     {
-        return ['period' => '30d'];
+        return ['period' => 'mtd']; // ADR-968.5 — « depuis le 1er du mois » : the calendar month to date (was the last 30 days)
     }
 
     public function datasetKey(): ?string
@@ -98,6 +98,8 @@ class BillingRevenueMtdWidget implements WidgetManifest
             'scope' => $context['scope'] ?? 'global',
             'currency' => $dataset['currency'] ?? null,
             'revenue' => $dataset['revenue'] ?? 0,
+            'revenue_by_currency' => array_map(fn ($c) => $c['revenue'], $dataset['by_currency'] ?? []),
+            'period' => $dataset['period'] ?? null, // ADR-968.5 — from / to / timezone of the measure
         ];
     }
 

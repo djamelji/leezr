@@ -109,7 +109,7 @@ class NullPaymentGateway implements PaymentGatewayProvider
 
     public function cancelSubscription(Subscription $subscription): void
     {
-        $subscription->update(['status' => 'cancelled']);
+        SubscriptionLifecycle::because('gateway', fn () => $subscription->update(['status' => 'cancelled'])); // ADR-968.2
     }
 
     public function key(): string

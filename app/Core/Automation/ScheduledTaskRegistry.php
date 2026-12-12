@@ -600,22 +600,30 @@ class ScheduledTaskRegistry
     /**
      * Gather queue statistics from jobs/failed_jobs tables.
      */
+    /** ADR-968.7 — every queue the application dispatches to (billing and billing-slow were not supervised) */
+    public const QUEUES = ['default', 'ai', 'billing', 'billing-slow'];
+
+    /**
+     * Pending and failed (24 h) jobs PER QUEUE, with the measure's instant and whether it is measurable at all : the counts
+     * read the database queue tables — with another queue driver they say nothing, and a source that cannot be measured is
+     * reported « measurable: false », never as a healthy 0.
+     */
     public static function queueStats(): array
     {
         $since = now()->subDay();
+        $measurable = config('queue.default') === 'database';
+        $pending = $measurable ? \DB::table('jobs')->whereIn('queue', self::QUEUES)->selectRaw('queue, count(*) as c')->groupBy('queue')->pluck('c', 'queue') : collect();
+        $failed = \DB::table('failed_jobs')->where('failed_at', '>=', $since)->whereIn('queue', self::QUEUES)->selectRaw('queue, count(*) as c')->groupBy('queue')->pluck('c', 'queue');
+        $out = ['measurable' => $measurable, 'driver' => (string) config('queue.default'), 'measured_at' => now()->toIso8601String()];
+        foreach (self::QUEUES as $q) {
+            $k = str_replace('-', '_', $q);
+            $out["queue_{$k}_pending"] = $measurable ? (int) ($pending[$q] ?? 0) : null;
+            $out["queue_{$k}_failed_24h"] = (int) ($failed[$q] ?? 0);
+        }
+        $out['queue_pending_total'] = $measurable ? (int) $pending->sum() : null;
+        $out['queue_failed_24h_total'] = (int) $failed->sum();
 
-        return [
-            'queue_default_pending' => \DB::table('jobs')->where('queue', 'default')->count(),
-            'queue_ai_pending' => \DB::table('jobs')->where('queue', 'ai')->count(),
-            'queue_default_failed_24h' => \DB::table('failed_jobs')
-                ->where('failed_at', '>=', $since)
-                ->where('queue', 'default')
-                ->count(),
-            'queue_ai_failed_24h' => \DB::table('failed_jobs')
-                ->where('failed_at', '>=', $since)
-                ->where('queue', 'ai')
-                ->count(),
-        ];
+        return $out;
     }
 
     // ── Output parsing (UPGRADE — future metrics) ──────────

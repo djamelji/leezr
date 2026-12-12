@@ -189,12 +189,13 @@ class AppServiceProvider extends ServiceProvider
         // ADR-149: Boot dashboard widget registry (convention-based discovery)
         \App\Modules\Dashboard\DashboardWidgetRegistry::boot();
 
-        // W-HR-UX-4 — enregistre la 1re/dernière connexion (indicateur fiable, distinct du mot de passe défini).
+        // W-HR-UX-4 / ADR-968.8 — last_login_at = the LAST successful authentication (it was written on the first one only,
+        // so it froze). Not a presence : « connected now » comes from the presence mechanism, never from this date. Its
+        // consumers read « has ever signed in » (not null) — unchanged. Silent write (no business events).
         \Illuminate\Support\Facades\Event::listen(
             \Illuminate\Auth\Events\Login::class,
             function (\Illuminate\Auth\Events\Login $event): void {
-                if ($event->user instanceof \App\Core\Models\User && $event->user->last_login_at === null) {
-                    // 1re connexion : écriture silencieuse (pas d'événements métier), uniquement si jamais connecté.
+                if ($event->user instanceof \App\Core\Models\User) {
                     $event->user->forceFill(['last_login_at' => now()])->saveQuietly();
                 }
             },

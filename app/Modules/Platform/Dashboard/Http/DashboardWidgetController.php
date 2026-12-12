@@ -51,7 +51,7 @@ class DashboardWidgetController extends Controller
             'widgets.*.key' => ['required', 'string'],
             'widgets.*.scope' => ['required', 'in:global,company'],
             'widgets.*.company_id' => ['nullable', 'integer', 'exists:companies,id'],
-            'widgets.*.period' => ['nullable', 'in:7d,30d,90d'],
+            'widgets.*.period' => ['nullable', 'in:'.implode(',', \App\Modules\Dashboard\PeriodParser::PERIODS)],
         ]);
 
         $user = $request->user('platform');

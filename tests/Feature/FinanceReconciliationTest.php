@@ -110,20 +110,27 @@ class FinanceReconciliationTest extends TestCase
         $this->invoice(['amount' => 3000, 'amount_due' => 3000, 'status' => 'open', 'due_at' => '2026-04-17']);
         // 90+ (due ~150 days ago)
         $this->invoice(['amount' => 4000, 'amount_due' => 4000, 'status' => 'open', 'due_at' => '2026-01-02']);
-        // written off (uncollectible) — excluded from recoverable buckets
-        $this->invoice(['amount' => 3480, 'amount_due' => 3480, 'status' => 'uncollectible', 'due_at' => '2026-02-01']);
+        // written off (uncollectible WITH its ledger write-off) — excluded from recoverable buckets
+        $wo = $this->invoice(['amount' => 3480, 'amount_due' => 3480, 'status' => 'uncollectible', 'due_at' => '2026-02-01']);
+        $this->ledger(['reference_id' => $wo, 'entry_type' => 'writeoff', 'account_code' => 'BAD_DEBT', 'debit' => 3480]);
+        // ADR-968.3 — uncollectible WITHOUT write-off (a failed SEPA debit) : still a claim, in recovery, in its age bucket (61-90)
+        $this->invoice(['amount' => 500, 'amount_due' => 500, 'status' => 'uncollectible', 'due_at' => '2026-03-20']);
+        // void and paid never count
+        $this->invoice(['amount' => 700, 'amount_due' => 700, 'status' => 'void', 'due_at' => '2026-01-02']);
+        $this->invoice(['amount' => 900, 'amount_due' => 0, 'status' => 'paid', 'due_at' => '2026-01-02']);
 
         $eur = collect(FinanceReconciliationService::agingReport(null, $asOf))->firstWhere('currency', 'EUR');
 
         $this->assertSame(1000, $eur['buckets']['not_due']);
         $this->assertSame(2000, $eur['buckets']['d0_30']);
         $this->assertSame(3000, $eur['buckets']['d31_60']);
-        $this->assertSame(0, $eur['buckets']['d61_90']);
+        $this->assertSame(500, $eur['buckets']['d61_90'], 'the claim in recovery keeps its age');
         $this->assertSame(4000, $eur['buckets']['d90_plus']);
         $this->assertSame(3480, $eur['buckets']['written_off'], 'bad debt reported separately');
-        $this->assertSame(9000, $eur['overdue_cents'], 'overdue = 2000+3000+4000 (not_due + write-off excluded)');
-        $this->assertSame(10000, $eur['net_recoverable_cents'], 'recoverable excludes the written-off balance');
-        $this->assertSame(13480, $eur['total_documentary_cents']);
+        $this->assertSame(9500, $eur['overdue_cents'], 'overdue = 2000+3000+500+4000 (not_due + write-off excluded)');
+        $this->assertSame(500, $eur['in_recovery_cents']);
+        $this->assertSame(10500, $eur['net_recoverable_cents'], 'recoverable excludes the written-off balance');
+        $this->assertSame(13980, $eur['total_documentary_cents']);
     }
 
     public function test_divergences_surface_as_anomalies(): void

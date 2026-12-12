@@ -126,7 +126,7 @@ class InternalPaymentAdapter implements PaymentProviderAdapter
 
     public function cancelSubscription(Subscription $subscription): void
     {
-        $subscription->update(['status' => 'cancelled', 'is_current' => null]);
+        \App\Core\Billing\SubscriptionLifecycle::because('gateway', fn () => $subscription->update(['status' => 'cancelled', 'is_current' => null])); // ADR-968.2
     }
 
     public function handleWebhookEvent(array $payload, array $headers): WebhookHandlingResult

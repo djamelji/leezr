@@ -26,6 +26,7 @@ class PlatformTrialsEndingWidget implements WidgetManifest
     public function audience(): string { return 'platform'; }
     public function scope(): string { return 'global'; }
     public function resolution(): string { return 'server'; }
+    // it LISTS companies (names) : view_companies ; the trial counts of the billing KPIs stay under view_billing
     public function permissions(): array { return ['view_companies']; }
     public function capabilities(): array { return []; }
     public function defaultConfig(): array { return []; }
@@ -43,16 +44,22 @@ class PlatformTrialsEndingWidget implements WidgetManifest
                 ->limit(12)
                 ->get(['companies.id', 'companies.name', 'companies.status as company_status', 'subscriptions.plan_key', 'subscriptions.trial_ends_at']);
 
+            // ADR-968.6 — the EFFECTIVE situation at the reference instant, not the stored status alone : a trial whose end has
+            // passed is no longer running even while billing:expire-trials (or dunning, for a paid trial) has not settled it yet
+            $trialing = fn () => DB::table('subscriptions')->where('is_current', 1)->where('status', 'trialing');
+
             return [
-                'total' => DB::table('subscriptions')->where('is_current', 1)->where('status', 'trialing')->count(),
-                'ending_7d' => DB::table('subscriptions')->where('is_current', 1)->where('status', 'trialing')
-                    ->whereBetween('trial_ends_at', [$now, $now->copy()->addDays(7)])->count(),
+                'total' => $trialing()->where(fn ($q) => $q->whereNull('trial_ends_at')->orWhere('trial_ends_at', '>', $now))->count(),
+                'ending_7d' => $trialing()->where('trial_ends_at', '>', $now)->where('trial_ends_at', '<=', $now->copy()->addDays(7))->count(),
+                'ended_unsettled' => $trialing()->where('trial_ends_at', '<=', $now)->count(),
+                'as_of' => $now->toIso8601String(),
                 'items' => $rows->map(fn ($r) => [
                     'company_id' => $r->id,
                     'name' => $r->name,
                     'plan_key' => $r->plan_key,
                     'trial_ends_at' => Carbon::parse($r->trial_ends_at)->toIso8601String(),
                     'days_left' => (int) $now->copy()->startOfDay()->diffInDays(Carbon::parse($r->trial_ends_at)->startOfDay(), false),
+                    'ended' => Carbon::parse($r->trial_ends_at)->lessThanOrEqualTo($now),
                 ])->values()->all(),
             ];
         } catch (\Throwable $e) {

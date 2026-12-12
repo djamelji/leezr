@@ -101,7 +101,7 @@ class DunningTransitioner
         } elseif ($action === 'cancel') {
             // Subscription → cancelled
             if ($subscription) {
-                $subscription->update(['status' => 'cancelled', 'is_current' => null]);
+                \App\Core\Billing\SubscriptionLifecycle::because('dunning', fn () => $subscription->update(['status' => 'cancelled', 'is_current' => null])); // ADR-968.2
             }
 
             // Cancel all scheduled PlanChangeIntents for this company

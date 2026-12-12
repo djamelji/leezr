@@ -72,13 +72,18 @@ class SystemHealthService
     {
         try {
             $stats = ScheduledTaskRegistry::queueStats();
-            $pending = ($stats['queue_default_pending'] ?? 0) + ($stats['queue_ai_pending'] ?? 0);
-            $failed = ($stats['queue_default_failed_24h'] ?? 0) + ($stats['queue_ai_failed_24h'] ?? 0);
-            $status = ($failed > 5 || $pending > 500) ? 'critical' : (($failed > 0 || $pending > 100) ? 'warning' : 'healthy');
+            // ADR-968.7 — every queue (billing and billing-slow included) ; a backlog that cannot be measured (another queue
+            // driver) is a « warning » (measurable: false), never « healthy »
+            $pending = $stats['queue_pending_total'];
+            $failed = $stats['queue_failed_24h_total'] ?? 0;
+            $status = ($failed > 5 || ($pending ?? 0) > 500) ? 'critical' : ($failed > 0 || ($pending ?? 0) > 100 || $pending === null ? 'warning' : 'healthy');
 
             return ['key' => 'queues', 'label' => 'Queues', 'status' => $status, 'details' => [
                 'default_pending' => $stats['queue_default_pending'] ?? 0, 'ai_pending' => $stats['queue_ai_pending'] ?? 0,
                 'default_failed_24h' => $stats['queue_default_failed_24h'] ?? 0, 'ai_failed_24h' => $stats['queue_ai_failed_24h'] ?? 0,
+                'billing_pending' => $stats['queue_billing_pending'], 'billing_slow_pending' => $stats['queue_billing_slow_pending'],
+                'billing_failed_24h' => $stats['queue_billing_failed_24h'], 'billing_slow_failed_24h' => $stats['queue_billing_slow_failed_24h'],
+                'measurable' => $stats['measurable'], 'measured_at' => $stats['measured_at'],
             ]];
         } catch (\Throwable) {
             return ['key' => 'queues', 'label' => 'Queues', 'status' => 'critical', 'details' => ['error' => 'Unable to check']];

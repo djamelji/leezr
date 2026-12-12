@@ -48,13 +48,9 @@ class DashboardCockpitController extends Controller
 
         // ── Billing domain (view_billing) ──
         if ($can('view_billing')) {
-            // Invoices genuinely overdue > 7 days: still unpaid (paid_at NULL) AND past due.
-            // The paid_at guard excludes any invoice already settled but left on a stale status.
-            $overdueInvoices = Invoice::withoutCompanyScope()
-                ->whereIn('status', ['overdue', 'open'])
-                ->whereNull('paid_at')
-                ->where('due_at', '<', now()->subDays(7))
-                ->count();
+            // ADR-968.3 — invoices past due by more than 7 days : the canonical PAST DUE (remaining amount > 0, due instant
+            // passed, written-off excluded) with an attention threshold of 7 days — never a status-only reading
+            $overdueInvoices = app(\App\Core\Billing\ReadModels\ReceivablesReadService::class)->pastDue(null, now(), 7)->count();
 
             if ($overdueInvoices > 0) {
                 $items[] = [
@@ -180,7 +176,7 @@ class DashboardCockpitController extends Controller
             // 2. Queue health
             try {
                 $queueStats = ScheduledTaskRegistry::queueStats();
-                $queueDepth = ($queueStats['queue_default_pending'] ?? 0) + ($queueStats['queue_ai_pending'] ?? 0);
+                $queueDepth = $queueStats['queue_pending_total'] ?? 0; // ADR-968.7 — every queue, billing included
                 $failedJobs = ($queueStats['queue_default_failed_24h'] ?? 0) + ($queueStats['queue_ai_failed_24h'] ?? 0);
 
                 $badges['queue'] = [

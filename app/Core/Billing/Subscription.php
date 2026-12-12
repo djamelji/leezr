@@ -122,6 +122,10 @@ class Subscription extends Model
             // Invariant guard: create + update
             static::guardInvariants($subscription);
         });
+
+        // ADR-968.2 — the canonical lifecycle journal (churn, trial conversion), from ONE place for every path
+        static::created(fn (Subscription $s) => SubscriptionLifecycle::created($s));
+        static::updated(fn (Subscription $s) => SubscriptionLifecycle::updated($s));
     }
 
     private static function guardTransition(Subscription $subscription): void
@@ -213,7 +217,9 @@ class Subscription extends Model
         foreach ($query->lockForUpdate()->get() as $old) {
             $closing = in_array($old->status, ['trialing', 'active', 'past_due'], true);
             $from = $old->status;
-            $old->update(['is_current' => null] + ($closing ? ['status' => 'cancelled'] : []));
+            // ADR-968.2 — replaced by another subscription : a supersession, never a loss (churn)
+            SubscriptionLifecycle::because('superseded', fn () => $old->update(['is_current' => null] + ($closing ? ['status' => 'cancelled'] : [])),
+                ['replaced_by' => $exceptId, 'supersede_reason' => $reason]);
 
             if ($closing) {
                 app(\App\Core\Audit\AuditLogger::class)->logPlatform('subscription.superseded', 'subscription', (string) $old->id, [

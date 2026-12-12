@@ -54,7 +54,7 @@ class CompanyDashboardWidgetController extends Controller
         $validated = $request->validate([
             'widgets' => ['required', 'array', 'min:1', 'max:20'],
             'widgets.*.key' => ['required', 'string'],
-            'widgets.*.period' => ['nullable', 'in:7d,30d,90d'],
+            'widgets.*.period' => ['nullable', 'in:'.implode(',', \App\Modules\Dashboard\PeriodParser::PERIODS)],
         ]);
 
         $company = $request->attributes->get('company');

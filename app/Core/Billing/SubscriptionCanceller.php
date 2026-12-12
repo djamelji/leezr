@@ -64,12 +64,12 @@ class SubscriptionCanceller
             $newMeta = array_merge($meta, ['cancel_idempotency_key' => $idempotencyKey]);
 
             if ($timing === 'immediate') {
-                $subscription->update([
+                SubscriptionLifecycle::because('customer_immediate', fn () => $subscription->update([ // ADR-968.2
                     'status' => 'cancelled',
                     'is_current' => null,
                     'cancel_at_period_end' => false,
                     'metadata' => $newMeta,
-                ]);
+                ]));
 
                 // Deactivate all active addons
                 $deactivated = CompanyAddonSubscription::where('company_id', $subscription->company_id)

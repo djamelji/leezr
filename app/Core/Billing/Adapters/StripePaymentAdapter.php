@@ -176,10 +176,10 @@ class StripePaymentAdapter implements PaymentProviderAdapter
                 return; // idempotent
             }
 
-            $subscription->update([
+            \App\Core\Billing\SubscriptionLifecycle::because('gateway', fn () => $subscription->update([ // ADR-968.2
                 'status' => 'cancelled',
                 'is_current' => null,
-            ]);
+            ]));
         });
     }
 

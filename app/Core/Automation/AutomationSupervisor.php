@@ -60,7 +60,7 @@ class AutomationSupervisor
     {
         $threshold = (int) config('automations.queue_backlog_threshold', 200);
         $stats = ScheduledTaskRegistry::queueStats();
-        $pending = (int) ($stats['queue_default_pending'] ?? 0) + (int) ($stats['queue_ai_pending'] ?? 0);
+        $pending = (int) ($stats['queue_pending_total'] ?? 0); // ADR-968.7 — every queue, billing included
         $fingerprint = PlatformAlert::fingerprint('infra', 'queue_backlog', 'queue', 1);
 
         if ($pending > $threshold) {

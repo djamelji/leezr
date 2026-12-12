@@ -50,13 +50,12 @@ class CompanyBillingReadService
         $walletBalance = WalletLedger::balance($company);
         $currency = WalletLedger::ensureWallet($company)->currency;
 
-        $outstandingCount = Invoice::where('company_id', $company->id)
-            ->whereIn('status', ['open', 'overdue'])
-            ->count();
-
-        $outstandingAmount = (int) Invoice::where('company_id', $company->id)
-            ->whereIn('status', ['open', 'overdue'])
-            ->sum('amount_due');
+        // ADR-968.3 — « reste à encaisser » = the canonical outstanding (open, overdue, or uncollectible not written off, with a
+        // remaining amount) — an invoice in recovery after a failed SEPA debit is still owed and is no longer forgotten
+        $receivables = app(ReceivablesReadService::class)->snapshot($company->id)['currencies'];
+        $outstandingCount = array_sum(array_column($receivables, 'outstanding_count'));
+        // one currency per company in practice ; never a sum across currencies (the wallet's currency slice otherwise)
+        $outstandingAmount = (int) (count($receivables) === 1 ? reset($receivables)['outstanding_cents'] : ($receivables[strtoupper($currency)]['outstanding_cents'] ?? 0));
 
         // ADR-614 (LOT 2 — vérité financière): truthful classification for the owner UI.
         // Count PARENT invoices only (annexes, ADR-328, are not standalone bills), and separate

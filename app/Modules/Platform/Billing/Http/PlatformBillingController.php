@@ -128,7 +128,10 @@ class PlatformBillingController
             ->where('expected_by', '<=', now())
             ->count();
 
-        $overdueInvoices = Invoice::where('status', 'overdue')->count();
+        // ADR-968.3 — « en relance » = the canonical in_dunning (past due AND in the automatic dunning process) ; the past due
+        // and in-recovery counts come from the same source
+        $receivables = app(\App\Core\Billing\ReadModels\ReceivablesReadService::class)->snapshot();
+        $overdueInvoices = array_sum(array_column($receivables['currencies'], 'in_dunning_count'));
 
         $pastDueSubs = Subscription::where('status', 'past_due')->count();
 
@@ -162,6 +165,8 @@ class PlatformBillingController
             'stuck_checkouts' => $stuckCheckouts,
             'overdue_confirmations' => $overdueConfirmations,
             'overdue_invoices' => $overdueInvoices,
+            'past_due_invoices' => array_sum(array_column($receivables['currencies'], 'past_due_count')),
+            'in_recovery_invoices' => array_sum(array_column($receivables['currencies'], 'in_recovery_count')),
             'past_due_subscriptions' => $pastDueSubs,
             'pending_approvals' => $pendingApprovals,
             'overpayments_to_review' => $overpayments,

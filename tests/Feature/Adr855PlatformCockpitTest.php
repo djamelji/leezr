@@ -102,8 +102,10 @@ class Adr855PlatformCockpitTest extends TestCase
 
         $d = DashboardWidgetRegistry::find('platform.trials_ending')->resolve([]);
 
-        $this->assertSame(3, $d['total']);
+        // ADR-968.6 — the trial past its end (A) is no longer running : listed first, counted apart (ended_unsettled)
+        $this->assertSame(2, $d['total']);
         $this->assertSame(1, $d['ending_7d']);
+        $this->assertSame(1, $d['ended_unsettled']);
         $this->assertSame(['Essai A', 'Essai C', 'Essai B'], array_column($d['items'], 'name'));
         $this->assertSame(-3, $d['items'][0]['days_left'], 'an expired trial still « trialing » is surfaced first');
     }

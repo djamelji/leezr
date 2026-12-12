@@ -351,15 +351,26 @@ class PlatformBillingWidgetsReadService
             $currency = static::currencyGlobal();
         }
 
-        $revenue = (float) $revenueQuery->sum('credit');
-        $refunds = (float) $refundQuery->sum('debit');
-
-        $arResult = $arQuery->select(
-            DB::raw('COALESCE(SUM(debit), 0) as total_debit'),
-            DB::raw('COALESCE(SUM(credit), 0) as total_credit')
-        )->first();
-
-        $outstanding = (float) $arResult->total_debit - (float) $arResult->total_credit;
+        // ADR-968.4 — integer cents PER CURRENCY (never a float, never a sum across currencies) ; the scalars are the
+        // reporting currency's when several currencies exist. « outstanding » is the canonical receivable (invoices'
+        // remaining amounts, ReceivablesReadService) — the ledger AR is not reversed on a void, it overstated the claim.
+        $byCurrency = [];
+        foreach ((clone $revenueQuery)->selectRaw('currency, sum(credit) as v')->groupBy('currency')->pluck('v', 'currency') as $cur => $v) {
+            $byCurrency[strtoupper((string) $cur)]['revenue'] = (int) $v;
+        }
+        foreach ((clone $refundQuery)->selectRaw('currency, sum(debit) as v')->groupBy('currency')->pluck('v', 'currency') as $cur => $v) {
+            $byCurrency[strtoupper((string) $cur)]['refunds'] = (int) $v;
+        }
+        foreach (app(ReceivablesReadService::class)->snapshot($scope === 'company' ? $companyId : null)['currencies'] as $cur => $c) {
+            $byCurrency[$cur]['outstanding'] = $c['outstanding_cents'];
+        }
+        foreach ($byCurrency as $cur => $c) {
+            $byCurrency[$cur] = $c + ['revenue' => 0, 'refunds' => 0, 'outstanding' => 0];
+        }
+        ksort($byCurrency);
+        $slice = $currency !== null && $currency !== 'MULTI' && isset($byCurrency[$currency]) ? $byCurrency[$currency]
+            : ($byCurrency[strtoupper((string) config('billing.reporting_currency', 'EUR'))] ?? ['revenue' => 0, 'refunds' => 0, 'outstanding' => 0]);
+        [$revenue, $refunds, $outstanding] = [$slice['revenue'], $slice['refunds'], $slice['outstanding']];
 
         // ADR-841 : the MRR KPI is the shared Billing definition (was always null : the « MRR » widget showed nothing)
         $portfolio = app(\App\Core\Billing\BillingMetricsCalculationService::class)->recurringPortfolio();
@@ -372,6 +383,9 @@ class PlatformBillingWidgetsReadService
             'outstanding' => $outstanding, // still due (ledger AR), all periods
             'currency' => $currency,
             'mrr' => $mrrCents, // integer cents, like every amount of this dataset
+            'by_currency' => $byCurrency,
+            'multi_currency' => count($byCurrency) > 1,
+            'period' => ['from' => $from->toIso8601String(), 'to' => $to->toIso8601String(), 'timezone' => \App\Modules\Dashboard\PeriodParser::timezone()],
             'computed_at' => now()->toIso8601String(),
         ];
     }
@@ -394,16 +408,15 @@ class PlatformBillingWidgetsReadService
         $failedQuery = Payment::where('status', 'failed')
             ->where('created_at', '>=', now()->subDays(7));
 
-        $overdueQuery = Invoice::where('status', 'open')
-            ->where('due_at', '<', now());
-
         if ($scope === 'company' && $companyId) {
             $failedQuery->where('company_id', $companyId);
-            $overdueQuery->where('company_id', $companyId);
         }
-
         $failedCount = $failedQuery->count();
-        $overdueCount = $overdueQuery->count();
+
+        // ADR-968.3 — « invoices late, awaiting collection » = the canonical PAST DUE (impayé échu) : every valid claim whose due
+        // instant has passed, open or overdue (the former query kept `open` only, so an invoice already in dunning vanished)
+        $receivables = app(ReceivablesReadService::class)->snapshot($scope === 'company' ? $companyId : null);
+        $overdueCount = array_sum(array_column($receivables['currencies'], 'past_due_count'));
 
         // ADR-629 (LOT 7): renewals BLOCKED for tariff review (ADR-593) — contracted price unreliable
         // (null/provisional) or flagged, on a current subscription. These are NOT billed (anti-retro).
@@ -437,6 +450,9 @@ class PlatformBillingWidgetsReadService
         return [
             'failed_payments_7d' => $failedCount,
             'pending_dunning' => $overdueCount,
+            'past_due_by_currency' => array_map(fn ($c) => ['past_due_cents' => $c['past_due_cents'], 'in_dunning_cents' => $c['in_dunning_cents'],
+                'in_recovery_cents' => $c['in_recovery_cents']], $receivables['currencies']),
+            'computed_at' => $receivables['as_of'], // ADR-968.7 — freshness of a cached dataset
             'blocked_renewals' => $blockedRenewals,
             'top_failure_reasons' => $reasons,
         ];
@@ -475,13 +491,31 @@ class PlatformBillingWidgetsReadService
             $currency = static::currencyGlobal();
         }
 
-        $revenueRows = $revenueQuery->get();
-        $cashflowRows = $cashflowQuery->get();
+        // ADR-968.9 — the same series PER CURRENCY (the scalar series above mix currencies when there are several :
+        // read them only when currency is not 'MULTI'). Integer cents ; a currency absent from the window is absent.
+        // one query per series (date × currency) ; the scalar series is their per-day sum
+        $revenueRaw = $revenueQuery->addSelect('currency')->groupBy('currency')->get();
+        $cashflowRaw = $cashflowQuery->addSelect('currency')->groupBy('currency')->get();
+        $byCur = fn ($rows) => $rows->groupBy(fn ($r) => strtoupper((string) $r->currency));
+        $perDay = fn ($rows) => $rows->groupBy('date_label')->map(fn ($g, $d) => (object) ['date_label' => $d, 'total' => $g->sum(fn ($r) => (float) $r->total)])->values();
+        $revenueByCur = $byCur($revenueRaw);
+        $cashflowByCur = $byCur($cashflowRaw);
+        $perCurrency = [];
+        foreach ($revenueByCur->keys()->merge($cashflowByCur->keys())->unique()->sort()->values() as $cur) {
+            $perCurrency[$cur] = [
+                'revenue_trend' => static::buildContinuousSeries($revenueByCur[$cur] ?? collect(), $from, $to),
+                'cashflow_trend' => static::buildContinuousSeries($cashflowByCur[$cur] ?? collect(), $from, $to),
+            ];
+        }
+
+        $revenueRows = $perDay($revenueRaw);
+        $cashflowRows = $perDay($cashflowRaw);
 
         return [
             'revenue_trend' => static::buildContinuousSeries($revenueRows, $from, $to),
             'cashflow_trend' => static::buildContinuousSeries($cashflowRows, $from, $to),
             'currency' => $currency,
+            'by_currency' => $perCurrency,
         ];
     }
 

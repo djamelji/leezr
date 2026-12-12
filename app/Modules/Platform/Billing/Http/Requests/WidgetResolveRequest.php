@@ -15,7 +15,7 @@ class WidgetResolveRequest extends FormRequest
     {
         return [
             'company_id' => ['required', 'integer', 'exists:companies,id'],
-            'period' => ['nullable', 'in:7d,30d,90d'],
+            'period' => ['nullable', 'in:'.implode(',', \App\Modules\Dashboard\PeriodParser::PERIODS)],
         ];
     }
 }

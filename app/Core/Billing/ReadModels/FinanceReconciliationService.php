@@ -116,8 +116,9 @@ class FinanceReconciliationService
             $writtenOff = 0;
             foreach ($rows as $inv) {
                 $due = (int) $inv->amount_due;
-                $isWrittenOff = $inv->status === 'uncollectible'
-                    || LedgerEntry::where('reference_type', 'invoice')->where('reference_id', $inv->id)->where('entry_type', 'writeoff')->exists();
+                // ADR-968.3 — written off = a ledger write-off (Dr BAD_DEBT / Cr AR). An « uncollectible » invoice without one
+                // (failed first SEPA debit) is IN RECOVERY : its AR is untouched, so it stays in the net recoverable.
+                $isWrittenOff = LedgerEntry::where('reference_type', 'invoice')->where('reference_id', $inv->id)->where('entry_type', 'writeoff')->exists();
                 $gross += $due;
                 if ($isWrittenOff) {
                     $writtenOff += $due;
@@ -186,43 +187,24 @@ class FinanceReconciliationService
      */
     public static function agingReport(?int $companyId = null, ?\Carbon\Carbon $asOf = null): array
     {
+        // ADR-968.3 — the aging is a VIEW of the canonical receivables (ReceivablesReadService) : remaining amounts, one bucket
+        // per claim from its due instant ; written off = ledger write-off (an uncollectible invoice NOT written off — a failed
+        // SEPA debit — is still a recoverable claim, « in recovery », in its age bucket)
         $asOf = $asOf ?: now();
-        $scope = fn ($q) => $companyId ? $q->where('company_id', $companyId) : $q;
-
-        $invoices = $scope(Invoice::query())
-            ->where('status', '!=', 'void')->where('amount_due', '>', 0)
-            ->get(['id', 'company_id', 'status', 'amount_due', 'currency', 'due_at']);
-
+        $snapshot = app(ReceivablesReadService::class)->snapshot($companyId, $asOf);
         $out = [];
-        foreach ($invoices->groupBy('currency') as $cur => $rows) {
-            $b = ['not_due' => 0, 'd0_30' => 0, 'd31_60' => 0, 'd61_90' => 0, 'd90_plus' => 0, 'written_off' => 0];
-            foreach ($rows as $inv) {
-                $due = (int) $inv->amount_due;
-                $isWrittenOff = $inv->status === 'uncollectible'
-                    || LedgerEntry::where('reference_type', 'invoice')->where('reference_id', $inv->id)->where('entry_type', 'writeoff')->exists();
-                if ($isWrittenOff) {
-                    $b['written_off'] += $due;
-
-                    continue; // a bad debt is not a normally-recoverable receivable
-                }
-                if (! $inv->due_at || $inv->due_at->greaterThanOrEqualTo($asOf)) {
-                    $b['not_due'] += $due;
-
-                    continue;
-                }
-                $daysLate = (int) $inv->due_at->copy()->startOfDay()->diffInDays($asOf->copy()->startOfDay());
-                $bucket = $daysLate <= 30 ? 'd0_30' : ($daysLate <= 60 ? 'd31_60' : ($daysLate <= 90 ? 'd61_90' : 'd90_plus'));
-                $b[$bucket] += $due;
-            }
-            $recoverable = $b['not_due'] + $b['d0_30'] + $b['d31_60'] + $b['d61_90'] + $b['d90_plus'];
+        foreach ($snapshot['currencies'] as $cur => $c) {
+            $b = $c['aging'] + ['not_due' => $c['not_due_cents'], 'written_off' => $c['written_off_cents']];
+            $b = array_merge(['not_due' => 0], array_intersect_key($b, array_flip(['not_due', 'd0_30', 'd31_60', 'd61_90', 'd90_plus', 'written_off'])));
             $out[] = [
                 'currency' => $cur,
                 'as_of' => $asOf->toDateString(),
                 'buckets' => $b,
-                'overdue_cents' => $b['d0_30'] + $b['d31_60'] + $b['d61_90'] + $b['d90_plus'],
-                'net_recoverable_cents' => $recoverable,
-                'written_off_cents' => $b['written_off'],
-                'total_documentary_cents' => $recoverable + $b['written_off'],
+                'overdue_cents' => $c['past_due_cents'],
+                'in_recovery_cents' => $c['in_recovery_cents'],
+                'net_recoverable_cents' => $c['outstanding_cents'],
+                'written_off_cents' => $c['written_off_cents'],
+                'total_documentary_cents' => $c['outstanding_cents'] + $c['written_off_cents'],
             ];
         }
 

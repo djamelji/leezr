@@ -45,8 +45,13 @@ class PlatformCommercialOverviewWidget implements WidgetManifest
                 'mrr_previous' => (int) ($m['mrr_previous_month'] ?? 0),
                 'active_subscriptions' => (int) ($m['active_subscriptions'] ?? 0),
                 'trialing_subscriptions' => (int) ($m['trialing_subscriptions'] ?? 0),
-                'churn_rate' => (float) ($m['churn_rate'] ?? 0),
-                'trial_conversion_rate' => (float) ($m['trial_conversion_rate'] ?? 0),
+                // ADR-968 — null = not measurable (never a fake 0) ; the scalar MRR is the reporting currency's, the others apart
+                'churn_rate' => $m['churn_rate'] ?? null,
+                'trial_conversion_rate' => $m['trial_conversion_rate'] ?? null,
+                'multi_currency' => (bool) ($m['multi_currency'] ?? false),
+                'mrr_by_currency' => $m['mrr_by_currency'] ?? [],
+                'other_currencies' => $m['other_currencies'] ?? [],
+                'mrr_history_estimated' => true, // the MRR history is RECONSTRUCTED (ADR-841), never a recorded series
                 // Série par défaut (mois courant, sans comparatif) — le front re-fetche sur
                 // changement de période / navigation / comparatif via /billing/commercial-series.
                 'series' => app(PlatformCommercialSeriesService::class)->series('month', null, false),

@@ -92,6 +92,7 @@ return [
         'billing_runs' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Billing', 'reason' => 'exécutions'],
         'billing_spend_intents' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Billing', 'reason' => 'intention de paiement'],
         'billing_watermarks' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Billing', 'reason' => 'curseur de facturation'],
+        'subscription_lifecycle_events' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Billing', 'reason' => 'ADR-968.2 — journal de mesure Platform (churn, conversion) ; l\'abonnement et ses factures sont exportés par billing'],
         'company_dashboard_layouts' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Dashboard/CompanyDashboardLayout.php', 'reason' => 'préférence d\'affichage'],
         'company_dashboard_widget_suggestions' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Dashboard/CompanyDashboardWidgetSuggestion.php', 'reason' => 'suggestion calculée'],
         'company_data_exports' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'les exports eux-mêmes'],

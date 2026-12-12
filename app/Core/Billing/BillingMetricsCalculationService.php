@@ -47,23 +47,39 @@ class BillingMetricsCalculationService
             'trialing_subscriptions' => $trialing, 'currency' => config('billing.reporting_currency', 'EUR'),
             'computed_at' => now()->toIso8601String()];
 
+        // ADR-968.4 — amounts are accumulated PER CURRENCY ; the scalar mrr / arr / components are the REPORTING currency's
+        // only (an amount in cents never adds up across currencies — no FX). The other currencies are in components_by_currency.
+        $components = [];
         foreach ($subs as $sub) {
             $r = $this->recurringForSubscription($sub, $plans, $addons->get($sub->company_id, collect()));
-            $out['mrr'] += $r['monthly'];
-            $out['mrr_plans'] += $r['plan'];
-            $out['mrr_addons'] += $r['addons'];
-            $out['mrr_discounts'] += $r['discount'];
+            $c = $components[$r['currency']] ??= ['mrr' => 0, 'mrr_plans' => 0, 'mrr_addons' => 0, 'mrr_discounts' => 0, 'past_due_mrr' => 0, 'subscriptions' => 0];
+            $c['mrr'] += $r['monthly'];
+            $c['mrr_plans'] += $r['plan'];
+            $c['mrr_addons'] += $r['addons'];
+            $c['mrr_discounts'] += $r['discount'];
+            $c['subscriptions']++;
             $out['by_currency'][$r['currency']] = ($out['by_currency'][$r['currency']] ?? 0) + $r['monthly'];
             $out['companies'][$sub->company_id] = $r + ['status' => $sub->status, 'interval' => $sub->interval];
             if ($sub->status === 'past_due') {
-                $out['past_due_mrr'] += $r['monthly'];
+                $c['past_due_mrr'] += $r['monthly'];
                 $out['past_due_subscriptions']++;
             } else {
                 $out['active_subscriptions']++;
             }
+            $components[$r['currency']] = $c;
         }
+        ksort($components);
+        $reporting = $components[strtoupper($out['currency'])] ?? null;
+        foreach (['mrr', 'mrr_plans', 'mrr_addons', 'mrr_discounts', 'past_due_mrr'] as $k) {
+            $out[$k] = $reporting[$k] ?? 0;
+        }
+        foreach ($components as $cur => $c) {
+            $components[$cur]['arr'] = $c['mrr'] * 12;
+        }
+        $out['components_by_currency'] = $components;
         $out['arr'] = $out['mrr'] * 12;
         $out['multi_currency'] = count($out['by_currency']) > 1;
+        $out['other_currencies'] = array_values(array_diff(array_keys($components), [strtoupper($out['currency'])]));
 
         return $out;
     }
@@ -124,16 +140,14 @@ class BillingMetricsCalculationService
         $addonMrr = $portfolio['mrr_addons'];
         $arr = $portfolio['arr'];
 
+        // ADR-968.2 — churn from the lifecycle journal (effective losses over the last 30 days, never status + updated_at) ;
+        // null when nothing can be measured (no paying population, or the journal is unavailable) — never a fake 0
         try {
-            $cancelledLast30 = Subscription::where('status', 'cancelled')
-                ->where('updated_at', '>=', now()->subDays(30))
-                ->count();
+            $churn = app(ReadModels\LifecycleMetricsReadService::class)->churn(now()->subDays(30), now());
         } catch (\Throwable) {
-            $cancelledLast30 = 0;
+            $churn = null;
         }
-
-        $totalActive = $activeSubscriptions->count() + $trialingSubscriptions;
-        $churnRate = $totalActive > 0 ? round($cancelledLast30 / $totalActive, 4) : 0;
+        $churnRate = $churn['customer_rate'] ?? null;
 
         $mrrHistory = $this->mrrHistory($plans);
         $mrrPreviousMonth = $mrrHistory['series'][count($mrrHistory['series']) - 2] ?? 0;
@@ -162,6 +176,10 @@ class BillingMetricsCalculationService
             'trialing_subscriptions' => $trialingSubscriptions,
             'addon_mrr' => $addonMrr,
             'churn_rate' => $churnRate,
+            'churn' => $churn,
+            'trial_conversion' => $this->trialConversion(),
+            'components_by_currency' => $portfolio['components_by_currency'],
+            'other_currencies' => $portfolio['other_currencies'],
             'mrr_history' => $mrrHistory,
             'trial_conversion_rate' => $this->trialConversionRate(),
             'currency' => config('billing.reporting_currency', 'EUR'),
@@ -256,23 +274,22 @@ class BillingMetricsCalculationService
         return ['labels' => $labels, 'series' => $series];
     }
 
-    public function trialConversionRate(): float
+    /**
+     * ADR-968.2 — conversion of the trials STARTED in the last 90 days, from the lifecycle journal : converted / decided
+     * (a trial still running is not decided). Null when no trial of the cohort is decided yet.
+     */
+    public function trialConversionRate(): ?float
     {
-        $since = now()->subDays(90);
+        return $this->trialConversion()['rate'] ?? null;
+    }
 
-        $totalTrials = Subscription::whereNotNull('trial_ends_at')
-            ->where('created_at', '>=', $since)
-            ->count();
-
-        if ($totalTrials === 0) {
-            return 0;
+    /** @return array<string, mixed>|null */
+    public function trialConversion(): ?array
+    {
+        try {
+            return app(ReadModels\LifecycleMetricsReadService::class)->trialConversion(now()->subDays(90), now());
+        } catch (\Throwable) {
+            return null;
         }
-
-        $converted = Subscription::whereNotNull('trial_ends_at')
-            ->where('created_at', '>=', $since)
-            ->whereIn('status', ['active', 'past_due'])
-            ->count();
-
-        return round($converted / $totalTrials, 4);
     }
 }

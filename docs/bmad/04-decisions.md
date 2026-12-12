@@ -36409,7 +36409,69 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
   - ce chiffre et le solde des portefeuilles sont publiés **par devise** (`{currency="EUR"}`), car des centimes ne s'additionnent qu'au sein d'une même devise.
 - **Test :** vert sur les deux moteurs.
 
-Les points 2 à 9 suivront dans ce lot. La définition unique de « Impayé » (point 3) sera d'abord soumise à ChatGPT.
+**ADR-968.2 — Journal du cycle de vie des abonnements ; churn et conversion des essais.**
+- **Problème :** le churn comptait tout abonnement `cancelled` modifié dans les 30 derniers jours (status + updated_at). Or tout changement de plan passe par `supersedeCurrent()` et marque l'ancien abonnement `cancelled`. La conversion, elle, comptait les essais dont le statut actuel était active ou past_due.
+- **Décision :** une table additive `subscription_lifecycle_events`, écrite depuis un seul point (les événements du modèle `Subscription`), donc par tous les chemins. Chaque chemin de résiliation nomme son motif (`SubscriptionLifecycle::because` : dunning, end_of_period, customer_immediate, gateway, superseded).
+  - Événements : started, trial_started, converted, trial_ended_unpaid, trial_expired, trial_cancelled, cancelled (perte effective), superseded (remplacement, jamais une perte), expired, past_due, recovered, suspended, reactivated, activated, cancel_scheduled, plan_changed.
+  - Chaque événement porte le montant récurrent mensuel HT et sa devise à l'instant de la transition.
+- **Mise en place :** `billing:lifecycle-baseline` enregistre l'état à l'installation (source baseline) et ne reprend que les transitions prouvées par l'audit (audit_backfill). **Aucun historique n'est inventé** : une fenêtre qui commence avant la baseline porte `history_complete = false`.
+- **Churn sur (from, to] :**
+  - population : les sociétés qui paient (active, past_due) à `from` ;
+  - churnées : celles qui n'ont plus aucun abonnement payant, en essai ou suspendu à `to`, après une perte effective dans la fenêtre (cancelled ou expired) ;
+  - un changement de plan n'est jamais une perte ; une suspension est temporaire ; une société qui paie de nouveau à `to` est « réactivée » ;
+  - churn clients = churnées / population ; churn de revenu calculé **par devise** sur le MRR à `from`.
+  - Indicateur du dashboard : fenêtre glissante de 30 jours. Valeur null quand rien n'est mesurable, jamais un 0 factice.
+- **Conversion :** cohorte des essais démarrés dans la fenêtre (90 jours pour le dashboard), un seul résultat par essai : converted, to_free, expired, cancelled, ended_unpaid ou running.
+  - converted = l'essai, ou l'abonnement qui l'a remplacé, atteint un état payé actif ; un recouvrement ultérieur n'est pas une seconde conversion ;
+  - taux = converted / décidés (les essais en cours sont exclus).
+
+**ADR-968.3 — Créances canoniques (`ReceivablesReadService`) : une source financière, plusieurs indicateurs distincts.**
+- **Source :** `invoices.amount_due`, le reste dû après chaque paiement et chaque crédit de portefeuille imputés.
+  - Un paiement partiel le diminue.
+  - Un avoir crédite le portefeuille et n'est pas imputé tant qu'il n'est pas appliqué.
+  - Un remboursement ne fait jamais renaître une créance.
+  - Montants en centimes entiers, par devise, à un instant de référence UTC explicite.
+- **Indicateurs :**
+  - reste à encaisser : open, overdue, ou uncollectible non passé en perte, avec un reste dû > 0 ;
+  - non échu : due_at ≥ instant de référence ;
+  - impayé échu : due_at < instant de référence, **quel que soit le statut stocké** ;
+  - en relance : échu et `overdue` ;
+  - en recouvrement : `uncollectible` sans passage en perte, par exemple après un échec de premier prélèvement SEPA ;
+  - passé en perte : écriture de grand livre Dr BAD_DEBT / Cr AR ; exclu du reste à encaisser ;
+  - vieillissement : jours UTC entiers depuis l'échéance, une tranche par créance, sur les restes dus.
+- **Convention d'échéance :** `due_at` est un instant ; la créance est échue strictement après lui.
+- **Consommateurs rebranchés :**
+  - widget « relances en attente » : impayé échu (excluait `overdue`) ;
+  - bannière du cockpit et règle d'alerte : impayé échu depuis au moins 7 jours ;
+  - statut de recouvrement de la Platform : en relance, plus échu et en recouvrement ;
+  - segment `at_risk` des sociétés et relances de la fiche société ;
+  - reste à encaisser de la vue Billing côté société ;
+  - rapport de vieillissement, qui devient une vue du snapshot et gagne `in_recovery_cents`.
+  - détail de rapprochement `receivablesBreakdown` (brut, passé en perte, net, AR du grand livre) : passé en perte = écriture de write-off uniquement. Avant, toute facture `uncollectible` était soustraite, si bien qu'un échec SEPA sans write-off créait un faux écart avec l'AR.
+  - Chaque consommateur garde son propre périmètre d'autorisation.
+
+**ADR-968.4 — Montants par devise, jamais additionnés entre devises, jamais en flottant.**
+- `recurringPortfolio` : le `mrr` scalaire, l'ARR et leurs composantes ne portent que la devise de reporting. Les autres devises sont dans `components_by_currency` et `other_currencies`.
+- Le jeu `billing.kpis` passe en centimes entiers, ventilés par devise (`by_currency`). Son reste à encaisser vient des créances canoniques : l'AR du grand livre n'est pas contre-passé lors d'une annulation.
+- Le widget `commercial_overview` transmet `multi_currency` et `mrr_by_currency`, et signale que l'historique du MRR est reconstitué.
+
+**ADR-968.5 — MTD.** Nouvelle période calendaire `mtd` : du 1er du mois à 00:00, dans le fuseau de reporting, jusqu'à l'instant de référence. `billing.revenue_mtd` l'utilise, conformément à son libellé « depuis le 1er du mois » ; il utilisait auparavant les 30 derniers jours. Le jeu de données expose `from`, `to` et `timezone`.
+
+**ADR-968.6 — Essais.** Le widget « essais qui se terminent » distingue les essais en cours de ceux qui ont dépassé leur fin sans être encore soldés par `billing:expire-trials` (`ended_unsettled`). Ces derniers restent listés en tête. Le widget conserve la permission `view_companies`, car il liste des sociétés.
+
+**ADR-968.7 — Files et fraîcheur.**
+- `queueStats` couvre les files default, ai, billing et billing-slow. Il indique s'il est mesurable (driver database) et l'instant de mesure.
+- Une file non mesurable est un avertissement, jamais un état sain.
+- Le jeu `billing.risk`, mis en cache, porte `computed_at`.
+
+**ADR-968.8 — `last_login_at`.** Le champ n'était écrit qu'à la première connexion. Il porte désormais la dernière authentification réussie. Ce n'est pas une présence : l'état « connecté maintenant » vient du mécanisme de présence. Ses consommateurs actuels lisent « s'est déjà connecté », ce qui reste inchangé.
+
+**ADR-968.9 — Séries par devise.** `timeseriesDataset` ajoute `by_currency[devise]{revenue_trend, cashflow_trend}`, en centimes entiers et jour par jour. Les séries scalaires mélangent les devises quand il y en a plusieurs (currency = 'MULTI') : elles ne se lisent que dans le cas d'une seule devise. Demandé par le cockpit (CC2) pour l'encaissé sur 30 jours.
+
+**Limites documentées.**
+- Avant la baseline du journal, churn et conversion ne sont pas reconstruits.
+- Une facture `void` conserve son `amount_due` sans écriture inverse au grand livre ; les créances canoniques l'excluent par son statut.
+- Aucun taux de change n'est appliqué.
 
 ## ADR-967 — Device Manager & Live Cockpit : cadrage DM-0 et fondations DM-1A (2026-12-12)
 

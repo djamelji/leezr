@@ -51,8 +51,7 @@ class CompanyController
         if ($segment = $request->query('segment')) {
             match ($segment) {
                 'at_risk' => $query->where(function ($q) {
-                    // Overdue invoices OR inactive > 30 days
-                    $q->whereRaw('(SELECT COUNT(*) FROM invoices WHERE invoices.company_id = companies.id AND invoices.status = ?) > 0', ['overdue'])
+                    $q->whereIn('companies.id', app(\App\Core\Billing\ReadModels\ReceivablesReadService::class)->pastDue()->select('company_id')) // ADR-968.3 past due, or inactive > 30 d
                         ->orWhereRaw('(SELECT MAX(created_at) FROM company_audit_logs WHERE company_audit_logs.company_id = companies.id) < ?', [now()->subDays(30)]);
                 }),
                 'high_value' => $query->whereIn('plan_key', ['business', 'pro'])
@@ -175,7 +174,8 @@ class CompanyController
 
         $invoices = $company->invoices()->orderByDesc('issued_at')->limit(20)->get();
         $paymentMethods = $company->paymentProfiles()->orderByDesc('is_default')->get();
-        $dunningInvoices = $company->invoices()->whereIn('status', ['overdue', 'open'])->where('retry_count', '>', 0)->orderByDesc('next_retry_at')->get();
+        // ADR-968.3 — canonical past-due claims, dunning first (retry_count alone missed those before a 1st attempt)
+        $dunningInvoices = app(\App\Core\Billing\ReadModels\ReceivablesReadService::class)->pastDue($company->id)->orderByRaw("CASE status WHEN 'overdue' THEN 0 WHEN 'uncollectible' THEN 1 ELSE 2 END")->orderBy('due_at')->get();
         $providerCustomer = CompanyPaymentCustomer::where('company_id', $company->id)->first();
         $lastPayment = $company->payments()->latest()->first();
         [$providerLinks, $invoices] = $this->resolveProviderLinks($providerCustomer, $subscription, $lastPayment, $invoices);
