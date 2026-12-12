@@ -83,7 +83,7 @@ class Adr9671DevicePairingTest extends TestCase
 
         return $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/$pairing/approve", [
             'user_code' => $started['user_code'], 'code' => $this->otp($op), 'name' => 'Écran direction', 'application_key' => 'screen', 'capabilities' => $caps,
-            'auth_mode' => $started['auth_mode'], ...$extra,
+            'auth_mode' => $started['auth_mode'], 'code_confirmed' => true, ...$extra,
         ]);
     }
 
@@ -151,16 +151,23 @@ class Adr9671DevicePairingTest extends TestCase
         $pairing = DevicePairing::orderBy('id')->first();
 
         $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/{$pairing->id}/approve", [
-            'user_code' => $other['user_code'], 'code' => $this->otp($op), 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer',
+            'user_code' => $other['user_code'], 'code' => $this->otp($op), 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer', 'code_confirmed' => true,
         ])->assertStatus(422)->assertJsonPath('error', 'code_mismatch');
         $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/{$pairing->id}/approve", [
-            'user_code' => $started['user_code'], 'code' => '000000', 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer',
+            'user_code' => $started['user_code'], 'code' => '000000', 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer', 'code_confirmed' => true,
         ])->assertStatus(422)->assertJsonPath('error', 'second_factor_required');
 
         $no2fa = $this->operator(['manage_devices'], twoFactor: false);
         $this->actingAs($no2fa, 'platform')->postJson("/api/platform/devices/pairings/{$pairing->id}/approve", [
-            'user_code' => $started['user_code'], 'code' => '123456', 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer',
+            'user_code' => $started['user_code'], 'code' => '123456', 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer', 'code_confirmed' => true,
         ])->assertStatus(422)->assertJsonPath('error', 'second_factor_required');
+
+        // ADR-967.5 : the explicit « this code is the one on the screen in front of me » is required by the server
+        foreach ([[], ['code_confirmed' => false]] as $confirmation) {
+            $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/{$pairing->id}/approve", [
+                'user_code' => $started['user_code'], 'code' => $this->otp($op), 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer', ...$confirmation,
+            ])->assertStatus(422)->assertJsonValidationErrors('code_confirmed');
+        }
 
         $viewer = $this->operator(['view_devices']);
         $this->actingAs($viewer, 'platform')->postJson('/api/platform/devices/pairings/lookup', ['user_code' => $started['user_code']])->assertStatus(403);

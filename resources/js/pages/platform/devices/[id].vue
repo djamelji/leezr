@@ -1,0 +1,516 @@
+<script setup>
+/**
+ * ADR-967.5 (DM-3) — device sheet : identity, presence, telemetry, connection history (three instants : last
+ * heartbeat, estimated loss, detection), audit trail, and the actions the operator's permissions allow.
+ * Composed from presets : resources/ui/presets/apps/user/view/UserBioPanel.vue (identity card),
+ * UserTabConnections / VTable (history), dialogs/UserInfoEditDialog.vue (VDialog + DialogCloseBtn) for actions.
+ * Revocation and transfer ask a fresh second factor (one-time-code field per Modern Web Guidance forms guide).
+ */
+import { $platformApi } from '@/utils/platformApi'
+import { usePlatformAuthStore } from '@/core/stores/platformAuth'
+import { formatDateTime } from '@/utils/datetime'
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import AppStatusText from '@/components/app/AppStatusText.vue'
+import { errorKey } from '@/modules/platform-admin/devices/presentation'
+
+definePage({
+  meta: {
+    layout: 'platform',
+    platform: true,
+    module: 'platform.devices',
+    anyPermission: ['view_devices', 'manage_devices'],
+    navActiveLink: 'platform-devices',
+  },
+})
+
+const { t, te } = useI18n()
+const route = useRoute('platform-devices-id')
+const auth = usePlatformAuthStore()
+const canManage = computed(() => auth.hasPermission('manage_devices'))
+
+const device = ref(null)
+const sessions = ref([])
+const audit = ref([])
+const responsible = ref(null)
+const notFound = ref(false)
+const loading = ref(true)
+
+const load = async () => {
+  try {
+    const data = await $platformApi(`/devices/${route.params.id}`)
+
+    device.value = data.device
+    sessions.value = data.sessions
+    audit.value = data.audit
+    responsible.value = data.responsible
+  }
+  catch (e) {
+    if (e?.response?.status === 404)
+      notFound.value = true
+  }
+  finally {
+    loading.value = false
+  }
+}
+
+let timer = null
+onMounted(() => { load(); timer = setInterval(() => document.visibilityState === 'visible' && load(), 30000) })
+onBeforeUnmount(() => clearInterval(timer))
+
+const telemetryRows = computed(() => {
+  const tl = device.value?.telemetry || {}
+
+  return [
+    ['battery', tl.battery != null ? `${tl.battery} %` : null],
+    ['power', tl.power ? t(`devices.telemetry.powerValue.${tl.power}`) : null],
+    ['screen', tl.screen ? t(`devices.telemetry.screenValue.${tl.screen}`) : null],
+    ['transport', tl.transport || null],
+    ['os_version', tl.os_version || null],
+    ['app_version', device.value?.app_version || null],
+    ['config', device.value ? `${device.value.applied_config_version ?? '—'}` : null],
+  ]
+})
+
+const presenceTone = p => ({ online: 'success', unstable: 'warning', offline: 'error' }[p] || 'info')
+const statusTone = st => ({ active: 'success', suspended: 'warning', revoked: 'error' }[st] || 'info')
+const endReason = s => s.ended_at ? t(`devices.history.reason.${s.end_reason || 'unknown'}`) : t('devices.history.open')
+const auditLabel = a => te(`audit.actions.${a.action}`) ? t(`audit.actions.${a.action}`) : a.action
+const auditActor = a => a.actor_type === 'system' ? t('devices.audit.system') : a.actor_type === 'device' ? t('devices.audit.device') : t('devices.audit.operator', { id: a.actor_id ?? '—' })
+
+// ── actions ──────────────────────────────────────────────────────────────
+const dialog = ref(null) // 'suspend' | 'revoke' | 'transfer'
+const reason = ref('')
+const code = ref('')
+const operatorId = ref(null)
+const operators = ref([])
+const acting = ref(false)
+const actionError = ref('')
+const actionDone = ref('')
+
+const open = async kind => {
+  dialog.value = kind
+  reason.value = ''
+  code.value = ''
+  operatorId.value = null
+  actionError.value = ''
+  if (kind === 'transfer' && !operators.value.length)
+    operators.value = (await $platformApi('/devices/operators').catch(() => ({ operators: [] }))).operators
+}
+
+const operatorItems = computed(() => operators.value.filter(o => o.id !== device.value?.responsible_user_id).map(o => ({ title: o.display_name, value: o.id })))
+
+const needsCode = computed(() => dialog.value === 'revoke' || dialog.value === 'transfer')
+
+const canConfirm = computed(() => {
+  if (acting.value)
+    return false
+  if (needsCode.value && !/^\d{6}$/.test(code.value))
+    return false
+  if (dialog.value === 'transfer')
+    return !!operatorId.value
+
+  return reason.value.trim().length > 0
+})
+
+const confirmAction = async () => {
+  acting.value = true
+  actionError.value = ''
+  try {
+    const body = dialog.value === 'transfer'
+      ? { operator_id: operatorId.value, code: code.value }
+      : { reason: reason.value.trim(), ...(needsCode.value ? { code: code.value } : {}) }
+
+    await $platformApi(`/devices/${device.value.id}/${dialog.value}`, { method: 'POST', body })
+    actionDone.value = t(`devices.actions.${dialog.value}Done`)
+    dialog.value = null
+    await load()
+  }
+  catch (e) {
+    actionError.value = t(errorKey(e))
+    code.value = ''
+  }
+  finally {
+    acting.value = false
+  }
+}
+</script>
+
+<template>
+  <section>
+    <AppPageHeader
+      :back="{ to: { name: 'platform-devices' }, label: t('devices.pair.backToFleet') }"
+      :title="device?.name || t('devices.title')"
+      :description="device?.application ? t(`devices.applications.${device.application}`) : ''"
+      data-test="device-header"
+    />
+
+    <VAlert
+      v-if="notFound"
+      type="warning"
+      variant="tonal"
+    >
+      {{ t('devices.notFound') }}
+    </VAlert>
+
+    <VProgressLinear
+      v-else-if="loading"
+      indeterminate
+    />
+
+    <VRow v-else-if="device">
+      <!-- Identity (preset UserBioPanel) -->
+      <VCol
+        cols="12"
+        md="5"
+        lg="4"
+      >
+        <VCard class="mb-6">
+          <VCardText class="text-center pt-8">
+            <VAvatar
+              rounded
+              :size="88"
+              color="primary"
+              variant="tonal"
+            >
+              <VIcon
+                icon="tabler-device-tablet"
+                size="48"
+              />
+            </VAvatar>
+            <h5 class="text-h5 mt-4">
+              {{ device.name }}
+            </h5>
+            <div class="d-flex justify-center gap-4 mt-2">
+              <AppStatusText
+                :tone="presenceTone(device.presence)"
+                :text="t(`devices.presence.${device.presence}`)"
+              />
+              <AppStatusText
+                :tone="statusTone(device.status)"
+                :text="t(`devices.status.${device.status}`)"
+              />
+            </div>
+          </VCardText>
+
+          <VCardText>
+            <h5 class="text-h5">
+              {{ t('devices.sheet.details') }}
+            </h5>
+            <VDivider class="my-4" />
+            <VList class="card-list">
+              <VListItem>
+                <span class="font-weight-medium">{{ t('devices.columns.application') }} :</span>
+                {{ device.application ? t(`devices.applications.${device.application}`) : '—' }}
+              </VListItem>
+              <VListItem>
+                <span class="font-weight-medium">{{ t('devices.declared.authMode') }} :</span>
+                {{ t(`devices.authMode.${device.auth_mode}`) }}
+              </VListItem>
+              <VListItem>
+                <span class="font-weight-medium">{{ t('devices.sheet.responsible') }} :</span>
+                {{ responsible?.display_name || '—' }}
+              </VListItem>
+              <VListItem>
+                <span class="font-weight-medium">{{ t('devices.sheet.approvedAt') }} :</span>
+                {{ device.approved_at ? formatDateTime(device.approved_at) : '—' }}
+              </VListItem>
+              <VListItem>
+                <span class="font-weight-medium">{{ t('devices.columns.lastSeen') }} :</span>
+                {{ device.last_seen_at ? formatDateTime(device.last_seen_at) : t('devices.neverSeen') }}
+              </VListItem>
+              <VListItem v-if="device.suspend_reason">
+                <span class="font-weight-medium">{{ t('devices.sheet.suspendReason') }} :</span>
+                {{ device.suspend_reason }}
+              </VListItem>
+              <VListItem v-if="device.revoked_at">
+                <span class="font-weight-medium">{{ t('devices.sheet.revokedAt') }} :</span>
+                {{ formatDateTime(device.revoked_at) }}
+              </VListItem>
+              <VListItem>
+                <span class="font-weight-medium">{{ t('devices.sheet.capabilities') }} :</span>
+                {{ (device.capabilities || []).join(', ') || '—' }}
+              </VListItem>
+            </VList>
+          </VCardText>
+
+          <VCardText
+            v-if="canManage && device.status !== 'revoked'"
+            class="d-flex flex-wrap gap-3 justify-center"
+          >
+            <VBtn
+              v-if="device.status === 'active'"
+              color="warning"
+              variant="tonal"
+              data-test="device-suspend"
+              @click="open('suspend')"
+            >
+              {{ t('devices.actions.suspend') }}
+            </VBtn>
+            <VBtn
+              variant="tonal"
+              data-test="device-transfer"
+              @click="open('transfer')"
+            >
+              {{ t('devices.actions.transfer') }}
+            </VBtn>
+            <VBtn
+              color="error"
+              variant="tonal"
+              data-test="device-revoke"
+              @click="open('revoke')"
+            >
+              {{ t('devices.actions.revoke') }}
+            </VBtn>
+          </VCardText>
+          <VCardText
+            v-if="canManage && device.status === 'suspended'"
+            class="text-body-2 text-center pt-0"
+          >
+            {{ t('devices.sheet.suspendedHint') }}
+          </VCardText>
+        </VCard>
+      </VCol>
+
+      <VCol
+        cols="12"
+        md="7"
+        lg="8"
+      >
+        <VAlert
+          v-if="actionDone"
+          type="success"
+          variant="tonal"
+          class="mb-6"
+          role="status"
+          closable
+          @click:close="actionDone = ''"
+        >
+          {{ actionDone }}
+        </VAlert>
+
+        <!-- Telemetry -->
+        <VCard
+          class="mb-6"
+          :title="t('devices.telemetry.title')"
+          :subtitle="t('devices.telemetry.subtitle')"
+        >
+          <VCardText>
+            <VRow>
+              <VCol
+                v-for="[key, value] in telemetryRows"
+                :key="key"
+                cols="6"
+                sm="4"
+              >
+                <div class="text-body-2 text-disabled">
+                  {{ t(`devices.telemetry.${key}`) }}
+                </div>
+                <div class="text-body-1 font-weight-medium">
+                  {{ value ?? '—' }}
+                </div>
+              </VCol>
+            </VRow>
+          </VCardText>
+        </VCard>
+
+        <!-- Connection history (preset VTable) -->
+        <VCard
+          class="mb-6"
+          :title="t('devices.history.title')"
+          :subtitle="t('devices.history.subtitle')"
+        >
+          <VTable class="text-no-wrap">
+            <thead>
+              <tr>
+                <th scope="col">
+                  {{ t('devices.history.started') }}
+                </th>
+                <th scope="col">
+                  {{ t('devices.history.lastHeartbeat') }}
+                </th>
+                <th scope="col">
+                  {{ t('devices.history.ended') }}
+                </th>
+                <th scope="col">
+                  {{ t('devices.history.detected') }}
+                </th>
+                <th scope="col">
+                  {{ t('devices.history.reasonTitle') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(s, i) in sessions"
+                :key="i"
+              >
+                <td>{{ formatDateTime(s.started_at) }}</td>
+                <td>{{ s.last_heartbeat_at ? formatDateTime(s.last_heartbeat_at) : '—' }}</td>
+                <td>{{ s.ended_at ? formatDateTime(s.ended_at) : '—' }}</td>
+                <td>{{ s.closed_at ? formatDateTime(s.closed_at) : '—' }}</td>
+                <td>
+                  <AppStatusText
+                    :tone="s.ended_at ? 'info' : 'success'"
+                    :text="endReason(s)"
+                  />
+                </td>
+              </tr>
+              <tr v-if="!sessions.length">
+                <td
+                  colspan="5"
+                  class="text-center text-disabled"
+                >
+                  {{ t('devices.history.empty') }}
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
+        </VCard>
+
+        <!-- Audit trail -->
+        <VCard :title="t('devices.audit.title')">
+          <VTable class="text-no-wrap">
+            <thead>
+              <tr>
+                <th scope="col">
+                  {{ t('devices.audit.when') }}
+                </th>
+                <th scope="col">
+                  {{ t('devices.audit.what') }}
+                </th>
+                <th scope="col">
+                  {{ t('devices.audit.who') }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(a, i) in audit"
+                :key="i"
+              >
+                <td>{{ formatDateTime(a.at) }}</td>
+                <td>
+                  <AppStatusText
+                    :tone="a.severity === 'warning' ? 'warning' : a.severity === 'critical' ? 'error' : 'info'"
+                    :text="auditLabel(a)"
+                  />
+                </td>
+                <td>{{ auditActor(a) }}</td>
+              </tr>
+              <tr v-if="!audit.length">
+                <td
+                  colspan="3"
+                  class="text-center text-disabled"
+                >
+                  {{ t('devices.audit.empty') }}
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
+        </VCard>
+      </VCol>
+    </VRow>
+
+    <!-- Action dialog (preset UserInfoEditDialog : VDialog + DialogCloseBtn) -->
+    <VDialog
+      :width="$vuetify.display.smAndDown ? 'auto' : 560"
+      :model-value="!!dialog"
+      @update:model-value="v => !v && (dialog = null)"
+    >
+      <DialogCloseBtn @click="dialog = null" />
+      <VCard
+        v-if="dialog"
+        class="pa-sm-8 pa-2"
+      >
+        <VCardText>
+          <h4 class="text-h4 text-center mb-2">
+            {{ t(`devices.actions.${dialog}Title`) }}
+          </h4>
+          <p class="text-body-1 text-center mb-6">
+            {{ t(`devices.actions.${dialog}Hint`, { name: device?.name }) }}
+          </p>
+          <VForm @submit.prevent="confirmAction">
+            <VRow>
+              <VCol
+                v-if="dialog !== 'transfer'"
+                cols="12"
+              >
+                <AppTextarea
+                  v-model="reason"
+                  :label="t('devices.actions.reason')"
+                  maxlength="300"
+                  rows="3"
+                  autofocus
+                  data-test="action-reason"
+                />
+              </VCol>
+              <VCol
+                v-else
+                cols="12"
+              >
+                <AppSelect
+                  v-model="operatorId"
+                  data-test="transfer-operator"
+                  :label="t('devices.actions.newResponsible')"
+                  :items="operatorItems"
+                  :no-data-text="t('devices.actions.noOperator')"
+                />
+              </VCol>
+              <VCol
+                v-if="needsCode"
+                cols="12"
+                sm="7"
+              >
+                <div
+                  id="action-otp-hint"
+                  class="text-body-2 mb-2"
+                >
+                  {{ auth.twoFactorEnabled ? t('devices.secondFactor.hint') : t('devices.secondFactor.notEnabled') }}
+                </div>
+                <AppTextField
+                  v-model="code"
+                  :label="t('devices.secondFactor.label')"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  pattern="\d{6}"
+                  maxlength="6"
+                  aria-describedby="action-otp-hint"
+                  style="letter-spacing: 4px;"
+                  data-test="action-otp"
+                />
+              </VCol>
+            </VRow>
+            <VAlert
+              v-if="actionError"
+              type="error"
+              variant="tonal"
+              class="mt-4"
+              role="alert"
+            >
+              {{ actionError }}
+            </VAlert>
+            <div class="d-flex justify-center gap-4 mt-6">
+              <VBtn
+                color="secondary"
+                variant="tonal"
+                @click="dialog = null"
+              >
+                {{ t('common.cancel') }}
+              </VBtn>
+              <VBtn
+                type="submit"
+                :color="dialog === 'revoke' ? 'error' : dialog === 'suspend' ? 'warning' : 'primary'"
+                :loading="acting"
+                :disabled="!canConfirm"
+                data-test="action-confirm"
+              >
+                {{ t(`devices.actions.${dialog}`) }}
+              </VBtn>
+            </div>
+          </VForm>
+        </VCardText>
+      </VCard>
+    </VDialog>
+  </section>
+</template>

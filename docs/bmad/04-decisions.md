@@ -36582,3 +36582,64 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
   - filtres `status` et `presence` (calculée en requête avec les mêmes seuils, `DevicePresenceFilter`) ;
   - recherche par nom, avec un `LIKE … ESCAPE '!'` portable entre SQLite et MySQL ;
   - compteurs du parc (`summary`).
+
+### ADR-967.5 — Device Manager DM-3 : écrans Platform › Appareils, shell d'appareil générique, recette réelle
+
+**Date** : 2026-12-12 · **Statut** : implémenté sur `feature/device-manager-live-cockpit` (non fusionné) · **Cadre** : revues ChatGPT de DM-3 et directive du propriétaire « rien de bâclé »
+
+**Écrans Platform** (stock Vuexy et conventions ADR-782) :
+- `/platform/devices` :
+  - `AppPageHeader` ;
+  - `AppStatStrip` cliquable (en ligne, instable, hors ligne, suspendus) : une cellule filtre la liste ;
+  - inventaire `VDataTableServer` avec pagination serveur, recherche, filtres présence et statut ;
+  - `AppStatusText` pour la présence et le statut ;
+  - bandeau « supervision non fiable » quand la présence est inconnue ;
+  - rafraîchissement toutes les 30 s quand l'onglet est visible.
+- `/platform/devices/pair` (la `verification_uri`) :
+  - code de l'appareil ;
+  - informations déclarées, signalées comme déclaratives ;
+  - nom, application, capacités limitées à ce que l'opérateur détient ;
+  - réappairage d'un appareil existant (hors révoqués) ;
+  - acquittement explicite du mode d'authentification ;
+  - second facteur frais dans un champ unique (`type=text`, `inputmode=numeric`, `autocomplete=one-time-code`, consigne au-dessus ; Modern Web Guidance, guides forms et sms-otp-form).
+- `/platform/devices/{id}` :
+  - identité, présence et statut ;
+  - télémétrie ;
+  - historique à trois instants (dernier signal, perte estimée, détection) ;
+  - journal d'audit de l'appareil (cycle de vie et appairages) ;
+  - actions selon la permission : suspendre (motif), transférer (2FA), révoquer (motif et 2FA, terminal).
+  - Les actions passent par `VDialog` et `DialogCloseBtn` (preset UserInfoEditDialog) ; voir 06-ui-policy.
+- Lecteur (`view_devices` seul) : voit le parc et les fiches, sans aucune action. Le serveur refuse (403) et le garde de route renvoie la page d'appairage en 403.
+
+**Serveur** :
+- `GET /devices/applications` (registre fermé, capacités avec la permission requise) et `GET /devices/operators` (opérateurs actifs détenant `manage_devices`), tous deux réservés à `manage_devices`.
+- La fiche contient le responsable et le journal de l'appareil, jamais un secret.
+- La route `show` est contrainte à un ULID.
+- `/pair/start` renvoie `verification_uri_complete` (RFC 8628 §3.3.1).
+
+**Shell d'appareil `/display`** (option A validée par ChatGPT) :
+- Application `display_shell`, sans aucune capacité propre (les intrinsèques suffisent) ni configuration distante avant DM-4. Ce n'est pas une coquille vendable (ADR-566) : c'est le client technique sur lequel LC-1 chargera son application.
+- Il affiche uniquement les états qu'il observe : veille, démarrage, attente d'appairage, connecté, connexion interrompue, accès refusé, réappairage nécessaire, service indisponible. Jamais « suspendu » ni « révoqué » : un appareil suspendu reçoit le même refus qu'un inconnu.
+- Jeton d'accès en mémoire seulement ; jeton de rafraîchissement dans le cookie HttpOnly, Secure, SameSite=Strict, chemin limité.
+- Heartbeat à la cadence donnée par le serveur, avec gigue de ±10 %. Reconnexion avec backoff exponentiel, et immédiate sur l'événement `online`.
+- **Un seul onglet actif par navigateur (élection de leader)**. Le jeton de rafraîchissement est unique et partagé : deux onglets qui le présenteraient passeraient pour un rejeu, et le serveur suspendrait l'appareil.
+  - Le leader tient un Web Lock toute sa vie ; le navigateur le libère à la fermeture de l'onglet, et un autre onglet prend le relais.
+  - Sans Web Locks : un bail dans `localStorage`, renouvelé toutes les 5 s et vérifié avant chaque rafraîchissement. Un onglet qui a perdu le bail se retire.
+  - `localStorage` n'offre pas de comparaison-écriture atomique (revue ChatGPT) : deux onglets peuvent croire tenir le bail. Chaque détenteur s'annonce donc sur un `BroadcastChannel` ; en cas de conflit, le plus petit identifiant d'onglet gagne et l'autre se retire. Un nouveau détenteur attend 2 s avant son premier rafraîchissement, le temps que les deux s'entendent. Le repli reste conservateur : au moindre doute, un onglet se met en veille au lieu de présenter le jeton. La sécurité serveur (rejeu → suspension) n'est pas affaiblie. Recette M5 : 5 rechargements simultanés de deux onglets, toujours un seul leader, aucun rejeu.
+  - Les autres onglets restent en veille et n'envoient rien.
+- Réponse de rotation perdue : la politique stricte est conservée (RFC 9700, détection de rejeu). L'issue est explicite (« réappairage nécessaire ») et sans boucle.
+- Typographie et couleurs réglées dans Platform › Settings (`usePublicTheme`).
+- QR code de la `verification_uri_complete` (composant `AppQrCode`) :
+  - le code arrive prérempli sur la page d'appairage ;
+  - une **confirmation explicite** est obligatoire sur tout parcours (lien, QR code ou saisie), **exigée par le serveur** (`code_confirmed` accepté, sinon 422) et pas seulement par un bouton désactivé ; un avertissement s'y ajoute quand le code vient d'un lien (« ce code correspond à celui affiché sur l'appareil »), car un QR code peut être photographié ou transmis à distance (RFC 8628 §5.4, revue ChatGPT) ;
+  - l'opérateur confirme toujours par une 2FA fraîche.
+
+**Recette réelle** (cadre ADR-827, 831 et 914.2, sans contournement) :
+- Clone marqué `leezr_recipe_dm3`, créé par `make-clone.sh` à partir d'une base propre (`leezr_live_cockpit_seed`). Les données de recette passent par le `e2e:php` gardé.
+- HTTPS réel sans `sudo` : un nginx utilisateur sur `https://localhost:8967`, TLS direct, FastCGI vers le php-fpm de Valet avec `HTTPS=on`. Aucune modification applicative : aucun `trustProxies` ajouté.
+- Deux processus Chrome indépendants, l'un pour l'opérateur et l'autre pour l'appareil. L'opérateur n'est pas super_admin et utilise la 2FA.
+- Trois specs :
+  - `tests/e2e/adr9675-device-manager.spec.js` : 10 scénarios (appairage, rotation, présence, alerte, isolation, transfert, suspension, réappairage par QR code, module coupé, révocation) ;
+  - `adr9675-device-multitab.spec.js` : 2 puis 3 onglets, fermeture du leader, coupure pendant une rotation, réponse de rotation perdue, navigateur sans Web Locks ;
+  - `adr9675-device-real-silence.spec.js` : silence réel de plus de 10 minutes, sans aucune écriture en base. Seul l'événement planifié `devices:evaluate-presence` tourne (`schedule:test --name`), car `schedule:work` relèverait aussi une boîte IMAP, synchroniserait les taux de change et livrerait des webhooks.
+- Les tests PHP du worktree ont leur propre fichier d'environnement de test (APP_URL des tests, sans secret), indépendant du serveur de recette.

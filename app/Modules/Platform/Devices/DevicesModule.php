@@ -7,8 +7,7 @@ use App\Core\Modules\ModuleDefinition;
 use App\Core\Modules\ModuleManifest;
 
 /**
- * ADR-967 — Device Manager (Platform scope). DM-1A : manifest and rights only ; no route, no screen yet (DM-2 pairing,
- * DM-3 screens). manage_devices approves, suspends and revokes devices : explicit grant only
+ * ADR-967 — Device Manager (Platform scope). DM-1A : manifest and rights ; DM-2 pairing ; DM-3 screens (ADR-967.5). manage_devices approves, suspends and revokes devices : explicit grant only
  * (PlatformPermissionCatalog::EXPLICIT_GRANT_ONLY), never offered automatically to a role.
  *
  * Its tables (platform_devices*) carry no company_id and no foreign key to a tenant table : outside the Data Extract
@@ -25,8 +24,11 @@ class DevicesModule implements ModuleDefinition
             surface: 'structure',
             sortOrder: 64,
             capabilities: new Capabilities(
-                navItems: [],
-                routeNames: [],
+                navItems: [
+                    // ADR-967.5 (DM-3) : Platform › Devices ; readers and managers alike
+                    ['key' => 'devices', 'title' => 'Devices', 'to' => ['name' => 'platform-devices'], 'icon' => 'tabler-device-tablet', 'anyPermission' => ['view_devices', 'manage_devices'], 'group' => 'system', 'sort' => 64],
+                ],
+                routeNames: ['platform-devices', 'platform-devices-id', 'platform-devices-pair'],
             ),
             permissions: [
                 ['key' => 'view_devices', 'label' => 'View Devices'],

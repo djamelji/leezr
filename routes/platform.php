@@ -648,9 +648,12 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     Route::middleware(['module.active:platform.devices'])->group(function () {
         Route::middleware(['platform.permission:view_devices|manage_devices'])->group(function () {
             Route::get('/devices', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'index']);
-            Route::get('/devices/{publicId}', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'show']);
+            Route::get('/devices/{publicId}', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'show'])->whereUlid('publicId'); // ADR-967.5 : /devices/applications and /devices/operators are not ids
         });
         Route::middleware(['platform.permission:manage_devices'])->group(function () {
+            // ADR-967.5 : what the pairing and transfer dialogs offer (closed registry ; operators able to take a device)
+            Route::get('/devices/applications', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'applications']);
+            Route::get('/devices/operators', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'operators']);
             Route::post('/devices/pairings/lookup', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'lookup'])
                 ->middleware('throttle:20,1,platform-devices-lookup');
             Route::post('/devices/pairings/{pairing}/approve', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'approve']);

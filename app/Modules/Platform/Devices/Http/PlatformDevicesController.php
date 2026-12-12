@@ -46,7 +46,42 @@ class PlatformDevicesController
 
         return response()->json(['device' => self::present($device, \App\Core\Devices\DeviceAvailability::supervisionReliable()),
             'sessions' => $device->sessions()->orderByDesc('started_at')->limit(50)
-                ->get(['started_at', 'last_heartbeat_at', 'ended_at', 'closed_at', 'end_reason', 'ip', 'app_version'])]);
+                ->get(['started_at', 'last_heartbeat_at', 'ended_at', 'closed_at', 'end_reason', 'ip', 'app_version']),
+            'responsible' => $device->responsible_user_id ? PlatformUser::query()->find($device->responsible_user_id, ['id', 'first_name', 'last_name'])?->only(['id', 'display_name']) : null,
+            'audit' => self::auditOf($device)]);
+    }
+
+    /** ADR-967.5 — the closed registry, as the pairing dialog offers it (capabilities with the permission they need). */
+    public function applications(\App\Core\Devices\DeviceApplicationRegistry $registry): JsonResponse
+    {
+        return response()->json(['applications' => collect($registry->all())->filter(fn ($a) => in_array('platform', $a->ownerScopes(), true))
+            ->map(fn ($a) => ['key' => $a->key(), 'label' => $a->label(),
+                'capabilities' => collect($a->capabilities())->map(fn ($c, $k) => ['key' => $k, 'label' => $c['label'], 'permission' => $c['permission']])->values()])
+            ->values()]);
+    }
+
+    /** ADR-967.5 — operators a device can be transferred to : active and holding manage_devices (rechecked at transfer). */
+    public function operators(): JsonResponse
+    {
+        $policy = app(\App\Modules\Platform\Devices\PlatformDeviceCoveragePolicy::class);
+
+        return response()->json(['operators' => PlatformUser::query()->orderBy('first_name')->get()
+            ->filter(fn (PlatformUser $u) => $policy->operatorIsActive($u->id) && $u->hasPermission('manage_devices'))
+            ->map(fn (PlatformUser $u) => ['id' => $u->id, 'display_name' => $u->display_name])->values()]);
+    }
+
+    /** The device's own trail : its lifecycle and its pairings (approval, re-pairing, refusal). Never a secret. */
+    private static function auditOf(Device $device): array
+    {
+        $pairings = DevicePairing::query()->where('device_id', $device->id)->pluck('id')->map(fn ($id) => (string) $id);
+
+        return \App\Core\Audit\PlatformAuditLog::query()
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('target_type', 'device')->where('target_id', $device->public_id))
+                ->orWhere(fn ($q) => $q->where('target_type', 'device_pairing')->whereIn('target_id', $pairings)))
+            ->orderByDesc('created_at')->limit(50)
+            ->get(['action', 'actor_type', 'actor_id', 'severity', 'diff_before', 'diff_after', 'created_at'])
+            ->map(fn ($l) => ['action' => $l->action, 'actor_type' => $l->actor_type, 'actor_id' => $l->actor_id, 'severity' => $l->severity,
+                'before' => $l->diff_before, 'after' => $l->diff_after, 'at' => $l->created_at])->all();
     }
 
     public function lookup(Request $request): JsonResponse
@@ -66,6 +101,9 @@ class PlatformDevicesController
             'name' => ['required', 'string', 'max:100'], 'application_key' => ['required', 'string', 'max:60'],
             'capabilities' => ['array'], 'capabilities.*' => ['string', 'max:80'], 'device_id' => ['nullable', 'string', 'size:26'],
             'auth_mode' => ['required', 'string', 'in:browser_cookie,native_bearer'],   // ADR-967.2 : explicit acknowledgement
+            // ADR-967.5 : the operator states that the code matches the screen in front of them — enforced HERE, not only
+            // by a disabled button (a QR code or a link can be photographed or forwarded : RFC 8628 §5.4)
+            'code_confirmed' => ['accepted'],
         ]);
         $operator = $this->operator($request);
         if (! $this->ops->confirmsPairing($pairing, $input['user_code'])) {
