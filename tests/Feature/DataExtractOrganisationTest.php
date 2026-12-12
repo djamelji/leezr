@@ -171,7 +171,7 @@ class DataExtractOrganisationTest extends TestCase
 
     public function test_never_a_classified_value_a_person_held_value_a_pay_element_a_secret_or_the_twin(): void
     {
-        $all = implode("\n", $this->archive());
+        $all = \Tests\Support\ArchiveText::of($this->archive());
         foreach (['NIR-EXP', 'CHIFFRE-EXP', 'RESTREINT-EXP', 'DEVENU-EXP', 'AVANT-EXP', 'PERSON-EXP', '93,93', '9393', '1777', '17,77', 'hist-EXP', 'smtp-error',
             'TWIN', 'twin@membre.test', '"51"'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");

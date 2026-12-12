@@ -36176,3 +36176,53 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
   - le propriétaire, avec la même destination autorisée, y arrive ; les marqueurs sont consommés.
 
 **Hors périmètre** (audit UX global non démarré) : une 403 renvoyée par une API à l'intérieur d'une page autorisée relève de cette page.
+
+### ADR-966.27 — P1c-3 : contrat d'extraction v2, une archive autonome et vérifiable (2026-12-12)
+
+**Contexte.** Le GO ChatGPT demande une extraction compréhensible, vérifiable et exploitable sans connaître le schéma Laravel. Elle doit faire évoluer le Data Extract Engine existant, pas construire un nouveau moteur.
+
+**Constat préalable.** Une colonne ne peut pas être typée d'après son nom ou le schéma SQL. Les producteurs formatent leurs valeurs : `issued_at` sort en date seule, les montants en `9,90` (virgule décimale), les pointages à la minute, l'audit à la seconde. Une déduction aurait menti.
+
+**Décision.**
+- **Format** : le manifeste garde toutes ses clés v1 (`files`, `exclusions`, `missing`, `outcome`…), lues par l'interface et par les contrôles au téléchargement. `format_version` passe à 2.
+- **Sections ajoutées** (`App\Core\DataExtract\ExtractManifest`) :
+  - `contract` : `leezr.extract` v2 et ses règles d'évolution (ajout compatible, changement de type, renommage, suppression, changement sémantique, relation) ;
+  - `software_version` : la version de Leezr, distincte de celle du format ;
+  - `extraction` : identifiant, demande, fenêtre de génération, et cohérence par jeu. L'archive n'est jamais présentée comme un instantané transactionnel ;
+  - `scope` : périmètre dans les droits du destinataire. « Complète » ne veut pas dire « toutes les données » ;
+  - `conventions` : encodage, BOM, séparateur, valeur nulle, protection contre les formules, fuseau horaire, vocabulaire des types ;
+  - `datasets` : seulement les jeux **remis**, jamais un jeu retenu. Pour chacun : clé, module, version du schéma, format, sensibilité, portée, colonne temporelle, fichiers avec leurs lignes et leur description, colonnes ;
+  - `integrity` : SHA-256 et taille de chaque entrée.
+- **Types de colonnes déclarés, jamais devinés** (`ColumnType`, vocabulaire fermé) : `text`, `identifier`, `integer`, `decimal_comma`, `date`, `datetime_minute`, `datetime_second`, `duration_hhmm`, `currency`, `email`, `enum`, avec `?` pour une valeur nullable.
+  - Le module les déclare dans `DatasetDefinition::$columnTypes`. Un type inconnu ou une colonne inexistante échoue dès la déclaration.
+  - Un test contrôle chaque cellule de l'archive contre son type déclaré. Ce contrôle a trouvé et fait corriger un vrai écart : les dates d'embauche et de sortie sont désormais normalisées en `AAAA-MM-JJ` par le producteur (octets identiques sous MySQL).
+  - Une colonne non déclarée apparaît `undeclared` : elle n'est jamais présentée comme typée.
+  - Pilote : membres, journal d'audit, collaborateurs.
+  - **Cliquet** : 35 jeux historiques ont une base gelée de colonnes non déclarées, qui ne peut que diminuer. Un nouveau fournisseur doit déclarer toutes ses colonnes, sinon l'invariant échoue.
+- **Relations** : `DatasetDefinition::$references` (colonne → `jeu.colonne`), exemple contrats → collaborateurs. Une référence n'apporte jamais la donnée référencée, et un jeu retenu n'est pas décrit.
+- **Intégrité** :
+  - `SHA256SUMS` couvre chaque entrée de l'archive, `manifest.json` et `LISEZMOI.txt` compris, sauf lui-même (pas de référence circulaire) ;
+  - format lu par `sha256sum -c` ;
+  - les documents stockés sont hachés à la copie ;
+  - ce n'est **pas** une signature : le manifeste le dit.
+- **Documentation intégrée** : `LISEZMOI.txt`, générée depuis le manifeste et les définitions des modules, sans texte statique par jeu. Elle explique comment ouvrir les fichiers, le contenu, les exclusions, la vérification et les limites.
+- **Compatibilité** :
+  - les anciennes archives v1 restent lisibles ;
+  - les contrôles documentaires (ADR-966.19 et 966.25) sont inchangés : une archive non conforme reste « À régénérer » ;
+  - le test d'équivalence historique vérifie toujours chaque entrée v1 octet par octet, avec une seule exception documentée (dates d'embauche et de sortie sous SQLite).
+
+**Preuves.**
+- `DataExtractEngineTest`, 5 nouveaux tests :
+  - le contrat décrit exactement l'archive (jeux, fichiers, lignes, colonnes, aucun chemin physique) ;
+  - les types tiennent cellule par cellule ;
+  - empreintes recalculées indépendamment, altération détectée, `SHA256SUMS` exhaustif ;
+  - un jeu retenu n'est jamais décrit ;
+  - cliquet, nouveau fournisseur incomplet et type inconnu.
+- Archive fictive (entreprise de recette) vérifiée avec l'outil système `shasum -a 256 -c SHA256SUMS` : 96 fichiers OK, une altération détectée. Exemple dans `docs/bmad/p1c-3-manifest-v2/`.
+- `tests/Support/ArchiveText` : les tests « jamais dans l'archive » ignorent les empreintes et les tailles, qui sont du hexadécimal aléatoire et pourraient contenir un nombre court par hasard. Rien d'autre n'est ignoré.
+
+**Réserves.**
+- 1 222 colonnes restent non déclarées. Leur déclaration se fera module par module, sous le cliquet.
+- Les descriptions de fichiers suivent la langue de génération ; le lisez-moi est en français.
+- Les relations sont déclarées sur un exemple.
+- Le multi-volume est préparé (empreinte par entrée), mais relève de P1c-5.

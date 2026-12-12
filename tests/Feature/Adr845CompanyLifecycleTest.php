@@ -167,7 +167,7 @@ class Adr845CompanyLifecycleTest extends TestCase
         $this->assertSame(['from' => '2026-01-01', 'to' => '2026-12-31'], collect($manifest['files'])->firstWhere('path', 'workforce/time/entries_2026.csv')['period']);
         $this->assertNotEmpty($manifest['exclusions']);
 
-        $all = implode("\n", $files);
+        $all = \Tests\Support\ArchiveText::of($files);
         $this->assertStringNotContainsString('Secret', $all, 'another company\'s data never exported');
         $this->assertStringNotContainsString('$2y$', $all, 'no password hash');
         $this->assertStringNotContainsString('remember_token', $all);

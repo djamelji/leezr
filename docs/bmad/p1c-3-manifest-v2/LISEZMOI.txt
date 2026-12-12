@@ -1,0 +1,169 @@
+EXPORT DE DONNÉES LEEZR — [RECETTE] P1c Extraction
+============================================================
+Contrat : leezr.extract v2 — logiciel Leezr dev
+Extraction 721e02e8-5938-4719-a747-e2fa5f91abef, générée du 2026-12-12T13:35:38+00:00 au 2026-12-12T13:35:39+00:00
+Résultat : complète dans le périmètre de vos droits
+
+OUVRIR LES FICHIERS
+- CSV : UTF-8 avec BOM, séparateur « ; ». La première ligne porte les libellés ; les clés stables des colonnes sont dans manifest.json (datasets[].columns).
+- Cellule vide = valeur absente. Une cellule texte commençant par = + - @ est précédée d'une apostrophe (protection contre les formules) : retirez-la.
+- Fuseau horaire des dates : Europe/Paris.
+
+CONTENU (32 ensembles de données)
+- core.settings:company : Company identity, address, plan and active modules
+    company.json — Company identity, address, plan and active modules (1 ligne(s))
+- core.members:members : Users attached and their access
+    members.csv — Users attached and their access (5 ligne(s))
+- workforce:employees : Employees (HR record without pay or national identifier)
+    workforce/employees.csv — Employees (HR record without pay or national identifier) (1 ligne(s))
+- workforce:contracts : Employment contracts (metadata; signed documents are in documents/)
+    workforce/contracts.csv — Employment contracts (metadata; signed documents are in documents/) (1 ligne(s))
+- workforce:time — aucun fichier : pas de donnée à exporter
+- logistics_shipments:shipments : Shipments and deliveries
+    logistics/shipments.csv — Shipments and deliveries (0 ligne(s))
+- core.billing:billing
+    billing/invoices.csv — Invoices issued by Leezr (0 ligne(s))
+    billing/subscriptions.csv — Subscription history (0 ligne(s))
+- core.audit:audit : Company audit log
+    audit/company_audit_log.csv — Company audit log (18 ligne(s))
+- core.documents:documents : Document index (included, missing or beyond the size budget)
+    documents/index.csv — Document index (included, missing or beyond the size budget) (2 ligne(s))
+    + 2 fichier(s) joint(s), décrits par leur index
+- core.documents:personal_files — aucun fichier : pas de donnée à exporter
+- workforce_leave:leave_types : Absence types and their rules
+    workforce/leave/types.csv — Absence types and their rules (0 ligne(s))
+- workforce_leave:leave_ledger : Leave ledger (source of every balance)
+    workforce/leave/ledger.csv — Leave ledger (source of every balance) (0 ligne(s))
+- workforce_leave:leave_balances : Leave balances recomputed from the ledger
+    workforce/leave/balances.csv — Leave balances recomputed from the ledger (0 ligne(s))
+- workforce_leave:leave_regularisations : Accrual regularisation decisions
+    workforce/leave/regularisations.csv — Accrual regularisation decisions (0 ligne(s))
+- workforce_leave:leave_requests : Absence request history (without reason or stoppage : sensitive data pending policy)
+    workforce/leave/requests.csv — Absence request history (without reason or stoppage : sensitive data pending policy) (0 ligne(s))
+- core.billing:billing_details
+    billing/invoice_lines.csv — Invoice lines (0 ligne(s))
+    billing/credit_notes.csv — Credit notes (0 ligne(s))
+    billing/payments.csv — Payments (0 ligne(s))
+    billing/refunds.csv — Refunds (0 ligne(s))
+    billing/wallet.csv — Wallet movements (the balance is the last « Balance after ») (0 ligne(s))
+    billing/addons.csv — Subscribed add-ons (1 ligne(s))
+    billing/payment_methods.csv — Payment methods (display only, never a token) (0 ligne(s))
+- core.roles:roles
+    organisation/roles.csv — Company roles and the permissions they grant (4 ligne(s))
+    organisation/permissions.csv — Reference of the permissions used by the roles (6 ligne(s))
+- core.jobdomain:jobdomain : Business activity of the company
+    organisation/jobdomain.csv — Business activity of the company (0 ligne(s))
+- workforce:organisation
+    workforce/organisation/establishments.csv — Establishments and collective agreement (0 ligne(s))
+    workforce/organisation/departments.csv — Departments (tree, manager) (0 ligne(s))
+    workforce/organisation/job_roles.csv — Job roles (without hourly rate : pay pending policy) (0 ligne(s))
+    workforce/organisation/functions.csv — Functions held and their history (without allowance : pay pending policy) (0 ligne(s))
+- core.settings:fields_policies
+    fields/definitions.csv — Custom fields used by the company (0 ligne(s))
+    fields/values.csv — Values of ordinary fields (sensitive, encrypted or restricted fields pending policy) (0 ligne(s))
+    fields/changes.csv — Change history of ordinary fields (0 ligne(s))
+    fields/disclosures.csv — Information given to people about their fields (purpose, legal basis) (0 ligne(s))
+    settings/policies.csv — Company rules and settings (0 ligne(s))
+    members/memberships.csv — Access detail : role, invitations, suspensions (5 ligne(s))
+- core.documents:document_details
+    documents/details/metadata.csv — Metadata of every exported document (same kind and id as documents/index.csv) (2 ligne(s))
+    documents/details/types.csv — Document types used (0 ligne(s))
+    documents/details/templates.csv — Company document templates (2 ligne(s))
+    documents/details/versions.csv — Previous versions (metadata ; files not included) (0 ligne(s))
+    documents/details/requests.csv — Document requests (0 ligne(s))
+    documents/details/request_events.csv — Document request history (0 ligne(s))
+    documents/details/campaigns.csv — Collection campaigns (0 ligne(s))
+    documents/details/campaign_recipients.csv — Campaign recipients (0 ligne(s))
+    documents/details/requirements.csv — Document and field requirements (0 ligne(s))
+    documents/details/settings.csv — Document settings (0 ligne(s))
+- workforce_signature:signatures
+    signature/requests.csv — Signature requests (and signed file in signature/files) (0 ligne(s))
+    signature/signers.csv — Signers (no token nor secret) (0 ligne(s))
+    signature/events.csv — Signature evidence log (0 ligne(s))
+    signature/certificates.csv — Signature certificates (identity, serial, fingerprint, validity) (0 ligne(s))
+    signature/enrollments.csv — Signer enrolments (0 ligne(s))
+    signature/settings.csv — Signature settings (0 ligne(s))
+- workforce_planning:planning
+    workforce/planning/work_locations.csv — Work locations (no QR secret) (0 ligne(s))
+    workforce/planning/coverage_categories.csv — Coverage categories (0 ligne(s))
+    workforce/planning/coverage_requirements.csv — Coverage requirements (0 ligne(s))
+    workforce/planning/shift_templates.csv — Shift templates (0 ligne(s))
+    workforce/planning/activity_presets.csv — Activity presets (0 ligne(s))
+    workforce/planning/week_templates.csv — Week templates (0 ligne(s))
+    workforce/planning/week_template_lines.csv — Week template lines (0 ligne(s))
+    workforce/planning/activities.csv — Scheduled activities (0 ligne(s))
+    workforce/planning/swaps.csv — Shift swaps (0 ligne(s))
+- workforce:time_details
+    workforce/time/details/periods.csv — Timesheet periods (totals, approval, rules applied) (0 ligne(s))
+    workforce/time/details/day_declarations.csv — Day declarations (0 ligne(s))
+    workforce/time/details/policies.csv — Time policies (0 ligne(s))
+    workforce/time/details/policy_assignments.csv — Time policy assignments (0 ligne(s))
+    workforce/time/details/regularisations.csv — Time regularisations (0 ligne(s))
+    workforce/time/details/workload_reviews.csv — Workload reviews (0 ligne(s))
+    workforce/time/details/incidents.csv — Presence incidents (no free-text justification nor document) (0 ligne(s))
+    workforce/time/details/incident_events.csv — Presence incident history (0 ligne(s))
+- workforce:hr_details
+    workforce/hr/announcements.csv — Announcements (0 ligne(s))
+    workforce/hr/announcement_receipts.csv — Announcement read receipts (0 ligne(s))
+    workforce/hr/onboarding_invitations.csv — Arrival invitations (no token nor code) (0 ligne(s))
+    workforce/hr/onboarding_uploads.csv — Arrival uploads (status) (0 ligne(s))
+    workforce/hr/exit_documents.csv — Exit documents (no amounts) (0 ligne(s))
+    workforce/hr/expenses.csv — Expense claims (receipts in expense_receipts) (0 ligne(s))
+    workforce/hr/onboarding_answers.csv — Arrival answers (ordinary fields) (0 ligne(s))
+- workforce_referral:referrals
+    workforce/referral/referrals.csv — Referrals (0 ligne(s))
+    workforce/referral/settings.csv — Referral settings (0 ligne(s))
+- workforce_contract:amendments : Contract amendments (no change detail)
+    workforce/contracts/amendments.csv — Contract amendments (no change detail) (0 ligne(s))
+- core.workflows:integrations_ai
+    settings/integrations/api_clients.csv — API clients (no key) (0 ligne(s))
+    settings/integrations/connections.csv — Connections (no credentials) (0 ligne(s))
+    settings/integrations/external_ids.csv — External ids (0 ligne(s))
+    settings/integrations/webhooks.csv — Webhooks (no secret, no URL) (0 ligne(s))
+    settings/integrations/assistant_settings.csv — Assistant settings (0 ligne(s))
+    settings/integrations/standing_orders.csv — Assistant standing orders (0 ligne(s))
+    settings/integrations/assistant_drafts.csv — Assistant drafts (no content) (0 ligne(s))
+- core.modules:decisions
+    settings/modules/field_mappings.csv — Fields mapped to module needs (0 ligne(s))
+    settings/modules/contribution_decisions.csv — Decisions on module contributions (0 ligne(s))
+- core.support:tickets
+    support/tickets.csv — Support tickets (0 ligne(s))
+    support/messages.csv — Support messages (no internal notes) (0 ligne(s))
+- core.workflows:rules : Automation rules
+    settings/workflows.csv — Automation rules (0 ligne(s))
+- workforce:conventions_acts
+    workforce/organisation/convention_evidence.csv — Collective agreement evidence (0 ligne(s))
+    workforce/organisation/convention_change_impacts.csv — Agreement change impacts (0 ligne(s))
+    workforce/organisation/act_types.csv — Act types (0 ligne(s))
+
+CE QUI N'EST PAS INCLUS
+- passwords, two-factor secrets, sessions, API tokens : security secrets — never exported
+- IP addresses and user agents of the audit log : technical connection data of individual users
+- previous versions of documents : only the current version of each document is exported
+- social declarations (DSN) files : available from Payroll › DSN, filed with the authorities
+- files still in antivirus quarantine : not verified
+- document files and their metadata : withheld : their domain is not opened to this recipient, or their origin cannot be proven
+- dataset core.documents:protected_personal_files (sensitive) : locked_by_policy : not opened by the owner's exposure policy
+- absence requests : reason, sick-leave stoppage, metadata : sensitive (health) — in workforce_leave:absence_files, closed by default (ADR-966.14)
+- pay elements of the organisation : function allowances, job role default hourly rates : pending_policy — confidential (pay), provisionally not exported until the access policy is decided
+- custom field values held on the person (shared by all the companies of that person) : pending_policy — not the company's own data, decision pending
+- dataset workforce_payroll:payroll (confidential) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce_payroll:dsn (confidential) : locked_by_policy : not opened by the owner's exposure policy
+- dataset core.documents:payslip_imports (confidential) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce_contract:compensation (confidential) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce:acts (confidential) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce:exit_pay (confidential) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce_discipline:discipline (sensitive) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce_incidents:incidents (sensitive) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce_leave:absence_files (sensitive) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce_payroll:tax_profiles (sensitive) : locked_by_policy : not opened by the owner's exposure policy
+- dataset workforce:time_positions (sensitive) : locked_by_policy : not opened by the owner's exposure policy
+
+VÉRIFIER L'INTÉGRITÉ
+- Le fichier SHA256SUMS liste l'empreinte SHA-256 de chaque fichier de l'archive (manifest.json et ce fichier compris).
+- Vérification : « sha256sum -c SHA256SUMS » (Linux, macOS : « shasum -a 256 -c SHA256SUMS »).
+- Une empreinte prouve qu'un fichier n'a pas été modifié ; elle ne prouve pas qui a produit l'archive (pas de signature numérique).
+
+LIMITES
+- per dataset : each dataset is read in one pass during the generation window ; the archive is NOT a transactional snapshot of the whole company — a change made during the generation may appear in a later dataset and not in an earlier one
+- the whole company, within the rights of the recipient : a complete archive does not mean every data of the company was communicated (see exclusions)

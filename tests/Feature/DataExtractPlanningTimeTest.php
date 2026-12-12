@@ -150,7 +150,7 @@ class DataExtractPlanningTimeTest extends TestCase
 
     public function test_never_a_qr_secret_a_justification_an_unclassified_key_or_the_twin(): void
     {
-        $all = implode("\n", $this->archive());
+        $all = \Tests\Support\ArchiveText::of($this->archive());
         foreach (['QR-SECRET', 'MALADIE-SECRET', 'SECRET-DOC', 'PAYLOAD-NEW', 'fk-EXP', '987654', 'dk-EXP', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }

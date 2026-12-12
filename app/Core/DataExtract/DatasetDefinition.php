@@ -63,6 +63,10 @@ final class DatasetDefinition
         public readonly ?string $scope = null,
         /** P1c-1 (ADR-966.19) — fn (Company): iterable<DocumentClaim> : the stored documents this dataset's domain produces ; they inherit its restrictions */
         public readonly ?Closure $documents = null,
+        /** P1c-3 (ADR-966.27) — column key => declared type (ColumnType syntax), checked cell by cell against the archive */
+        public readonly array $columnTypes = [],
+        /** P1c-3 (ADR-966.27) — column key => « dataset key.column » it refers to (a reference never brings the referenced data) */
+        public readonly array $references = [],
     ) {
         if (! preg_match('/^[a-z0-9_.]+:[a-z0-9_]+$/', $key)) {
             throw new \InvalidArgumentException("Dataset key « $key » must be « moduleKey:name »");
@@ -76,6 +80,24 @@ final class DatasetDefinition
         if ($partition !== null && ($partition !== 'year' || $temporal === null)) {
             throw new \InvalidArgumentException("Dataset « $key » : a yearly partition needs a temporal column");
         }
+        foreach ([...array_keys($columnTypes), ...array_keys($references)] as $column) {
+            if (! in_array($column, $columns, true)) {
+                throw new \InvalidArgumentException("Dataset « $key » : « $column » is not one of its columns");
+            }
+        }
+        array_map([ColumnType::class, 'parse'], $columnTypes); // an unknown type fails at declaration
+    }
+
+    /**
+     * P1c-3 (ADR-966.27) — the contract v2 description of each column : its stable key, then its declared type, or
+     * « undeclared » (never guessed). The CSV header carries translated labels in the same order.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function columnDescriptors(): array
+    {
+        return array_map(fn (string $c) => ['key' => $c] + (isset($this->columnTypes[$c]) ? ColumnType::describe($this->columnTypes[$c]) : ['type' => 'undeclared'])
+            + (isset($this->references[$c]) ? ['references' => $this->references[$c]] : []), array_values(array_unique($this->columns)));
     }
 
     /** P1b — a dataset accounting for every column of its tables (exported or excluded with a reason). */

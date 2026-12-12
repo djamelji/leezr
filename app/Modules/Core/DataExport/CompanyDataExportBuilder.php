@@ -43,7 +43,9 @@ class CompanyDataExportBuilder
     public function build(CompanyDataExport $export): array
     {
         $disk = Storage::disk($export->disk);
-        $relative = 'company-exports/'.$this->company->id.'/'.Str::uuid().'.zip';
+        $startedAt = now()->toIso8601String();
+        $extractId = (string) Str::uuid();
+        $relative = 'company-exports/'.$this->company->id.'/'.$extractId.'.zip';
         $disk->makeDirectory(dirname($relative));
         $zip = new ZipArchive;
         if ($zip->open($disk->path($relative), ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -54,6 +56,7 @@ class CompanyDataExportBuilder
 
         $guarded = [];
         $selfScopes = [];
+        $delivered = []; // P1c-3 : the datasets produced for this recipient (never a withheld one) — described by the manifest v2
         foreach (DataExtractRegistry::datasets() as $dataset) {
             if (ExposurePolicy::isGuarded($dataset)) {
                 // P1b-7 (ADR-966.8) : re-read before EACH locked dataset — a revocation or a lost right during the build counts
@@ -80,7 +83,10 @@ class CompanyDataExportBuilder
                     $selfScopes[$dataset->key] = $print;
                 }
             }
+            $sink->dataset = $dataset->key;
             $this->attempt($dataset->part(), fn () => ($dataset->produce)($this->company, $sink));
+            $sink->dataset = null;
+            $delivered[] = $dataset;
         }
 
         // P1c-1 (ADR-966.19) : a delivered document inherited the restrictions of the datasets that claim it — they are
@@ -115,7 +121,7 @@ class CompanyDataExportBuilder
         ], $sink->exclusions);
 
         $manifest = [
-            'format_version' => 1,
+            'format_version' => \App\Core\DataExtract\ExtractManifest::VERSION, // ADR-966.27 : v1 keys unchanged, v2 sections added
             'company' => ['id' => $this->company->id, 'name' => $this->company->name],
             'generated_at' => now()->toIso8601String(),
             'requested_by_user_id' => $export->requested_by_user_id,
@@ -129,7 +135,16 @@ class CompanyDataExportBuilder
             'retention_policy' => config('company_lifecycle.retention.markets.'.($this->company->market_key ?? ''), null),
         ];
 
-        $zip->addFromString('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $manifest += \App\Core\DataExtract\ExtractManifest::sections($delivered, $sink, [
+            'id' => $extractId, 'requested_at' => $export->created_at?->toIso8601String() ?? $startedAt, 'started_at' => $startedAt, 'finished_at' => now()->toIso8601String(),
+            'recipient' => $export->recipient_user_id !== null && $export->recipient_user_id !== $export->requested_by_user_id ? 'designated_recipient' : 'owner',
+            'timezone' => $manifest['timezone'], 'failed' => array_column($this->errors, 'part'),
+        ]);
+        // P1c-3 : manifest and readme are archive entries too — hashed with the rest ; SHA256SUMS covers all but itself
+        $sink->dataset = null;
+        $sink->put('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $sink->put(\App\Core\DataExtract\ExtractManifest::README, \App\Core\DataExtract\ExtractManifest::readme($manifest));
+        $zip->addFromString(\App\Core\DataExtract\ExtractManifest::CHECKSUMS, \App\Core\DataExtract\ExtractManifest::checksums($sink->entries));
         $zip->close();
 
         // guarded : the datasets delivered whose delivery depends on the recipient (confidential / sensitive, or a business permission), kept with the export (not in the archive's manifest,

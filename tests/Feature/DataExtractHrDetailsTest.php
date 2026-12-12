@@ -144,7 +144,7 @@ class DataExtractHrDetailsTest extends TestCase
 
     public function test_never_a_secret_an_unscanned_file_a_sensitive_answer_pay_or_the_twin(): void
     {
-        $all = implode("\n", $this->archive());
+        $all = \Tests\Support\ArchiveText::of($this->archive());
         foreach (['NOT-SCANNED', 'ENGINE-EXP', 'TOKEN-EXP', 'CODE-EXP', 'SMTP-ERR', 'INT-EXP', 'NIR-SECRET', 'CANDIDATE-FILE', 'SCAN-EXP', 'STC-AMOUNT', 'PAY-REF', 'REF-TOKEN',
             '987123', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");

@@ -128,7 +128,7 @@ class DataExtractSensitiveRecordsTest extends TestCase
         foreach (['workforce/leave/absence_details.csv', 'workforce/leave/absence_documents.csv', 'workforce/payroll/tax_profiles.csv', 'workforce/time/positions.csv'] as $never) {
             $this->assertArrayNotHasKey($never, $f);
         }
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['Grippe EXP', 'Circonstances EXP', 'ARRET-EXP', 'Commentaire EXP', '1234', '48.856', '2.352'] as $never) {
             $this->assertStringNotContainsString($never, $all, "locked : $never");
         }
@@ -155,7 +155,7 @@ class DataExtractSensitiveRecordsTest extends TestCase
         $what = array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what');
         $this->assertContains('leave_requests.stoppage : keys not yet classified : diagnosis', $what);
         $this->assertContains('tax_profiles.metadata : keys not yet classified : dgfip_ref', $what);
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['DIAG-', 'DGFIP-', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }
@@ -187,7 +187,7 @@ class DataExtractSensitiveRecordsTest extends TestCase
         config(['data_extract.exposure' => self::OPEN]);
         DB::table('notification_events')->insert(['event_uuid' => (string) \Illuminate\Support\Str::uuid(), 'recipient_type' => 'user', 'recipient_id' => $this->owner->id,
             'company_id' => $this->company->id, 'topic_key' => 'workforce.leave', 'title' => 'NOTIF-TITLE-EXP', 'body' => 'NOTIF-BODY-EXP', 'created_at' => now()]);
-        $all = implode("\n", $this->archive());
+        $all = \Tests\Support\ArchiveText::of($this->archive());
         $this->assertStringNotContainsString('NOTIF-', $all);
     }
 }

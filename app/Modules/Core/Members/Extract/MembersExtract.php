@@ -16,6 +16,8 @@ final class MembersExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'core.members:members', scope: 'company', order: 20, format: 'csv', paths: ['members.csv'],
             columns: ['last_name', 'first_name', 'email', 'membership', 'role', 'access', 'joined_at'],
             sensitivity: 'personal', tables: ['memberships', 'users', 'company_roles'], temporal: null,
+            columnTypes: ['last_name' => 'text?', 'first_name' => 'text?', 'email' => 'email', 'membership' => 'identifier', 'role' => 'text?',
+                'access' => 'enum:active|suspended|invitation_pending', 'joined_at' => 'date'], // P1c-3 (ADR-966.27)
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('members.csv', 'members', ['last_name', 'first_name', 'email', 'membership', 'role', 'access', 'joined_at'], self::rows($c)),
         )];
     }

@@ -143,7 +143,7 @@ class DataExtractPayrollTest extends TestCase
     {
         $f = $this->archive();
         $this->assertSame([], array_values(array_filter(array_keys($f), fn ($n) => str_starts_with($n, 'workforce/payroll/') || str_starts_with($n, 'documents/payslip_imports/'))));
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['271828', '199482', 'DSN-EXP', 'REF-EXP', 'multi EXP', 'mutuelle_EXP'] as $never) {
             $this->assertStringNotContainsString($never, $all, "locked : $never");
         }
@@ -191,7 +191,7 @@ class DataExtractPayrollTest extends TestCase
         $this->assertContains('1 payroll rule override value(s) that are not a rule object', array_column($manifest['exclusions'], 'what'));
         $this->assertContains(['part' => 'dsn', 'reason' => 'foreign_reference', 'count' => 1], $manifest['missing']);
 
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['1850775123456', 'RUN-SNAPSHOT', 'COMP-SNAPSHOT', 'CALC-SNAPSHOT', 'DSN-SNAPSHOT', 'TRANSPORT-', 'IDEM-', 'FOREIGN-REPORT', 'SQLSTATE', 'Stack trace', 'UNCLASSIFIED', 'OVR-INTERNAL', '98765', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }
@@ -208,7 +208,7 @@ class DataExtractPayrollTest extends TestCase
         $f = $this->archive($exporter);
         $this->assertArrayHasKey('workforce/payroll/dsn_declarations.csv', $f, 'DSN : the exporter holds payroll_export');
         $this->assertArrayNotHasKey('workforce/payroll/runs.csv', $f, 'payroll amounts : compensation_read missing');
-        $this->assertStringNotContainsString('199482', implode("\n", $f));
+        $this->assertStringNotContainsString('199482', \Tests\Support\ArchiveText::of($f));
         $exclusions = json_decode($f['manifest.json'], true)['exclusions'];
         foreach (['workforce_payroll:payroll', 'core.documents:payslip_imports'] as $key) {
             $this->assertContains(['what' => "dataset $key (confidential)", 'reason' => 'permission_denied : the recipient does not hold the required permission'], $exclusions);

@@ -132,7 +132,7 @@ class DataExtractOtherModulesTest extends TestCase
 
     public function test_never_a_secret_a_draft_content_an_internal_note_a_counter_or_the_twin(): void
     {
-        $all = implode("\n", $this->archive());
+        $all = \Tests\Support\ArchiveText::of($this->archive());
         foreach (['CREDENTIAL-EXP', 'SETTING-TOKEN', 'SYNCHASH', 'URLPASS', 'URLTOKEN', 'HOSTSECRET', 'PATHSECRET', 'frag', 'WEBHOOK-SECRET', 'DRAFT-CONTENT', 'INTERNAL-NOTE', '987654', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }

@@ -155,7 +155,7 @@ class DataExtractDisciplineTest extends TestCase
     {
         $f = $this->archive();
         $this->assertSame([], array_values(array_filter(array_keys($f), fn ($n) => str_starts_with($n, 'workforce/discipline/') || str_starts_with($n, 'workforce/incidents/'))));
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['Procédure EXP', 'Compte rendu EXP', 'Décision EXP', 'Client mécontent EXP', 'Témoin EXP', 'LETTRE-EXP', 'PHOTO-EXP'] as $never) {
             $this->assertStringNotContainsString($never, $all, "locked : $never");
         }
@@ -185,7 +185,7 @@ class DataExtractDisciplineTest extends TestCase
         $this->assertSame('["lateness","absence"]', $this->rows($f['workforce/discipline/rules.csv'])[0]['Natures (JSON)']);
 
         $this->assertContains('discipline_case_events.payload : keys not yet classified : internal_note', array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what'));
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['UNCLASSIFIED', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }

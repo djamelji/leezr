@@ -142,7 +142,7 @@ class DataExtractLeaveTest extends TestCase
     public function test_sensitive_columns_are_absent_and_declared_and_nothing_of_the_twin_leaks(): void
     {
         $files = $this->archive();
-        $all = implode("\n", $files);
+        $all = \Tests\Support\ArchiveText::of($files);
         foreach (['Arrêt maladie confidentiel', 'stoppage-EXP', 'justif-EXP', 'accrual:', '99999', 'TWIN', 'Motif jumelle', 'loi-TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }

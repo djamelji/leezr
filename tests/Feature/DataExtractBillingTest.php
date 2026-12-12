@@ -130,7 +130,7 @@ class DataExtractBillingTest extends TestCase
 
     public function test_never_platform_internal_provider_side_or_twin_values(): void
     {
-        $all = implode("\n", $this->archive());
+        $all = \Tests\Support\ArchiveText::of($this->archive());
         foreach (['internal-EXP', 'pi_secret', 'pi_meta', 'idem-EXP', 'widem', 'Note interne Platform', 'Contradiction EXP', 'Erreur technique', 're_secret', 'pm_secret', 'cus_secret',
             '7777,77', 'platform_user', 'TWIN', '1881', 'litige interne'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");

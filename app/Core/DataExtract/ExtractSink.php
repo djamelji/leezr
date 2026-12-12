@@ -33,6 +33,12 @@ final class ExtractSink
     /** @var array<string, true> ADR-966.25 : the documents actually delivered (source#id), re-checked one by one at download */
     public array $delivered = [];
 
+    /** P1c-3 (ADR-966.27) — the dataset being produced (set by the builder) : every entry written is attributed to it */
+    public ?string $dataset = null;
+
+    /** @var array<string, array{sha256: string, bytes: int, dataset: ?string}> P1c-3 — every archive entry, hashed as written */
+    public array $entries = [];
+
     /** P1b-4 bis — verified copies : the archive is fed from them, they live until the sink (and so the archive) is done */
     private array $temps = [];
 
@@ -47,7 +53,7 @@ final class ExtractSink
 
     public function json(string $path, string $key, array $data, int $rows = 1): void
     {
-        $this->zip->addFromString($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        $this->put($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         $this->files[] = ['path' => $path, 'format' => 'json', 'rows' => $rows, 'description' => __("companyExport.files.$key")];
     }
 
@@ -63,7 +69,7 @@ final class ExtractSink
             $n++;
         }
         rewind($out);
-        $this->zip->addFromString($path, stream_get_contents($out));
+        $this->put($path, stream_get_contents($out));
         fclose($out);
         $this->files[] = array_filter(['path' => $path, 'format' => 'csv', 'rows' => $n, 'period' => $period, 'description' => __("companyExport.files.$key")], fn ($v) => $v !== null);
     }
@@ -72,7 +78,7 @@ final class ExtractSink
     public function content(string $path, string $content, array $entry): void
     {
         self::assertSafe($path);
-        $this->zip->addFromString($path, $content);
+        $this->put($path, $content);
         $this->files[] = ['path' => $path] + $entry;
     }
 
@@ -81,6 +87,14 @@ final class ExtractSink
     {
         self::assertSafe($target);
         $this->zip->addFile($absolutePath, $target);
+        $this->entries[$target] = ['sha256' => hash_file('sha256', $absolutePath), 'bytes' => (int) filesize($absolutePath), 'dataset' => $this->dataset];
+    }
+
+    /** P1c-3 — an entry written from memory, hashed as written */
+    public function put(string $path, string $content): void
+    {
+        $this->zip->addFromString($path, $content);
+        $this->entries[$path] = ['sha256' => hash('sha256', $content), 'bytes' => strlen($content), 'dataset' => $this->dataset];
     }
 
     /**
@@ -106,13 +120,15 @@ final class ExtractSink
         }
         fclose($in);
         fclose($out);
-        if ($sha256 !== null && $sha256 !== '' && ! hash_equals(strtolower($sha256), hash_final($hash))) {
+        $digest = hash_final($hash);
+        if ($sha256 !== null && $sha256 !== '' && ! hash_equals(strtolower($sha256), $digest)) {
             @unlink($tmp);
 
             return null;
         }
         $this->temps[] = $tmp;
         $this->zip->addFile($tmp, $target);
+        $this->entries[$target] = ['sha256' => $digest, 'bytes' => $size, 'dataset' => $this->dataset];
 
         return $size;
     }

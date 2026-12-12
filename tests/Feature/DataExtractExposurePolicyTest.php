@@ -125,7 +125,7 @@ class DataExtractExposurePolicyTest extends TestCase
         $this->assertSame(CompanyDataExport::READY, $export->status, 'a withholding decided by policy is a declared exclusion, not a delivery failure');
         $files = $this->zipEntries($export);
         $this->assertEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')));
-        $this->assertStringNotContainsString('fictive payslip', implode("\n", $files), 'the locked content is in no other dataset');
+        $this->assertStringNotContainsString('fictive payslip', \Tests\Support\ArchiveText::of($files), 'the locked content is in no other dataset');
         $manifest = json_decode($files['manifest.json'], true);
         $this->assertContains(['what' => 'dataset core.documents:documents (confidential)', 'reason' => 'locked_by_policy : not opened by the owner\'s exposure policy'], $manifest['exclusions']);
         $this->assertSame([], $manifest['missing']);

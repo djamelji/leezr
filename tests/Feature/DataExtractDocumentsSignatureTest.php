@@ -178,7 +178,7 @@ class DataExtractDocumentsSignatureTest extends TestCase
 
     public function test_never_a_secret_raw_crypto_ip_derived_text_internal_link_altered_file_or_the_twin(): void
     {
-        $all = implode("\n", $this->archive());
+        $all = \Tests\Support\ArchiveText::of($this->archive());
         foreach (['TOKEN-EXP', 'CHALLENGE-EXP', 'PREP-EXP', 'PK-EXP', '%PDF unproven', '198.51.100.23', 'OCR-SECRET', 'IA-SECRET', 'SNAPSHOT-PAY', 'old-path-EXP',
             'mail-error', 'origin_platform_id', 'internal-rev-', 'belongs to TWIN', '4242', 'fk-EXP', '%PDF tampered', 'TWIN', 'twin@signer.test'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");

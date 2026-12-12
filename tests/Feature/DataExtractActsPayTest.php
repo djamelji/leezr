@@ -119,7 +119,7 @@ class DataExtractActsPayTest extends TestCase
         $f = $this->archive();
         $this->assertSame([], array_values(array_filter(array_keys($f), fn ($n) => str_starts_with($n, 'workforce/acts/') || str_starts_with($n, 'workforce/departures/')
             || in_array($n, ['workforce/contracts/compensation_plans.csv', 'workforce/contracts/amendment_pay_changes.csv'], true))));
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['12963', '314159', '271828', '161803', '141421', 'VIR-EXP', 'BL-EXP'] as $never) {
             $this->assertStringNotContainsString($never, $all, "locked : $never");
         }
@@ -150,7 +150,7 @@ class DataExtractActsPayTest extends TestCase
         $what = array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what');
         $this->assertContains('exit_settlement_items.justification : keys not yet classified : brand_new_key', $what);
         $this->assertContains('compensation_plans.benefits : keys not yet classified : *.hidden_key', $what);
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['UNCLASSIFIED', 'BENEFIT-HIDDEN', 'FP-EXP', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }
@@ -175,7 +175,7 @@ class DataExtractActsPayTest extends TestCase
         foreach (['workforce/acts/records.csv', 'workforce/contracts/compensation_plans.csv', 'workforce/departures/settlements.csv'] as $never) {
             $this->assertArrayNotHasKey($never, $f);
         }
-        $all = implode("\n", $f);
+        $all = \Tests\Support\ArchiveText::of($f);
         foreach (['314159', '12963', '161803'] as $never) {
             $this->assertStringNotContainsString($never, $all);
         }
@@ -192,7 +192,7 @@ class DataExtractActsPayTest extends TestCase
         $exclusions = json_decode($f['manifest.json'], true)['exclusions'];
         $this->assertContains(['what' => 'dataset workforce_contract:compensation (confidential)', 'reason' => 'perimeter_denied : the recipient does not see the whole company in this domain'],
             array_map(fn ($e) => array_intersect_key($e, array_flip(['what', 'reason'])), $exclusions));
-        $this->assertStringNotContainsString('314159', implode("\n", $f));
+        $this->assertStringNotContainsString('314159', \Tests\Support\ArchiveText::of($f));
     }
 
     public function test_hr_with_pay_right_on_the_whole_company_gets_everything_opened(): void

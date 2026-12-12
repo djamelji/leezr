@@ -123,7 +123,8 @@ class DataExtractEngineTest extends TestCase
     }
 
     /** P1b datasets : appended AFTER the historical files, under their own paths — never replacing or altering one. */
-    private const P1B_PATHS = ['documents/payslip_imports/', 'settings/integrations/', 'settings/modules/', 'settings/workflows.csv', 'support/', 'workforce/organisation/convention_', 'workforce/organisation/act_types.csv', 'workforce/hr/', 'workforce/referral/', 'workforce/contracts/amendments.csv', 'workforce/planning/', 'workforce/time/details/', 'documents/details/', 'signature/', 'workforce/leave/', 'workforce/organisation/', 'organisation/', 'fields/', 'settings/', 'members/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv'];
+    private const P1B_PATHS = ['documents/payslip_imports/', 'settings/integrations/', 'settings/modules/', 'settings/workflows.csv', 'support/', 'workforce/organisation/convention_', 'workforce/organisation/act_types.csv', 'workforce/hr/', 'workforce/referral/', 'workforce/contracts/amendments.csv', 'workforce/planning/', 'workforce/time/details/', 'documents/details/', 'signature/', 'workforce/leave/', 'workforce/organisation/', 'organisation/', 'fields/', 'settings/', 'members/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv',
+        'LISEZMOI.txt', 'SHA256SUMS']; // P1c-3 (ADR-966.27) : the readable documentation and the checksums of the contract v2
 
     /**
      * The historical archive is preserved : every historical entry byte for byte, in the same order ; new P1b files only appended
@@ -136,12 +137,24 @@ class DataExtractEngineTest extends TestCase
         $added = array_values(array_filter(array_keys($engine), fn ($n) => collect(self::P1B_PATHS)->contains(fn ($p) => str_starts_with($n, $p))));
         $this->assertSame(array_keys($legacy), array_values(array_diff(array_keys($engine), $added)), "$why : the historical entries, same order");
         foreach ($legacy as $name => $bytes) {
+            if ($name === 'workforce/employees.csv') {
+                // P1c-3 (ADR-966.27) — the ONE intended change : hire / termination dates normalised to YYYY-MM-DD (their declared
+                // type). On MySQL a DATE column already reads so (bytes identical) ; SQLite returned what was inserted.
+                $bytes = preg_replace('/"(\d{4}-\d{2}-\d{2}) 00:00:00"/', '$1', $bytes);
+            }
             if ($name !== 'manifest.json') {
                 $this->assertSame($bytes, $engine[$name], "$why : $name byte for byte");
             }
         }
         $old = json_decode($legacy['manifest.json'], true);
         $now = json_decode($engine['manifest.json'], true);
+        // P1c-3 (ADR-966.27) : the contract v2 ADDS sections and raises format_version ; every v1 key stays identical
+        $this->assertSame([1, 2], [$old['format_version'], $now['format_version']]);
+        unset($old['format_version'], $now['format_version']);
+        foreach (['contract', 'software_version', 'extraction', 'scope', 'conventions', 'datasets', 'integrity'] as $v2) {
+            $this->assertArrayHasKey($v2, $now, "$why : manifest v2 section $v2");
+            unset($now[$v2]);
+        }
         foreach (['files', 'exclusions'] as $grows) {
             $this->assertSame($old[$grows], array_slice($now[$grows], 0, count($old[$grows])), "$why : manifest $grows keeps the historical prefix");
             unset($old[$grows], $now[$grows]);
@@ -203,14 +216,14 @@ class DataExtractEngineTest extends TestCase
         $files = $this->assertIdentical('with a twin company');
         $this->assertSame(3, substr_count($files['workforce/employees.csv'], "\n"), 'header + our 2 employees, never the twin');
         $this->assertSame(3, substr_count($files['logistics/shipments.csv'], "\n"), 'header + our 2 shipments');
-        $all = implode("\n", $files);
+        $all = \Tests\Support\ArchiveText::of($files);
         $this->assertStringNotContainsString('jumelle@twin.test', $all);
         $this->assertStringNotContainsString('Dépôt jumeau', $all);
     }
 
     public function test_never_another_companys_data_nor_a_secret(): void
     {
-        $all = implode("\n", $this->archive(new CompanyDataExportBuilder($this->company)));
+        $all = \Tests\Support\ArchiveText::of($this->archive(new CompanyDataExportBuilder($this->company)));
         foreach (['Secret', 'Voisin', 'SHP-VOISIN', 'X-9', '$2y$', 'remember_token', '203.0.113.7', 'Secret-Agent'] as $leak) {
             $this->assertStringNotContainsString($leak, $all, "never in the archive : $leak");
         }
@@ -275,5 +288,160 @@ class DataExtractEngineTest extends TestCase
         $manifest = json_decode($files['manifest.json'], true);
         $this->assertContains(['what' => 'document files and their metadata', 'reason' => \App\Modules\Core\Documents\Extract\DocumentsExtract::WITHHELD_GENERIC], $manifest['exclusions']);
         $this->assertSame('complete', $manifest['outcome'], 'a decided withholding is not a delivery failure');
+    }
+
+    /**
+     * P1c-3 (ADR-966.27) — columns whose type is not declared yet, per dataset : this baseline only SHRINKS. A dataset not
+     * listed here (every new provider) declares the type of every column, or the invariant fails.
+     */
+    private const UNDECLARED_BASELINE = [
+        'workforce:contracts' => 7, 'workforce:time' => 40, 'logistics_shipments:shipments' => 8, 'core.billing:billing' => 17, 'workforce_leave:leave_types' => 29,
+        'workforce_leave:leave_ledger' => 17, 'workforce_leave:leave_balances' => 8, 'workforce_leave:leave_regularisations' => 9, 'workforce_leave:leave_requests' => 22,
+        'core.billing:billing_details' => 36, 'core.roles:roles' => 14, 'core.jobdomain:jobdomain' => 4, 'workforce:organisation' => 33, 'core.settings:fields_policies' => 50,
+        'core.documents:document_details' => 105, 'workforce_planning:planning' => 64, 'workforce:time_details' => 117, 'workforce_referral:referrals' => 33,
+        'workforce_contract:amendments' => 19, 'core.workflows:integrations_ai' => 39, 'core.modules:decisions' => 12, 'core.support:tickets' => 15, 'core.workflows:rules' => 12,
+        'workforce:conventions_acts' => 25, 'workforce_payroll:payroll' => 96, 'workforce_payroll:dsn' => 28, 'core.documents:payslip_imports' => 35,
+        'workforce_contract:compensation' => 22, 'workforce:acts' => 26, 'workforce:exit_pay' => 27, 'workforce_discipline:discipline' => 94, 'workforce_incidents:incidents' => 30,
+        'workforce_leave:absence_files' => 26, 'workforce_payroll:tax_profiles' => 10, 'workforce:time_positions' => 13,
+    ];
+
+    /** @param  list<\App\Core\DataExtract\DatasetDefinition>  $datasets  @return list<string> */
+    private static function undeclaredViolations(array $datasets): array
+    {
+        $out = [];
+        foreach ($datasets as $d) {
+            $n = $d->format === 'csv' ? count(array_filter($d->columnDescriptors(), fn ($c) => $c['type'] === 'undeclared')) : 0;
+            if ($n > (self::UNDECLARED_BASELINE[$d->key] ?? 0)) {
+                $out[] = "{$d->key} : $n undeclared column(s), baseline ".(self::UNDECLARED_BASELINE[$d->key] ?? 0);
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<array<string, string>> rows of a CSV entry keyed by the stable column keys of its dataset */
+    private static function csvRows(string $content, array $keys): array
+    {
+        $lines = array_values(array_filter(explode("\n", preg_replace('/^\xEF\xBB\xBF/', '', $content)), fn ($l) => $l !== ''));
+        array_shift($lines); // the translated header
+        $rows = [];
+        foreach ($lines as $line) {
+            $cells = str_getcsv($line, ';', '"', '');
+            $names = array_merge($keys, array_map(fn ($i) => "#$i", range(count($keys), max(count($keys), count($cells)) - 1 + 1)));
+            $rows[] = array_combine(array_slice($names, 0, count($cells)), $cells);
+        }
+
+        return $rows;
+    }
+
+    /** P1c-3 — the contract v2 : every described dataset, file, row count and column matches the archive really written */
+    public function test_contract_v2_describes_exactly_what_the_archive_holds(): void
+    {
+        $files = $this->archive(new CompanyDataExportBuilder($this->company));
+        $m = json_decode($files['manifest.json'], true);
+        $this->assertSame(['leezr.extract', 2], [$m['contract']['name'], $m['contract']['version']]);
+        $this->assertSame(2, $m['format_version']);
+        $this->assertMatchesRegularExpression('/^[0-9a-f-]{36}$/', $m['extraction']['id']);
+        $this->assertLessThanOrEqual($m['extraction']['generation']['finished_at'], $m['extraction']['generation']['started_at']);
+        $this->assertStringContainsString('NOT a transactional snapshot', $m['extraction']['consistency'], 'never claimed atomic');
+        $registry = collect(\App\Core\DataExtract\DataExtractRegistry::datasets())->keyBy('key');
+        foreach ($m['datasets'] as $d) {
+            $this->assertTrue($registry->has($d['key']), "{$d['key']} is a registered dataset");
+            foreach (array_column($d['files'], 'path') as $path) {
+                $this->assertArrayHasKey($path, $files, "{$d['key']} : $path is in the archive");
+                if (str_ends_with($path, '.csv') && isset($d['columns'])) {
+                    $keys = array_column($d['columns'], 'key');
+                    $header = str_getcsv(explode("\n", preg_replace('/^\xEF\xBB\xBF/', '', $files[$path]))[0], ';', '"', '');
+                    $this->assertLessThanOrEqual(count($keys), count($header), "$path : its columns are described");
+                }
+            }
+            foreach ($d['files'] as $f) {
+                if (str_ends_with($f['path'], '.csv')) {
+                    $this->assertSame($f['rows'], count(self::csvRows($files[$f['path']], ['x'])), "{$f['path']} : declared rows = rows written");
+                }
+            }
+            $this->assertSame($d['rows'], array_sum(array_column($d['files'], 'rows')), "{$d['key']} : rows = sum of its files");
+        }
+        $this->assertArrayHasKey('LISEZMOI.txt', $files);
+        $this->assertStringContainsString('sha256sum -c SHA256SUMS', $files['LISEZMOI.txt']);
+        $this->assertStringNotContainsString('/Users/', $files['manifest.json'].$files['LISEZMOI.txt'], 'never a physical path');
+        $this->assertStringNotContainsString('company-exports/', $files['manifest.json'], 'never the storage path');
+    }
+
+    /** P1c-3 — every cell of a typed column satisfies its declared type (a declaration never lies) */
+    public function test_declared_column_types_hold_cell_by_cell(): void
+    {
+        $files = $this->archive(new CompanyDataExportBuilder($this->company));
+        $m = json_decode($files['manifest.json'], true);
+        $registry = collect(\App\Core\DataExtract\DataExtractRegistry::datasets())->keyBy('key');
+        $checked = 0;
+        foreach ($m['datasets'] as $d) {
+            $types = $registry[$d['key']]->columnTypes;
+            if ($types === []) {
+                continue;
+            }
+            foreach (array_column($d['files'], 'path') as $path) {
+                foreach (self::csvRows($files[$path], array_column($d['columns'], 'key')) as $i => $row) {
+                    foreach ($types as $col => $spec) {
+                        if (array_key_exists($col, $row)) {
+                            $this->assertTrue(\App\Core\DataExtract\ColumnType::accepts($spec, $row[$col]), "$path line $i : $col « {$row[$col]} » is not $spec");
+                            $checked++;
+                        }
+                    }
+                }
+            }
+        }
+        $this->assertGreaterThan(10, $checked, 'the check is meaningful');
+        $this->assertFalse(\App\Core\DataExtract\ColumnType::accepts('date', '01/02/2026'));
+        $this->assertFalse(\App\Core\DataExtract\ColumnType::accepts('decimal_comma', '9.90'));
+        $this->assertFalse(\App\Core\DataExtract\ColumnType::accepts('enum:a|b', 'c'));
+        $this->assertFalse(\App\Core\DataExtract\ColumnType::accepts('integer', ''), 'not nullable');
+        $this->assertTrue(\App\Core\DataExtract\ColumnType::accepts('integer?', ''));
+    }
+
+    /** P1c-3 — fingerprints recomputed independently ; an altered file is detected ; SHA256SUMS covers all but itself */
+    public function test_integrity_is_verifiable_independently_and_detects_an_alteration(): void
+    {
+        $files = $this->archive(new CompanyDataExportBuilder($this->company));
+        $sums = [];
+        foreach (array_filter(explode("\n", $files['SHA256SUMS'])) as $line) {
+            [$hash, $path] = explode('  ', $line, 2);
+            $sums[$path] = $hash;
+        }
+        $this->assertSame(array_values(array_diff(array_keys($files), ['SHA256SUMS'])), array_keys($sums), 'every entry but SHA256SUMS, in archive order');
+        foreach ($sums as $path => $hash) {
+            $this->assertSame(hash('sha256', $files[$path]), $hash, "$path fingerprint");
+        }
+        $m = json_decode($files['manifest.json'], true);
+        foreach ($m['integrity']['files'] as $f) {
+            $this->assertSame([hash('sha256', $files[$f['path']]), strlen($files[$f['path']])], [$f['sha256'], $f['bytes']], "{$f['path']} in the manifest");
+        }
+        $this->assertStringContainsString('not prove who produced', $m['integrity']['not_a_signature']);
+        $altered = $files['workforce/employees.csv'].'x';
+        $this->assertNotSame($sums['workforce/employees.csv'], hash('sha256', $altered), 'an altered file no longer matches');
+        $this->assertNotEmpty(array_filter(array_keys($sums), fn ($p) => str_starts_with($p, 'documents/payslips/')), 'stored documents are fingerprinted too');
+    }
+
+    /** P1c-3 — a withheld dataset is never described ; the manifest respects the exposure policy */
+    public function test_a_withheld_dataset_is_never_described(): void
+    {
+        config(['data_extract.exposure' => []]);
+        $m = json_decode($this->archive(new CompanyDataExportBuilder($this->company))['manifest.json'], true);
+        $described = array_column($m['datasets'], 'key');
+        foreach (['core.documents:payslip_imports', 'core.documents:protected_personal_files', 'workforce_payroll:tax_profiles'] as $locked) {
+            $this->assertNotContains($locked, $described, "$locked locked : never described");
+        }
+    }
+
+    /** P1c-3 — the ratchet : undeclared column types only shrink ; a new provider declares every type */
+    public function test_undeclared_column_types_only_shrink_and_a_new_provider_declares_them_all(): void
+    {
+        $this->assertSame([], self::undeclaredViolations(\App\Core\DataExtract\DataExtractRegistry::datasets()));
+        $incomplete = new \App\Core\DataExtract\DatasetDefinition(key: 'acme:things', order: 999, format: 'csv', paths: ['acme/things.csv'], columns: ['ref', 'label'],
+            sensitivity: 'standard', tables: [], produce: fn () => null, columnTypes: ['ref' => 'identifier']);
+        $this->assertSame(['acme:things : 1 undeclared column(s), baseline 0'], self::undeclaredViolations([$incomplete]));
+        $this->expectException(\InvalidArgumentException::class);
+        new \App\Core\DataExtract\DatasetDefinition(key: 'acme:bad', order: 999, format: 'csv', paths: ['a.csv'], columns: ['ref'], sensitivity: 'standard', tables: [],
+            produce: fn () => null, columnTypes: ['ref' => 'money']); // an unknown type fails at declaration
     }
 }

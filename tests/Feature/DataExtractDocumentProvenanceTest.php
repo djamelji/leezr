@@ -167,7 +167,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
 
     private function assertAbsent(array $files, array $markers, string $why): void
     {
-        $all = implode("\n", $files);
+        $all = \Tests\Support\ArchiveText::of($files);
         foreach ($markers as $marker) {
             $this->assertStringNotContainsString($marker, $all, "$why : « $marker » nowhere in the archive");
         }
@@ -205,7 +205,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $this->open([]);
         $files = $this->archive();
         foreach (['COMPANY-KBIS-PRV', 'ID-CARD-PRV', 'WORK-CERTIFICATE-PRV'] as $ok) {
-            $this->assertStringContainsString($ok, implode("\n", $files), "$ok delivered");
+            $this->assertStringContainsString($ok, \Tests\Support\ArchiveText::of($files), "$ok delivered");
         }
         $this->assertAbsent($files, ['MEDICAL-PRV', 'UNTYPED-PRV', 'CONTRACT-SALARY-PRV', 'AMENDMENT-SALARY-PRV', 'FUTURE-MODULE-PRV', 'DISCIPLINE-LETTER-PRV', 'EXIT-RECEIPT-PAY-PRV',
             'CONTRACT-COPY-SALARY-PRV', 'ORPHAN-COPY-PRV', 'arret-maladie', 'inconnu-PRV', 'contrat-signe', 'copie-PRV', 'ancien-arret', 'TWIN'], 'option A');
@@ -228,14 +228,14 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $this->open(['workforce_contract:compensation', 'workforce_discipline:discipline', 'workforce:exit_pay']);
         $owner = $this->archive();
         foreach (['CONTRACT-SALARY-PRV', 'AMENDMENT-SALARY-PRV', 'CONTRACT-COPY-SALARY-PRV', 'DISCIPLINE-LETTER-PRV', 'EXIT-RECEIPT-PAY-PRV'] as $ok) {
-            $this->assertStringContainsString($ok, implode("\n", $owner), "$ok delivered to the owner once its domain is opened");
+            $this->assertStringContainsString($ok, \Tests\Support\ArchiveText::of($owner), "$ok delivered to the owner once its domain is opened");
         }
         $this->assertContains('workforce_contract:compensation', json_decode($owner['__guarded'], true), 'its domain is re-checked at download');
         $this->assertAbsent($owner, ['MEDICAL-PRV', 'FUTURE-MODULE-PRV', 'UNTYPED-PRV', 'ORPHAN-COPY-PRV'], 'still closed or unknown');
 
         // an exceptional recipient without the business permissions : only what its rights open
         $plain = $this->archive($this->member('plain', ['documents.view']));
-        $this->assertStringContainsString('ID-CARD-PRV', implode("\n", $plain));
+        $this->assertStringContainsString('ID-CARD-PRV', \Tests\Support\ArchiveText::of($plain));
         $this->assertAbsent($plain, ['CONTRACT-SALARY-PRV', 'DISCIPLINE-LETTER-PRV', 'EXIT-RECEIPT-PAY-PRV', 'WORK-CERTIFICATE-PRV'], 'no business permission');
 
         // a team manager with the pay right : the domain needs the whole company
@@ -247,7 +247,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $this->assertAbsent($officer, ['DISCIPLINE-LETTER-PRV'], 'never about the recipient');
         $this->assertStringNotContainsString('about you', strtolower($officer['manifest.json']));
         $other = $this->archive($this->member('officer2', ['documents.view', 'workforce.view', 'workforce.view_all', 'workforce_discipline.view']));
-        $this->assertStringContainsString('DISCIPLINE-LETTER-PRV', implode("\n", $other), 'another officer receives it');
+        $this->assertStringContainsString('DISCIPLINE-LETTER-PRV', \Tests\Support\ArchiveText::of($other), 'another officer receives it');
     }
 
     /** the download re-checks the inherited domains ; an archive without provenance is refused ; a revoked one stays refused */

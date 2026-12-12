@@ -21,9 +21,13 @@ final class WorkforceExtract implements DataExtractProvider
         return [
             new DatasetDefinition(key: 'workforce:employees', scope: 'company', order: 30, format: 'csv', paths: ['workforce/employees.csv'], columns: self::EMPLOYEE_COLUMNS,
                 sensitivity: 'personal', tables: ['workforce_employees', 'workforce_departments', 'workforce_job_roles'],
+                // P1c-3 (ADR-966.27) : declared types, checked cell by cell against the archive
+                columnTypes: ['employee_number' => 'identifier?', 'last_name' => 'text?', 'first_name' => 'text?', 'email' => 'email?', 'phone' => 'text?',
+                    'status' => 'identifier', 'hire_date' => 'date?', 'termination_date' => 'date?', 'department' => 'text?', 'job_role' => 'text?'],
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/employees.csv', 'employees', self::EMPLOYEE_COLUMNS, self::employees($c))),
             new DatasetDefinition(key: 'workforce:contracts', scope: 'company', order: 40, format: 'csv', paths: ['workforce/contracts.csv'], columns: self::CONTRACT_COLUMNS,
                 sensitivity: 'personal', tables: ['workforce_employment_contracts'], temporal: 'start_date',
+                references: ['employee_number' => 'workforce:employees.employee_number'],
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/contracts.csv', 'contracts', self::CONTRACT_COLUMNS, self::contracts($c))),
             new DatasetDefinition(key: 'workforce:time', scope: 'company', order: 50, format: 'csv',
                 paths: ['workforce/time/entries_{year}.csv', 'workforce/time/breaks_{year}.csv', 'workforce/time/daily_{year}.csv', 'workforce/time/planning_{year}.csv', 'workforce/time/leaves_{year}.csv'],
@@ -47,8 +51,14 @@ final class WorkforceExtract implements DataExtractProvider
             ->select('e.employee_number', 'e.last_name', 'e.first_name', 'e.email', 'e.phone', 'e.status', 'e.hire_date', 'e.termination_date', 'd.name as department', 'j.title as job_role')
             ->orderBy('e.last_name')->cursor();
         foreach ($rows as $r) {
-            yield (array) $r;
+            // P1c-3 (ADR-966.27) : a calendar date, YYYY-MM-DD, whatever the storage returns (the declared type is the contract)
+            yield ['hire_date' => self::day($r->hire_date), 'termination_date' => self::day($r->termination_date)] + (array) $r;
         }
+    }
+
+    private static function day(mixed $v): ?string
+    {
+        return $v === null || $v === '' ? null : substr((string) $v, 0, 10);
     }
 
     private static function contracts(Company $company): \Generator
