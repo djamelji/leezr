@@ -36306,3 +36306,40 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
 - `issued_at` de la facturation est le jour calendaire de l'instant UTC.
 - `scope_id` des tarifs d'actes et `shift_id` du planning sont des identifiants internes (`internal:`).
 - Le cumul annuel de paie fait une requête N+1 sur `calculation_line_id`.
+
+### ADR-966.29 — P1c-3 ter : banc de test isolé et double moteur, cumul annuel de paie, recette Discipline au navigateur (2026-12-12)
+
+**Contexte.** La revue P1c-3 bis demandait quatre consolidations avant P1c-4 :
+- isoler structurellement les exécutions de tests ;
+- rendre DataExtract vert sous MySQL ;
+- corriger le N+1 du cumul annuel de paie ;
+- recetter la Discipline au navigateur.
+
+**Décision.**
+- **Isolation des exécutions** (`tests/bootstrap.php`, chargé par `phpunit.xml`) :
+  - chaque processus PHPUnit reçoit son propre arbre de stockage (`storage/framework/testing/runs/<run>`, via `LARAVEL_STORAGE_PATH`) : disques, `Storage::fake`, archives, vues et cache fichiers. Il reçoit aussi son propre préfixe Redis ;
+  - le processus ne supprime que son propre arbre en sortie. L'identifiant de run n'est pas exporté : un PHPUnit lancé par un test a son propre monde ;
+  - sont partagés : les polices (lecture) et `storage/logs` (ajout seul) ;
+  - un run MySQL refuse toute base autre que `leezr_test_*` / `leezr_recette_*`, car `RefreshDatabase` viderait DEV ;
+  - preuve : `TestRunIsolationTest` lance deux runs concurrents ; les arbres et les préfixes sont distincts, et les disques simulés restent intacts.
+- **Double moteur** :
+  - `scripts/test-mysql.sh` exécute PHPUnit sur une base MySQL éphémère, créée puis supprimée ;
+  - les 21 échecs MySQL ont été classés, puis corrigés sans désactiver aucune contrainte :
+    - 8 adhésions sans rôle, bloquées par un trigger ;
+    - 2 `signing_prep` qui n'étaient pas du JSON ;
+    - 6 valeurs hors ENUM (`scope`/`type`) ;
+    - 5 comparaisons d'ordre de clés JSON ou d'échelle décimale. MySQL normalise ces deux points ; la comparaison porte désormais sur le contenu (`ExtractContract::assertSameJson`), et la quantité de type `decimal` est acceptée sous les formes `3` et `3.00` ;
+  - DataExtract passe sous SQLite et sous MySQL (96/96 avec le test d'isolation) ;
+  - stratégie CI, à câbler hors de ce lot (aucun déploiement modifié) :
+    - SQLite à chaque modification ;
+    - MySQL DataExtract à chaque changement transversal ;
+    - MySQL complet à la clôture d'un lot.
+- **Cumul annuel de paie** : la ligne de chaque calcul est lue une seule fois par société (une table indexée, limitée au tenant) au lieu d'une requête par ligne. Résultat : 11 requêtes → 1 pour onze mois. Les valeurs sont identiques, rien n'est recalculé ni modifié.
+- **Recette Discipline au navigateur** : base isolée `leezr_recette_discipline`, `DisciplineRecetteSeeder` (refusé hors `leezr_recette_*`), serveur local isolé. La matrice et les captures sont dans `docs/bmad/p1c-3-ter-recette/`.
+  - Sont conformes : la RH, le manager sans droit, le responsable concerné personnellement, le salarié (projet de lettre invisible, lettre communiquée visible), le registre générique, le téléchargement direct et l'archive de la société.
+  - Défaut corrigé : « Mon espace » interrogeait les échanges de créneaux du module Planning alors que ce module était désactivé (403 et toast d'erreur au salarié).
+
+**Constats remontés (hors périmètre technique).**
+- Aucun plan ni JobDomain n'accorde aujourd'hui Discipline ou Incidents. Sur DEV, aucune société ne les a : c'est une décision commerciale du propriétaire.
+- Dans le registre, rien ne distingue un projet de lettre d'une lettre communiquée.
+- Le message 403 brut de l'API Discipline est en anglais et cite des clés de permission.
