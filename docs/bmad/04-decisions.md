@@ -36177,6 +36177,19 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
 
 **Hors périmètre** (audit UX global non démarré) : une 403 renvoyée par une API à l'intérieur d'une page autorisée relève de cette page.
 
+**Complément (2026-12-12) — /home, état minimal garanti.**
+`/home` est l'état minimal prévu, et c'est désormais prouvé :
+- la route ne déclare ni module, ni permission, ni surface (`home.vue` n'a pas de `definePage`) ;
+- chaque requête de l'accueil est soit libre (dashboard, priorités, décisions, `profile/space`), soit déclenchée seulement par une capacité que le serveur annonce (ADR-769) ;
+- le garde passe d'abord par deux étapes : aucune entreprise → `/invitations` ; entreprise suspendue → facturation ou support.
+
+`Adr96626HomeLandingTest` vérifie que l'accueil est servi :
+- sans aucun droit métier ;
+- après retrait des droits entre deux connexions ;
+- après désactivation réelle de Workforce, via le moteur d'activation (l'horloge n'est alors plus annoncée et `/workforce/me` est fermé) ;
+- dans l'entreprise vers laquelle on bascule ;
+- jamais dans une entreprise quittée.
+
 ### ADR-966.27 — P1c-3 : contrat d'extraction v2, une archive autonome et vérifiable (2026-12-12)
 
 **Contexte.** Le GO ChatGPT demande une extraction compréhensible, vérifiable et exploitable sans connaître le schéma Laravel. Elle doit faire évoluer le Data Extract Engine existant, pas construire un nouveau moteur.
