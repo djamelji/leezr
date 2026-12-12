@@ -37135,6 +37135,11 @@ La recette navigateur rapproche les impayés de la source canonique.
 
     Au-delà, le passage en perte est refusé (409) et la réconciliation signale `dispute_overlaps_credit`. Une restitution tardive récupère la perte (point 7). Séquences testées : avoir puis litige perdu (refus) ; paiement partiel, puis passage en perte de la facture, puis passage en perte du litige (total égal au montant facturé, jamais plus).
 12. **Interface.** L'API est la fondation technique. Le parcours complet (liste, recherche, filtres, fiche, passage en perte avec motif et confirmation) est inscrit comme exigence dans `leezr-5-design/08-roadmap.md` : aucune action administrative normale ne doit passer par un appel API manuel. Tests : 22 au total.
+13. **Atomicité du plafond de double perte (revue ChatGPT).** Le passage en perte d'un litige et celui d'une facture verrouillent d'abord la **ligne de la facture**, dans le même ordre (facture, puis litige) pour éviter tout interblocage. Ils relisent l'état sous ce verrou et écrivent la perte dans la même transaction.
+    - Le passage en perte d'une facture compte désormais les pertes de litige déjà constatées sur cette facture (refus si reste dû + pertes de litige > montant facturé).
+    - Preuve : `Adr971WriteOffRaceTest`. Facture de 50 € (25 € dus, 30 € payés puis perdus en litige). Dans les deux ordres séquentiels, une seule décision passe. Sur MySQL, une **vraie course** entre deux processus (`pcntl`) sur la base éphémère laisse passer une seule décision : 25 € ou 30 € de perte, jamais 55 €.
+    - Contre-épreuve : sans les verrous (fenêtre élargie à dessein), les deux passent et le test échoue.
+    - Les preuves de change sont conservées sur chaque mouvement (`exchange_rate` de Stripe, devise de règlement, montant, identifiant de balance transaction, date). Elles ne servent jamais à convertir (point 10).
 
 ### ADR-972 — Scheduler jamais démarré = inactif ; historique des alertes de sécurité ; registre des données DEV (2026-12-12)
 

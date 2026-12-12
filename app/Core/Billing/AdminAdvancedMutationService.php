@@ -290,6 +290,23 @@ class AdminAdvancedMutationService
         }
 
         return DB::transaction(function () use ($invoice, $idempotencyKey) {
+            // ADR-971.13 — the invoice row is locked (same order as a dispute write-off) and re-read under the lock : a
+            // concurrent write-off cannot slip between the checks and the ledger entry ; a loss already recognised on a
+            // dispute of this invoice is counted, so one economic loss is never booked twice.
+            $invoice = Invoice::withoutCompanyScope()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if ($invoice->status === 'uncollectible') {
+                return ['replayed' => true, 'invoice' => $invoice];
+            }
+            if ($invoice->status !== 'overdue') {
+                throw new RuntimeException('Only overdue invoices can be written off.');
+            }
+            $disputeIds = \App\Core\Billing\Disputes\BillingDispute::withoutCompanyScope()->where('invoice_id', $invoice->id)->pluck('id');
+            $disputeLoss = $disputeIds->isEmpty() ? 0 : (int) round((float) \App\Core\Billing\LedgerEntry::where('reference_type', 'dispute')
+                ->whereIn('reference_id', $disputeIds)->where('currency', strtoupper((string) $invoice->currency))->where('account_code', 'BAD_DEBT')
+                ->selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as net')->value('net'));
+            if ($disputeLoss > 0 && (int) $invoice->amount_due + $disputeLoss > (int) $invoice->amount) {
+                throw new RuntimeException(__('platformBilling.dispute_double_loss'));
+            }
             $before = ['status' => $invoice->status];
 
             $invoice->update([

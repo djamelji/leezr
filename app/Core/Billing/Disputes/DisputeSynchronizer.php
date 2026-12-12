@@ -76,7 +76,7 @@ final class DisputeSynchronizer
             foreach ($movements as $m) {
                 $row = BillingDisputeMovement::withoutCompanyScope()->firstOrCreate(['provider_balance_transaction_id' => $m['id']],
                     ['company_id' => $d->company_id, 'dispute_id' => $d->id, 'kind' => $m['kind'], 'amount' => $m['amount'], 'fee' => $m['fee'],
-                        'currency' => $m['currency'] ?? $d->currency, 'occurred_at' => $m['occurred_at']]);
+                        'currency' => $m['currency'] ?? $d->currency, 'exchange_rate' => $m['exchange_rate'], 'occurred_at' => $m['occurred_at']]);
                 if ($row->wasRecentlyCreated) {
                     $created[] = $row;
                 }
@@ -167,7 +167,7 @@ final class DisputeSynchronizer
      * `fee` is Stripe's own : > 0 a fee taken, < 0 a fee given back. An id without its object (not expanded) carries no
      * amount : it is ignored here and arrives with a later snapshot.
      *
-     * @return array<int, array{id: string, kind: string, amount: int, fee: int, currency: ?string, occurred_at: ?\Carbon\Carbon}>
+     * @return array<int, array{id: string, kind: string, amount: int, fee: int, currency: ?string, exchange_rate: ?string, occurred_at: ?\Carbon\Carbon}>
      */
     private static function movements(array $object): array
     {
@@ -179,6 +179,7 @@ final class DisputeSynchronizer
             $amount = (int) $bt['amount'];
             $out[] = ['id' => (string) $bt['id'], 'kind' => $amount < 0 ? 'withdrawal' : 'reinstatement', 'amount' => abs($amount), 'fee' => (int) ($bt['fee'] ?? 0),
                 'currency' => isset($bt['currency']) ? strtoupper((string) $bt['currency']) : null,
+                'exchange_rate' => isset($bt['exchange_rate']) && is_numeric($bt['exchange_rate']) ? (string) $bt['exchange_rate'] : null,
                 'occurred_at' => isset($bt['created']) ? \Carbon\Carbon::createFromTimestamp((int) $bt['created']) : null];
         }
 

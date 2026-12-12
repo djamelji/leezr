@@ -64,7 +64,7 @@ class PlatformDisputeController
             'reinstated_cents' => (int) $m->where('kind', 'reinstatement')->sum('amount'),
             'fees_cents' => (int) $m->sum('fee'),
             'movements' => $m->sortBy('id')->values()->map(fn ($x) => ['kind' => $x->kind, 'amount_cents' => $x->amount, 'fee_cents' => $x->fee,
-                'currency' => $x->currency, 'occurred_at' => $x->occurred_at?->toIso8601String()])->all(),
+                'currency' => $x->currency, 'exchange_rate' => $x->exchange_rate, 'occurred_at' => $x->occurred_at?->toIso8601String()])->all(),
             'needs_provider_check' => (bool) $d->needs_provider_check, 'last_event_at' => $d->last_event_at?->toIso8601String(),
             'claim_written_off_at' => $d->claim_written_off_at?->toIso8601String(), 'claim_write_off_reason' => $d->claim_write_off_reason,
         ];

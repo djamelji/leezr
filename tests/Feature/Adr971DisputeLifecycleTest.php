@@ -373,7 +373,8 @@ class Adr971DisputeLifecycleTest extends TestCase
 
     public function test_settlement_in_another_currency_is_kept_apart_and_never_converted(): void
     {
-        $this->send('charge.dispute.closed', 'lost', [self::withdrawal(3200, 1700, 'txn_fx_w', 'usd')]); // invoice & dispute in EUR
+        $this->send('charge.dispute.closed', 'lost', [self::withdrawal(3200, 1700, 'txn_fx_w', 'usd') + ['exchange_rate' => 1.10345]]); // invoice & dispute in EUR
+        $this->assertEqualsWithDelta(1.10345, (float) BillingDisputeMovement::withoutCompanyScope()->sole()->exchange_rate, 1e-9, 'the Stripe rate is kept as evidence');
         $b = LedgerEntry::where('company_id', $this->company->id)->where('reference_type', 'like', 'dispute%')->distinct()->pluck('currency')->all();
         $this->assertSame(['USD'], $b, 'the settlement currency, never a converted amount');
         $this->assertSame(0, $this->gap('USD'));

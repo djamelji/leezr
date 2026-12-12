@@ -12,7 +12,7 @@ class BillingDisputeMovement extends Model
 
     public const UPDATED_AT = null;
 
-    protected $fillable = ['company_id', 'dispute_id', 'provider_balance_transaction_id', 'kind', 'amount', 'fee', 'currency', 'occurred_at'];
+    protected $fillable = ['company_id', 'dispute_id', 'provider_balance_transaction_id', 'kind', 'amount', 'fee', 'currency', 'exchange_rate', 'occurred_at'];
 
     protected function casts(): array
     {

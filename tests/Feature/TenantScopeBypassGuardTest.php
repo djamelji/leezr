@@ -62,6 +62,10 @@ class TenantScopeBypassGuardTest extends TestCase
         'app/Core/Billing/Disputes/DisputeSynchronizer.php',
         'app/Core/Billing/Disputes/DisputeClaimWriteOff.php',
         'app/Modules/Platform/Billing/Http/PlatformDisputeController.php',
+        // ADR-971.11/13 : la réconciliation financière est une lecture Platform (toutes sociétés ou une société explicite) ;
+        // le passage en perte d'une facture est une mutation Platform qui verrouille et relit la facture — revu.
+        'app/Core/Billing/ReadModels/FinanceReconciliationService.php',
+        'app/Core/Billing/AdminAdvancedMutationService.php',
     ];
 
     public function test_no_new_uncontrolled_scope_bypass(): void

@@ -46,7 +46,8 @@ return new class extends Migration
             $t->string('kind', 20);                           // withdrawal | reinstatement
             $t->unsignedBigInteger('amount');                 // funds moved, cents, positive
             $t->bigInteger('fee')->default(0);                // > 0 : fee charged ; < 0 : fee returned
-            $t->char('currency', 3);
+            $t->char('currency', 3);                          // SETTLEMENT currency of the balance transaction
+            $t->decimal('exchange_rate', 18, 9)->nullable();  // Stripe's rate, kept as EVIDENCE only — never used to convert (ADR-971.10)
             $t->timestamp('occurred_at')->nullable();
             $t->timestamp('created_at')->nullable();
         });

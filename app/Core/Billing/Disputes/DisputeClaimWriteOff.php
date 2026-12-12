@@ -21,6 +21,12 @@ final class DisputeClaimWriteOff
     public function execute(BillingDispute $dispute, int $platformUserId, string $reason): array
     {
         return DB::transaction(function () use ($dispute, $platformUserId, $reason) {
+            // ADR-971.13 — lock order : the INVOICE first (shared with the invoice write-off), then the dispute. The cap is
+            // read and the loss written under these locks, in one transaction : two simultaneous decisions on the same
+            // invoice are serialised and the second one sees the first.
+            if ($dispute->invoice_id) {
+                \App\Core\Billing\Invoice::withoutCompanyScope()->whereKey($dispute->invoice_id)->lockForUpdate()->first();
+            }
             $d = BillingDispute::withoutCompanyScope()->whereKey($dispute->id)->lockForUpdate()->firstOrFail();
             if ($d->claim_written_off_at !== null) {
                 return ['written_off_cents' => 0, 'replayed' => true];
