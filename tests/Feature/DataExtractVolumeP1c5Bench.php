@@ -192,7 +192,12 @@ class DataExtractVolumeP1c5Bench extends TestCase
     private static function tmpBytes(): int
     {
         $n = 0;
-        foreach (array_merge(glob(sys_get_temp_dir().'/leezr-extract-*') ?: [], glob(Storage::disk('local')->path('company-exports').'/*/*.zip.*') ?: []) as $f) {
+        // ADR-974 : the engine's private attempt directories (leezr-extract-*/…) as well as the former loose copies
+        foreach (array_merge(glob(sys_get_temp_dir().'/leezr-extract-*') ?: [], glob(sys_get_temp_dir().'/leezr-extract-*/*') ?: [],
+            glob(Storage::disk('local')->path('company-exports').'/*/*.zip.*') ?: []) as $f) {
+            if (is_dir($f)) {
+                continue;
+            }
             $n += @filesize($f) ?: 0;
         }
 

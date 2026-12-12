@@ -45,13 +45,77 @@ final class ExtractSink
     /** P1b-4 bis — verified copies : the archive is fed from them, they live until the sink (and so the archive) is done */
     private array $temps = [];
 
+    /** ADR-974 (P1c-5.3) — the private directory (0700) of this attempt : every streamed entry and verified copy lives in it */
+    private ?string $dir = null;
+
+    /** an entry of at most this size is handed to the archive from memory ; above, it is streamed through a private file */
+    private const IN_MEMORY_MAX = 262144;
+
     public function __construct(private readonly ZipArchive $zip) {}
 
+    /**
+     * The files the archive is fed from are deleted only here : libzip reads them when the archive is CLOSED, so they must
+     * stay, unchanged, until then (the builder closes the archive before the sink goes).
+     */
     public function __destruct()
     {
         foreach ($this->temps as $tmp) {
             @unlink($tmp);
         }
+        if ($this->dir !== null) {
+            @rmdir($this->dir);
+        }
+    }
+
+    /** A new private file (0600) in the attempt's private directory (0700). */
+    private function privateFile(): string
+    {
+        if ($this->dir === null) {
+            $dir = sys_get_temp_dir().'/leezr-extract-'.bin2hex(random_bytes(12));
+            if (! @mkdir($dir, 0700)) {
+                throw new \RuntimeException('extract : private directory could not be created');
+            }
+            chmod($dir, 0700); // whatever the umask
+            $this->dir = $dir;
+        }
+        $file = $this->dir.'/'.bin2hex(random_bytes(12));
+        if (@touch($file) === false || ! chmod($file, 0600)) {
+            throw new \RuntimeException('extract : private file could not be created');
+        }
+        $this->temps[] = $file;
+
+        return $file;
+    }
+
+    /**
+     * ADR-974 — an entry streamed to a private file : $write receives an append function ; the bytes are hashed as they
+     * are written (the digest is the one of the bytes the archive takes) and the archive is fed from the file (no copy
+     * of the entry in PHP memory nor in libzip's). Nothing is added if $write throws.
+     */
+    private function stream(string $path, \Closure $write): void
+    {
+        $file = $this->privateFile();
+        $out = fopen($file, 'wb');
+        $hash = hash_init('sha256');
+        $bytes = 0;
+        try {
+            $write(function (string $chunk) use ($out, $hash, &$bytes) {
+                if ($chunk === '') {
+                    return;
+                }
+                hash_update($hash, $chunk);
+                if (fwrite($out, $chunk) !== strlen($chunk)) {
+                    throw new \RuntimeException('extract : write failed');
+                }
+                $bytes += strlen($chunk);
+            });
+        } finally {
+            fclose($out);
+        }
+        if (! $this->zip->addFile($file, $path)) {
+            throw new \RuntimeException("extract : entry could not be added ($path)");
+        }
+        $this->entries[$path] = ['sha256' => hash_final($hash), 'bytes' => $bytes, 'dataset' => $this->dataset];
     }
 
     public function json(string $path, string $key, array $data, int $rows = 1): void
@@ -66,17 +130,31 @@ final class ExtractSink
     /** @param iterable<array> $rows */
     public function csv(string $path, string $key, array $columns, iterable $rows, ?array $period = null): void
     {
-        $out = fopen('php://temp', 'w+');
-        fwrite($out, "\xEF\xBB\xBF");
-        fputcsv($out, array_map(fn ($c) => __("companyExport.columns.$c"), $columns), ';');
         $n = 0;
-        foreach ($rows as $row) {
-            fputcsv($out, CsvCell::row(array_map(fn ($c) => $row[$c] ?? '', $columns)), ';'); // ADR-964.5 : CSV formula injection guard
-            $n++;
-        }
-        rewind($out);
-        $this->put($path, stream_get_contents($out));
-        fclose($out);
+        // ADR-974 (P1c-5.3) : streamed — the CSV is formatted through a small buffer (≤ ~1 MB), never held whole
+        $this->stream($path, function (\Closure $append) use ($columns, $rows, &$n) {
+            $buffer = fopen('php://memory', 'w+');
+            $flush = function () use ($buffer, $append) {
+                rewind($buffer);
+                $append(stream_get_contents($buffer));
+                ftruncate($buffer, 0);
+                rewind($buffer);
+            };
+            try {
+                fwrite($buffer, "\xEF\xBB\xBF");
+                fputcsv($buffer, array_map(fn ($c) => __("companyExport.columns.$c"), $columns), ';');
+                foreach ($rows as $row) {
+                    fputcsv($buffer, CsvCell::row(array_map(fn ($c) => $row[$c] ?? '', $columns)), ';'); // ADR-964.5 : CSV formula injection guard
+                    $n++;
+                    if (ftell($buffer) >= 1048576) {
+                        $flush();
+                    }
+                }
+                $flush();
+            } finally {
+                fclose($buffer);
+            }
+        });
         $this->columnsOf[$path] = array_values($columns);
         $this->files[] = array_filter(['path' => $path, 'format' => 'csv', 'rows' => $n, 'period' => $period, 'description' => __("companyExport.files.$key")], fn ($v) => $v !== null);
     }
@@ -86,6 +164,22 @@ final class ExtractSink
     {
         self::assertSafe($path);
         $this->put($path, $content);
+        if ($columns !== null) {
+            $this->columnsOf[$path] = array_values($columns);
+        }
+        $this->files[] = ['path' => $path] + $entry;
+    }
+
+    /** ADR-974 — like content(), from a readable stream the provider wrote (copied by chunks, never read whole). */
+    public function contentFrom(string $path, $stream, array $entry, ?array $columns = null): void
+    {
+        self::assertSafe($path);
+        rewind($stream);
+        $this->stream($path, function (\Closure $append) use ($stream) {
+            while (! feof($stream) && ($chunk = fread($stream, 1 << 20)) !== false && $chunk !== '') {
+                $append($chunk);
+            }
+        });
         if ($columns !== null) {
             $this->columnsOf[$path] = array_values($columns);
         }
@@ -103,6 +197,11 @@ final class ExtractSink
     /** P1c-3 — an entry written from memory, hashed as written */
     public function put(string $path, string $content): void
     {
+        if (strlen($content) > self::IN_MEMORY_MAX) { // ADR-974 : a large entry is not left in libzip's memory until the close
+            $this->stream($path, fn (\Closure $append) => $append($content));
+
+            return;
+        }
         $this->zip->addFromString($path, $content);
         $this->entries[$path] = ['sha256' => hash('sha256', $content), 'bytes' => strlen($content), 'dataset' => $this->dataset];
     }
@@ -119,7 +218,7 @@ final class ExtractSink
         if ($in === false) {
             return null;
         }
-        $tmp = tempnam(sys_get_temp_dir(), 'leezr-extract-');
+        $tmp = $this->privateFile(); // ADR-974 : in the attempt's private directory (0700), the file 0600
         $out = fopen($tmp, 'wb');
         $hash = hash_init('sha256');
         $size = 0;
@@ -136,7 +235,6 @@ final class ExtractSink
 
             return null;
         }
-        $this->temps[] = $tmp;
         $this->zip->addFile($tmp, $target);
         $this->entries[$target] = ['sha256' => $digest, 'bytes' => $size, 'dataset' => $this->dataset];
 

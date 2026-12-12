@@ -214,8 +214,7 @@ final class WorkforceExtract implements DataExtractProvider
                 $service = new TimeExportService($company, ['from' => "$year-01-01", 'to' => "$year-12-31"], [], codes: true); // whole company, stable codes (P1c-3)
                 $out = fopen('php://temp', 'w+');
                 $rows = $service->writeCsv($out, $dataset, array_map(fn ($c) => __("workforceExport.columns.$c"), TimeExportService::COLUMNS[$dataset]));
-                rewind($out);
-                $sink->content("workforce/time/{$dataset}_{$year}.csv", stream_get_contents($out), ['format' => 'csv', 'rows' => $rows,
+                $sink->contentFrom("workforce/time/{$dataset}_{$year}.csv", $out, ['format' => 'csv', 'rows' => $rows, // ADR-974 : copied by chunks, never read whole
                     'period' => ['from' => "$year-01-01", 'to' => "$year-12-31"], 'description' => __("companyExport.files.time_$dataset")], TimeExportService::COLUMNS[$dataset]);
                 fclose($out);
             }
