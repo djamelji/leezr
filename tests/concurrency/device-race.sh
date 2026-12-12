@@ -35,6 +35,9 @@ for i in ${RACE_ROUNDS:-1 2 3}; do
   race "refresh vs revoke #$i" refresh refresh revoke;              check "revoked, nothing live" "$STATE" '"status":"revoked","live_refresh":0'
   race "double re-pairing #$i" repair exchange exchange;            check "one device, one live family" "$STATE" '"devices":1,"status":"active","live_refresh":1,"live_families":1'
   race "rbac vs exchange #$i" rbac exchange detach;                 check "never usable while uncovered" "$STATE" '"usable_but_uncovered":0'
+  race "double heartbeat #$i" heartbeat beat beat;                  check "one open session" "$STATE" '"open_sessions":1,'
+  race "double sweep #$i" silent sweep sweep;                       check "one alert for the episode" "$STATE" '"offline_alerts":1,"mass_open":0,'
+  race "double sweep, mass #$i" mass sweep sweep;                   check "one collective alert, no individual" "$STATE" '"offline_alerts":0,"mass_open":1,'
   race "prune vs rotation #$i" prune refresh prune;                 check "live family rotated, closed one purged" "$STATE" '"live_refresh":1,"live_families":1,"closed_left":0'
 done
 exit $FAIL

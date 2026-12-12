@@ -260,6 +260,67 @@ class Adr9673DeviceSupervisionTest extends TestCase
         $this->artisan('devices:evaluate-presence')->expectsOutputToContain('paused')->assertSuccessful();
     }
 
+    // ── DM-3 server precisions (ADR-967.4) ───────────────────────────────────
+
+    public function test_history_distinguishes_last_heartbeat_estimated_loss_and_detection(): void
+    {
+        [$device, $access] = $this->device();
+        $this->beat($access)->assertOk();
+        $beatAt = now()->getTimestamp();
+        $this->travel(8)->minutes();
+        app(DeviceAvailability::class)->evaluate();
+        $s = DeviceSession::where('device_id', $device->id)->sole();
+        $this->assertSame($beatAt, $s->last_heartbeat_at->getTimestamp(), 'last proof of life');
+        $this->assertSame($beatAt, $s->ended_at->getTimestamp(), 'estimated loss');
+        $this->assertSame(now()->getTimestamp(), $s->closed_at->getTimestamp(), 'detection');
+
+        $this->beat($access)->assertOk();
+        app(DeviceLifecycle::class)->suspend($device->fresh(), 'test', DeviceActor::system());
+        $s2 = DeviceSession::where('device_id', $device->id)->orderByDesc('id')->first();
+        $this->assertSame('suspended', $s2->end_reason);
+        $this->assertNotNull($s2->last_heartbeat_at);
+        $this->assertNotNull($s2->closed_at);
+    }
+
+    public function test_presence_is_unknown_during_the_grace_after_a_supervision_gap(): void
+    {
+        [$device, $access] = $this->device();
+        $this->beat($access)->assertOk();
+        $sweep = app(DeviceAvailability::class);
+        $sweep->evaluate();
+        $this->travel(30)->minutes();
+        $sweep->evaluate();                                                     // gap detected : grace
+        $op = PlatformUser::where('id', $device->responsible_user_id)->first();
+        $res = $this->actingAs($op, 'platform')->getJson('/api/platform/devices')->assertOk();
+        $this->assertFalse($res->json('supervision_reliable'));
+        $this->assertSame('unknown', $res->json('devices.0.presence'));
+        $this->travel(11)->minutes();
+        $this->assertTrue(DeviceAvailability::supervisionReliable());
+    }
+
+    public function test_device_list_is_paginated_filtered_searchable_and_summarised(): void
+    {
+        [$a, $accessA] = $this->device(['name' => 'Écran direction']);
+        [$b] = $this->device(['name' => 'Tablette 100%_test']);
+        [$c] = $this->device(['name' => 'ESP32 bureau']);
+        $this->beat($accessA)->assertOk();
+        Device::whereKey($c->id)->update(['last_seen_at' => now()->subMinutes(20)]);
+        app(DeviceLifecycle::class)->suspend($b, 'test', DeviceActor::system());
+        $op = PlatformUser::find($a->responsible_user_id);
+        $get = fn (string $qs) => $this->actingAs($op, 'platform')->getJson('/api/platform/devices'.$qs)->assertOk();
+
+        $all = $get('?per_page=5');
+        $this->assertSame(3, $all->json('total'));
+        $this->assertSame(['total' => 3, 'online' => 1, 'unstable' => 0, 'offline' => 1, 'never_seen' => 0, 'suspended' => 1], $all->json('summary'));
+        $this->assertSame(['Écran direction'], array_column($get('?presence=online')->json('devices'), 'name'));
+        $this->assertSame(['ESP32 bureau'], array_column($get('?presence=offline')->json('devices'), 'name'));
+        $this->assertSame(['Tablette 100%_test'], array_column($get('?status=suspended')->json('devices'), 'name'));
+        $this->assertSame(['Tablette 100%_test'], array_column($get('?q='.urlencode('100%_'))->json('devices'), 'name'), 'LIKE wildcards escaped');
+        $this->assertSame(1, $get('?q='.urlencode('%'))->json('total'), 'a literal % matches only names containing it');
+        $this->assertSame(0, $get('?q='.urlencode('%%'))->json('total'));
+        $this->actingAs($op, 'platform')->getJson('/api/platform/devices?per_page=1000')->assertStatus(422);
+    }
+
     // ── retention ────────────────────────────────────────────────────────────
 
     public function test_prune_keeps_live_families_deletes_closed_ones_after_30_days_and_supports_dry_run(): void

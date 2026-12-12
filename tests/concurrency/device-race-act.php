@@ -14,10 +14,12 @@ try {
         'refresh' => app(\App\Core\Devices\DeviceTokens::class)->refresh($s['refresh'], '127.0.0.1'),
         'suspend' => app(\App\Core\Devices\DeviceLifecycle::class)->suspend(Device::findOrFail($s['device']), 'race', DeviceActor::operator($s['operator'])),
         'revoke' => app(\App\Core\Devices\DeviceLifecycle::class)->revoke(Device::findOrFail($s['device']), 'race', DeviceActor::operator($s['operator'])),
+        'beat' => app(\App\Core\Devices\DeviceHeartbeat::class)->record(Device::findOrFail($s['device']), ['battery' => 50], '127.0.0.1')['written'] ? 'written' : 'throttled',
+        'sweep' => (string) app(\App\Core\Devices\DeviceAvailability::class)->evaluate()['alerts_raised'],
         'prune' => app(\App\Core\Devices\DeviceRetention::class)->purge() ? 'ok' : 'ok',
         'detach' => \App\Platform\Models\PlatformRole::findOrFail($s['role'])->permissions()->detach(\App\Platform\Models\PlatformPermission::where('key', 'view_billing')->value('id')),
     };
-    echo is_array($r) ? ($r['error'] ?? 'ok') : 'ok';
+    echo is_array($r) ? ($r['error'] ?? 'ok') : (is_string($r) ? $r : 'ok');
 } catch (\Throwable $e) {
     echo 'exception:'.class_basename($e);
 }

@@ -81,7 +81,7 @@ final class AlertTypeRegistry
             'threshold' => 0,
             'window' => 600,
             'severity' => 'high',
-            'description' => 'A large share of the supervised devices went silent together (network or Leezr side ?).',
+            'description' => 'A large share of the supervised devices sent no heartbeat during the same period.',
         ],
         'realtime.event_flood' => [
             'threshold' => 1000,

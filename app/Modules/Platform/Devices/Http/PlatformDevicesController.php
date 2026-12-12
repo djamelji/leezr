@@ -17,19 +17,36 @@ class PlatformDevicesController
 {
     public function __construct(private readonly PlatformDeviceOperations $ops) {}
 
-    public function index(): JsonResponse
+    /** Server pagination ; filters : q (name), status, presence (computed from last_seen_at with the same thresholds). */
+    public function index(Request $request): JsonResponse
     {
-        $devices = Device::query()->orderByDesc('id')->limit(200)->get()->map(fn (Device $d) => self::present($d));
+        $f = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'], 'status' => ['nullable', 'string', 'in:active,suspended,revoked'],
+            'presence' => ['nullable', 'string', 'in:online,unstable,offline,unknown'],
+            'page' => ['nullable', 'integer', 'min:1'], 'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
+        ]);
+        $page = Device::query()->where('status', '!=', 'pending')
+            ->when($f['q'] ?? null, fn ($q, $s) => $q->whereRaw("name LIKE ? ESCAPE '!'", ['%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $s).'%']))
+            ->when($f['status'] ?? null, fn ($q, $s) => $q->where('status', $s))
+            ->when($f['presence'] ?? null, fn ($q, $p) => \App\Modules\Platform\Devices\DevicePresenceFilter::apply($q, $p))
+            ->orderByDesc('last_seen_at')->orderByDesc('id')
+            ->paginate((int) ($f['per_page'] ?? 25));
+        $reliable = \App\Core\Devices\DeviceAvailability::supervisionReliable();
 
-        return response()->json(['devices' => $devices]);
+        return response()->json([
+            'devices' => collect($page->items())->map(fn (Device $d) => self::present($d, $reliable)),
+            'total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage(),
+            'summary' => \App\Modules\Platform\Devices\DevicePresenceFilter::summary(), 'supervision_reliable' => $reliable,
+        ]);
     }
 
     public function show(string $publicId): JsonResponse
     {
         $device = Device::query()->where('public_id', $publicId)->firstOrFail();
 
-        return response()->json(['device' => self::present($device), 'sessions' => $device->sessions()->orderByDesc('started_at')->limit(50)
-            ->get(['started_at', 'ended_at', 'end_reason', 'ip', 'app_version'])]);
+        return response()->json(['device' => self::present($device, \App\Core\Devices\DeviceAvailability::supervisionReliable()),
+            'sessions' => $device->sessions()->orderByDesc('started_at')->limit(50)
+                ->get(['started_at', 'last_heartbeat_at', 'ended_at', 'closed_at', 'end_reason', 'ip', 'app_version'])]);
     }
 
     public function lookup(Request $request): JsonResponse
@@ -121,11 +138,11 @@ class PlatformDevicesController
     }
 
     /** Never a token, a hash or a code. */
-    private static function present(Device $d): array
+    private static function present(Device $d, bool $supervisionReliable = true): array
     {
         return ['id' => $d->public_id, 'name' => $d->name, 'kind' => $d->kind, 'auth_mode' => $d->auth_mode, 'status' => $d->status, 'application' => $d->application_key,
             'capabilities' => $d->capabilities, 'responsible_user_id' => $d->responsible_user_id, 'approved_at' => $d->approved_at,
-            'last_seen_at' => $d->last_seen_at, 'presence' => \App\Core\Devices\DevicePresence::of($d->last_seen_at), 'app_version' => $d->app_version,
+            'last_seen_at' => $d->last_seen_at, 'presence' => \App\Core\Devices\DevicePresence::of($d->last_seen_at, $supervisionReliable), 'app_version' => $d->app_version,
             'applied_config_version' => $d->applied_config_version, 'telemetry' => $d->telemetry, 'suspend_reason' => $d->suspend_reason, 'revoked_at' => $d->revoked_at];
     }
 }

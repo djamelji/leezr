@@ -38,7 +38,7 @@ final class DeviceHeartbeat
             $silent = $previous === null || $previous->getTimestamp() <= $now->getTimestamp() - (int) config('devices.presence.offline_after');
             foreach ($open as $i => $session) {
                 if ($silent || $i > 0) {                                            // the episode ended by silence (or a stray duplicate)
-                    $session->forceFill(['ended_at' => $previous ?? $now, 'end_reason' => 'timeout'])->save();
+                    $session->forceFill(['ended_at' => $previous ?? $now, 'closed_at' => $now, 'last_heartbeat_at' => $previous, 'end_reason' => 'timeout'])->save();
                 }
             }
             if ($silent || $open->isEmpty()) {
