@@ -78,3 +78,11 @@ Rien n'en sort tant que vous ne décidez pas de les ouvrir. Ce que reçoit aujou
 | P1c-4 | Partielles de rémunération et sensibles (§4), chacune sous le verrou de son domaine. | non |
 | P1c-5 | Volumes : archives multi-volumes, nettoyage des fichiers temporaires après une interruption brutale. | non |
 | P1c-6 | Traçabilité des calculs historiques (instantanés classés), sans recalcul avec les règles actuelles. | non |
+
+## 6. P1c-4 (ADR-966.30) — partielles résolues
+
+- **Avant :** 28 structures partielles et 4 référentiels en attente ; couverture technique 76,3 %, accessibilité 58,3 %.
+- **Après :** **0 structure partielle**, 0 colonne non déclarée ; couverture technique 99,3 %, accessibilité 78,3 %.
+- La mesure est faite sur le schéma réel par `php artisan data-extract:coverage`.
+- Les instantanés de calcul relèvent de P1c-6 ; les fichiers des versions antérieures, de P1c-5.
+- Le détail figure dans l'ADR-966.30.

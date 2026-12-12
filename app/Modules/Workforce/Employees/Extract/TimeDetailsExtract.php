@@ -21,7 +21,7 @@ final class TimeDetailsExtract
 
     private const LOCK = ['lock_version' => 'technical optimistic-lock counter'];
 
-    private const JUSTIFICATION = 'justification of a presence incident : may reveal health — pending the owner\'s policy (P1b-7)';
+    private const JUSTIFICATION = 'decided by workforce:presence_justifications (sensitive : may reveal health — closed unless the owner\'s exposure policy opens it)';
 
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
@@ -33,10 +33,12 @@ final class TimeDetailsExtract
             'workforce_time_policies' => self::TENANT + self::LOCK,
             'workforce_presence_incidents' => self::TENANT + self::LOCK + ['dedupe_key' => 'technical duplicate guard', 'justification' => self::JUSTIFICATION,
                 'justification_document' => self::JUSTIFICATION],
+            'workforce_timesheet_lines' => self::TENANT + ['source_snapshot' => 'P1c-6 : the inputs a computed day line was built from (references to the punches, shifts and absences of that day) — traceability of historical calculations'],
         ];
         $tables = array_map(fn ($p) => $p->table, array_values($projections));
 
-        return [new DatasetDefinition(key: 'workforce:time_details', scope: 'business_perimeter', order: 230, format: 'csv',
+        return [
+            new DatasetDefinition(key: 'workforce:time_details', scope: 'business_perimeter', order: 230, format: 'csv',
             paths: array_map(fn ($f) => "workforce/time/details/$f.csv", array_keys($projections)),
             columns: array_values(array_unique(array_merge(...array_map(fn ($p) => $p->columns(), array_values($projections))))),
             sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('time'),
@@ -44,7 +46,9 @@ final class TimeDetailsExtract
             // P1c-3 (ADR-966.27) — schema 2 : policies.acts_tracking is yes / no (it was the raw 0 / 1). Instants as recorded (UTC) ; an
             // incident's expected start / end is the wall clock of its « timezone » (snapshot of the shift)
             schemaVersion: 2,
-            columnTypes: ['period_id,declaration_id,policy_id,assignment_id,regularisation_id,review_id,incident_id,event_id' => 'integer', 'regularisations.csv#period_id' => 'integer?',
+            columnTypes: ['period_id,declaration_id,policy_id,assignment_id,regularisation_id,review_id,incident_id,event_id,break_id,line_id' => 'integer', 'regularisations.csv#period_id' => 'integer?',
+                'clock_in' => 'datetime_utc', 'clock_out,start_at,end_at' => 'datetime_utc?', 'source' => 'code?', 'tracking_mode,leave_type' => 'code?', 'day_fraction' => 'decimal?',
+                'overtime_minutes,planned_minutes,leave_minutes,duration_minutes' => 'minutes?', 'is_leave_day,is_rest_day' => 'boolean', 'anomalies' => 'json?',
                 'day_declarations.csv#policy_id' => 'integer?', 'scope_id,shift_id,time_entry_id,leave_request_id,payroll_run_id' => 'integer?',
                 'employee' => 'identifier', 'period_start,period_end,date,effective_from,local_date,booked_on,review_date' => 'date', 'effective_to,period_from,period_to' => 'date?',
                 'status,kind,mode,validation,geolocation,scope,workload,type,severity,event,actor_kind' => 'code', 'counting,substitution,scope_key,qualification,justification_kind' => 'code?',
@@ -59,10 +63,59 @@ final class TimeDetailsExtract
                 'submitted_at,approved_at,rejected_at,locked_at,decided_at,processed_at,expected_at,observed_at,last_evaluated_at,resolved_at,justified_at' => 'datetime_utc?',
                 'employee_reminded_at,manager_alerted_at,absence_alerted_at,escalated_at,created_at,updated_at' => 'datetime_utc?'],
             references: ['employee' => 'workforce/employees.csv#employee_number', 'policy_id' => 'workforce/time/details/policies.csv#policy_id',
-                'regularisations.csv#period_id' => 'workforce/time/details/periods.csv#period_id', 'incident_events.csv#incident_id' => 'workforce/time/details/incidents.csv#incident_id'],
+                'regularisations.csv#period_id' => 'workforce/time/details/periods.csv#period_id', 'incident_events.csv#incident_id' => 'workforce/time/details/incidents.csv#incident_id',
+                'breaks.csv#time_entry_id' => 'workforce/time/details/entries.csv#time_entry_id', 'incidents.csv#time_entry_id' => 'workforce/time/details/entries.csv#time_entry_id~',
+                'day_lines.csv#period_id' => 'workforce/time/details/periods.csv#period_id'],
             sourceColumns: array_combine($tables, array_map(fn ($p) => $p->sources(), array_values($projections))),
             excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t] ?? self::TENANT, $tables)),
-            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
+            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)),
+            // P1c-4 (ADR-966.30) — the justification an employee gave for a presence incident (free text, document) : it may reveal
+            // health, so SENSITIVE — closed until the owner's exposure policy opens it, then for the rights the application requires
+            // to read it (time_manage / presence_qualify, PresenceIncidentController::document) on the whole company's time ; never
+            // the holder's own incidents (WorkforceAccess::canQualifyPresence : « never one's own »)
+            new DatasetDefinition(key: 'workforce:presence_justifications', scope: 'business_perimeter', order: 235, format: 'csv',
+                paths: ['workforce/time/details/presence_justifications.csv', 'workforce/time/details/presence_documents/*'], columns: self::JUSTIFICATION_COLUMNS,
+                sensitivity: 'sensitive', permission: 'workforce.time_manage|workforce.presence_qualify', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('time'),
+                selfScope: fn (Company $c, int $holder) => \App\Modules\Workforce\Discipline\Extract\DisciplineExtractSupport::selfEmployees($c, $holder), withFiles: true,
+                tables: ['workforce_presence_incidents'], sourceColumns: ['workforce_presence_incidents' => ['id', 'employee_id', 'justification', 'justification_document']],
+                excludedColumns: ['workforce_presence_incidents' => array_fill_keys(array_diff(self::INCIDENT_COLUMNS, ['id', 'employee_id', 'justification', 'justification_document']),
+                    'decided by workforce:time_details (workforce/time/details/incidents.csv)')],
+                columnTypes: ['incident_id' => 'integer', 'employee' => 'identifier', 'justification,document_name' => 'text?', 'document_mime' => 'mime?', 'document_size' => 'bytes?',
+                    'document_file' => 'identifier?', 'document_file_status' => 'code?'],
+                references: ['incident_id' => 'workforce/time/details/incidents.csv#incident_id', 'employee' => 'workforce/employees.csv#employee_number'],
+                produce: fn (Company $c, ExtractSink $sink) => self::produceJustifications($c, $sink)),
+        ];
+    }
+
+    private const INCIDENT_COLUMNS = ['id', 'company_id', 'employee_id', 'shift_id', 'time_entry_id', 'leave_request_id', 'local_date', 'dedupe_key', 'type', 'status', 'qualification', 'severity',
+        'minutes', 'expected_start', 'expected_end', 'timezone', 'expected_at', 'observed_at', 'fact_active', 'blocks_timesheet', 'policy_snapshot', 'detected_at', 'last_evaluated_at', 'resolved_at',
+        'responsible_user_id', 'justification_kind', 'justification', 'justification_document', 'proposed_clock_in', 'proposed_clock_out', 'justified_by_user_id', 'justified_at',
+        'decision_reason', 'decided_by_user_id', 'decided_at', 'employee_reminded_at', 'manager_alerted_at', 'absence_alerted_at', 'escalated_at', 'lock_version', 'created_at', 'updated_at'];
+
+    private const JUSTIFICATION_COLUMNS = ['incident_id', 'employee', 'justification', 'document_name', 'document_mime', 'document_size', 'document_file', 'document_file_status'];
+
+    private static function produceJustifications(Company $company, ExtractSink $sink): void
+    {
+        $id = $company->id;
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
+        $self = \App\Modules\Workforce\Discipline\Extract\DisciplineExtractSupport::selfEmployees($company, $sink->holderId);
+        $files = new \App\Core\DataExtract\FileInclusion($sink, $id, ['presence/{company}/']);
+        $sink->csv('workforce/time/details/presence_justifications.csv', 'time_presence_justifications', self::JUSTIFICATION_COLUMNS, (function () use ($id, $employees, $self, $files) {
+            $q = DB::table('workforce_presence_incidents')->where('company_id', $id)->whereNotIn('employee_id', $self ?: [0])
+                ->where(fn ($w) => $w->whereNotNull('justification')->orWhereNotNull('justification_document'))->orderBy('local_date')->orderBy('id');
+            foreach ($q->cursor() as $i) {
+                $doc = json_decode((string) $i->justification_document, true) ?: [];
+                [$file, $state] = ['', ''];
+                if (! empty($doc['path'])) {
+                    $target = "workforce/time/details/presence_documents/{$i->id}_".\Illuminate\Support\Str::limit(preg_replace('/[^\w.\- ]+/u', '_', (string) ($doc['name'] ?? basename($doc['path']))), 120, '');
+                    $state = $files->include($doc['path'], $doc['sha256'] ?? null, $target);
+                    $file = $state === \App\Core\DataExtract\FileInclusion::INCLUDED ? $target : '';
+                }
+                yield ['incident_id' => $i->id, 'employee' => $employees[$i->employee_id] ?? '', 'justification' => $i->justification, 'document_name' => $doc['name'] ?? '',
+                    'document_mime' => $doc['mime'] ?? '', 'document_size' => $doc['size'] ?? '', 'document_file' => $file, 'document_file_status' => $state];
+            }
+        })());
+        $files->declare('presence_documents', 'presence justification document', 'workforce/time/details/presence_justifications.csv');
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
@@ -78,7 +131,7 @@ final class TimeDetailsExtract
         $withheld = DB::table('workforce_presence_incidents')->where('company_id', $id)
             ->where(fn ($q) => $q->whereNotNull('justification')->orWhereNotNull('justification_document'))->count();
         if ($withheld) {
-            $sink->exclude(':count presence incident justification(s)', 'may reveal health : pending the owner\'s policy on sensitive data', 'presence_justifications', ['count' => $withheld]);
+            $sink->exclude(':count presence incident justification(s)', 'in workforce:presence_justifications (sensitive : may reveal health, closed unless the owner\'s exposure policy opens it)', 'presence_justifications', ['count' => $withheld]);
         }
         $json->declareDropped($sink);
     }
@@ -127,6 +180,21 @@ final class TimeDetailsExtract
                 'justified_by' => ['justified_by_user_id', $user], 'justified_at' => 'justified_at', 'decision_reason' => 'decision_reason', 'decided_by' => ['decided_by_user_id', $user],
                 'decided_at' => 'decided_at', 'employee_reminded_at' => 'employee_reminded_at', 'manager_alerted_at' => 'manager_alerted_at', 'absence_alerted_at' => 'absence_alerted_at',
                 'escalated_at' => 'escalated_at', 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['local_date', 'id']),
+            // P1c-4 (ADR-966.30) — the punches, breaks and computed day lines IN FULL, with their keys : the historical yearly files
+            // (workforce:time, the M7 export format shared with the period export) keep their columns ; these files carry the rest
+            'entries' => $t('workforce_time_entries', ['time_entry_id' => 'id', 'employee' => ['employee_id', $employee], 'date' => ['date', fn ($v) => $v === null ? null : substr((string) $v, 0, 10)], 'clock_in' => 'clock_in', 'clock_out' => 'clock_out',
+                'status' => 'status', 'worked_minutes' => 'total_worked_minutes', 'break_minutes' => 'total_break_minutes', 'source' => 'source',
+                'metadata' => ['metadata', $keep('workforce_time_entries.metadata', ['presence_incident_id', 'reason'], ['recorded_by'])], 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['date', 'id']),
+            'breaks' => $t('workforce_time_entry_breaks', ['break_id' => 'id', 'time_entry_id' => 'time_entry_id', 'start_at' => 'start_at', 'end_at' => 'end_at', 'type' => 'type',
+                'duration_minutes' => 'duration_minutes', 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['time_entry_id', 'id']),
+            'day_lines' => $t('workforce_timesheet_lines', ['line_id' => 'id', 'period_id' => 'timesheet_period_id', 'employee' => ['employee_id', $employee], 'date' => ['date', fn ($v) => $v === null ? null : substr((string) $v, 0, 10)],
+                'tracking_mode' => 'tracking_mode', 'day_fraction' => 'day_fraction', 'worked_minutes' => 'worked_minutes', 'break_minutes' => 'break_minutes',
+                'overtime_minutes' => 'daily_overtime_minutes', 'planned_minutes' => 'planned_minutes', 'leave_minutes' => 'leave_minutes', 'leave_type' => 'leave_type_code',
+                'is_leave_day' => ['is_leave_day', $yes], 'is_rest_day' => ['is_rest_day', $yes],
+                'anomalies' => ['anomalies', $keep('workforce_timesheet_lines.anomalies', ['*.type', '*.details', '*.severity'])],
+                'metadata' => ['metadata', $keep('workforce_timesheet_lines.metadata', ['break_paid', 'night_minutes', 'sunday_minutes', 'paid_break_minutes', 'weekly_overtime_minutes',
+                    'break_included_in_worktime', 'weekly_overtime_details', 'declaration', 'holiday_name', 'night_window', 'overtime_basis', 'holiday_minutes', 'holiday_calendar'])],
+                'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['date', 'id']),
             'incident_events' => $t('workforce_presence_incident_events', ['event_id' => 'id', 'incident_id' => 'incident_id', 'event' => 'event', 'from_status' => 'from_status',
                 'to_status' => 'to_status', 'from_type' => 'from_type', 'to_type' => 'to_type', 'actor_kind' => 'actor_kind', 'actor' => ['actor_user_id', $user],
                 'payload' => ['payload', $keep('workforce_presence_incident_events.payload', ['minutes', 'rules', 'reason', 'message', 'kind', 'leave_type_id', 'document', 'qualification', 'action', 'time_entry_id', 'leave_request_id'])], 'created_at' => 'created_at'], ['created_at', 'id']),

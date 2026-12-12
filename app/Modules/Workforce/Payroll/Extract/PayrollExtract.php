@@ -28,7 +28,9 @@ final class PayrollExtract implements DataExtractProvider
 {
     private const TENANT = ['company_id' => 'tenant key (implicit : the archive is one company)'];
 
-    private const SNAPSHOT = 'pending_policy : full snapshot of the calculation context (rules, technical ids) — P1c / owner\'s policy';
+    // P1c-4 (ADR-966.30) — the full snapshots are the traceability of historical calculations : P1c-6 classifies them key by key
+    // (the amounts, details by classified keys and references they produced are already exported ; nothing is recomputed)
+    private const SNAPSHOT = 'P1c-6 : full snapshot of the calculation context (rules and their versions, inputs, technical ids) — traceability of historical calculations, classified key by key in P1c-6';
 
     private const CONTRIBUTIONS = ['lines.*.code', 'lines.*.label', 'lines.*.category', 'lines.*.base_type', 'lines.*.base_cents', 'lines.*.employee_rate_bps',
         'lines.*.employer_rate_bps', 'lines.*.employee_cents', 'lines.*.employer_cents', 'lines.*.bulletin_group', 'total_employee_cents', 'total_employer_cents', 'csg_non_deductible_cents'];

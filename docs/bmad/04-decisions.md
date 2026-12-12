@@ -36343,3 +36343,56 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
 - Aucun plan ni JobDomain n'accorde aujourd'hui Discipline ou Incidents. Sur DEV, aucune société ne les a : c'est une décision commerciale du propriétaire.
 - Dans le registre, rien ne distingue un projet de lettre d'une lettre communiquée.
 - Le message 403 brut de l'API Discipline est en anglais et cite des clés de permission.
+
+### ADR-966.30 — P1c-4 : couverture complète des structures partielles, mesurée colonne par colonne (2026-12-12)
+
+**Contexte.** La couverture déclarée de P1b reposait sur une liste `partial` tenue à la main, et les neuf jeux historiques (P1a) étaient exemptés du contrôle colonne par colonne. Le GO P1c-4 de ChatGPT demande :
+- une décision par colonne ;
+- aucune exclusion générique destinée à gonfler le taux ;
+- un taux de couverture technique et un taux d'accessibilité effective, calculés séparément.
+
+**Décision.**
+1. **Une mesure réelle dans le Core.** `App\Core\DataExtract\CoverageInventory` (commande `php artisan data-extract:coverage [--json] [--table=]`) lit le schéma réel et attribue à chaque colonne une décision parmi : `exported` (lue par un jeu ouvert), `conditional` (lue seulement par des jeux verrouillés), `individual`, `definitive`, `p1c5`, `p1c6`, `pending` et `undeclared`.
+   - Un motif « decided by X » n'est qu'une délégation : il ne compte que si X décide réellement la colonne (test dédié).
+   - Une structure est partielle dès qu'une de ses colonnes est `pending` ou `undeclared`.
+   - La liste `partial` de la configuration est désormais vide, et un test l'exige.
+2. **Plus d'exemption historique.** Les neuf jeux P1a déclarent toutes leurs colonnes. Leurs fichiers ne font que **grandir vers la droite** (numéro de schéma relevé) : les colonnes et valeurs historiques restent identiques, dans le même ordre, ce que vérifie le test de l'archive historique.
+   - Champs ajoutés : `company.json` v2 · `employees.csv` v2 (`employee_id` stable, `member`, `worker_status`, `manager`, `metadata` projetée) · `contracts.csv` v3 · `billing` v2 · `shipments.csv` v2.
+3. **Données nouvelles et leur classification.**
+   - **RH :**
+     - données de départ clé par clé : jamais l'identifiant interne d'un acteur ni d'un successeur, jamais les validations, qui se déduisent des faits ;
+     - taux par poste et indemnités de fonction : `workforce:pay_references`, confidentiel ;
+     - valeurs de champs classées : `core.settings:classified_field_values`, sensible ;
+     - convention de l'entreprise.
+   - **Temps :**
+     - pointages, pauses et lignes journalières complets (`workforce:time_details`) ; `source_snapshot` relève de P1c-6 ;
+     - créneaux complets (`workforce_planning:planning`) ;
+     - justificatifs d'incident de présence : `workforce:presence_justifications`, **sensible**, fermé par défaut ; ouvert, il suit les droits de l'application (`time_manage` ou `presence_qualify`, périmètre temps) et n'inclut jamais les incidents du destinataire lui-même.
+   - **Congés :** motif, arrêt et justification des demandes restent dans le jeu sensible `absence_files` ; la table est désormais déclarée.
+   - **Paie :** les instantanés complets (runs, lignes, calculs, `payload_snapshot` de la DSN) relèvent de **P1c-6**. Rien n'est recalculé.
+   - **Documents :** le fichier d'une version antérieure relève de **P1c-5**. Les métadonnées des bulletins publiés sont exportées.
+   - **Intégrations et IA :** aucun secret. Les réglages des connexions sont projetés clé par clé. Les brouillons de l'assistant IA sont exclus définitivement, car le résultat appliqué est exporté par son propre domaine.
+   - **Référentiels :** `core.settings:used_references` ne livre que les lignes utilisées (marché, statut juridique, plans des abonnements), jamais l'état du catalogue Platform. `notification_topics` est exclu définitivement, car seules des données individuelles le citent.
+4. **Clé salarié injective.** Un matricule réel commençant par « # » est échappé par un « # » supplémentaire (« #12 » devient « ##12 »). Il ne peut donc plus égaler la clé de repli « #12 », qui désigne le salarié 12 sans matricule. Entre deux archives, le lien stable est `employee_id`.
+5. **Anomalies corrigées en chemin :**
+   - le `document_id` d'une fonction acceptait n'importe quel entier ; il doit désormais désigner un document de membre de l'entreprise (`functions.bad_document`) ;
+   - les adresses d'expédition, facultatives en base, étaient typées obligatoires ;
+   - cinq tables étaient comptées « complètes » sans être contrôlées colonne par colonne : `company_audit_logs`, `shipments`, `workforce_time_entries`, `workforce_time_entry_breaks`, `workforce_timesheet_lines`.
+
+**Mesure avant → après.**
+
+| Indicateur | Avant | Après |
+|---|---|---|
+| Structures complètes accessibles | 81 | 108 |
+| Structures complètes verrouillées | 25 | 29 |
+| Structures partielles | 28 | **0** |
+| Référentiels en attente | 4 | **0** |
+| Structures définitives | 65 | 66 |
+| Colonnes non déclarées / en attente | 279 / 10 | **0 / 0** |
+| Couverture technique | 76,3 % | **99,3 %** (137/138 ; la 1 restante est individuelle) |
+| Accessibilité de l'archive par défaut | 58,3 % | **78,3 %** (le reste est sensible ou confidentiel, donc fermé tant que la politique d'exposition du propriétaire ne l'ouvre pas) |
+
+**Conséquences.**
+- Toute nouvelle colonne, et toute exclusion provisoire `pending_policy`, fait échouer `DataExtractCoverageInvariantTest`.
+- Réservé à **P1c-5** : volumes et fichiers des versions antérieures.
+- Réservé à **P1c-6** : classification clé par clé des instantanés de calcul.

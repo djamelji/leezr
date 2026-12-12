@@ -30,6 +30,10 @@ class EmployeeFunctionController
         $d = $request->validate(['job_role_id' => 'required|integer', 'starts_on' => 'required|date', 'ends_on' => 'nullable|date', 'permanent' => 'nullable|boolean',
             'allowance' => 'nullable|numeric|min:0|max:100000', 'currency' => 'nullable|string|size:3', 'amendment_id' => 'nullable|integer', 'document_id' => 'nullable|integer',
             'reason' => 'nullable|string|max:500']);
+        // P1c-4 (ADR-966.30) — a linked document is one of THIS company's member documents (it was any integer, never checked)
+        if (! empty($d['document_id'])) {
+            abort_unless(\App\Core\Documents\MemberDocument::withoutGlobalScopes()->where('company_id', $e->company_id)->where('id', $d['document_id'])->exists(), 422, __('functions.bad_document'));
+        }
         if (! empty($d['amendment_id'])) {
             abort_unless(\App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $e->company_id)->where('id', $d['amendment_id'])
                 ->whereIn('contract_id', $e->contracts()->pluck('id'))->exists(), 422, __('functions.bad_amendment'));

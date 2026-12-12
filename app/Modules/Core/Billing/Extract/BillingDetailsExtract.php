@@ -30,7 +30,17 @@ final class BillingDetailsExtract
         'wallet' => ['currency', 'type', 'amount', 'balance_after', 'source_type', 'description', 'created_at'],
         'addons' => ['module_key', 'interval', 'amount', 'currency', 'activated_at', 'deactivated_at', 'deactivation_reason', 'created_at'],
         'payment_methods' => ['provider', 'method', 'label', 'brand', 'last4', 'expires', 'is_default', 'preferred_debit_day', 'created_at'],
+        // P1c-4 (ADR-966.30) — what the historical invoices.csv / subscriptions.csv (format kept) do not carry, joined by their id
+        'invoice_details' => ['invoice_id', 'number', 'annexe_suffix', 'parent_invoice_number', 'subscription_id', 'tax_rate', 'tax_exemption_reason', 'coupon', 'wallet_credit_applied',
+            'finalized_at', 'voided_at', 'notes', 'billing_snapshot', 'metadata', 'created_at', 'updated_at'],
+        'subscription_details' => ['subscription_id', 'plan', 'trial_ends_at', 'billing_anchor_day', 'coupon', 'coupon_months_remaining', 'is_current', 'metadata', 'updated_at'],
     ];
+
+    /** P1c-4 — the identity of the company frozen on an invoice at issue (InvoiceIssuer::buildBillingSnapshot), key by key */
+    private const SNAPSHOT_KEYS = ['company_name', 'company_legal_name', 'market_key', 'market_name', 'market_locale', 'currency', 'legal_status_key', 'legal_status_name',
+        'is_vat_applicable', 'vat_rate', 'vat_number', 'siret', 'billing_address', 'billing_email'];
+
+    private const PLATFORM_POLICY = 'platform internal : how the Platform set the price (its commercial policy and engine version), not a company data';
 
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
@@ -44,9 +54,14 @@ final class BillingDetailsExtract
                 'description,reason,label,deactivation_reason' => 'text?', 'quantity' => 'integer', 'unit_amount,amount,balance_after' => 'decimal_comma',
                 'currency' => 'currency', 'period_start,period_end' => 'date?', 'created_at' => 'datetime_utc?',
                 'updated_at,issued_at,activated_at' => 'datetime_utc', 'applied_at,processed_at,deactivated_at' => 'datetime_utc?',
-                'billing_snapshot' => 'json?', 'last4' => 'identifier?', 'expires' => 'month_year?', 'is_default' => 'boolean', 'preferred_debit_day' => 'integer?'],
-            references: ['invoice_number' => 'billing/invoices.csv#number', 'credit_note_number' => 'billing/credit_notes.csv#number'],
-            tables: ['invoice_lines', 'credit_notes', 'payments', 'payment_refunds', 'company_wallets', 'company_wallet_transactions', 'company_addon_subscriptions', 'company_payment_profiles'],
+                'billing_snapshot' => 'json?', 'last4' => 'identifier?', 'expires' => 'month_year?', 'is_default' => 'boolean', 'preferred_debit_day' => 'integer?',
+                'invoice_id,subscription_id' => 'integer', 'invoice_details.csv#subscription_id' => 'integer?', 'invoice_details.csv#number' => 'identifier?', 'annexe_suffix,parent_invoice_number,coupon' => 'identifier?',
+                'tax_rate' => 'decimal?', 'tax_exemption_reason,notes' => 'text?', 'wallet_credit_applied' => 'decimal_comma', 'finalized_at,voided_at,trial_ends_at' => 'datetime_utc?',
+                'metadata' => 'json?', 'plan' => 'code', 'billing_anchor_day,coupon_months_remaining' => 'integer?', 'is_current' => 'boolean'],
+            references: ['invoice_number' => 'billing/invoices.csv#number', 'credit_note_number' => 'billing/credit_notes.csv#number',
+                'invoice_details.csv#invoice_id' => 'billing/invoices.csv#invoice_id', 'invoice_details.csv#parent_invoice_number' => 'billing/invoices.csv#number',
+                'invoice_details.csv#subscription_id' => 'billing/subscriptions.csv#subscription_id', 'subscription_details.csv#subscription_id' => 'billing/subscriptions.csv#subscription_id'],
+            tables: ['invoice_lines', 'credit_notes', 'payments', 'payment_refunds', 'company_wallets', 'company_wallet_transactions', 'company_addon_subscriptions', 'company_payment_profiles', 'invoices', 'subscriptions'],
             sourceColumns: [
                 'invoice_lines' => ['invoice_id', 'type', 'module_key', 'description', 'quantity', 'unit_amount', 'amount', 'period_start', 'period_end', 'created_at'],
                 'credit_notes' => ['number', 'invoice_id', 'amount', 'currency', 'reason', 'status', 'issued_at', 'applied_at', 'billing_snapshot', 'created_at'],
@@ -56,6 +71,9 @@ final class BillingDetailsExtract
                 'company_wallet_transactions' => ['wallet_id', 'type', 'amount', 'balance_after', 'source_type', 'description', 'created_at'],
                 'company_addon_subscriptions' => ['module_key', 'interval', 'amount_cents', 'currency', 'activated_at', 'deactivated_at', 'deactivation_reason', 'created_at'],
                 'company_payment_profiles' => ['provider_key', 'method_key', 'label', 'metadata', 'is_default', 'preferred_debit_day', 'created_at'],
+                'invoices' => ['id', 'number', 'annexe_suffix', 'parent_invoice_id', 'subscription_id', 'tax_rate_bps', 'tax_exemption_reason', 'coupon_id', 'wallet_credit_applied',
+                    'finalized_at', 'voided_at', 'notes', 'billing_snapshot', 'metadata', 'created_at', 'updated_at'],
+                'subscriptions' => ['id', 'plan_key', 'trial_ends_at', 'billing_anchor_day', 'coupon_id', 'coupon_months_remaining', 'is_current', 'metadata', 'updated_at'],
             ],
             excludedColumns: [
                 'invoice_lines' => ['id' => 'technical id', 'metadata' => self::META],
@@ -71,6 +89,12 @@ final class BillingDetailsExtract
                     'idempotency_key' => 'technical duplicate guard', 'metadata' => self::META],
                 'company_addon_subscriptions' => self::TENANT + ['id' => 'technical id', 'spend_intent_id' => 'Platform payment intent (internal)', 'updated_at' => 'technical timestamp'],
                 'company_payment_profiles' => self::TENANT + ['id' => 'technical id', 'provider_payment_method_id' => self::PROVIDER.' — payment method token, never exported', 'updated_at' => 'technical timestamp'],
+                'invoices' => self::TENANT + ['billing_model_version' => self::PLATFORM_POLICY, 'renewal_key' => 'technical duplicate guard of the renewal', 'provider' => 'payment provider (technical)',
+                    'provider_invoice_id' => self::PROVIDER, 'retry_count' => 'technical : the Platform\'s collection retry schedule', 'next_retry_at' => 'technical : the Platform\'s collection retry schedule']
+                    + array_fill_keys(['amount', 'subtotal', 'tax_amount', 'amount_due', 'period_start', 'period_end', 'currency', 'status', 'issued_at', 'due_at', 'paid_at'], 'exported by core.billing:billing (billing/invoices.csv)'),
+                'subscriptions' => self::TENANT + ['plan_price_source' => self::PLATFORM_POLICY, 'v2_effective_at' => self::PLATFORM_POLICY, 'commercial_policy_version' => self::PLATFORM_POLICY,
+                    'provider' => 'payment provider (technical)', 'provider_subscription_id' => self::PROVIDER]
+                    + array_fill_keys(['interval', 'plan_price_cents', 'status', 'current_period_start', 'current_period_end', 'cancel_at_period_end', 'created_at'], 'exported by core.billing:billing (billing/subscriptions.csv)'),
             ],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
@@ -84,6 +108,8 @@ final class BillingDetailsExtract
     {
         $id = $company->id;
         $numbers = DB::table('invoices')->where('company_id', $id)->pluck('number', 'id');
+        $coupons = DB::table('billing_coupons')->pluck('code', 'id');
+        $json = new \App\Core\DataExtract\JsonProjection;
         $notes = DB::table('credit_notes')->where('company_id', $id)->pluck('number', 'id');
         $rows = [
             'invoice_lines' => function () use ($id) {
@@ -137,9 +163,27 @@ final class BillingDetailsExtract
                         'is_default' => $m->is_default ? 'yes' : 'no', 'preferred_debit_day' => $m->preferred_debit_day, 'created_at' => $m->created_at];
                 }
             },
+            'invoice_details' => function () use ($id, $numbers, $coupons, $json) {
+                foreach (DB::table('invoices')->where('company_id', $id)->orderBy('id')->cursor() as $i) {
+                    yield ['invoice_id' => $i->id, 'number' => $i->number, 'annexe_suffix' => $i->annexe_suffix, 'parent_invoice_number' => $numbers[$i->parent_invoice_id] ?? '',
+                        'subscription_id' => $i->subscription_id, 'tax_rate' => $i->tax_rate_bps === null ? '' : number_format($i->tax_rate_bps / 100, 2, '.', ''),
+                        'tax_exemption_reason' => $i->tax_exemption_reason, 'coupon' => $coupons[$i->coupon_id] ?? '', 'wallet_credit_applied' => self::money((int) $i->wallet_credit_applied),
+                        'finalized_at' => $i->finalized_at, 'voided_at' => $i->voided_at, 'notes' => $i->notes,
+                        'billing_snapshot' => $json->keep($i->billing_snapshot, self::SNAPSHOT_KEYS, 'invoices.billing_snapshot'),
+                        'metadata' => $json->keep($i->metadata, [], 'invoices.metadata'), 'created_at' => $i->created_at, 'updated_at' => $i->updated_at];
+                }
+            },
+            'subscription_details' => function () use ($id, $coupons, $json) {
+                foreach (DB::table('subscriptions')->where('company_id', $id)->orderBy('id')->cursor() as $s) {
+                    yield ['subscription_id' => $s->id, 'plan' => $s->plan_key, 'trial_ends_at' => $s->trial_ends_at, 'billing_anchor_day' => $s->billing_anchor_day,
+                        'coupon' => $coupons[$s->coupon_id] ?? '', 'coupon_months_remaining' => $s->coupon_months_remaining, 'is_current' => $s->is_current ? 'yes' : 'no',
+                        'metadata' => $json->keep($s->metadata, [], 'subscriptions.metadata'), 'updated_at' => $s->updated_at];
+                }
+            },
         ];
         foreach (self::FILES as $file => $columns) {
             $sink->csv("billing/$file.csv", "billing_$file", $columns, $rows[$file]());
         }
+        $json->declareDropped($sink);
     }
 }

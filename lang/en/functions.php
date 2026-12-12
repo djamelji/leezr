@@ -8,4 +8,5 @@ return [
     'bad_transition' => 'This action is not possible in the current state of the function.',
     'reason_required' => 'Give a reason (at least 3 characters).',
     'bad_amendment' => 'This amendment does not belong to this person.',
+    'bad_document' => 'This document does not belong to this company.',
 ];

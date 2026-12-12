@@ -48,7 +48,7 @@ final class WorkforceHrExtract
             'onboarding_invitations' => self::TENANT + array_fill_keys(['token_hash', 'code_hash', 'code_expires_at'], self::SECRET)
                 + array_fill_keys(['code_attempts', 'code_sends', 'code_window_at', 'code_failures', 'verification_locked_at', 'open_attempts', 'mail_count', 'mail_window_at'], self::TECH)
                 + ['delivery_error' => 'technical delivery error'],
-            'onboarding_uploads' => self::TENANT + ['files' => 'the candidate\'s files : once validated they become member documents (documents/personnel) ; before, kept out (P1c / policy)',
+            'onboarding_uploads' => self::TENANT + ['files' => 'individual : the files a candidate uploaded and HR has not validated belong to that person (an individual extraction) ; once validated they become member documents, delivered in documents/personnel',
                 'scan_engine' => 'technical antivirus data', 'scan_signature' => 'technical antivirus data', 'scan_attempts' => 'technical antivirus data', 'last_error' => 'technical error'],
             'workforce_exit_documents' => self::TENANT + ['corrections' => self::PAY, 'payment_confirmation' => self::PAY],
         ];

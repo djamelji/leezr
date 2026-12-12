@@ -8,4 +8,5 @@ return [
     'bad_transition' => 'Cette action n\'est pas possible dans l\'état actuel de la fonction.',
     'reason_required' => 'Indiquez un motif (3 caractères au moins).',
     'bad_amendment' => 'Cet avenant n\'appartient pas à cette personne.',
+    'bad_document' => 'Ce document n\'appartient pas à cette entreprise.',
 ];

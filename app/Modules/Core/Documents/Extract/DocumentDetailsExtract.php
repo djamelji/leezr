@@ -104,7 +104,7 @@ final class DocumentDetailsExtract
                 'document_types' => [],
                 'document_type_activations' => self::TENANT + ['id' => 'technical id', 'created_at' => 'technical timestamp', 'updated_at' => 'technical timestamp'],
                 'document_templates' => self::TENANT + ['platform_template_id' => 'link to the Platform catalogue template (internal)'],
-                'document_versions' => self::TENANT + ['id' => 'technical id', 'file_path' => 'file of a previous version : not in the archive (historical rule : only the current version) — multi-volume, P1c'],
+                'document_versions' => self::TENANT + ['id' => 'technical id', 'file_path' => 'P1c-5 : file of a previous version — not in the archive (historical rule : only the current version) until the multi-volume archive (P1c-5) ; its metadata is exported in documents/details/versions.csv'],
                 'document_requests' => self::TENANT,
                 'document_request_events' => self::TENANT + ['id' => 'technical id'],
                 'document_campaigns' => self::TENANT,

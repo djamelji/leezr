@@ -16,14 +16,15 @@ final class WorkforceOrganisationExtract
 {
     private const TENANT = ['company_id' => 'tenant key (implicit : the archive is one company)'];
 
-    private const PAY = 'pending_policy : pay element (confidential, owner decision)';
+    private const PAY = 'decided by workforce:pay_references (confidential : closed unless the owner\'s exposure policy opens it)';
 
     private const FILES = [
         'establishments' => ['name', 'legal_identifier', 'subdivision_key', 'timezone', 'convention_idcc', 'convention_name', 'convention_scope', 'convention_justification',
             'activity_label', 'address', 'is_primary', 'archived_at', 'created_at', 'updated_at'],
         'departments' => ['name', 'parent', 'manager_employee_number', 'sort_order', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
         'job_roles' => ['title', 'department', 'level', 'description', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at', 'job_role_id'],
-        'functions' => ['employee_number', 'job_role', 'status', 'starts_on', 'ends_on', 'permanent', 'reason', 'history', 'created_by', 'created_at', 'updated_at'],
+        'functions' => ['employee_number', 'job_role', 'status', 'starts_on', 'ends_on', 'permanent', 'reason', 'history', 'created_by', 'created_at', 'updated_at',
+            'function_id', 'amendment_id', 'document_id'],
     ];
 
     /** Items of a function's history : who acted is resolved to a name, nothing else is kept. */
@@ -38,28 +39,30 @@ final class WorkforceOrganisationExtract
             tables: ['workforce_establishments', 'workforce_departments', 'workforce_job_roles', 'workforce_employee_functions', 'convention_collectives'],
             // P1c-3 (ADR-966.27) — departments are referenced by their name ; schema 2 : job_role_id appended to job_roles.csv (last
             // column), the key other datasets (referrals, onboarding invitations) refer to
-            schemaVersion: 2,
+            // P1c-4 (ADR-966.30) — schema 3 : functions.csv gains function_id, amendment_id, document_id (appended) ; the pay elements are in workforce:pay_references
+            schemaVersion: 3,
             columnTypes: ['name,title' => 'text', 'legal_identifier,convention_idcc,manager_employee_number' => 'identifier?', 'employee_number' => 'identifier',
                 'subdivision_key,convention_scope,source,preset_item_key,level' => 'code?', 'timezone' => 'timezone?', 'convention_name,convention_justification,activity_label' => 'text?',
                 'address,parent,department,description,job_role,reason,created_by' => 'text?', 'is_primary,permanent' => 'boolean', 'sort_order,job_role_id' => 'integer',
-                'metadata,history' => 'json?', 'status' => 'code', 'starts_on' => 'date', 'ends_on' => 'date?', 'archived_at,created_at,updated_at' => 'datetime_utc?'],
+                'metadata,history' => 'json?', 'status' => 'code', 'starts_on' => 'date', 'ends_on' => 'date?', 'archived_at,created_at,updated_at' => 'datetime_utc?',
+                'function_id' => 'integer', 'amendment_id,document_id' => 'integer?'],
             references: ['parent,job_roles.csv#department' => 'workforce/organisation/departments.csv#name', 'functions.csv#job_role' => 'workforce/organisation/job_roles.csv#title',
-                'manager_employee_number,employee_number' => 'workforce/employees.csv#employee_number'],
+                'manager_employee_number,employee_number' => 'workforce/employees.csv#employee_number',
+                'functions.csv#amendment_id' => 'workforce/contracts/amendments.csv#amendment_id!', 'functions.csv#document_id' => 'documents/details/metadata.csv#id[kind=personal_document]!'],
             sourceColumns: [
                 'workforce_establishments' => ['name', 'legal_identifier', 'subdivision_key', 'timezone', 'convention_collective_id', 'convention_scope', 'convention_justification',
                     'activity_label', 'address', 'is_primary', 'archived_at', 'created_at', 'updated_at'],
                 'workforce_departments' => ['id', 'name', 'parent_id', 'manager_id', 'sort_order', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
                 'workforce_job_roles' => ['id', 'title', 'department_id', 'level', 'description', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
-                'workforce_employee_functions' => ['employee_id', 'job_role_id', 'status', 'starts_on', 'ends_on', 'permanent', 'reason', 'history', 'created_by', 'created_at', 'updated_at'],
+                'workforce_employee_functions' => ['id', 'employee_id', 'job_role_id', 'status', 'starts_on', 'ends_on', 'permanent', 'reason', 'history', 'created_by', 'created_at', 'updated_at',
+                    'amendment_id', 'document_id'],
                 'convention_collectives' => ['idcc', 'short_name'],
             ],
             excludedColumns: [
                 'workforce_establishments' => self::TENANT + ['id' => 'technical id'],
                 'workforce_departments' => self::TENANT,
                 'workforce_job_roles' => self::TENANT + ['default_hourly_rate_cents' => self::PAY],
-                'workforce_employee_functions' => self::TENANT + ['id' => 'technical id', 'allowance_cents' => self::PAY, 'currency' => self::PAY,
-                    'amendment_id' => 'link to the contract amendment (exported with the amendments, P1b-5)', 'document_id' => 'link to the document (exported with the documents, P1b-4)',
-                    'lock_version' => 'technical : optimistic lock'],
+                'workforce_employee_functions' => self::TENANT + ['allowance_cents' => self::PAY, 'currency' => self::PAY, 'lock_version' => 'technical : optimistic lock'],
                 'convention_collectives' => array_fill_keys(['id', 'full_name', 'scope_description', 'activity_criteria', 'legal_source_url', 'source_ref', 'version_label', 'effective_from',
                     'effective_until', 'verified_at', 'market_key', 'brochure_number', 'is_active', 'metadata', 'created_at', 'updated_at'], 'public reference catalogue (IDCC and name kept to read the establishment)'),
             ],
@@ -103,7 +106,8 @@ final class WorkforceOrganisationExtract
                     yield ['employee_number' => $numbers[$f->employee_id] ?? '', 'job_role' => $roles[$f->job_role_id] ?? '', 'status' => $f->status, 'starts_on' => $f->starts_on,
                         'ends_on' => $f->ends_on, 'permanent' => $f->permanent ? 'yes' : 'no', 'reason' => $f->reason,
                         'history' => $history ? json_encode($history, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '',
-                        'created_by' => trim(($f->first_name ?? '').' '.($f->last_name ?? '')), 'created_at' => $f->created_at, 'updated_at' => $f->updated_at];
+                        'created_by' => trim(($f->first_name ?? '').' '.($f->last_name ?? '')), 'created_at' => $f->created_at, 'updated_at' => $f->updated_at,
+                        'function_id' => $f->id, 'amendment_id' => $f->amendment_id, 'document_id' => $f->document_id];
                 }
             },
         ];

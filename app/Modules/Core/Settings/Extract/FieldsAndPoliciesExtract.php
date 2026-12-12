@@ -35,7 +35,8 @@ final class FieldsAndPoliciesExtract
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.settings:fields_policies', scope: 'company', order: 190, format: 'csv', paths: array_map(fn ($f) => "$f.csv", array_keys(self::FILES)),
+        return [
+            new DatasetDefinition(key: 'core.settings:fields_policies', scope: 'company', order: 190, format: 'csv', paths: array_map(fn ($f) => "$f.csv", array_keys(self::FILES)),
             columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'settings.manage',
             tables: ['field_definitions', 'field_activations', 'field_values', 'field_value_changes', 'person_field_disclosures', 'company_policies', 'memberships'],
             // P1c-3 (ADR-966.27) — a field value is stored as JSON (string, number, boolean, list) : exported as such ; the subject of a
@@ -69,7 +70,26 @@ final class FieldsAndPoliciesExtract
                 'company_policies' => self::TENANT + ['id' => 'technical id'],
                 'memberships' => self::TENANT + ['id' => 'technical id', 'invitation_delivery_error' => 'technical mail delivery error message'],
             ],
-            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
+            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)),
+            // P1c-4 (ADR-966.30) — the values (and their history) of the CLASSIFIED fields : sensitive, flagged encrypted or restricted
+            // to roles. Same subjects and same « current classification » rule as the ordinary ones, in a SENSITIVE dataset : closed
+            // until the owner's exposure policy opens it, then only for a holder of members.sensitive_read — the right the
+            // application requires to read them unmasked (FieldResolverService). A sensitive change is stored as a fingerprint
+            // (« sha256:… », PersonFieldWriter) : exported as stored, it never reveals the value.
+            new DatasetDefinition(key: 'core.settings:classified_field_values', scope: 'company', order: 191, format: 'csv',
+                paths: ['fields/classified_values.csv', 'fields/classified_changes.csv'],
+                columns: array_values(array_unique(array_merge(self::FILES['fields/values'], self::FILES['fields/changes']))), sensitivity: 'sensitive', permission: 'members.sensitive_read',
+                tables: ['field_values', 'field_value_changes'],
+                columnTypes: ['code' => 'code', 'subject_type' => 'enum:company|membership|employee', 'subject' => 'identifier?', 'value,old_value,new_value' => 'json?',
+                    'source' => 'code', 'changed_by' => 'text?', 'created_at,updated_at' => 'datetime_utc?'],
+                references: ['classified_values.csv#code,classified_changes.csv#code' => 'fields/definitions.csv#code'],
+                sourceColumns: [
+                    'field_values' => ['field_definition_id', 'model_type', 'model_id', 'value', 'created_at', 'updated_at'],
+                    'field_value_changes' => ['field_definition_id', 'model_type', 'model_id', 'old_value', 'new_value', 'masked', 'source', 'changed_by', 'created_at'],
+                ],
+                excludedColumns: ['field_values' => ['id' => 'technical id'], 'field_value_changes' => self::TENANT + ['id' => 'technical id']],
+                produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink, classified: true)),
+        ];
     }
 
     /**
@@ -82,7 +102,7 @@ final class FieldsAndPoliciesExtract
             && (json_decode($definition->visibility_roles ?? '[]', true) ?: []) === [];
     }
 
-    private static function produce(Company $company, ExtractSink $sink): void
+    private static function produce(Company $company, ExtractSink $sink, bool $classified = false): void
     {
         $id = $company->id;
         // definitions the company uses : its own + the Platform's ones it activated
@@ -96,12 +116,14 @@ final class FieldsAndPoliciesExtract
             'employee' => \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id)->all(),
         ];
         $withheld = 0;
-        $subject = function ($row) use ($subjects, $defs, $ordinary, &$withheld) {
+        $subject = function ($row) use ($subjects, $defs, $ordinary, $classified, &$withheld) {
             if (! isset($defs[$row->field_definition_id]) || ! array_key_exists($row->model_id, $subjects[$row->model_type] ?? [])) {
                 return null; // not this company's subject, or a definition it does not use : never exported (and not counted : not its data)
             }
-            if (! isset($ordinary[$row->field_definition_id]) || (property_exists($row, 'masked') && $row->masked)) {
-                $withheld++;
+            // P1c-4 : each value belongs to exactly ONE of the two datasets — the ordinary one, or the classified (sensitive) one
+            $isClassified = ! isset($ordinary[$row->field_definition_id]) || (property_exists($row, 'masked') && $row->masked);
+            if ($isClassified !== $classified) {
+                $withheld += $isClassified ? 1 : 0;
 
                 return null;
             }
@@ -165,12 +187,18 @@ final class FieldsAndPoliciesExtract
                 }
             },
         ];
+        if ($classified) {
+            $sink->csv('fields/classified_values.csv', 'fields_classified_values', self::FILES['fields/values'], $rows['fields/values']());
+            $sink->csv('fields/classified_changes.csv', 'fields_classified_changes', self::FILES['fields/changes'], $rows['fields/changes']());
+
+            return;
+        }
         foreach (self::FILES as $file => $columns) {
             $sink->csv("$file.csv", str_replace('/', '_', $file), $columns, $rows[$file]());
         }
         if ($withheld > 0) {
-            $sink->exclude(':count custom field value(s) or change(s) of sensitive, encrypted or role-restricted fields', 'pending_policy — classified fields, provisionally not exported until the access policy is decided', 'field_values_classified', ['count' => $withheld]);
+            $sink->exclude(':count custom field value(s) or change(s) of sensitive, encrypted or role-restricted fields', 'in core.settings:classified_field_values (sensitive : closed unless the owner\'s exposure policy opens it, then for members.sensitive_read)', 'field_values_classified', ['count' => $withheld]);
         }
-        $sink->exclude('custom field values held on the person (shared by all the companies of that person)', 'pending_policy — not the company\'s own data, decision pending', 'field_values_person');
+        $sink->exclude('custom field values held on the person (shared by all the companies of that person)', 'individual — the person\'s own data, shared by all the companies of that person : an individual extraction, never a company archive', 'field_values_person');
     }
 }

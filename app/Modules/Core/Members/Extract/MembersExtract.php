@@ -16,6 +16,25 @@ final class MembersExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'core.members:members', scope: 'company', order: 20, format: 'csv', paths: ['members.csv'],
             columns: ['last_name', 'first_name', 'email', 'membership', 'role', 'access', 'joined_at'],
             sensitivity: 'personal', tables: ['memberships', 'users', 'company_roles'], temporal: null,
+            // P1c-4 (ADR-966.30) — every column accounted for : members.csv keeps its historical format ; the account of the PERSON
+            // (shared by all the person's companies) is individual, its secrets never leave
+            sourceColumns: [
+                'memberships' => ['user_id', 'company_id', 'role', 'company_role_id', 'suspended_at', 'acceptance_pending_at', 'created_at'],
+                'users' => ['id', 'first_name', 'last_name', 'email'],
+                'company_roles' => ['id', 'name'],
+            ],
+            excludedColumns: [
+                'memberships' => ['id' => 'technical id', 'invitation_delivery_error' => 'technical mail delivery error message']
+                    + array_fill_keys(['suspended_by', 'suspension_reason', 'invited_by', 'invitation_delivery_status', 'invitation_sent_at', 'invitation_expires_at', 'invitation_expired_at', 'updated_at'],
+                        'exported by core.settings:fields_policies (members/memberships.csv)'),
+                'users' => ['name' => 'derived : the legacy display name of the first and last names, exported',
+                    'password' => 'secret : password hash (never exported)', 'remember_token' => 'secret : session token (never exported)',
+                    'is_platform_admin' => 'platform internal : flag of the Platform\'s own staff']
+                    + array_fill_keys(['email_verified_at', 'password_set_at', 'last_login_at', 'avatar', 'theme_preference', 'email_identity', 'created_at', 'updated_at'],
+                        'individual : the person\'s own account, shared by all the companies of that person (an individual extraction, never a company archive)'),
+                'company_roles' => array_fill_keys(['company_id', 'key', 'is_system', 'is_administrative', 'archetype', 'required_tags', 'field_config', 'doc_config', 'created_at', 'updated_at'],
+                    'exported by core.roles:roles (organisation/roles.csv)'),
+            ],
             columnTypes: ['last_name' => 'text?', 'first_name' => 'text?', 'email' => 'email', 'membership' => 'identifier', 'role' => 'text?',
                 'access' => 'enum:active|suspended|invitation_pending', 'joined_at' => 'date'], // P1c-3 (ADR-966.27)
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('members.csv', 'members', ['last_name', 'first_name', 'email', 'membership', 'role', 'access', 'joined_at'], self::rows($c)),

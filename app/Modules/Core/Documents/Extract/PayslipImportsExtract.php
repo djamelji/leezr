@@ -25,14 +25,19 @@ final class PayslipImportsExtract implements DataExtractProvider
         'extracted_matricule', 'extracted_period', 'extracted_name', 'matched_employee', 'match_confidence', 'match_candidates', 'state', 'review_reason', 'confirmed',
         'published_member_document_id', 'error', 'created_at', 'updated_at'];
 
+    /** P1c-4 (ADR-966.30) — the publication record of each payslip (period, version, supersession, revocation) : confidential, like the imports */
+    private const PUBLICATIONS = ['payslip_id', 'employee', 'member', 'subject_type', 'period', 'file_name', 'file_sha256', 'file_size', 'source', 'item_id', 'version_no',
+        'superseded_at', 'revoked_at', 'revoked_by', 'revoke_reason', 'created_by', 'created_at'];
+
     private const PAGES = ['batch_id', 'item_id', 'source_file', 'source_page_no', 'extracted_matricule', 'extracted_period', 'page_index', 'page_total', 'is_blank', 'role', 'created_at'];
 
     public function datasets(): array
     {
         return [new DatasetDefinition(key: 'core.documents:payslip_imports', scope: 'company', order: 420, format: 'csv',
-            paths: ['documents/payslip_imports/batches.csv', 'documents/payslip_imports/items.csv', 'documents/payslip_imports/pages.csv', 'documents/payslip_imports/files/*'],
-            columns: array_values(array_unique([...self::BATCHES, ...self::ITEMS, ...self::PAGES])), sensitivity: 'confidential', permission: 'payslips.review', withFiles: true,
-            tables: ['payslip_import_batches', 'payslip_import_items', 'payslip_import_pages'],
+            paths: ['documents/payslip_imports/batches.csv', 'documents/payslip_imports/items.csv', 'documents/payslip_imports/pages.csv', 'documents/payslip_imports/files/*',
+                'documents/payslip_imports/publications.csv'],
+            columns: array_values(array_unique([...self::BATCHES, ...self::ITEMS, ...self::PAGES, ...self::PUBLICATIONS])), sensitivity: 'confidential', permission: 'payslips.review', withFiles: true,
+            tables: ['payslip_import_batches', 'payslip_import_items', 'payslip_import_pages', 'published_payslips'],
             // P1c-3 (ADR-966.27) — schema 2 : « error » is yes / no (an absent error was an empty cell, indistinguishable from unknown)
             schemaVersion: 2,
             columnTypes: ['batch_id,item_id' => 'integer', 'pages.csv#item_id' => 'integer?', 'created_by,extracted_name' => 'text?', 'period,extracted_period' => 'period?',
@@ -40,9 +45,12 @@ final class PayslipImportsExtract implements DataExtractProvider
                 'items_total,items_published,source_page_no' => 'integer', 'page_index,page_total,published_member_document_id' => 'integer?',
                 'source_files,errors,page_numbers' => 'json?', 'segment_file,source_file' => 'identifier?', 'file_sha256' => 'sha256?', 'page_range' => 'integer_range?',
                 'extracted_matricule,matched_employee' => 'identifier?', 'match_candidates' => 'identifier_list?', 'confirmed,error,is_blank' => 'boolean',
-                'processed_at' => 'datetime_utc?', 'created_at,updated_at' => 'datetime_utc?'],
+                'processed_at' => 'datetime_utc?', 'created_at,updated_at' => 'datetime_utc?',
+                'payslip_id,version_no' => 'integer', 'publications.csv#item_id' => 'integer?', 'employee' => 'identifier?', 'member' => 'email?', 'subject_type,source' => 'code', 'file_name,revoked_by,revoke_reason,publications.csv#created_by' => 'text?',
+                'publications.csv#file_sha256' => 'sha256?', 'file_size' => 'bytes?', 'superseded_at,revoked_at' => 'datetime_utc?', 'publications.csv#period' => 'period'],
             references: ['items.csv#batch_id,pages.csv#batch_id' => 'documents/payslip_imports/batches.csv#batch_id', 'pages.csv#item_id' => 'documents/payslip_imports/items.csv#item_id',
-                'matched_employee' => 'workforce/employees.csv#employee_number'],
+                'matched_employee' => 'workforce/employees.csv#employee_number', 'publications.csv#employee' => 'workforce/employees.csv#employee_number', 'publications.csv#member' => 'members.csv#email',
+                'publications.csv#item_id' => 'documents/payslip_imports/items.csv#item_id', 'payslip_id' => 'internal:published_payslip'],
             sourceColumns: [
                 'payslip_import_batches' => ['id', 'created_by', 'period', 'status', 'items_total', 'items_published', 'source_files', 'errors', 'processed_at', 'created_at', 'updated_at'],
                 'payslip_import_items' => ['id', 'payslip_import_batch_id', 'file_path', 'source_file_path', 'file_sha256', 'page_range', 'page_numbers', 'extracted_matricule',
@@ -50,11 +58,15 @@ final class PayslipImportsExtract implements DataExtractProvider
                     'published_member_document_id', 'error', 'created_at', 'updated_at'],
                 'payslip_import_pages' => ['payslip_import_batch_id', 'payslip_import_item_id', 'source_file_path', 'source_page_no', 'extracted_matricule', 'extracted_period',
                     'page_index', 'page_total', 'is_blank', 'role', 'created_at'],
+                'published_payslips' => ['id', 'document_subject_type', 'document_subject_id', 'period', 'file_name', 'file_sha256', 'file_size_bytes', 'source', 'source_item_id', 'version_no',
+                    'superseded_at', 'revoked_at', 'revoked_by', 'revoke_reason', 'created_by', 'created_at'],
             ],
             excludedColumns: [
                 'payslip_import_batches' => ['company_id' => 'tenant key (implicit : the archive is one company)'],
                 'payslip_import_items' => ['company_id' => 'tenant key (implicit : the archive is one company)'],
                 'payslip_import_pages' => ['company_id' => 'tenant key (implicit : the archive is one company)', 'id' => 'technical id'],
+                'published_payslips' => ['company_id' => 'tenant key (implicit : the archive is one company)',
+                    'file_path' => 'P1c-5 : the file of the CURRENT version is delivered by core.documents:documents (documents/payslips) ; superseded or revoked versions are files beyond the current version (volumes)'],
             ],
             documents: fn (Company $c) => self::claims($c), // ADR-966.19 : published payslips (and their vault publication) are this domain's
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
@@ -110,6 +122,16 @@ final class PayslipImportsExtract implements DataExtractProvider
                 yield ['batch_id' => $p->payslip_import_batch_id, 'item_id' => $p->payslip_import_item_id, 'source_file' => $file($p->source_file_path)[0],
                     'source_page_no' => $p->source_page_no, 'extracted_matricule' => $p->extracted_matricule, 'extracted_period' => $p->extracted_period,
                     'page_index' => $p->page_index, 'page_total' => $p->page_total, 'is_blank' => $p->is_blank ? 'yes' : 'no', 'role' => $p->role, 'created_at' => $p->created_at];
+            }
+        })());
+        $emails = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)->pluck('u.email', 'u.id');
+        $sink->csv('documents/payslip_imports/publications.csv', 'payslip_publications', self::PUBLICATIONS, (function () use ($id, $employees, $names, $emails) {
+            foreach (DB::table('published_payslips')->where('company_id', $id)->orderBy('period')->orderBy('id')->cursor() as $p) {
+                yield ['payslip_id' => $p->id, 'employee' => $p->document_subject_type === 'employee' ? ($employees[$p->document_subject_id] ?? '') : '',
+                    'member' => $p->document_subject_type === 'user' ? ($emails[$p->document_subject_id] ?? '') : '', 'subject_type' => $p->document_subject_type,
+                    'period' => $p->period, 'file_name' => $p->file_name, 'file_sha256' => $p->file_sha256, 'file_size' => $p->file_size_bytes, 'source' => $p->source, 'item_id' => $p->source_item_id,
+                    'version_no' => $p->version_no, 'superseded_at' => $p->superseded_at, 'revoked_at' => $p->revoked_at, 'revoked_by' => $names[$p->revoked_by] ?? '',
+                    'revoke_reason' => $p->revoke_reason, 'created_by' => $names[$p->created_by] ?? '', 'created_at' => $p->created_at];
             }
         })());
         $files->declare('payslip_imports', 'payslip import file', 'documents/payslip_imports/items.csv');

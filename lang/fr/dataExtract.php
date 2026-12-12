@@ -138,15 +138,15 @@ return [
         ],
         'field_values_classified' => [
             'what' => ':count valeur(s) ou modification(s) de champs personnalisés sensibles, chiffrés ou réservés à un rôle',
-            'reason' => 'pending_policy — champs classés, provisoirement non exportés en attendant la politique d\'accès',
+            'reason' => 'dans core.settings:classified_field_values (sensible : fermé tant que la politique d\'exposition du propriétaire ne l\'ouvre pas, puis réservé au droit members.sensitive_read)',
         ],
         'field_values_person' => [
             'what' => 'valeurs de champs personnalisés portées par la personne (partagées par toutes ses entreprises)',
-            'reason' => 'pending_policy — pas des données propres à l\'entreprise, décision en attente',
+            'reason' => 'individuel — données propres à la personne, partagées par toutes ses entreprises : extraction individuelle, jamais l\'archive d\'une entreprise',
         ],
         'assistant_drafts' => [
             'what' => ':count brouillon(s) de l\'assistant : contenu',
-            'reason' => 'peuvent contenir des données RH ou personnelles — en attente de la politique du propriétaire',
+            'reason' => 'définitif : une proposition de l\'assistant ; une fois appliquée, son résultat est exporté par son propre domaine avec les restrictions de ce domaine — jamais le contenu brut',
         ],
         'request_orphans' => [
             'what' => ':count référence(s) à une demande de document qui n\'existe plus (supprimée avant l\'extraction)',
@@ -178,7 +178,7 @@ return [
         ],
         'presence_justifications' => [
             'what' => ':count justificatif(s) d\'incident de présence',
-            'reason' => 'peut révéler la santé : en attente de la politique du propriétaire sur les données sensibles',
+            'reason' => 'dans workforce:presence_justifications (sensible : peut révéler la santé, fermé tant que la politique d\'exposition du propriétaire ne l\'ouvre pas)',
         ],
         'organisation_pay' => [
             'what' => 'éléments de rémunération de l\'organisation : primes de fonction, taux horaires par défaut des postes',

@@ -119,4 +119,18 @@ class WfLot2FunctionsTest extends TestCase
         $this->presenceCompany();
         $this->api()->getJson("/api/workforce/employees/{$e->id}/functions")->assertStatus(404);
     }
+
+    /** P1c-4 (ADR-966.30) — a function's supporting document is a member document of the SAME company, never an arbitrary id */
+    public function test_the_supporting_document_belongs_to_the_company(): void
+    {
+        [$e, , $trainer] = $this->setUpDriver();
+        $other = \App\Core\Models\Company::create(['name' => 'Autre', 'slug' => 'autre-fn', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        $doc = fn (int $company) => \Illuminate\Support\Facades\DB::table('member_documents')->insertGetId(['company_id' => $company, 'user_id' => $this->owner->id,
+            'file_path' => "documents/$company/x.pdf", 'file_name' => 'x.pdf', 'mime_type' => 'application/pdf', 'file_size_bytes' => 1, 'uploaded_by' => $this->owner->id,
+            'created_at' => now(), 'updated_at' => now()]);
+        $this->api()->postJson("/api/workforce/employees/{$e->id}/functions", ['job_role_id' => $trainer->id, 'starts_on' => '2026-11-02', 'document_id' => $doc($other->id)])
+            ->assertStatus(422)->assertJsonPath('message', __('functions.bad_document'));
+        $this->api()->postJson("/api/workforce/employees/{$e->id}/functions", ['job_role_id' => $trainer->id, 'starts_on' => '2026-11-02', 'document_id' => 999999])->assertStatus(422);
+        $this->api()->postJson("/api/workforce/employees/{$e->id}/functions", ['job_role_id' => $trainer->id, 'starts_on' => '2026-11-02', 'document_id' => $doc($this->co->id)])->assertCreated();
+    }
 }

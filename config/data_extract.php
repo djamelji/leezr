@@ -64,37 +64,20 @@ return [
         'workforce_payroll:dsn' => 'déclarations de l\'entreprise (payroll_export, sans filtre par salarié dans l\'application)',
         'core.documents:payslip_imports' => 'imports de bulletins de l\'entreprise (payslips.review, sans périmètre dans l\'application)',
         'workforce_discipline:discipline' => 'DisciplineAccess lit toute l\'entreprise ; restriction individuelle « jamais à son propre sujet » (selfScope, ADR-966.13)',
+        'core.settings:classified_field_values' => 'P1c-4 (ADR-966.30) : valeurs des champs classés — members.sensitive_read, le droit de l\'application pour les lire en clair sur toute l\'entreprise (FieldResolverService, aucun périmètre) ; sensibles, fermées par la politique d\'exposition',
         'workforce_incidents:incidents' => 'DisciplineAccess::canView lit toute l\'entreprise ; restriction individuelle (selfScope, ADR-966.13)',
     ],
 
-    'partial' => [
-        // P1b-7a (ADR-966.9) — confidential, closed by default : exported only once the owner's exposure policy opens them
-        'workforce_payroll_runs' => 'périodes de paie exportées ; instantanés exported_snapshot / policy_snapshot : pending_policy (contexte complet des règles)',
-        'workforce_payroll_lines' => 'lignes de paie exportées ; instantanés compensation / timesheet / export_payload : pending_policy',
-        'workforce_payroll_calculations' => 'calculs exportés (montants, détails par clés classées) ; calculation_snapshot : pending_policy',
-        'workforce_dsn_declarations' => 'déclarations et fichiers exportés ; payload_snapshot : pending_policy ; messages de validation jamais (peuvent recopier le NIR)',
-        'ai_drafts' => 'brouillons de l\'assistant exportés (outil, nature, statut, auteur) ; contenu (payload) : peut porter des données RH — politique du propriétaire',
-        'integration_connections' => 'connexions exportées sans credentials ; réglages (settings) projetés clé par clé, aucune clé encore classée : déclarées dans le manifeste',
-        'onboarding_uploads' => 'statut des pièces du candidat exporté ; fichiers non validés hors archive (une fois validés, ils deviennent des documents du membre exportés) — P1c / politique',
-        'document_versions' => 'métadonnées des versions antérieures exportées (documents/details/versions.csv) ; leurs fichiers ne sont pas dans l\'archive (règle historique : version courante seulement) — P1c, volumes multiples',
-        'workforce_presence_incidents' => 'incidents exportés (workforce/time/details/incidents.csv) ; justification libre et document joint : peuvent révéler la santé, P1b-7 (pending_policy)',
-        'published_payslips' => 'fichiers du bulletin courant exportés (documents/payslips, historique) ; métadonnées (période, version, révocation, import) : P1b-7 Paie (confidentiel, pending_policy)',
-        'field_values' => 'P1b-3 : valeurs des champs ordinaires exportées (fields/values.csv) ; valeurs des champs sensibles, chiffrés ou restreints à des rôles, et valeurs portées par la personne (user) : pending_policy',
-        'field_value_changes' => 'P1b-3 : historique des champs ordinaires, jamais une modification masquée, selon la classification ACTUELLE du champ ; le reste : pending_policy',
-        'workforce_employee_functions' => 'P1b-3 : fonctions exportées (workforce/organisation/functions.csv) SAUF allowance_cents / currency (pending_policy : rémunération) ; liens avenant / document exportés avec P1b-4 / P1b-5',
-        'companies' => 'convention (default_convention_collective_id, convention_*), org_profile_key, week_start_day, address_insee_code — exclues (décision commerciale Platform, pas une donnée de la société) : deferred_payment_allowed, deferred_payment_override, deferred_max_outstanding_cents, financial_freeze, suspension_reason',
-        'invoices' => 'P1b-2 : lignes, avoirs, paiements et remboursements exportés à part (billing/*.csv) ; colonnes encore absentes de invoices.csv (format historique figé, ajout en v2 P1c) : taux et motif d\'exonération de TVA, coupon, crédit portefeuille appliqué, facture parente, notes',
-        'stored_files' => 'registre des fichiers (ADR-963) : les fichiers des documents et des documents signés sont dans l\'archive (avec leur SHA-256) ; registre lui-même (disque, quota, réservation) et fichiers des justificatifs, discipline, notes de frais, DSN, incidents, imports : P1b-5 / P1b-7',
-        'subscriptions' => 'P1b-2 : add-ons exportés (billing/addons.csv) ; colonnes encore absentes de subscriptions.csv (format historique figé, ajout en v2 P1c) : essai, jour d\'ancrage, coupon',
-        'users' => 'last_login_at ; jamais password / remember_token',
-        'workforce_employees' => 'user_id (lien membre), worker_status, manager_id, metadata, champs personnalisés (field_values)',
-        'workforce_employment_contracts' => 'convention, établissement, catégorie / coefficient, forfait (jours/heures), période d\'essai, work_model_key, time_basis ; avenants (workforce_contract_amendments)',
-        'workforce_job_roles' => 'P1b-3 : complet (workforce/organisation/job_roles.csv) SAUF default_hourly_rate_cents (pending_policy : élément de rémunération)',
-        'workforce_leave_requests' => 'P1b-1 : historique complet exporté (workforce/leave/requests.csv) ; reason, stoppage et metadata dans workforce_leave:absence_files (sensible, fermé par défaut — ADR-966.14)',
-        'workforce_shifts' => 'lieu, poste, statut d\'annulation et motif',
-    ],
+    /*
+     * P1c-4 (ADR-966.30) — a structure is partial only while one of its columns has no decision : that is now MEASURED on the
+     * real schema (CoverageInventory : undeclared, or a provisional « pending_policy » exclusion), never listed by hand. The
+     * invariant requires none (DataExtractCoverageInvariantTest). Kept empty for a row-level gap a column cannot express.
+     */
+    'partial' => [],
 
     'not_exported' => [
+        // P1c-4 (ADR-966.30) — referenced only by a member's notifications (individual) and his preferences : no company data names a topic
+        'notification_topics' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Notifications', 'reason' => 'référentiel des sujets, cité seulement par les notifications (individuelles) et les préférences du membre'],
         'ai_request_logs' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'assistant (IA)', 'reason' => 'journal technique IA'],
         'ai_tool_calls' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'assistant (IA)', 'reason' => 'journal technique IA'],
         'api_idempotency_keys' => ['status' => 'definitive', 'category' => 'secret', 'owner' => 'Core/Integrations', 'reason' => 'clé technique d\'API'],

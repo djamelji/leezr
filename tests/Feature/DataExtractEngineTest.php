@@ -126,8 +126,23 @@ class DataExtractEngineTest extends TestCase
         return $out;
     }
 
+    /** @return list<list<string>> every record of a CSV entry, header included (a quoted cell may hold a line break) */
+    private static function rawCsv(string $bytes): array
+    {
+        $h = fopen('php://memory', 'r+');
+        fwrite($h, preg_replace('/^\xEF\xBB\xBF/', '', $bytes));
+        rewind($h);
+        $rows = [];
+        while (($r = fgetcsv($h, null, ';', '"', '')) !== false) {
+            $rows[] = $r;
+        }
+        fclose($h);
+
+        return $rows;
+    }
+
     /** P1b datasets : appended AFTER the historical files, under their own paths — never replacing or altering one. */
-    private const P1B_PATHS = ['documents/payslip_imports/', 'settings/integrations/', 'settings/modules/', 'settings/workflows.csv', 'support/', 'workforce/organisation/convention_', 'workforce/organisation/act_types.csv', 'workforce/hr/', 'workforce/referral/', 'workforce/contracts/amendments.csv', 'workforce/planning/', 'workforce/time/details/', 'documents/details/', 'signature/', 'workforce/leave/', 'workforce/organisation/', 'organisation/', 'fields/', 'settings/', 'members/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv',
+    private const P1B_PATHS = ['billing/invoice_details.csv', 'billing/subscription_details.csv', 'organisation/references/', 'documents/payslip_imports/', 'settings/integrations/', 'settings/modules/', 'settings/workflows.csv', 'support/', 'workforce/organisation/convention_', 'workforce/organisation/act_types.csv', 'workforce/hr/', 'workforce/referral/', 'workforce/contracts/amendments.csv', 'workforce/planning/', 'workforce/time/details/', 'documents/details/', 'signature/', 'workforce/leave/', 'workforce/organisation/', 'organisation/', 'fields/', 'settings/', 'members/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv',
         'LISEZMOI.txt', 'SHA256SUMS']; // P1c-3 (ADR-966.27) : the readable documentation and the checksums of the contract v2
 
     /**
@@ -147,14 +162,29 @@ class DataExtractEngineTest extends TestCase
                 // type). On MySQL a DATE column already reads so (bytes identical) ; SQLite returned what was inserted.
                 $bytes = preg_replace('/"(\d{4}-\d{2}-\d{2}) 00:00:00"/', '$1', $bytes);
             }
-            if ($name === 'workforce/contracts.csv') {
-                // P1c-3 bis — the ONE column appended (schema 2) : contract_id, an integer last ; every historical byte before it kept
-                $this->assertMatchesRegularExpression('/^\xEF\xBB\xBF.*;Contra[ct]+\n/', $engine[$name], "$why : contract_id appended last");
-                $engine[$name] = preg_replace('/;\d*$/m', '', preg_replace('/;Contra[ct]+$/m', '', $engine[$name]));
+            if ($name === 'manifest.json') {
+                continue;
             }
-            if ($name !== 'manifest.json') {
-                $this->assertSame($bytes, $engine[$name], "$why : $name byte for byte");
+            if (str_ends_with($name, '.csv') && $bytes !== $engine[$name]) {
+                // P1c-3 bis / P1c-4 (ADR-966.30) — a historical CSV may only GROW to the right (schema version raised) : every
+                // historical column first, in order, with its historical value, row by row ; the new columns appended last
+                [$was, $is] = [self::rawCsv($bytes), self::rawCsv($engine[$name])];
+                $this->assertCount(count($was), $is, "$why : $name same rows");
+                foreach ($was as $i => $row) {
+                    $this->assertSame($row, array_slice($is[$i], 0, count($row)), "$why : $name row $i keeps its historical columns first");
+                }
+
+                continue;
             }
+            if ($name === 'company.json' && $bytes !== $engine[$name]) {
+                // P1c-4 — company.json schema 2 : historical keys first with their values, new keys appended
+                [$was, $is] = [json_decode($bytes, true), json_decode($engine[$name], true)];
+                $this->assertSame($was, array_intersect_key($is, $was), "$why : company.json historical values");
+                $this->assertSame(array_keys($was), array_slice(array_keys($is), 0, count($was)), "$why : company.json historical keys first");
+
+                continue;
+            }
+            $this->assertSame($bytes, $engine[$name], "$why : $name byte for byte");
         }
         $old = json_decode($legacy['manifest.json'], true);
         $now = json_decode($engine['manifest.json'], true);

@@ -34,6 +34,7 @@ final class PlanningExtract implements DataExtractProvider
         $excluded = [
             'workforce_work_locations' => self::TENANT + ['qr_secret' => 'secret : signs the clock-in QR code (never exported)'],
             'workforce_shift_swaps' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter'],
+            'workforce_shifts' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter'],
         ];
 
         return [new DatasetDefinition(key: 'workforce_planning:planning', scope: 'business_perimeter', order: 220, format: 'csv',
@@ -54,12 +55,14 @@ final class PlanningExtract implements DataExtractProvider
                 'client_name,client_reference,address,description,notes,message,decision_reason,department,decided_by' => 'text?', 'employee,requester,target' => 'identifier?',
                 'timezone' => 'timezone?', 'latitude,longitude' => 'decimal?', 'enabled,non_exclusive' => 'boolean', 'color' => 'color?', 'conditions,metadata' => 'json?',
                 'date' => 'date?', 'start_time,end_time' => 'time?', 'shift_templates.csv#start_time,shift_templates.csv#end_time' => 'time', 'break_minutes' => 'minutes',
-                'start_at,end_at' => 'datetime_zoned', 'activities.csv#timezone' => 'timezone', 'subject' => 'identifier?', 'accepted_at,decided_at,created_at,updated_at' => 'datetime_utc?'],
+                'start_at,end_at' => 'datetime_zoned', 'activities.csv#timezone' => 'timezone', 'shifts.csv#timezone' => 'timezone?', 'shifts.csv#location_id,job_role_id,shifts.csv#template_id,replaces_shift_id' => 'integer?',
+                'template' => 'json?', 'cancelled_reason' => 'text?', 'published_at,cancelled_at' => 'datetime_utc?', 'shifts.csv#start_at,shifts.csv#end_at' => 'datetime_zoned?', 'subject' => 'identifier?', 'accepted_at,decided_at,created_at,updated_at' => 'datetime_utc?'],
             references: ['employee,requester,target' => 'workforce/employees.csv#employee_number', 'department' => 'workforce/organisation/departments.csv#name',
                 // soft references (ADR-710 : no foreign key by design, a deleted target leaves the line « invalid »)
                 'location_id' => 'workforce/planning/work_locations.csv#location_id~', 'category_id' => 'workforce/planning/coverage_categories.csv#category_id~',
                 'template_id' => 'workforce/planning/shift_templates.csv#template_id~', 'week_template_id' => 'workforce/planning/week_templates.csv#week_template_id',
-                'shift_id,target_shift_id' => 'internal:workforce_shifts'],
+                'activities.csv#shift_id,swaps.csv#shift_id,target_shift_id' => 'workforce/planning/shifts.csv#shift_id~', 'replaces_shift_id' => 'workforce/planning/shifts.csv#shift_id~',
+                'shifts.csv#job_role_id' => 'workforce/organisation/job_roles.csv#job_role_id~'],
             sourceColumns: array_combine(array_map(fn ($p) => $p->table, array_values($projections)), array_map(fn ($p) => $p->sources(), array_values($projections))),
             excludedColumns: array_combine(array_map(fn ($p) => $p->table, array_values($projections)),
                 array_map(fn ($p) => $excluded[$p->table] ?? self::TENANT, array_values($projections))),
@@ -89,6 +92,15 @@ final class PlanningExtract implements DataExtractProvider
         $t = fn (string $table, array $map, array $order = ['id']) => new TableProjection($table, $map, $order);
 
         return [
+            // P1c-4 (ADR-966.30) — the planned shifts IN FULL (the yearly planning file of workforce:time keeps its historical
+            // columns) : place, role, template and its copy, publication, cancellation and its reason, notes, compliance flags
+            'shifts' => $t('workforce_shifts', ['shift_id' => 'id', 'employee' => ['employee_id', $employee], 'date' => ['date', fn ($v) => $v === null ? null : substr((string) $v, 0, 10)], 'start_at' => 'start_at', 'end_at' => 'end_at',
+                'timezone' => 'timezone', 'status' => 'status', 'location_id' => 'work_location_id', 'job_role_id' => 'job_role_id', 'template_id' => 'schedule_template_id',
+                'replaces_shift_id' => 'replaces_shift_id',
+                'template' => ['template_snapshot', fn ($v) => $json->keep($v, ['template_id', 'template_name', 'code', 'icon', 'color', 'activity_type', 'start_time', 'end_time',
+                    'break_duration_minutes', 'break_windows', 'department_id', 'work_location_id', 'coverage_category_id', 'coverage_category_code'], 'workforce_shifts.template_snapshot')],
+                'notes' => 'notes', 'published_at' => 'published_at', 'cancelled_at' => 'cancelled_at', 'cancelled_reason' => 'cancelled_reason',
+                'metadata' => $meta('workforce_shifts', ['night_work', 'rule_warnings', 'compliance']), 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['date', 'id']),
             'work_locations' => $t('workforce_work_locations', ['location_id' => 'id', 'establishment_id' => 'establishment_id', 'name' => 'name', 'type' => 'type', 'client_name' => 'client_name',
                 'client_reference' => 'client_reference', 'address' => 'address', 'timezone' => 'timezone', 'latitude' => 'latitude', 'longitude' => 'longitude', 'geo_radius_m' => 'geo_radius_m',
                 'enabled' => ['enabled', $yes], 'sort_order' => 'sort_order', 'metadata' => $meta('workforce_work_locations', []), 'created_at' => 'created_at', 'updated_at' => 'updated_at']),

@@ -52,6 +52,22 @@ final class DocumentsExtract implements DataExtractProvider
             // P1c-3 (ADR-966.27) — « file » is the archive path of the copy (empty when not included : « status » says why)
             columnTypes: ['kind' => 'enum:'.implode('|', array_column(self::SOURCES, 'kind')), 'id' => 'integer', 'file' => 'identifier?',
                 'status' => 'enum:'.implode('|', \App\Core\DataExtract\FileInclusion::STATUSES)],
+            // P1c-4 (ADR-966.30) — this dataset delivers the FILES (current version) ; every other column is decided by the metadata datasets
+            sourceColumns: [
+                'member_documents' => ['id', 'company_id', 'file_path', 'file_name', 'file_sha256', 'parent_document_id'],
+                'company_documents' => ['id', 'company_id', 'file_path', 'file_name', 'file_sha256'],
+                'generated_documents' => ['id', 'company_id', 'file_path', 'member_document_id'],
+                'published_payslips' => ['id', 'company_id', 'file_path', 'file_name', 'file_sha256', 'superseded_at', 'revoked_at'],
+                'stored_files' => ['disk', 'path_hash', 'company_id'],
+            ],
+            excludedColumns: [
+                'member_documents' => array_fill_keys(['document_subject_type', 'document_subject_id', 'relation_type', 'generation_snapshot', 'user_id', 'document_type_id', 'file_size_bytes', 'mime_type', 'uploaded_by', 'expires_at', 'published_state', 'ocr_text', 'ai_analysis', 'ai_insights', 'ai_suggestions', 'ai_status', 'created_at', 'updated_at', 'origin_employee_id', 'previous_user_id'], 'decided by core.documents:document_details'),
+                'company_documents' => array_fill_keys(['document_type_id', 'file_size_bytes', 'mime_type', 'uploaded_by', 'expires_at', 'published_state', 'ocr_text', 'ai_analysis', 'ai_insights', 'ai_status', 'created_at', 'updated_at'], 'decided by core.documents:document_details'),
+                'generated_documents' => array_fill_keys(['document_template_id', 'template_version', 'subject_type', 'subject_id', 'generated_by', 'generated_at', 'file_size_bytes', 'generation_snapshot', 'signature_status', 'signature_provider', 'signature_metadata', 'signed_at', 'idempotency_key', 'metadata', 'created_at', 'updated_at'], 'decided by core.documents:document_details'),
+                'published_payslips' => array_fill_keys(['document_subject_type', 'document_subject_id', 'period', 'file_size_bytes', 'source', 'source_item_id', 'version_no', 'revoked_by', 'revoke_reason', 'created_by', 'created_at'], 'decided by core.documents:payslip_imports'),
+                'stored_files' => array_fill_keys(['id', 'path', 'size_bytes', 'sha256', 'category', 'purpose', 'counts_quota', 'quota_exclusion', 'temporary', 'status', 'reserved_until',
+                    'released_at', 'source', 'created_at', 'updated_at'], 'technical : the storage engine\'s own register (quota, reservation, lifecycle) — each registered file is delivered by the dataset of its domain, its SHA-256 in the manifest'),
+            ],
             documents: fn (Company $c) => self::claims($c),
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...DocumentDetailsExtract::datasets(), ...PersonalFilesExtract::datasets()];
     }

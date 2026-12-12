@@ -34,15 +34,20 @@ final class AbsenceFilesExtract
             paths: ['workforce/leave/absence_details.csv', ...array_map(fn ($f) => "workforce/leave/absence_$f.csv", array_keys($p)), 'workforce/leave/absence_files/*'],
             columns: array_values(array_unique(array_merge(self::DETAILS, ...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'sensitive',
             permission: 'workforce.leave_manage', perimeter: WorkforceAccess::perimeter('leave'), withFiles: true,
-            tables: array_map(fn ($x) => $x->table, array_values($p)),
+            // P1c-4 (ADR-966.30) — the reason, stoppage and justification state of the requests are read HERE (absence_details.csv)
+            tables: [...array_map(fn ($x) => $x->table, array_values($p)), 'workforce_leave_requests'],
             // P1c-3 (ADR-966.27) — schema 2 : events.visible_to_employee is yes / no (it was the raw 0 / 1)
             schemaVersion: 2,
             columnTypes: ['request_id,document_id' => 'integer', 'employee' => 'identifier', 'reason' => 'text?', 'stoppage,metadata,payload' => 'json?', 'kind,event' => 'code', 'actor_kind' => 'code?',
                 'name,reviewed_by,uploaded_by,comment,actor,review_reason' => 'text?', 'mime' => 'mime?', 'size' => 'bytes?', 'scan_engine,review_status,file_status' => 'code?',
                 'file' => 'identifier?', 'visible_to_employee' => 'boolean', 'reviewed_at,created_at,updated_at' => 'datetime_utc?'],
             references: ['employee' => 'workforce/employees.csv#employee_number', 'request_id' => 'workforce/leave/requests.csv#request_id'],
-            sourceColumns: array_combine(array_map(fn ($x) => $x->table, array_values($p)), array_map(fn ($x) => $x->sources(), array_values($p))),
-            excludedColumns: ['workforce_absence_documents' => self::TENANT, 'workforce_absence_events' => self::TENANT + ['id' => 'technical id']],
+            sourceColumns: array_combine(array_map(fn ($x) => $x->table, array_values($p)), array_map(fn ($x) => $x->sources(), array_values($p)))
+                + ['workforce_leave_requests' => ['id', 'employee_id', 'date_from', 'reason', 'stoppage', 'metadata']],
+            excludedColumns: ['workforce_absence_documents' => self::TENANT, 'workforce_absence_events' => self::TENANT + ['id' => 'technical id'],
+                'workforce_leave_requests' => self::TENANT + array_fill_keys(['leave_type_id', 'date_to', 'start_time', 'end_time', 'days_count_hundredths', 'hours_count_hundredths', 'status',
+                    'reviewer_id', 'review_note', 'reviewed_at', 'consumed_at', 'ledger_correlation_id', 'created_at', 'updated_at', 'lock_version', 'authorization_status', 'justification_status',
+                    'justification_due_at', 'justification_reminded_at', 'justification_late_at', 'extends_leave_request_id'], 'decided by workforce_leave:leave_requests (workforce/leave/requests.csv)')],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 

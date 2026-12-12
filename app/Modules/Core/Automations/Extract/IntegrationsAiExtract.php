@@ -29,7 +29,7 @@ final class IntegrationsAiExtract
             'integration_connections' => self::TENANT + ['credentials' => 'secret : provider credentials (never exported)'],
             'integration_external_ids' => self::TENANT + ['last_synced_hash' => 'technical synchronisation fingerprint'],
             'webhook_subscriptions' => self::TENANT + ['secret' => 'secret : webhook signing secret (never exported)', 'url' => 'may carry a secret in its path, host or parameters (Slack-like hook URLs) : withheld (ADR-966.8)', 'failure_count' => 'technical delivery counter'],
-            'ai_drafts' => self::TENANT + ['payload' => 'content of the draft : pending_policy (ADR-966.15) — it inherits the classification of the domain it drafts (payroll : confidential ; discipline : sensitive…), which the model does not record reliably ; never exported raw'],
+            'ai_drafts' => self::TENANT + ['payload' => 'derived : a proposal of the assistant (prompt context and generated content) — once applied, its result is the record of its own domain, exported there under that domain\'s restrictions ; its raw content inherits a classification the draft does not record (payroll : confidential ; discipline : sensitive…), so it is never exported (P1c-4, ADR-966.30)'],
         ];
 
         return [new DatasetDefinition(key: 'core.workflows:integrations_ai', scope: 'company', order: 270, format: 'csv', paths: array_map(fn ($f) => "settings/integrations/$f.csv", array_keys($p)),
@@ -57,7 +57,7 @@ final class IntegrationsAiExtract
             $sink->csv("settings/integrations/$file.csv", "integrations_$file", $x->columns(), $x->rows($id));
         }
         if ($n = DB::table('ai_drafts')->where('company_id', $id)->count()) {
-            $sink->exclude(':count assistant draft(s) : content', 'may carry HR or personal data — pending the owner\'s policy', 'assistant_drafts', ['count' => $n]);
+            $sink->exclude(':count assistant draft(s) : content', 'definitive : an assistant proposal ; once applied, its result is exported by its own domain with that domain\'s restrictions — the raw content never', 'assistant_drafts', ['count' => $n]);
         }
         $json->declareDropped($sink);
     }
@@ -73,7 +73,7 @@ final class IntegrationsAiExtract
                 'sensitive_reason' => 'sensitive_reason', 'created_by' => ['created_by', $user], 'last_used_at' => 'last_used_at', 'revoked_at' => 'revoked_at',
                 'created_at' => 'created_at', 'updated_at' => 'updated_at']),
             'connections' => $t('integration_connections', ['connection_id' => 'id', 'provider_key' => 'provider_key', 'name' => 'label', 'status' => 'status',
-                'settings' => ['settings', fn ($v) => $json->keep($v, [], 'integration_connections.settings')], 'created_by' => ['created_by', $user],
+                'settings' => ['settings', fn ($v) => $json->keep($v, ['template.separator', 'template.decimal', 'template.columns'], 'integration_connections.settings')], 'created_by' => ['created_by', $user],
                 'last_success_at' => 'last_success_at', 'created_at' => 'created_at', 'updated_at' => 'updated_at']),
             'external_ids' => $t('integration_external_ids', ['connection_id' => 'integration_connection_id', 'resource_type' => 'resource_type', 'resource_id' => 'resource_id',
                 'external_id' => 'external_id', 'external_version' => 'external_version', 'created_at' => 'created_at', 'updated_at' => 'updated_at', 'external_id_row' => 'id']),

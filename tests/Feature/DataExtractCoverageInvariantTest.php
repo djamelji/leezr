@@ -19,39 +19,10 @@ class DataExtractCoverageInvariantTest extends TestCase
 {
     use \Illuminate\Foundation\Testing\RefreshDatabase;
 
-    /** @return array<string, string> tenant table → how it is attached */
+    /** @return array<string, string> tenant table → how it is attached (P1c-4 : the measure lives in Core, CoverageInventory) */
     public static function tenantTables(): array
     {
-        $tables = array_map(fn ($t) => $t['name'], Schema::getTables());
-        $tenant = [];
-        foreach ($tables as $t) {
-            if (Schema::hasColumn($t, 'company_id')) {
-                $tenant[$t] = 'company_id';
-            }
-        }
-        $fks = [];
-        foreach ($tables as $t) {
-            foreach (Schema::getForeignKeys($t) as $fk) {
-                $fks[$t][] = [$fk['columns'][0] ?? '', $fk['foreign_table']];
-            }
-        }
-        do {
-            $added = 0;
-            foreach ($fks as $t => $list) {
-                foreach ($list as [$col, $ref]) {
-                    if (! isset($tenant[$t]) && isset($tenant[$ref]) && $ref !== 'users') {
-                        $tenant[$t] = "fk {$col}→{$ref}";
-                        $added++;
-                    }
-                }
-            }
-        } while ($added);
-        foreach (config('data_extract.tenant_outside_fk') as $t => $how) {
-            $tenant[$t] ??= "outside fk : $how";
-        }
-        ksort($tenant);
-
-        return $tenant;
+        return \App\Core\DataExtract\CoverageInventory::tenantTables();
     }
 
     /** @return array<string, list<string>> table → dataset keys covering it */
@@ -108,16 +79,10 @@ class DataExtractCoverageInvariantTest extends TestCase
         }
     }
 
-    /** Historical P1a datasets (frozen format, partial by nature) ; every OTHER dataset must account for each column. */
-    private const HISTORICAL = ['core.settings:company', 'core.members:members', 'workforce:employees', 'workforce:contracts', 'workforce:time',
-        'logistics_shipments:shipments', 'core.billing:billing', 'core.audit:audit', 'core.documents:documents'];
-
-    public function test_every_new_dataset_accounts_for_every_column_of_its_tables(): void
+    /** P1c-4 (ADR-966.30) — EVERY dataset, the historical ones included (their files keep their format), accounts for each column */
+    public function test_every_dataset_accounts_for_every_column_of_its_tables(): void
     {
         foreach (DataExtractRegistry::datasets() as $d) {
-            if (in_array($d->key, self::HISTORICAL, true)) {
-                continue;
-            }
             $this->assertTrue($d->accountsForColumns(), "{$d->key} : declare sourceColumns / excludedColumns (column-level coverage)");
             foreach ($d->tables as $t) {
                 $read = $d->sourceColumns[$t] ?? [];
@@ -162,6 +127,44 @@ class DataExtractCoverageInvariantTest extends TestCase
         }
         foreach (array_keys($justified) as $k) {
             $this->assertSame('company', $keys[$k] ?? null, "company_scope.$k : not a registered company-scope dataset");
+        }
+    }
+
+    /**
+     * P1c-4 (ADR-966.30) — no partial structure : every column of every covered structure carries a decision (exported,
+     * conditional, individual, definitive, P1c-5, P1c-6), measured on the real schema. A new column, or a provisional
+     * « pending_policy » exclusion, fails here until it is decided.
+     */
+    public function test_no_structure_is_partial(): void
+    {
+        $undecided = [];
+        foreach (\App\Core\DataExtract\CoverageInventory::structures() as $t => $e) {
+            if ($e['datasets'] !== [] && ($cols = \App\Core\DataExtract\CoverageInventory::undecided($t)) !== []) {
+                $undecided[] = "$t : ".implode(', ', $cols);
+            }
+        }
+        $this->assertSame([], $undecided, "Columns without a decision :\n- ".implode("\n- ", $undecided));
+        $this->assertSame([], config('data_extract.partial'), 'a row-level partial structure must be justified (none today)');
+        $this->assertArrayNotHasKey('partial', \App\Core\DataExtract\CoverageInventory::counts());
+        $this->assertArrayNotHasKey('unclassified', \App\Core\DataExtract\CoverageInventory::counts());
+    }
+
+    /** P1c-4 — a delegation (« decided by X ») is only valid when X really decides the column (CoverageInventory) */
+    public function test_a_delegated_column_is_decided_by_the_dataset_it_names(): void
+    {
+        $keys = array_map(fn ($d) => $d->key, DataExtractRegistry::datasets());
+        foreach (DataExtractRegistry::datasets() as $d) {
+            foreach ($d->excludedColumns as $t => $cols) {
+                foreach ($cols as $col => $why) {
+                    if (\App\Core\DataExtract\CoverageInventory::isDelegation($why) && preg_match_all('/\b([a-z0-9_.]+:[a-z0-9_]+)\b/', $why, $m)) {
+                        foreach ($m[1] as $named) {
+                            $this->assertContains($named, $keys, "{$d->key} : $t.$col delegates to the unknown dataset $named");
+                            $target = collect(DataExtractRegistry::datasets())->firstWhere('key', $named);
+                            $this->assertContains($t, $target->tables, "{$d->key} : $t.$col delegates to $named, which does not cover $t");
+                        }
+                    }
+                }
+            }
         }
     }
 }
