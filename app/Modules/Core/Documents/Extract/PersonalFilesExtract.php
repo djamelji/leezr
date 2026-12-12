@@ -40,7 +40,7 @@ final class PersonalFilesExtract
     private static function classification(string $key, string $sensitivity, \Closure $matches): DatasetDefinition
     {
         return new DatasetDefinition(key: $key, scope: 'company', order: 91, format: 'files', paths: ['documents/personnel/*'], columns: ['id'], sensitivity: $sensitivity,
-            tables: ['member_documents'], permission: 'documents.view',
+            tables: ['member_documents'], permission: 'documents.view', columnTypes: ['id' => 'integer'], // P1c-3 : classification only, nothing written
             sourceColumns: ['member_documents' => ['id', 'document_type_id']], // read to classify ; nothing of its own is written
             excludedColumns: ['member_documents' => array_fill_keys(self::NOT_READ, 'classification only : the file is delivered by core.documents:documents, its metadata by core.documents:document_details')],
             documents: function (Company $c) use ($matches) {

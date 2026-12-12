@@ -38,6 +38,17 @@ final class FieldsAndPoliciesExtract
         return [new DatasetDefinition(key: 'core.settings:fields_policies', scope: 'company', order: 190, format: 'csv', paths: array_map(fn ($f) => "$f.csv", array_keys(self::FILES)),
             columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'settings.manage',
             tables: ['field_definitions', 'field_activations', 'field_values', 'field_value_changes', 'person_field_disclosures', 'company_policies', 'memberships'],
+            // P1c-3 (ADR-966.27) — a field value is stored as JSON (string, number, boolean, list) : exported as such ; the subject of a
+            // value is the member's e-mail or the employee number (empty for the company itself)
+            columnTypes: ['code,scope,type,domain,policy_key,role' => 'code', 'definitions.csv#code' => 'code', 'disclosures.csv#code' => 'code?',
+                'owner' => 'enum:company|platform', 'subject_type' => 'enum:company|membership|employee', 'subject' => 'identifier?',
+                'label' => 'text', 'person,changed_by,suspended_by,invited_by,suspension_reason,withdrawal_reason,last_name,first_name' => 'text?',
+                'validation_rules,translations,options,visibility_roles,old_value,new_value,metadata' => 'json?', 'value' => 'json?', 'policies.csv#value' => 'json',
+                'is_system,encrypted,recommended' => 'boolean', 'enabled,required_override' => 'boolean?', 'default_order' => 'integer', 'order' => 'integer?',
+                'source' => 'code', 'legal_basis,notice_version,company_role,invitation_delivery_status' => 'code?', 'purpose' => 'text?', 'email' => 'email',
+                'effective_from' => 'date', 'effective_until' => 'date?', 'created_at,updated_at' => 'datetime_utc?',
+                'withdrawal_requested_at,suspended_at,acceptance_pending_at,invitation_sent_at,invitation_expires_at,invitation_expired_at' => 'datetime_utc?'],
+            references: ['memberships.csv#company_role' => 'organisation/roles.csv#key', 'values.csv#code,changes.csv#code,disclosures.csv#code' => 'fields/definitions.csv#code'],
             sourceColumns: [
                 'field_definitions' => ['id', 'company_id', 'code', 'scope', 'label', 'translations', 'type', 'validation_rules', 'options', 'is_system', 'default_order',
                     'encrypted', 'visibility_roles', 'recommended', 'created_at', 'updated_at'],
@@ -82,7 +93,7 @@ final class FieldsAndPoliciesExtract
         $subjects = [
             'company' => [$id => ''],
             'membership' => DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)->pluck('u.email', 'm.id')->all(),
-            'employee' => DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id')->all(),
+            'employee' => \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id)->all(),
         ];
         $withheld = 0;
         $subject = function ($row) use ($subjects, $defs, $ordinary, &$withheld) {
@@ -158,8 +169,8 @@ final class FieldsAndPoliciesExtract
             $sink->csv("$file.csv", str_replace('/', '_', $file), $columns, $rows[$file]());
         }
         if ($withheld > 0) {
-            $sink->exclude("$withheld custom field value(s) or change(s) of sensitive, encrypted or role-restricted fields", 'pending_policy — classified fields, provisionally not exported until the access policy is decided');
+            $sink->exclude(':count custom field value(s) or change(s) of sensitive, encrypted or role-restricted fields', 'pending_policy — classified fields, provisionally not exported until the access policy is decided', 'field_values_classified', ['count' => $withheld]);
         }
-        $sink->exclude('custom field values held on the person (shared by all the companies of that person)', 'pending_policy — not the company\'s own data, decision pending');
+        $sink->exclude('custom field values held on the person (shared by all the companies of that person)', 'pending_policy — not the company\'s own data, decision pending', 'field_values_person');
     }
 }

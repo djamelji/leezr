@@ -117,7 +117,7 @@ class P1cRecetteSeeder extends Seeder
         $case = fn (string $status, string $kind, int $doc) => DB::table('workforce_discipline_case_documents')->insert(['company_id' => $c,
             'case_id' => DB::table('workforce_discipline_cases')->insertGetId(['company_id' => $c, 'employee_id' => $e->id, 'status' => $status, 'origin' => 'manual', 'opened_by' => $owner->id,
                 'path' => 'standard', 'summary' => 'Faits fictifs de recette'] + $at),
-            'kind' => $kind, 'generated_document_id' => $doc, 'path' => "recette-p1c/$c/$kind.pdf", 'name' => "$kind.pdf", 'sha256' => 'recette', 'uploaded_by' => $owner->id, 'created_at' => now()]);
+            'kind' => $kind, 'generated_document_id' => $doc, 'path' => "recette-p1c/$c/$kind.pdf", 'name' => "$kind.pdf", 'sha256' => hash('sha256', "recette-p1c-$kind"), 'uploaded_by' => $owner->id, 'created_at' => now()]);
         $case('decided', 'letter', $docs['letter']);          // communicated : the employee sees it
         $case('in_progress', 'prepared_letter', $docs['draft']); // internal draft : never shown to the employee
 

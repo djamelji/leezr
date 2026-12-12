@@ -17,6 +17,9 @@ final class ShipmentsExtract implements DataExtractProvider
     {
         return [new DatasetDefinition(key: 'logistics_shipments:shipments', scope: 'company', order: 60, format: 'csv', paths: ['logistics/shipments.csv'], columns: self::COLUMNS,
             sensitivity: 'standard', tables: ['shipments'], temporal: 'created_at',
+            // P1c-3 (ADR-966.27) — the planned time is shown in the company time zone, the creation instant as recorded (UTC)
+            columnTypes: ['reference' => 'identifier', 'status' => 'code', 'origin_address,destination_address' => 'text', 'scheduled_at' => 'datetime_local?',
+                'assigned_to,notes' => 'text?', 'created_at' => 'datetime_utc'],
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('logistics/shipments.csv', 'shipments', self::COLUMNS, self::rows($c)))];
     }
 

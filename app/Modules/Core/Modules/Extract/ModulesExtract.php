@@ -26,6 +26,9 @@ final class ModulesExtract implements DataExtractProvider
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'standard', permission: 'modules.manage',
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: array_fill_keys($tables, self::TENANT + ['id' => 'technical id']),
+            columnTypes: ['module_key,need_key,decision' => 'code', 'ref' => 'identifier', 'version' => 'integer', 'field' => 'code?', 'requirement_id' => 'integer?',
+                'confirmed_by,decided_by' => 'text?', 'confirmed_at' => 'datetime_utc?', 'created_at,updated_at' => 'datetime_utc?'], // P1c-3 (ADR-966.27)
+            references: ['field' => 'fields/definitions.csv#code'],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 

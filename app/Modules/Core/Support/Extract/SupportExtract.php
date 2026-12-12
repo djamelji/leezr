@@ -24,6 +24,9 @@ final class SupportExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'core.support:tickets', scope: 'company', order: 290, format: 'csv', paths: ['support/tickets.csv', 'support/messages.csv'],
             columns: array_values(array_unique([...self::TICKETS, ...self::MESSAGES])), sensitivity: 'standard', permission: 'support.view',
             tables: ['support_tickets', 'support_messages'],
+            columnTypes: ['ticket' => 'uuid', 'message' => 'uuid?', 'title' => 'text', 'body' => 'text?', 'status,priority' => 'code', 'category' => 'code?',
+                'created_by,sender' => 'text?', 'attachments' => 'json?', 'created_at' => 'datetime_utc', 'updated_at,last_message_at,first_response_at,resolved_at' => 'datetime_utc?'],
+            references: ['messages.csv#ticket' => 'support/tickets.csv#ticket'], // P1c-3 (ADR-966.27)
             sourceColumns: [
                 'support_tickets' => ['uuid', 'subject', 'status', 'priority', 'category', 'created_by_user_id', 'last_message_at', 'first_response_at', 'resolved_at', 'created_at', 'updated_at'],
                 'support_messages' => ['ticket_id', 'message_uuid', 'sender_type', 'sender_id', 'body', 'attachments', 'is_internal', 'created_at'],

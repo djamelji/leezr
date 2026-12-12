@@ -109,6 +109,8 @@ class DataExtractOrganisationTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -164,9 +166,9 @@ class DataExtractOrganisationTest extends TestCase
         $mem = $this->find($this->rows($f['members/memberships.csv']), 'E-mail', 'exp@membre.test');
         $this->assertSame(['chef-EXP', 'Paul EXP Patron', 'Absence prolongée EXP', 'Paul EXP Patron', 'delivered'],
             [$mem['Rôle (clé)'], $mem['Invité par'], $mem['Motif de suspension'], $mem['Suspendu par'], $mem["Envoi de l'invitation"]]);
-        $what = array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what');
-        $this->assertContains('5 custom field value(s) or change(s) of sensitive, encrypted or role-restricted fields', $what, 'withheld values (4 values + the change of the field that became sensitive) are counted and declared');
-        $this->assertContains('pay elements of the organisation : function allowances, job role default hourly rates', $what);
+        $m = json_decode($f['manifest.json'], true);
+        \Tests\Support\ExtractContract::assertExcluded($m, 'field_values_classified', '5 '); // 4 values + the change of the field that became sensitive, counted and declared
+        \Tests\Support\ExtractContract::assertExcluded($m, 'organisation_pay');
     }
 
     public function test_never_a_classified_value_a_person_held_value_a_pay_element_a_secret_or_the_twin(): void

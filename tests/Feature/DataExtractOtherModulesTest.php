@@ -68,12 +68,12 @@ class DataExtractOtherModulesTest extends TestCase
         $field = DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "badge_$m", 'scope' => 'employee', 'label' => 'Badge', 'type' => 'text'] + $at);
         DB::table('company_module_field_mappings')->insert(['company_id' => $c->id, 'module_key' => 'workforce', 'need_key' => 'badge', 'field_definition_id' => $field, 'confirmed_at' => now()] + $at);
         DB::table('module_contribution_decisions')->insert(['company_id' => $c->id, 'module_key' => 'workforce', 'ref' => "req-$m", 'version' => 1, 'decision' => 'accepted'] + $at);
-        $ticket = DB::table('support_tickets')->insertGetId(['uuid' => "tk-$m", 'company_id' => $c->id, 'created_by_user_id' => $hr->id, 'subject' => "Question $m",
+        $ticket = DB::table('support_tickets')->insertGetId(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'company_id' => $c->id, 'created_by_user_id' => $hr->id, 'subject' => "Question $m",
             'assigned_to_platform_user_id' => null] + $at);
         DB::table('support_messages')->insert([
-            ['message_uuid' => "m1-$m", 'ticket_id' => $ticket, 'sender_type' => 'company_user', 'sender_id' => $hr->id, 'body' => "Bonjour $m", 'is_internal' => false, 'created_at' => now()],
-            ['message_uuid' => "m2-$m", 'ticket_id' => $ticket, 'sender_type' => 'platform_admin', 'sender_id' => 1, 'body' => "Réponse $m", 'is_internal' => false, 'created_at' => now()],
-            ['message_uuid' => "m3-$m", 'ticket_id' => $ticket, 'sender_type' => 'platform_admin', 'sender_id' => 1, 'body' => "INTERNAL-NOTE-$m", 'is_internal' => true, 'created_at' => now()],
+            ['message_uuid' => (string) \Illuminate\Support\Str::uuid(), 'ticket_id' => $ticket, 'sender_type' => 'company_user', 'sender_id' => $hr->id, 'body' => "Bonjour $m", 'is_internal' => false, 'created_at' => now()],
+            ['message_uuid' => (string) \Illuminate\Support\Str::uuid(), 'ticket_id' => $ticket, 'sender_type' => 'platform_admin', 'sender_id' => 1, 'body' => "Réponse $m", 'is_internal' => false, 'created_at' => now()],
+            ['message_uuid' => (string) \Illuminate\Support\Str::uuid(), 'ticket_id' => $ticket, 'sender_type' => 'platform_admin', 'sender_id' => 1, 'body' => "INTERNAL-NOTE-$m", 'is_internal' => true, 'created_at' => now()],
         ]);
         DB::table('workflow_rules')->insert(['company_id' => $c->id, 'name' => "Règle $m", 'trigger_topic' => 'employee.created', 'actions' => json_encode([['type' => 'notify']]),
             'executions_today' => 987654] + $at);
@@ -95,6 +95,8 @@ class DataExtractOtherModulesTest extends TestCase
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
+
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
 
         return $out;
     }
@@ -125,9 +127,9 @@ class DataExtractOtherModulesTest extends TestCase
         $this->assertSame('SIRET-EXP', $this->rows($f['workforce/organisation/convention_evidence.csv'])[0]['Identifiant']);
         $this->assertSame('Livraison EXP', $this->rows($f['workforce/organisation/act_types.csv'])[0]['Libellé']);
 
-        $what = array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what');
-        $this->assertContains('integration_connections.settings : keys not yet classified : api_token', $what);
-        $this->assertContains('1 assistant draft(s) : content', $what);
+        $m = json_decode($f['manifest.json'], true);
+        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'integration_connections.settings', 'api_token');
+        \Tests\Support\ExtractContract::assertExcluded($m, 'assistant_drafts', '1 ');
     }
 
     public function test_never_a_secret_a_draft_content_an_internal_note_a_counter_or_the_twin(): void

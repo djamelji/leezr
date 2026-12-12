@@ -17,8 +17,9 @@ final class AuditExtract implements DataExtractProvider
     {
         return [new DatasetDefinition(key: 'core.audit:audit', scope: 'company', order: 80, format: 'csv', paths: ['audit/company_audit_log.csv'], columns: self::COLUMNS,
             sensitivity: 'personal', tables: ['company_audit_logs'], temporal: 'created_at',
-            columnTypes: ['date' => 'datetime_second', 'action' => 'identifier', 'actor_type' => 'identifier', 'actor_id' => 'integer?',
-                'target_type' => 'identifier?', 'target_id' => 'identifier?', 'severity' => 'enum:info|warning|critical'], // P1c-3 (ADR-966.27)
+            // P1c-3 (ADR-966.27) — severity is an open vocabulary of the callers (info, notice, warning, error, critical…), not an enum ;
+            // a target may be several records (« 6606,6607 »)
+            columnTypes: ['date' => 'datetime_utc', 'action,actor_type,severity' => 'code', 'actor_id' => 'integer?', 'target_type' => 'code?', 'target_id' => 'identifier_list?'],
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('audit/company_audit_log.csv', 'audit', self::COLUMNS, self::rows($c)))];
     }
 

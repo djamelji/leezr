@@ -125,7 +125,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $d['future'] = $this->generated($c, $owner->id, 'future_thing', 1, "FUTURE-MODULE-$m");
         $d['letter'] = $this->generated($c, $owner->id, 'employee', $e->id, "DISCIPLINE-LETTER-$m");
         $case = DB::table('workforce_discipline_cases')->insertGetId(['company_id' => $c, 'employee_id' => $e->id, 'status' => 'decided', 'origin' => 'manual', 'opened_by' => $owner->id, 'path' => 'standard', 'summary' => "Faits $m"] + $at);
-        DB::table('workforce_discipline_case_documents')->insert(['company_id' => $c, 'case_id' => $case, 'kind' => 'letter', 'generated_document_id' => $d['letter'], 'path' => "discipline/$c/l.pdf", 'name' => 'lettre.pdf', 'sha256' => 'x', 'uploaded_by' => $owner->id, 'created_at' => now()]);
+        DB::table('workforce_discipline_case_documents')->insert(['company_id' => $c, 'case_id' => $case, 'kind' => 'letter', 'generated_document_id' => $d['letter'], 'path' => "discipline/$c/l.pdf", 'name' => 'lettre.pdf', 'sha256' => hash('sha256', 'lettre'), 'uploaded_by' => $owner->id, 'created_at' => now()]);
         $d['receipt'] = $this->generated($c, $owner->id, 'employee', $e->id, "EXIT-RECEIPT-PAY-$m", ['metadata' => json_encode(['exit_document' => ['kind' => 'settlement_receipt']])]);
         $d['certificate'] = $this->generated($c, $owner->id, 'employee', $e->id, "WORK-CERTIFICATE-$m");
         DB::table('workforce_exit_documents')->insert(['company_id' => $c, 'employee_id' => $e->id, 'termination_date' => '2026-03-31', 'kind' => 'settlement_receipt', 'status' => 'open',
@@ -161,6 +161,8 @@ class DataExtractDocumentProvenanceTest extends TestCase
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
+
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
 
         return $out;
     }
@@ -213,7 +215,8 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $this->assertSame('complete', $manifest['outcome'], 'decided withholdings are declared exclusions');
         $reasons = array_column($manifest['exclusions'], 'reason', 'what');
         // ADR-966.25 : one generic line, no count, no reason per domain (a count could reveal a confidential file)
-        $this->assertSame(\App\Modules\Core\Documents\Extract\DocumentsExtract::WITHHELD_GENERIC, $reasons['document files and their metadata'] ?? null);
+        $this->assertCount(1, array_filter($manifest['exclusions'], fn ($e) => ($e['code'] ?? '') === 'documents_withheld'));
+        $this->assertSame(__('dataExtract.exclusions.documents_withheld.reason'), array_column($manifest['exclusions'], 'reason', 'code')['documents_withheld']);
         $this->assertSame([], array_filter(array_keys($reasons), fn ($w) => preg_match('/\d+ document/', $w)), 'never a count');
         foreach ($manifest['exclusions'] as $x) {
             if (str_contains($x['what'], 'document file(s)')) {

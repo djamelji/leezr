@@ -34,6 +34,14 @@ final class IntegrationsAiExtract
 
         return [new DatasetDefinition(key: 'core.workflows:integrations_ai', scope: 'company', order: 270, format: 'csv', paths: array_map(fn ($f) => "settings/integrations/$f.csv", array_keys($p)),
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'standard', permission: 'integrations.manage',
+            // P1c-3 (ADR-966.27) — ids join the files (connection_id) ; a record of Leezr is referenced as resource_type + resource_id
+            columnTypes: ['client_id,connection_id,webhook_id,order_id,draft_id,settings_id,external_id_row' => 'integer', 'external_ids.csv#connection_id' => 'integer',
+                'webhooks.csv#connection_id' => 'integer?', 'resource_id' => 'integer', 'name' => 'text', 'sensitive_reason' => 'text?', 'created_by,enabled_by,author' => 'text?',
+                'scopes,events' => 'json', 'allowed_ips,settings' => 'json?', 'status,provider_key,resource_type,tool,kind,schedule' => 'code', 'origin' => 'code?',
+                'external_id' => 'identifier', 'external_version' => 'identifier?', 'enabled,provider_acknowledged,orders_suspended' => 'boolean?',
+                'monthly_request_cap,max_actions,last_count' => 'integer?', 'last_used_at,revoked_at,last_success_at,enabled_at,last_run_at' => 'datetime_utc?',
+                'created_at,updated_at' => 'datetime_utc?'],
+            references: ['external_ids.csv#connection_id,webhooks.csv#connection_id' => 'settings/integrations/connections.csv#connection_id'],
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t] ?? self::TENANT, $tables)),
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
@@ -49,7 +57,7 @@ final class IntegrationsAiExtract
             $sink->csv("settings/integrations/$file.csv", "integrations_$file", $x->columns(), $x->rows($id));
         }
         if ($n = DB::table('ai_drafts')->where('company_id', $id)->count()) {
-            $sink->exclude("$n assistant draft(s) : content", 'may carry HR or personal data — pending the owner\'s policy');
+            $sink->exclude(':count assistant draft(s) : content', 'may carry HR or personal data — pending the owner\'s policy', 'assistant_drafts', ['count' => $n]);
         }
         $json->declareDropped($sink);
     }

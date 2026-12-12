@@ -19,7 +19,13 @@ final class BillingExtract implements DataExtractProvider
     {
         return [new DatasetDefinition(key: 'core.billing:billing', scope: 'company', order: 70, format: 'csv', paths: ['billing/invoices.csv', 'billing/subscriptions.csv'],
             columns: array_values(array_unique(array_merge(self::INVOICE_COLUMNS, self::SUBSCRIPTION_COLUMNS))), sensitivity: 'standard', tables: ['invoices', 'subscriptions'],
-            temporal: 'issued_at', produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...BillingDetailsExtract::datasets()];
+            temporal: 'issued_at',
+            // P1c-3 (ADR-966.27) — amounts formatted from integer cents (never a float) ; dates are the calendar day of the recorded instant
+            columnTypes: ['number' => 'identifier?', 'status' => 'code', 'subscriptions.csv#status' => 'enum:'.implode('|', \App\Core\Billing\Subscription::STATES),
+                'issued_at,due_at,paid_at,period_start,period_end,created_at' => 'date?',
+                'subtotal,tax_amount,amount,amount_due' => 'decimal_comma', 'contracted_price' => 'decimal_comma?', 'currency' => 'currency',
+                'plan,interval' => 'code', 'cancel_at_period_end' => 'boolean'],
+            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...BillingDetailsExtract::datasets()];
     }
 
     private static function produce(Company $company, ExtractSink $sink): void

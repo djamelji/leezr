@@ -58,7 +58,7 @@ class DataExtractBillingTest extends TestCase
             'metadata' => json_encode(['analytics' => "internal-$m"]), 'created_at' => now()]);
         DB::table('invoice_lines')->insert(['invoice_id' => $inv, 'type' => 'addon', 'module_key' => 'logistics_shipments', 'description' => "Option expéditions $m", 'quantity' => 2, 'unit_amount' => 250, 'amount' => 500, 'created_at' => now()]);
         $note = DB::table('credit_notes')->insertGetId(['company_id' => $c->id, 'number' => "AV-$m-1", 'invoice_id' => $inv, 'amount' => 1200, 'currency' => 'EUR', 'reason' => "Geste commercial $m",
-            'status' => 'issued', 'issued_at' => '2026-03-05', 'billing_snapshot' => json_encode(['legal_name' => "Raison $m"])] + $at);
+            'status' => 'issued', 'issued_at' => '2026-03-05 00:00:00', 'billing_snapshot' => json_encode(['legal_name' => "Raison $m"])] + $at);
         $pay = DB::table('payments')->insertGetId(['company_id' => $c->id, 'invoice_id' => $inv, 'amount' => 3480, 'currency' => 'EUR', 'status' => 'succeeded', 'provider' => 'stripe',
             'provider_payment_id' => "pi_secret_$m", 'metadata' => json_encode(['payment_intent' => "pi_meta_$m"])] + $at);
         DB::table('payment_refunds')->insert(['company_id' => $c->id, 'payment_id' => $pay, 'invoice_id' => $inv, 'credit_note_id' => $note, 'amount' => 1200, 'currency' => 'EUR', 'destination' => 'card',
@@ -70,7 +70,7 @@ class DataExtractBillingTest extends TestCase
         DB::table('company_wallet_transactions')->insert(['wallet_id' => $wallet, 'type' => 'credit', 'amount' => 100, 'balance_after' => 1600, 'source_type' => 'admin_adjustment',
             'description' => "Geste suite litige interne $m", 'actor_type' => 'admin', 'created_at' => now()->addMinute()]);
         DB::table('company_addon_subscriptions')->insert(['company_id' => $c->id, 'module_key' => 'logistics_shipments', 'interval' => 'monthly', 'amount_cents' => 500, 'currency' => 'EUR',
-            'activated_at' => '2026-02-01', 'deactivated_at' => '2026-03-01', 'deactivation_reason' => "Plus utile $m"] + $at);
+            'activated_at' => '2026-02-01 00:00:00', 'deactivated_at' => '2026-03-01 00:00:00', 'deactivation_reason' => "Plus utile $m"] + $at);
         DB::table('company_payment_profiles')->insert(['company_id' => $c->id, 'provider_key' => 'stripe', 'method_key' => 'card', 'label' => "Carte $m", 'provider_payment_method_id' => "pm_secret_$m",
             'metadata' => json_encode(['brand' => 'visa', 'last4' => $m === 'EXP' ? '4242' : '1881', 'exp_month' => 3, 'exp_year' => 2029]), 'is_default' => true, 'preferred_debit_day' => 5] + $at);
         DB::table('company_payment_customers')->insert(['company_id' => $c->id, 'provider_key' => 'stripe', 'provider_customer_id' => "cus_secret_$m"] + $at);
@@ -90,6 +90,8 @@ class DataExtractBillingTest extends TestCase
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
+
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
 
         return $out;
     }

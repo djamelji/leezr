@@ -49,6 +49,9 @@ final class DocumentsExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'core.documents:documents', scope: 'company', order: 90, format: 'files',
             paths: ['documents/index.csv', 'documents/personnel/*', 'documents/company/*', 'documents/generated/*', 'documents/payslips/*'],
             columns: ['kind', 'id', 'file', 'status'], sensitivity: 'confidential', tables: [...array_keys(self::SOURCES), 'stored_files'], withFiles: true,
+            // P1c-3 (ADR-966.27) — « file » is the archive path of the copy (empty when not included : « status » says why)
+            columnTypes: ['kind' => 'enum:'.implode('|', array_column(self::SOURCES, 'kind')), 'id' => 'integer', 'file' => 'identifier?',
+                'status' => 'enum:'.implode('|', \App\Core\DataExtract\FileInclusion::STATUSES)],
             documents: fn (Company $c) => self::claims($c),
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...DocumentDetailsExtract::datasets(), ...PersonalFilesExtract::datasets()];
     }
@@ -103,7 +106,7 @@ final class DocumentsExtract implements DataExtractProvider
         // a decided withholding : a declared exclusion, never « partial ». ADR-966.25 : one generic line, no count and no
         // reason — a count per reason could reveal that a confidential file exists (a procedure, a medical certificate)
         if ($withheld !== []) {
-            $sink->exclude('document files and their metadata', self::WITHHELD_GENERIC);
+            $sink->exclude('document files and their metadata', self::WITHHELD_GENERIC, 'documents_withheld');
         }
     }
 }

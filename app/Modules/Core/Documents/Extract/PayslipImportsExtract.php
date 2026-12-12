@@ -33,6 +33,16 @@ final class PayslipImportsExtract implements DataExtractProvider
             paths: ['documents/payslip_imports/batches.csv', 'documents/payslip_imports/items.csv', 'documents/payslip_imports/pages.csv', 'documents/payslip_imports/files/*'],
             columns: array_values(array_unique([...self::BATCHES, ...self::ITEMS, ...self::PAGES])), sensitivity: 'confidential', permission: 'payslips.review', withFiles: true,
             tables: ['payslip_import_batches', 'payslip_import_items', 'payslip_import_pages'],
+            // P1c-3 (ADR-966.27) — schema 2 : « error » is yes / no (an absent error was an empty cell, indistinguishable from unknown)
+            schemaVersion: 2,
+            columnTypes: ['batch_id,item_id' => 'integer', 'pages.csv#item_id' => 'integer?', 'created_by,extracted_name' => 'text?', 'period,extracted_period' => 'period?',
+                'status,state,match_confidence' => 'code', 'segment_file_status,source_file_status,review_reason,role' => 'code?',
+                'items_total,items_published,source_page_no' => 'integer', 'page_index,page_total,published_member_document_id' => 'integer?',
+                'source_files,errors,page_numbers' => 'json?', 'segment_file,source_file' => 'identifier?', 'file_sha256' => 'sha256?', 'page_range' => 'integer_range?',
+                'extracted_matricule,matched_employee' => 'identifier?', 'match_candidates' => 'identifier_list?', 'confirmed,error,is_blank' => 'boolean',
+                'processed_at' => 'datetime_utc?', 'created_at,updated_at' => 'datetime_utc?'],
+            references: ['items.csv#batch_id,pages.csv#batch_id' => 'documents/payslip_imports/batches.csv#batch_id', 'pages.csv#item_id' => 'documents/payslip_imports/items.csv#item_id',
+                'matched_employee' => 'workforce/employees.csv#employee_number'],
             sourceColumns: [
                 'payslip_import_batches' => ['id', 'created_by', 'period', 'status', 'items_total', 'items_published', 'source_files', 'errors', 'processed_at', 'created_at', 'updated_at'],
                 'payslip_import_items' => ['id', 'payslip_import_batch_id', 'file_path', 'source_file_path', 'file_sha256', 'page_range', 'page_numbers', 'extracted_matricule',
@@ -53,7 +63,7 @@ final class PayslipImportsExtract implements DataExtractProvider
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
         $json = new JsonProjection;
@@ -92,7 +102,7 @@ final class PayslipImportsExtract implements DataExtractProvider
                     'match_confidence' => $i->match_confidence,
                     'match_candidates' => is_array($candidates) ? implode(', ', array_filter(array_map(fn ($c) => is_scalar($c) ? ($employees[$c] ?? '') : '', $candidates))) : '',
                     'state' => $i->state, 'review_reason' => $i->review_reason, 'confirmed' => $i->confirmed ? 'yes' : 'no',
-                    'published_member_document_id' => $i->published_member_document_id, 'error' => $i->error ? 'yes' : '', 'created_at' => $i->created_at, 'updated_at' => $i->updated_at];
+                    'published_member_document_id' => $i->published_member_document_id, 'error' => $i->error ? 'yes' : 'no' /* P1c-3 : never an empty cell (schema 2) */, 'created_at' => $i->created_at, 'updated_at' => $i->updated_at];
             }
         })());
         $sink->csv('documents/payslip_imports/pages.csv', 'payslip_import_pages', self::PAGES, (function () use ($id, $file) {

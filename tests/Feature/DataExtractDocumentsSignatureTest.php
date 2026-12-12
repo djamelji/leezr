@@ -69,7 +69,7 @@ class DataExtractDocumentsSignatureTest extends TestCase
         Storage::disk('local')->put("docs/$m.pdf", "%PDF permis $m");
         $doc = DB::table('member_documents')->insertGetId(['company_id' => $c->id, 'document_subject_type' => 'employee', 'document_subject_id' => $e->id, 'document_type_id' => $type,
             'file_path' => "docs/$m.pdf", 'file_name' => "permis-$m.pdf", 'file_size_bytes' => 20, 'mime_type' => 'application/pdf', 'file_sha256' => str_repeat('b', 64), 'uploaded_by' => $hr->id,
-            'expires_at' => '2027-01-31', 'ocr_text' => "OCR-SECRET-$m", 'ai_analysis' => json_encode(['note' => "IA-SECRET-$m"])] + $at);
+            'expires_at' => '2027-01-31 00:00:00', 'ocr_text' => "OCR-SECRET-$m", 'ai_analysis' => json_encode(['note' => "IA-SECRET-$m"])] + $at);
         DB::table('document_versions')->insert(['company_id' => $c->id, 'documentable_type' => 'member_document', 'documentable_id' => $doc, 'version_no' => 1, 'file_path' => "docs/old-path-$m.pdf",
             'file_name' => "ancien-$m.pdf", 'file_sha256' => str_repeat('c', 64), 'uploaded_by' => $hr->id, 'created_at' => now()]);
         $req = DB::table('document_requests')->insertGetId(['company_id' => $c->id, 'document_subject_type' => 'employee', 'document_subject_id' => $e->id, 'document_type_id' => $type, 'status' => 'approved',
@@ -122,6 +122,8 @@ class DataExtractDocumentsSignatureTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -173,7 +175,8 @@ class DataExtractDocumentsSignatureTest extends TestCase
         foreach (['integrity_mismatch', 'missing_file', 'unproven_ownership', 'foreign_reference'] as $reason) {
             $this->assertContains(['part' => 'signatures', 'reason' => $reason, 'count' => 1], $manifest['missing'], "absent, altered and forbidden files are told apart : $reason");
         }
-        $this->assertContains('document_request_events.metadata : keys not yet classified : future_key', array_column($manifest['exclusions'], 'what'), 'unknown JSON key declared ; a classified excluded key (performed_by) is not');
+        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'document_request_events.metadata', 'future_key'); // unknown JSON key declared
+        $this->assertStringNotContainsString('performed_by', json_encode($manifest['exclusions']), 'a classified excluded key is not');
     }
 
     public function test_never_a_secret_raw_crypto_ip_derived_text_internal_link_altered_file_or_the_twin(): void

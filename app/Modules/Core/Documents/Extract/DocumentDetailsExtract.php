@@ -53,6 +53,23 @@ final class DocumentDetailsExtract
             columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'documents.manage',
             tables: ['member_documents', 'company_documents', 'generated_documents', 'document_types', 'document_type_activations', 'document_templates', 'document_versions', 'document_requests',
                 'document_request_events', 'document_campaigns', 'document_campaign_recipients', 'requirements', 'company_document_settings'],
+            // P1c-3 (ADR-966.27) — a subject is an employee number, a member's e-mail, or « type#id » for another kind of subject
+            columnTypes: ['kind' => 'enum:personal_document|company_document|generated_document', 'id,request_id,campaign_id,requirement_id' => 'integer', 'request_events.csv#request_id,campaign_recipients.csv#request_id' => 'integer?',
+                'version,version_no,default_order,recipients_total' => 'integer', 'template_version,parent_document_id,member_document_id,approved_version_id,version_id' => 'integer?',
+                'derived_from_id,source_version,order,renew_days_before,remind_after_days' => 'integer?', 'file_size_bytes' => 'bytes?', 'versions.csv#file_size_bytes' => 'bytes?',
+                'document_type,template,relation_type,published_state,signature_status,signature_provider,requirements_authority,module_obligation_scope' => 'code?',
+                'code,owner,scope,subject_type,status,event,state,target_kind,subject_scope,effect,source,paper_size,paper_orientation' => 'code',
+                'types.csv#owner' => 'enum:company|platform', 'field,source_ref,level,stage' => 'code?', 'subject,origin_employee_number,documentable' => 'identifier?',
+                'member,previous_member' => 'email?', 'file_name,uploaded_by,generated_by,created_by,actor,reviewer,requirements_authority_by' => 'text?',
+                'label,name' => 'text', 'description,message,note,review_note,reason,legal_reference' => 'text?', 'body_html' => 'html', 'header_html,footer_html' => 'html?',
+                'mime_type' => 'mime?', 'file_sha256' => 'sha256?', 'versions.csv#file_sha256' => 'sha256',
+                'variables_schema' => 'json?', 'validation_rules,metadata,signature_metadata,targeting,reminder_policy,ai_features,applicability' => 'json?',
+                'requires_expiration,is_system,is_active,requires_validation,is_template,auto_renew_enabled,auto_remind_enabled,enabled,required_override' => 'boolean?',
+                'due_date' => 'date?', 'created_at,updated_at,generated_at,expires_at,signed_at,archived_at,requested_at,submitted_at,reviewed_at,last_reminded_at' => 'datetime_utc?',
+                'launched_at,closed_at,verified_at,effective_from,effective_until,customized_at,requirements_authority_at' => 'datetime_utc?'],
+            references: ['request_events.csv#request_id,campaign_recipients.csv#request_id' => 'documents/details/requests.csv#request_id',
+                'campaign_recipients.csv#campaign_id' => 'documents/details/campaigns.csv#campaign_id',
+                'document_type' => 'documents/details/types.csv#code', 'template' => 'documents/details/templates.csv#code', 'field' => 'fields/definitions.csv#code'],
             sourceColumns: [
                 'member_documents' => ['id', 'document_subject_type', 'document_subject_id', 'relation_type', 'parent_document_id', 'user_id', 'document_type_id', 'file_name', 'file_size_bytes', 'mime_type',
                     'file_sha256', 'uploaded_by', 'expires_at', 'published_state', 'origin_employee_id', 'previous_user_id', 'created_at', 'updated_at'],
@@ -102,10 +119,22 @@ final class DocumentDetailsExtract
     {
         $id = $company->id;
         $json = new JsonProjection;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $members = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)->pluck('u.email', 'u.id');
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
+        // P1c-3 bis — a request id is exported only while the request exists : an older deletion could leave an event or a
+        // campaign recipient pointing to nothing (counted, declared) — a reference in the archive always resolves
+        $requests = DB::table('document_requests')->where('company_id', $id)->pluck('id')->flip();
+        $orphans = 0;
+        $request = function ($rid, int &$orphans) use ($requests) {
+            if ($rid === null || isset($requests[$rid])) {
+                return $rid;
+            }
+            $orphans++;
+
+            return '';
+        };
         $subject = fn (?string $type, $sid) => match ($type) {
             null, '' => '',
             'employee' => $employees[$sid] ?? '',
@@ -151,7 +180,13 @@ final class DocumentDetailsExtract
             },
             'types' => function () use ($id, $yes) {
                 $q = DB::table('document_types as t')->leftJoin('document_type_activations as a', fn ($j) => $j->on('a.document_type_id', '=', 't.id')->where('a.company_id', $id))
-                    ->where(fn ($q) => $q->where('t.company_id', $id)->orWhereNotNull('a.id'))->select('t.*', 'a.enabled', 'a.required_override', 'a.order as activation_order')
+                    // P1c-3 bis — also every platform type a record of the company still uses (deactivated or never activated) :
+                    // without it a document, request, campaign or requirement would name a type the archive cannot describe
+                    ->where(fn ($q) => $q->where('t.company_id', $id)->orWhereNotNull('a.id')->orWhereIn('t.id', DB::query()->fromSub(
+                        collect(['member_documents', 'company_documents', 'document_requests', 'document_campaigns', 'requirements'])
+                            ->map(fn ($table) => DB::table($table)->where('company_id', $id)->whereNotNull('document_type_id')->select('document_type_id'))
+                            ->reduce(fn ($u, $q) => $u ? $u->union($q) : $q), 'used')->select('document_type_id')))
+                    ->select('t.*', 'a.enabled', 'a.required_override', 'a.order as activation_order')
                     ->orderBy('t.default_order')->orderBy('t.code');
                 foreach ($q->cursor() as $t) {
                     yield ['code' => $t->code, 'owner' => (int) $t->company_id === $id ? 'company' : 'platform', 'scope' => $t->scope, 'label' => $t->label, 'validation_rules' => $t->validation_rules,
@@ -188,9 +223,9 @@ final class DocumentDetailsExtract
                         'created_at' => $r->created_at, 'updated_at' => $r->updated_at];
                 }
             },
-            'request_events' => function () use ($id, $names, $json) {
+            'request_events' => function () use ($id, $names, $json, $request, &$orphans) {
                 foreach (DB::table('document_request_events')->where('company_id', $id)->orderBy('created_at')->orderBy('id')->cursor() as $e) {
-                    yield ['request_id' => $e->document_request_id, 'event' => $e->event, 'actor' => $names[$e->actor_id] ?? '', 'note' => $e->note, 'version_id' => $e->version_id,
+                    yield ['request_id' => $request($e->document_request_id, $orphans), 'event' => $e->event, 'actor' => $names[$e->actor_id] ?? '', 'note' => $e->note, 'version_id' => $e->version_id,
                         'metadata' => $json->keep($e->metadata, self::REQUEST_EVENT_KEYS, 'document_request_events.metadata', ['adr', 'performed_by', 'authorized_by']), 'created_at' => $e->created_at];
                 }
             },
@@ -201,9 +236,9 @@ final class DocumentDetailsExtract
                         'recipients_total' => $c->recipients_total, 'launched_at' => $c->launched_at, 'closed_at' => $c->closed_at, 'created_at' => $c->created_at, 'updated_at' => $c->updated_at];
                 }
             },
-            'campaign_recipients' => function () use ($id, $subject) {
+            'campaign_recipients' => function () use ($id, $subject, $request, &$orphans) {
                 foreach (DB::table('document_campaign_recipients')->where('company_id', $id)->orderBy('document_campaign_id')->orderBy('id')->cursor() as $r) {
-                    yield ['campaign_id' => $r->document_campaign_id, 'subject' => $subject($r->document_subject_type, $r->document_subject_id), 'request_id' => $r->document_request_id,
+                    yield ['campaign_id' => $r->document_campaign_id, 'subject' => $subject($r->document_subject_type, $r->document_subject_id), 'request_id' => $request($r->document_request_id, $orphans),
                         'state' => $r->state, 'created_at' => $r->created_at, 'updated_at' => $r->updated_at];
                 }
             },
@@ -229,6 +264,9 @@ final class DocumentDetailsExtract
         ];
         foreach (self::FILES as $file => $columns) {
             $sink->csv("documents/details/$file.csv", "documents_$file", $columns, $rows[$file]());
+        }
+        if ($orphans) {
+            $sink->exclude(':count reference(s) to a document request that no longer exists (deleted before the extraction)', 'emptied : request_id is left empty rather than pointing to nothing', 'request_orphans', ['count' => $orphans]);
         }
         $json->declareDropped($sink);
     }

@@ -38,6 +38,14 @@ final class BillingDetailsExtract
         return [new DatasetDefinition(key: 'core.billing:billing_details', scope: 'company', order: 150, format: 'csv',
             paths: array_map(fn ($f) => "billing/$f.csv", array_keys(self::FILES)), columns: array_values(array_unique(array_merge(...array_values(self::FILES)))),
             sensitivity: 'standard', permission: 'billing.manage', temporal: 'created_at',
+            // P1c-3 (ADR-966.27) — amounts formatted from integer cents ; instants as recorded (UTC)
+            columnTypes: ['invoice_number,credit_note_number' => 'identifier?', 'credit_notes.csv#number' => 'identifier',
+                'type,status,provider,method,interval,destination,origin,source_type' => 'code', 'module_key,brand' => 'code?',
+                'description,reason,label,deactivation_reason' => 'text?', 'quantity' => 'integer', 'unit_amount,amount,balance_after' => 'decimal_comma',
+                'currency' => 'currency', 'period_start,period_end' => 'date?', 'created_at' => 'datetime_utc?',
+                'updated_at,issued_at,activated_at' => 'datetime_utc', 'applied_at,processed_at,deactivated_at' => 'datetime_utc?',
+                'billing_snapshot' => 'json?', 'last4' => 'identifier?', 'expires' => 'month_year?', 'is_default' => 'boolean', 'preferred_debit_day' => 'integer?'],
+            references: ['invoice_number' => 'billing/invoices.csv#number', 'credit_note_number' => 'billing/credit_notes.csv#number'],
             tables: ['invoice_lines', 'credit_notes', 'payments', 'payment_refunds', 'company_wallets', 'company_wallet_transactions', 'company_addon_subscriptions', 'company_payment_profiles'],
             sourceColumns: [
                 'invoice_lines' => ['invoice_id', 'type', 'module_key', 'description', 'quantity', 'unit_amount', 'amount', 'period_start', 'period_end', 'created_at'],

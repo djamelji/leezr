@@ -32,6 +32,10 @@ final class RolesExtract implements DataExtractProvider
                 'company_roles' => ['id' => 'technical id : the role is referenced by its key', 'company_id' => 'tenant key (implicit : the archive is one company)'],
                 'company_permissions' => ['id' => 'technical id : the permission is referenced by its key', 'created_at' => 'catalogue timestamp (Platform)', 'updated_at' => 'catalogue timestamp (Platform)'],
             ],
+            // P1c-3 (ADR-966.27) — a role grants permissions by their key (permissions.csv)
+            columnTypes: ['key' => 'code', 'name,label' => 'text', 'is_system,is_administrative,is_admin' => 'boolean', 'archetype' => 'code?',
+                'required_tags,field_config,doc_config' => 'json?', 'permissions' => 'identifier_list?', 'created_at,updated_at' => 'datetime_utc?', 'module_key' => 'code'],
+            references: ['roles.csv#permissions' => 'organisation/permissions.csv#key'],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 
