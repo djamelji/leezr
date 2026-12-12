@@ -66,7 +66,12 @@ class Adr9671DevicePairingTest extends TestCase
     /** A code of a FRESH time step each time (anti-replay ADR-966.20 : a TOTP step is accepted once). */
     private function otp(PlatformUser $u): string
     {
+        // ADR-966.20 : a TOTP time step is accepted once. Verification uses the real clock (travel() does not move it) :
+        // the operator's previous code is placed two steps in the past, so the current code is a FRESH one — the
+        // anti-replay rule itself stays fully enforced (see test_a_second_factor_code_is_never_accepted_twice below).
         $this->travel(31)->seconds();
+        TwoFactorCredential::where('authenticatable_type', PlatformUser::class)->where('authenticatable_id', $u->id)
+            ->update(['last_totp_timestep' => intdiv(time(), 30) - 2]);
 
         return $this->g2fa->getCurrentOtp($this->secret($u));
     }
@@ -180,6 +185,24 @@ class Adr9671DevicePairingTest extends TestCase
         $op = $this->operator(['manage_devices', 'view_billing']);
         $this->approve($op, $this->startPairing(), ['screen.health'])->assertStatus(422);
         $this->approve($op, $this->startPairing(), ['platform.everything'])->assertStatus(422);
+    }
+
+    /** ADR-966.20 × ADR-967.1 : the code that approved one device never approves a second one. */
+    public function test_a_second_factor_code_is_never_accepted_twice(): void
+    {
+        $op = $this->operator(['manage_devices', 'view_billing']);
+        $a = $this->startPairing();
+        $b = $this->startPairing();
+        $code = $this->otp($op);
+        foreach ([$a, $b] as $i => $started) {
+            $pairing = $this->actingAs($op, 'platform')->postJson('/api/platform/devices/pairings/lookup', ['user_code' => $started['user_code']])->json('pairing.id');
+            $r = $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/$pairing/approve", [
+                'user_code' => $started['user_code'], 'code' => $code, 'name' => 'Écran '.$i, 'application_key' => 'screen',
+                'capabilities' => ['screen.finance'], 'auth_mode' => $started['auth_mode'], 'code_confirmed' => true,
+            ]);
+            $i === 0 ? $r->assertOk() : $r->assertStatus(422)->assertJsonPath('error', 'second_factor_required');
+        }
+        $this->assertSame(['approved', 'pending'], \App\Core\Devices\Models\DevicePairing::orderBy('id')->pluck('status')->all()); // the device is created at token exchange
     }
 
     public function test_expired_or_denied_requests_never_create_a_device(): void

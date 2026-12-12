@@ -664,6 +664,12 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         });
     });
 
+    // Live Cockpit (ADR-967.6, LC-1) — access : view_live_cockpit ; then EACH metric is filtered by its source permission
+    Route::middleware(['module.active:platform.live_cockpit', 'platform.permission:view_live_cockpit', 'throttle:120,1,platform-cockpit-metrics'])->group(function () {
+        Route::get('/cockpit/metrics/catalog', [\App\Modules\Platform\LiveCockpit\Http\CockpitMetricsController::class, 'catalog']);
+        Route::get('/cockpit/metrics', [\App\Modules\Platform\LiveCockpit\Http\CockpitMetricsController::class, 'values']);
+    });
+
     // Notification topic governance
     Route::middleware(['module.active:platform.notifications', 'platform.permission:manage_notifications'])->group(function () {
         Route::get('/notifications/topics', [PlatformNotificationTopicController::class, 'index']);

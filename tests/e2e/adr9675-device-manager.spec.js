@@ -200,6 +200,12 @@ test('4. network cut : presence degrades, alert raised, reconnection resolves it
   await expect(op.locator('tr', { hasText: 'Écran accueil (recette)' }).getByText('Instable')).toBeVisible()
   await shot(op, '09-fleet-unstable')
 
+  // devices left by earlier recipe runs on the clone : their own alerts are settled now, while THIS device is only
+  // unstable (it can not alert yet) — the count below is then the alert of this episode only
+  php(`\\Illuminate\\Support\\Facades\\Cache::put('devices:availability:last_run', now()->subSeconds(60)->getTimestamp(), 3600);
+    \\Illuminate\\Support\\Facades\\Cache::forget('devices:availability:grace_until'); echo 1;`)
+  evaluate()
+
   // 11 min of silence, supervision running every minute : offline + one alert for the episode
   php(`\\App\\Core\\Devices\\Models\\Device::where('public_id', '${deviceId}')->update(['last_seen_at' => now()->subMinutes(11)]);
     \\Illuminate\\Support\\Facades\\Cache::put('devices:availability:last_run', now()->subSeconds(60)->getTimestamp(), 3600);
