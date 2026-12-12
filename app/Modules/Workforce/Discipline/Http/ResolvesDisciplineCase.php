@@ -21,7 +21,7 @@ trait ResolvesDisciplineCase
     {
         $c = DisciplineCase::query()->where('company_id', $request->attributes->get('company_id'))->findOrFail($id);
         $e = (int) $c->employee_id;
-        abort_unless(DisciplineAccess::canOpen($request, $e) || DisciplineAccess::canViewFacts($request, $e) || DisciplineAccess::canDecide($request, $e) || DisciplineAccess::canNotify($request, $e), 404);
+        abort_unless(DisciplineAccess::canReadCase($request, $e), 404);
 
         return $c;
     }

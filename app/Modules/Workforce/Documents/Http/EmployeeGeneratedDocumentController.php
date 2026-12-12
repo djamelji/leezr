@@ -26,6 +26,7 @@ class EmployeeGeneratedDocumentController
 
         return response()->json(['documents' => GeneratedDocumentReadModel::fileOf(
             $companyId, $employeeId, fn (GeneratedDocument $d) => GeneratedDocumentAccess::canOpen($request, $d),
+            hidden: GeneratedDocumentAccess::hiddenFromReader($request, $companyId), // ADR-966.21 : a letter the reader may not read is not even listed
         )]);
     }
 
@@ -45,8 +46,8 @@ class EmployeeGeneratedDocumentController
         $document = $employeeId
             ? GeneratedDocumentReadModel::forEmployee((int) $employeeId, $companyId)->firstWhere('id', $id)
             : null;
-        if ($document && in_array((int) $document->id, \App\Modules\Workforce\Departures\Documents\ExitDocumentService::unreleased($companyId, (int) $employeeId), true)) {
-            $document = null; // ADR-943 : a draft exit document is not the person's yet
+        if ($document && in_array((int) $document->id, GeneratedDocumentAccess::withheldFromPerson($companyId, (int) $employeeId), true)) {
+            $document = null; // ADR-943 / ADR-966.21 : a draft exit document, a letter only prepared, are not the person's yet
         }
         abort_if($document === null, 404);
 

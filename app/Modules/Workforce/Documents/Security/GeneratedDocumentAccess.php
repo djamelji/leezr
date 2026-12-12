@@ -8,6 +8,7 @@ use App\Core\Workforce\LeaveRequest;
 use App\Modules\Workforce\Security\WorkforceAccess;
 use App\Modules\Workforce\Signature\Models\SignatureRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ADR-771 — single authority for OPENING a generated HR document (original or signed version)
@@ -43,12 +44,68 @@ class GeneratedDocumentAccess
             || \App\Modules\Workforce\Departures\Documents\ExitDocumentService::carriesPay($document); // ADR-943 : settlement receipt, France Travail
     }
 
-    /** ADR-805 — the person the document is about is within the actor's perimeter (registry list / detail). */
+    /**
+     * ADR-805 — the person the document is about is within the actor's perimeter (registry list / detail) ;
+     * ADR-966.21 — and the domain that produced it lets the actor read it : a disciplinary letter is part of its case
+     * (DisciplineAccess::canReadCase — never about oneself), an employee perimeter is not enough.
+     */
     public static function inScope(Request $request, GeneratedDocument $document): bool
     {
         $employeeId = self::employeeIdOf($document);
+        if ($employeeId !== null && ! WorkforceAccess::canViewEmployeeData($request, $employeeId, 'employee')) {
+            return false;
+        }
+        $caseEmployee = self::disciplineCaseEmployee($document);
 
-        return $employeeId === null || WorkforceAccess::canViewEmployeeData($request, $employeeId, 'employee');
+        return $caseEmployee === null || \App\Modules\Workforce\Discipline\Http\DisciplineAccess::canReadCase($request, $caseEmployee);
+    }
+
+    /** ADR-966.21 — the person of the disciplinary case a document is a letter of (null : not a disciplinary letter) */
+    public static function disciplineCaseEmployee(GeneratedDocument $document): ?int
+    {
+        $id = DB::table('workforce_discipline_case_documents as d')->join('workforce_discipline_cases as c', 'c.id', '=', 'd.case_id')
+            ->where('d.company_id', $document->company_id)->where('c.company_id', $document->company_id)
+            ->where('d.generated_document_id', $document->id)->value('c.employee_id');
+
+        return $id === null ? null : (int) $id;
+    }
+
+    /**
+     * ADR-966.21 — the generated documents of a company a reader must not even see listed (registry SQL filter) :
+     * every disciplinary letter for a reader of no case ; the letters about themself for a reader of cases.
+     *
+     * @return list<int>
+     */
+    public static function hiddenFromReader(Request $request, int $companyId): array
+    {
+        $q = DB::table('workforce_discipline_case_documents as d')->join('workforce_discipline_cases as c', 'c.id', '=', 'd.case_id')
+            ->where('d.company_id', $companyId)->where('c.company_id', $companyId)->whereNotNull('d.generated_document_id');
+        if (\App\Modules\Workforce\Discipline\Http\DisciplineAccess::readsCases($request)) {
+            $self = WorkforceAccess::requesterEmployee($request)?->id;
+            if ($self === null) {
+                return [];
+            }
+            $q->where('c.employee_id', $self);
+        }
+
+        return $q->distinct()->pluck('d.generated_document_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
+     * ADR-966.21 — the documents about a person that are not theirs yet : an exit document not validated (ADR-943), a
+     * disciplinary letter only prepared — never recorded as the convocation / notification / cancellation letter
+     * actually communicated to them. Single list for their own space and their own download.
+     *
+     * @return list<int>
+     */
+    public static function withheldFromPerson(int $companyId, int $employeeId): array
+    {
+        $letters = DB::table('workforce_discipline_case_documents as d')->join('workforce_discipline_cases as c', 'c.id', '=', 'd.case_id')
+            ->where('d.company_id', $companyId)->where('c.employee_id', $employeeId)->whereNotNull('d.generated_document_id')
+            ->groupBy('d.generated_document_id')->havingRaw("SUM(CASE WHEN d.kind <> 'prepared_letter' THEN 1 ELSE 0 END) = 0")
+            ->pluck('d.generated_document_id')->map(fn ($id) => (int) $id)->all();
+
+        return array_values(array_unique([...\App\Modules\Workforce\Departures\Documents\ExitDocumentService::unreleased($companyId, $employeeId), ...$letters]));
     }
 
     public static function canOpen(Request $request, GeneratedDocument $document): bool

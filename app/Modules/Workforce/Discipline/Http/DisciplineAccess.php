@@ -57,6 +57,21 @@ final class DisciplineAccess
             && (WorkforceAccess::can($request, 'workforce_discipline.view') || WorkforceAccess::can($request, 'workforce_discipline.facts_review'));
     }
 
+    /**
+     * ADR-966.21 — read a disciplinary case and its letters : the canonical rule, shared by the case routes and by any
+     * generic route reaching one of its documents (GeneratedDocumentAccess). Never about oneself.
+     */
+    public static function canReadCase(Request $request, int $employeeId): bool
+    {
+        return self::canOpen($request, $employeeId) || self::canViewFacts($request, $employeeId) || self::canDecide($request, $employeeId) || self::canNotify($request, $employeeId);
+    }
+
+    /** ADR-966.21 — whether the requester reads cases at all (company-wide rights ; oneself still excluded by canReadCase). */
+    public static function readsCases(Request $request): bool
+    {
+        return self::disciplineActive($request) && collect(['view', 'facts_review', 'open', 'decide', 'notify'])->contains(fn ($p) => WorkforceAccess::can($request, "workforce_discipline.$p"));
+    }
+
     /** ADR-962.81 — open and conduct a disciplinary case (never about oneself). */
     public static function canOpen(Request $request, int $employeeId): bool
     {

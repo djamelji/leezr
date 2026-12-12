@@ -81,6 +81,11 @@ class GeneratedDocumentReadModel
             });
         }
 
+        // ADR-966.21 — documents the reader may not see at all (disciplinary letters outside their rights)
+        if (! empty($filters['hidden_ids'])) {
+            $query->whereNotIn('id', $filters['hidden_ids']);
+        }
+
         // Recherche texte : nom/code du modèle ou chemin de fichier (colonnes réelles uniquement).
         if (! empty($filters['search'])) {
             $term = '%'.$filters['search'].'%';
@@ -210,7 +215,6 @@ class GeneratedDocumentReadModel
             ->with(['template:id,code,name'])
             ->get();
 
-
         return self::applyRealSignatureState($employeeDocs->merge($contractDocs)->merge($leaveDocs), $companyId)
             ->sortByDesc('generated_at')
             ->values();
@@ -294,9 +298,9 @@ class GeneratedDocumentReadModel
      *
      * @param  callable(GeneratedDocument): bool  $canOpen
      */
-    public static function fileOf(int $companyId, int $employeeId, callable $canOpen): array
+    public static function fileOf(int $companyId, int $employeeId, callable $canOpen, array $hidden = []): array
     {
-        $docs = self::forEmployee($employeeId, $companyId);
+        $docs = self::forEmployee($employeeId, $companyId)->whereNotIn('id', $hidden)->values();
         $requests = \App\Modules\Workforce\Signature\Models\SignatureRequest::withoutGlobalScopes()->where('company_id', $companyId)
             ->whereIn('generated_document_id', $docs->pluck('id'))->orderBy('id')->get()->groupBy('generated_document_id');
 

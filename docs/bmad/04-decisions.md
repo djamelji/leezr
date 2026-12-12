@@ -36029,3 +36029,25 @@ Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et l
 - Les helpers des tests existants (`TwoFactorAuthTest`, `Adr838AccountSecurityTest`, `ExternalPadesFlowTest`) datent la confirmation d'un pas antérieur : un test qui confirme puis réutilise le même code est précisément un rejeu.
 
 **Limite.** Un code d'un pas futur de la fenêtre (+1), une fois accepté, rend le code du pas courant inutilisable pendant 30 s. C'est voulu par la RFC : l'utilisateur attend le code suivant.
+
+### ADR-966.21 — Une lettre disciplinaire relève de sa procédure, y compris par les routes génériques (2026-12-12)
+
+**Contexte.** C'était la réserve 1 de l'ADR-966.19, confirmée par ChatGPT (GO correction sur DEV). `GeneratedDocumentAccess` (registre, détail, téléchargement, dossier d'une personne, recherche) n'exigeait que le périmètre employé. Une RH avec `workforce_documents.view` pouvait donc lister, voir et télécharger une lettre de convocation ou de sanction sans aucun droit Discipline, et le sujet d'une procédure pouvait voir la lettre qui le concerne. De son côté, l'espace personnel listait aussi les lettres seulement **préparées** (brouillons internes).
+
+**Décision.**
+- **Règle canonique unique.** `DisciplineAccess::canReadCase` (ouvrir, consulter les faits, décider ou notifier ; module actif ; **jamais sur soi-même**) est la règle déjà appliquée aux routes des procédures (`ResolvesDisciplineCase`). Elle est maintenant partagée : pas de second moteur d'autorisation.
+- **Routes de gestion.** `GeneratedDocumentAccess::inScope` (donc `canOpen`, le middleware `EnsureCanOpenGeneratedDocument`, le détail, le téléchargement et la recherche) exige cette règle pour toute lettre rattachée à une procédure (`workforce_discipline_case_documents.generated_document_id`), en plus du périmètre employé. Le registre (`hidden_ids`, en SQL) et le dossier d'une personne n'affichent même pas une lettre que le lecteur ne peut pas lire.
+- **Espace de la personne.** `GeneratedDocumentAccess::withheldFromPerson` est la liste unique des documents qui ne lui appartiennent pas encore : document de sortie non validé (ADR-943), lettre seulement préparée. Une lettre devient visible dès qu'elle est enregistrée comme lettre communiquée (convocation, notification, annulation). Les routes Discipline de l'espace personnel sont inchangées.
+- **Inchangés.** La confidentialité de la paie (contrat, avenant, bulletin, documents de sortie porteurs de paie : `compensation_read`) et l'accès personnel légitime aux documents communiqués.
+
+**Limites.**
+- Les compteurs de `statistics` et le nombre de documents du dossier (`EmployeeFileReadModel`) comptent encore toutes les lettres, sans les nommer ni les rattacher à une personne.
+- Les lettres disciplinaires ne sont pas versées au coffre (`vault: false`) : aucune copie n'existe à protéger.
+
+**Tests.** `Adr96621DisciplineLetterAccessTest` couvre :
+- la RH sans droit Discipline : rien dans le registre, détail et téléchargement refusés (403), rien dans le dossier ;
+- le lecteur de procédures ;
+- le sujet qui détient tous les droits Discipline : refusé ;
+- la personne : lettre préparée invisible (404), puis visible une fois communiquée, toujours fermée à la RH sans droit Discipline.
+
+Les suites Discipline, documents générés, espace personnel, signature et recherche sont vertes (223 tests).

@@ -6,12 +6,12 @@ use App\Core\Workforce\Employee;
 use App\Core\Workforce\Services\WorkforceRuleResolver;
 use App\Core\Workforce\TimeEntry;
 use App\Modules\Workforce\ReadModels\EmployeeReadModel;
-use App\Modules\Workforce\Services\BreakResumeGuard;
 use App\Modules\Workforce\ReadModels\GeneratedDocumentReadModel;
 use App\Modules\Workforce\ReadModels\LeaveBalanceReadModel;
 use App\Modules\Workforce\ReadModels\LeaveRequestReadModel;
 use App\Modules\Workforce\ReadModels\ShiftReadModel;
 use App\Modules\Workforce\ReadModels\TimeEntryReadModel;
+use App\Modules\Workforce\Services\BreakResumeGuard;
 use App\Modules\Workforce\UseCases\EndBreakUseCase;
 use App\Modules\Workforce\UseCases\RequestLeaveUseCase;
 use App\Modules\Workforce\UseCases\StartBreakUseCase;
@@ -221,9 +221,9 @@ class EmployeeSelfController
         $companyId = $request->attributes->get('company_id');
 
         return response()->json([
-            // ADR-943 : an exit document is seen by the person once VALIDATED only (never a draft version)
+            // ADR-943 / ADR-966.21 : an exit document once VALIDATED only, a disciplinary letter once COMMUNICATED only
             'documents' => GeneratedDocumentReadModel::forEmployee($employee->id, $companyId)
-                ->whereNotIn('id', \App\Modules\Workforce\Departures\Documents\ExitDocumentService::unreleased((int) $companyId, (int) $employee->id))->values(),
+                ->whereNotIn('id', \App\Modules\Workforce\Documents\Security\GeneratedDocumentAccess::withheldFromPerson((int) $companyId, (int) $employee->id))->values(),
         ]);
     }
 }

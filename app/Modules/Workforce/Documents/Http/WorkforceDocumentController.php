@@ -4,12 +4,10 @@ namespace App\Modules\Workforce\Documents\Http;
 
 use App\Core\Documents\DocumentTemplate;
 use App\Core\Documents\GeneratedDocument;
-use App\Core\Workforce\EmploymentContract;
 use App\Core\Workforce\PayrollRun;
 use App\Http\Controllers\Controller;
 use App\Modules\Workforce\ReadModels\GeneratedDocumentReadModel;
 use App\Modules\Workforce\Security\PayrollConfidentiality;
-use App\Modules\Workforce\Security\WorkforceAccess;
 use App\Modules\Workforce\UseCases\GenerateDocumentUseCase;
 use App\Modules\Workforce\UseCases\GenerateOfficialPayslipsUseCase;
 use App\Modules\Workforce\UseCases\GeneratePayslipDraftsUseCase;
@@ -40,6 +38,7 @@ class WorkforceDocumentController extends Controller
                 'date_to' => $request->input('date_to'),
                 // ADR-805 : périmètre du lecteur (soi + rapports directs ; tout pour la vue RH).
                 'employee_ids' => \App\Modules\Workforce\Security\WorkforceAccess::scopeIdsOrNull($request, 'employee'),
+                'hidden_ids' => \App\Modules\Workforce\Documents\Security\GeneratedDocumentAccess::hiddenFromReader($request, (int) $companyId), // ADR-966.21
             ],
             perPage: (int) $request->input('per_page', 15),
         );
