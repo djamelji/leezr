@@ -1,0 +1,110 @@
+# ──────────────────────────────────────────────────────────────────
+# Leezr — Tests, two engines (ADR-972.6)
+#
+# PHPUnit on SQLite (in memory) AND on MariaDB 11.8 (the servers' engine), in an
+# ephemeral CI container base. TESTS ONLY : no build artifact, no deploy step, no
+# secret, no environment — it can never trigger a deployment (deploy.yml is separate).
+# ──────────────────────────────────────────────────────────────────
+
+name: Tests (SQLite + MariaDB)
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: "8.3"
+
+jobs:
+  phpunit:
+    name: PHPUnit (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [sqlite, mariadb]
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: ci-ephemeral   # throwaway container, not a secret
+          MARIADB_DATABASE: leezr_test_ci
+        ports: ["3306:3306"]
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7
+        ports: ["6379:6379"]
+        options: --health-cmd="redis-cli ping" --health-interval=5s --health-timeout=5s --health-retries=10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, pdo_sqlite, pdo_mysql, bcmath, intl, gd, zip, exif, pcntl, sodium
+          coverage: none
+          tools: composer:v2
+
+      - name: System dependencies (PDF, OCR, signatures)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick ghostscript poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-eng python3 python3-venv
+
+      - name: Python dependencies (ADR-410)
+        run: |
+          python3 -m venv scripts/python/.venv
+          scripts/python/.venv/bin/pip install -q -r scripts/python/requirements.txt
+
+      - name: Composer install
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Application environment (no secret)
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: PHPUnit — SQLite
+        if: matrix.engine == 'sqlite'
+        env:
+          REDIS_HOST: 127.0.0.1
+        run: php -d memory_limit=-1 vendor/bin/phpunit
+
+      - name: PHPUnit — MariaDB 11.8
+        if: matrix.engine == 'mariadb'
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: "3306"
+          DB_DATABASE: leezr_test_ci        # tests/bootstrap.php refuses anything but leezr_test_* / leezr_recette_*
+          DB_USERNAME: root
+          DB_PASSWORD: ci-ephemeral
+          TEST_RUN_ID: ci
+          REDIS_HOST: 127.0.0.1
+        run: php -d memory_limit=-1 vendor/bin/phpunit
+
+  js:
+    name: JS unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:js

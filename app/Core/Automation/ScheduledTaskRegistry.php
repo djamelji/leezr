@@ -555,25 +555,29 @@ class ScheduledTaskRegistry
      * "scheduler alive but no business task has run yet" apart from "scheduler alive
      * and working".
      *
-     * @return array{status: 'ok'|'silent'|'dead'|'unknown', last_heartbeat_at: ?string, heartbeat_age_seconds: ?int, last_activity_at: ?string, business_runs_recorded: bool}
+     * @return array{status: 'ok'|'silent'|'dead'|'unknown', last_heartbeat_at: ?string, heartbeat_age_seconds: ?int, last_activity_at: ?string, business_runs_recorded: bool, never_started: bool, phase: 'starting'|'never_started'|'active'|'late'|'stale'}
      */
     public static function globalHealth(?int $okThresholdSeconds = null, ?int $deadThresholdSeconds = null): array
     {
         $okThresholdSeconds ??= (int) config('automations.heartbeat_ok_seconds', 180);
         $deadThresholdSeconds ??= (int) config('automations.heartbeat_dead_seconds', 300);
 
-        $lastBeat = SchedulerHeartbeat::lastBeatAt();
+        $row = SchedulerHeartbeat::query()->first();
+        $lastBeat = $row?->beat_at;
         $lastRun = ScheduledTaskRun::query()->latest('started_at')->first();
         $lastActivityAt = $lastRun?->started_at?->toIso8601String();
 
         if ($lastBeat === null) {
-            // No liveness signal at all → unknown (NOT dead, NOT ok).
+            // No liveness signal at all → unknown (NOT dead, NOT ok). ADR-972 : `never_started` says, for every consumer
+            // alike, that the scheduler is INACTIVE (no heartbeat ever, beyond the startup grace or with no install anchor).
             return [
                 'status' => 'unknown',
                 'last_heartbeat_at' => null,
                 'heartbeat_age_seconds' => null,
                 'last_activity_at' => $lastActivityAt,
                 'business_runs_recorded' => $lastRun !== null,
+                'never_started' => $never = self::neverStarted($row?->installed_at),
+                'phase' => $never ? 'never_started' : 'starting',
             ];
         }
 
@@ -592,7 +596,23 @@ class ScheduledTaskRegistry
             'heartbeat_age_seconds' => $ageSeconds,
             'last_activity_at' => $lastActivityAt,
             'business_runs_recorded' => $lastRun !== null,
+            'never_started' => false,
+            // ADR-972.1 — one shared vocabulary : starting | never_started | active | late | stale (a failing TASK is per task)
+            'phase' => match ($status) { 'ok' => 'active', 'silent' => 'late', default => 'stale' },
         ];
+    }
+
+    /**
+     * ADR-972 — no heartbeat ever AND the startup grace is over (or was never anchored) : the scheduler is inactive. Within
+     * the grace after an install / deploy it is « starting ». One rule for the probe, the cockpit and the system health.
+     */
+    public static function neverStarted(?\DateTimeInterface $installedAt): bool
+    {
+        if ($installedAt === null) {
+            return true;
+        }
+
+        return abs(now()->diffInSeconds($installedAt)) > (int) config('automations.heartbeat_grace_seconds', 600);
     }
 
     // ── Queue stats ──────────────────────────────────────────

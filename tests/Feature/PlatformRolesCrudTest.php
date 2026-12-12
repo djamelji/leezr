@@ -102,10 +102,20 @@ class PlatformRolesCrudTest extends TestCase
 
     public function test_custom_role_with_admin_perms_has_management_level(): void
     {
+        // ADR-972.5 — the REAL catalog decides (never a fake permission) : `management` needs an admin-flagged Platform
+        // permission, which a Platform module manifest may declare. Today none does : a custom role holding one real
+        // permission is then « limited », never « management ».
         $adminPerm = PlatformPermission::where('is_admin', true)->first();
 
-        if (!$adminPerm) {
-            $this->markTestSkipped('No is_admin permission found in platform catalog.');
+        if (! $adminPerm) {
+            $this->assertSame([], collect(\App\Platform\RBAC\PlatformPermissionCatalog::all())->where('is_admin', true)->pluck('key')->all(), 'the database mirrors the catalog');
+            $role = PlatformRole::create(['key' => 'limited_test', 'name' => 'Limited Test']);
+            $role->permissions()->attach(PlatformPermission::where('key', 'view_companies')->value('id'));
+            $limited = collect($this->actingAs($this->platformAdmin, 'platform')->getJson('/api/platform/roles')->json('roles'))->firstWhere('key', 'limited_test');
+            $this->assertSame('limited', $limited['access_level']);
+            $this->assertFalse($limited['is_system']);
+
+            return;
         }
 
         $role = PlatformRole::create(['key' => 'manager_test', 'name' => 'Manager Test']);

@@ -56,13 +56,10 @@ class SchedulerHealthEndpointController extends Controller
         // once the grace elapses with still no heartbeat, the scheduler never started →
         // report unhealthy (HTTP 503). 'dead' (stale beat) is always unhealthy.
         if ($status === 'unknown') {
-            $graceSeconds = (int) config('automations.heartbeat_grace_seconds', 600);
             // Lazily anchor the grace window (first probe ~ deploy time) if not set yet.
             $installedAt = SchedulerHeartbeat::singleton()->installed_at;
-            $withinGrace = $installedAt !== null
-                && abs($installedAt->diffInSeconds(now())) <= $graceSeconds;
 
-            $status = $withinGrace ? 'starting' : 'dead';
+            $status = ScheduledTaskRegistry::neverStarted($installedAt) ? 'dead' : 'starting'; // ADR-972 — the shared rule
         }
 
         $healthy = in_array($status, ['ok', 'silent'], true);

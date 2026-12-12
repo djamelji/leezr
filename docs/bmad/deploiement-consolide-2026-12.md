@@ -109,3 +109,14 @@
 - Un test impose que tout appel à l'API Stripe passe par cette garde.
 - DEV et recettes : Stripe TEST uniquement ; les clones de recette sont marqués.
 - En PROD : les prélèvements réels démarrent avec les renouvellements et activations des clients réels. Avant l'**ouverture commerciale**, vérifier les prix publiés, les conditions de paiement différé et le mode de la politique de facturation.
+
+## 9. Ajouts ADR-970 à ADR-972 (2026-12-12)
+
+- **Migration additive** : `2027_01_12_000300_adr971_create_billing_disputes`, qui crée 3 tables neuves. Aucune table existante n'est touchée.
+- **Webhook Stripe — action d'exploitation, à décider par le propriétaire** : l'endpoint doit aussi recevoir `charge.dispute.updated`, `charge.dispute.funds_withdrawn`, `charge.dispute.funds_reinstated` et `charge.dispute.closed`. Sans eux, seul l'ouverture du litige est enregistrée.
+- **Scheduler — contrôle obligatoire avant l'ouverture commerciale** : constater en PROD une exécution réelle, c'est-à-dire un battement de cœur récent, `phase = active` sur la sonde et le cockpit, et une exécution récente des tâches métier. Un scheduler `never_started` ou `stale` bloque l'ouverture.
+- **CI de tests** (`.github/workflows/tests.yml`) : elle ne déploie rien, ni directement ni indirectement.
+  - Aucun `workflow_run` ni `repository_dispatch`, aucun secret, permissions `contents: read`.
+  - `deploy.yml` est inchangé et ne dépend d'aucun résultat de tests.
+  - **Exigence future** : rendre la CI obligatoire avant toute fusion et tout déploiement, par une protection de branche. C'est une décision du propriétaire, non appliquée.
+- **Réconciliation des litiges** : la commande `billing:disputes-reconcile` est manuelle et n'est jamais planifiée. En dehors de la production, elle refuse toute clé LIVE.

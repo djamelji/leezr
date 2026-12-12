@@ -37136,3 +37136,72 @@ La recette navigateur rapproche les impayés de la source canonique.
     Au-delà, le passage en perte est refusé (409) et la réconciliation signale `dispute_overlaps_credit`. Une restitution tardive récupère la perte (point 7). Séquences testées : avoir puis litige perdu (refus) ; paiement partiel, puis passage en perte de la facture, puis passage en perte du litige (total égal au montant facturé, jamais plus).
 12. **Interface.** L'API est la fondation technique. Le parcours complet (liste, recherche, filtres, fiche, passage en perte avec motif et confirmation) est inscrit comme exigence dans `leezr-5-design/08-roadmap.md` : aucune action administrative normale ne doit passer par un appel API manuel. Tests : 22 au total.
 
+### ADR-972 — Scheduler jamais démarré = inactif ; historique des alertes de sécurité ; registre des données DEV (2026-12-12)
+
+**Contexte.** GO ChatGPT après ADR-969, points 3 à 5.
+- Un scheduler jamais exécuté ne doit jamais apparaître sain.
+- Les 4 alertes mal attribuées sont conservées et documentées.
+- Les données DEV à régulariser sont consignées.
+
+**ADR-972.1 — Supervision du scheduler : audit et règle unique.**
+- *Audit*. La santé repose sur le battement de cœur par minute (`scheduler:heartbeat`, ADR-749). L'absence de battement donne `unknown`, jamais `ok`, chez tous les consommateurs :
+  - le cockpit renvoie `unknown` ;
+  - la santé système renvoie `warning` ;
+  - la sonde HTTP renvoie `starting`, puis `dead` (503) après le délai de grâce ;
+  - le Live Cockpit (`system.scheduler`) relaie le statut brut ;
+  - l'état par tâche reste `unknown` tant qu'aucune exécution n'existe ;
+  - les files sont mesurées par file ; « non mesurable » n'est jamais présenté comme un 0 sain (ADR-968.7).
+- *Incohérence corrigée*. Après le délai de grâce, la sonde concluait `dead`, mais le cockpit et la santé système restaient indéfiniment sur « pas encore observé ». `ScheduledTaskRegistry::neverStarted()` porte désormais la règle unique : aucun battement, et délai de grâce écoulé ou jamais ancré. `globalHealth()` expose `never_started`, champ additif (le vocabulaire des statuts ne change pas pour le Live Cockpit).
+  - Le badge du cockpit affiche « Inactive — the scheduler has never run ».
+  - La santé système porte `details.never_started`.
+  - La sonde applique la même règle.
+- *État DEV (lecture seule)* : aucune ligne de battement, 0 exécution. Statut `unknown` avec `never_started = true`, donc **inactif, jamais sain**. Le scheduler n'est **pas** activé sur la base DEV métier (23 factures, ADR-969.5).
+- *Recette isolée* : `Adr972SchedulerInactiveTest` (base de test, battements écrits directement, horloge contrôlée) couvre trois cas : jamais démarré → inactif ; dans le délai de grâce → pas encore inactif ; battement présent → `ok`.
+
+**ADR-972.2 — Les 4 alertes mal attribuées : dossier de preuve.** Voir le registre `docs/bmad/dev-data-register.md` (R4) pour les identifiants, le défaut, l'ancienne attribution, la source de preuve (`company_audit_logs` et `platform_audit_logs` concordants) et la certitude (très élevée). Elles restent **en l'état**.
+- *Invariant verrouillé*. `security_alerts.actor_id` ne nomme qu'un opérateur Platform. Les seuls appels qui le renseignent viennent de surfaces Platform (`PlatformDeviceOperations`, avec l'opérateur authentifié). Les détections Company passent `null` et `evidence.company_user_id`. Un test structurel (`Adr972SecurityActorInvariantTest`) refuse tout nouvel appel hors Platform qui renseignerait `actorId`.
+
+**ADR-972.3 — Rectification append-only : conception, non implémentée.** Si le propriétaire la décide, elle ne réécrit jamais `actor_id`.
+- Elle ajoute une annotation horodatée : auteur Platform, motif, référence à la preuve, attribution corrigée (`company_user_id`).
+- L'annotation est affichée à côté de l'alerte et journalisée dans l'audit Platform.
+- L'alerte d'origine reste lisible telle qu'elle a été produite.
+
+**ADR-972.4 — Registre des données DEV.** Un registre unique, `docs/bmad/dev-data-register.md`, recense :
+- les documents dont la propriété n'est pas prouvée ;
+- les fichiers manquants ;
+- les fixtures orphelines ;
+- les alertes mal attribuées ;
+- les factures jamais traitées.
+
+Pour chaque entrée, il indique la preuve et le niveau de certitude. Toute régularisation relève du propriétaire. À l'avenir, les données de démonstration viendront de seeders isolés, avec des fichiers propres à chaque société.
+
+**ADR-972.5 — `is_admin` côté Platform : mécanisme conservé, test aligné sur le RBAC réel.**
+- Le drapeau `is_admin` des permissions Platform n'est pas obsolète : `PlatformPermissionCatalog` le lit dans les manifestes des modules Platform. Mais aucun module ne le déclare aujourd'hui, et le niveau « management » de `PlatformRoleReadModel` n'est atteignable que par lui.
+- `PlatformRolesCrudTest::custom_role_with_admin_perms` n'est plus ignoré.
+  - Sans permission admin au catalogue, il vérifie que le catalogue n'en contient aucune et qu'un rôle personnalisé portant une permission réelle est « limited », jamais « management ».
+  - Dès qu'un module en déclarera une, l'assertion d'origine s'appliquera.
+  - Aucune permission fictive n'est créée.
+- Tests ignorés restants (3, justifiés en ADR-969.12) : `inv_perm_002` (phase 5), `inv_fe_002` (phase 6), `Adr834MysqlIdempotencyRaceTest` (course réelle, clone MySQL de recette balisé, jamais sur une base métier).
+
+**ADR-972.6 — CI double moteur, sans aucun déclencheur de déploiement.**
+- Nouveau `.github/workflows/tests.yml`, distinct de `deploy.yml` :
+  - PHPUnit sur SQLite en mémoire **et** sur MariaDB 11.8, le moteur des serveurs (ADR-899), dans un conteneur jetable ;
+  - Redis 7 (base 14 de test) ;
+  - tests JS (`pnpm test:js`).
+- Déclencheurs : pull request, push sur `dev`, lancement manuel. Permissions `contents: read`, aucun secret, aucun environnement, aucune étape de build d'artefact ni de déploiement.
+- La base CI s'appelle `leezr_test_ci`. `tests/bootstrap.php` refuse tout autre nom.
+- Le mot de passe du conteneur MariaDB est une valeur jetable propre au conteneur, pas un secret.
+- Le build et le déploiement restent l'affaire exclusive de `deploy.yml`, inchangé. La CI de tests ne bloque pas encore le déploiement : la rendre obligatoire, par une règle de protection de branche, relève du propriétaire.
+
+**ADR-972.7 — Compléments de la revue ChatGPT.**
+- *Phases du scheduler* : `globalHealth()` expose `phase`, vocabulaire commun à Platform, santé système, sonde et Live Cockpit : `starting` (aucun battement, délai de grâce en cours), `never_started`, `active`, `late` (battement en retard), `stale` (battement périmé). L'échec d'une tâche reste porté par chaque tâche (`broken`).
+- *Dossier de déploiement* (§9 de `deploiement-consolide-2026-12.md`) :
+  - contrôle obligatoire d'une exécution réelle du scheduler avant l'ouverture commerciale ;
+  - abonnement du webhook aux 4 nouveaux événements de litige ;
+  - CI rendue obligatoire à l'avenir, sur décision du propriétaire.
+- *CI* : `tests.yml` ne peut déclencher aucun déploiement, ni directement ni indirectement (aucun `workflow_run` ni `repository_dispatch`, aucun secret).
+- *Tests ignorés rattachés à leur phase* :
+  - `inv_perm_002` se réactive avec la phase 5 (réconciliation des presets), `inv_fe_002` avec la phase 6 (réglages pilotés par manifeste) ;
+  - aucune de ces phases ne peut être close tant que son invariant est inactif ;
+  - `Adr834MysqlIdempotencyRaceTest` exige une recette sur clone isolé, avec des processus indépendants et des preuves conservées, avant toute validation finale.
+

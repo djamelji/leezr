@@ -136,6 +136,8 @@ class SystemHealthService
                 'last_heartbeat_at' => $gh['last_heartbeat_at'],
                 'last_activity_at' => $gh['last_activity_at'],
                 'business_runs_recorded' => $gh['business_runs_recorded'],
+                'never_started' => $gh['never_started'] ?? false, // ADR-972 — inactive, never healthy
+                'phase' => $gh['phase'] ?? null,
             ]];
         } catch (\Throwable) {
             return ['key' => 'scheduler', 'label' => 'Scheduler', 'status' => 'warning', 'details' => ['error' => 'Unable to check']];

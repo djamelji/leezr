@@ -238,7 +238,7 @@ class DashboardCockpitController extends Controller
             'ok' => 'Heartbeat '.($s['heartbeat_age_seconds'] ?? 0).'s ago',
             'silent' => 'Heartbeat late ('.($s['heartbeat_age_seconds'] ?? '?').'s)',
             'dead' => 'Heartbeat stale ('.($s['heartbeat_age_seconds'] ?? '?').'s) — cron may be down',
-            default => 'No heartbeat observed yet',
+            default => ($s['never_started'] ?? false) ? 'Inactive — the scheduler has never run (no heartbeat since install)' : 'Starting — no heartbeat observed yet',
         };
     }
 }
