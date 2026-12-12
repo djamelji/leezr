@@ -11,7 +11,7 @@ for t,v in EXTRA_TENANT.items():
 
 # ── current export (CompanyDataExportBuilder) : coverage + missing business columns
 COVER={
- 'companies':('partially_covered','company.json','convention (default_convention_collective_id, convention_*), org_profile_key, week_start_day, address_insee_code'),
+ 'companies':('partially_covered','company.json','convention (default_convention_collective_id, convention_*), org_profile_key, week_start_day, address_insee_code — exclues (décision commerciale Platform, pas une donnée de la société) : deferred_payment_allowed, deferred_payment_override, deferred_max_outstanding_cents, financial_freeze, suspension_reason'),
  'memberships':('partially_covered','members.csv','company_role_id (rôle détaillé via company_roles), invitations (statut/dates), suspension_reason'),
  'users':('partially_covered','members.csv (nom, e-mail)','last_login_at ; jamais password / remember_token'),
  'workforce_employees':('partially_covered','workforce/employees.csv','user_id (lien membre), worker_status, manager_id, metadata, champs personnalisés (field_values)'),
