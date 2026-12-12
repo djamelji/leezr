@@ -76,8 +76,9 @@ class QueueTopologyCommand extends Command
         }
         $now = now()->timestamp;
         $out = [];
-        foreach (\DB::table($table)->selectRaw('queue, sum(case when reserved_at is not null then 1 else 0 end) as reserved, sum(case when reserved_at is null and available_at > ? then 1 else 0 end) as delayed, count(*) as total', [$now])->groupBy('queue')->get() as $r) {
-            $out[$r->queue] = ['pending' => (int) $r->total - (int) $r->reserved - (int) $r->delayed, 'reserved' => (int) $r->reserved, 'delayed' => (int) $r->delayed];
+        foreach (\DB::table($table)->selectRaw('queue, sum(case when reserved_at is not null then 1 else 0 end) as n_reserved, sum(case when reserved_at is null and available_at > ? then 1 else 0 end) as n_delayed, count(*) as n_total', [$now])->groupBy('queue')->get() as $r) {
+            // aliases prefixed : DELAYED is a reserved word on MySQL (caught by the MySQL suite)
+            $out[$r->queue] = ['pending' => (int) $r->n_total - (int) $r->n_reserved - (int) $r->n_delayed, 'reserved' => (int) $r->n_reserved, 'delayed' => (int) $r->n_delayed];
         }
 
         return $out;

@@ -37278,5 +37278,6 @@ Le gabarit billing préparé (300 s) avait le même défaut. La cause est struct
     - La marque IA protège les relivraisons pendant 3 × `retry_after` (21 min), pas indéfiniment.
     - Le résultat et la marque ne sont pas posés dans la même transaction : un arrêt entre les deux rejoue l'analyse, qui est comptée comme un deuxième appel réel.
     - Après la bascule, le contrôle de déploiement est relancé à titre de signalement, pour un job que l'ancien code web aurait dispatché dans la fenêtre de quelques secondes avant la bascule.
+17. **Preuve sur deux moteurs.** La suite MySQL sur checkout propre a détecté que `delayed` est un mot réservé de MySQL : il servait d'alias dans le comptage des jobs de `queue:topology`. Les alias sont désormais préfixés, `Adr973` passe 15/15 sur MySQL, et SQLite ne l'aurait pas vu.
 
 **Conséquences.** Une extraction volumineuse, une analyse IA ou une tâche longue ne peuvent plus être exécutées deux fois ni marquées en échec pendant qu'elles tournent. Un nouveau job, une nouvelle file ou un nouveau worker incohérent fait échouer la suite. Le déploiement DEV câble le worker exports. En PROD, le câblage n'aura lieu qu'au prochain déploiement décidé par le propriétaire (dossier de déploiement, §10).
