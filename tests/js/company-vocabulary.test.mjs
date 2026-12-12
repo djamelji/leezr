@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 
 const ROOT = new URL('../../', import.meta.url).pathname
-const BAD = /\b(?:Market|Markets|Marchés?|JobDomain|Jobdomain|jobdomain|Preset|Platform)\b/
+const BAD = /(?<![\p{L}\p{N}_])(?:Market|Markets|Marchés?|JobDomain|Jobdomain|jobdomain|Preset|Platform)(?![\p{L}\p{N}_])/u
 
 // namespaces rendered only in the Platform console (or the Platform login)
 const PLATFORM_NS = new Set(['Platform Users', 'regulatoryNav', /* ADR-949 : Platform regulatory navigation */ 'jobdomainConventions', 'conventionSupervision', /* ADR-918 : Platform screens */ 'jobdomainStart', 'jobdomainFunctions', /* ADR-920 : JobDomain › Démarrage, Fonctions */ 'jobdomainAuto', /* ADR-921 */

@@ -11168,14 +11168,14 @@
         "convention": "Agreement",
         "company": "Your company",
         "unknown": "Unknown origin",
-        "market": "Market reference"
+        "market": "Country legal reference"
       },
       "originHint": {
-        "legacy_seed": "Created from Leezr's historical reference list (not yet a versioned, reviewed Market reference).",
+        "legacy_seed": "Created from Leezr's historical reference list (not yet a versioned, reviewed country legal reference).",
         "convention": "Created from your collective agreement.",
         "company": "Created by your company.",
         "unknown": "The origin of this type cannot be established.",
-        "market": "Created from the validated Market reference."
+        "market": "Created from the validated country legal reference."
       }
     },
     "created": "Leave request created",
@@ -17302,7 +17302,7 @@
     "systemNote": "Type defined by the country's regulation: its code, accrual and name stay fixed. Its policy (document, delay, durations, declarers, validators, payroll effect) is your company's, never below the country floor.",
     "minNotice": "Minimum notice to file (days)",
     "minNoticeHint": "Calendar days between the request and the first day off. 0 = none. Employees cannot request later; HR or a manager may enter a late request (urgency), it is flagged and logged. A management preference, not a legal delay.",
-    "paidLeaveNoDocument": "An ordinary paid leave needs no supporting document. A validated Market obligation, if any, still applies."
+    "paidLeaveNoDocument": "An ordinary paid leave needs no supporting document. A validated legal obligation of the country, if any, still applies."
   },
   "absenceFile": {
     "title": "Absence file",
@@ -19293,7 +19293,7 @@
     "noAccessChange": "Changing position does not change their Leezr access: an authorised person adjusts it if needed."
   },
   "leaveReference": {
-    "title": "Market reference update",
+    "title": "Country legal reference update",
     "subtitle": "A new validated version of the reference absence types is available. Nothing is applied without your decision; your customisations are kept.",
     "kind": {
       "new": "New type",

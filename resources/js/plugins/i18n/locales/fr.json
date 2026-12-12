@@ -11172,14 +11172,14 @@
         "convention": "Convention",
         "company": "Votre entreprise",
         "unknown": "Origine inconnue",
-        "market": "Référence Marché"
+        "market": "Référence légale du pays"
       },
       "originHint": {
-        "legacy_seed": "Créé depuis la liste de référence historique de Leezr (pas encore une référence Marché versionnée et relue).",
+        "legacy_seed": "Créé depuis la liste de référence historique de Leezr (pas encore une référence légale du pays versionnée et relue).",
         "convention": "Créé depuis votre convention collective.",
         "company": "Créé par votre entreprise.",
         "unknown": "L'origine de ce type ne peut pas être établie.",
-        "market": "Créé depuis la référence Marché validée."
+        "market": "Créé depuis la référence légale du pays, validée."
       }
     },
     "created": "Absence demandée",
@@ -17331,7 +17331,7 @@
     "systemNote": "Type défini par la réglementation du pays : son code, son acquisition et son nom restent fixés. Sa politique (justificatif, délai, durées, déclarants, valideurs, effet de paie) est celle de votre entreprise, sans jamais descendre sous le plancher de la réglementation du pays.",
     "minNotice": "Délai minimal de dépôt (jours)",
     "minNoticeHint": "Jours calendaires entre la demande et le premier jour d'absence. 0 = aucun délai. Le salarié ne peut pas demander plus tard ; un RH ou un manager peut saisir une demande tardive (urgence), elle est signalée et tracée. Préférence de gestion, pas un délai légal.",
-    "paidLeaveNoDocument": "Un congé payé ordinaire ne demande pas de justificatif. Une obligation du Marché, si elle existe et est validée, s'applique quand même."
+    "paidLeaveNoDocument": "Un congé payé ordinaire ne demande pas de justificatif. Une obligation légale du pays, si elle existe et est validée, s'applique quand même."
   },
   "absenceFile": {
     "title": "Dossier d'absence",
@@ -19342,7 +19342,7 @@
     "noAccessChange": "Changer de poste ne modifie pas ses accès à Leezr : une personne habilitée les ajuste si besoin."
   },
   "leaveReference": {
-    "title": "Évolution de la référence Marché",
+    "title": "Évolution de la référence légale du pays",
     "subtitle": "Une nouvelle version validée de la liste de référence des types d'absence est disponible. Rien n'est appliqué sans votre décision ; vos personnalisations sont conservées.",
     "kind": {
       "new": "Nouveau type",
