@@ -32,7 +32,7 @@ class CompanyDataExportBuilder
 
     public function __construct(private readonly Company $company) {}
 
-    /** @return array{path: string, size: int, manifest: array, exposed: list<string>} */
+    /** @return array{path: string, size: int, manifest: array, guarded: list<string>} */
     public function build(CompanyDataExport $export): array
     {
         $disk = Storage::disk($export->disk);
@@ -44,9 +44,9 @@ class CompanyDataExportBuilder
         }
         $sink = new ExtractSink($zip);
 
-        $exposed = [];
+        $guarded = [];
         foreach (DataExtractRegistry::datasets() as $dataset) {
-            if (ExposurePolicy::isLocked($dataset)) {
+            if (ExposurePolicy::isGuarded($dataset)) {
                 // P1b-7 (ADR-966.8) : re-read before EACH locked dataset — a revocation or a lost right during the build counts
                 if ($export->exists && $export->refresh()->status !== CompanyDataExport::RUNNING) { // a stored export only (not a direct build)
                     $zip->close();
@@ -61,7 +61,7 @@ class CompanyDataExportBuilder
 
                     continue;
                 }
-                $exposed[] = $dataset->key;
+                $guarded[] = $dataset->key;
             }
             $this->attempt($dataset->part(), fn () => ($dataset->produce)($this->company, $sink));
         }
@@ -103,9 +103,9 @@ class CompanyDataExportBuilder
         $zip->addFromString('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $zip->close();
 
-        // exposed : the confidential / sensitive datasets delivered, kept with the export (not in the archive's manifest,
-        // unchanged until v2) and re-checked at download (ADR-966.8)
-        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest, 'exposed' => $exposed];
+        // guarded : the datasets delivered whose delivery depends on the recipient (confidential / sensitive, or a business permission), kept with the export (not in the archive's manifest,
+        // unchanged until v2) and re-checked at download (ADR-966.8, ADR-966.10)
+        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest, 'guarded' => $guarded];
     }
 
     private function attempt(string $part, callable $fn): void

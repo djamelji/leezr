@@ -57,7 +57,7 @@ class CompanyDataExportService
             $status = ($result['manifest']['outcome'] ?? 'complete') === 'complete' ? CompanyDataExport::READY : CompanyDataExport::PARTIAL;
             // P1b-7 (ADR-966.8) : only a still-running export becomes available — a revocation during the build wins
             $delivered = CompanyDataExport::whereKey($export->id)->where('status', CompanyDataExport::RUNNING)->update(['status' => $status, 'path' => $result['path'],
-                'size_bytes' => $result['size'], 'manifest' => json_encode($result['manifest'] + ($result['exposed'] ? ['exposed_datasets' => $result['exposed']] : [])), 'finished_at' => now(),
+                'size_bytes' => $result['size'], 'manifest' => json_encode($result['manifest'] + ($result['guarded'] ? ['guarded_datasets' => $result['guarded']] : [])), 'finished_at' => now(),
                 'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days'))]);
             if ($delivered === 0) {
                 Storage::disk($export->disk)->delete($result['path']);

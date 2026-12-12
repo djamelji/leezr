@@ -56,10 +56,11 @@ class CompanyLifecycleController
         if (! $export->isDownloadable()) {
             return response()->json(['message' => __('companyExport.expired'), 'reason' => 'expired'], 410);
         }
-        // P1b-7 (ADR-966.8) : a confidential or sensitive dataset delivered in this archive is re-checked for THIS person,
+        // P1b-7 (ADR-966.8, 966.10) : a guarded dataset delivered in this archive (confidential / sensitive, or requiring a
+        // business permission) is re-checked for THIS person,
         // now — a policy closed or a right lost since the build refuses the download (fail closed if the dataset is gone)
         $datasets = collect(DataExtractRegistry::datasets())->keyBy('key');
-        foreach ($export->manifest['exposed_datasets'] ?? [] as $key) {
+        foreach ([...$export->manifest['guarded_datasets'] ?? [], ...$export->manifest['exposed_datasets'] ?? []] as $key) { // exposed_datasets : DEV exports of 64f9d8bb
             $dataset = $datasets[$key] ?? null;
             if ($dataset === null || ExposurePolicy::refusal($dataset, $company, $request->user()) !== null) {
                 app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED, 'company_data_export', (string) $export->id, [

@@ -94,7 +94,8 @@ class DataExtractPlanningTimeTest extends TestCase
     /** @return array<string, string> */
     private function archive(): array
     {
-        $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => User::factory()->create()->id]);
+        $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => (DB::table('memberships')->where('company_id', $this->company->id)->where('role', 'owner')->value('user_id')
+            ?? tap(User::factory()->create(), fn ($u) => $this->company->memberships()->create(['user_id' => $u->id, 'role' => 'owner']))->id)]); // the recipient is the owner (ADR-966.10)
         $result = (new CompanyDataExportBuilder($this->company))->build($export);
         $zip = new ZipArchive;
         $zip->open(Storage::disk('local')->path($result['path']));

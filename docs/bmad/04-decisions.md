@@ -35777,3 +35777,25 @@ Les permissions sont celles que l'application exige déjà :
 - une fois ouvert : valeurs réelles de chaque table, fichiers DSN livrés à l'octet près, fichier étranger retenu (`foreign_reference`), fichier source unique, clé JSON inconnue déclarée ;
 - 12 valeurs interdites absentes de toute l'archive : NIR, quatre instantanés, données de transport, clé d'idempotence, erreur SQL, trace d'exécution, clé non classée, rapport étranger, jumelle ;
 - un déclarant (`payroll_export` sans `compensation_read`) reçoit la DSN, mais ni la paie ni les imports : exclusions `permission_denied` déclarées.
+
+### ADR-966.10 — Droits du destinataire sur tous les jeux qui exigent une permission (2026-12-12)
+
+**Contexte** (revue ChatGPT de l'ADR-966.8). Une perte de permission doit aussi protéger les jeux ordinaires (`standard`, `personal`) dont l'accès dépend d'une permission métier.
+
+**Décision.**
+- Champ du contrôle : membre actif et permission métier, à la génération (avant chaque jeu) et au téléchargement. Il ne couvre plus seulement les jeux verrouillés, mais **tout jeu « gardé »**, c'est-à-dire :
+  - confidentiel ou sensible ;
+  - ou exigeant une permission métier.
+- **Seuls les jeux verrouillés demandent en plus la décision d'exposition du propriétaire.**
+- Les jeux sans permission sont **inchangés**. Ce sont exactement les jeux de l'archive historique (ADR-845/846) : aucun contenu historique n'est retiré.
+- La liste des jeux gardés livrés est enregistrée avec l'export (`guarded_datasets`, en base) et revérifiée au téléchargement. L'ancienne clé `exposed_datasets` reste lue, pour les exports DEV de 64f9d8bb.
+- **Effet** : seul un destinataire non propriétaire (procédure exceptionnelle, ADR-846) peut voir des jeux P1b retenus, faute de permission. Ils sont déclarés en exclusion `permission_denied`. Le propriétaire détient toutes les permissions et ne perd rien.
+- **Révocation définitive** : un export révoqué ne revit jamais. Son fichier est supprimé (réponse 410), même si une politique est rouverte ensuite. C'est vérifié par un test.
+
+**Question ouverte, pour le propriétaire.**
+- Le jeu historique `core.documents:documents` (documents de l'entreprise, documents personnels, **bulletins**) n'a pas de permission.
+- En procédure exceptionnelle, le destinataire désigné les reçoit tous, même sans droit paie ou documents dans l'application.
+- Ce n'est pas une fuite démontrée : la procédure à double validation de l'opérateur est faite pour cela (ADR-846). C'est en revanche un accès plus large que ses droits habituels.
+- **Proposition** : en P1c, découper ce jeu par catégorie (bulletins sous `payslips.download`, documents RH sous `documents.manage`), sans rien retirer au propriétaire. Décision du propriétaire.
+
+**Tests.** Les tests de construction directe demandent désormais l'archive au nom du **propriétaire**. Avant, ils la demandaient pour un utilisateur sans lien avec l'entreprise : c'était un artefact de test.

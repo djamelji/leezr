@@ -14,6 +14,8 @@ use App\Core\Models\User;
  *  3. that person holds the dataset's business permission (RBAC ; the classification alone never grants anything, the
  *     permission alone never opens a locked dataset).
  * Checked when the archive is built (before each dataset, so a change during the build is seen) and again at download.
+ * Conditions 2 and 3 also guard an ORDINARY dataset that requires a business permission (ADR-966.10) : losing that
+ * permission withholds it too. Ordinary datasets without permission (the historical archive) are unchanged.
  */
 final class ExposurePolicy
 {
@@ -22,6 +24,12 @@ final class ExposurePolicy
     public const LOCKED = 'locked_by_policy';
 
     public const DENIED = 'permission_denied';
+
+    /** a dataset whose delivery depends on who receives the archive : re-checked during the build and at download */
+    public static function isGuarded(DatasetDefinition $dataset): bool
+    {
+        return self::isLocked($dataset) || $dataset->permission !== null;
+    }
 
     public static function isLocked(DatasetDefinition $dataset): bool
     {
@@ -39,11 +47,12 @@ final class ExposurePolicy
     /** null : the dataset may be produced for this holder ; otherwise why it is withheld */
     public static function refusal(DatasetDefinition $dataset, Company $company, ?User $holder): ?string
     {
-        if (! self::isLocked($dataset)) {
-            return null;
-        }
-        if (self::decision($dataset->key) === null) {
+        $locked = self::isLocked($dataset);
+        if ($locked && self::decision($dataset->key) === null) {
             return self::LOCKED;
+        }
+        if (! $locked && $dataset->permission === null) {
+            return null; // an ordinary dataset with no business permission : the export right itself suffices (historical content)
         }
         $membership = $holder?->membershipFor($company);
         if ($membership === null || $membership->isSuspended()) {

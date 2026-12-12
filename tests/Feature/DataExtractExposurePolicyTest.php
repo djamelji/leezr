@@ -138,13 +138,15 @@ class DataExtractExposurePolicyTest extends TestCase
         $files = $this->zipEntries($export);
         $this->assertNotEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')), 'historical exposure kept (flagged in ADR-966.8)');
         $this->assertArrayNotHasKey('exposed_datasets', json_decode($files['manifest.json'], true), 'the archive\'s manifest is unchanged');
-        $this->assertSame(['core.documents:documents'], $export->manifest['exposed_datasets'], 'kept with the export for the download check');
+        $this->assertContains('core.documents:documents', $export->manifest['guarded_datasets'], 'kept with the export for the download check');
     }
 
     public function test_refusal_combines_policy_membership_and_permission(): void
     {
         $c = $this->company;
-        $this->assertNull(ExposurePolicy::refusal($this->locked(sensitivity: 'personal'), $c, null), 'standard and personal datasets : unchanged');
+        $this->assertNull(ExposurePolicy::refusal($this->locked(null, 'personal'), $c, null), 'an ordinary dataset without permission : unchanged (historical content)');
+        $this->assertSame('permission_denied', ExposurePolicy::refusal($this->locked('documents.manage', 'personal'), $c, null), 'an ordinary dataset requiring a permission is guarded too (ADR-966.10)');
+        $this->assertNull(ExposurePolicy::refusal($this->locked('documents.manage', 'standard'), $c, $this->owner), 'no exposure decision needed for an ordinary dataset');
         $this->assertSame('locked_by_policy', ExposurePolicy::refusal($this->locked(), $c, $this->owner), 'not opened : locked even for the owner');
         config(['data_extract.exposure' => ['core.documents:fictive_sensitive' => ['decision' => ' ']]]);
         $this->assertSame('locked_by_policy', ExposurePolicy::refusal($this->locked(), $c, $this->owner), 'an empty decision opens nothing');
@@ -212,5 +214,28 @@ class DataExtractExposurePolicyTest extends TestCase
         $this->assertTrue(CompanyAuditLog::where('action', 'company_export.downloaded')->where('metadata->result', 'refused_exposure')->exists());
         config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'owner, test']]]);
         $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertOk();
+    }
+
+    public function test_an_ordinary_dataset_requiring_a_permission_is_withheld_for_a_member_without_it(): void
+    {
+        $reader = User::factory()->create();
+        $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'reader', 'name' => 'Lecteur']);
+        $this->company->memberships()->create(['user_id' => $reader->id, 'role' => 'user', 'company_role_id' => $role->id]);
+        $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $reader->id]);
+        $result = (new CompanyDataExportBuilder($this->company))->build($export);
+        $this->assertContains(['what' => 'dataset core.billing:billing_details (standard)', 'reason' => 'permission_denied : the recipient does not hold the required permission'],
+            $result['manifest']['exclusions'], 'billing.manage missing : billing details withheld, declared');
+        $this->assertContains('core.documents:documents', $result['guarded']);
+        $this->assertNotContains('core.billing:billing_details', $result['guarded']);
+    }
+
+    public function test_a_revoked_export_is_never_resurrected_by_reopening_the_policy(): void
+    {
+        $export = $this->readyExport();
+        app(\App\Modules\Core\DataExport\CompanyDataExportService::class)->revoke($export);
+        config(['data_extract.exposure' => []]);
+        config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'reopened']]]);
+        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
+        $this->assertSame(CompanyDataExport::REVOKED, $export->fresh()->status);
     }
 }

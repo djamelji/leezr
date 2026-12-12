@@ -83,6 +83,9 @@ class DataExtractLeaveTest extends TestCase
     /** @return array<string, string> */
     private function archive(): array
     {
+        if (! $this->owner->isOwnerOf($this->company)) { // the recipient is the owner (ADR-966.10)
+            $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
+        }
         $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => $this->owner->id]);
         $result = (new CompanyDataExportBuilder($this->company))->build($export);
         $zip = new ZipArchive;
