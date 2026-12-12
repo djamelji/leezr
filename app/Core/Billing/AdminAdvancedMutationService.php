@@ -141,7 +141,7 @@ class AdminAdvancedMutationService
                 if ($invoice->subscription_id) {
                     Subscription::where('id', $invoice->subscription_id)
                         ->whereIn('status', ['active', 'trialing'])
-                        ->update(['status' => 'past_due']);
+                        ->first()?->update(['status' => 'past_due']); // ADR-969.2 — through the model (journal, invariant guard)
                 }
             } else {
                 // overdue → uncollectible

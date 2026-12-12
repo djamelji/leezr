@@ -119,8 +119,8 @@ class Adr968BillingCanonicalTest extends TestCase
         $this->assertTrue($c['history_complete']);
         $this->assertSame([5, 2, 1], [$c['initial_companies'], $c['churned_companies'], $c['reactivated_companies']], 'lost + gone ; the plan change and the return are not churn');
         $this->assertSame(0.4, $c['customer_rate']);
-        $this->assertSame(['initial_mrr_cents' => 4 * 2900, 'churned_mrr_cents' => 2900, 'rate' => 0.25], $c['revenue']['EUR']);
-        $this->assertSame(['initial_mrr_cents' => 7900, 'churned_mrr_cents' => 7900, 'rate' => 1.0], $c['revenue']['GBP'], 'revenue churn per currency');
+        $this->assertSame(['initial_mrr_cents' => 4 * 2900, 'churned_mrr_cents' => 2900, 'rate' => 0.25, 'rate_basis' => 'terminations_only'], $c['revenue']['EUR']);
+        $this->assertSame(['initial_mrr_cents' => 7900, 'churned_mrr_cents' => 7900, 'rate' => 1.0, 'rate_basis' => 'terminations_only'], $c['revenue']['GBP'], 'revenue churn per currency');
         $this->assertSame('superseded', DB::table('subscription_lifecycle_events')->where('subscription_id', $old->id)->orderByDesc('id')->value('event'), 'a plan change is recorded as a supersession');
         $this->assertFalse(app(LifecycleMetricsReadService::class)->churn(Carbon::parse('2026-01-01'), Carbon::parse('2026-02-01'))['history_complete'], 'before the journal : incomplete, never invented');
     }
@@ -238,5 +238,84 @@ class Adr968BillingCanonicalTest extends TestCase
         $this->assertSame([300, 0], $t['by_currency']['GBP']['cashflow_trend']['series']);
         $this->assertSame([0, 700], $t['by_currency']['GBP']['revenue_trend']['series']);
         $this->assertSame([0, 0], $t['by_currency']['EUR']['revenue_trend']['series']);
+    }
+
+    /** ADR-969.3 — a suspension is a risk, not a loss ; a loss after it counts at its real date ; MRR movements add up */
+    public function test_suspension_is_not_churn_and_mrr_movements_add_up(): void
+    {
+        Carbon::setTestNow('2026-04-01 00:00:00');
+        $susp = $this->sub($this->company('susp'), 'active');
+        $later = $this->sub($this->company('later'), 'active');
+        $up = $this->sub($this->company('up'), 'active');
+        $this->sub($this->company('same'), 'active');
+
+        Carbon::setTestNow('2026-05-05 00:00:00');
+        $susp->update(['status' => 'past_due']);
+        $susp->update(['status' => 'suspended', 'is_current' => null]);
+        $later->update(['status' => 'past_due']);
+        Carbon::setTestNow('2026-05-20 00:00:00');
+        SubscriptionLifecycle::because('dunning', fn () => $later->update(['status' => 'cancelled', 'is_current' => null])); // the loss, at its real date (not at the 1st failure)
+        $big = $this->sub($up->company, 'active', 'business', ['is_current' => null]);
+        Subscription::supersedeCurrent($up->company_id, $big->id, 'plan_change');
+        $big->update(['is_current' => 1]);
+        $this->sub($this->company('fresh'), 'active');
+
+        $c = app(LifecycleMetricsReadService::class)->churn(Carbon::parse('2026-05-01'), Carbon::parse('2026-06-01'));
+        $this->assertSame([4, 1, 1], [$c['initial_companies'], $c['churned_companies'], $c['suspended_at_to']], 'susp is still a (suspended) customer ; later is lost on the day of its cancellation');
+        $m = $c['mrr_movements']['EUR'];
+        $this->assertSame(['start_mrr_cents' => 4 * 2900, 'new_mrr_cents' => 2900, 'reactivation_mrr_cents' => 0, 'expansion_mrr_cents' => 7900 - 2900,
+            'contraction_mrr_cents' => 0, 'churned_mrr_cents' => 2900, 'paused_mrr_cents' => 2900, 'end_mrr_cents' => 2900 + 7900 + 2900], $m);
+        $this->assertSame($m['end_mrr_cents'], $m['start_mrr_cents'] + $m['new_mrr_cents'] + $m['reactivation_mrr_cents'] + $m['expansion_mrr_cents']
+            - $m['contraction_mrr_cents'] - $m['churned_mrr_cents'] - $m['paused_mrr_cents']);
+    }
+
+    /** ADR-969.2 — the journal follows the business transaction : rollback leaves nothing, a repeated write is recorded once, dunning paths are journaled */
+    public function test_transitions_are_transactional_idempotent_and_never_bypassed(): void
+    {
+        $s = $this->sub($this->company('tx'), 'active');
+        $count = fn () => DB::table('subscription_lifecycle_events')->where('subscription_id', $s->id)->count();
+        $before = $count();
+        try {
+            DB::transaction(function () use ($s) {
+                $s->update(['status' => 'past_due']);
+                throw new \RuntimeException('payment provider down');
+            });
+        } catch (\RuntimeException) {
+        }
+        $this->assertSame($before, $count(), 'a rolled back transition leaves no event');
+
+        $a = Subscription::find($s->id);
+        $b = Subscription::find($s->id);
+        $a->update(['status' => 'past_due']);
+        $b->update(['status' => 'past_due']); // a second worker that loaded the same state
+        $this->assertSame($before + 1, $count(), 'one transition, one event');
+
+        // the dunning recovery path (was a mass update, invisible to the journal)
+        \App\Core\Billing\Dunning\DunningTransitioner::checkReactivation($s->company, $s->id);
+        $this->assertSame('recovered', DB::table('subscription_lifecycle_events')->where('subscription_id', $s->id)->orderByDesc('id')->value('event'));
+    }
+
+    /**
+     * ADR-969.5 — the DEV observation (23 open invoices past due, never overdue) reproduced on an isolated base with a
+     * controlled clock and faked outputs : past due is counted from the due instant, overdue (dunning) only once the
+     * scheduled run passes the grace period ; the journal records the subscription going past_due. Nothing is sent for real.
+     */
+    public function test_past_due_before_dunning_then_overdue_after_the_scheduled_run(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        \Illuminate\Support\Facades\Notification::fake();
+        $c = $this->company('dun');
+        $s = $this->sub($c, 'active');
+        $inv = $this->invoice($c, ['subscription_id' => $s->id, 'amount' => 3480, 'amount_due' => 3480, 'due_at' => '2026-05-30 12:00:00']); // 2 days late, grace 3
+        $rec = app(ReceivablesReadService::class);
+        $this->assertSame(1, $rec->pastDue($c->id)->count(), 'past due from the due instant, whatever the dunning');
+        \App\Core\Billing\DunningEngine::processOverdueInvoices();
+        $this->assertSame('open', DB::table('invoices')->where('id', $inv)->value('status'), 'within the grace period : not in dunning yet');
+
+        Carbon::setTestNow('2026-06-03 12:00:01'); // the next scheduled run, grace elapsed
+        \App\Core\Billing\DunningEngine::processOverdueInvoices();
+        $this->assertSame('overdue', DB::table('invoices')->where('id', $inv)->value('status'));
+        $this->assertSame(3480, $rec->snapshot($c->id)['currencies']['EUR']['in_dunning_cents']);
+        $this->assertSame('past_due', DB::table('subscription_lifecycle_events')->where('subscription_id', $s->id)->orderByDesc('id')->value('event'), 'journaled (was a mass update)');
     }
 }

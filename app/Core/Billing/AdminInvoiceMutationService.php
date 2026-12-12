@@ -145,6 +145,9 @@ class AdminInvoiceMutationService
                 'voided_at' => now(),
             ]);
 
+            // ADR-969.4 — the receivable still open on it leaves the ledger (it stayed in AR forever)
+            LedgerService::recordInvoiceVoided($invoice);
+
             // Reverse wallet credit if any was applied
             if ($invoice->wallet_credit_applied > 0) {
                 CreditNoteIssuer::issueAndApply(

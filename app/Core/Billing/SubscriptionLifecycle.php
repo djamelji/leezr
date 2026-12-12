@@ -96,6 +96,12 @@ final class SubscriptionLifecycle
     public static function record(Subscription $s, string $event, ?string $from, ?string $to, array $metadata = [], string $source = 'live', $at = null): void
     {
         try {
+            // ADR-969.2 — idempotent : a repeated or concurrent write of the same transition (two workers loading the same
+            // state) is recorded once — a genuine new cycle always has an intermediate event in between
+            if ($source === 'live' && ($last = DB::table('subscription_lifecycle_events')->where('subscription_id', $s->id)->orderByDesc('id')->first(['event', 'from_status', 'to_status']))
+                && $last->event === $event && $last->from_status === $from && $last->to_status === $to) {
+                return;
+            }
             [$amount, $currency] = self::recurring($s);
             DB::table('subscription_lifecycle_events')->insert([
                 'subscription_id' => $s->id, 'company_id' => $s->company_id, 'event' => $event, 'from_status' => $from, 'to_status' => $to,

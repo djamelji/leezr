@@ -284,6 +284,55 @@ class LedgerService
     }
 
     /**
+     * ADR-969.4 — a wallet credit applied to an invoice AFTER its issuance. At issuance the wallet part never reaches the
+     * receivable (recordInvoiceIssued posts amount_due net of the wallet, REVENUE / VAT pro rata) ; applied later it reduced
+     * amount_due without any entry, so AR kept the paid part. Same economic event, same result whatever its moment : the
+     * applied part leaves AR with the same HT / VAT split (Dr REVENUE, Dr VAT_PAYABLE, Cr AR). One entry per application.
+     */
+    public static function recordWalletAppliedAfterIssue(Invoice $invoice, int $amount, string $correlationKey): void
+    {
+        self::reverseReceivable($invoice, $amount, 'wallet_applied', ['correlation_key' => $correlationKey]);
+    }
+
+    /**
+     * ADR-969.4 — voiding an invoice cancels what is still receivable on it (its amount_due at the void) : Dr REVENUE,
+     * Dr VAT_PAYABLE (the issuance split), Cr AR. What was already settled stays settled (payments, wallet). Idempotent.
+     */
+    public static function recordInvoiceVoided(Invoice $invoice): void
+    {
+        if (self::alreadyPosted('invoice_voided', 'invoice', $invoice->id) || ! self::alreadyPosted('invoice_issued', 'invoice', $invoice->id)) {
+            return; // never posted (zero amount, draft) : nothing to reverse
+        }
+        self::reverseReceivable($invoice, (int) $invoice->amount_due, 'invoice_voided', []);
+    }
+
+    private static function reverseReceivable(Invoice $invoice, int $amount, string $entryType, array $meta): void
+    {
+        if ($amount <= 0) {
+            return;
+        }
+        self::assertPeriodOpen($invoice->company_id);
+        self::assertNotFrozen($invoice->company_id);
+        $subtotal = (int) $invoice->subtotal;
+        $gross = $subtotal + (int) $invoice->tax_amount;
+        $revenue = (int) $invoice->tax_amount > 0 && $gross > 0 ? (int) round($amount * $subtotal / $gross) : $amount;
+        $vat = $amount - $revenue;
+        $base = [
+            'company_id' => $invoice->company_id, 'entry_type' => $entryType,
+            'currency' => strtoupper($invoice->currency ?? config('billing.default_currency', 'EUR')),
+            'reference_type' => 'invoice', 'reference_id' => $invoice->id, 'correlation_id' => Str::uuid()->toString(), 'recorded_at' => now(),
+            'metadata' => json_encode(['invoice_number' => $invoice->number, 'amount' => $amount] + $meta),
+        ];
+        DB::transaction(function () use ($base, $amount, $revenue, $vat) {
+            LedgerEntry::create($base + ['account_code' => 'REVENUE', 'debit' => $revenue, 'credit' => 0]);
+            if ($vat > 0) {
+                LedgerEntry::create($base + ['account_code' => 'VAT_PAYABLE', 'debit' => $vat, 'credit' => 0]);
+            }
+            LedgerEntry::create($base + ['account_code' => 'AR', 'debit' => 0, 'credit' => $amount]);
+        });
+    }
+
+    /**
      * Compute trial balance for a company.
      *
      * Returns account balances as SUM(debit) - SUM(credit) per account.

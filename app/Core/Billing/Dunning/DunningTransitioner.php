@@ -46,9 +46,10 @@ class DunningTransitioner
             // "free" — it enters dunning like any delinquent subscription. A FREE
             // trial has no invoice, so it is never touched here (expire-trials ends it).
             if ($invoice->subscription_id) {
+                // ADR-969.2 — through the model (not a mass update) : the lifecycle journal and the invariant guard see it
                 Subscription::where('id', $invoice->subscription_id)
                     ->whereIn('status', ['active', 'trialing'])
-                    ->update(['status' => 'past_due']);
+                    ->first()?->update(['status' => 'past_due']);
             }
 
             // ADR-964.1 — the FIRST refusal is told to the owner (before, only the dunning retries were : the company learnt
@@ -200,7 +201,7 @@ class DunningTransitioner
             if (!$hasSubscriptionOverdue) {
                 Subscription::where('id', $subscriptionId)
                     ->where('status', 'past_due')
-                    ->update(['status' => 'active']);
+                    ->first()?->update(['status' => 'active']); // ADR-969.2 — through the model (journal : recovered)
             }
         }
 

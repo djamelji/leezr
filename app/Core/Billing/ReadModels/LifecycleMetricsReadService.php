@@ -31,6 +31,9 @@ final class LifecycleMetricsReadService
 
     private const PRESENT = ['active', 'past_due', 'trialing', 'suspended', 'pending_payment'];
 
+    /** ADR-969.3 — a customer at `from` : paying OR temporarily suspended (a suspension is a risk, not a loss) */
+    private const CUSTOMER = ['active', 'past_due', 'suspended'];
+
     /** @return array<string, mixed> */
     public function churn(\DateTimeInterface $from, \DateTimeInterface $to): array
     {
@@ -39,20 +42,25 @@ final class LifecycleMetricsReadService
         $atFrom = $this->stateAt($events, $from);
         $atTo = $this->stateAt($events, $to);
 
-        $population = []; // company => [currency => monthly]
+        $population = []; // customers at `from` : company => [currency => monthly recurring amount (0 while suspended)]
+        $mrrFrom = $this->payingMrr($atFrom);
         foreach ($atFrom as $e) {
-            if (in_array($e->to_status, self::PAYING, true)) {
-                $population[$e->company_id][$e->currency ?? '?'] = ($population[$e->company_id][$e->currency ?? '?'] ?? 0) + (int) $e->monthly_amount_cents;
+            if (in_array($e->to_status, self::CUSTOMER, true)) {
+                $population[$e->company_id] = $mrrFrom[$e->company_id] ?? [];
             }
         }
         $presentAtTo = [];
         $payingAtTo = [];
+        $suspendedAtTo = [];
         foreach ($atTo as $e) {
             if (in_array($e->to_status, self::PRESENT, true)) {
                 $presentAtTo[$e->company_id] = true;
             }
             if (in_array($e->to_status, self::PAYING, true)) {
                 $payingAtTo[$e->company_id] = true;
+            }
+            if ($e->to_status === 'suspended') {
+                $suspendedAtTo[$e->company_id] = true;
             }
         }
         $lossInWindow = $events->filter(fn ($e) => in_array($e->event, ['cancelled', 'expired'], true) && $e->at > $from && $e->at <= $to)->pluck('company_id')->flip();
@@ -79,13 +87,17 @@ final class LifecycleMetricsReadService
             }
         }
         foreach ($revenue as $cur => $r) {
+            // GROSS revenue churn by termination only (never « net ») : churned MRR / initial MRR — see movements for the rest
             $revenue[$cur]['rate'] = $r['initial_mrr_cents'] > 0 ? round($r['churned_mrr_cents'] / $r['initial_mrr_cents'], 4) : null;
+            $revenue[$cur]['rate_basis'] = 'terminations_only';
         }
         ksort($revenue);
+        $movements = $this->movements($events, $from, $mrrFrom, $this->payingMrr($atTo), $churned);
 
         return ['from' => $from->toIso8601String(), 'to' => $to->toIso8601String(), 'history_complete' => $this->historyStart() !== null && $this->historyStart() <= $from,
             'history_start' => $this->historyStart()?->toIso8601String(), 'initial_companies' => count($population), 'churned_companies' => count($churned),
-            'reactivated_companies' => $reactivated, 'customer_rate' => count($population) > 0 ? round(count($churned) / count($population), 4) : null, 'revenue' => $revenue];
+            'reactivated_companies' => $reactivated, 'customer_rate' => count($population) > 0 ? round(count($churned) / count($population), 4) : null, 'revenue' => $revenue,
+            'suspended_at_to' => count(array_filter(array_keys($population), fn ($c) => ($suspendedAtTo[$c] ?? false) && ! isset($payingAtTo[$c]))), 'mrr_movements' => $movements];
     }
 
     /** @return array<string, mixed> */
@@ -105,7 +117,8 @@ final class LifecycleMetricsReadService
 
         return ['cohort_from' => $from->toIso8601String(), 'cohort_to' => $to->toIso8601String(), 'as_of' => $asOf->toIso8601String(),
             'history_complete' => $this->historyStart() !== null && $this->historyStart() <= $from, 'history_start' => $this->historyStart()?->toIso8601String(),
-            'trials' => $cohort->count(), 'outcomes' => $outcomes, 'rate' => $decided > 0 ? round($outcomes['converted'] / $decided, 4) : null];
+            'trials' => $cohort->count(), 'decided' => $decided, 'running' => $outcomes['running'], 'converted' => $outcomes['converted'], 'outcomes' => $outcomes,
+            'rate_basis' => 'converted / decided (running trials excluded)', 'rate' => $decided > 0 ? round($outcomes['converted'] / $decided, 4) : null];
     }
 
     private function outcome(int $sub, Collection $bySub, int $depth = 0): string
@@ -134,6 +147,55 @@ final class LifecycleMetricsReadService
             $last->to_status === 'past_due' => 'ended_unpaid',
             default => 'cancelled',
         };
+    }
+
+    /** @return array<int, array<string, int>> company => currency => monthly recurring amount of its PAYING subscriptions */
+    private function payingMrr(Collection $state): array
+    {
+        $out = [];
+        foreach ($state as $e) {
+            if (in_array($e->to_status, self::PAYING, true)) {
+                $out[$e->company_id][$e->currency ?? '?'] = ($out[$e->company_id][$e->currency ?? '?'] ?? 0) + (int) $e->monthly_amount_cents;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * ADR-969.3 — MRR movements over (from, to], PER CURRENCY, per company : new (no paying past), reactivation (paid before
+     * `from`, not at `from`), expansion / contraction (paying at both, more / less), churned (lost by an effective termination),
+     * paused (no longer paying without an effective loss : suspended, back in trial). Invariant :
+     * start + new + reactivation + expansion − contraction − churned − paused = end.
+     *
+     * @return array<string, array<string, int>>
+     */
+    private function movements(Collection $events, CarbonImmutable $from, array $mrrFrom, array $mrrTo, array $churned): array
+    {
+        $paidBefore = $events->filter(fn ($e) => $e->at < $from && in_array($e->to_status, self::PAYING, true))->pluck('company_id')->flip();
+        $out = [];
+        $blank = ['start_mrr_cents' => 0, 'new_mrr_cents' => 0, 'reactivation_mrr_cents' => 0, 'expansion_mrr_cents' => 0, 'contraction_mrr_cents' => 0,
+            'churned_mrr_cents' => 0, 'paused_mrr_cents' => 0, 'end_mrr_cents' => 0];
+        foreach (array_unique(array_merge(array_keys($mrrFrom), array_keys($mrrTo))) as $company) {
+            foreach (array_unique(array_merge(array_keys($mrrFrom[$company] ?? []), array_keys($mrrTo[$company] ?? []))) as $cur) {
+                [$f, $t] = [$mrrFrom[$company][$cur] ?? 0, $mrrTo[$company][$cur] ?? 0];
+                $m = &$out[$cur];
+                $m ??= $blank;
+                $m['start_mrr_cents'] += $f;
+                $m['end_mrr_cents'] += $t;
+                match (true) {
+                    $f === 0 && $t > 0 => $m[isset($paidBefore[$company]) ? 'reactivation_mrr_cents' : 'new_mrr_cents'] += $t,
+                    $f > 0 && $t > $f => $m['expansion_mrr_cents'] += $t - $f,
+                    $f > 0 && $t > 0 && $t < $f => $m['contraction_mrr_cents'] += $f - $t,
+                    $f > 0 && $t === 0 => $m[isset($churned[$company]) ? 'churned_mrr_cents' : 'paused_mrr_cents'] += $f,
+                    default => null,
+                };
+                unset($m);
+            }
+        }
+        ksort($out);
+
+        return $out;
     }
 
     /** Earliest instant from which the journal is complete (its baseline, or the first live event when installed empty). */

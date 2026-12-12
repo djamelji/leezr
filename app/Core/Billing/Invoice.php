@@ -34,6 +34,15 @@ class Invoice extends Model
 
         // ADR-964.5 — a company told « paiement échoué » is told when the invoice is finally paid, whatever the path
         // (scheduled retry, « Payer », webhook, wallet) : never left on the bad news
+        // ADR-969.4 — a wallet credit applied after issuance leaves the receivable in the ledger, whatever the path (pay
+        // now, batch pay, dunning retry) : the same treatment as a wallet credit applied at issuance
+        static::updated(function (Invoice $invoice) {
+            $delta = (int) $invoice->wallet_credit_applied - (int) $invoice->getOriginal('wallet_credit_applied');
+            if ($delta > 0 && $invoice->getOriginal('finalized_at') !== null && LedgerService::alreadyPosted('invoice_issued', 'invoice', $invoice->id)) {
+                LedgerService::recordWalletAppliedAfterIssue($invoice, $delta, 'wallet:'.$invoice->getOriginal('wallet_credit_applied').'+'.$delta);
+            }
+        });
+
         static::updated(function (Invoice $invoice) {
             if ($invoice->wasChanged('status') && $invoice->status === 'paid' && ! empty($invoice->metadata['payment_failed_notified_at'] ?? null)) {
                 \Illuminate\Support\Facades\DB::afterCommit(fn () => Dunning\DunningNotifier::notifyRecovered($invoice->fresh()));
