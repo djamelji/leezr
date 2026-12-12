@@ -31,7 +31,7 @@ final class IncidentsExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'workforce_incidents:incidents', order: 470, format: 'csv',
             paths: [...array_map(fn ($f) => "workforce/incidents/$f.csv", array_keys($p)), 'workforce/incidents/files/*'],
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'sensitive',
-            permission: 'workforce_incidents.view|workforce_incidents.review', withFiles: true,
+            permission: 'workforce_incidents.view|workforce_incidents.review', withFiles: true, selfScope: fn (Company $c, int $holder) => DisciplineExtractSupport::selfEmployees($c, $holder),
             tables: array_map(fn ($x) => $x->table, array_values($p)),
             sourceColumns: array_combine(array_map(fn ($x) => $x->table, array_values($p)), array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: [
@@ -46,7 +46,7 @@ final class IncidentsExtract implements DataExtractProvider
     {
         $id = $company->id;
         [$employee, $user] = DisciplineExtractSupport::resolvers($id);
-        $self = DisciplineExtractSupport::selfEmployees($company, $sink);
+        $self = DisciplineExtractSupport::selfEmployees($company, $sink->holderId);
         $selfIncidents = DB::table('workforce_work_incidents')->where('company_id', $id)->whereIn('employee_id', $self ?: [0])->pluck('id')->all();
         $files = new FileInclusion($sink, $id, ['work-incidents/{company}/']);
         $json = new JsonProjection;

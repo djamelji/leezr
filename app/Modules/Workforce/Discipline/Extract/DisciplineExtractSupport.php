@@ -2,7 +2,6 @@
 
 namespace App\Modules\Workforce\Discipline\Extract;
 
-use App\Core\DataExtract\ExtractSink;
 use App\Core\DataExtract\FileInclusion;
 use App\Core\Models\Company;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +17,9 @@ final class DisciplineExtractSupport
     public const SELF_RULE = 'never about the recipient himself — the application\'s rule « never about oneself » (stated in every archive, whether or not such a record exists)';
 
     /** @return list<int> the employee records of the person receiving the archive, in this company */
-    public static function selfEmployees(Company $company, ExtractSink $sink): array
+    public static function selfEmployees(Company $company, ?int $holderId): array
     {
-        return $sink->holderId === null ? [] : DB::table('workforce_employees')->where('company_id', $company->id)->where('user_id', $sink->holderId)
+        return $holderId === null ? [] : DB::table('workforce_employees')->where('company_id', $company->id)->where('user_id', $holderId)
             ->pluck('id')->map(fn ($v) => (int) $v)->all();
     }
 

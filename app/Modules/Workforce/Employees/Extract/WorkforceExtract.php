@@ -32,6 +32,7 @@ final class WorkforceExtract implements DataExtractProvider
                 temporal: 'date', partition: 'year', produce: fn (Company $c, ExtractSink $sink) => self::time($c, $sink)),
             ...WorkforceOrganisationExtract::datasets(),
             ...TimeDetailsExtract::datasets(),
+            ...TimePositionsExtract::datasets(),
             ...WorkforceHrExtract::datasets(),
             ...ConventionsActsExtract::datasets(),
             ...ActsExitPayExtract::datasets(),

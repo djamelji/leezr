@@ -82,6 +82,18 @@ final class ExposurePolicy
         return false;
     }
 
+    /** ADR-966.13 — fingerprint of what a dataset withholds for this holder (never the ids themselves : the manifest is shown) */
+    public static function selfFingerprint(DatasetDefinition $dataset, Company $company, ?int $holderId): ?string
+    {
+        if ($dataset->selfScope === null) {
+            return null;
+        }
+        $ids = $holderId === null ? [] : array_map('intval', ($dataset->selfScope)($company, $holderId));
+        sort($ids);
+
+        return hash('sha256', $company->id.'|'.$dataset->key.'|'.implode(',', $ids));
+    }
+
     /** who receives the archive : the designated recipient (exceptional export) or the requester */
     public static function holder(?int $recipientUserId, ?int $requesterUserId): ?User
     {

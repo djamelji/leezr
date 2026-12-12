@@ -69,6 +69,7 @@ final class PayrollExtract implements DataExtractProvider
                     'gateway_metadata' => 'technical transport data (transmitted copy path, raw gateway answer)', 'last_polled_at' => 'technical polling schedule',
                     'next_poll_at' => 'technical polling schedule']],
                 produce: fn (Company $c, ExtractSink $sink) => self::produceDsn($c, $sink)),
+            ...TaxProfilesExtract::datasets(),
         ];
     }
 

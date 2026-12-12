@@ -62,7 +62,9 @@ class CompanyLifecycleController
         $datasets = collect(DataExtractRegistry::datasets())->keyBy('key');
         foreach ([...$export->manifest['guarded_datasets'] ?? [], ...$export->manifest['exposed_datasets'] ?? []] as $key) { // exposed_datasets : DEV exports of 64f9d8bb
             $dataset = $datasets[$key] ?? null;
-            if ($dataset === null || ExposurePolicy::refusal($dataset, $company, $request->user()) !== null) {
+            $print = $export->manifest['self_scopes'][$key] ?? null; // ADR-966.13 : what was withheld for the holder must still be exactly that
+            if ($dataset === null || ExposurePolicy::refusal($dataset, $company, $request->user()) !== null
+                || ($print !== null && ExposurePolicy::selfFingerprint($dataset, $company, $request->user()->id) !== $print)) {
                 app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED, 'company_data_export', (string) $export->id, [
                     'severity' => 'warning', 'metadata' => ['result' => 'refused_exposure', 'dataset' => $key],
                 ]);

@@ -91,16 +91,17 @@ final class LeaveExtract implements DataExtractProvider
                     'status', 'authorization_status', 'justification_status', 'justification_due_at', 'justification_reminded_at', 'justification_late_at', 'extends_leave_request_id',
                     'reviewer_id', 'review_note', 'reviewed_at', 'consumed_at', 'created_at', 'updated_at']],
                 excludedColumns: ['workforce_leave_requests' => self::TENANT + [
-                    'reason' => 'pending_policy : free reason, may disclose health (sensitive, owner decision)',
-                    'stoppage' => 'pending_policy : sick-leave stoppage (health, sensitive, owner decision)',
-                    'metadata' => 'pending_policy : may carry the justification state of an absence (sensitive, owner decision)',
+                    'reason' => 'free reason, may disclose health : in workforce_leave:absence_files (sensitive, closed by default — ADR-966.14)',
+                    'stoppage' => 'sick-leave stoppage (health) : in workforce_leave:absence_files (sensitive, closed by default — ADR-966.14)',
+                    'metadata' => 'justification state of an absence : in workforce_leave:absence_files (sensitive, closed by default — ADR-966.14)',
                     'ledger_correlation_id' => 'technical : the link is the ledger reference (reference_type leave_request + request_id)',
                     'lock_version' => 'technical : optimistic lock']],
                 produce: function (Company $c, ExtractSink $sink) {
                     $sink->csv('workforce/leave/requests.csv', 'leave_requests', self::REQUEST_COLUMNS, self::requests($c));
                     // declared and identifiable : provisionally NOT accessible (sensitive, awaiting the owner's policy)
-                    $sink->exclude('absence requests : reason, sick-leave stoppage, metadata', 'pending_policy — sensitive (health) data, provisionally not exported until the access policy is decided');
+                    $sink->exclude('absence requests : reason, sick-leave stoppage, metadata', 'sensitive (health) — in workforce_leave:absence_files, closed by default (ADR-966.14)');
                 }),
+            ...AbsenceFilesExtract::datasets(),
         ];
     }
 

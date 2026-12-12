@@ -35869,3 +35869,30 @@ Les permissions sont celles que l'application exige déjà :
 - ouvert : contenu réel, fichiers livrés, prescription en liste, clés inconnues déclarées, jamais la jumelle ;
 - le destinataire RH sujet d'une procédure ne reçoit rien de son dossier, mais reçoit les autres ; la mention du manifeste est identique à celle d'un destinataire sans dossier ;
 - `facts_review` seul suffit pour la discipline, comme dans l'application ; sans droit disciplinaire, refus `permission_denied`.
+
+**Complément ADR-966.13 : revue B, changement après génération.** Un salarié peut être rattaché au compte du destinataire après la génération (lien utilisateur, continuité documentaire). L'archive contiendrait alors son propre dossier. `DatasetDefinition::$selfScope` déclare ce qu'un jeu retient pour le destinataire :
+- à la génération, une **empreinte** en est enregistrée dans le manifeste en base (`self_scopes`), jamais les identifiants ;
+- au téléchargement, elle est recalculée pour la personne qui télécharge ; si elle diffère, refus `exposure_withdrawn` et nouvelle génération ; l'archive n'est jamais modifiée.
+
+Test : rattachement, puis refus ; détachement, puis acceptation.
+
+**Revue A, permissions « l'une ou l'autre ».** L'application ouvre la lecture des procédures, pièces et sanctions à `open|view|facts_review` (routes `discipline-cases*`). Le jeu exige `view|facts_review`, un sous-ensemble plus strict. Aucune distinction de périmètre entre faits et procédures n'existe dans l'application.
+
+### ADR-966.14 — P1b-7d : dossier d'absence (santé), profils fiscaux, géolocalisation (2026-12-12)
+
+Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et le périmètre** de l'application :
+
+| Jeu | Ordre | Permission | Périmètre | Contenu |
+|---|---|---|---|---|
+| `workforce_leave:absence_files` | 480 | `workforce.leave_manage` | congés (`leave_view_all`) | Motif, arrêt de travail et état de justification des demandes (clés classées depuis `AbsenceFileService::stoppage`) ; justificatifs livrés, avec leur examen ; historique du dossier avec `visible_to_employee`. |
+| `workforce_payroll:tax_profiles` | 490 | `workforce.compensation_read` | employé | Taux PAS, source, domicile fiscal, validité. Aucun écran ne les montre : le droit rémunération est le plus proche. Les métadonnées n'ont aucune clé classée : elles sont déclarées. |
+| `workforce:time_positions` | 500 | `workforce.time_geo_view` | temps | Coordonnées, précision, verdict de zone, site, heures. |
+
+- **Justificatifs** : leur contenu suit `AbsenceFileService::canReadDocuments`, le dossier suit `canViewEmployeeData('leave')`.
+- **Positions** : la règle est celle de `TimePolicyController::position`. Comme chaque consultation, l'export des coordonnées est **journalisé** (`workforce.time_position.exported` : nombre et destinataire). Une position déjà purgée n'est jamais restituée.
+- **Demandes d'absence** : la table n'a plus de colonne « pending » ; le motif, l'arrêt et les métadonnées vivent dans le jeu sensible.
+
+**Preuves** (`DataExtractSensitiveRecordsTest`) :
+- fermé par défaut, sans journalisation ;
+- ouvert : valeurs réelles, fichier livré, clés inconnues déclarées (par exemple un diagnostic ajouté par un futur chemin de code), journal de l'export des positions ;
+- droit tenu sur une équipe seulement, sans le périmètre : refus ; chaque droit n'ouvre que son jeu.

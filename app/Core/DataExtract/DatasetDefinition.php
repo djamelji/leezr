@@ -29,6 +29,9 @@ final class DatasetDefinition
      * @param  ?Closure(callable(string): bool): bool  $perimeter  ADR-966.12 — the owning module's own « see everyone » rule : the
      *                                                             archive covers the whole company, so a permission held on a team
      *                                                             only never opens it (evaluated with the holder's permissions)
+     * @param  ?Closure(\App\Core\Models\Company, int): list<int>  $selfScope  ADR-966.13 — the records the dataset withholds for this
+     *                                                                         holder (« never about oneself ») : fingerprinted at the build,
+     *                                                                         re-computed at download — a change since refuses the archive
      */
     public function __construct(
         public readonly string $key,
@@ -47,6 +50,7 @@ final class DatasetDefinition
         public readonly array $sourceColumns = [],
         public readonly array $excludedColumns = [],
         public readonly ?Closure $perimeter = null,
+        public readonly ?Closure $selfScope = null,
     ) {
         if (! preg_match('/^[a-z0-9_.]+:[a-z0-9_]+$/', $key)) {
             throw new \InvalidArgumentException("Dataset key « $key » must be « moduleKey:name »");

@@ -220,4 +220,25 @@ class DataExtractDisciplineTest extends TestCase
         $this->assertContains(['what' => 'dataset workforce_discipline:discipline (sensitive)', 'reason' => 'permission_denied : the recipient does not hold the required permission'],
             array_map(fn ($e) => array_intersect_key($e, array_flip(['what', 'reason'])), json_decode($f['manifest.json'], true)['exclusions']));
     }
+
+    /** ADR-966.13 (review B) — an employee linked to the recipient AFTER the build : the archive holds his file, it is refused */
+    public function test_a_change_of_what_is_withheld_after_the_build_refuses_the_download(): void
+    {
+        config(['data_extract.exposure' => self::OPEN]);
+        $as = function () {
+            $this->app['auth']->forgetGuards();
+
+            return $this->actingAs($this->owner, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
+        };
+        $id = $as()->postJson('/api/company/data-exports', ['password' => 'password'])->assertStatus(202)->json('export.id');
+        $this->assertArrayHasKey('workforce_discipline:discipline', CompanyDataExport::findOrFail($id)->manifest['self_scopes']);
+        $as()->get("/api/company/data-exports/$id/download")->assertOk();
+
+        $subject = Employee::withoutGlobalScopes()->where('company_id', $this->company->id)->where('employee_number', 'MAT-EXP')->firstOrFail();
+        $subject->forceFill(['user_id' => $this->owner->id])->save(); // the archive holds this file : it is now about the recipient
+        $as()->get("/api/company/data-exports/$id/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
+
+        $subject->forceFill(['user_id' => null])->save();
+        $as()->get("/api/company/data-exports/$id/download")->assertOk();
+    }
 }

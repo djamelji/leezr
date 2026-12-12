@@ -46,6 +46,7 @@ class CompanyDataExportBuilder
         $sink->holderId = ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id)?->id;
 
         $guarded = [];
+        $selfScopes = [];
         foreach (DataExtractRegistry::datasets() as $dataset) {
             if (ExposurePolicy::isGuarded($dataset)) {
                 // P1b-7 (ADR-966.8) : re-read before EACH locked dataset — a revocation or a lost right during the build counts
@@ -66,6 +67,9 @@ class CompanyDataExportBuilder
                     continue;
                 }
                 $guarded[] = $dataset->key;
+                if (($print = ExposurePolicy::selfFingerprint($dataset, $this->company, $sink->holderId)) !== null) {
+                    $selfScopes[$dataset->key] = $print;
+                }
             }
             $this->attempt($dataset->part(), fn () => ($dataset->produce)($this->company, $sink));
         }
@@ -109,7 +113,7 @@ class CompanyDataExportBuilder
 
         // guarded : the datasets delivered whose delivery depends on the recipient (confidential / sensitive, or a business permission), kept with the export (not in the archive's manifest,
         // unchanged until v2) and re-checked at download (ADR-966.8, ADR-966.10)
-        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest, 'guarded' => $guarded];
+        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest, 'guarded' => $guarded, 'self_scopes' => $selfScopes];
     }
 
     private function attempt(string $part, callable $fn): void
