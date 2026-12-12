@@ -48,7 +48,7 @@ final class LeaveExtract implements DataExtractProvider
     public function datasets(): array
     {
         return [
-            new DatasetDefinition(key: 'workforce_leave:leave_types', order: 100, format: 'csv', paths: ['workforce/leave/types.csv'], columns: self::TYPE_COLUMNS,
+            new DatasetDefinition(key: 'workforce_leave:leave_types', scope: 'company', order: 100, format: 'csv', paths: ['workforce/leave/types.csv'], columns: self::TYPE_COLUMNS,
                 sensitivity: 'standard', tables: ['workforce_leave_types'], permission: 'workforce.leave_manage',
                 sourceColumns: ['workforce_leave_types' => ['code', 'name', 'category', 'description', 'counting_unit', 'accrual_mode', 'annual_entitlement_hundredths', 'max_balance_hundredths',
                     'carry_over_hundredths', 'carry_over_deadline_month', 'requires_approval', 'is_paid', 'is_system', 'enabled', 'archived_at', 'market_key', 'template_key', 'sort_order',
@@ -56,8 +56,8 @@ final class LeaveExtract implements DataExtractProvider
                 excludedColumns: ['workforce_leave_types' => self::TENANT + ['id' => 'technical id : the type is referenced by its code']],
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/leave/types.csv', 'leave_types', self::TYPE_COLUMNS, self::types($c))),
 
-            new DatasetDefinition(key: 'workforce_leave:leave_ledger', order: 110, format: 'csv', paths: ['workforce/leave/ledger.csv'], columns: self::LEDGER_COLUMNS,
-                sensitivity: 'personal', tables: ['workforce_leave_ledger_entries'], permission: 'workforce.leave_view_all', temporal: 'recorded_at',
+            new DatasetDefinition(key: 'workforce_leave:leave_ledger', scope: 'business_perimeter', order: 110, format: 'csv', paths: ['workforce/leave/ledger.csv'], columns: self::LEDGER_COLUMNS,
+                sensitivity: 'personal', tables: ['workforce_leave_ledger_entries'], permission: 'workforce.leave_view_all', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('leave'), temporal: 'recorded_at',
                 sourceColumns: ['workforce_leave_ledger_entries' => ['id', 'employee_id', 'leave_type_id', 'entry_type', 'period_key', 'credit', 'debit', 'balance_after', 'reference_type', 'reference_id',
                     'correlation_id', 'description', 'actor_type', 'actor_id', 'recorded_at', 'metadata', 'created_at']],
                 excludedColumns: ['workforce_leave_ledger_entries' => self::TENANT + ['idempotency_key' => 'technical : duplicate guard of the monthly accrual (derived from employee, type and period)']],
@@ -70,8 +70,8 @@ final class LeaveExtract implements DataExtractProvider
                     }
                 }),
 
-            new DatasetDefinition(key: 'workforce_leave:leave_balances', order: 120, format: 'csv', paths: ['workforce/leave/balances.csv'], columns: self::BALANCE_COLUMNS,
-                sensitivity: 'personal', tables: ['workforce_leave_balances'], permission: 'workforce.leave_view_all',
+            new DatasetDefinition(key: 'workforce_leave:leave_balances', scope: 'business_perimeter', order: 120, format: 'csv', paths: ['workforce/leave/balances.csv'], columns: self::BALANCE_COLUMNS,
+                sensitivity: 'personal', tables: ['workforce_leave_balances'], permission: 'workforce.leave_view_all', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('leave'),
                 sourceColumns: ['workforce_leave_balances' => ['employee_id', 'leave_type_id']],
                 excludedColumns: ['workforce_leave_balances' => self::TENANT + ['id' => 'technical id', 'period_year' => 'cache partition ; the balance is restituted over the whole ledger',
                     'cached_accrued' => 'cache : recomputed from the ledger', 'cached_reserved' => 'cache : recomputed from the ledger', 'cached_consumed' => 'cache : recomputed from the ledger',
@@ -79,14 +79,14 @@ final class LeaveExtract implements DataExtractProvider
                     'created_at' => 'cache timestamp', 'updated_at' => 'cache timestamp']],
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/leave/balances.csv', 'leave_balances', self::BALANCE_COLUMNS, self::balances($c))),
 
-            new DatasetDefinition(key: 'workforce_leave:leave_regularisations', order: 130, format: 'csv', paths: ['workforce/leave/regularisations.csv'], columns: self::REGULARISATION_COLUMNS,
+            new DatasetDefinition(key: 'workforce_leave:leave_regularisations', scope: 'business_perimeter', order: 130, format: 'csv', paths: ['workforce/leave/regularisations.csv'], columns: self::REGULARISATION_COLUMNS,
                 sensitivity: 'standard', tables: ['leave_accrual_regularisations'], permission: 'workforce.leave_manage', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('leave'), temporal: 'period_key',
                 sourceColumns: ['leave_accrual_regularisations' => ['period_key', 'status', 'reason', 'employees_credited', 'excluded_employee_ids', 'decided_by', 'decided_at', 'created_at', 'updated_at']],
                 excludedColumns: ['leave_accrual_regularisations' => self::TENANT + ['id' => 'technical id : the decision is identified by its period']],
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/leave/regularisations.csv', 'leave_regularisations', self::REGULARISATION_COLUMNS, self::regularisations($c))),
 
-            new DatasetDefinition(key: 'workforce_leave:leave_requests', order: 140, format: 'csv', paths: ['workforce/leave/requests.csv'], columns: self::REQUEST_COLUMNS,
-                sensitivity: 'personal', tables: ['workforce_leave_requests'], permission: 'workforce.leave_view_all', temporal: 'date_from',
+            new DatasetDefinition(key: 'workforce_leave:leave_requests', scope: 'business_perimeter', order: 140, format: 'csv', paths: ['workforce/leave/requests.csv'], columns: self::REQUEST_COLUMNS,
+                sensitivity: 'personal', tables: ['workforce_leave_requests'], permission: 'workforce.leave_view_all', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('leave'), temporal: 'date_from',
                 sourceColumns: ['workforce_leave_requests' => ['id', 'employee_id', 'leave_type_id', 'date_from', 'date_to', 'start_time', 'end_time', 'days_count_hundredths', 'hours_count_hundredths',
                     'status', 'authorization_status', 'justification_status', 'justification_due_at', 'justification_reminded_at', 'justification_late_at', 'extends_leave_request_id',
                     'reviewer_id', 'review_note', 'reviewed_at', 'consumed_at', 'created_at', 'updated_at']],

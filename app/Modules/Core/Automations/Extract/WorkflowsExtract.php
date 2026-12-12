@@ -15,7 +15,7 @@ final class WorkflowsExtract implements DataExtractProvider
     {
         $p = self::projection();
 
-        return [new DatasetDefinition(key: 'core.workflows:rules', order: 300, format: 'csv', paths: ['settings/workflows.csv'], columns: $p->columns(), sensitivity: 'standard',
+        return [new DatasetDefinition(key: 'core.workflows:rules', scope: 'company', order: 300, format: 'csv', paths: ['settings/workflows.csv'], columns: $p->columns(), sensitivity: 'standard',
             permission: 'automations.manage', tables: ['workflow_rules'], sourceColumns: ['workflow_rules' => $p->sources()],
             excludedColumns: ['workflow_rules' => ['company_id' => 'tenant key (implicit : the archive is one company)', 'executions_today' => 'technical execution counter (reset daily)']],
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('settings/workflows.csv', 'workflows', $p->columns(), $p->rows($c->id))), ...IntegrationsAiExtract::datasets()];

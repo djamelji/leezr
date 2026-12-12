@@ -13,8 +13,7 @@ final class MembersExtract implements DataExtractProvider
 {
     public function datasets(): array
     {
-        return [new DatasetDefinition(
-            key: 'core.members:members', order: 20, format: 'csv', paths: ['members.csv'],
+        return [new DatasetDefinition(key: 'core.members:members', scope: 'company', order: 20, format: 'csv', paths: ['members.csv'],
             columns: ['last_name', 'first_name', 'email', 'membership', 'role', 'access', 'joined_at'],
             sensitivity: 'personal', tables: ['memberships', 'users', 'company_roles'], temporal: null,
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('members.csv', 'members', ['last_name', 'first_name', 'email', 'membership', 'role', 'access', 'joined_at'], self::rows($c)),

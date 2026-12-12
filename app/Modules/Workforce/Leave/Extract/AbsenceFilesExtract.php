@@ -30,7 +30,7 @@ final class AbsenceFilesExtract
     {
         $p = self::projections(new JsonProjection, fn () => '', fn () => '', fn () => ['', '']);
 
-        return [new DatasetDefinition(key: 'workforce_leave:absence_files', order: 480, format: 'csv',
+        return [new DatasetDefinition(key: 'workforce_leave:absence_files', scope: 'business_perimeter', order: 480, format: 'csv',
             paths: ['workforce/leave/absence_details.csv', ...array_map(fn ($f) => "workforce/leave/absence_$f.csv", array_keys($p)), 'workforce/leave/absence_files/*'],
             columns: array_values(array_unique(array_merge(self::DETAILS, ...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'sensitive',
             permission: 'workforce.leave_manage', perimeter: WorkforceAccess::perimeter('leave'), withFiles: true,

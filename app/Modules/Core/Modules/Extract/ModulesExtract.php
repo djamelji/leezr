@@ -22,7 +22,7 @@ final class ModulesExtract implements DataExtractProvider
         $p = self::projections(fn () => '', fn () => '');
         $tables = array_map(fn ($x) => $x->table, array_values($p));
 
-        return [new DatasetDefinition(key: 'core.modules:decisions', order: 280, format: 'csv', paths: array_map(fn ($f) => "settings/modules/$f.csv", array_keys($p)),
+        return [new DatasetDefinition(key: 'core.modules:decisions', scope: 'company', order: 280, format: 'csv', paths: array_map(fn ($f) => "settings/modules/$f.csv", array_keys($p)),
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'standard', permission: 'modules.manage',
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: array_fill_keys($tables, self::TENANT + ['id' => 'technical id']),

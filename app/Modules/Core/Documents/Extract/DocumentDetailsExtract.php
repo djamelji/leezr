@@ -49,7 +49,7 @@ final class DocumentDetailsExtract
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.documents:document_details', order: 200, format: 'csv', paths: array_map(fn ($f) => "documents/details/$f.csv", array_keys(self::FILES)),
+        return [new DatasetDefinition(key: 'core.documents:document_details', scope: 'company', order: 200, format: 'csv', paths: array_map(fn ($f) => "documents/details/$f.csv", array_keys(self::FILES)),
             columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'documents.manage',
             tables: ['member_documents', 'company_documents', 'generated_documents', 'document_types', 'document_type_activations', 'document_templates', 'document_versions', 'document_requests',
                 'document_request_events', 'document_campaigns', 'document_campaign_recipients', 'requirements', 'company_document_settings'],

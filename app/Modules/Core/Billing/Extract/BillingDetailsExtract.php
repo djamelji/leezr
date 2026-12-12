@@ -35,7 +35,7 @@ final class BillingDetailsExtract
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.billing:billing_details', order: 150, format: 'csv',
+        return [new DatasetDefinition(key: 'core.billing:billing_details', scope: 'company', order: 150, format: 'csv',
             paths: array_map(fn ($f) => "billing/$f.csv", array_keys(self::FILES)), columns: array_values(array_unique(array_merge(...array_values(self::FILES)))),
             sensitivity: 'standard', permission: 'billing.manage', temporal: 'created_at',
             tables: ['invoice_lines', 'credit_notes', 'payments', 'payment_refunds', 'company_wallets', 'company_wallet_transactions', 'company_addon_subscriptions', 'company_payment_profiles'],

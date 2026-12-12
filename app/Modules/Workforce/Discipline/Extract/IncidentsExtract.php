@@ -28,7 +28,7 @@ final class IncidentsExtract implements DataExtractProvider
     {
         $p = self::projections(new JsonProjection, fn () => '', fn () => '', fn () => ['', '']);
 
-        return [new DatasetDefinition(key: 'workforce_incidents:incidents', order: 470, format: 'csv',
+        return [new DatasetDefinition(key: 'workforce_incidents:incidents', scope: 'company', order: 470, format: 'csv',
             paths: [...array_map(fn ($f) => "workforce/incidents/$f.csv", array_keys($p)), 'workforce/incidents/files/*'],
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'sensitive',
             permission: 'workforce_incidents.view|workforce_incidents.review', withFiles: true, selfScope: fn (Company $c, int $holder) => DisciplineExtractSupport::selfEmployees($c, $holder),

@@ -44,6 +44,27 @@ return [
         'core.documents:documents' => ['decision' => 'historical — archive content since ADR-846, to be confirmed by the owner\'s policy'],
     ],
 
+    /*
+     * ADR-966.16 (P1c-2) — every dataset declares its scope (DatasetDefinition::$scope). A « company » dataset carrying
+     * personal, confidential or sensitive data is justified here : why the WHOLE company is legitimate for its holder.
+     * « RÉSERVE » marks a known security reserve, tracked in docs/bmad/data-extract-p1b-consolidated.md.
+     */
+    'company_scope' => [
+        'core.members:members' => 'historique ADR-846 : membres de l\'entreprise, remis au propriétaire (seul demandeur) — RÉSERVE R1 : un destinataire exceptionnel non propriétaire les reçoit aussi',
+        'workforce:employees' => 'historique ADR-846 (format figé) : remis au propriétaire — RÉSERVE R1 : ni permission ni périmètre métier pour un destinataire exceptionnel',
+        'workforce:contracts' => 'historique ADR-846 (format figé) : remis au propriétaire — RÉSERVE R1',
+        'workforce:time' => 'historique ADR-846 (format figé) : remis au propriétaire — RÉSERVE R1',
+        'core.audit:audit' => 'historique ADR-846 : journal de l\'entreprise remis au propriétaire — RÉSERVE R1',
+        'core.documents:documents' => 'historique ADR-846 — RÉSERVE BLOQUANTE D2 : tous les documents générés, sans les droits de leur domaine d\'origine (P1c-1)',
+        'core.settings:fields_policies' => 'définitions et politiques des champs : réglage de l\'entreprise (settings.manage, sans périmètre dans l\'application)',
+        'core.documents:document_details' => 'documents.manage — RÉSERVE R2 : gestion documentaire ≠ consultation de tous les dossiers, à trancher avec P1c-1',
+        'workforce_payroll:payroll' => 'écrans de paie à l\'échelle de l\'entreprise pour compensation_read (aucun filtre par salarié, vérifié ADR-966.12)',
+        'workforce_payroll:dsn' => 'déclarations de l\'entreprise (payroll_export, sans filtre par salarié dans l\'application)',
+        'core.documents:payslip_imports' => 'imports de bulletins de l\'entreprise (payslips.review, sans périmètre dans l\'application)',
+        'workforce_discipline:discipline' => 'DisciplineAccess lit toute l\'entreprise ; restriction individuelle « jamais à son propre sujet » (selfScope, ADR-966.13)',
+        'workforce_incidents:incidents' => 'DisciplineAccess::canView lit toute l\'entreprise ; restriction individuelle (selfScope, ADR-966.13)',
+    ],
+
     'partial' => [
         // P1b-7a (ADR-966.9) — confidential, closed by default : exported only once the owner's exposure policy opens them
         'workforce_payroll_runs' => 'périodes de paie exportées ; instantanés exported_snapshot / policy_snapshot : pending_policy (contexte complet des règles)',

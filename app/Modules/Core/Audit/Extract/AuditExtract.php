@@ -15,7 +15,7 @@ final class AuditExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.audit:audit', order: 80, format: 'csv', paths: ['audit/company_audit_log.csv'], columns: self::COLUMNS,
+        return [new DatasetDefinition(key: 'core.audit:audit', scope: 'company', order: 80, format: 'csv', paths: ['audit/company_audit_log.csv'], columns: self::COLUMNS,
             sensitivity: 'personal', tables: ['company_audit_logs'], temporal: 'created_at',
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('audit/company_audit_log.csv', 'audit', self::COLUMNS, self::rows($c)))];
     }

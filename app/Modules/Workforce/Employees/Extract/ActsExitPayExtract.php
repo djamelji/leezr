@@ -42,12 +42,12 @@ final class ActsExitPayExtract
         [$payTables, $paySources] = $set($pay);
 
         return [
-            new DatasetDefinition(key: 'workforce:acts', order: 440, format: 'csv', paths: array_map(fn ($f) => "workforce/acts/$f.csv", array_keys($acts)),
+            new DatasetDefinition(key: 'workforce:acts', scope: 'business_perimeter', order: 440, format: 'csv', paths: array_map(fn ($f) => "workforce/acts/$f.csv", array_keys($acts)),
                 columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($acts))))), sensitivity: 'confidential', permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
                 tables: $actTables, sourceColumns: $actSources,
                 excludedColumns: ['workforce_act_rates' => self::TENANT, 'workforce_act_records' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter']],
                 produce: fn (Company $c, ExtractSink $sink) => self::produceActs($c, $sink)),
-            new DatasetDefinition(key: 'workforce:exit_pay', order: 450, format: 'csv',
+            new DatasetDefinition(key: 'workforce:exit_pay', scope: 'business_perimeter', order: 450, format: 'csv',
                 paths: [...array_map(fn ($f) => "workforce/departures/$f.csv", array_keys($pay)), 'workforce/departures/exit_document_pay.csv'],
                 columns: array_values(array_unique(array_merge(self::EXIT_DOC_PAY, ...array_map(fn ($x) => $x->columns(), array_values($pay))))), sensitivity: 'confidential',
                 permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), tables: $payTables, sourceColumns: $paySources,

@@ -19,13 +19,13 @@ final class WorkforceExtract implements DataExtractProvider
     public function datasets(): array
     {
         return [
-            new DatasetDefinition(key: 'workforce:employees', order: 30, format: 'csv', paths: ['workforce/employees.csv'], columns: self::EMPLOYEE_COLUMNS,
+            new DatasetDefinition(key: 'workforce:employees', scope: 'company', order: 30, format: 'csv', paths: ['workforce/employees.csv'], columns: self::EMPLOYEE_COLUMNS,
                 sensitivity: 'personal', tables: ['workforce_employees', 'workforce_departments', 'workforce_job_roles'],
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/employees.csv', 'employees', self::EMPLOYEE_COLUMNS, self::employees($c))),
-            new DatasetDefinition(key: 'workforce:contracts', order: 40, format: 'csv', paths: ['workforce/contracts.csv'], columns: self::CONTRACT_COLUMNS,
+            new DatasetDefinition(key: 'workforce:contracts', scope: 'company', order: 40, format: 'csv', paths: ['workforce/contracts.csv'], columns: self::CONTRACT_COLUMNS,
                 sensitivity: 'personal', tables: ['workforce_employment_contracts'], temporal: 'start_date',
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/contracts.csv', 'contracts', self::CONTRACT_COLUMNS, self::contracts($c))),
-            new DatasetDefinition(key: 'workforce:time', order: 50, format: 'csv',
+            new DatasetDefinition(key: 'workforce:time', scope: 'company', order: 50, format: 'csv',
                 paths: ['workforce/time/entries_{year}.csv', 'workforce/time/breaks_{year}.csv', 'workforce/time/daily_{year}.csv', 'workforce/time/planning_{year}.csv', 'workforce/time/leaves_{year}.csv'],
                 columns: array_merge(...array_values(TimeExportService::COLUMNS)),
                 sensitivity: 'personal', tables: ['workforce_time_entries', 'workforce_time_entry_breaks', 'workforce_timesheet_lines', 'workforce_shifts', 'workforce_leave_requests'],

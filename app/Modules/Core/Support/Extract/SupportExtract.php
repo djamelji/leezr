@@ -21,7 +21,7 @@ final class SupportExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.support:tickets', order: 290, format: 'csv', paths: ['support/tickets.csv', 'support/messages.csv'],
+        return [new DatasetDefinition(key: 'core.support:tickets', scope: 'company', order: 290, format: 'csv', paths: ['support/tickets.csv', 'support/messages.csv'],
             columns: array_values(array_unique([...self::TICKETS, ...self::MESSAGES])), sensitivity: 'standard', permission: 'support.view',
             tables: ['support_tickets', 'support_messages'],
             sourceColumns: [

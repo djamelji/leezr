@@ -32,7 +32,7 @@ final class IntegrationsAiExtract
             'ai_drafts' => self::TENANT + ['payload' => 'content of the draft : pending_policy (ADR-966.15) — it inherits the classification of the domain it drafts (payroll : confidential ; discipline : sensitive…), which the model does not record reliably ; never exported raw'],
         ];
 
-        return [new DatasetDefinition(key: 'core.workflows:integrations_ai', order: 270, format: 'csv', paths: array_map(fn ($f) => "settings/integrations/$f.csv", array_keys($p)),
+        return [new DatasetDefinition(key: 'core.workflows:integrations_ai', scope: 'company', order: 270, format: 'csv', paths: array_map(fn ($f) => "settings/integrations/$f.csv", array_keys($p)),
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'standard', permission: 'integrations.manage',
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t] ?? self::TENANT, $tables)),

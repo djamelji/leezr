@@ -18,7 +18,7 @@ final class JobdomainExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.jobdomain:jobdomain', order: 170, format: 'csv', paths: ['organisation/jobdomain.csv'], columns: self::COLUMNS,
+        return [new DatasetDefinition(key: 'core.jobdomain:jobdomain', scope: 'company', order: 170, format: 'csv', paths: ['organisation/jobdomain.csv'], columns: self::COLUMNS,
             sensitivity: 'standard', tables: ['company_jobdomain', 'jobdomains'],
             sourceColumns: ['company_jobdomain' => ['jobdomain_id', 'created_at'], 'jobdomains' => ['key', 'label', 'sector']],
             excludedColumns: [

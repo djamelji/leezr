@@ -51,9 +51,9 @@ final class SignatureExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        return [new DatasetDefinition(key: 'workforce_signature:signatures', order: 210, format: 'files',
+        return [new DatasetDefinition(key: 'workforce_signature:signatures', scope: 'business_perimeter', order: 210, format: 'files',
             paths: [...array_map(fn ($f) => "signature/$f.csv", array_keys(self::FILES)), 'signature/files/*'],
-            columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'workforce_signature.view', withFiles: true,
+            columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'workforce_signature.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), withFiles: true,
             tables: ['workforce_signature_requests', 'workforce_signature_signers', 'workforce_signature_events', 'workforce_signature_certificates', 'workforce_signature_enrollments', 'workforce_signature_settings'],
             sourceColumns: [
                 'workforce_signature_requests' => ['id', 'generated_document_id', 'subject_type', 'subject_id', 'document_sha256', 'document_version', 'initiator_id', 'provider', 'signature_level',

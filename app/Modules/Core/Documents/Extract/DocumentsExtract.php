@@ -25,7 +25,7 @@ final class DocumentsExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.documents:documents', order: 90, format: 'files',
+        return [new DatasetDefinition(key: 'core.documents:documents', scope: 'company', order: 90, format: 'files',
             paths: ['documents/index.csv', 'documents/personnel/*', 'documents/company/*', 'documents/generated/*', 'documents/payslips/*'],
             columns: ['kind', 'id', 'file', 'status'], sensitivity: 'confidential', tables: [...array_keys(self::SOURCES), 'stored_files'], withFiles: true,
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...DocumentDetailsExtract::datasets()];

@@ -54,12 +54,12 @@ final class PayrollExtract implements DataExtractProvider
         ];
 
         return [
-            new DatasetDefinition(key: 'workforce_payroll:payroll', order: 400, format: 'csv', paths: array_map(fn ($f) => "workforce/payroll/$f.csv", array_keys($p)),
+            new DatasetDefinition(key: 'workforce_payroll:payroll', scope: 'company', order: 400, format: 'csv', paths: array_map(fn ($f) => "workforce/payroll/$f.csv", array_keys($p)),
                 columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'confidential',
                 permission: 'workforce.compensation_read', tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
                 excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t], $tables)),
                 produce: fn (Company $c, ExtractSink $sink) => self::producePayroll($c, $sink)),
-            new DatasetDefinition(key: 'workforce_payroll:dsn', order: 410, format: 'csv', paths: ['workforce/payroll/dsn_declarations.csv', 'workforce/payroll/dsn/*'],
+            new DatasetDefinition(key: 'workforce_payroll:dsn', scope: 'company', order: 410, format: 'csv', paths: ['workforce/payroll/dsn_declarations.csv', 'workforce/payroll/dsn/*'],
                 columns: self::DSN_COLUMNS, sensitivity: 'confidential', permission: 'workforce.payroll_export', tables: ['workforce_dsn_declarations'], withFiles: true,
                 sourceColumns: ['workforce_dsn_declarations' => ['id', 'payroll_run_id', 'declaration_type', 'period_month', 'status', 'payload_hash', 'file_path',
                     'validation_errors', 'generated_by', 'generated_at', 'exported_by', 'exported_at', 'submission_reference', 'submitted_by', 'submitted_at', 'gateway_driver',

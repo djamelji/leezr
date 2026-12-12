@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Core\DataExtract\DataExtractRegistry;
+use App\Core\DataExtract\DatasetDefinition;
+use App\Core\DataExtract\ExposurePolicy;
+use App\Core\Models\Company;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -129,6 +132,36 @@ class DataExtractCoverageInvariantTest extends TestCase
                     $this->assertNotEmpty(trim($why), "{$d->key} : $t.$col excluded without a reason");
                 }
             }
+        }
+    }
+
+    /**
+     * ADR-966.16 (P1c-2) — every dataset declares WHOM its data is about ; an undeclared scope never means the whole company.
+     * A business perimeter carries the owning module's « see everyone » rule ; a « company » dataset of personal data or
+     * more is justified in config/data_extract.php (company_scope) — the audited matrix.
+     */
+    public function test_every_dataset_declares_its_scope(): void
+    {
+        $justified = config('data_extract.company_scope');
+        $keys = [];
+        foreach (DataExtractRegistry::datasets() as $d) {
+            $keys[$d->key] = $d->scope;
+            $this->assertContains($d->scope, DatasetDefinition::SCOPES, "{$d->key} : scope not declared");
+            if ($d->scope === 'business_perimeter') {
+                $this->assertNotNull($d->perimeter, "{$d->key} : a business perimeter needs the owning module's « see everyone » rule");
+            }
+            if ($d->scope === 'company') {
+                $this->assertNull($d->perimeter, "{$d->key} : a company dataset has no perimeter — declare business_perimeter");
+                if ($d->sensitivity !== 'standard') {
+                    $this->assertNotEmpty($justified[$d->key] ?? null, "{$d->key} : {$d->sensitivity} data on the whole company must be justified in data_extract.company_scope");
+                }
+            }
+            if ($d->scope === 'individual') {
+                $this->assertSame(ExposurePolicy::INDIVIDUAL, ExposurePolicy::refusal($d, new Company, null), "{$d->key} : never in a company archive");
+            }
+        }
+        foreach (array_keys($justified) as $k) {
+            $this->assertSame('company', $keys[$k] ?? null, "company_scope.$k : not a registered company-scope dataset");
         }
     }
 }

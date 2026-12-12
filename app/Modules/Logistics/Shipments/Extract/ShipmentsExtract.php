@@ -15,7 +15,7 @@ final class ShipmentsExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        return [new DatasetDefinition(key: 'logistics_shipments:shipments', order: 60, format: 'csv', paths: ['logistics/shipments.csv'], columns: self::COLUMNS,
+        return [new DatasetDefinition(key: 'logistics_shipments:shipments', scope: 'company', order: 60, format: 'csv', paths: ['logistics/shipments.csv'], columns: self::COLUMNS,
             sensitivity: 'standard', tables: ['shipments'], temporal: 'created_at',
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('logistics/shipments.csv', 'shipments', self::COLUMNS, self::rows($c)))];
     }

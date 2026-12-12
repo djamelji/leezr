@@ -28,7 +28,7 @@ final class PayslipImportsExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.documents:payslip_imports', order: 420, format: 'csv',
+        return [new DatasetDefinition(key: 'core.documents:payslip_imports', scope: 'company', order: 420, format: 'csv',
             paths: ['documents/payslip_imports/batches.csv', 'documents/payslip_imports/items.csv', 'documents/payslip_imports/pages.csv', 'documents/payslip_imports/files/*'],
             columns: array_values(array_unique([...self::BATCHES, ...self::ITEMS, ...self::PAGES])), sensitivity: 'confidential', permission: 'payslips.review', withFiles: true,
             tables: ['payslip_import_batches', 'payslip_import_items', 'payslip_import_pages'],

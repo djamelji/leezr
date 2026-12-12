@@ -114,7 +114,7 @@ class DataExtractExposurePolicyTest extends TestCase
 
     private function locked(?string $permission = 'documents.manage', string $sensitivity = 'sensitive'): DatasetDefinition
     {
-        return new DatasetDefinition(key: 'core.documents:fictive_sensitive', order: 999, format: 'csv', paths: ['x.csv'], columns: ['a'], sensitivity: $sensitivity,
+        return new DatasetDefinition(key: 'core.documents:fictive_sensitive', scope: 'company', order: 999, format: 'csv', paths: ['x.csv'], columns: ['a'], sensitivity: $sensitivity,
             tables: [], produce: fn () => null, permission: $permission);
     }
 
@@ -153,7 +153,7 @@ class DataExtractExposurePolicyTest extends TestCase
         config(['data_extract.exposure' => ['core.documents:fictive_sensitive' => ['decision' => 'owner, test']]]);
         $this->assertNull(ExposurePolicy::refusal($this->locked(), $c, $this->owner));
         $this->assertNull(ExposurePolicy::refusal($this->locked(), $c, $this->admin), 'admin role holds the permission');
-        $this->assertSame('locked_by_policy', ExposurePolicy::refusal(new DatasetDefinition(key: 'core.documents:other', order: 1, format: 'csv', paths: [], columns: [],
+        $this->assertSame('locked_by_policy', ExposurePolicy::refusal(new DatasetDefinition(scope: 'company', key: 'core.documents:other', order: 1, format: 'csv', paths: [], columns: [],
             sensitivity: 'confidential', tables: [], produce: fn () => null), $c, $this->owner), 'opening one dataset opens no other');
 
         $reader = User::factory()->create();
@@ -237,5 +237,20 @@ class DataExtractExposurePolicyTest extends TestCase
         config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'reopened']]]);
         $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
         $this->assertSame(CompanyDataExport::REVOKED, $export->fresh()->status);
+    }
+
+    /** ADR-966.16 — fail closed : no declared scope, or a perimeter dataset without its rule, or one individual : never built */
+    public function test_an_undeclared_or_individual_scope_is_never_built(): void
+    {
+        $make = fn (?string $scope, ?\Closure $perimeter = null) => new DatasetDefinition(key: 'core.documents:fictive_scope', scope: $scope, order: 999, format: 'csv',
+            paths: ['x.csv'], columns: ['a'], sensitivity: 'standard', tables: [], produce: fn () => null, perimeter: $perimeter);
+        $this->assertSame('scope_undeclared', ExposurePolicy::refusal($make(null), $this->company, $this->owner));
+        $this->assertSame('scope_undeclared', ExposurePolicy::refusal($make('business_perimeter'), $this->company, $this->owner));
+        $this->assertSame('individual_scope', ExposurePolicy::refusal($make('individual'), $this->company, $this->owner));
+        $this->assertNull(ExposurePolicy::refusal($make('business_perimeter', fn () => true), $this->company, $this->owner));
+        $this->assertNull(ExposurePolicy::refusal($make('company'), $this->company, $this->owner));
+        $this->assertTrue(ExposurePolicy::isGuarded($make(null)), 'an undeclared scope is re-checked at download too');
+        $this->expectException(\InvalidArgumentException::class);
+        $make('everyone');
     }
 }

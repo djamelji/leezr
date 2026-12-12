@@ -22,7 +22,7 @@ final class TaxProfilesExtract
     {
         $p = self::projection(new JsonProjection, fn () => '');
 
-        return [new DatasetDefinition(key: 'workforce_payroll:tax_profiles', order: 490, format: 'csv', paths: ['workforce/payroll/tax_profiles.csv'], columns: $p->columns(),
+        return [new DatasetDefinition(key: 'workforce_payroll:tax_profiles', scope: 'business_perimeter', order: 490, format: 'csv', paths: ['workforce/payroll/tax_profiles.csv'], columns: $p->columns(),
             sensitivity: 'sensitive', permission: 'workforce.compensation_read', perimeter: WorkforceAccess::perimeter('employee'),
             tables: ['workforce_employee_tax_profiles'], sourceColumns: ['workforce_employee_tax_profiles' => $p->sources()],
             excludedColumns: ['workforce_employee_tax_profiles' => ['company_id' => 'tenant key (implicit : the archive is one company)']],

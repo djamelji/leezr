@@ -20,7 +20,7 @@ final class RolesExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.roles:roles', order: 160, format: 'csv', paths: ['organisation/roles.csv', 'organisation/permissions.csv'],
+        return [new DatasetDefinition(key: 'core.roles:roles', scope: 'company', order: 160, format: 'csv', paths: ['organisation/roles.csv', 'organisation/permissions.csv'],
             columns: array_values(array_unique(array_merge(self::ROLE_COLUMNS, self::PERMISSION_COLUMNS))), sensitivity: 'standard', permission: 'roles.manage',
             tables: ['company_roles', 'company_role_permission', 'company_permissions'],
             sourceColumns: [

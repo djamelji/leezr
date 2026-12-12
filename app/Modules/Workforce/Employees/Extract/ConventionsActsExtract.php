@@ -23,7 +23,7 @@ final class ConventionsActsExtract
         $p = self::projections(fn () => '');
         $tables = array_map(fn ($x) => $x->table, array_values($p));
 
-        return [new DatasetDefinition(key: 'workforce:conventions_acts', order: 310, format: 'csv', paths: array_map(fn ($f) => "workforce/organisation/$f.csv", array_keys($p)),
+        return [new DatasetDefinition(key: 'workforce:conventions_acts', scope: 'company', order: 310, format: 'csv', paths: array_map(fn ($f) => "workforce/organisation/$f.csv", array_keys($p)),
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'standard', permission: 'workforce.view',
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: array_fill_keys($tables, self::TENANT),

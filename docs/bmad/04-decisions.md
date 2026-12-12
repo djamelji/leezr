@@ -35906,3 +35906,28 @@ Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et l
 - **Brouillons de l'assistant** (`assistant_drafts.payload`) : on ne tranche pas en bloc. Un brouillon hérite de la classification du domaine qu'il rédige (paie : confidentiel ; discipline : sensible). Le modèle ne l'enregistre pas de façon fiable : le contenu reste **retenu** (`pending_policy`), jamais exporté brut. Aucune nouvelle architecture IA n'est créée pour clore P1b.
 - **Journal de la géolocalisation (revue)** : la génération journalise le nombre de positions et le destinataire, **jamais les coordonnées**. Le téléchargement a son propre journal (`company_export.downloaded`, avec son résultat). Tentative, génération et téléchargement sont ainsi distincts.
 - **Preuves** : l'invariant accepte le statut `individual` (catégorie `personal` seulement) ; un test vérifie qu'une notification n'entre jamais dans l'archive, même avec tous les jeux ouverts.
+
+### ADR-966.16 — P1c-2 : invariant contractuel des périmètres (2026-12-12)
+
+**Contrat.** Chaque `DatasetDefinition` déclare `scope` :
+- `company` : donnée de l'entreprise, ou droit que l'application accorde sur toute l'entreprise ;
+- `business_perimeter` : donnée sur des personnes, que l'application montre dans un périmètre. Le jeu porte alors **obligatoirement** la règle « voir tout le monde » du module ;
+- `individual` : donnée d'une seule personne, jamais dans une archive d'entreprise.
+
+**Règles de refus :**
+- **Une absence de déclaration ne vaut jamais « toute l'entreprise »** : refus `scope_undeclared` à la génération et au téléchargement.
+- Un `business_perimeter` sans règle de périmètre est aussi refusé `scope_undeclared`.
+- Un jeu `individual` est refusé `individual_scope`.
+
+**Matrice auditée.** Un jeu `company` qui porte des données personnelles, confidentielles ou sensibles est justifié dans `config/data_extract.php` (`company_scope`), avec ses réserves. L'invariant (`DataExtractCoverageInvariantTest::test_every_dataset_declares_its_scope`) échoue :
+- pour tout nouveau jeu incomplet (sans portée, périmètre métier sans règle, jeu entreprise avec périmètre, donnée non standard non justifiée) ;
+- pour toute justification orpheline.
+
+**Audit des 41 jeux :**
+- **Anomalie trouvée et corrigée.** `workforce_signature:signatures` était déclaré sans périmètre, alors que l'application lit les signatures dans le périmètre employé (`SignatureReadModel`). C'est un oubli de l'ADR-966.12, déjà validé. Le jeu passe en `business_perimeter` avec la règle employé (test : lecteur d'équipe refusé, lecteur de toute l'entreprise accepté). Les congés sous `leave_view_all` déclarent aussi la règle « congés », qui est la même : aucun changement de droit.
+- **Réserves documentées, non modifiées** (pas de changement silencieux des jeux historiques) :
+  - **R1** : les 5 jeux historiques personnels (membres, salariés, contrats, temps, audit) sont remis au propriétaire, seul demandeur. Un destinataire exceptionnel non propriétaire les reçoit sans permission ni périmètre métier.
+  - **R2** : `documents.manage` (détails documentaires), car gérer des documents n'est pas consulter tous les dossiers.
+  - **D2** : documents historiques, bloquant avant la production (P1c-1).
+
+**Compatibilité P2.** Le contrat permettra plus tard d'extraire seulement les lignes du périmètre autorisé, par exemple un manager qui exporte le planning de son équipe. Aujourd'hui, l'archive d'entreprise exige le périmètre entier ; aucune interface P2 n'est développée.

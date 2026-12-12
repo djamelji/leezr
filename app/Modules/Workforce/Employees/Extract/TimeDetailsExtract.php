@@ -36,7 +36,7 @@ final class TimeDetailsExtract
         ];
         $tables = array_map(fn ($p) => $p->table, array_values($projections));
 
-        return [new DatasetDefinition(key: 'workforce:time_details', order: 230, format: 'csv',
+        return [new DatasetDefinition(key: 'workforce:time_details', scope: 'business_perimeter', order: 230, format: 'csv',
             paths: array_map(fn ($f) => "workforce/time/details/$f.csv", array_keys($projections)),
             columns: array_values(array_unique(array_merge(...array_map(fn ($p) => $p->columns(), array_values($projections))))),
             sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('time'),

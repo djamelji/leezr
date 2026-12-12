@@ -36,7 +36,7 @@ final class DisciplineExtract implements DataExtractProvider
     {
         $p = self::projections(new JsonProjection, fn () => '', fn () => '', fn () => ['', '']);
 
-        return [new DatasetDefinition(key: 'workforce_discipline:discipline', order: 460, format: 'csv',
+        return [new DatasetDefinition(key: 'workforce_discipline:discipline', scope: 'company', order: 460, format: 'csv',
             paths: [...array_map(fn ($f) => "workforce/discipline/$f.csv", array_keys($p)), 'workforce/discipline/files/*'],
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'sensitive',
             permission: 'workforce_discipline.view|workforce_discipline.facts_review', withFiles: true, selfScope: fn (Company $c, int $holder) => DisciplineExtractSupport::selfEmployees($c, $holder),

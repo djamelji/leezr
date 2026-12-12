@@ -13,8 +13,7 @@ final class CompanyProfileExtract implements DataExtractProvider
 {
     public function datasets(): array
     {
-        return [new DatasetDefinition(
-            key: 'core.settings:company', order: 10, format: 'json', paths: ['company.json'],
+        return [new DatasetDefinition(key: 'core.settings:company', scope: 'company', order: 10, format: 'json', paths: ['company.json'],
             columns: ['name', 'slug', 'status', 'siret', 'naf_code', 'address', 'market', 'legal_status', 'activity', 'plan', 'average_headcount', 'created_at', 'active_modules'],
             sensitivity: 'standard', tables: ['companies'],
             produce: function (Company $c, ExtractSink $sink) {

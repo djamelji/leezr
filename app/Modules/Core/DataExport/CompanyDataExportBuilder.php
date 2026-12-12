@@ -61,6 +61,8 @@ class CompanyDataExportBuilder
                     $sink->exclude("dataset {$dataset->key} ({$dataset->sensitivity})", match ($refusal) {
                         ExposurePolicy::LOCKED => 'locked_by_policy : not opened by the owner\'s exposure policy',
                         ExposurePolicy::PERIMETER => 'perimeter_denied : the recipient does not see the whole company in this domain',
+                        ExposurePolicy::UNDECLARED => 'scope_undeclared : the dataset does not declare whom its data is about',
+                        ExposurePolicy::INDIVIDUAL => 'individual_scope : data of one person, never in a company archive',
                         default => 'permission_denied : the recipient does not hold the required permission',
                     });
 

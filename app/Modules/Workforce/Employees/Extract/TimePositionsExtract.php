@@ -23,7 +23,7 @@ final class TimePositionsExtract
     {
         $p = self::projection(fn () => '');
 
-        return [new DatasetDefinition(key: 'workforce:time_positions', order: 500, format: 'csv', paths: ['workforce/time/positions.csv'], columns: $p->columns(),
+        return [new DatasetDefinition(key: 'workforce:time_positions', scope: 'business_perimeter', order: 500, format: 'csv', paths: ['workforce/time/positions.csv'], columns: $p->columns(),
             sensitivity: 'sensitive', permission: 'workforce.time_geo_view', perimeter: WorkforceAccess::perimeter('time'),
             tables: ['workforce_time_entry_positions'], sourceColumns: ['workforce_time_entry_positions' => $p->sources()],
             excludedColumns: ['workforce_time_entry_positions' => ['company_id' => 'tenant key (implicit : the archive is one company)', 'id' => 'technical id']],

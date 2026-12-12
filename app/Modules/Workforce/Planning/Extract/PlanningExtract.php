@@ -36,7 +36,7 @@ final class PlanningExtract implements DataExtractProvider
             'workforce_shift_swaps' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter'],
         ];
 
-        return [new DatasetDefinition(key: 'workforce_planning:planning', order: 220, format: 'csv',
+        return [new DatasetDefinition(key: 'workforce_planning:planning', scope: 'business_perimeter', order: 220, format: 'csv',
             paths: array_map(fn ($f) => "workforce/planning/$f.csv", array_keys($projections)),
             columns: array_values(array_unique(array_merge(...array_map(fn ($p) => $p->columns(), array_values($projections))))),
             sensitivity: 'personal', permission: 'workforce.planning_view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('planning'),

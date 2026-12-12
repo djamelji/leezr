@@ -203,4 +203,12 @@ class DataExtractActsPayTest extends TestCase
             $this->assertArrayHasKey($file, $f);
         }
     }
+
+    /** ADR-966.16 — anomaly found by the P1c-2 audit : signatures are read within the employee perimeter in the application */
+    public function test_signatures_need_the_whole_company_perimeter(): void
+    {
+        $dataset = collect(\App\Core\DataExtract\DataExtractRegistry::datasets())->firstWhere('key', 'workforce_signature:signatures');
+        $this->assertSame('perimeter_denied', \App\Core\DataExtract\ExposurePolicy::refusal($dataset, $this->company, $this->member('sign', ['workforce_signature.view', 'workforce.view'])));
+        $this->assertNull(\App\Core\DataExtract\ExposurePolicy::refusal($dataset, $this->company, $this->member('signhr', ['workforce_signature.view', 'workforce.view', 'workforce.view_all'])));
+    }
 }

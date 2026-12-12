@@ -35,7 +35,7 @@ final class FieldsAndPoliciesExtract
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
     {
-        return [new DatasetDefinition(key: 'core.settings:fields_policies', order: 190, format: 'csv', paths: array_map(fn ($f) => "$f.csv", array_keys(self::FILES)),
+        return [new DatasetDefinition(key: 'core.settings:fields_policies', scope: 'company', order: 190, format: 'csv', paths: array_map(fn ($f) => "$f.csv", array_keys(self::FILES)),
             columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'settings.manage',
             tables: ['field_definitions', 'field_activations', 'field_values', 'field_value_changes', 'person_field_disclosures', 'company_policies', 'memberships'],
             sourceColumns: [

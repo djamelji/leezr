@@ -27,10 +27,15 @@ final class ExposurePolicy
 
     public const PERIMETER = 'perimeter_denied';
 
+    /** ADR-966.16 : a dataset without a declared scope, or about one individual, never enters a company archive */
+    public const UNDECLARED = 'scope_undeclared';
+
+    public const INDIVIDUAL = 'individual_scope';
+
     /** a dataset whose delivery depends on who receives the archive : re-checked during the build and at download */
     public static function isGuarded(DatasetDefinition $dataset): bool
     {
-        return self::isLocked($dataset) || $dataset->permission !== null || $dataset->perimeter !== null;
+        return self::isLocked($dataset) || $dataset->permission !== null || $dataset->perimeter !== null || $dataset->scope !== 'company';
     }
 
     public static function isLocked(DatasetDefinition $dataset): bool
@@ -49,6 +54,15 @@ final class ExposurePolicy
     /** null : the dataset may be produced for this holder ; otherwise why it is withheld */
     public static function refusal(DatasetDefinition $dataset, Company $company, ?User $holder): ?string
     {
+        if ($dataset->scope === null) {
+            return self::UNDECLARED;
+        }
+        if ($dataset->scope === 'individual') {
+            return self::INDIVIDUAL;
+        }
+        if ($dataset->scope === 'business_perimeter' && $dataset->perimeter === null) {
+            return self::UNDECLARED; // a business perimeter without the module's rule is not declared : fail closed
+        }
         $locked = self::isLocked($dataset);
         if ($locked && self::decision($dataset->key) === null) {
             return self::LOCKED;

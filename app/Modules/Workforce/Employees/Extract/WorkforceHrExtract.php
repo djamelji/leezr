@@ -53,7 +53,7 @@ final class WorkforceHrExtract
             'workforce_exit_documents' => self::TENANT + ['corrections' => self::PAY, 'payment_confirmation' => self::PAY],
         ];
 
-        return [new DatasetDefinition(key: 'workforce:hr_details', order: 240, format: 'files',
+        return [new DatasetDefinition(key: 'workforce:hr_details', scope: 'business_perimeter', order: 240, format: 'files',
             paths: [...array_map(fn ($f) => "workforce/hr/$f.csv", [...array_keys($projections), 'expenses', 'onboarding_answers']), 'workforce/hr/expense_receipts/*'],
             columns: array_values(array_unique(array_merge(self::EXPENSE_COLUMNS, self::ANSWER_COLUMNS, ...array_map(fn ($p) => $p->columns(), array_values($projections))))),
             sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), withFiles: true,
