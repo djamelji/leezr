@@ -100,7 +100,7 @@ class Ux41LeaveBalanceScopeTest extends TestCase
         return $e;
     }
 
-    private function userWith(array $perms, ?Employee $asEmployee = null, string $role = 'member'): User
+    private function userWith(array $perms, ?Employee $asEmployee = null, string $role = 'user'): User
     {
         $user = User::factory()->create();
         $r = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => true]);

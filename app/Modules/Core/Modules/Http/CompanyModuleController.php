@@ -116,7 +116,7 @@ class CompanyModuleController
             app(AuditLogger::class)->logCompany($company->id, AuditAction::MODULE_ENABLED, 'module', $key);
 
             // ADR-129: detect abnormal module toggling
-            SecurityDetector::check('abnormal.module_toggling', "module:{$key}:company:{$company->id}", $company->id, $request->user()->id);
+            SecurityDetector::check('abnormal.module_toggling', "module:{$key}:company:{$company->id}", $company->id, null, ['company_user_id' => $request->user()->id]); // ADR-969.14 — actor_id is a Platform operator
         }
 
         return response()->json($result['data'], $result['status']);
@@ -166,7 +166,7 @@ class CompanyModuleController
             app(AuditLogger::class)->logCompany($company->id, AuditAction::MODULE_DISABLED, 'module', $key);
 
             // ADR-129: detect abnormal module toggling
-            SecurityDetector::check('abnormal.module_toggling', "module:{$key}:company:{$company->id}", $company->id, $request->user()->id);
+            SecurityDetector::check('abnormal.module_toggling', "module:{$key}:company:{$company->id}", $company->id, null, ['company_user_id' => $request->user()->id]); // ADR-969.14 — actor_id is a Platform operator
         }
 
         return response()->json($result['data'], $result['status']);

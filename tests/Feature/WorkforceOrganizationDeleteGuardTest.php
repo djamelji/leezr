@@ -48,7 +48,7 @@ class WorkforceOrganizationDeleteGuardTest extends TestCase
         $this->admin = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'r-'.uniqid(), 'name' => 'Admin', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', ['workforce.view', 'workforce.manage', 'workforce.admin'])->pluck('id')->toArray());
-        Membership::create(['user_id' => $this->admin->id, 'company_id' => $this->company->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $this->admin->id, 'company_id' => $this->company->id, 'role' => 'user', 'company_role_id' => $role->id]);
     }
 
     private function dept(array $attrs = []): Department

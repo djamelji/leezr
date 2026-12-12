@@ -37,7 +37,7 @@ class CompanyLifecycleReadModel
         $unpaid = DB::table('invoices')->where('company_id', $company->id)->whereIn('status', ['open', 'overdue'])->where('amount_due', '>', 0);
         $payroll = DB::getSchemaBuilder()->hasTable('workforce_payroll_runs')
             ? DB::table('workforce_payroll_runs')->where('company_id', $company->id)->whereIn('status', ['computed', 'validated'])->count() : 0;
-        $latest = CompanyDataExport::where('company_id', $company->id)->latest('id')->first();
+        $latest = CompanyDataExport::newestFor($company->id, 1)->first(); // ADR-969.13 — never a sort over whole rows
 
         return [
             'commercial' => [

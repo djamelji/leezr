@@ -118,7 +118,7 @@ class WorkforceRepeatWeekTemplateM4Test extends TestCase
         $u = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $cid, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', $perms)->pluck('id')->toArray());
-        Membership::create(['user_id' => $u->id, 'company_id' => $cid, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $u->id, 'company_id' => $cid, 'role' => 'user', 'company_role_id' => $role->id]);
 
         return $u;
     }

@@ -55,6 +55,7 @@ class LogisticsFieldsIntegrationTest extends TestCase
         $this->memberMembership = $this->company->memberships()->create([
             'user_id' => $this->member->id,
             'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
     }
 

@@ -52,7 +52,7 @@ class WfR3AbsenceFilesTest extends TestCase
         NotificationTopic::query()->whereIn('key', ['workforce.absence_recorded', 'workforce.absence_justification_expected'])->delete(); // a deployment without system:sync
         $user = \App\Core\Models\User::factory()->create();
         $e = $this->presenceEmployee('Sal', null, true, $user);
-        $this->co->memberships()->create(['user_id' => $user->id, 'role' => 'member']);
+        $this->co->memberships()->create(['user_id' => $user->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->co)]);
         $this->presenceShift($e, '2026-12-08', '08:00', '16:00');
         $sick = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'MAL', 'name' => 'Arrêt maladie', 'accrual_mode' => 'none', 'enabled' => true,
             'category' => 'sickness', 'justification_policy' => 'required', 'justification_delay_hours' => 48]);
@@ -83,7 +83,7 @@ class WfR3AbsenceFilesTest extends TestCase
         $manager = \App\Core\Models\User::factory()->create();
         $role = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->co->id, 'key' => 'mgr', 'name' => 'Mgr', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view', 'workforce.leave_approve', 'workforce.leave_request'])->pluck('id'));
-        $this->co->memberships()->create(['user_id' => $manager->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        $this->co->memberships()->create(['user_id' => $manager->id, 'role' => 'user', 'company_role_id' => $role->id]);
         $boss = $this->presenceEmployee('Boss', null, true, $manager);
         $e->update(['manager_id' => $boss->id]);
         $this->actingAs($manager)->withHeaders(['X-Company-Id' => $this->co->id])
@@ -141,7 +141,7 @@ class WfR3AbsenceFilesTest extends TestCase
         $other = \App\Core\Models\User::factory()->create();
         $role = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->co->id, 'key' => 'ro', 'name' => 'RO', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view', 'workforce.timesheet_approve'])->pluck('id'));
-        $this->co->memberships()->create(['user_id' => $other->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        $this->co->memberships()->create(['user_id' => $other->id, 'role' => 'user', 'company_role_id' => $role->id]);
         $this->assertEmpty(array_intersect(['absence_justification', 'absence_authorization'],
             $types($this->actingAs($other)->withHeaders(['X-Company-Id' => $this->co->id])->getJson('/api/decisions')->assertOk())));
 
@@ -149,7 +149,7 @@ class WfR3AbsenceFilesTest extends TestCase
         $manager = \App\Core\Models\User::factory()->create();
         $mrole = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->co->id, 'key' => 'mgr2', 'name' => 'Mgr', 'is_system' => false, 'is_administrative' => true]);
         $mrole->permissions()->sync(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view', 'workforce.leave_approve'])->pluck('id'));
-        $this->co->memberships()->create(['user_id' => $manager->id, 'role' => 'member', 'company_role_id' => $mrole->id]);
+        $this->co->memberships()->create(['user_id' => $manager->id, 'role' => 'user', 'company_role_id' => $mrole->id]);
         $this->presenceEmployee('Boss', null, true, $manager);
         $this->assertNotContains('absence_justification', $types($this->actingAs($manager)->withHeaders(['X-Company-Id' => $this->co->id])->getJson('/api/decisions')->assertOk()));
     }

@@ -86,7 +86,7 @@ class Adr96265EmployeeDuplicateTest extends TestCase
     public function test_a_member_without_record_is_sent_to_their_file_and_the_record_from_the_member_still_works(): void
     {
         $member = User::factory()->create(['email' => 'paul@co.test', 'first_name' => 'Paul', 'last_name' => 'Durand']);
-        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user']);
+        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
 
         $this->create(['first_name' => 'Paul', 'last_name' => 'Durand', 'email' => 'paul@co.test'])->assertStatus(422)
             ->assertJsonPath('duplicate.kind', 'member')

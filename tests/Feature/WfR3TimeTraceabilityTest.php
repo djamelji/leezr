@@ -59,7 +59,7 @@ class WfR3TimeTraceabilityTest extends TestCase
         $boss = \App\Core\Models\User::factory()->create();
         $role = \App\Company\RBAC\CompanyRole::create(['company_id' => $this->co->id, 'key' => 'chef', 'name' => 'Chef', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(\App\Company\RBAC\CompanyPermission::whereIn('key', ['workforce.view', 'workforce.time_manage', 'workforce.timesheet_view'])->pluck('id'));
-        $this->co->memberships()->create(['user_id' => $boss->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        $this->co->memberships()->create(['user_id' => $boss->id, 'role' => 'user', 'company_role_id' => $role->id]);
         $self = $this->presenceEmployee('Chef', null, true, $boss);
         $this->actingAs($boss)->withHeaders(['X-Company-Id' => $this->co->id])->postJson('/api/workforce/time-entries',
             ['employee_id' => $self->id, 'date' => '2026-11-24', 'clock_in' => '2026-11-24 06:00', 'clock_out' => '2026-11-24 07:00', 'reason' => 'Heure en plus pour moi'])

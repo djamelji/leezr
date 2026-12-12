@@ -136,9 +136,9 @@ class Adr813UxFinishingTest extends TestCase
 
         $u = User::factory()->create();
         $this->assertSame('fr', $u->preferredLocale(), 'no company → default market');
-        $gb->memberships()->create(['user_id' => $u->id, 'role' => 'user']);
+        $gb->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($gb)]);
         $this->assertSame('en', $u->fresh()->preferredLocale());
-        $fr->memberships()->create(['user_id' => $u->id, 'role' => 'user']);
+        $fr->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($fr)]);
         $this->assertSame('fr', $u->fresh()->preferredLocale(), 'ambiguous (two markets) → default market');
         $this->assertSame('fr', PlatformUser::factory()->create()->preferredLocale());
     }

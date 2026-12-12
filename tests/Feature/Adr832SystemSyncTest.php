@@ -211,7 +211,7 @@ class Adr832SystemSyncTest extends TestCase
         $field = FieldDefinition::whereNull('company_id')->where('is_system', true)->where('type', 'string')->first()
             ?? FieldDefinition::whereNull('company_id')->where('is_system', true)->first();
         $type = $field->type;
-        $field->forceFill(['type' => $type === 'string' ? 'text' : 'string'])->save();
+        $field->forceFill(['type' => $type === 'string' ? 'number' : 'string' /* ADR-969 — a VALID other type ('text' is not one : MySQL enum) */])->save();
 
         $report = $this->sync();
 

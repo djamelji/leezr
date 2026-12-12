@@ -123,6 +123,7 @@ class CompanyPermissionTest extends TestCase
 
         $this->noRoleMembership = $this->company->memberships()->create([
             'user_id' => $this->noRole->id, 'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
     }
 
@@ -467,6 +468,8 @@ class CompanyPermissionTest extends TestCase
 
     public function test_my_companies_returns_null_role_for_no_role_member(): void
     {
+        // ADR-969.1 — a non-owner loses its role only when the role is deleted (FK ON DELETE SET NULL)
+        \Illuminate\Support\Facades\DB::table('company_roles')->where('id', $this->noRoleMembership->company_role_id)->delete();
         $response = $this->actingAs($this->noRole)
             ->getJson('/api/my-companies');
 

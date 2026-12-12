@@ -144,7 +144,7 @@ class JobdomainMarketOverlayTest extends TestCase
         $mandatoryField = FieldDefinition::create([
             'code' => 'test_mandatory_field',
             'label' => 'Test Mandatory',
-            'type' => 'text',
+            'type' => 'string', // ADR-969 — 'text' is not a field type (MySQL enum)
             'scope' => FieldDefinition::SCOPE_COMPANY_USER,
             'validation_rules' => ['required_by_jobdomains' => ['logistique']],
         ]);

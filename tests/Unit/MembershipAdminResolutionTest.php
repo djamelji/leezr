@@ -141,6 +141,7 @@ class MembershipAdminResolutionTest extends TestCase
         $membership = $this->company->memberships()->create([
             'user_id' => $user->id,
             'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
 
         // No CompanyRole → NOT admin (no legacy fallback)

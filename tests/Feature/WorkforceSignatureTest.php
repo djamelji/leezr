@@ -76,7 +76,7 @@ class WorkforceSignatureTest extends TestCase
         $u = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'r-' . uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', $perms)->pluck('id')->toArray());
-        Membership::create(['user_id' => $u->id, 'company_id' => $this->company->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $u->id, 'company_id' => $this->company->id, 'role' => 'user', 'company_role_id' => $role->id]);
 
         return $u;
     }
@@ -160,7 +160,7 @@ class WorkforceSignatureTest extends TestCase
             CompanyModuleActivationReason::create(['company_id' => $other->id, 'module_key' => $m, 'reason' => CompanyModuleActivationReason::REASON_DIRECT]);
         }
         $u = $this->adminUser();
-        Membership::create(['user_id' => $u->id, 'company_id' => $other->id, 'role' => 'member', 'company_role_id' => CompanyRole::create(['company_id' => $other->id, 'key' => 'r2-' . uniqid(), 'name' => 'R', 'is_administrative' => true])->id]);
+        Membership::create(['user_id' => $u->id, 'company_id' => $other->id, 'role' => 'user', 'company_role_id' => CompanyRole::create(['company_id' => $other->id, 'key' => 'r2-' . uniqid(), 'name' => 'R', 'is_administrative' => true])->id]);
         $this->api($u, 'GET', '/', [], $other)->assertForbidden();
     }
 
@@ -186,7 +186,7 @@ class WorkforceSignatureTest extends TestCase
         $ub = User::factory()->create();
         $roleB = CompanyRole::create(['company_id' => $other->id, 'key' => 'rb-' . uniqid(), 'name' => 'R', 'is_administrative' => true]);
         $roleB->permissions()->sync(CompanyPermission::whereIn('key', ['workforce.view', 'workforce.manage', 'workforce_signature.view'])->pluck('id')->toArray());
-        Membership::create(['user_id' => $ub->id, 'company_id' => $other->id, 'role' => 'member', 'company_role_id' => $roleB->id]);
+        Membership::create(['user_id' => $ub->id, 'company_id' => $other->id, 'role' => 'user', 'company_role_id' => $roleB->id]);
         // B a les droits Signature mais ne voit JAMAIS la demande de A → 404 (isolation des données).
         $this->api($ub, 'GET', '/' . $req->id, [], $other)->assertNotFound();
     }
@@ -271,7 +271,7 @@ class WorkforceSignatureTest extends TestCase
         $ub = User::factory()->create();
         $roleB = CompanyRole::create(['company_id' => $other->id, 'key' => 'dlb-' . uniqid(), 'name' => 'R', 'is_administrative' => true]);
         $roleB->permissions()->sync(CompanyPermission::whereIn('key', ['workforce.view', 'workforce.manage', 'workforce_signature.view'])->pluck('id')->toArray());
-        Membership::create(['user_id' => $ub->id, 'company_id' => $other->id, 'role' => 'member', 'company_role_id' => $roleB->id]);
+        Membership::create(['user_id' => $ub->id, 'company_id' => $other->id, 'role' => 'user', 'company_role_id' => $roleB->id]);
         $this->api($ub, 'GET', '/' . $req->id . '/download', [], $other)->assertNotFound();
     }
 

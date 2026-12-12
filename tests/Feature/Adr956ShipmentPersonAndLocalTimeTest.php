@@ -76,7 +76,7 @@ class Adr956ShipmentPersonAndLocalTimeTest extends TestCase
         $julien = $this->employee('Julien');
         $lucas = $this->employee('Lucas');
         DB::table('workforce_shifts')->insert(['company_id' => $this->c->id, 'employee_id' => $lucas->id, 'date' => '2026-12-09',
-            'start_at' => '07:00', 'end_at' => '15:00', 'timezone' => 'Europe/Paris', 'status' => 'published', 'created_at' => now(), 'updated_at' => now()]);
+            'start_at' => '2026-12-09 06:00:00', 'end_at' => '2026-12-09 14:00:00', /* ADR-969 — a datetime (07:00–15:00 Paris, in UTC), not a bare time */ 'timezone' => 'Europe/Paris', 'status' => 'published', 'created_at' => now(), 'updated_at' => now()]);
 
         $people = $this->api('GET', '/shipments/assignees')->assertOk()->json('people');
         $this->assertSame('e:'.$lucas->id, $people[0]['key'], 'on the planning today first');
@@ -99,7 +99,7 @@ class Adr956ShipmentPersonAndLocalTimeTest extends TestCase
     public function test_a_driver_with_an_account_keeps_his_own_space(): void
     {
         $u = User::factory()->create();
-        $this->c->memberships()->create(['user_id' => $u->id, 'role' => 'user']);
+        $this->c->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->c)]);
         $amina = $this->employee('Amina', $u->id);
         $s = $this->shipment();
 
@@ -143,7 +143,7 @@ class Adr956ShipmentPersonAndLocalTimeTest extends TestCase
         $u1 = User::factory()->create();
         $u2 = User::factory()->create();
         foreach ([$u1, $u2] as $u) {
-            $this->c->memberships()->create(['user_id' => $u->id, 'role' => 'user']);
+            $this->c->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->c)]);
         }
         $amina = $this->employee('Amina', $u1->id);
         $s = $this->shipment();

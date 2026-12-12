@@ -134,6 +134,7 @@ class SecurityInvariantTest extends TestCase
         $this->company->memberships()->create([
             'user_id' => $this->unassigned->id,
             'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
 
         // nonMember is NOT a member of this company

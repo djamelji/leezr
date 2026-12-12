@@ -307,7 +307,7 @@ class BillingLot6bSpendIntentTest extends TestCase
         WalletLedger::credit($this->company, 100000, 'admin_adjustment', description: 'prepaid');
         $consumed = false;
         \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\QueryExecuted::class, function ($q) use (&$consumed) {
-            if (! $consumed && str_starts_with($q->sql, 'insert into "invoice_lines"')) {
+            if (! $consumed && preg_match('/^insert into ["`]invoice_lines["`]/', $q->sql) === 1 /* ADR-969 — SQLite quotes "x", MySQL `x` */) {
                 $consumed = true;
                 WalletLedger::debit($this->company, 99000, 'admin_adjustment', description: 'renewal');
             }

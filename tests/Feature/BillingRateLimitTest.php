@@ -64,7 +64,8 @@ class BillingRateLimitTest extends TestCase
         $user2 = User::factory()->create();
         $this->company->memberships()->create([
             'user_id' => $user2->id,
-            'role' => 'admin',
+            'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
 
         $headers = ['X-Company-Id' => $this->company->id];

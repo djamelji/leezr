@@ -276,12 +276,13 @@ class AuthorizationContractTest extends TestCase
 
     public function test_non_owner_without_company_role_blocked_by_middleware(): void
     {
-        // Create a membership without CompanyRole (bypassing validation)
+        // ADR-969.1 — the real path to a non-owner without role : its role is deleted (FK ON DELETE SET NULL, which fires
+        // no MySQL trigger). The database refuses to CREATE that state ; the middleware defends against it.
         $orphanUser = User::factory()->create();
-        $this->company->memberships()->create([
-            'user_id' => $orphanUser->id,
-            'role' => 'user',
-        ]);
+        $roleId = \Tests\Support\TestRoles::withoutPermissions($this->company);
+        $this->company->memberships()->create(['user_id' => $orphanUser->id, 'role' => 'user', 'company_role_id' => $roleId]);
+        \Illuminate\Support\Facades\DB::table('company_roles')->where('id', $roleId)->delete();
+        $this->assertNull(\App\Core\Models\Membership::where('user_id', $orphanUser->id)->value('company_role_id'));
 
         $this->actingAs($orphanUser)
             ->withHeader('X-Company-Id', $this->company->id)

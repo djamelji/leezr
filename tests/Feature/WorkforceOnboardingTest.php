@@ -153,7 +153,7 @@ class WorkforceOnboardingTest extends TestCase
         $u = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $c->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => $admin]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', $perms)->pluck('id')->toArray());
-        Membership::create(['user_id' => $u->id, 'company_id' => $c->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $u->id, 'company_id' => $c->id, 'role' => 'user', 'company_role_id' => $role->id]);
 
         return $u;
     }

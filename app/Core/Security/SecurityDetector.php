@@ -24,7 +24,9 @@ class SecurityDetector
      * @param string      $alertType One of AlertTypeRegistry keys
      * @param string      $actorKey  Unique key (e.g. IP, user_id, "company:{id}")
      * @param int|null    $companyId Company scope (nullable for platform-level)
-     * @param int|null    $actorId   User/admin who triggered the action
+     * @param int|null    $actorId   PLATFORM operator who triggered the action (security_alerts.actor_id → platform_users).
+     *                               ADR-969.14 — a Company user is never passed here (the alert was lost, or pinned on the
+     *                               wrong operator) : it goes into the evidence as company_user_id
      * @param array       $evidence  Additional evidence data
      */
     public static function check(

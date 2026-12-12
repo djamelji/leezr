@@ -128,7 +128,7 @@ class Adr767PayslipPipelineTest extends TestCase
         $this->assertSame(PayslipImportBatch::STATUS_REVIEW, $batch->status);
 
         // Pages carry the text actually read from the PDF.
-        $pages = PayslipImportPage::withoutGlobalScopes()->where('payslip_import_batch_id', $batchId)->orderBy('page_no')->get();
+        $pages = PayslipImportPage::withoutGlobalScopes()->where('payslip_import_batch_id', $batchId)->orderBy('source_page_no') /* ADR-969 — the real column ; SQLite read the unknown "page_no" as a string literal */->get();
         $this->assertCount(3, $pages);
         $this->assertSame(['A100', 'A100', 'B200'], $pages->pluck('extracted_matricule')->all());
         $this->assertSame([1, 2, 1], $pages->pluck('page_index')->map(fn ($v) => (int) $v)->all());

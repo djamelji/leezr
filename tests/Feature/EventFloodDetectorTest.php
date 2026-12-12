@@ -22,9 +22,7 @@ class EventFloodDetectorTest extends TestCase
 
     private function redisAvailable(): bool
     {
-        if (!extension_loaded('redis')) {
-            return false;
-        }
+        // ADR-969.6 — reachability through the CONFIGURED client (predis by default), not the phpredis extension
 
         try {
             Redis::connection()->ping();

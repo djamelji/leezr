@@ -61,7 +61,7 @@ class Adr791RequirementRegistryTest extends TestCase
         $this->officeJob = JobRole::withoutGlobalScopes()->create(['company_id' => $this->a->id, 'title' => 'Gestionnaire administratif', 'level' => 'agent', 'source' => 'preset', 'preset_item_key' => 'admin_officer']);
 
         $this->driverUser = User::factory()->create();
-        Membership::create(['user_id' => $this->driverUser->id, 'company_id' => $this->a->id, 'role' => 'user']);
+        Membership::create(['user_id' => $this->driverUser->id, 'company_id' => $this->a->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->a->id)]);
         $this->driverWithAccount = $this->employee($this->driverJob, $this->driverUser);
         $this->driverAccountless = $this->employee($this->driverJob);
         $this->officeEmp = $this->employee($this->officeJob);

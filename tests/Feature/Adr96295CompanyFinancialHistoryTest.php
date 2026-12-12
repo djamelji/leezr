@@ -191,6 +191,6 @@ class Adr96295CompanyFinancialHistoryTest extends TestCase
         CompanyAuditLog::create(['company_id' => $this->company->id, 'action' => 'plan.changed', 'severity' => 'info', 'created_at' => now(),
             'metadata' => ['from_plan' => 'pro', 'to_plan' => 'business', 'correlation_id' => 'corr-9', 'stripe_customer_id' => 'cus_x']]);
         $events = $this->api()->getJson('/api/billing/timeline')->assertOk()->json('events');
-        $this->assertSame(['from_plan' => 'pro', 'to_plan' => 'business'], $events[0]['metadata']);
+        $this->assertSameJsonContent(['from_plan' => 'pro', 'to_plan' => 'business'], $events[0]['metadata']);
     }
 }

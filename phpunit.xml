@@ -42,6 +42,8 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
+        <!-- ADR-969.6 — tests use an isolated Redis database (the key prefix is per run : tests/bootstrap.php), never flushed -->
+        <env name="REDIS_DB" value="14" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <!-- ADR-829 : the local DEV stream cap (D-19, .env) is a workstation policy, never a test condition -->

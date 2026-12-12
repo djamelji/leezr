@@ -28,7 +28,7 @@ class BillingFinancialTruthTest extends TestCase
 
     private function company(string $name): Company
     {
-        return Company::create(['name' => $name, 'slug' => \Illuminate\Support\Str::slug($name).'-'.uniqid(), 'market_key' => 'FR', 'address_country_code' => 'FR']);
+        return Company::create(['jobdomain_key' => 'logistique', 'name' => $name, 'slug' => \Illuminate\Support\Str::slug($name).'-'.uniqid(), 'market_key' => 'FR', 'address_country_code' => 'FR']);
     }
 
     private function inv(Company $c, array $o): Invoice

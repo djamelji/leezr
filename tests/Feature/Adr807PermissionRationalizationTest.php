@@ -150,7 +150,7 @@ class Adr807PermissionRationalizationTest extends TestCase
         [$a] = $this->company('TA', ['logistics_shipments']);
         [$b] = $this->company('TB', ['logistics_shipments']);
         $driver = $this->member($a, ['shipments.view_own', 'shipments.manage_status', 'shipments.view']);
-        $b->memberships()->create(['user_id' => $driver->id, 'role' => 'user']); // same person, member of B without rights
+        $b->memberships()->create(['user_id' => $driver->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($b)]); // same person, member of B without rights
         $foreign = $this->shipment($b, $driver->id); // assigned to him, but in company B
 
         $this->as($driver, $a)->putJson("/api/my-deliveries/{$foreign->id}/status", ['status' => 'in_transit'])->assertNotFound();

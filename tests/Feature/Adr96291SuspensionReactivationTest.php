@@ -149,7 +149,7 @@ class Adr96291SuspensionReactivationTest extends TestCase
     public function test_a_downgrade_preview_says_which_usage_exceeds_the_target_limits_without_deleting_anything(): void
     {
         foreach (range(1, 6) as $n) {
-            $this->company->memberships()->create(['user_id' => \App\Core\Models\User::factory()->create()->id, 'role' => $n === 1 ? 'owner' : 'user']);
+            $this->company->memberships()->create(['user_id' => \App\Core\Models\User::factory()->create()->id, 'role' => $n === 1 ? 'owner' : 'user', 'company_role_id' => $n === 1 ? null : \Tests\Support\TestRoles::withoutPermissions($this->company)]);
         }
 
         $over = \App\Core\Billing\ReadModels\CompanyBillingReadService::overLimitsFor($this->company, 'starter');

@@ -35,11 +35,29 @@ class Adr7931SignatureEnrollmentIndexRepairTest extends TestCase
 
     public function test_repair_recreates_missing_indexes_and_is_idempotent(): void
     {
-        // État d'une base MySQL existante : table présente, les deux index absents.
+        // État d'une base MySQL existante : table présente, les deux index absents. ADR-969 — sur MySQL un index qui sert une
+        // clé étrangère ne se supprime pas : on retire les clés, puis on les remet (MySQL leur recrée ses index automatiques,
+        // exactement l'état réel d'une base existante).
+        $fks = array_values(array_filter(Schema::getForeignKeys(self::TABLE), fn ($fk) => in_array($fk['columns'], [['signature_signer_id'], ['company_id']], true)));
+        $mysql = \Illuminate\Support\Facades\DB::getDriverName() === 'mysql';
+        Schema::table(self::TABLE, function ($t) use ($fks, $mysql) {
+            if ($mysql) {
+                foreach ($fks as $fk) {
+                    $t->dropForeign($fk['name']);
+                }
+            }
+        });
         Schema::table(self::TABLE, function ($t) {
             $t->dropIndex('wf_sig_enroll_signer_created_idx');
             $t->dropIndex('wf_sig_enroll_company_idx');
         });
+        if ($mysql) {
+            Schema::table(self::TABLE, function ($t) use ($fks) {
+                foreach ($fks as $fk) {
+                    $t->foreign($fk['columns'], $fk['name'])->references($fk['foreign_columns'])->on($fk['foreign_table'])->onDelete(strtolower($fk['on_delete'] ?? 'restrict'));
+                }
+            });
+        }
         $this->assertNotContains(['signature_signer_id', 'created_at'], $this->columnsSets());
 
         $this->repair();

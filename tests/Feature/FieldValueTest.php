@@ -217,10 +217,17 @@ class FieldValueTest extends TestCase
             $this->company->id,
         );
 
-        $queryCount = count(DB::getQueryLog());
+        $first = count(DB::getQueryLog());
+        DB::flushQueryLog();
+        FieldResolverService::resolve($this->company, FieldDefinition::SCOPE_COMPANY, $this->company->id);
+        $second = count(DB::getQueryLog());
         DB::disableQueryLog();
 
-        $this->assertLessThanOrEqual(3, $queryCount, "FieldResolverService should use at most 3 queries, used {$queryCount}");
+        // ADR-969.9 — the resolver itself reads 3 tables ; the requirement context (jobdomain, active modules, requirement
+        // authority and obligation scope : 4 reads) is memoised for the request. The bound held only when an EARLIER test
+        // had filled those memos (order dependent) : both parts are now stated.
+        $this->assertLessThanOrEqual(3 + 4, $first, "first resolve : 3 field queries + 4 memoised context reads, used {$first}");
+        $this->assertLessThanOrEqual(3, $second, "FieldResolverService should use at most 3 queries once the context is memoised, used {$second}");
     }
 
     // ─── Cross-tenant write prevention ────────────────────

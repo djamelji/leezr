@@ -30,9 +30,7 @@ class SecurityDetectionTest extends TestCase
 
     private function redisAvailable(): bool
     {
-        if (!extension_loaded('redis')) {
-            return false;
-        }
+        // ADR-969.6 — reachability through the CONFIGURED client (predis by default), not the phpredis extension
 
         try {
             \Illuminate\Support\Facades\Redis::connection()->ping();
@@ -47,8 +45,10 @@ class SecurityDetectionTest extends TestCase
     {
         $redis = \Illuminate\Support\Facades\Redis::connection();
 
+        // KEYS returns prefixed names, DEL prefixes again : strip the connection prefix (only this test's keys, never a flush)
+        $prefix = (string) config('database.redis.options.prefix', '');
         foreach ($redis->keys('leezr:security:*') ?: [] as $key) {
-            $redis->del($key);
+            $redis->del(str_starts_with($key, $prefix) ? substr($key, strlen($prefix)) : $key);
         }
     }
 
@@ -149,16 +149,21 @@ class SecurityDetectionTest extends TestCase
 
         $definition = AlertTypeRegistry::get('mass.role_changes');
 
+        // ADR-969.6 — real rows (the alert references them) : this test was always skipped, it never ran against the schema
+        $company = \App\Core\Models\Company::create(['name' => 'Sec Co', 'slug' => 'sec-co-'.uniqid(), 'jobdomain_key' => 'logistique']);
+        $actor = \App\Core\Models\User::factory()->create();
         for ($i = 0; $i <= $definition['threshold']; $i++) {
-            SecurityDetector::check('mass.role_changes', 'user:42', 7, 42);
+            SecurityDetector::check('mass.role_changes', 'user:'.$actor->id, $company->id, null, ['company_user_id' => $actor->id]);
         }
 
         $this->assertDatabaseCount('security_alerts', 1);
 
         $alert = SecurityAlert::first();
 
-        $this->assertEquals(7, $alert->company_id);
-        $this->assertEquals(42, $alert->actor_id);
+        $this->assertEquals($company->id, $alert->company_id);
+        // ADR-969.14 — a Company user is recorded in the evidence ; actor_id only ever names a Platform operator
+        $this->assertNull($alert->actor_id);
+        $this->assertSame($actor->id, $alert->evidence['company_user_id']);
     }
 
     // ─── Alert lifecycle (no Redis needed) ──────────────

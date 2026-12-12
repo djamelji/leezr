@@ -95,7 +95,7 @@ class Adr941DepartureAssistantTest extends TestCase
         $this->assertFalse($r['finance']['final'], 'never a final pay statement');
         $body = ['end_kind' => 'dismissal', 'termination_date' => '2027-03-31', 'interview_at' => '2026-12-02', 'notified_at' => '2026-12-09', 'reason' => 'Insuffisance'];
         $dep = $this->api('POST', "workforce/employees/{$this->e->id}/departure", $body)->assertOk()->json('departure');
-        $this->assertSame(['interview_at' => '2026-12-02', 'notified_at' => '2026-12-09'], $dep['details']);
+        $this->assertSameJsonContent(['interview_at' => '2026-12-02', 'notified_at' => '2026-12-09'], $dep['details']);
         $this->assertSame([['key' => 'interview_held', 'done' => true], ['key' => 'letter_notified', 'done' => true], ['key' => 'final_pay', 'done' => false]], $dep['validations']);
     }
 

@@ -171,8 +171,9 @@ class Adr928OperationalControlsTest extends TestCase
             $sw->switchTo($this->co->id, 'c4', '2026-05-01', 'Bascule après simulation validée par la RH');
             Carbon::setTestNow('2026-12-01 09:00:00');
         }
-        $run = PayrollRun::withoutGlobalScopes()->where('company_id', $this->co->id)->where('period_start', '2026-05-01')->first()
-            ?? PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->co->id, 'period_start' => '2026-05-01', 'period_end' => '2026-05-31', 'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']);
+        // ADR-969 — a fresh draft run per call : the « reuse » lookup never matched on SQLite (date stored with a time) and
+        // matched an already COMPUTED run on MySQL (« status is computed, expected draft ») — same behaviour on both engines now
+        $run = PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->co->id, 'period_start' => '2026-05-01', 'period_end' => '2026-05-31', 'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']);
         app(ComputePayrollUseCase::class)->execute($run->fresh(), $this->owner->id);
 
         return PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $e->id)->firstOrFail();

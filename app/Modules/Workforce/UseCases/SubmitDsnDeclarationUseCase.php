@@ -370,7 +370,9 @@ class SubmitDsnDeclarationUseCase
             $gateway instanceof NullDsnGateway => 'null',
             $gateway instanceof \App\Core\Workforce\Dsn\Gateway\FileDsnGateway => 'file',
             $gateway instanceof \App\Core\Workforce\Dsn\Gateway\NetEntreprises\NetEntreprisesDsnGateway => 'net-entreprises',
-            default => get_class($gateway),
+            // ADR-969.10 — gateway_driver is varchar(20) : a class name overflowed it and the submission FAILED on MySQL
+            // (« data too long ») — any gateway not in this list is recorded as « custom », its class goes to the audit log
+            default => 'custom',
         };
     }
 
@@ -451,6 +453,7 @@ class SubmitDsnDeclarationUseCase
                     'attempt_number' => $attemptNumber,
                     'duration_ms' => $durationMs,
                     'gateway' => $gateway ? $this->resolveDriverName($gateway) : null,
+                    'gateway_class' => $gateway ? get_class($gateway) : null, // ADR-969.10 — the exact class stays traceable
                     'result' => $result,
                     'retryable' => $retryable,
                     'error_type' => $error,

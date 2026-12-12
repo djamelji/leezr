@@ -210,7 +210,7 @@ class DocumentComplianceTest extends TestCase
 
         $this->company->memberships()->create([
             'user_id' => $member2->id,
-            'role' => 'member',
+            'role' => 'user',
             'company_role_id' => $role2->id,
         ]);
 
@@ -306,7 +306,7 @@ class DocumentComplianceTest extends TestCase
 
         $this->company->memberships()->create([
             'user_id' => $member->id,
-            'role' => 'member',
+            'role' => 'user',
             'company_role_id' => $limitedRole->id,
         ]);
 

@@ -23,13 +23,16 @@ class FinanceReconciliationTest extends TestCase
     {
         parent::setUp();
         Market::create(['key' => 'FR', 'name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
-        Company::create(['name' => 'Co1', 'slug' => 'co1', 'market_key' => 'FR']);
+        // ADR-969 — the real id (MySQL never resets auto-increment between tests : « 1 » broke the payments foreign key)
+        $this->cid = Company::create(['jobdomain_key' => 'logistique', 'name' => 'Co1', 'slug' => 'co1', 'market_key' => 'FR'])->id;
     }
+
+    private int $cid;
 
     private function invoice(array $a): int
     {
         return DB::table('invoices')->insertGetId(array_merge([
-            'company_id' => 1, 'number' => 'INV-'.uniqid(), 'amount' => 0, 'subtotal' => 0, 'tax_amount' => 0,
+            'company_id' => $this->cid, 'number' => 'INV-'.uniqid(), 'amount' => 0, 'subtotal' => 0, 'tax_amount' => 0,
             'amount_due' => 0, 'currency' => 'EUR', 'status' => 'open', 'created_at' => now(), 'updated_at' => now(),
         ], $a));
     }
@@ -37,7 +40,7 @@ class FinanceReconciliationTest extends TestCase
     private function ledger(array $a): void
     {
         LedgerEntry::create(array_merge([
-            'company_id' => 1, 'currency' => 'EUR', 'debit' => 0, 'credit' => 0,
+            'company_id' => $this->cid, 'currency' => 'EUR', 'debit' => 0, 'credit' => 0,
             'reference_type' => 'invoice', 'reference_id' => 1,
             'correlation_id' => 'rec-'.uniqid(), 'recorded_at' => now(),
         ], $a));
@@ -144,7 +147,7 @@ class FinanceReconciliationTest extends TestCase
         $this->ledger(['reference_id' => $inv2, 'entry_type' => 'invoice_issued', 'account_code' => 'REVENUE', 'credit' => 3480]);
 
         // (3) Unreconciled payment: a succeeded payment with no ledger payment_received entry.
-        DB::table('payments')->insert(['company_id' => 1, 'amount' => 3480, 'currency' => 'EUR', 'status' => 'succeeded', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('payments')->insert(['company_id' => $this->cid, 'amount' => 3480, 'currency' => 'EUR', 'status' => 'succeeded', 'created_at' => now(), 'updated_at' => now()]);
 
         $r = FinanceReconciliationService::report();
         $types = collect($r['anomalies'])->pluck('type')->all();

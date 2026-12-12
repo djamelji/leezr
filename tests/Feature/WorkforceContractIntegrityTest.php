@@ -30,7 +30,7 @@ class WorkforceContractIntegrityTest extends TestCase
         parent::setUp();
         Model::unguard();
         Market::create(['key' => 'FR', 'name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
-        $this->company = Company::create(['name' => 'Contract Co', 'slug' => 'contract-co', 'market_key' => 'FR']);
+        $this->company = Company::create(['jobdomain_key' => 'logistique', 'name' => 'Contract Co', 'slug' => 'contract-co', 'market_key' => 'FR']);
         $this->employee = Employee::create(['company_id' => $this->company->id, 'first_name' => 'C', 'last_name' => 'I', 'status' => Employee::STATUS_ACTIVE, 'hire_date' => '2024-01-01']);
         Model::reguard();
     }

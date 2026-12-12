@@ -250,7 +250,7 @@ class MembershipController extends Controller
         app(AuditLogger::class)->logCompany($company->id, AuditAction::MEMBER_REMOVED, 'user', (string) $userId);
 
         // ADR-129: detect bulk member removal
-        SecurityDetector::check('bulk.member_removal', "user:{$request->user()->id}", $company->id, $request->user()->id);
+        SecurityDetector::check('bulk.member_removal', "user:{$request->user()->id}", $company->id, null, ['company_user_id' => $request->user()->id]); // ADR-969.14 — actor_id is a Platform operator
 
         return response()->json([
             'message' => 'Member removed.',

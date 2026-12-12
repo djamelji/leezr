@@ -271,7 +271,7 @@ class WorkforceScheduleTemplateCompositionM1Test extends TestCase
 
         $shift->refresh();
         $actsAfter = ScheduledActivity::withoutGlobalScopes()->where('shift_id', $shift->id)->pluck('label')->sort()->values()->all();
-        $this->assertSame($snapBefore, $shift->template_snapshot, 'Snapshot figé inchangé.');
+        $this->assertSameJsonContent($snapBefore, $shift->template_snapshot, 'Snapshot figé inchangé.');
         $this->assertSame($actsBefore, $actsAfter, 'Activités du shift existant inchangées.');
         $this->assertCount(3, $actsAfter);
     }

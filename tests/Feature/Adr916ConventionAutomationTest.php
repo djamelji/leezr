@@ -132,7 +132,7 @@ class Adr916ConventionAutomationTest extends TestCase
         $this->assertSame('KALICONT000005635624', $cc->source_ref);
         $this->assertSame('observed_declarations', $cc->activity_criteria['basis']);
         $this->assertEqualsCanonicalizing(['49.41A', '52.10B'], $cc->activity_criteria['codes']);
-        $this->assertSame(['share' => 0.96, 'declared' => 24, 'sample' => 25], $cc->activity_criteria['observed']['49.41A']);
+        $this->assertSameJsonContent(['share' => 0.96, 'declared' => 24, 'sample' => 25], $cc->activity_criteria['observed']['49.41A']);
         $this->assertSame(['52.10B'], ConventionCollective::where('idcc', '2216')->first()->activity_criteria['codes'], '28 % of 52.10B');
         $this->assertNull(ConventionCollective::where('idcc', '1980')->first(), '4 % : below the threshold, never proposed');
         $this->assertSame(0, ConventionCollective::whereIn('idcc', ['9999', '9998'])->count(), '« no convention » markers are not conventions');

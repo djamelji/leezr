@@ -83,12 +83,28 @@ final class ActivityCorrespondenceBuilder
                     'observed' => $keptObserved,
                     'reference' => "API Recherche d'entreprises (DINUM) — conventions déclarées en DSN".($legal ? ' ; '.($before['reference'] ?? '') : ''),
                     'source' => 'registry_dsn', 'as_of' => now()->toDateString()];
-                if (json_encode($before['codes'] ?? null) === json_encode($after['codes'] ?? null) && json_encode($before['observed'] ?? null) === json_encode($after['observed'] ?? null)) {
+                // ADR-969.10 — compared by CONTENT : a JSON column read back from MySQL has its keys reordered, and a byte
+                // comparison then saw a « change » on every run (a spurious open criteria_changed each time)
+                if (self::canon($before['codes'] ?? null) === self::canon($after['codes'] ?? null) && self::canon($before['observed'] ?? null) === self::canon($after['observed'] ?? null)) {
                     continue;
                 }
                 $cc->update(['activity_criteria' => $after]);
                 ConventionChange::create(['convention_collective_id' => $cc->id, 'sync_run_id' => $run->id, 'kind' => 'criteria_changed', 'before' => $before, 'after' => $after, 'status' => 'open']);
             }
         });
+    }
+
+    /** Key order of associative arrays ignored (recursively), list order kept. */
+    private static function canon(mixed $v): mixed
+    {
+        if (! is_array($v)) {
+            return $v;
+        }
+        $v = array_map(self::canon(...), $v);
+        if (! array_is_list($v)) {
+            ksort($v);
+        }
+
+        return $v;
     }
 }

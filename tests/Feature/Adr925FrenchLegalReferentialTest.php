@@ -191,7 +191,7 @@ class Adr925FrenchLegalReferentialTest extends TestCase
         $this->assertSame(480, (int) $tranches[2500], '8 first hours at 25 %');
         $this->assertSame(420, (int) $tranches[5000], 'beyond at 50 % — the contract\'s single 60 % is never used');
         $this->assertSame(['holiday'], array_keys($l->gross_breakdown['premiums']), 'night : no premium applies (none), no anomaly');
-        $this->assertSame([['rate_bps' => 10000, 'minutes' => 420]], $l->gross_breakdown['premiums']['holiday']['tranches'], '1 May worked = paid double');
+        $this->assertSameJsonContent([['rate_bps' => 10000, 'minutes' => 420]], $l->gross_breakdown['premiums']['holiday']['tranches'], '1 May worked = paid double');
         $this->assertNull(collect($l->anomalies)->firstWhere('type', 'premium_rate_not_established'));
         $this->assertSame([], PayrollPopulation::lineBlocking((array) $l->anomalies), 'qualified : nothing to decide');
     }

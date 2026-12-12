@@ -197,7 +197,7 @@ class Adr835CompanyCreationFieldsTest extends TestCase
         $op = $this->operator(['manage_jobdomains', 'manage_field_definitions']);
         $this->customise($op, 'siret', ['required' => false])->assertOk();
         $log = PlatformAuditLog::where('action', 'jobdomain.company_field_updated')->latest('id')->sole();
-        $this->assertSame(['jobdomain' => 'logistique', 'field' => 'siret'], $log->metadata);
+        $this->assertSameJsonContent(['jobdomain' => 'logistique', 'field' => 'siret'], $log->metadata);
         $this->assertFalse($log->diff_after['required']);
 
         // global catalog edited in Platform

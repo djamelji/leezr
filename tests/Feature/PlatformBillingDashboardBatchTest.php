@@ -171,7 +171,7 @@ class PlatformBillingDashboardBatchTest extends TestCase
         ]);
 
         // Invoice records
-        Invoice::create([
+        $invoice = Invoice::create([
             'company_id' => $this->company->id,
             'number' => 'INV-001',
             'amount' => 250000,
@@ -185,7 +185,7 @@ class PlatformBillingDashboardBatchTest extends TestCase
         // Credit note records
         CreditNote::create([
             'company_id' => $this->company->id,
-            'invoice_id' => 1,
+            'invoice_id' => $invoice->id, // ADR-969 — the real id, never a hardcoded 1
             'amount' => 20000,
             'currency' => 'EUR',
             'reason' => 'duplicate',

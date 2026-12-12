@@ -98,7 +98,7 @@ class CompanyCustomFieldDeletionTest extends TestCase
         $field = $this->createCustomField();
 
         $member = User::factory()->create();
-        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user']);
+        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
 
         FieldValue::create([
             'field_definition_id' => $field->id,
@@ -168,7 +168,7 @@ class CompanyCustomFieldDeletionTest extends TestCase
         // 3 values
         for ($i = 1; $i <= 3; $i++) {
             $user = User::factory()->create();
-            $this->company->memberships()->create(['user_id' => $user->id, 'role' => 'user']);
+            $this->company->memberships()->create(['user_id' => $user->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
 
             FieldValue::create([
                 'field_definition_id' => $field->id,

@@ -27,8 +27,8 @@ class CompanyFinanceSummaryTest extends TestCase
     {
         parent::setUp();
         Market::create(['key' => 'FR', 'name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
-        $this->a = Company::create(['name' => 'A', 'slug' => 'co-a', 'market_key' => 'FR']);
-        $this->b = Company::create(['name' => 'B', 'slug' => 'co-b', 'market_key' => 'FR']);
+        $this->a = Company::create(['jobdomain_key' => 'logistique', 'name' => 'A', 'slug' => 'co-a', 'market_key' => 'FR']);
+        $this->b = Company::create(['jobdomain_key' => 'logistique', 'name' => 'B', 'slug' => 'co-b', 'market_key' => 'FR']);
     }
 
     private function invoice(int $company, array $a): int

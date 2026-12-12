@@ -101,7 +101,7 @@ class WfLot3AbsencesTest extends TestCase
         $this->co->memberships()->create(['user_id' => $mgrUser->id, 'role' => 'owner']);
         $boss = $this->presenceEmployee('Chef', null, true, $mgrUser);
         $salUser = User::factory()->create();
-        $this->co->memberships()->create(['user_id' => $salUser->id, 'role' => 'user']);
+        $this->co->memberships()->create(['user_id' => $salUser->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->co)]);
         $sal = $this->presenceEmployee('Sal', $boss->id, true, $salUser);
         $this->presenceShift($sal, '2026-11-24', '09:00', '17:00');
         $run = fn (string $now) => [Carbon::setTestNow($now), app(PresenceIncidentDetector::class)->runCompany($this->co, CarbonImmutable::parse($now, 'UTC'), true)][1];

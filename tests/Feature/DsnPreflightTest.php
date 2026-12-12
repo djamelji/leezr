@@ -448,7 +448,9 @@ class DsnPreflightTest extends TestCase
         $declaration->exported_at = now();
         $declaration->save();
 
-        $snapshotBefore = $declaration->payload_snapshot;
+        // ADR-969 — both sides read back from the database (MySQL's JSON type normalises key order ; the bytes that matter,
+        // the DSN file, are protected by payload_hash)
+        $snapshotBefore = DsnDeclaration::withoutGlobalScopes()->find($declaration->id)->payload_snapshot;
         $hashBefore = $declaration->payload_hash;
 
         $submitUC = new SubmitDsnDeclarationUseCase(new NullDsnGateway());

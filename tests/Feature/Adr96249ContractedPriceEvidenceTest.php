@@ -157,8 +157,8 @@ class Adr96249ContractedPriceEvidenceTest extends TestCase
         $plan->update(['price_monthly' => 3500]); // e.g. system:sync adopted / evolved, a script
         $this->assertSame(1, $count());
         $log = \App\Core\Audit\PlatformAuditLog::where('action', 'plan.public_price_changed')->latest('id')->first();
-        $this->assertSame(['price_monthly' => 3000, 'price_yearly' => 30000], $log->diff_before);
-        $this->assertSame(['price_monthly' => 3500, 'price_yearly' => 30000], $log->diff_after);
+        $this->assertSameJsonContent(['price_monthly' => 3000, 'price_yearly' => 30000], $log->diff_before);
+        $this->assertSameJsonContent(['price_monthly' => 3500, 'price_yearly' => 30000], $log->diff_after);
 
         app(\App\Modules\Platform\Plans\UseCases\UpsertPlanUseCase::class)->execute($plan->id, ['price_monthly' => 40, 'price_yearly' => 300]);
         $this->assertSame(2, $count(), 'Platform edit audited once, never twice');

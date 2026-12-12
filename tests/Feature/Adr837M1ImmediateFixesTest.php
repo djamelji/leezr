@@ -86,7 +86,7 @@ class Adr837M1ImmediateFixesTest extends TestCase
     public function test_billing_timeline_requires_billing_manage(): void
     {
         $member = User::factory()->create();
-        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user']);
+        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
         $this->actingAs($member)->withHeaders(['X-Company-Id' => $this->company->id])->getJson('/api/billing/timeline')->assertForbidden();
     }
 
@@ -117,8 +117,8 @@ class Adr837M1ImmediateFixesTest extends TestCase
 
         $this->putJson("/api/platform/companies/{$this->company->id}/plan", ['plan_key' => 'business', 'nature' => 'commercial', 'reason' => 'Test operator change'])->assertOk();
         $platform = PlatformAuditLog::where('action', 'subscription.plan_change_requested')->where('target_id', (string) $this->company->id)->sole();
-        $this->assertSame(['plan_key' => 'pro', 'interval' => 'yearly'], $platform->diff_before);
-        $this->assertSame(['plan_key' => 'business', 'interval' => 'yearly'], $platform->diff_after);
+        $this->assertSameJsonContent(['plan_key' => 'pro', 'interval' => 'yearly'], $platform->diff_before);
+        $this->assertSameJsonContent(['plan_key' => 'business', 'interval' => 'yearly'], $platform->diff_after);
         $this->assertSame('platform', $platform->metadata['source']);
         $this->assertTrue(CompanyAuditLog::where('company_id', $this->company->id)->where('action', 'subscription.plan_change_requested')->exists(),
             'visible in the company billing history');

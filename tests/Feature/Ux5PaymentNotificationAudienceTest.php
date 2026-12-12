@@ -43,7 +43,7 @@ class Ux5PaymentNotificationAudienceTest extends TestCase
 
     private function companyWithOwner(string $name): array
     {
-        $c = Company::create(['name' => $name, 'slug' => \Illuminate\Support\Str::slug($name).'-'.uniqid(), 'market_key' => 'FR', 'address_country_code' => 'FR']);
+        $c = Company::create(['jobdomain_key' => 'logistique', 'name' => $name, 'slug' => \Illuminate\Support\Str::slug($name).'-'.uniqid(), 'market_key' => 'FR', 'address_country_code' => 'FR']);
         $owner = User::factory()->create();
         Membership::create(['user_id' => $owner->id, 'company_id' => $c->id, 'role' => 'owner']);
 

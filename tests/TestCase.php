@@ -28,6 +28,30 @@ abstract class TestCase extends BaseTestCase
         // from a previous test answered « position » for a new company (order-dependent Adr820PresetEngine failure).
         \App\Core\Requirements\RequirementAuthority::flush();
         \App\Core\Markets\PublicHolidays::flush(); // static calendar memo : a test reading « no calendar » must not leak into the next
+        \App\Modules\Workforce\Organization\OrgProfileRegistry::flush(); // ADR-969 — the profiles memo made OrganizationPresetTest order-dependent
         parent::tearDown();
+    }
+
+    /**
+     * ADR-969.7 — compares a value read back from a JSON column : same keys, same values, same types, whatever the KEY ORDER
+     * (MySQL's JSON type normalises it ; SQLite keeps the text). Lists keep their order. Never for bytes that are hashed or
+     * signed : those are compared as bytes.
+     */
+    protected function assertSameJsonContent(mixed $expected, mixed $actual, string $message = ''): void
+    {
+        $this->assertSame(self::sortKeysDeep($expected), self::sortKeysDeep($actual), $message);
+    }
+
+    private static function sortKeysDeep(mixed $v): mixed
+    {
+        if (! is_array($v)) {
+            return $v;
+        }
+        $v = array_map([self::class, 'sortKeysDeep'], $v);
+        if (! array_is_list($v)) {
+            ksort($v);
+        }
+
+        return $v;
     }
 }

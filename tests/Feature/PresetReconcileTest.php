@@ -373,7 +373,7 @@ class PresetReconcileTest extends TestCase
     public function test_registration_creates_snapshot(): void
     {
         $newCompany = Company::create([
-            'name' => 'Snapshot Co',
+            'jobdomain_key' => 'logistique', 'name' => 'Snapshot Co',
             'slug' => 'snapshot-co',
             'plan_key' => 'starter',
         ]);

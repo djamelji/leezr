@@ -106,10 +106,10 @@ class MemberRoleAwareFieldTest extends TestCase
         $this->assertNotContains('job_title', $codes, 'job_title should be hidden by driver field_config');
     }
 
-    public function test_show_member_without_role_returns_all_fields(): void
+    public function test_show_member_whose_role_has_no_field_config_returns_all_fields(): void
     {
-        // Remove company_role from member
-        $this->memberMembership->update(['company_role_id' => null]);
+        // ADR-969.1 — a non-owner always has a role (production invariant) : a role WITHOUT field_config restricts nothing
+        $this->memberMembership->update(['company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
 
         $response = $this->actAs($this->admin)
             ->getJson("/api/company/members/{$this->memberMembership->id}");
@@ -119,7 +119,7 @@ class MemberRoleAwareFieldTest extends TestCase
         $codes = array_column($response->json('dynamic_fields'), 'code');
 
         $this->assertContains('phone', $codes);
-        $this->assertContains('job_title', $codes, 'Without role, all fields must be visible');
+        $this->assertContains('job_title', $codes, 'A role without field_config restricts no field');
     }
 
     // ═══════════════════════════════════════════════════════
@@ -185,8 +185,8 @@ class MemberRoleAwareFieldTest extends TestCase
 
     public function test_field_values_preserved_on_role_change(): void
     {
-        // First, set a job_title value for the member (with no role so all fields visible)
-        $this->memberMembership->update(['company_role_id' => null]);
+        // First, set a job_title value for the member (a role without field_config : all fields visible)
+        $this->memberMembership->update(['company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
 
         $this->actAs($this->admin)
             ->putJson("/api/company/members/{$this->memberMembership->id}", [
@@ -204,7 +204,7 @@ class MemberRoleAwareFieldTest extends TestCase
         // Remove the role again — job_title value should still be preserved
         // Must refresh from DB first (API updated the DB row, local model is stale)
         $this->memberMembership = $this->memberMembership->fresh();
-        $this->memberMembership->update(['company_role_id' => null]);
+        $this->memberMembership->update(['company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]); // ADR-969.1 — a role without field_config
 
         $response = $this->actAs($this->admin)
             ->getJson("/api/company/members/{$this->memberMembership->id}");

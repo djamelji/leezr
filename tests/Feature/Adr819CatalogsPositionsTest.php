@@ -86,7 +86,7 @@ class Adr819CatalogsPositionsTest extends TestCase
 
     public function test_minimal_business_base_activates_few_fields_and_recommends_the_rest(): void
     {
-        $c = Company::create(['name' => 'Neuve', 'slug' => 'adr819-new', 'market_key' => 'FR', 'plan_key' => 'starter']);
+        $c = Company::create(['jobdomain_key' => 'logistique', 'name' => 'Neuve', 'slug' => 'adr819-new', 'market_key' => 'FR', 'plan_key' => 'starter']);
         JobdomainGate::assignToCompany($c, 'logistique');
         $active = FieldActivation::where('company_id', $c->id)->where('enabled', true)->with('definition:id,code,scope')->get()
             ->filter(fn ($a) => $a->definition?->scope === FieldDefinition::SCOPE_COMPANY_USER)->pluck('definition.code')->all();

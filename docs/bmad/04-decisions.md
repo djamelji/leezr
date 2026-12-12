@@ -36838,3 +36838,102 @@ Le test d'appairage `Adr9671DevicePairingTest` est adapté au code TOTP à usage
   - sans `view_live_cockpit` : pas d'entrée de menu, page en 403, API en 403.
 - **Coût.** Calcul à froid des 35 indicateurs calculables : environ 60 ms et 157 requêtes. API `/cockpit/metrics` : p95 = 55 ms sur 20 appels. L'objectif était un p95 inférieur à 1 s.
 - **Constat de recette.** Des données écrites hors événement métier (seeders) restent invisibles jusqu'à l'expiration du TTL : les valeurs sont honnêtement datées par `as_of`, mais périmées. C'est le cas que traite LC-2 (invalidation sur événement). La recette vide le cache dans sa préparation, jamais pendant l'observation.
+
+## ADR-969 — Consolidation : contrôles Billing complémentaires, grand livre, parité SQLite/MySQL (2026-12-12)
+
+**Contexte.** ChatGPT a validé ADR-968 sur DEV (e18ec65a) sous trois réserves : les suspensions, la sémantique du churn de revenu et la fiabilité des transitions. Il a demandé en plus un audit de `amount_due` et du cycle d'annulation au grand livre, un diagnostic en lecture seule des 23 factures échues, puis la consolidation MySQL complète.
+
+**ADR-969.1 — Parité des invariants de schéma.** Trois invariants de production n'étaient appliqués que sous MySQL, parce que SQLite ne sait pas modifier une colonne :
+- `companies.jobdomain_key` NOT NULL ;
+- `memberships.role` ∈ {owner, user} ;
+- un membre non propriétaire doit avoir un `company_role_id`.
+
+Une fixture qui les violait passait la suite SQLite et n'échouait qu'en MySQL : c'était la cause de la plupart des 440 erreurs de fixtures. Une migration ajoute des triggers SQLite équivalents, sans effet sur MySQL. Les deux moteurs refusent désormais les mêmes lignes, et les fixtures sont corrigées. Aucune contrainte de production n'est affaiblie.
+
+**ADR-969.2 — Transitions d'abonnement fiables.**
+- Trois mises à jour de masse contournaient les événements du modèle, donc à la fois le journal et la garde d'invariants : passage en past_due par le dunning, recouvrement en active, mutation admin en past_due. Elles passent maintenant par le modèle.
+- Le journal est écrit dans la transaction métier : un rollback n'en laisse aucune trace.
+- Une écriture répétée ou concurrente de la même transition (même événement, même from, même to, consécutifs) n'est enregistrée qu'une fois.
+- Restent en dehors du modèle : aucun chemin applicatif connu. `DevSeeder` modifie seulement `plan_price_source`, sans changer de statut.
+
+**ADR-969.3 — Suspensions et mouvements de MRR.**
+- Un client suspendu à `from` fait partie de la population : la suspension est un risque, pas une perte.
+- Dans le modèle (`TRANSITIONS`), un abonnement suspendu ne peut que revenir en active. Une suspension n'est donc jamais comptée comme churn ; elle est exposée à part (`suspended_at_to`). Une perte effective, par exemple une annulation après past_due, est comptée à sa date réelle.
+- Le churn de revenu publié (`revenue[devise].rate`) est le **churn brut par résiliation uniquement** (`rate_basis = terminations_only`), jamais un churn net.
+- `mrr_movements[devise]` décompose sur la fenêtre : start, new, reactivation, expansion, contraction, churned (résiliation), paused (plus payant sans perte effective) et end. Invariant testé : start + new + reactivation + expansion − contraction − churned − paused = end.
+- La conversion des essais expose ses effectifs (`trials`, `decided`, `running`, `converted`) et sa base de calcul (`rate_basis`).
+- Toutes ces clés sont additives : les clés lues par le cockpit (CC2) sont inchangées.
+
+**ADR-969.4 — Grand livre : imputation du portefeuille après émission, et annulation.** Un audit empirique de huit scénarios, rejouant les vrais services, compare l'AR du grand livre aux créances canoniques. Deux défauts sont prouvés ; le débit et le crédit restaient équilibrés, mais l'AR divergeait.
+- *Portefeuille imputé après émission* (Payer maintenant, paiement groupé, relance) : `amount_due` diminuait sans aucune écriture, et l'AR gardait la part réglée.
+  - Désormais, la même convention s'applique qu'à l'émission : la part imputée sort de l'AR avec la même répartition HT/TVA (Dr REVENUE, Dr VAT_PAYABLE, Cr AR, entrée `wallet_applied`).
+  - Cette écriture est déclenchée par un seul point, l'événement du modèle `Invoice` quand `wallet_credit_applied` augmente sur une facture déjà comptabilisée, donc par tous les chemins.
+- *Annulation (void)* : l'AR et le REVENUE restaient gonflés de tout le reste dû.
+  - La primitive canonique `recordInvoiceVoided` contre-passe le reste dû au moment de l'annulation (Dr REVENUE, Dr VAT_PAYABLE, Cr AR, entrée `invoice_voided`). Elle est idempotente ; une facture jamais comptabilisée ne produit aucune écriture.
+  - Ce qui a déjà été réglé le reste.
+- Résultat sur les huit scénarios : AR du grand livre = créances canoniques, et débit = crédit. Couvert par `Adr969LedgerCycleTest`.
+- **Historique :** aucune écriture passée n'est modifiée. Les factures annulées ou imputées par portefeuille avant ce correctif gardent leur écart, que le rapprochement (`receivablesBreakdown`) rend visible. Leur régularisation éventuelle reste une décision du propriétaire.
+- **Limites constatées, non modifiées :**
+  - la part payée par portefeuille n'entre jamais en REVENUE, quel que soit le moment ; c'est une convention antérieure, la même à l'émission ;
+  - un litige de carte (`charge.dispute.created`) est seulement journalisé et notifié. Aucun litige perdu n'est traité : la facture reste payée et aucune écriture n'est passée. C'est une décision produit à prendre.
+
+**ADR-969.5 — Les 23 factures échues de DEV : diagnostic en lecture seule.**
+- Le DEV est l'environnement local (`APP_ENV=local`, base `leezr`).
+- Aucun ordonnanceur n'y tourne : `scheduled_task_runs` est vide, toutes tâches confondues, et il n'existe ni cron ni agent `schedule:run`.
+- `billing:process-dunning` (quotidien à 00:00, délai de grâce de 3 jours) n'a donc jamais été exécuté.
+- Les 23 factures ont des échéances du 2026-03-05 au 2026-12-07, ni tentative ni relance programmée. Ce n'est pas une anomalie métier.
+- Rien n'a été déclenché sur ces factures.
+- Le cycle complet est reproduit sur une base isolée, avec horloge contrôlée et mail et notifications factices : la facture est échue dès son instant d'échéance, passe en relance au passage planifié suivant le délai de grâce, et le passage en past_due de l'abonnement est journalisé.
+
+**ADR-969.6 — Redis en test.**
+- Les 9 tests Redis (détection d'inondation et de sécurité) exigeaient l'extension `phpredis`. Le projet utilise `predis`, le client par défaut : ils étaient donc toujours ignorés.
+- La garde vérifie désormais l'accès au serveur par le client configuré. Aucune dépendance n'a été remplacée.
+- Isolement : une base Redis dédiée aux tests (`REDIS_DB=14`) et le préfixe propre à chaque exécution (`tests/bootstrap.php`). Le nettoyage ne supprime que les clés du test, en retirant le préfixe que `KEYS` renvoie. Jamais de `FLUSHALL` ni de `FLUSHDB`.
+- Un de ces tests n'avait jamais tourné : il visait la société 7 et l'acteur 42, inexistants. Il utilise maintenant de vraies lignes.
+
+**ADR-969.7 — Comparaisons JSON.** MySQL normalise l'ordre des clés d'une colonne JSON. Les tests qui relisent une colonne JSON comparent son contenu avec `assertSameJsonContent` : mêmes clés, mêmes valeurs, mêmes types, ordre des clés libre, ordre des listes conservé. Ce n'est jamais une comparaison laxiste sur les types. Les octets hachés (le fichier DSN et son `payload_hash`) restent comparés octet par octet.
+
+**ADR-969.8 — Pagination déterministe.** La liste des documents générés était triée sur `generated_at` seul. À instant égal, MySQL renvoyait une même ligne sur deux pages et en omettait une autre. `id` est ajouté comme critère de départage, ainsi que sur les deux listes de la même lecture.
+
+**ADR-969.9 — Tests qui dépendaient de l'ordre d'exécution.**
+- Le cache statique d'`OrgProfileRegistry` est vidé après chaque test, et le JobDomain du test porte ses profils.
+- La borne de requêtes de `FieldResolverService` distingue les 3 lectures du résolveur des 4 lectures de contexte, mémoïsées pour la requête.
+
+**ADR-969.10 — Anomalies révélées par MySQL.**
+- *DSN* : une passerelle non répertoriée inscrivait son nom de classe dans `gateway_driver` (varchar 20). Sous MySQL, la soumission échouait (« data too long »). Elle est maintenant enregistrée comme `custom`, et sa classe exacte figure au journal d'audit.
+- *Défauts des tests eux-mêmes* :
+  - un tri sur une colonne inexistante, que SQLite lisait comme une chaîne littérale ;
+  - un type de champ `text`, hors de l'enum ;
+  - une heure seule écrite dans une colonne datetime ;
+  - un identifiant de poste fixé en dur ;
+  - une détection de requête qui ne connaissait que les guillemets de SQLite ;
+  - un bulletin « réutilisé » qui ne l'était que sous MySQL ;
+  - des index retirés malgré une clé étrangère.
+  - Chacun est corrigé pour que les deux moteurs exécutent le même scénario.
+- *Migrations* : installation complète sur une base MySQL vide (431 migrations, 2 triggers), puis seconde exécution sans rien à migrer. La réparation d'index est rejouable sur les deux moteurs.
+
+**ADR-969.11 — Anomalie documentaire DEV : diagnostic en lecture seule.** Les lignes qui portent un chemin de fichier ont été confrontées au disque `local` et au registre `stored_files`. Aucune donnée n'a été modifiée, et aucun fichier n'a été créé ni remplacé.
+- **Propriété non prouvée (2)** : `member_documents` #1 et #2, société 1, créés le 2026-10-17 par `DevSeeder` (l. 502-522).
+  - Ils pointent vers des images factices **partagées** (`documents/seed/dummy_*.png`), hors de tout chemin propre à une société et absentes du registre.
+  - Le statut `unproven_ownership` est exact : rien ne prouve que ce fichier appartient à cette société plutôt qu'à une autre société de démonstration.
+- **Fichier manquant** : `member_documents` #6 et `document_versions` #1, société 1, créés à la même seconde (2026-11-11 19:28:55). Ils visent `documents/1/1/current.pdf` et `documents/1/1/v1.pdf`, absents du disque. La ligne a été écrite sans fichier, ou le fichier a été retiré ensuite ; aucune trace ne permet de trancher.
+- **Constat annexe** : `payslip_import_items` #4 à #7 (lot 2, 2026-11-12) pointent vers `a.pdf` à `d.pdf`, des chemins de type fixture, absents du disque. Ces données semblent écrites en DEV par un test ou un script, et elles n'entrent pas dans l'archive.
+- **Conséquence** : le statut `partial` de l'archive de la société 1 est justifié et reste en l'état. Nettoyer ou reconstituer ces données de démonstration est une décision du propriétaire, et ne fait pas partie de ce lot.
+
+**ADR-969.12 — Tests ignorés : liste fermée (4), chacun justifié.**
+- Deux invariants d'accès attendent leur moteur : `AccessPipelineInvariantsTest::inv_perm_002`, qui attend la réconciliation des presets (phase 5), et `FrontendAccessInvariantsTest::inv_fe_002`, qui attend que les réglages de compte soient pilotés par manifeste (phase 6).
+- `Adr834MysqlIdempotencyRaceTest` est une course réelle qui exige un clone MySQL de recette balisé et `pcntl`. Il ne tourne jamais sur une base métier.
+- `PlatformRolesCrudTest::custom_role_with_admin_perms` : le catalogue Platform ne contient aucune permission `is_admin`.
+- Les 14 tests Redis et les 13 tests `pdfsig` tournent : ils ne sont plus ignorés.
+
+**ADR-969.13 — Archives d'entreprise : HTTP 500 sous MySQL.**
+- Les listes d'exports (Company et Platform) et le dernier export de l'écran « cycle de vie » triaient des lignes entières. Chacune porte un manifeste JSON de plusieurs dizaines de Ko. Dès quelques archives, MySQL échouait avec « Out of sort memory » (erreur 1038), et l'écran renvoyait 500. Le test Adr846 échouait donc par intermittence.
+- `CompanyDataExport::newestFor()` ne fait trier par la base que les identifiants. Les quelques lignes retenues sont ensuite chargées et ordonnées en PHP. Les trois lecteurs l'utilisent, sans aucun changement de contrat.
+
+**ADR-969.14 — Alertes de sécurité côté Company : perdues ou mal attribuées.**
+- `security_alerts.actor_id` référence `platform_users`. Pourtant, les détections « changements de rôles en masse », « retrait de membres en masse » et « activations de modules anormales » y écrivaient l'identifiant d'un **utilisateur de société**.
+- Conséquence sous MySQL : l'insertion était rejetée et l'exception avalée, donc **l'alerte était perdue sans bruit**. Quand l'identifiant existait aussi côté Platform, l'alerte était **attribuée au mauvais opérateur**.
+- Correction : `actor_id` ne nomme plus qu'un opérateur Platform. L'utilisateur de société figure dans les preuves (`evidence.company_user_id`), déjà affichées par l'écran Sécurité. Aucune migration.
+- DEV, lecture seule : 4 alertes `abnormal.module_toggling` (société 1, octobre 2026) portent `actor_id = 1`, l'opérateur Platform n° 1. L'auteur réel est l'utilisateur de société n° 1. Elles restent en l'état : corriger l'historique est une décision du propriétaire.
+
+**ADR-969.10 (complément) — Correspondances de conventions.** `ActivityCorrespondenceBuilder` comparait les critères par octets JSON. Sous MySQL, chaque relance ouvrait donc un faux changement `criteria_changed`. La comparaison porte maintenant sur le contenu : l'ordre des clés est ignoré, l'ordre des listes est conservé. Les autres fixtures corrigées identifiaient la société ou la facture en dur (« 1 »).

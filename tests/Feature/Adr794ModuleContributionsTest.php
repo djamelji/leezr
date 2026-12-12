@@ -325,7 +325,7 @@ class Adr794ModuleContributionsTest extends TestCase
         $rows = collect($this->api($this->owner, 'GET', '?scope=all')->assertOk()->json('jobdomain_required'))->keyBy('code');
         $this->assertTrue($rows['hire_date']['filled_automatically']);
         $this->assertTrue($rows['employee_status']['filled_automatically']);
-        $this->assertSame([], $this->api($this->owner, 'GET', '?scope=job_role:1')->json('jobdomain_required'), 'a position scope does not repeat them');
+        $this->assertSame([], $this->api($this->owner, 'GET', '?scope=job_role:'.$this->driverJob->id)->assertOk()->json('jobdomain_required'), 'a position scope does not repeat them');
     }
 
     // 7 — l'entreprise possède déjà le champ / l'exigence

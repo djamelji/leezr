@@ -29,7 +29,7 @@ class Adr862InvoicedThisMonthTest extends TestCase
     public function test_an_invoice_issued_after_the_cache_was_filled_is_counted_at_once(): void
     {
         Cache::flush();
-        $company = Company::create(['name' => 'Ledger Co', 'slug' => 'ledger-co']);
+        $company = Company::create(['jobdomain_key' => 'logistique', 'name' => 'Ledger Co', 'slug' => 'ledger-co']);
         $from = now()->startOfMonth();
         $to = now()->endOfMonth();
         // ADR-968.4 — ledger amounts are integer CENTS (no monetary float)

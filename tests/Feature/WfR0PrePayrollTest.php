@@ -111,7 +111,7 @@ class WfR0PrePayrollTest extends TestCase
         $this->assertContains('week_across_periods', array_column($line->anomalies, 'type'));
 
         $miss = collect($run->anomalies)->firstWhere('employee_id', $gap->id);
-        $this->assertSame([['from' => '2026-06-15', 'to' => '2026-06-21']], $miss['uncovered']);
+        $this->assertSameJsonContent([['from' => '2026-06-15', 'to' => '2026-06-21']], $miss['uncovered']);
         $this->assertSame('approved', $miss['pending'][0]['status'], 'the sheet to finish is named');
         $this->assertStringContainsString('2026-06-15 → 2026-06-21', $miss['message']);
     }

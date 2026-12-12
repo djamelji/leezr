@@ -112,7 +112,7 @@ class CompanyRoleController extends Controller
         ]);
 
         // ADR-129: detect mass role changes
-        SecurityDetector::check('mass.role_changes', "user:{$request->user()->id}", $company->id, $request->user()->id);
+        SecurityDetector::check('mass.role_changes', "user:{$request->user()->id}", $company->id, null, ['company_user_id' => $request->user()->id]); // ADR-969.14 — actor_id is a Platform operator
 
         return response()->json([
             'message' => 'Role created.',
@@ -176,7 +176,7 @@ class CompanyRoleController extends Controller
         app(AuditLogger::class)->logCompany($company->id, AuditAction::ROLE_UPDATED, 'role', (string) $role->id);
 
         // ADR-129: detect mass role changes
-        SecurityDetector::check('mass.role_changes', "user:{$request->user()->id}", $company->id, $request->user()->id);
+        SecurityDetector::check('mass.role_changes', "user:{$request->user()->id}", $company->id, null, ['company_user_id' => $request->user()->id]); // ADR-969.14 — actor_id is a Platform operator
 
         return response()->json([
             'message' => 'Role updated.',
@@ -212,7 +212,7 @@ class CompanyRoleController extends Controller
         app(AuditLogger::class)->logCompany($company->id, AuditAction::ROLE_DELETED, 'role', (string) $id);
 
         // ADR-129: detect mass role changes
-        SecurityDetector::check('mass.role_changes', "user:{$request->user()->id}", $company->id, $request->user()->id);
+        SecurityDetector::check('mass.role_changes', "user:{$request->user()->id}", $company->id, null, ['company_user_id' => $request->user()->id]); // ADR-969.14 — actor_id is a Platform operator
 
         return response()->json([
             'message' => 'Role deleted.',

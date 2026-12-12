@@ -287,7 +287,7 @@ class Adr797JobdomainModernizationTest extends TestCase
         $job = JobRole::withoutGlobalScopes()->create(['company_id' => $a->id, 'title' => 'Livreur', 'level' => 'agent']);
         $multi = User::factory()->create();
         Membership::create(['user_id' => $multi->id, 'company_id' => $a->id, 'role' => 'user', 'company_role_id' => CompanyRole::where('company_id', $a->id)->where('key', 'driver')->value('id')]);
-        Membership::create(['user_id' => $multi->id, 'company_id' => $b->id, 'role' => 'user']);
+        Membership::create(['user_id' => $multi->id, 'company_id' => $b->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($b->id)]);
         Employee::withoutGlobalScopes()->create(['company_id' => $a->id, 'user_id' => $multi->id, 'first_name' => 'M', 'last_name' => 'C', 'status' => 'active', 'hire_date' => '2026-01-01', 'job_role_id' => $job->id]);
         Employee::withoutGlobalScopes()->create(['company_id' => $a->id, 'first_name' => 'S', 'last_name' => 'C', 'status' => 'active', 'hire_date' => '2026-01-01']);
         Employee::withoutGlobalScopes()->create(['company_id' => $b->id, 'first_name' => 'B', 'last_name' => 'B', 'status' => 'active', 'hire_date' => '2026-01-01']);

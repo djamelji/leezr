@@ -23,13 +23,13 @@ class Adr818AccountsTest extends TestCase
         $b = Company::create(['name' => 'Invited', 'slug' => 'b-'.uniqid(), 'jobdomain_key' => 'logistique']);
         $u = User::factory()->create();
         Membership::create(['user_id' => $u->id, 'company_id' => $a->id, 'role' => 'owner']);
-        Membership::create(['user_id' => $u->id, 'company_id' => $b->id, 'role' => 'user', 'acceptance_pending_at' => now()]);
+        Membership::create(['user_id' => $u->id, 'company_id' => $b->id, 'role' => 'user', 'acceptance_pending_at' => now(), 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($b->id)]);
 
         $ids = collect($this->actingAs($u)->getJson('/api/my-companies')->assertOk()->json('companies'))->pluck('id')->all();
         $this->assertSame([$a->id], $ids, 'the pending invitation is not offered as the current company');
 
         $only = User::factory()->create();
-        Membership::create(['user_id' => $only->id, 'company_id' => $b->id, 'role' => 'user', 'acceptance_pending_at' => now()]);
+        Membership::create(['user_id' => $only->id, 'company_id' => $b->id, 'role' => 'user', 'acceptance_pending_at' => now(), 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($b->id)]);
         $this->assertSame([], $this->actingAs($only)->getJson('/api/my-companies')->assertOk()->json('companies'));
     }
 }

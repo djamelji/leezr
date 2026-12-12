@@ -117,7 +117,7 @@ class Adr838AccountSecurityTest extends TestCase
         $log = CompanyAuditLog::where('action', 'two_factor.disabled')->sole();
         $this->assertSame((string) $this->admin->id, $log->target_id);
         $this->assertSame($this->admin->id, $log->actor_id);
-        $this->assertSame(['result' => 'success', 'factor' => 'totp'], $log->metadata);
+        $this->assertSameJsonContent(['result' => 'success', 'factor' => 'totp'], $log->metadata);
         Notification::assertSentTo($this->admin, AccountSecurityNotification::class, fn ($n) => $n->event === 'two_factor_disabled');
         $this->assertNoSecretInAudit([$code, 'password', $credential->secret]);
     }
@@ -226,7 +226,7 @@ class Adr838AccountSecurityTest extends TestCase
     public function test_6_member_password_routes_need_members_credentials(): void
     {
         $other = User::factory()->create();
-        $this->company->memberships()->create(['user_id' => $other->id, 'role' => 'user']);
+        $this->company->memberships()->create(['user_id' => $other->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
         $id = $this->company->memberships()->where('user_id', $other->id)->value('id');
 
         $this->as($this->member)->postJson("/api/company/members/{$id}/reset-password")->assertForbidden();
@@ -238,7 +238,7 @@ class Adr838AccountSecurityTest extends TestCase
     {
         $foreign = Company::create(['name' => 'Foreign', 'slug' => 'foreign-co', 'jobdomain_key' => 'logistique']);
         $victim = User::factory()->create(['password' => bcrypt('password')]);
-        $foreignMembership = $foreign->memberships()->create(['user_id' => $victim->id, 'role' => 'user']);
+        $foreignMembership = $foreign->memberships()->create(['user_id' => $victim->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($foreign)]);
 
         $this->as($this->admin)->putJson("/api/company/members/{$foreignMembership->id}/password", ['password' => self::STRONG, 'password_confirmation' => self::STRONG])->assertNotFound();
         $this->as($this->admin)->postJson("/api/company/members/{$foreignMembership->id}/reset-password")->assertNotFound();

@@ -103,7 +103,7 @@ class GeneratedDocumentReadModel
             $query->whereDate('generated_at', '<=', $filters['date_to']);
         }
 
-        $paginator = $query->orderByDesc('generated_at')->paginate($perPage);
+        $paginator = $query->orderByDesc('generated_at')->orderByDesc('id')->paginate($perPage); // ADR-969.8 — unique tiebreak : equal instants paged twice or never on MySQL
 
         // Enrichissement collaborateur par PAGE (batch, pas de N+1).
         self::attachEmployees($paginator->getCollection(), $companyId);
@@ -171,7 +171,7 @@ class GeneratedDocumentReadModel
             ->where('subject_type', $subjectType)
             ->where('subject_id', $subjectId)
             ->with(['template:id,code,name', 'generatedByUser:id,first_name,last_name'])
-            ->orderByDesc('generated_at')
+            ->orderByDesc('generated_at')->orderByDesc('id')
             ->get();
     }
 
@@ -373,7 +373,7 @@ class GeneratedDocumentReadModel
             ->where('subject_type', 'payroll_line')
             ->whereIn('subject_id', $lineIds)
             ->with(['template:id,code,name', 'generatedByUser:id,first_name,last_name'])
-            ->orderByDesc('generated_at')
+            ->orderByDesc('generated_at')->orderByDesc('id')
             ->get();
     }
 }

@@ -139,7 +139,7 @@ class LeaveAccrualRegularisationTest extends TestCase
     public function test_only_leave_managers_of_the_company(): void
     {
         $member = \App\Core\Models\User::factory()->create();
-        $this->co->memberships()->create(['user_id' => $member->id, 'role' => 'user']);
+        $this->co->memberships()->create(['user_id' => $member->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->co)]);
         $this->actingAs($member)->withHeaders(['X-Company-Id' => (string) $this->co->id])->getJson('/api/workforce/leaves/accrual-regularisations')->assertForbidden();
         $this->actingAs($member)->withHeaders(['X-Company-Id' => (string) $this->co->id])
             ->postJson('/api/workforce/leaves/accrual-regularisations/2026-08', ['decision' => 'credit', 'reason' => 'Tentative membre', 'plan_hash' => str_repeat('a', 64)])->assertForbidden();

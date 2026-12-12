@@ -43,7 +43,7 @@ class M7Lot4E2eTeardownOwnershipTest extends TestCase
 
     private function member(User $u): Membership
     {
-        return Membership::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'user_id' => $u->id, 'role' => 'user']);
+        return Membership::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'user_id' => $u->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
     }
 
     private function employee(string $lastName): Employee

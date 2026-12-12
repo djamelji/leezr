@@ -215,7 +215,7 @@ class PlatformMarketsCrudTest extends TestCase
 
         // Create a company attached to this market
         Company::create([
-            'name' => 'Acme Corp',
+            'jobdomain_key' => 'logistique', 'name' => 'Acme Corp',
             'slug' => 'acme-corp',
             'market_key' => 'FR',
             'status' => 'active',

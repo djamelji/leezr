@@ -39,9 +39,9 @@ class CompanyLifecycleController
     /** ADR-846 : the owner sees every export ; another member only the exceptional exports delivered to them */
     private function visibleExports(Request $request, bool $owner): array
     {
-        return CompanyDataExport::with('requester:id,first_name,last_name', 'recipient:id,first_name,last_name')->where('company_id', $request->attributes->get('company')->id)
-            ->when(! $owner, fn ($q) => $q->where('recipient_user_id', $request->user()->id)->whereIn('status', [...CompanyDataExport::AVAILABLE, CompanyDataExport::EXPIRED, CompanyDataExport::REVOKED]))
-            ->latest('id')->limit(10)->get()->map->summary()->all();
+        return CompanyDataExport::newestFor($request->attributes->get('company')->id, 10,
+            $owner ? null : fn ($q) => $q->where('recipient_user_id', $request->user()->id)->whereIn('status', [...CompanyDataExport::AVAILABLE, CompanyDataExport::EXPIRED, CompanyDataExport::REVOKED]),
+            ['requester:id,first_name,last_name', 'recipient:id,first_name,last_name'])->map->summary()->all();
     }
 
     public function requestExport(Request $request, CompanyDataExportService $service): JsonResponse

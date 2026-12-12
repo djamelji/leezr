@@ -23,7 +23,7 @@ class PlatformCompanyLifecycleController
         $exceptional = (bool) $request->user('platform')?->hasPermission('exceptional_company_export');
 
         return response()->json(CompanyLifecycleReadModel::for($company) + [
-            'exports' => CompanyDataExport::with('requester:id,first_name,last_name', 'recipient:id,first_name,last_name')->where('company_id', $company->id)->latest('id')->limit(20)->get()
+            'exports' => CompanyDataExport::newestFor($company->id, 20, null, ['requester:id,first_name,last_name', 'recipient:id,first_name,last_name'])
                 ->map(fn (CompanyDataExport $e) => $e->summary() + ($exceptional ? ['justification' => $e->justification, 'authority_check' => $e->authority_check,
                     'requested_by_platform_user_id' => $e->requested_by_platform_user_id, 'approved_by_platform_user_id' => $e->approved_by_platform_user_id] : [])),
             // ADR-846 : the exceptional procedure (only for holders of the dedicated permission)

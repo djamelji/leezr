@@ -53,7 +53,7 @@ class BillingAsyncJobsTest extends TestCase
     private function createCompany(string $name, string $slug): Company
     {
         return Company::create([
-            'name' => $name,
+            'jobdomain_key' => 'logistique', 'name' => $name,
             'slug' => $slug,
             'status' => 'active',
             'market_key' => $this->market->key,

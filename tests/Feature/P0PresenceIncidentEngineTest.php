@@ -49,7 +49,7 @@ class P0PresenceIncidentEngineTest extends TestCase
         $this->co->memberships()->create(['user_id' => $mgrUser->id, 'role' => 'user', 'company_role_id' => $teamRole->id]);
         $boss = $this->presenceEmployee('Chef', null, true, $mgrUser);
         $salUser = \App\Core\Models\User::factory()->create();
-        $this->co->memberships()->create(['user_id' => $salUser->id, 'role' => 'user']);
+        $this->co->memberships()->create(['user_id' => $salUser->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->co)]);
         $sal = $this->presenceEmployee('Sal', $boss->id, true, $salUser);
         $this->presenceShift($sal, '2026-11-24', '09:00', '17:00'); // 08:00 → 16:00 UTC
 

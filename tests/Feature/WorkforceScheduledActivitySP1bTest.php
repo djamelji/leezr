@@ -165,7 +165,7 @@ class WorkforceScheduledActivitySP1bTest extends TestCase
         $u = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', $perms)->pluck('id')->toArray());
-        Membership::create(['user_id' => $u->id, 'company_id' => $this->company->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $u->id, 'company_id' => $this->company->id, 'role' => 'user', 'company_role_id' => $role->id]);
 
         return $u;
     }
@@ -230,7 +230,7 @@ class WorkforceScheduledActivitySP1bTest extends TestCase
         $u = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $other->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', ['workforce.planning_view', 'workforce.planning_manage'])->pluck('id')->toArray());
-        Membership::create(['user_id' => $u->id, 'company_id' => $other->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $u->id, 'company_id' => $other->id, 'role' => 'user', 'company_role_id' => $role->id]);
 
         $this->actingAs($u)->putJson("/api/workforce/planning/activities/{$act->id}", ['priority' => 'high'], ['X-Company-Id' => $other->id])
             ->assertNotFound();

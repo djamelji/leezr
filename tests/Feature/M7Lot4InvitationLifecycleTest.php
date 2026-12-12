@@ -228,7 +228,7 @@ class M7Lot4InvitationLifecycleTest extends TestCase
         Notification::fake();
         $ttl = MembershipInvitation::ttlDays();
         $freshUser = User::factory()->create();
-        $this->other->memberships()->create(['user_id' => $freshUser->id, 'role' => 'user']);
+        $this->other->memberships()->create(['user_id' => $freshUser->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->other)]);
 
         $old = $this->legacyPending($this->existing, $this->company, $ttl + 3);
         $recent = $this->legacyPending($freshUser, $this->company, 2);

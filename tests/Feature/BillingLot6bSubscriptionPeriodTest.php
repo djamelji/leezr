@@ -529,7 +529,7 @@ class BillingLot6bSubscriptionPeriodTest extends TestCase
         $this->actingAs($u)->withHeader('X-Company-Id', $other->id)->postJson("/api/billing/spend-intents/{$id}/confirm")->assertNotFound();
 
         $member = User::factory()->create();
-        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user']);
+        $this->company->memberships()->create(['user_id' => $member->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
         $this->api($member)->postJson('/api/billing/subscription/settle', ['quote_hash' => str_repeat('a', 64)])->assertForbidden();
     }
 }

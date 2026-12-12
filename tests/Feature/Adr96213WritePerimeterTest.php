@@ -85,7 +85,7 @@ class Adr96213WritePerimeterTest extends TestCase
         $user = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', $perms)->pluck('id')->toArray());
-        Membership::create(['user_id' => $user->id, 'company_id' => $this->company->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $user->id, 'company_id' => $this->company->id, 'role' => 'user', 'company_role_id' => $role->id]);
         $asEmployee?->update(['user_id' => $user->id]);
 
         return $user;
@@ -111,7 +111,7 @@ class Adr96213WritePerimeterTest extends TestCase
         $team = $this->userWith(['workforce.manage', 'members.manage'], $this->manager);
 
         $target = User::factory()->create(); // a member of the company without a file : linkable
-        Membership::create(['user_id' => $target->id, 'company_id' => $this->company->id, 'role' => 'member']);
+        Membership::create(['user_id' => $target->id, 'company_id' => $this->company->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company->id)]);
         $statuses = [
             'terminate' => $this->as($team, 'POST', "/api/workforce/employees/{$this->outsider->id}/terminate", ['reason' => 'Out of perimeter'])->status(),
             'fields' => $this->as($team, 'PUT', "/api/workforce/employees/{$this->outsider->id}/fields", ['fields' => ['zz_unknown' => 'x']])->status(),

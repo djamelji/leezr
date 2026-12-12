@@ -28,7 +28,7 @@ class PlatformCommercialSeriesTest extends TestCase
     private function sub(int $cents, Carbon $createdAt): Subscription
     {
         $slug = 'c'.uniqid();
-        $company = Company::create(['name' => 'C'.uniqid(), 'slug' => $slug, 'plan_key' => 'pro', 'status' => 'active']);
+        $company = Company::create(['jobdomain_key' => 'logistique', 'name' => 'C'.uniqid(), 'slug' => $slug, 'plan_key' => 'pro', 'status' => 'active']);
         $s = Subscription::create([
             'company_id' => $company->id, 'plan_key' => 'pro', 'interval' => 'monthly',
             'status' => 'active', 'provider' => 'internal', 'is_current' => 1, 'plan_price_cents' => $cents,

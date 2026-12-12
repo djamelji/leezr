@@ -96,7 +96,7 @@ class WorkforceReplacementLot3Test extends TestCase
         $user = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', ['workforce.planning_view', 'workforce.planning_manage', 'workforce.planning_publish'])->pluck('id')->toArray());
-        Membership::create(['user_id' => $user->id, 'company_id' => $this->company->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $user->id, 'company_id' => $this->company->id, 'role' => 'user', 'company_role_id' => $role->id]);
 
         return $user;
     }

@@ -202,7 +202,7 @@ class Adr96279WorkIncidentsTest extends TestCase
         $this->api($this->hr)->postJson("/api/workforce/discipline-facts/{$fact->id}/known-on", ['known_on' => '2026-11-19', 'reason' => 'x'])->assertStatus(422);
         $this->api($this->hr)->postJson("/api/workforce/discipline-facts/{$fact->id}/known-on", ['known_on' => '2026-11-25', 'reason' => 'Rapport transmis le 25'])->assertOk();
         $this->assertSame(['2026-11-25', 'corrected'], [$fact->fresh()->known_on->toDateString(), $fact->fresh()->known_on_origin]);
-        $this->assertSame(['from' => '2026-11-21', 'to' => '2026-11-25', 'reason' => 'Rapport transmis le 25'], DisciplineFactEvent::where('event', 'known_on_corrected')->sole()->payload);
+        $this->assertSameJsonContent(['from' => '2026-11-21', 'to' => '2026-11-25', 'reason' => 'Rapport transmis le 25'], DisciplineFactEvent::where('event', 'known_on_corrected')->sole()->payload);
 
         // contestation : an independent dimension ; upheld → invalidated
         $this->api($this->mgr)->postJson("/api/workforce/me/discipline-facts/{$fact->id}/contest", ['reason' => 'x'])->assertNotFound(); // not his fact

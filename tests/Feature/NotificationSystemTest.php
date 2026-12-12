@@ -614,7 +614,8 @@ class NotificationSystemTest extends TestCase
         $member = User::factory()->create();
         $this->company->memberships()->create([
             'user_id' => $member->id,
-            'role' => 'member',
+            'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
 
         // Set up RBAC with a role that only has members.view
@@ -719,7 +720,8 @@ class NotificationSystemTest extends TestCase
         $member = User::factory()->create();
         $this->company->memberships()->create([
             'user_id' => $member->id,
-            'role' => 'member',
+            'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
         \App\Company\RBAC\CompanyPermissionCatalog::sync();
         $role = \App\Company\RBAC\CompanyRole::create([
@@ -782,7 +784,8 @@ class NotificationSystemTest extends TestCase
         $member = User::factory()->create();
         $this->company->memberships()->create([
             'user_id' => $member->id,
-            'role' => 'member',
+            'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
         \App\Company\RBAC\CompanyPermissionCatalog::sync();
         $role = \App\Company\RBAC\CompanyRole::create([
@@ -818,7 +821,8 @@ class NotificationSystemTest extends TestCase
         $member = User::factory()->create();
         $this->company->memberships()->create([
             'user_id' => $member->id,
-            'role' => 'member',
+            'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
         \App\Company\RBAC\CompanyPermissionCatalog::sync();
         $role = \App\Company\RBAC\CompanyRole::create([
@@ -1049,7 +1053,7 @@ class NotificationSystemTest extends TestCase
 
         // Create 3 notifications with same entity_key for different recipients
         $user2 = \App\Core\Models\User::factory()->create();
-        $this->company->memberships()->create(['user_id' => $user2->id, 'role' => 'member']);
+        $this->company->memberships()->create(['user_id' => $user2->id, 'role' => 'user', 'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company)]);
 
         $e1 = $this->createNotificationForUser(['entity_key' => $entityKey]);
         $e2 = $this->createNotificationForUser([

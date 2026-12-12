@@ -121,7 +121,7 @@ class PayrollCompensationConfidentialityTest extends TestCase
         $user = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $company->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => true]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', $permKeys)->pluck('id')->toArray());
-        Membership::create(['user_id' => $user->id, 'company_id' => $company->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $user->id, 'company_id' => $company->id, 'role' => 'user', 'company_role_id' => $role->id]);
 
         return $user;
     }

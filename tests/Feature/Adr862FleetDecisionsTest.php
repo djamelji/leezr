@@ -38,18 +38,18 @@ class Adr862FleetDecisionsTest extends TestCase
     public function test_the_preset_declares_driving_on_livreur_only_and_never_overwrites_a_company_position(): void
     {
         $preset = $this->preset();
-        $fresh = Company::create(['name' => 'New Co', 'slug' => 'new-co-'.uniqid()]);
+        $fresh = Company::create(['jobdomain_key' => 'logistique', 'name' => 'New Co', 'slug' => 'new-co-'.uniqid()]);
         OrganizationPresetService::apply($fresh, null, $preset);
         $this->assertSame(['driving'], JobRole::withoutGlobalScopes()->where('company_id', $fresh->id)->where('title', 'Livreur')->first()->metadata['activities']);
         $this->assertEmpty(JobRole::withoutGlobalScopes()->where('company_id', $fresh->id)->where('title', "Responsable d'exploitation")->first()->metadata['activities'] ?? []);
 
         // a company that already has its « Livreur » (customised : declares nothing) keeps it as it is
-        $old = Company::create(['name' => 'Old Co', 'slug' => 'old-co-'.uniqid()]);
+        $old = Company::create(['jobdomain_key' => 'logistique', 'name' => 'Old Co', 'slug' => 'old-co-'.uniqid()]);
         $mine = JobRole::withoutGlobalScopes()->create(['company_id' => $old->id, 'title' => 'Livreur', 'metadata' => ['activities' => [], 'note' => 'mine']]);
         $employee = Employee::withoutGlobalScopes()->create(['company_id' => $old->id, 'employee_number' => 'E1', 'first_name' => 'No', 'last_name' => 'Position',
             'email' => 'np@co.test', 'status' => 'active', 'hire_date' => '2026-01-01']);
         OrganizationPresetService::apply($old, null, $preset);
-        $this->assertSame(['activities' => [], 'note' => 'mine'], $mine->fresh()->metadata);
+        $this->assertSameJsonContent(['activities' => [], 'note' => 'mine'], $mine->fresh()->metadata);
         $this->assertNull($employee->fresh()->job_role_id, 'nobody gets a position automatically');
         $this->assertSame(FunctionActivity::SCOPE_EVERYONE, FunctionActivity::scopeOf($old->id), 'no company switches scope by itself');
         $this->assertSame(FunctionActivity::SCOPE_EVERYONE, FunctionActivity::scopeOf($fresh->id));

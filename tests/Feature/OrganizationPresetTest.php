@@ -33,7 +33,11 @@ class OrganizationPresetTest extends TestCase
     {
         parent::setUp();
         Model::unguard();
-        Jobdomain::create(['key' => 'logistique', 'label' => 'Logistique', 'default_modules' => ['workforce']]);
+        // ADR-969 — self-contained : the JobDomain carries its organisation profiles (the test passed only when an earlier
+        // test had filled OrgProfileRegistry's static memo — order dependent)
+        Jobdomain::create(['key' => 'logistique', 'label' => 'Logistique', 'default_modules' => ['workforce'],
+            'workforce_presets' => \App\Core\Jobdomains\JobdomainRegistry::workforcePresetsFor('logistique')]);
+        \App\Modules\Workforce\Organization\OrgProfileRegistry::flush();
         Market::create(['key' => 'FR', 'name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
         PlatformModule::create(['key' => 'workforce', 'name' => 'Workforce', 'is_enabled_globally' => true]);
         CompanyPermissionCatalog::sync();
@@ -153,7 +157,7 @@ class OrganizationPresetTest extends TestCase
         $u = User::factory()->create();
         $role = CompanyRole::create(['company_id' => $c->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_system' => false, 'is_administrative' => $admin]);
         $role->permissions()->sync(CompanyPermission::whereIn('key', $perms)->pluck('id')->toArray());
-        Membership::create(['user_id' => $u->id, 'company_id' => $c->id, 'role' => 'member', 'company_role_id' => $role->id]);
+        Membership::create(['user_id' => $u->id, 'company_id' => $c->id, 'role' => 'user', 'company_role_id' => $role->id]);
 
         return $u;
     }

@@ -112,4 +112,20 @@ class CompanyDataExport extends Model
             'recipient' => $this->recipient ? trim($this->recipient->first_name.' '.$this->recipient->last_name) : null,
         ];
     }
+
+    /**
+     * ADR-969.13 — the newest exports of a company, newest first. Each row carries its manifest (tens of KB of JSON) : an
+     * ORDER BY over whole rows made MySQL fail with « Out of sort memory » (HTTP 500 on the lifecycle screens) as soon as a
+     * few archives existed. Only the ids are sorted by the database ; the (few) rows are then loaded and ordered in PHP.
+     *
+     * @param  callable(\Illuminate\Database\Eloquent\Builder): mixed|null  $constrain
+     * @return \Illuminate\Support\Collection<int, self>
+     */
+    public static function newestFor(int $companyId, int $limit, ?callable $constrain = null, array $with = []): \Illuminate\Support\Collection
+    {
+        $ids = static::query()->where('company_id', $companyId)->when($constrain, fn ($q) => $constrain($q))
+            ->orderByDesc('id')->limit($limit)->pluck('id');
+
+        return $ids->isEmpty() ? collect() : static::with($with)->whereKey($ids)->get()->sortByDesc('id')->values();
+    }
 }

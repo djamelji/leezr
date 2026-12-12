@@ -114,6 +114,7 @@ class CompanyAccessPolicyTest extends TestCase
 
         $this->company->memberships()->create([
             'user_id' => $this->noRole->id, 'role' => 'user',
+            'company_role_id' => \Tests\Support\TestRoles::withoutPermissions($this->company),
         ]);
     }
 
