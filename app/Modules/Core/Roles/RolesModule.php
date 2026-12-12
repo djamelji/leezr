@@ -42,6 +42,7 @@ class RolesModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Roles\Extract\RolesExtract::class], // P1b-3 — Data Extract Engine (ADR-966)
         );
     }
 }

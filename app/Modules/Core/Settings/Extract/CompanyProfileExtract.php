@@ -25,6 +25,6 @@ final class CompanyProfileExtract implements DataExtractProvider
                     'active_modules' => DB::table('company_modules')->where('company_id', $c->id)->where('is_enabled_for_company', true)->orderBy('module_key')->pluck('module_key')->all()];
                 $sink->json('company.json', 'company', $data);
             },
-        )];
+        ), ...FieldsAndPoliciesExtract::datasets()];
     }
 }

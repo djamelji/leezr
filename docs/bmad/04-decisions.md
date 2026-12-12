@@ -35409,3 +35409,58 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
   - Les descriptions du grand livre sont générées par le système, ou ce sont les justifications écrites par les RH pour une correction. Le motif d'une demande d'absence n'y est jamais recopié.
 - **Portefeuille : même règle que l'écran de facturation de l'entreprise** (`CompanyBillingReadService::companySafeSources`, ADR-962.95). Le texte libre d'un opérateur Platform (`admin_adjustment`) et le libellé technique d'une réservation (`spend_intent`) sont remplacés par un libellé générique.
 - Les autres champs de facturation sont exportés comme la Company les voit à l'écran : motif de l'avoir et motif **public** du remboursement.
+
+### ADR-966.3 — P1b-3 : organisation, rôles, métier, champs personnalisés, politiques, adhésions (2026-12-12)
+
+**Décision.** Quatre fournisseurs, chacun dans le module propriétaire de ses données.
+
+| Module | Jeu de données | Fichiers |
+|---|---|---|
+| `core.roles` | `core.roles:roles` | `organisation/roles.csv` (rôles complets, configuration JSON comprise, et permissions accordées) ; `organisation/permissions.csv` (référentiel, seulement les permissions utilisées) |
+| `core.jobdomain` | `core.jobdomain:jobdomain` | `organisation/jobdomain.csv` (le métier de l'entreprise ; un seul par entreprise) |
+| `workforce` | `workforce:organisation` | `workforce/organisation/` : établissements avec convention collective (IDCC), services (arborescence et responsable), postes, fonctions et leur historique |
+| `core.settings` | `core.settings:fields_policies` | `fields/` (définitions, valeurs, historique, informations données aux personnes) ; `settings/policies.csv` ; `members/memberships.csv` |
+
+- La configuration Platform du métier (préréglages, valeurs par défaut, modules proposés) n'est **jamais** exportée.
+- L'historique d'une fonction est projeté par élément : action, date, horodatage et motif. Les clés inconnues sont écartées.
+- `members/memberships.csv` contient le rôle, les invitations et les suspensions, **sans** le message d'erreur d'envoi de l'invitation.
+
+**Champs personnalisés : la classification EXISTANTE est réutilisée, sans architecture parallèle.**
+- Une valeur n'est exportée que si sa définition **actuelle** est ordinaire :
+  - elle n'est pas chiffrée ;
+  - elle n'est pas `validation_rules.sensitive` (les champs masqués par `FieldResolverService`, qui exigent `sensitive_read`) ;
+  - elle n'a pas de `visibility_roles`.
+- Le sujet de la valeur doit aussi appartenir à l'entreprise : l'entreprise, une adhésion ou un salarié.
+- **Toutes** les définitions utilisées sont décrites, sensibles comprises : la définition, jamais la valeur.
+- L'historique suit la même règle, **appliquée à la classification actuelle**. Une modification masquée n'est jamais exportée. La modification d'un champ devenu sensible depuis ne l'est pas non plus : l'historique ne contourne jamais une restriction actuelle.
+- **En attente de politique** (`pending_policy`), décomptées et déclarées dans le manifeste :
+  - les valeurs des champs classés (sensibles, chiffrés, restreints) ;
+  - les valeurs portées par la personne (`user`), communes à toutes ses entreprises.
+- **Éléments de rémunération** de l'organisation (indemnité d'une fonction, taux horaire par défaut d'un poste) : en attente de politique, déclarés dans le manifeste.
+- `jobdomain_company_fields` est classée **définitive Platform** : c'est la configuration Platform du métier.
+
+**Preuves** (`DataExtractOrganisationTest`) :
+- des valeurs de chaque table, JSON et relations comprises : parent, responsable, poste, rôle et permissions, adhésion ;
+- les valeurs **retenues** sont décomptées dans le manifeste : 4 valeurs classées, plus 1 modification d'un champ devenu sensible ;
+- jamais présents dans l'archive :
+  - une valeur classée, ni sa valeur antérieure ;
+  - une valeur portée par la personne ;
+  - l'indemnité ou le taux horaire ;
+  - un élément d'historique non retenu ;
+  - l'erreur SMTP ;
+  - l'entreprise jumelle (ni ses personnes, ni sa règle) ;
+- invariant au niveau des colonnes vert pour les 4 fournisseurs ;
+- archive historique inchangée.
+
+**Couverture** (sur 204 structures) :
+
+| Couverture | Avant P1b-3 | Après P1b-3 |
+|---|---|---|
+| Complète | 21 | 34 (dont 3 référentiels) |
+| Partielle | 13 | 13 |
+| Manquante | 111 | 97 (65 à faire, 28 en attente de politique, 4 référentiels) |
+| Exclue | 59 | 60 |
+
+Changements dans les tables partielles :
+- complétées : `company_roles`, `memberships`, `workforce_departments` ;
+- désormais partielles (champs classés ou rémunération) : `field_values`, `field_value_changes`, `workforce_employee_functions`.
