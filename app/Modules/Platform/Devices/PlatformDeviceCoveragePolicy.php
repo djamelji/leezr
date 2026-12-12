@@ -16,11 +16,24 @@ final class PlatformDeviceCoveragePolicy implements DeviceCoveragePolicy
 
     public function operatorHolds(?int $operatorId, string $permission): bool
     {
+        $operator = $this->operator($operatorId);
+
+        return $operator !== null && $operator->hasPermission($permission);
+    }
+
+    public function operatorIsActive(?int $operatorId): bool
+    {
+        return $this->operator($operatorId)?->status === 'active';
+    }
+
+    /** An invited operator (no password yet) covers nothing. */
+    private function operator(?int $operatorId): ?PlatformUser
+    {
         if ($operatorId === null) {
-            return false;
+            return null;
         }
         $operator = $this->operators[$operatorId] ??= (PlatformUser::query()->find($operatorId) ?? false);
 
-        return $operator !== false && $operator->hasPermission($permission);
+        return $operator !== false && $operator->status === 'active' ? $operator : null;
     }
 }

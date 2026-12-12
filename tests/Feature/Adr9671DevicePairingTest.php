@@ -80,7 +80,8 @@ class Adr9671DevicePairingTest extends TestCase
         $pairing = $this->actingAs($op, 'platform')->postJson('/api/platform/devices/pairings/lookup', ['user_code' => $started['user_code']])->json('pairing.id');
 
         return $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/$pairing/approve", [
-            'user_code' => $started['user_code'], 'code' => $this->otp($op), 'name' => 'Écran direction', 'application_key' => 'screen', 'capabilities' => $caps, ...$extra,
+            'user_code' => $started['user_code'], 'code' => $this->otp($op), 'name' => 'Écran direction', 'application_key' => 'screen', 'capabilities' => $caps,
+            'auth_mode' => $started['auth_mode'], ...$extra,
         ]);
     }
 
@@ -148,15 +149,15 @@ class Adr9671DevicePairingTest extends TestCase
         $pairing = DevicePairing::orderBy('id')->first();
 
         $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/{$pairing->id}/approve", [
-            'user_code' => $other['user_code'], 'code' => $this->otp($op), 'name' => 'X', 'application_key' => 'screen',
+            'user_code' => $other['user_code'], 'code' => $this->otp($op), 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer',
         ])->assertStatus(422)->assertJsonPath('error', 'code_mismatch');
         $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/{$pairing->id}/approve", [
-            'user_code' => $started['user_code'], 'code' => '000000', 'name' => 'X', 'application_key' => 'screen',
+            'user_code' => $started['user_code'], 'code' => '000000', 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer',
         ])->assertStatus(422)->assertJsonPath('error', 'second_factor_required');
 
         $no2fa = $this->operator(['manage_devices'], twoFactor: false);
         $this->actingAs($no2fa, 'platform')->postJson("/api/platform/devices/pairings/{$pairing->id}/approve", [
-            'user_code' => $started['user_code'], 'code' => '123456', 'name' => 'X', 'application_key' => 'screen',
+            'user_code' => $started['user_code'], 'code' => '123456', 'name' => 'X', 'application_key' => 'screen', 'auth_mode' => 'native_bearer',
         ])->assertStatus(422)->assertJsonPath('error', 'second_factor_required');
 
         $viewer = $this->operator(['view_devices']);
@@ -193,7 +194,7 @@ class Adr9671DevicePairingTest extends TestCase
         $op = $this->operator(['manage_devices', 'view_billing']);
         $started = $this->startPairing();
         $this->approve($op, $started)->assertOk();
-        $this->app->instance(DeviceTokens::class, new class(app(\App\Core\Devices\DeviceLifecycle::class)) extends DeviceTokens {
+        $this->app->instance(DeviceTokens::class, new class(app(\App\Core\Devices\DeviceLifecycle::class), app(\App\Core\Devices\DeviceCoverage::class)) extends DeviceTokens {
             public function issueNewFamily(Device $lockedDevice, ?string $ip): array
             {
                 throw new \RuntimeException('token store down');
@@ -364,6 +365,107 @@ class Adr9671DevicePairingTest extends TestCase
             $this->assertStringNotContainsString($secret, $show);
             $this->assertStringNotContainsString($secret, $audit);
         }
+    }
+
+    // ── DM-2.1 (ADR-967.2) ───────────────────────────────────────────────────
+
+    public function test_the_auth_mode_is_fixed_at_start_acknowledged_by_the_approver_and_never_converted(): void
+    {
+        $browser = ['Origin' => 'https://leezr-lc.test', 'Sec-Fetch-Mode' => 'cors', 'X-Leezr-Device' => '1'];
+        $op = $this->operator(['manage_devices', 'view_billing']);
+
+        // native pairing : the approver must acknowledge « native_bearer » explicitly
+        $native = $this->startPairing();
+        $this->assertSame('native_bearer', $native['auth_mode']);
+        $this->approve($op, $native, ['screen.finance'], ['auth_mode' => 'browser_cookie'])->assertStatus(422);
+        $this->travel(31)->seconds();
+        $this->approve($op, $native)->assertOk();
+        // a browser can not collect a native pairing (it would read the refresh token)
+        $this->exchange($native['device_code'], $browser)->assertStatus(400)->assertJsonPath('error', 'auth_mode_mismatch');
+        $this->flushHeaders();
+        $tokens = $this->exchange($native['device_code'])->assertOk()->json();
+        $this->assertSame('native_bearer', Device::first()->auth_mode);
+        // a native refresh token presented by a browser is refused, and NOT consumed
+        $this->withHeaders($browser)->withCredentials()->withUnencryptedCookie('lzd_rt', $tokens['refresh_token'])
+            ->postJson('/api/device/token/refresh')->assertStatus(400)->assertJsonPath('error', 'auth_mode_mismatch');
+        $this->flushHeaders();
+        $this->postJson('/api/device/token/refresh', ['refresh_token' => $tokens['refresh_token']])->assertOk();
+
+        // browser pairing : its cookie credential can never be turned into a JSON one
+        $web = $this->startPairing($browser);
+        $this->assertSame('browser_cookie', $web['auth_mode']);
+        $this->flushHeaders();
+        $this->travel(31)->seconds();
+        $this->approve($op, $web)->assertOk();
+        $this->exchange($web['device_code'])->assertStatus(400)->assertJsonPath('error', 'auth_mode_mismatch');
+        $res = $this->exchange($web['device_code'], $browser)->assertOk();
+        $cookie = collect($res->headers->getCookies())->firstWhere(fn ($c) => $c->getName() === 'lzd_rt')->getValue();
+        $this->flushHeaders();
+        $this->postJson('/api/device/token/refresh', ['refresh_token' => $cookie])->assertStatus(400)->assertJsonPath('error', 'auth_mode_mismatch');
+        $this->assertSame(0, DeviceToken::where('type', DeviceToken::REFRESH)->where('auth_mode', 'browser_cookie')->whereNotNull('used_at')->count());
+    }
+
+    public function test_credentials_are_never_issued_on_an_approval_the_rights_no_longer_back(): void
+    {
+        $op = $this->operator(['manage_devices', 'view_billing']);
+
+        $a = $this->startPairing();
+        $this->approve($op, $a)->assertOk();
+        $op->roles()->first()->permissions()->detach(PlatformPermission::where('key', 'view_billing')->value('id'));
+        $this->exchange($a['device_code'])->assertStatus(400)->assertJsonPath('error', 'access_denied');
+        $this->assertSame(0, Device::count());
+        $log = PlatformAuditLog::where('action', AuditAction::DEVICE_PAIRING_DENIED)->first();
+        $this->assertSame(['system', null], [$log->actor_type, $log->actor_id]);
+
+        $op2 = $this->operator(['manage_devices', 'view_billing']);
+        $b = $this->startPairing();
+        $this->approve($op2, $b)->assertOk();
+        $op2->roles()->detach();
+        $op2->delete();
+        $this->exchange($b['device_code'])->assertStatus(400)->assertJsonPath('error', 'access_denied');
+
+        $op3 = $this->operator(['manage_devices', 'view_billing']);
+        $c = $this->startPairing();
+        $this->approve($op3, $c)->assertOk();
+        config(['devices.applications' => []]);
+        $this->app->forgetInstance(DeviceApplicationRegistry::class);
+        $this->exchange($c['device_code'])->assertStatus(400)->assertJsonPath('error', 'access_denied');
+        $this->assertSame(0, Device::count());
+    }
+
+    public function test_refresh_is_refused_once_the_grant_is_no_longer_covered(): void
+    {
+        [$device, , $refresh, $op] = $this->paired();
+        $op->roles()->first()->permissions()->detach(PlatformPermission::where('key', 'view_billing')->value('id'));
+        $this->postJson('/api/device/token/refresh', ['refresh_token' => $refresh])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_an_old_secret_of_a_closed_family_can_not_suspend_a_re_paired_device(): void
+    {
+        [$device, , $refresh, $op] = $this->paired();
+        $this->postJson('/api/device/token/refresh', ['refresh_token' => $refresh])->assertOk();   // $refresh is now consumed
+        $this->actingAs($op, 'platform')->postJson("/api/platform/devices/{$device->public_id}/suspend", ['reason' => 'contrôle'])->assertOk();
+        $started = $this->startPairing();
+        $this->travel(31)->seconds();
+        $this->approve($op, $started, ['screen.finance'], ['device_id' => $device->public_id])->assertOk();
+        $this->exchange($started['device_code'])->assertOk();
+        $this->assertSame(DeviceStatus::ACTIVE, $device->fresh()->status);
+
+        for ($i = 0; $i < 3; $i++) {
+            $this->postJson('/api/device/token/refresh', ['refresh_token' => $refresh])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        }
+        $this->assertSame(DeviceStatus::ACTIVE, $device->fresh()->status, 'an old stolen secret never suspends the new family');
+        $this->assertSame(0, PlatformAuditLog::where('action', AuditAction::DEVICE_REFRESH_REUSE_DETECTED)->count());
+    }
+
+    public function test_a_consumed_secret_of_an_expired_family_is_refused_without_suspension(): void
+    {
+        config(['devices.tokens.family_ttl' => 3600, 'devices.tokens.refresh_idle_ttl' => 3600]);
+        [$device, , $refresh] = $this->paired();
+        $this->postJson('/api/device/token/refresh', ['refresh_token' => $refresh])->assertOk();
+        $this->travel(2)->hours();
+        $this->postJson('/api/device/token/refresh', ['refresh_token' => $refresh])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->assertSame(DeviceStatus::ACTIVE, $device->fresh()->status);
     }
 
     public function test_every_platform_rbac_mutation_path_reevaluates_devices(): void

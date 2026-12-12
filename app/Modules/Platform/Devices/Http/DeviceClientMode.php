@@ -18,12 +18,22 @@ use Symfony\Component\HttpFoundation\Cookie;
  *    /api/device/token ; it never appears in a JSON body readable by a script.
  * A request without them (Android app, ESP32) is NATIVE : the refresh token is returned in the body, to be kept in the
  * platform keystore. A browser can not pass for a native client, since it can not drop those headers.
+ *
+ * ADR-967.2 : these headers only pick the transport of a request ; the AUTHORITY is the mode fixed at pairing start
+ * (DeviceAuthMode), acknowledged by the approver and carried by every token. A request whose transport differs from
+ * that mode is refused. Not hardware attestation : the absence of the headers proves nothing about the client.
  */
 final class DeviceClientMode
 {
     public const COOKIE = 'lzd_rt';
 
     public const COOKIE_PATH = '/api/device/token';
+
+    /** ADR-967.2 — the transport of THIS request ; it must equal the mode fixed for the pairing / token family. */
+    public static function transport(Request $request): string
+    {
+        return self::isBrowser($request) ? \App\Core\Devices\DeviceAuthMode::BROWSER_COOKIE : \App\Core\Devices\DeviceAuthMode::NATIVE_BEARER;
+    }
 
     public static function isBrowser(Request $request): bool
     {

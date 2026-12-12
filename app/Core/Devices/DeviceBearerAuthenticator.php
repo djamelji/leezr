@@ -27,10 +27,7 @@ final class DeviceBearerAuthenticator implements DeviceAuthenticator
         if ($device === null || ! $device->isUsable()) {
             return null;
         }
-        if ($device->application_key === null || $this->applications->find($device->application_key) === null) {
-            return null;
-        }
-        if (! $this->coverage->covers($device)) {
+        if (! $this->coverage->deviceStillValid($device)) {      // application declared, responsible active, capabilities covered
             return null;
         }
         if ($token->last_used_at === null || $token->last_used_at->diffInSeconds(now(), true) >= 60) {

@@ -26,9 +26,10 @@ class DeviceAuthController
         if ($bad = $this->browserGuard($request)) {
             return $bad;
         }
-        $started = $this->pairing->start((array) $request->input('device', []), $request->ip());
+        $mode = DeviceClientMode::transport($request);
+        $started = $this->pairing->start((array) $request->input('device', []), $request->ip(), $mode);
 
-        return self::json([...$started, 'verification_uri' => rtrim((string) config('app.url'), '/').'/platform/devices/pair']);
+        return self::json([...$started, 'auth_mode' => $mode, 'verification_uri' => rtrim((string) config('app.url'), '/').'/platform/devices/pair']);
     }
 
     public function token(Request $request): JsonResponse
@@ -36,7 +37,7 @@ class DeviceAuthController
         if ($bad = $this->browserGuard($request)) {
             return $bad;
         }
-        $result = $this->pairing->exchange((string) $request->input('device_code', ''), $request->ip());
+        $result = $this->pairing->exchange((string) $request->input('device_code', ''), $request->ip(), DeviceClientMode::transport($request));
         if (isset($result['error'])) {
             return self::json(array_filter(['error' => $result['error'], 'interval' => $result['interval'] ?? null]), 400);
         }
@@ -52,7 +53,7 @@ class DeviceAuthController
         $plain = DeviceClientMode::isBrowser($request)
             ? (string) $request->cookies->get(DeviceClientMode::COOKIE, '')
             : (string) $request->input('refresh_token', '');
-        $result = $this->tokens->refresh($plain, $request->ip());
+        $result = $this->tokens->refresh($plain, $request->ip(), DeviceClientMode::transport($request));
         if (! $result['ok']) {
             $response = self::json(['error' => $result['error']], 400);
 

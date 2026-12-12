@@ -36536,3 +36536,39 @@ Les points 2 à 9 suivront dans ce lot. La définition unique de « Impayé » (
 - Un code TOTP reste rejouable dans sa fenêtre de 30 s : comportement préexistant de `TwoFactorService`.
 - Modern Web Guidance n'a pas été consulté sur le code client (Node 20 sur la machine, l'outil exige Node 22). Le contrat navigateur suit la doctrine OWASP et RFC 6265bis. Le client web (DM-3) devra le consulter.
 - Les cinq décisions du propriétaire (DM-0 §9) restent ouvertes.
+
+### ADR-967.2 — Device Manager DM-2.1 : mode d'authentification figé, droits revérifiés à l'émission, familles closes inertes
+
+**Date** : 2026-12-12 · **Statut** : implémenté sur `feature/device-manager-live-cockpit` (non fusionné) · **Détail** : `docs/bmad/device-manager-live-cockpit/DM-2.1-cloture-et-DM-1B.md`
+
+**Contexte** : la revue de DM-2 a relevé trois réserves, et deux d'entre elles se sont révélées être de vrais défauts dans le code :
+- l'émission des jetons sur une approbation devenue obsolète ;
+- la suspension d'un appareil réappairé par le rejeu d'un ancien secret.
+
+**Décisions** :
+- **`DeviceAuthMode`** (`browser_cookie` | `native_bearer`) :
+  - figé par le serveur au démarrage de l'appairage, puis **confirmé explicitement par l'approbateur** (`auth_mode` obligatoire et identique) ;
+  - porté par l'appareil et par chaque jeton (migration `2027_01_10_000300`) ;
+  - le transport de chaque requête (en-têtes navigateur) doit correspondre au mode, sinon le serveur répond `auth_mode_mismatch` sans consommer le jeton ;
+  - le mode ne change que par un nouvel appairage approuvé.
+
+  **Ce n'est pas une attestation matérielle** : un client HTTP peut en imiter un autre. Le mode empêche seulement un navigateur de lire un jeton de rafraîchissement, et un identifiant de changer de transport.
+- **Droits revérifiés à l'émission**, à l'échange comme à chaque rafraîchissement (`DeviceCoverage::grantStillValid` / `deviceStillValid`) :
+  - application toujours déclarée ;
+  - responsable existant et actif (un opérateur invité ne couvre rien) ;
+  - toutes les capacités couvertes.
+
+  À l'échange, un échec refuse l'appairage (`access_denied`, audit system). Une approbation ne survit jamais aux droits qui la fondaient.
+- **Familles closes inertes** : un jeton d'une famille révoquée, remplacée ou expirée est seulement refusé. Seule la réutilisation dans une famille vivante suspend l'appareil. Un secret volé ne peut donc pas suspendre un appareil à chaque nouvel appairage.
+- **Concurrence** : `tests/concurrency/device-race.sh` couvre six scénarios, avec deux processus indépendants par scénario :
+  - double échange ;
+  - double rafraîchissement ;
+  - rafraîchissement contre suspension ;
+  - rafraîchissement contre révocation ;
+  - double réappairage ;
+  - mutation RBAC contre émission.
+
+  Le script est gardé : il refuse toute base autre que `leezr_live_cockpit` ou une base jetable. Il a été répété sur SQLite (validité des scripts seulement). **L'exécution sur MySQL reste à faire.**
+- **Dette transmise à Claude Code 1** : rejeu TOTP dans sa fenêtre (RFC 6238 §5.2) et acteur de `logCompany`.
+
+**Tests** : `Adr9671DevicePairingTest` passe à 21 tests (+5 : mode figé et non convertible, émission refusée sur une approbation obsolète, rafraîchissement refusé sans couverture, ancien secret sans effet après réappairage, famille expirée sans suspension).

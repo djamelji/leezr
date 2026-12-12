@@ -57,10 +57,16 @@ final class DeviceCapabilities
      */
     public function uncovered(Device $device, callable $approverHolds): array
     {
-        $application = $device->application_key ? $this->applications->find($device->application_key) : null;
+        return $this->uncoveredGrant($device->application_key, $device->capabilities ?? [], $approverHolds);
+    }
+
+    /** Same check on a grant that is not yet a device (ADR-967.2 : re-checked when credentials are issued). */
+    public function uncoveredGrant(?string $applicationKey, array $capabilities, callable $approverHolds): array
+    {
+        $application = $applicationKey ? $this->applications->find($applicationKey) : null;
         $catalog = $application?->capabilities() ?? [];
         $uncovered = [];
-        foreach ($device->capabilities ?? [] as $capability) {
+        foreach ($capabilities as $capability) {
             if (in_array($capability, self::INTRINSIC, true)) {
                 continue;
             }

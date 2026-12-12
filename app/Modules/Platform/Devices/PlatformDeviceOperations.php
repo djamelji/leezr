@@ -71,7 +71,7 @@ final class PlatformDeviceOperations
     public function approve(PlatformUser $operator, DevicePairing $pairing, array $input, ?Device $repair): DevicePairing
     {
         return $this->pairing->approve($pairing, DeviceActor::operator($operator->id), $input['application_key'], $input['name'],
-            $input['capabilities'] ?? [], fn (string $p) => $operator->hasPermission($p), $repair);
+            $input['capabilities'] ?? [], fn (string $p) => $operator->hasPermission($p), $repair, $input['auth_mode'] ?? null);
     }
 
     public function deny(PlatformUser $operator, DevicePairing $pairing): void

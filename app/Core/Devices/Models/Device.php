@@ -20,7 +20,7 @@ class Device extends Model
     protected $table = 'platform_devices';
 
     protected $fillable = [
-        'owner_scope', 'name', 'kind', 'status', 'application_key', 'capabilities', 'profile_id', 'config_overrides',
+        'owner_scope', 'name', 'kind', 'auth_mode', 'status', 'application_key', 'capabilities', 'profile_id', 'config_overrides',
         'config_version', 'approved_by', 'approved_at', 'responsible_user_id', 'last_seen_at', 'last_ip', 'app_version', 'platform_info',
         'suspend_reason', 'revoked_at', 'revoked_by', 'revoke_reason',
     ];
