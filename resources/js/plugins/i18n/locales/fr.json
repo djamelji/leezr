@@ -14426,6 +14426,12 @@
       "reasons": {
         "generation_failed": "la génération a échoué",
         "over_size_budget": "au-delà de la taille maximale d'une archive",
+        "integrity_mismatch": "fichier modifié depuis son dépôt (empreinte différente)",
+        "foreign_reference": "fichier rattaché à une autre entreprise",
+        "unproven_ownership": "appartenance du fichier à l'entreprise non prouvée",
+        "unsafe_path": "emplacement de fichier non sûr",
+        "permission_denied": "non ouvert aux droits du destinataire",
+        "excluded_by_policy": "exclu par la politique de l'entreprise",
         "missing_file": "fichier introuvable dans le stockage"
       }
     },

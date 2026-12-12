@@ -24,6 +24,18 @@ const cancelling = ref(false)
 const cancelPreview = ref(null)
 const undoing = ref(false)
 const message = ref(null)
+
+// The outcome of an action taken lower in the page (a refused download) must be seen where it is announced :
+// bring the message into view, without animation when the person asked for reduced motion.
+watch(message, async value => {
+  if (!value)
+    return
+  await nextTick()
+  document.querySelector('[data-test="closure-message"]')?.scrollIntoView({
+    block: 'center',
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  })
+})
 let poll = null
 
 const date = d => (d ? new Date(d).toLocaleDateString(locale.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
@@ -83,7 +95,7 @@ const requestExport = async () => {
 
 const download = async exp => {
   try {
-    const blob = await $api(`/company/data-exports/${exp.id}/download`, { responseType: 'blob' })
+    const blob = await $api(`/company/data-exports/${exp.id}/download`, { responseType: 'blob', _silent403: true }) // the page states the refusal's reason itself
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
 

@@ -14397,6 +14397,12 @@
       "reasons": {
         "generation_failed": "generation failed",
         "over_size_budget": "beyond the maximum size of one archive",
+        "integrity_mismatch": "file changed since it was stored (different fingerprint)",
+        "foreign_reference": "file attached to another company",
+        "unproven_ownership": "the file's ownership by the company is not proven",
+        "unsafe_path": "unsafe file location",
+        "permission_denied": "not opened to the recipient's rights",
+        "excluded_by_policy": "excluded by the company's policy",
         "missing_file": "file not found in storage"
       }
     },
