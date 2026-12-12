@@ -113,7 +113,7 @@ class Adr832SystemSyncTest extends TestCase
         DB::table('platform_payment_method_rules')->where('id', $manual->id)->update(['is_active' => true, 'priority' => 7]);
 
         // A new technical definition arrives with the deployment (simulated: absent from the database)
-        $newPerm = PlatformPermission::where('key', '!=', $removed->key)->orderByDesc('id')->first();
+        $newPerm = PlatformPermission::where('key', '!=', $removed->key)->whereNotIn('key', \App\Platform\RBAC\PlatformPermissionCatalog::notOfferedToAdmin())->orderByDesc('id')->first(); // ADR-967 : a permission admin is offered (not an explicit-grant one)
         $newPermKey = $newPerm->key;
         DB::table('platform_role_permission')->where('platform_permission_id', $newPerm->id)->delete();
         $newPerm->delete();

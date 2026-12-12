@@ -7068,6 +7068,11 @@
         "status_changed": "Shipment status changed",
         "delivered_undone": "Delivery taken back by the driver",
         "rescheduled": "Shipment rescheduled"
+      },
+      "device": {
+        "suspended": "Device suspended",
+        "reactivated": "Device reactivated",
+        "revoked": "Device revoked"
       }
     },
     "actionCode": "Technical code"

@@ -24,8 +24,9 @@ class Adr852ReleaseReadinessTest extends TestCase
         $admin = PlatformRole::where('key', 'admin')->firstOrFail()->permissions()->pluck('key')->all();
         $this->assertNotContains('exceptional_company_export', $admin);
         $this->assertContains('manage_companies', $admin, 'other catalog permissions are still offered');
-        $this->assertSame(['exceptional_company_export', 'publish_market_rules', 'review_market_rules_legal'], PlatformPermissionCatalog::EXPLICIT_GRANT_ONLY); // ADR-897 : publishing a Market rule = explicit grant ; C1 : legal review = a designated reviewer
+        $this->assertSame(['exceptional_company_export', 'publish_market_rules', 'review_market_rules_legal', 'manage_devices'], PlatformPermissionCatalog::EXPLICIT_GRANT_ONLY); // ADR-897 : publishing a Market rule = explicit grant ; C1 : legal review = a designated reviewer
         $this->assertNotContains('publish_market_rules', $admin);
         $this->assertNotContains('review_market_rules_legal', $admin);
+        $this->assertNotContains('manage_devices', $admin); // ADR-967 : approving / revoking a device = explicit grant
     }
 }

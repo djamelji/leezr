@@ -185,4 +185,9 @@ final class AuditAction
     public const SIGNATURE_COMPLETED = 'signature.completed';
     public const SIGNATURE_FAILED = 'signature.failed';
     public const WEBHOOK_SIGNATURE_SYNCED = 'webhook.signature_synced';
+
+    // ─── Device Manager (ADR-967) ───────────────────────
+    public const DEVICE_SUSPENDED = 'device.suspended';
+    public const DEVICE_REACTIVATED = 'device.reactivated';
+    public const DEVICE_REVOKED = 'device.revoked';
 }

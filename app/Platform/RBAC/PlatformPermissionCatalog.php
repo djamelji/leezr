@@ -15,7 +15,7 @@ class PlatformPermissionCatalog
      * ADR-852 — permissions granted EXPLICITLY only (two-operator procedures, ADR-846) : never offered automatically
      * to any role by the deployment sync, and not counted when deciding a role holds « every permission ».
      */
-    public const EXPLICIT_GRANT_ONLY = ['exceptional_company_export', 'publish_market_rules', 'review_market_rules_legal']; // ADR-897 : publication = explicit grant ; C1 : legal review = a designated reviewer
+    public const EXPLICIT_GRANT_ONLY = ['exceptional_company_export', 'publish_market_rules', 'review_market_rules_legal', 'manage_devices']; // ADR-897 : publication = explicit grant ; C1 : legal review = a designated reviewer ; ADR-967 : device approval / revocation
 
     /**
      * ADR-863 — read-only catalog rights (JobDomains, Modules, Document catalog had a manage right only). They exist
