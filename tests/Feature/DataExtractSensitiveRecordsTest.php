@@ -143,8 +143,8 @@ class DataExtractSensitiveRecordsTest extends TestCase
         $f = $this->archive();
         $d = $this->rows($f['workforce/leave/absence_details.csv'])[0];
         $this->assertSame(['MAT-EXP', 'Grippe EXP'], [$d['Salarié (matricule)'], $d[__('companyExport.columns.reason')]]);
-        $this->assertSame('{"return_date":"2026-02-07","circumstances":"Circonstances EXP","formalities":{"salary_certificate":{"status":"done","done_on":"2026-02-03","reference":"ATT-EXP"}}}',
-            $d['Arrêt de travail (JSON)']);
+        $this->assertEquals(['return_date' => '2026-02-07', 'circumstances' => 'Circonstances EXP', 'formalities' => ['salary_certificate' => ['status' => 'done', 'done_on' => '2026-02-03', 'reference' => 'ATT-EXP']]],
+            json_decode($d['Arrêt de travail (JSON)'], true), 'content, not key order (MySQL JSON)');
         $doc = $this->rows($f['workforce/leave/absence_documents.csv'])[0];
         $this->assertSame(['accepted', 'Commentaire EXP', 'included'], [$doc["État de l'examen"], $doc['Commentaire'], $doc['État du fichier']]);
         $this->assertSame('ARRET-EXP', $f[$doc[__('companyExport.columns.file')]]);

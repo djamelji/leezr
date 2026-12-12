@@ -99,7 +99,7 @@ class DataExtractDocumentsSignatureTest extends TestCase
         DB::table('workforce_signature_requests')->where('id', $ok)->update(['metadata' => json_encode(['signature_format' => 'pades_external',
             'revisions' => [['path' => "documents/signed/internal-rev-$m.pdf", 'order' => 1, 'sha256' => str_repeat('f', 64), 'signer_cn' => "Émile Doc $m"]]])]);
         $signer = DB::table('workforce_signature_signers')->insertGetId(['company_id' => $c->id, 'signature_request_id' => $ok, 'role' => 'employee', 'party_type' => 'employee', 'party_id' => $e->id,
-            'name' => "Émile Doc $m", 'email' => strtolower($m).'@signer.test', 'status' => 'signed', 'token_hash' => "TOKEN-$m", 'challenge' => "CHALLENGE-$m", 'signing_prep' => "PREP-$m",
+            'name' => "Émile Doc $m", 'email' => strtolower($m).'@signer.test', 'status' => 'signed', 'token_hash' => "TOKEN-$m", 'challenge' => "CHALLENGE-$m", 'signing_prep' => json_encode(['prep' => "PREP-$m"]),
             'personal_signature' => "RAWSIG-$m", 'signer_certificate_pem' => "PEM-SIGNER-$m", 'signer_cert_serial' => "SER-$m", 'acted_at' => now()] + $at);
         DB::table('workforce_signature_events')->insert(['company_id' => $c->id, 'signature_request_id' => $ok, 'signature_signer_id' => $signer, 'type' => 'signed', 'actor_type' => 'signer',
             'occurred_at' => now(), 'payload' => json_encode(['level' => 'advanced', 'public_key_id' => "PK-$m"])] + $at);
@@ -159,7 +159,7 @@ class DataExtractDocumentsSignatureTest extends TestCase
 
         $requests = $this->rows($f['signature/requests.csv']);
         $this->assertSame(['included', 'integrity_mismatch', 'missing_file', 'unproven_ownership', 'foreign_reference'], array_column($requests, 'Fichier signé (statut)'));
-        $this->assertSame('{"signature_format":"pades_external","revisions":[{"order":1,"sha256":"'.str_repeat('f', 64).'","signer_cn":"Émile Doc EXP"}]}', $requests[0]['Métadonnées (JSON)'],
+        \Tests\Support\ExtractContract::assertSameJson('{"signature_format":"pades_external","revisions":[{"order":1,"sha256":"'.str_repeat('f', 64).'","signer_cn":"Émile Doc EXP"}]}', $requests[0]['Métadonnées (JSON)'],
             'PAdES revisions kept without their internal storage path');
         $this->assertSame('%PDF signed EXP', $f[$requests[0]["Fichier signé dans l'archive"]], 'the signed file itself, identical to its recorded SHA-256');
         $this->assertSame('', $requests[1]["Fichier signé dans l'archive"], 'an altered file is never shipped');

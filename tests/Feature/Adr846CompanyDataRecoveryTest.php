@@ -185,7 +185,7 @@ class Adr846CompanyDataRecoveryTest extends TestCase
         config(['company_lifecycle.export.max_document_bytes' => 10]); // the payslip no longer fits
         $tooBig = $this->readyExport()->fresh();
         $this->assertSame('partial', $tooBig->status);
-        $this->assertSame([['part' => 'documents', 'reason' => 'over_size_budget', 'count' => 1]], $tooBig->summary()['missing']);
+        $this->assertEquals([['part' => 'documents', 'reason' => 'over_size_budget', 'count' => 1]], $tooBig->summary()['missing']); // stored as JSON : content, not key order
         $this->assertTrue($tooBig->isDownloadable(), 'a partial archive is still delivered');
 
         Carbon::setTestNow(now()->addMinutes(11));

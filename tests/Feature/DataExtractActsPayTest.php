@@ -125,7 +125,9 @@ class DataExtractActsPayTest extends TestCase
         foreach (['12963', '314159', '271828', '161803', '141421', 'VIR-EXP', 'BL-EXP'] as $never) {
             $this->assertStringNotContainsString($never, $all, "locked : $never");
         }
-        $this->assertStringContainsString('""field"":""job_title"",""before"":""Agent"",""after"":""Chef""', $f['workforce/contracts/amendments.csv'], 'ordinary changes stay in the ordinary dataset');
+        // the content of the JSON cell, not its key order (a MySQL JSON column normalises it)
+        \Tests\Support\ExtractContract::assertSameJson('[{"field":"base_salary_cents","before":null,"after":null,"masked":true},{"field":"job_title","before":"Agent","after":"Chef"}]',
+            $this->rows($f['workforce/contracts/amendments.csv'])[0]['Changements (JSON, rémunération masquée)'], 'ordinary changes stay in the ordinary dataset');
     }
 
     public function test_opened_really_exported(): void
@@ -133,21 +135,24 @@ class DataExtractActsPayTest extends TestCase
         config(['data_extract.exposure' => self::OPEN]);
         $f = $this->archive();
         $act = $this->rows($f['workforce/acts/records.csv'])[0];
-        $this->assertSame(['MAT-EXP', '3', '12963', 'BL-EXP'], [$act['Salarié (matricule)'], $act[__('companyExport.columns.quantity')], $act['Total (centimes)'], $act[__('companyExport.columns.reference')]]);
+        $this->assertSame(['MAT-EXP', '12963', 'BL-EXP'], [$act['Salarié (matricule)'], $act['Total (centimes)'], $act[__('companyExport.columns.reference')]]);
+        // a decimal : its value, written as the engine stores the column (« 3 » SQLite, « 3.00 » MySQL decimal(…,2)) — both a valid « decimal »
+        $this->assertMatchesRegularExpression('/^3(\.0+)?$/', $act[__('companyExport.columns.quantity')]);
         $this->assertSame('4321', $this->rows($f['workforce/acts/rates.csv'])[0][__('companyExport.columns.amount_cents')]);
         $plan = $this->rows($f['workforce/contracts/compensation_plans.csv'])[0];
         $this->assertSame(['MAT-EXP', '314159'], [$plan['Salarié (matricule)'], $plan['Salaire de base (centimes)']]);
-        $this->assertSame('[{"code":"TR","label":"Titres-restaurant EXP","amount_cents":900,"is_cash":false}]', $plan['Avantages (JSON)']);
+        \Tests\Support\ExtractContract::assertSameJson('[{"code":"TR","label":"Titres-restaurant EXP","amount_cents":900,"is_cash":false}]', $plan['Avantages (JSON)']);
         $pay = $this->rows($f['workforce/contracts/amendment_pay_changes.csv']);
         $this->assertSame([['base_salary_cents', '300000', '271828']], array_map(fn ($r) => [$r[__('companyExport.columns.field')], $r['Avant'], $r['Après']], $pay));
         $s = $this->rows($f['workforce/departures/settlements.csv'])[0];
-        $this->assertSame('{"other_element":{"value":5000,"reason":"Prime EXP","label":"Prime","at":"2026-03-10T10:00:00+00:00"}}', $s['Éléments saisis (JSON)'], 'never the author\'s internal id');
+        \Tests\Support\ExtractContract::assertSameJson('{"other_element":{"value":5000,"reason":"Prime EXP","label":"Prime","at":"2026-03-10T10:00:00+00:00"}}', $s['Éléments saisis (JSON)'], 'never the author\'s internal id');
         $item = $this->rows($f['workforce/departures/settlement_items.csv'])[0];
-        $this->assertSame(['161803', '{"rule":"L3141-24","tenth_cents":161803}', '[{"action":"validated","at":"2026-03-12"}]'],
-            [$item['Brut (centimes)'], $item[__('companyExport.columns.justification')], $item[__('companyExport.columns.history')]]);
+        $this->assertSame('161803', $item['Brut (centimes)']);
+        \Tests\Support\ExtractContract::assertSameJson('{"rule":"L3141-24","tenth_cents":161803}', $item[__('companyExport.columns.justification')]);
+        \Tests\Support\ExtractContract::assertSameJson('[{"action":"validated","at":"2026-03-12"}]', $item[__('companyExport.columns.history')]);
         $doc = $this->rows($f['workforce/departures/exit_document_pay.csv'])[0];
-        $this->assertSame('{"net_paid":{"value":141421,"reason":"Écart EXP","at":"2026-03-12","history":[]}}', $doc['Corrections (JSON)']);
-        $this->assertSame('{"reference":"VIR-EXP","debited_on":"2026-03-31","at":"2026-03-31"}', $doc['Confirmation de paiement (JSON)']);
+        \Tests\Support\ExtractContract::assertSameJson('{"net_paid":{"value":141421,"reason":"Écart EXP","at":"2026-03-12","history":[]}}', $doc['Corrections (JSON)']);
+        \Tests\Support\ExtractContract::assertSameJson('{"reference":"VIR-EXP","debited_on":"2026-03-31","at":"2026-03-31"}', $doc['Confirmation de paiement (JSON)']);
 
         $m = json_decode($f['manifest.json'], true);
         \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'exit_settlement_items.justification', 'brand_new_key');

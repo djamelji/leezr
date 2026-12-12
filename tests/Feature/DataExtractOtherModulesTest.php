@@ -65,7 +65,7 @@ class DataExtractOtherModulesTest extends TestCase
         DB::table('ai_assistant_settings')->insert(['company_id' => $c->id, 'enabled' => true, 'monthly_request_cap' => 500] + $at);
         DB::table('ai_standing_orders')->insert(['company_id' => $c->id, 'tool' => "relance_$m"] + $at);
         DB::table('ai_drafts')->insert(['company_id' => $c->id, 'user_id' => $hr->id, 'tool' => 'letter', 'kind' => 'warning', 'payload' => json_encode(['text' => "DRAFT-CONTENT-$m"]), 'origin' => 'chat'] + $at);
-        $field = DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "badge_$m", 'scope' => 'employee', 'label' => 'Badge', 'type' => 'text'] + $at);
+        $field = DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "badge_$m", 'scope' => 'company_user', 'label' => 'Badge', 'type' => 'string'] + $at);
         DB::table('company_module_field_mappings')->insert(['company_id' => $c->id, 'module_key' => 'workforce', 'need_key' => 'badge', 'field_definition_id' => $field, 'confirmed_at' => now()] + $at);
         DB::table('module_contribution_decisions')->insert(['company_id' => $c->id, 'module_key' => 'workforce', 'ref' => "req-$m", 'version' => 1, 'decision' => 'accepted'] + $at);
         $ticket = DB::table('support_tickets')->insertGetId(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'company_id' => $c->id, 'created_by_user_id' => $hr->id, 'subject' => "Question $m",

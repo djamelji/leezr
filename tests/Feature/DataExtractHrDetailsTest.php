@@ -70,8 +70,8 @@ class DataExtractHrDetailsTest extends TestCase
         $inv = DB::table('onboarding_invitations')->insertGetId(['company_id' => $c->id, 'employee_id' => $e->id, 'purpose' => 'arrival', 'candidate_email' => strtolower($m).'@cand.test',
             'token_hash' => "TOKEN-$m", 'code_hash' => "CODE-$m", 'delivery_error' => "SMTP-ERR-$m", 'hr_message' => "Bienvenue $m",
             'snapshot' => json_encode(['version' => 1, 'items' => [['code' => 'phone', 'kind' => 'field', 'label' => 'Téléphone', 'required' => false, 'sensitive' => false, 'internal' => "INT-$m"]]])] + $at);
-        $plain = DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "shoe_size_$m", 'scope' => 'employee', 'label' => 'Pointure', 'type' => 'text'] + $at);
-        $secret = DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "nir_$m", 'scope' => 'employee', 'label' => 'NIR', 'type' => 'text',
+        $plain = DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "shoe_size_$m", 'scope' => 'company_user', 'label' => 'Pointure', 'type' => 'string'] + $at);
+        $secret = DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "nir_$m", 'scope' => 'company_user', 'label' => 'NIR', 'type' => 'string',
             'validation_rules' => json_encode(['sensitive' => true])] + $at);
         DB::table('onboarding_values')->insert([['onboarding_invitation_id' => $inv, 'field_definition_id' => $plain, 'value' => json_encode("43-$m")] + $at,
             ['onboarding_invitation_id' => $inv, 'field_definition_id' => $secret, 'value' => json_encode("NIR-SECRET-$m")] + $at]);
@@ -132,7 +132,7 @@ class DataExtractHrDetailsTest extends TestCase
         $this->assertStringContainsString('Remis EXP', $this->rows($f['workforce/hr/exit_documents.csv'])[0]['Remise (JSON)']);
         $this->assertSame('Zoé Cooptée EXP', $this->rows($f['workforce/referral/referrals.csv'])[0]['Personne cooptée']);
         $this->assertSame(['salary', 'Promotion EXP'], array_values(array_intersect_key($this->rows($f['workforce/contracts/amendments.csv'])[0], array_flip(['Type', 'Motif']))));
-        $this->assertSame('[{"field":"base_salary_cents","before":null,"after":null,"masked":true},{"field":"job_title","before":"Agent","after":"Chef EXP"}]',
+        \Tests\Support\ExtractContract::assertSameJson('[{"field":"base_salary_cents","before":null,"after":null,"masked":true},{"field":"job_title","before":"Agent","after":"Chef EXP"}]',
             $this->rows($f['workforce/contracts/amendments.csv'])[0]['Changements (JSON, rémunération masquée)'], 'the application\'s rule without the pay right (ADR-966.11)');
 
         $manifest = json_decode($f['manifest.json'], true);

@@ -110,7 +110,8 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $owner = User::factory()->create(['first_name' => "Olga $m", 'last_name' => 'Owner']);
         $co->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
         $person = User::factory()->create();
-        $co->memberships()->create(['user_id' => $person->id, 'role' => 'user']);
+        // a non-owner member always holds a company role (MySQL trigger, ADR « membership role ») : an ordinary one
+        $co->memberships()->create(['user_id' => $person->id, 'role' => 'user', 'company_role_id' => CompanyRole::create(['company_id' => $c, 'key' => "employee-$m", 'name' => 'Employé', 'is_administrative' => false])->id]);
         $e = Employee::create(['company_id' => $c, 'first_name' => 'Émile', 'last_name' => "Sujet $m", 'employee_number' => "MAT-$m", 'status' => 'active', 'hire_date' => '2024-06-01', 'user_id' => $person->id]);
         $contract = DB::table('workforce_employment_contracts')->insertGetId(['company_id' => $c, 'employee_id' => $e->id, 'contract_type' => 'cdi', 'work_model_key' => 'horaire', 'start_date' => '2024-06-01'] + $at);
         $amendment = DB::table('workforce_contract_amendments')->insertGetId(['company_id' => $c, 'contract_id' => $contract, 'employee_id' => $e->id, 'type' => 'salary', 'effective_date' => '2026-03-01', 'status' => 'applied', 'changes' => '[]'] + $at);

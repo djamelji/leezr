@@ -128,6 +128,25 @@ final class ExtractContract
         Assert::assertNotEmpty($found, "exclusion $code mentioning ".implode(', ', $mentions).' in '.json_encode(array_column($manifest['exclusions'], 'code')));
     }
 
+    /**
+     * ADR-966.29 — a JSON cell compared by its content : same values, same lists in the same order, object keys in any order
+     * (a MySQL JSON column normalises the order of the keys ; SQLite keeps the written one).
+     */
+    public static function assertSameJson(string $expected, string $actual, string $message = ''): void
+    {
+        $sorted = function ($v) use (&$sorted) {
+            if (! is_array($v)) {
+                return $v;
+            }
+            $v = array_map($sorted, $v);
+            array_is_list($v) || ksort($v);
+
+            return $v;
+        };
+        Assert::assertNotNull(json_decode($actual), "$message : valid JSON");
+        Assert::assertSame($sorted(json_decode($expected, true)), $sorted(json_decode($actual, true)), $message);
+    }
+
     /** @return list<string> the column keys the manifest describes for one archive file */
     private static function keysOf(array $m, string $path): array
     {

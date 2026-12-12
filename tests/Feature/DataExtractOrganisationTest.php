@@ -75,7 +75,7 @@ class DataExtractOrganisationTest extends TestCase
             'permanent' => true, 'allowance_cents' => 9393, 'currency' => 'EUR', 'reason' => "Renfort $m", 'created_by' => $boss->id,
             'history' => json_encode([['action' => 'added', 'date' => '2026-01-01', 'at' => '2026-01-01T08:00:00+00:00', 'by' => $boss->id, 'reason' => "Renfort $m", 'secret' => "hist-$m"]])] + $at);
         // custom fields : ordinary, sensitive, encrypted, role-restricted ; one that BECAME sensitive (its history must not leak)
-        $def = fn (string $code, array $extra = []) => DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "$code-$m", 'scope' => 'company_user', 'label' => "Champ $code $m", 'type' => 'text'] + $extra + $at);
+        $def = fn (string $code, array $extra = []) => DB::table('field_definitions')->insertGetId(['company_id' => $c->id, 'code' => "$code-$m", 'scope' => 'company_user', 'label' => "Champ $code $m", 'type' => 'string'] + $extra + $at);
         $ordinary = $def('taille');
         $sensitive = $def('nir', ['validation_rules' => json_encode(['sensitive' => true])]);
         $encrypted = $def('chiffre', ['encrypted' => true]);
