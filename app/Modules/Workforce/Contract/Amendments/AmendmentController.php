@@ -62,7 +62,9 @@ class AmendmentController extends Controller
     public function sign(Request $request, int $employeeId, int $amendmentId): JsonResponse
     {
         $a = $this->amendment($request, $employeeId, $amendmentId);
-        $data = $request->validate(['expected_version' => 'required|integer', 'document_id' => 'nullable|integer']);
+        // the document recorded as signed is one generated FOR this amendment, in this company — never an arbitrary id
+        $data = $request->validate(['expected_version' => 'required|integer', 'document_id' => ['nullable', 'integer',
+            \Illuminate\Validation\Rule::exists('generated_documents', 'id')->where('company_id', $a->company_id)->where('subject_type', 'contract_amendment')->where('subject_id', $a->id)]]);
 
         return $this->run(fn () => $this->service->recordSignature($a, (int) $data['expected_version'], $request->user(), $data['document_id'] ?? null), $request);
     }

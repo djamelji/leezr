@@ -23,6 +23,7 @@ use App\Modules\Workforce\UseCases\CreateContractUseCase;
 use Carbon\Carbon;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\Support\ActivatesCompanyModules;
 use Tests\Support\SetsUpCompanyRbac;
@@ -34,12 +35,16 @@ use Tests\TestCase;
  */
 class Adr867SingleSourceAndAmendmentsTest extends TestCase
 {
-    use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
+    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
 
     private Company $company;
+
     private User $owner;
+
     private User $person;
+
     private Employee $employee;
+
     private EmploymentContract $contract;
 
     protected function setUp(): void
@@ -221,6 +226,29 @@ class Adr867SingleSourceAndAmendmentsTest extends TestCase
         $this->assertCount(2, $plans);
         $this->assertSame('2026-08-31', $plans[0]->effective_until->toDateString(), 'previous plan closed the day before');
         $this->assertSame(304000, $plans[1]->base_salary_cents);
+    }
+
+    public function test_the_signed_document_recorded_is_one_generated_for_this_amendment_in_this_company(): void
+    {
+        $a = $this->createAmendment(['weekly_hours' => 28])->assertCreated()->json('amendment');
+        $a = $this->api()->postJson("/api/workforce/employees/{$this->employee->id}/amendments/{$a['id']}/submit", ['expected_version' => $a['version']])->assertOk()->json('amendment');
+        $other = $this->makeCompany('b');
+        $doc = function (Company $c, string $type, int $subject) {
+            $tpl = DB::table('document_templates')->insertGetId(['company_id' => $c->id, 'code' => 'avenant-'.uniqid(), 'name' => 'Avenant', 'subject_type' => $type,
+                'body_html' => '<p>Avenant</p>', 'variables_schema' => json_encode([]), 'created_at' => now(), 'updated_at' => now()]);
+
+            return DB::table('generated_documents')->insertGetId(['company_id' => $c->id, 'document_template_id' => $tpl, 'template_version' => 1, 'subject_type' => $type,
+                'subject_id' => $subject, 'generated_by' => $this->owner->id, 'generated_at' => now(), 'file_path' => 'gen/'.uniqid().'.pdf', 'generation_snapshot' => json_encode([]), 'created_at' => now(), 'updated_at' => now()]);
+        };
+        $url = "/api/workforce/employees/{$this->employee->id}/amendments/{$a['id']}/sign";
+        foreach (['another company' => $doc($other, 'contract_amendment', $a['id']), 'another subject' => $doc($this->company, 'contract', $a['id']),
+            'another amendment' => $doc($this->company, 'contract_amendment', $a['id'] + 1000), 'nothing' => 999999] as $why => $foreign) {
+            $this->api()->postJson($url, ['expected_version' => $a['version'], 'document_id' => $foreign])->assertStatus(422)->assertJsonValidationErrors('document_id');
+            $this->assertSame('to_sign', Amendment::withoutGlobalScopes()->find($a['id'])->status, "$why : nothing recorded");
+        }
+        $own = $doc($this->company, 'contract_amendment', $a['id']);
+        $a = $this->api()->postJson($url, ['expected_version' => $a['version'], 'document_id' => $own])->assertOk()->json('amendment');
+        $this->assertSame(['signed', $own], [$a['status'], $a['document_id']]);
     }
 
     public function test_an_amendment_effective_today_applies_at_signature_and_the_position_moves(): void
