@@ -35543,3 +35543,40 @@ Changements dans les tables partielles :
 - 8 valeurs interdites absentes de toute l'archive : secret QR, justification, document, clé inconnue, `company_id` de l'instantané, clé de dédoublonnage, jumelle.
 
 **Couverture.** 15 structures passent à « complète », 1 à « partielle », 2 à « exclusion technique définitive ».
+
+### ADR-966.4 bis — Règle commune d'inclusion des fichiers, preuve publique de signature, JSON imbriqué (2026-12-12)
+
+**Contexte.** Revue de P1b-4 par ChatGPT, confrontée au code. Quatre défauts réels :
+1. **Substitution possible.** L'empreinte était calculée sur le disque, mais le ZIP relisait le fichier plus tard, à la fermeture de l'archive.
+2. **Rattachement fragile.** Le rattachement à l'entreprise reposait seulement sur `stored_files` : un fichier non enregistré passait sans preuve. Les documents historiques n'avaient **aucun** contrôle de rattachement ni d'empreinte.
+3. **Preuve détachée perdue.** Le matériel cryptographique **public** était exclu (certificats PEM, clé publique, signature personnelle). Or, pour une signature détachée, il est **indispensable** à une vérification indépendante.
+4. **Couverture surévaluée.** Les versions antérieures étaient comptées « complètes » alors que leurs fichiers manquent.
+
+**Décision.**
+
+**Primitive Core `FileInclusion`, unique pour tous les fournisseurs avec fichiers.** Un fichier n'entre dans l'archive que s'il remplit toutes ces conditions :
+- il existe ;
+- il appartient **de façon prouvée** à l'entreprise : d'abord par le registre `stored_files` (entreprise différente : `foreign_reference`) ; s'il n'y est pas enregistré, par la convention de chemin des producteurs (identifiant de l'entreprise parmi les 3 premiers segments) ; à défaut, `unproven_ownership` ;
+- il tient dans le budget partagé (sinon `over_size_budget`) ;
+- ses octets sont les octets enregistrés (sinon `integrity_mismatch`).
+
+Statuts réservés aux retenues décidées par le fournisseur : `permission_denied` et `excluded_by_policy`. Chaque statut est compté et déclaré dans le manifeste.
+
+**`ExtractSink::verifiedFile`.** Le fichier est copié une seule fois, haché pendant la copie, et l'archive prend **cette copie**. Rien ne peut s'intercaler entre le contrôle et l'archivage. Les copies sont supprimées quand l'archive est terminée.
+
+**Documents historiques.** Ils suivent la même règle.
+- Dans le cas normal, l'archive reste identique octet pour octet : les tests d'identité restent verts.
+- Les fixtures de test ont été rendues réalistes : chemin `payslip-imports/{entreprise}/…` et empreinte réelle.
+- **Changement de comportement assumé, au nom de la sécurité** : un document dont l'empreinte ne correspond pas, ou dont le rattachement n'est pas prouvé, n'est plus livré. Il est déclaré. Remède opérationnel : `storage:reconcile --apply` enregistre les fichiers existants par l'entreprise de la ligne métier qui les référence (ADR-963).
+
+**Preuve publique de signature exportée.**
+- Exportés : certificat du signataire (PEM), certificat émis, clé publique (SPKI), signature personnelle et son algorithme, empreinte signée, sceau CMS détaché (`crypto_seal`).
+- Restent exclus : jetons, défis, sessions de signature, identifiant technique de clé.
+- La documentation distingue trois choses : **intégrité** (SHA-256 du fichier, vérifiée par l'export), **validité cryptographique de la signature** et **validité du certificat**. Ces deux dernières ne sont **pas** attestées par l'export ; les éléments pour les vérifier sont fournis.
+
+**`JsonProjection` avec chemins.**
+- `a` garde la valeur entière ; `a.b` garde seulement `b` dans `a` ; `a.*.b` garde `b` dans chaque élément de la liste `a`.
+- Une clé inconnue, même imbriquée, est écartée et déclarée par son **nom seul**, jamais sa valeur.
+- Les révisions PAdES et la composition des modèles de créneaux sont désormais classées clé par clé. Le chemin de stockage d'une révision est exclu explicitement.
+
+**Couverture.** `document_versions` repasse en **partielle** : métadonnées exportées, fichiers en P1c.

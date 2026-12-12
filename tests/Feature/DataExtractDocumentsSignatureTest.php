@@ -85,14 +85,17 @@ class DataExtractDocumentsSignatureTest extends TestCase
         // signatures : one signed file intact, one altered on disk (never shipped)
         $gen = DB::table('generated_documents')->insertGetId(['company_id' => $c->id, 'document_template_id' => $tpl, 'template_version' => 1, 'subject_type' => 'employee', 'subject_id' => $e->id,
             'generated_by' => $hr->id, 'generated_at' => now(), 'file_path' => "gen/$m.pdf", 'generation_snapshot' => json_encode(['salary' => "SNAPSHOT-PAY-$m"])] + $at);
-        Storage::disk('local')->put("signed/$m-ok.pdf", "%PDF signed $m");
-        Storage::disk('local')->put("signed/$m-bad.pdf", "%PDF tampered $m");
+        $dir = "documents/signed/{$c->id}"; // the tenant convention : ownership provable without a registry entry
+        Storage::disk('local')->put("$dir/$m-ok.pdf", "%PDF signed $m");
+        Storage::disk('local')->put("$dir/$m-bad.pdf", "%PDF tampered $m");
+        Storage::disk('local')->put("shared/$m-unproven.pdf", "%PDF unproven $m"); // neither registered nor under the company : never shipped
         $sig = fn (string $file, ?string $sha) => DB::table('workforce_signature_requests')->insertGetId(['company_id' => $c->id, 'generated_document_id' => $gen, 'subject_type' => 'employee',
             'subject_id' => $e->id, 'document_sha256' => str_repeat('d', 64), 'initiator_id' => $hr->id, 'provider' => 'native', 'signature_level' => 'advanced', 'status' => 'completed',
             'signed_document_path' => $file, 'signed_document_sha256' => $sha, 'metadata' => json_encode(['signature_format' => 'pades'])] + $at);
-        $ok = $sig("signed/$m-ok.pdf", hash('sha256', "%PDF signed $m"));
-        $sig("signed/$m-bad.pdf", hash('sha256', "%PDF original $m"));
-        $sig("signed/$m-gone.pdf", null);
+        $ok = $sig("$dir/$m-ok.pdf", hash('sha256', "%PDF signed $m"));
+        $sig("$dir/$m-bad.pdf", hash('sha256', "%PDF original $m"));
+        $sig("$dir/$m-gone.pdf", null);
+        $sig("shared/$m-unproven.pdf", null);
         DB::table('workforce_signature_requests')->where('id', $ok)->update(['metadata' => json_encode(['signature_format' => 'pades_external',
             'revisions' => [['path' => "documents/signed/internal-rev-$m.pdf", 'order' => 1, 'sha256' => str_repeat('f', 64), 'signer_cn' => "Émile Doc $m"]]])]);
         $signer = DB::table('workforce_signature_signers')->insertGetId(['company_id' => $c->id, 'signature_request_id' => $ok, 'role' => 'employee', 'party_type' => 'employee', 'party_id' => $e->id,
@@ -137,6 +140,8 @@ class DataExtractDocumentsSignatureTest extends TestCase
         $meta = collect($this->rows($f['documents/details/metadata.csv']))->firstWhere('Nature', 'personal_document');
         $index = collect($this->rows($f['documents/index.csv']))->firstWhere('Nature', 'personal_document');
         $this->assertSame($index['Identifiant'], $meta['Identifiant'], 'metadata joins the historical index by kind and id');
+        $this->assertSame(['unproven_ownership', ''], [$index['Statut'], $index['Fichier dans l’archive']], 'historical documents follow the shared rule : a file neither registered nor under the company is withheld, declared');
+        $this->assertContains(['part' => 'documents', 'reason' => 'unproven_ownership', 'count' => 1], json_decode($f['manifest.json'], true)['missing']);
         $this->assertSame(['permis-EXP', 'E-EXP', 'permis-EXP.pdf', '2027-01-31', 'Rita EXP RH'], [$meta['Type de document'], $meta['Concerné'], $meta['Nom du fichier'], substr($meta['Expire le'], 0, 10), $meta['Déposé par']]);
         $this->assertSame('ancien-EXP.pdf', $this->rows($f['documents/details/versions.csv'])[0]['Nom du fichier']);
         $req = $this->rows($f['documents/details/requests.csv'])[0];
@@ -151,7 +156,7 @@ class DataExtractDocumentsSignatureTest extends TestCase
         $this->assertSame('Conduite EXP', $this->rows($f['documents/details/requirements.csv'])[0]['Motif']);
 
         $requests = $this->rows($f['signature/requests.csv']);
-        $this->assertSame(['included', 'integrity_mismatch', 'missing_file', 'foreign_reference'], array_column($requests, 'Fichier signé (statut)'));
+        $this->assertSame(['included', 'integrity_mismatch', 'missing_file', 'unproven_ownership', 'foreign_reference'], array_column($requests, 'Fichier signé (statut)'));
         $this->assertSame('{"signature_format":"pades_external","revisions":[{"order":1,"sha256":"'.str_repeat('f', 64).'","signer_cn":"Émile Doc EXP"}]}', $requests[0]['Métadonnées (JSON)'],
             'PAdES revisions kept without their internal storage path');
         $this->assertSame('%PDF signed EXP', $f[$requests[0]["Fichier signé dans l'archive"]], 'the signed file itself, identical to its recorded SHA-256');
@@ -160,10 +165,12 @@ class DataExtractDocumentsSignatureTest extends TestCase
         $this->assertSame(['E-EXP', 'exp@signer.test', 'signed', 'SER-EXP'], [$signer['Partie'], $signer['E-mail'], $signer['Statut'], $signer['Certificat (numéro)']]);
         $this->assertSame('{"level":"advanced"}', $this->rows($f['signature/events.csv'])[0]['Détail (JSON)']);
         $this->assertSame(['SER-EXP', 'CN=Leezr CA'], array_values(array_intersect_key($this->rows($f['signature/certificates.csv'])[0], array_flip(['Numéro de série', 'Émetteur']))));
+        $this->assertSame(['RAWSIG-EXP', 'PEM-SIGNER-EXP'], [$signer['Signature personnelle'], $signer['Certificat (PEM)']], 'public proof material : needed for an independent verification');
+        $this->assertSame('PEM-CERT-EXP', $this->rows($f['signature/certificates.csv'])[0]['Certificat (PEM)']);
         $this->assertSame('substantial', $this->rows($f['signature/enrollments.csv'])[0]['Niveau']);
 
         $manifest = json_decode($f['manifest.json'], true);
-        foreach (['integrity_mismatch', 'missing_file', 'foreign_reference'] as $reason) {
+        foreach (['integrity_mismatch', 'missing_file', 'unproven_ownership', 'foreign_reference'] as $reason) {
             $this->assertContains(['part' => 'signatures', 'reason' => $reason, 'count' => 1], $manifest['missing'], "absent, altered and forbidden files are told apart : $reason");
         }
         $this->assertContains('document_request_events.metadata : keys not yet classified : future_key', array_column($manifest['exclusions'], 'what'), 'unknown JSON key declared ; a classified excluded key (performed_by) is not');
@@ -172,7 +179,7 @@ class DataExtractDocumentsSignatureTest extends TestCase
     public function test_never_a_secret_raw_crypto_ip_derived_text_internal_link_altered_file_or_the_twin(): void
     {
         $all = implode("\n", $this->archive());
-        foreach (['TOKEN-EXP', 'CHALLENGE-EXP', 'PREP-EXP', 'RAWSIG-EXP', 'PEM-SIGNER', 'PEM-CERT', 'PK-EXP', '198.51.100.23', 'OCR-SECRET', 'IA-SECRET', 'SNAPSHOT-PAY', 'old-path-EXP',
+        foreach (['TOKEN-EXP', 'CHALLENGE-EXP', 'PREP-EXP', 'PK-EXP', '%PDF unproven', '198.51.100.23', 'OCR-SECRET', 'IA-SECRET', 'SNAPSHOT-PAY', 'old-path-EXP',
             'mail-error', 'origin_platform_id', 'internal-rev-', 'belongs to TWIN', '4242', 'fk-EXP', '%PDF tampered', 'TWIN', 'twin@signer.test'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }

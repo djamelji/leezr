@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Company\RBAC\CompanyPermission;
-use App\Company\RBAC\CompanyRole;
 use App\Core\Audit\CompanyAuditLog;
 use App\Core\Billing\PlatformBillingPolicy;
 use App\Core\Billing\Subscription;
@@ -78,9 +76,10 @@ class Adr845CompanyLifecycleTest extends TestCase
         TimeEntry::create(['company_id' => $this->company->id, 'employee_id' => $e->id, 'date' => '2026-03-10', 'clock_in' => '2026-03-10 08:00:00', 'clock_out' => '2026-03-10 12:00:00', 'status' => 'completed', 'total_worked_minutes' => 240, 'total_break_minutes' => 0]);
         DB::table('shipments')->insert(['company_id' => $this->company->id, 'created_by_user_id' => $this->owner->id, 'reference' => 'SHP-1', 'status' => 'delivered', 'origin_address' => 'Dépôt', 'destination_address' => 'Client', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('invoices')->insert(['company_id' => $this->company->id, 'number' => 'INV-2026-001', 'amount' => 3480, 'subtotal' => 2900, 'tax_amount' => 580, 'amount_due' => 3480, 'currency' => 'EUR', 'status' => 'open', 'issued_at' => '2026-03-01', 'created_at' => now(), 'updated_at' => now()]);
-        Storage::disk('local')->put('payslips/e1-2026-02.pdf', '%PDF-1.4 fictive payslip');
+        $payslip = "payslip-imports/{$this->company->id}/1/e1-2026-02.pdf"; // P1b-4 bis : a real tenant path, ownership provable
+        Storage::disk('local')->put($payslip, '%PDF-1.4 fictive payslip');
         DB::table('published_payslips')->insert(['company_id' => $this->company->id, 'document_subject_type' => 'employee', 'document_subject_id' => $e->id, 'period' => '2026-02',
-            'file_path' => 'payslips/e1-2026-02.pdf', 'file_name' => 'bulletin-fevrier.pdf', 'file_sha256' => str_repeat('a', 64), 'file_size_bytes' => 24, 'source' => 'import', 'version_no' => 1, 'created_at' => now()]);
+            'file_path' => $payslip, 'file_name' => 'bulletin-fevrier.pdf', 'file_sha256' => hash('sha256', '%PDF-1.4 fictive payslip'), 'file_size_bytes' => 24, 'source' => 'import', 'version_no' => 1, 'created_at' => now()]);
 
         // another company's data : must never appear
         $other = Company::create(['name' => 'Voisine', 'slug' => 'voisine', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
@@ -109,7 +108,7 @@ class Adr845CompanyLifecycleTest extends TestCase
 
     private function zipEntries(CompanyDataExport $export): array
     {
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $zip->open(Storage::disk('local')->path($export->path));
         $out = [];
         for ($i = 0; $i < $zip->numFiles; $i++) {

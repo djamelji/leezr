@@ -82,11 +82,13 @@ class DataExtractEngineTest extends TestCase
         \App\Core\Audit\CompanyAuditLog::create(['company_id' => $c, 'actor_id' => $this->owner->id, 'actor_type' => 'user', 'action' => 'member.invited', 'target_type' => 'user', 'target_id' => (string) $suspended->id,
             'severity' => 'info', 'ip_address' => '203.0.113.7', 'user_agent' => 'Secret-Agent/1.0', 'created_at' => now()]);
         // documents : included, a dotted file name, a missing file, a superseded payslip (never exported)
-        Storage::disk('local')->put('payslips/e1-2026-02.pdf', '%PDF-1.4 fictive payslip');
-        Storage::disk('local')->put('payslips/e1-2026-01.pdf', '%PDF-1.4 old payslip');
+        // P1b-4 bis : real tenant paths (ownership provable) and the real SHA-256 of each content
+        $content = ['e1-2026-02.pdf' => '%PDF-1.4 fictive payslip', 'e1-2026-01.pdf' => '%PDF-1.4 old payslip', 'absent.pdf' => 'never written'];
+        Storage::disk('local')->put("payslip-imports/$c/1/e1-2026-02.pdf", $content['e1-2026-02.pdf']);
+        Storage::disk('local')->put("payslip-imports/$c/1/e1-2026-01.pdf", $content['e1-2026-01.pdf']);
         foreach ([['e1-2026-02.pdf', 'bulletin..février.pdf', null], ['e1-2026-01.pdf', 'ancien.pdf', now()], ['absent.pdf', 'absent.pdf', null]] as $i => [$file, $name, $superseded]) {
             DB::table('published_payslips')->insert(['company_id' => $c, 'document_subject_type' => 'employee', 'document_subject_id' => $e->id, 'period' => '2026-0'.($i + 1),
-                'file_path' => "payslips/$file", 'file_name' => $name, 'file_sha256' => str_repeat('a', 64), 'file_size_bytes' => 24, 'source' => 'import', 'version_no' => 1, 'superseded_at' => $superseded, 'created_at' => now()]);
+                'file_path' => "payslip-imports/$c/1/$file", 'file_name' => $name, 'file_sha256' => hash('sha256', $content[$file]), 'file_size_bytes' => 24, 'source' => 'import', 'version_no' => 1, 'superseded_at' => $superseded, 'created_at' => now()]);
         }
 
         // another company's data : must never appear

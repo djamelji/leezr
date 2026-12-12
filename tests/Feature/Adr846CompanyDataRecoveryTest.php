@@ -2,12 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Company\RBAC\CompanyPermission;
 use App\Company\RBAC\CompanyRole;
 use App\Core\Audit\CompanyAuditLog;
-use App\Core\Billing\PlatformBillingPolicy;
 use App\Core\Billing\Subscription;
-use App\Core\Billing\SubscriptionCanceller;
 use App\Core\DataExport\CompanyDataExport;
 use App\Core\Fields\FieldDefinitionCatalog;
 use App\Core\Markets\MarketRegistry;
@@ -17,20 +14,16 @@ use App\Core\Modules\ModuleRegistry;
 use App\Core\Plans\PlanRegistry;
 use App\Core\Workforce\Employee;
 use App\Core\Workforce\TimeEntry;
-use App\Modules\Core\DataExport\CompanyDataExportService;
-use App\Modules\Core\DataExport\Jobs\BuildCompanyDataExportJob;
 use App\Platform\Models\PlatformPermission;
 use App\Platform\Models\PlatformRole;
 use App\Platform\Models\PlatformUser;
 use App\Platform\RBAC\PlatformPermissionCatalog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Tests\Support\ActivatesCompanyModules;
 use Tests\Support\SetsUpCompanyRbac;
 use Tests\TestCase;
@@ -82,9 +75,10 @@ class Adr846CompanyDataRecoveryTest extends TestCase
         TimeEntry::create(['company_id' => $this->company->id, 'employee_id' => $e->id, 'date' => '2026-03-10', 'clock_in' => '2026-03-10 08:00:00', 'clock_out' => '2026-03-10 12:00:00', 'status' => 'completed', 'total_worked_minutes' => 240, 'total_break_minutes' => 0]);
         DB::table('shipments')->insert(['company_id' => $this->company->id, 'created_by_user_id' => $this->owner->id, 'reference' => 'SHP-1', 'status' => 'delivered', 'origin_address' => 'Dépôt', 'destination_address' => 'Client', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('invoices')->insert(['company_id' => $this->company->id, 'number' => 'INV-2026-001', 'amount' => 3480, 'subtotal' => 2900, 'tax_amount' => 580, 'amount_due' => 3480, 'currency' => 'EUR', 'status' => 'open', 'issued_at' => '2026-03-01', 'created_at' => now(), 'updated_at' => now()]);
-        Storage::disk('local')->put('payslips/e1-2026-02.pdf', '%PDF-1.4 fictive payslip');
+        $payslip = "payslip-imports/{$this->company->id}/1/e1-2026-02.pdf"; // P1b-4 bis : a real tenant path, ownership provable
+        Storage::disk('local')->put($payslip, '%PDF-1.4 fictive payslip');
         DB::table('published_payslips')->insert(['company_id' => $this->company->id, 'document_subject_type' => 'employee', 'document_subject_id' => $e->id, 'period' => '2026-02',
-            'file_path' => 'payslips/e1-2026-02.pdf', 'file_name' => 'bulletin-fevrier.pdf', 'file_sha256' => str_repeat('a', 64), 'file_size_bytes' => 24, 'source' => 'import', 'version_no' => 1, 'created_at' => now()]);
+            'file_path' => $payslip, 'file_name' => 'bulletin-fevrier.pdf', 'file_sha256' => hash('sha256', '%PDF-1.4 fictive payslip'), 'file_size_bytes' => 24, 'source' => 'import', 'version_no' => 1, 'created_at' => now()]);
 
         // another company's data : must never appear
         $other = Company::create(['name' => 'Voisine', 'slug' => 'voisine', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
@@ -113,7 +107,7 @@ class Adr846CompanyDataRecoveryTest extends TestCase
 
     private function zipEntries(CompanyDataExport $export): array
     {
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $zip->open(Storage::disk('local')->path($export->path));
         $out = [];
         for ($i = 0; $i < $zip->numFiles; $i++) {
@@ -195,7 +189,7 @@ class Adr846CompanyDataRecoveryTest extends TestCase
         Carbon::setTestNow(now()->addMinutes(11));
         config(['company_lifecycle.export.max_document_bytes' => 500 * 1024 * 1024]);
         Schema::drop('shipments');
-        Storage::disk('local')->delete('payslips/e1-2026-02.pdf');
+        Storage::disk('local')->delete("payslip-imports/{$this->company->id}/1/e1-2026-02.pdf");
         $broken = $this->readyExport()->fresh();
         $this->assertSame('partial', $broken->status);
         $manifest = json_decode($this->zipEntries($broken)['manifest.json'], true);

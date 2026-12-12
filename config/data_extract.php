@@ -36,6 +36,7 @@ return [
     ],
 
     'partial' => [
+        'document_versions' => 'métadonnées des versions antérieures exportées (documents/details/versions.csv) ; leurs fichiers ne sont pas dans l\'archive (règle historique : version courante seulement) — P1c, volumes multiples',
         'workforce_presence_incidents' => 'incidents exportés (workforce/time/details/incidents.csv) ; justification libre et document joint : peuvent révéler la santé, P1b-7 (pending_policy)',
         'published_payslips' => 'fichiers du bulletin courant exportés (documents/payslips, historique) ; métadonnées (période, version, révocation, import) : P1b-7 Paie (confidentiel, pending_policy)',
         'field_values' => 'P1b-3 : valeurs des champs ordinaires exportées (fields/values.csv) ; valeurs des champs sensibles, chiffrés ou restreints à des rôles, et valeurs portées par la personne (user) : pending_policy',

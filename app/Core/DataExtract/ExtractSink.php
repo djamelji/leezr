@@ -21,7 +21,17 @@ final class ExtractSink
     /** P1b-4 — bytes of stored files already copied into the archive : providers with files share ONE size budget. */
     public int $fileBytes = 0;
 
+    /** P1b-4 bis — verified copies : the archive is fed from them, they live until the sink (and so the archive) is done */
+    private array $temps = [];
+
     public function __construct(private readonly ZipArchive $zip) {}
+
+    public function __destruct()
+    {
+        foreach ($this->temps as $tmp) {
+            @unlink($tmp);
+        }
+    }
 
     public function json(string $path, string $key, array $data, int $rows = 1): void
     {
@@ -59,6 +69,40 @@ final class ExtractSink
     {
         self::assertSafe($target);
         $this->zip->addFile($absolutePath, $target);
+    }
+
+    /**
+     * P1b-4 bis — a stored file copied into the archive ONLY if its bytes are the expected ones. The file is copied once,
+     * hashed while copying, and the archive takes THAT copy : nothing can be substituted between the check and the copy.
+     * Returns the size copied, or null when the content differs from $sha256 (no expected hash : copied as is).
+     */
+    public function verifiedFile(string $absolutePath, string $target, ?string $sha256): ?int
+    {
+        self::assertSafe($target);
+        $in = fopen($absolutePath, 'rb');
+        if ($in === false) {
+            return null;
+        }
+        $tmp = tempnam(sys_get_temp_dir(), 'leezr-extract-');
+        $out = fopen($tmp, 'wb');
+        $hash = hash_init('sha256');
+        $size = 0;
+        while (! feof($in) && ($chunk = fread($in, 1 << 20)) !== false && $chunk !== '') {
+            hash_update($hash, $chunk);
+            fwrite($out, $chunk);
+            $size += strlen($chunk);
+        }
+        fclose($in);
+        fclose($out);
+        if ($sha256 !== null && $sha256 !== '' && ! hash_equals(strtolower($sha256), hash_final($hash))) {
+            @unlink($tmp);
+
+            return null;
+        }
+        $this->temps[] = $tmp;
+        $this->zip->addFile($tmp, $target);
+
+        return $size;
     }
 
     /** ZIP-slip guard : no absolute path, no « .. » segment (a file NAME may contain dots). */

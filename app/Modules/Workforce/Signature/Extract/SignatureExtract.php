@@ -5,11 +5,10 @@ namespace App\Modules\Workforce\Signature\Extract;
 use App\Core\DataExtract\DataExtractProvider;
 use App\Core\DataExtract\DatasetDefinition;
 use App\Core\DataExtract\ExtractSink;
+use App\Core\DataExtract\FileInclusion;
 use App\Core\DataExtract\JsonProjection;
 use App\Core\Models\Company;
-use App\Core\Storage\StoredFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * P1b-4 (ADR-966) — electronic signatures : requests, signers (never a token, challenge or signing session), events, the
@@ -23,29 +22,30 @@ final class SignatureExtract implements DataExtractProvider
 
     private const SECRET = 'secret : authentication / signing session material (never exported)';
 
-    private const PROOF = 'raw cryptographic material : embedded in the signed PDF (signature/files) — identity, serial and fingerprint exported';
+    private const KEY_ID = 'technical key identifier (the public key and the certificates themselves are exported)';
 
     private const FILES = [
         'requests' => ['request_id', 'document_id', 'subject', 'document_sha256', 'document_version', 'initiator', 'provider', 'signature_level', 'signing_order', 'status', 'provider_reference',
             'sent_at', 'completed_at', 'expires_at', 'cancelled_at', 'cancelled_reason', 'signed_file', 'signed_document_sha256', 'signed_file_status', 'metadata', 'created_at', 'updated_at'],
         'signers' => ['signer_id', 'request_id', 'order', 'role', 'party', 'name', 'email', 'required_auth_method', 'auth_method', 'status', 'invited_at', 'acted_at', 'evidence_reference',
             'decline_reason', 'identity_assurance', 'certificate_serial', 'certificate_fingerprint', 'certificate_issuer', 'certificate_not_before', 'certificate_not_after', 'certificate_revoked_at',
-            'reenrollment_count', 'created_at', 'updated_at'],
+            'reenrollment_count', 'public_key_spki', 'certificate_pem', 'personal_signature_alg', 'personal_signature', 'personal_signed_sha256', 'created_at', 'updated_at'],
         'events' => ['request_id', 'signer_id', 'type', 'actor_type', 'actor', 'document_sha256', 'provider_reference', 'verification_result', 'payload', 'occurred_at', 'created_at'],
         'certificates' => ['request_id', 'signer_id', 'serial', 'fingerprint_sha256', 'subject_cn', 'issuer_dn', 'not_before', 'not_after', 'status', 'revoked_at', 'revoked_reason', 'auth_method',
-            'identity_verification', 'metadata', 'created_at', 'updated_at'],
+            'identity_verification', 'metadata', 'certificate_pem', 'created_at', 'updated_at'],
         'enrollments' => ['signer_id', 'assurance', 'reason', 'revoked_at', 'created_at', 'updated_at'],
         'settings' => ['provider', 'default_level', 'default_format', 'validity_days', 'reminder_days', 'default_order', 'notify_enabled', 'send_signed_copy_to_employee', 'metadata', 'created_at', 'updated_at'],
     ];
 
-    private const REQUEST_META = ['pades_external', 'required_auth_method', 'required_format', 'revisions', 'signature_format', 'signature_mode', 'crypto_seal'];
+    private const REQUEST_META = ['pades_external', 'required_auth_method', 'required_format', 'signature_format', 'signature_mode',
+        // PAdES revisions : one per signer, all embedded incrementally in the final signed PDF ; their storage path stays internal
+        'revisions.*.order', 'revisions.*.sha256', 'revisions.*.signed_at', 'revisions.*.signer_cn', 'revisions.*.signer_id', 'revisions.*.signature_count', 'revisions.*.cert_fingerprint',
+        // legacy detached seal (cms_detached) : the CMS signature itself is the proof, needed for an independent verification
+        'crypto_seal.cms_b64', 'crypto_seal.document_sha256', 'crypto_seal.algorithm', 'crypto_seal.cert_fingerprint', 'crypto_seal.sealed_at', 'crypto_seal.seal_type', 'crypto_seal.certified'];
 
     private const EVENT_PAYLOAD = ['auth_method', 'ca_trusted', 'cert_fingerprint', 'cert_serial', 'certified', 'fingerprint_sha256', 'format', 'identity_verification', 'invited', 'issuer',
         'level', 'order', 'private_key_transmitted', 'reason', 'role', 'self_service', 'serial', 'signature_count', 'signature_format', 'signed_sha256', 'signer_controlled_key', 'signer_count',
         'verified_by', 'required_auth_method', 'required_format'];
-
-    /** PAdES revisions : one per signer, all embedded incrementally in the final signed PDF ; their storage path stays internal */
-    private const REVISION_KEYS = ['order', 'sha256', 'signed_at', 'signer_cn', 'signer_id', 'signature_count', 'cert_fingerprint'];
 
     private const CERT_META = ['assurance', 'ca', 'eidas', 'recognized_trust_chain'];
 
@@ -61,11 +61,11 @@ final class SignatureExtract implements DataExtractProvider
                     'metadata', 'created_at', 'updated_at'],
                 'workforce_signature_signers' => ['id', 'signature_request_id', 'order', 'role', 'party_type', 'party_id', 'name', 'email', 'required_auth_method', 'auth_method', 'status', 'invited_at',
                     'acted_at', 'evidence_reference', 'decline_reason', 'identity_assurance', 'signer_cert_serial', 'signer_cert_fingerprint', 'signer_cert_issuer', 'signer_cert_not_before',
-                    'signer_cert_not_after', 'signer_cert_revoked_at', 'reenrollment_count', 'created_at', 'updated_at'],
+                    'signer_cert_not_after', 'signer_cert_revoked_at', 'reenrollment_count', 'public_key_spki', 'signer_certificate_pem', 'personal_signature_alg', 'personal_signature', 'personal_signed_sha256', 'created_at', 'updated_at'],
                 'workforce_signature_events' => ['signature_request_id', 'signature_signer_id', 'type', 'actor_type', 'actor_id', 'document_sha256', 'provider_reference', 'verification_result', 'payload',
                     'occurred_at', 'created_at'],
                 'workforce_signature_certificates' => ['signature_request_id', 'signature_signer_id', 'serial', 'fingerprint_sha256', 'subject_cn', 'issuer_dn', 'not_before', 'not_after', 'status',
-                    'revoked_at', 'revoked_reason', 'auth_method', 'identity_verification', 'metadata', 'created_at', 'updated_at'],
+                    'revoked_at', 'revoked_reason', 'auth_method', 'identity_verification', 'metadata', 'certificate_pem', 'created_at', 'updated_at'],
                 'workforce_signature_enrollments' => ['signature_signer_id', 'assurance', 'reason', 'revoked_at', 'created_at', 'updated_at'],
                 'workforce_signature_settings' => ['provider', 'default_level', 'default_format', 'validity_days', 'reminder_days', 'default_order', 'notify_enabled', 'send_signed_copy_to_employee',
                     'metadata', 'created_at', 'updated_at'],
@@ -73,27 +73,15 @@ final class SignatureExtract implements DataExtractProvider
             excludedColumns: [
                 'workforce_signature_requests' => self::TENANT,
                 'workforce_signature_signers' => self::TENANT + array_fill_keys(['token_hash', 'token_expires_at', 'token_revoked_at', 'challenge', 'challenge_expires_at', 'challenge_used_at',
-                    'signing_prep', 'signing_base_sha256', 'signing_prep_expires_at'], self::SECRET) + array_fill_keys(['public_key_spki', 'public_key_id', 'personal_signature_alg', 'personal_signature',
-                        'personal_signed_sha256', 'signer_certificate_pem'], self::PROOF) + ['authenticated_user_id' => 'technical link (the signer is identified by name and e-mail)',
-                            'metadata' => 'empty in practice ; signing parameters are on the request'],
+                    'signing_prep', 'signing_base_sha256', 'signing_prep_expires_at'], self::SECRET) + ['public_key_id' => self::KEY_ID] + ['authenticated_user_id' => 'technical link (the signer is identified by name and e-mail)',
+                        'metadata' => 'empty in practice ; signing parameters are on the request'],
                 'workforce_signature_events' => self::TENANT + ['id' => 'technical id', 'updated_at' => 'technical timestamp'],
-                'workforce_signature_certificates' => self::TENANT + ['id' => 'technical id', 'public_key_id' => self::PROOF, 'certificate_pem' => self::PROOF],
-                'workforce_signature_enrollments' => self::TENANT + ['id' => 'technical id', 'public_key_id' => self::PROOF, 'authenticated_user_id' => 'technical link',
+                'workforce_signature_certificates' => self::TENANT + ['id' => 'technical id', 'public_key_id' => self::KEY_ID],
+                'workforce_signature_enrollments' => self::TENANT + ['id' => 'technical id', 'public_key_id' => self::KEY_ID, 'authenticated_user_id' => 'technical link',
                     'ip' => 'technical connection data of an individual (as for the audit log)'],
                 'workforce_signature_settings' => self::TENANT + ['id' => 'technical id'],
             ],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
-    }
-
-    private static function withoutRevisionPaths(?string $metadata): ?string
-    {
-        $data = json_decode((string) $metadata, true);
-        if (! is_array($data) || ! is_array($data['revisions'] ?? null)) {
-            return $metadata;
-        }
-        $data['revisions'] = array_map(fn ($r) => is_array($r) ? array_intersect_key($r, array_flip(self::REVISION_KEYS)) : null, $data['revisions']);
-
-        return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
@@ -109,41 +97,22 @@ final class SignatureExtract implements DataExtractProvider
             default => "$type#$pid",
         };
         $yes = fn ($v) => $v === null ? '' : ($v ? 'yes' : 'no');
-        $diskName = config('documents.generated_disk', 'local');
-        $disk = Storage::disk($diskName);
-        $budget = (int) config('company_lifecycle.export.max_document_bytes');
-        [$skipped, $absent, $altered, $foreign] = [0, 0, 0, 0];
+        $files = new FileInclusion($sink, $id, config('documents.generated_disk', 'local'));
         $rows = [
-            'requests' => function () use ($id, $party, $names, $json, $sink, $disk, $diskName, $budget, &$skipped, &$absent, &$altered, &$foreign) {
+            'requests' => function () use ($id, $party, $names, $json, $files) {
                 foreach (DB::table('workforce_signature_requests')->where('company_id', $id)->orderBy('created_at')->orderBy('id')->cursor() as $r) {
                     [$file, $state] = ['', ''];
                     if ($r->signed_document_path) {
-                        $owner = DB::table('stored_files')->where('path_hash', StoredFile::hashOf($diskName, $r->signed_document_path))->value('company_id');
-                        if ($owner !== null && (int) $owner !== $id) {
-                            $state = 'foreign_reference'; // registered to another company : never shipped
-                            $foreign++;
-                        } elseif (in_array('..', explode('/', $r->signed_document_path), true) || ! $disk->exists($r->signed_document_path)) {
-                            $state = 'missing_file';
-                            $absent++;
-                        } elseif ($r->signed_document_sha256 && hash_file('sha256', $disk->path($r->signed_document_path)) !== $r->signed_document_sha256) {
-                            $state = 'integrity_mismatch'; // never ship a file that is not the recorded one
-                            $altered++;
-                        } elseif ($sink->fileBytes + ($size = $disk->size($r->signed_document_path)) > $budget) {
-                            $state = 'over_size_budget';
-                            $skipped++;
-                        } else {
-                            $file = "signature/files/{$r->id}_signed.pdf";
-                            $sink->file($disk->path($r->signed_document_path), $file);
-                            $sink->fileBytes += $size;
-                            $state = 'included';
-                        }
+                        // P1b-4 bis : the shared rule (ownership proven, bytes verified on the copy the archive takes, budget)
+                        $state = $files->include($r->signed_document_path, $r->signed_document_sha256, "signature/files/{$r->id}_signed.pdf");
+                        $file = $state === FileInclusion::INCLUDED ? "signature/files/{$r->id}_signed.pdf" : '';
                     }
                     yield ['request_id' => $r->id, 'document_id' => $r->generated_document_id, 'subject' => $party($r->subject_type, $r->subject_id), 'document_sha256' => $r->document_sha256,
                         'document_version' => $r->document_version, 'initiator' => $names[$r->initiator_id] ?? '', 'provider' => $r->provider, 'signature_level' => $r->signature_level,
                         'signing_order' => $r->signing_order, 'status' => $r->status, 'provider_reference' => $r->provider_reference, 'sent_at' => $r->sent_at, 'completed_at' => $r->completed_at,
                         'expires_at' => $r->expires_at, 'cancelled_at' => $r->cancelled_at, 'cancelled_reason' => $r->cancelled_reason, 'signed_file' => $file,
                         'signed_document_sha256' => $r->signed_document_sha256, 'signed_file_status' => $state,
-                        'metadata' => $json->keep(self::withoutRevisionPaths($r->metadata), self::REQUEST_META, 'workforce_signature_requests.metadata'), 'created_at' => $r->created_at, 'updated_at' => $r->updated_at];
+                        'metadata' => $json->keep($r->metadata, self::REQUEST_META, 'workforce_signature_requests.metadata', ['revisions.*.path']), 'created_at' => $r->created_at, 'updated_at' => $r->updated_at];
                 }
             },
             'signers' => function () use ($id, $party) {
@@ -153,7 +122,8 @@ final class SignatureExtract implements DataExtractProvider
                         'acted_at' => $s->acted_at, 'evidence_reference' => $s->evidence_reference, 'decline_reason' => $s->decline_reason, 'identity_assurance' => $s->identity_assurance,
                         'certificate_serial' => $s->signer_cert_serial, 'certificate_fingerprint' => $s->signer_cert_fingerprint, 'certificate_issuer' => $s->signer_cert_issuer,
                         'certificate_not_before' => $s->signer_cert_not_before, 'certificate_not_after' => $s->signer_cert_not_after, 'certificate_revoked_at' => $s->signer_cert_revoked_at,
-                        'reenrollment_count' => $s->reenrollment_count, 'created_at' => $s->created_at, 'updated_at' => $s->updated_at];
+                        'reenrollment_count' => $s->reenrollment_count, 'public_key_spki' => $s->public_key_spki, 'certificate_pem' => $s->signer_certificate_pem,
+                        'personal_signature_alg' => $s->personal_signature_alg, 'personal_signature' => $s->personal_signature, 'personal_signed_sha256' => $s->personal_signed_sha256, 'created_at' => $s->created_at, 'updated_at' => $s->updated_at];
                 }
             },
             'events' => function () use ($id, $names, $json) {
@@ -169,7 +139,7 @@ final class SignatureExtract implements DataExtractProvider
                     yield ['request_id' => $c->signature_request_id, 'signer_id' => $c->signature_signer_id, 'serial' => $c->serial, 'fingerprint_sha256' => $c->fingerprint_sha256,
                         'subject_cn' => $c->subject_cn, 'issuer_dn' => $c->issuer_dn, 'not_before' => $c->not_before, 'not_after' => $c->not_after, 'status' => $c->status, 'revoked_at' => $c->revoked_at,
                         'revoked_reason' => $c->revoked_reason, 'auth_method' => $c->auth_method, 'identity_verification' => $c->identity_verification,
-                        'metadata' => $json->keep($c->metadata, self::CERT_META, 'workforce_signature_certificates.metadata'), 'created_at' => $c->created_at, 'updated_at' => $c->updated_at];
+                        'metadata' => $json->keep($c->metadata, self::CERT_META, 'workforce_signature_certificates.metadata'), 'certificate_pem' => $c->certificate_pem, 'created_at' => $c->created_at, 'updated_at' => $c->updated_at];
                 }
             },
             'enrollments' => function () use ($id) {
@@ -188,19 +158,7 @@ final class SignatureExtract implements DataExtractProvider
         foreach (self::FILES as $file => $columns) {
             $sink->csv("signature/$file.csv", "signature_$file", $columns, $rows[$file]());
         }
-        if ($skipped) {
-            $sink->exclude("$skipped signed document(s)", 'beyond the size budget of one archive — listed in signature/requests.csv, ask support for a complement');
-            $sink->missing('signatures', 'over_size_budget', $skipped);
-        }
-        if ($absent) {
-            $sink->missing('signatures', 'missing_file', $absent);
-        }
-        if ($foreign) {
-            $sink->missing('signatures', 'foreign_reference', $foreign);
-        }
-        if ($altered) {
-            $sink->missing('signatures', 'integrity_mismatch', $altered);
-        }
+        $files->declare('signatures', 'signed document', 'signature/requests.csv');
         $json->declareDropped($sink);
     }
 }

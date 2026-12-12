@@ -5,9 +5,9 @@ namespace App\Modules\Core\Documents\Extract;
 use App\Core\DataExtract\DataExtractProvider;
 use App\Core\DataExtract\DatasetDefinition;
 use App\Core\DataExtract\ExtractSink;
+use App\Core\DataExtract\FileInclusion;
 use App\Core\Models\Company;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /** P1a — current version of every stored document of the company, within the size budget ; the rest is listed, never dropped silently. */
@@ -30,12 +30,8 @@ final class DocumentsExtract implements DataExtractProvider
 
     private static function produce(Company $company, ExtractSink $sink): void
     {
-        $budget = (int) config('company_lifecycle.export.max_document_bytes');
-        $used = 0;
         $index = [];
-        $disk = Storage::disk('local');
-        $skipped = 0;
-        $absent = 0;
+        $files = new FileInclusion($sink, $company->id);
         foreach (self::SOURCES as $table => $src) {
             $q = DB::table($table)->where('company_id', $company->id)->whereNotNull('file_path');
             if ($table === 'published_payslips') {
@@ -44,32 +40,12 @@ final class DocumentsExtract implements DataExtractProvider
             foreach ($q->orderBy('id')->cursor() as $d) {
                 $name = $src['name'] ? ($d->{$src['name']} ?: basename($d->file_path)) : basename($d->file_path);
                 $target = $src['dir'].'/'.$d->id.'_'.Str::limit(preg_replace('/[^\w.\- ]+/u', '_', $name), 120, '');
-                if (str_contains($d->file_path, '..') || ! $disk->exists($d->file_path)) {
-                    $absent++;
-                    $index[] = ['kind' => $src['kind'], 'id' => $d->id, 'file' => '', 'status' => 'missing_file'];
-
-                    continue;
-                }
-                $size = $disk->size($d->file_path);
-                if ($used + $size > $budget) {
-                    $skipped++;
-                    $index[] = ['kind' => $src['kind'], 'id' => $d->id, 'file' => '', 'status' => 'over_size_budget'];
-
-                    continue;
-                }
-                $sink->file($disk->path($d->file_path), $target);
-                $used += $size;
-                $index[] = ['kind' => $src['kind'], 'id' => $d->id, 'file' => $target, 'status' => 'included'];
+                // P1b-4 bis : ownership proven, bytes verified against the recorded SHA-256 on the copy the archive takes
+                $status = $files->include($d->file_path, $d->file_sha256 ?? null, $target);
+                $index[] = ['kind' => $src['kind'], 'id' => $d->id, 'file' => $status === FileInclusion::INCLUDED ? $target : '', 'status' => $status];
             }
         }
-        $sink->fileBytes += $used; // P1b-4 : the budget is shared with the providers that come after (signed documents)
         $sink->csv('documents/index.csv', 'documents', ['kind', 'id', 'file', 'status'], $index);
-        if ($skipped) {
-            $sink->exclude("$skipped document file(s)", 'beyond the size budget of one archive — listed in documents/index.csv, ask support for a complement');
-            $sink->missing('documents', 'over_size_budget', $skipped);
-        }
-        if ($absent) {
-            $sink->missing('documents', 'missing_file', $absent);
-        }
+        $files->declare('documents', 'document file', 'documents/index.csv');
     }
 }

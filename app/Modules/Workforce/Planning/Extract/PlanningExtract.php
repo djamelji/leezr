@@ -20,7 +20,13 @@ final class PlanningExtract implements DataExtractProvider
 {
     private const TENANT = ['company_id' => 'tenant key (implicit : the archive is one company)'];
 
-    private const PROVENANCE = ['provenance'];
+    private const PROVENANCE = ['provenance.code', 'provenance.source', 'provenance.version', 'provenance.jobdomain'];
+
+    /** a shift template's composition : its breaks and activities, offsets relative to the start */
+    private const COMPOSITION = ['composition.schema_version', 'composition.breaks.*.id', 'composition.breaks.*.offset_minutes', 'composition.breaks.*.duration_minutes', 'composition.activities.*.id',
+        'composition.activities.*.label', 'composition.activities.*.priority', 'composition.activities.*.preset_id', 'composition.activities.*.activity_type',
+        'composition.activities.*.non_exclusive', 'composition.activities.*.offset_minutes', 'composition.activities.*.duration_minutes', 'composition.activities.*.work_location_id',
+        'composition.activities.*.coverage_category_id'];
 
     public function datasets(): array
     {
@@ -76,7 +82,7 @@ final class PlanningExtract implements DataExtractProvider
             'shift_templates' => $t('workforce_schedule_templates', ['template_id' => 'id', 'name' => 'name', 'code' => 'code', 'start_time' => 'start_time', 'end_time' => 'end_time',
                 'break_minutes' => 'break_duration_minutes', 'color' => 'color', 'icon' => 'icon', 'activity_type' => 'activity_type', 'category_id' => 'coverage_category_id',
                 'location_id' => 'work_location_id', 'department' => ['department_id', $department], 'enabled' => ['enabled', $yes], 'sort_order' => 'sort_order',
-                'metadata' => $meta('workforce_schedule_templates', ['provenance', 'composition']), 'created_at' => 'created_at', 'updated_at' => 'updated_at']),
+                'metadata' => $meta('workforce_schedule_templates', [...self::PROVENANCE, ...self::COMPOSITION]), 'created_at' => 'created_at', 'updated_at' => 'updated_at']),
             'activity_presets' => $t('workforce_activity_presets', ['preset_id' => 'id', 'name' => 'name', 'code' => 'code', 'activity_type' => 'activity_type',
                 'category_id' => 'coverage_category_id', 'location_id' => 'work_location_id', 'duration_minutes' => 'default_duration_minutes', 'priority' => 'priority',
                 'non_exclusive' => ['non_exclusive', $yes], 'color' => 'color', 'icon' => 'icon', 'description' => 'description', 'enabled' => ['enabled', $yes], 'sort_order' => 'sort_order',
