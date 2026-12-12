@@ -35931,3 +35931,20 @@ Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et l
   - **D2** : documents historiques, bloquant avant la production (P1c-1).
 
 **Compatibilité P2.** Le contrat permettra plus tard d'extraire seulement les lignes du périmètre autorisé, par exemple un manager qui exporte le planning de son équipe. Aujourd'hui, l'archive d'entreprise exige le périmètre entier ; aucune interface P2 n'est développée.
+
+### ADR-966.17 — D3 : les montants des actes sont de la paie, dans toute l'application (2026-12-12)
+
+**Contexte.** L'ADR-966.12 a réservé les montants des actes au droit `workforce.compensation_read` dans l'export, mais l'application les montrait toujours à quiconque a `workforce.view` dans son périmètre : écrans, API, CSV, et tarifs individuels du catalogue. Le propriétaire a validé la correction sur DEV (décision D3, confirmée directement le 2026-12-12).
+
+**Sémantique des tarifs, vérifiée dans le code.** Un tarif d'acte (`workforce_act_rates`, niveau entreprise, poste ou personne) fixe ce que la personne **perçoit** par acte. Le montant devient une variable de paie pour un salarié, ou une prestation à régler pour un indépendant (`ActService::export`). Ce n'est **jamais un prix de vente commercial**. Tous les tarifs, y compris ceux de l'entreprise, sont donc un barème de rémunération et suivent la même règle.
+
+**Décision.** Sans `workforce.compensation_read`, et hors de ses propres actes :
+- **Retenus** : tarifs, montants unitaires, totaux, devise, niveau du tarif applicable, type de rémunération.
+- **Écrans et API concernés** : la fiche (`employees/{id}/acts`), le catalogue (`acts/catalogue`), les réponses de déclaration, de décision, d'annulation, de rectification et de création de tarif, et l'export CSV/JSON (colonnes gardées, cellules vides, `amounts_masked` dans l'audit).
+- **Signalement** : la réponse porte `amounts_masked` et `priced`, et l'écran affiche « montant masqué », jamais « sans tarif ».
+- **Restent visibles** dans le périmètre : actes, quantités, dates, statuts, décisions, compteurs.
+- **Toujours visibles** : la personne voit ses propres montants (`me/acts`), et le propriétaire comme un lecteur de la paie voient tout.
+
+**Réserve, à arbitrer par le propriétaire, sans changement silencieux.** La **création** d'un tarif exige `workforce.manage`, pas `workforce.compensation_manage`. Un gestionnaire sans droit de paie peut donc fixer un barème qu'il ne voit pas. L'aligner sur `compensation_manage` changerait les droits existants.
+
+**Tests.** `WfLot1ActsTest::test_act_amounts_are_withheld_without_the_right_to_read_pay`. Les décisions du test existant vérifient maintenant le masquage, et le montant en base.

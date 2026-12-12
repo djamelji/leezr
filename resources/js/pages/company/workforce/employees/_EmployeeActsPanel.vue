@@ -21,7 +21,11 @@ const load = async () => {
 }
 onMounted(load)
 const rights = computed(() => data.value?.rights || {})
-const totals = computed(() => Object.entries(data.value?.summary?.total_by_currency || {}).map(([cur, c]) => money(c, cur)).join(' · ') || money(0))
+// ADR-966.17 — without the right to read pay, the API withholds every amount and says so : « hidden », never « no rate »
+const masked = computed(() => !!data.value?.amounts_masked)
+const recordAmount = r => masked.value ? (r.priced ? t('acts.amountHidden') : t('acts.noRate')) : (r.unit_amount_cents == null ? t('acts.noRate') : money(r.total_cents, r.currency))
+const typeTitle = ty => !ty.rate ? `${ty.name} · ${t('acts.noRate')}` : masked.value ? ty.name : `${ty.name} · ${money(ty.rate.amount_cents, ty.rate.currency)}`
+const totals = computed(() => masked.value ? t('acts.amountHidden') : Object.entries(data.value?.summary?.total_by_currency || {}).map(([cur, c]) => money(c, cur)).join(' · ') || money(0))
 
 // status
 const stOpen = ref(false)
@@ -177,7 +181,7 @@ const confirmAct = async () => {
         >
           <span class="text-body-2 font-weight-medium">{{ formatDate(r.date) }}</span>
           <span class="text-body-2">{{ qty(r.quantity) }} × {{ r.type?.name }}</span>
-          <span class="text-body-2 text-medium-emphasis">{{ r.unit_amount_cents == null ? t('acts.noRate') : money(r.total_cents, r.currency) }}</span>
+          <span class="text-body-2 text-medium-emphasis">{{ recordAmount(r) }}</span>
           <span
             v-if="r.reference"
             class="text-caption text-medium-emphasis"
@@ -283,7 +287,7 @@ const confirmAct = async () => {
     >
       <AppSelect
         v-model="dec.act_type_id"
-        :items="data.types.map(ty => ({ value: ty.id, title: ty.rate ? `${ty.name} · ${money(ty.rate.amount_cents, ty.rate.currency)}` : `${ty.name} · ${t('acts.noRate')}` }))"
+        :items="data.types.map(ty => ({ value: ty.id, title: typeTitle(ty) }))"
         :label="t('acts.type')"
         class="mb-3"
         data-test="acts-declare-type"

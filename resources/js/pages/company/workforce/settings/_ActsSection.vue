@@ -24,6 +24,9 @@ onMounted(async () => {
   people.value = await $api('/workforce/employees', { query: { per_page: 500 } }).then(r => Array.isArray(r) ? r : (r?.data || [])).catch(() => [])
 })
 const today = () => new Date().toISOString().slice(0, 10)
+// ADR-966.17 — rates pay the worker : without the right to read pay, their amounts are withheld by the API
+const masked = computed(() => !!data.value?.amounts_masked)
+const rateAmount = r => masked.value ? t('acts.amountHidden') : money(r.amount_cents, r.currency)
 const currentRate = typeId => (data.value?.rates || []).find(r => r.act_type_id === typeId && r.scope === 'company' && r.effective_from.slice(0, 10) <= today() && (!r.effective_to || r.effective_to.slice(0, 10) >= today()))
 const scopeLabel = r => r.scope === 'company' ? t('acts.scope.company')
   : r.scope === 'job_role' ? `${t('acts.scope.job_role')} · ${jobRoles.value.find(j => j.id === r.scope_id)?.title || r.scope_id}`
@@ -149,7 +152,7 @@ const download = async kind => {
               </VChip>
             </td>
             <td>{{ ty.unit || '—' }}</td>
-            <td>{{ currentRate(ty.id) ? money(currentRate(ty.id).amount_cents, currentRate(ty.id).currency) : t('acts.noRate') }}</td>
+            <td>{{ currentRate(ty.id) ? rateAmount(currentRate(ty.id)) : t('acts.noRate') }}</td>
             <td class="text-end text-no-wrap">
               <VBtn
                 size="small"
@@ -186,7 +189,7 @@ const download = async kind => {
         >
           <strong>{{ typeName(r.act_type_id) }}</strong>
           <span>{{ scopeLabel(r) }}</span>
-          <span>{{ money(r.amount_cents, r.currency) }}</span>
+          <span>{{ rateAmount(r) }}</span>
           <span class="text-medium-emphasis">{{ formatDate(r.effective_from) }} → {{ r.effective_to ? formatDate(r.effective_to) : t('acts.open') }}</span>
         </div>
       </div>

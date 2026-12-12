@@ -17011,6 +17011,7 @@
     "companyRate": "Company rate in force",
     "inactive": "disabled",
     "noRate": "no rate",
+    "amountHidden": "amount hidden",
     "addRate": "New rate",
     "ratesHistory": "Dated rates (history)",
     "open": "open",

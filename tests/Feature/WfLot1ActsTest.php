@@ -50,10 +50,10 @@ class WfLot1ActsTest extends TestCase
         return $e->fresh();
     }
 
-    private function manager(array $permissions, array $team): User
+    private function manager(array $permissions, array $team, bool $administrative = false): User
     {
         $u = User::factory()->create();
-        $role = CompanyRole::create(['company_id' => $this->co->id, 'key' => 'mgr'.uniqid(), 'name' => 'Manager']);
+        $role = CompanyRole::create(['company_id' => $this->co->id, 'key' => 'mgr'.uniqid(), 'name' => 'Manager', 'is_administrative' => $administrative]);
         $role->syncPermissionsSafe(CompanyPermission::whereIn('key', $permissions)->pluck('id')->all());
         $this->co->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $role->id]);
         $me = Employee::create(['company_id' => $this->co->id, 'first_name' => 'Chef', 'last_name' => 'L1', 'email' => uniqid().'@co.test', 'status' => 'active', 'hire_date' => '2026-01-01', 'user_id' => $u->id]);
@@ -92,7 +92,7 @@ class WfLot1ActsTest extends TestCase
         $indep = $this->person('Indé', 'independent', contractType: 'freelance');
         $salaried = $this->person('Sala');
         $this->assign($indep->id, $k['actsOnly']);
- $this->assign($salaried->id, $k['actsOnly']);
+        $this->assign($salaried->id, $k['actsOnly']);
         $i = TimePolicyResolver::at($indep->fresh(), '2026-11-10');
         $this->assertSame(['acts', true, 'independent', 'D'], [$i['tracking'], $i['acts'], $i['worker_status'], $i['mode']]);
         $s = TimePolicyResolver::at($salaried->fresh(), '2026-11-10');
@@ -151,10 +151,12 @@ class WfLot1ActsTest extends TestCase
         // the person never decides ; the manager approves ; the person contests ; the manager rectifies (new record)
         $this->api($u)->postJson("/api/workforce/acts/{$r['id']}/decide", ['approve' => true, 'version' => 0])->assertStatus(403);
         $ok = $this->api($mgr)->postJson("/api/workforce/acts/{$r['id']}/decide", ['approve' => true, 'version' => 0])->assertOk()->json('record');
-        $this->assertSame(['approved', 3600], [$ok['status'], $ok['total_cents']]);
+        $this->assertSame(['approved', null], [$ok['status'], $ok['total_cents']], 'ADR-966.17 : this manager may not read pay');
+        $this->assertSame(3600, ActRecord::query()->find($r['id'])->total_cents);
         $this->api($u)->postJson("/api/workforce/me/acts/{$r['id']}/contest", ['reason' => 'J\'ai fait 14 livraisons'])->assertOk()->assertJsonPath('record.status', 'contested');
         $fix = $this->api($mgr)->postJson("/api/workforce/acts/{$r['id']}/rectify", ['quantity' => 14, 'reason' => 'Bons de livraison vérifiés'])->assertOk()->json('record');
-        $this->assertSame(['approved', 4200, $r['id']], [$fix['status'], $fix['total_cents'], $fix['corrects_id']]);
+        $this->assertSame(['approved', null, $r['id']], [$fix['status'], $fix['total_cents'], $fix['corrects_id']]);
+        $this->assertSame(4200, ActRecord::query()->find($fix['id'])->total_cents);
         $this->assertSame('rectified', ActRecord::query()->find($r['id'])->status, 'kept, never deleted');
         // cancel : the person cancels a pending one ; an approved one needs a manager and a reason
         $p2 = $this->api($u)->postJson('/api/workforce/me/acts', ['act_type_id' => $k['delivery'], 'date' => '2026-11-07', 'quantity' => 2])->json('record');
@@ -189,5 +191,57 @@ class WfLot1ActsTest extends TestCase
         $id = ActRecord::query()->withoutGlobalScopes()->where('company_id', $mine->id)->value('id');
         $this->api()->postJson("/api/workforce/acts/{$id}/decide", ['approve' => false, 'reason' => 'xxx', 'version' => 1])->assertStatus(404);
         $this->api()->getJson("/api/workforce/employees/{$sal->id}/acts")->assertStatus(404);
+    }
+
+    /**
+     * ADR-966.17 (D3, owner decision) — the amounts of acts are individual pay. A team manager who may see the acts but not
+     * pay keeps the acts, quantities, dates and statuses, never a rate, a unit amount, a total or the compensation type —
+     * on the person's panel, the catalogue, decision responses and the CSV / JSON export. The person sees her own amounts ;
+     * a reader with workforce.compensation_read sees them all.
+     */
+    public function test_act_amounts_are_withheld_without_the_right_to_read_pay(): void
+    {
+        $k = $this->setUpCompany();
+        $d = $this->person('Livreur', 'independent', contractType: 'freelance');
+        $this->assign($d->id, $k['actsOnly']);
+        Carbon::setTestNow('2026-11-10 09:00:00');
+        $this->api()->postJson('/api/workforce/acts/rates', ['act_type_id' => $k['delivery'], 'scope' => 'employee', 'scope_id' => $d->id, 'amount' => 4, 'effective_from' => '2026-11-01'])->assertCreated();
+        $mgr = $this->manager(['workforce.view', 'workforce.manage', 'workforce.timesheet_approve_team', 'workforce.time_manage'], [$d]);
+        $payMgr = $this->manager(['workforce.view', 'workforce.manage', 'workforce.timesheet_approve_team', 'workforce.compensation_read'], [], administrative: true);
+        $u = User::query()->find($d->user_id);
+        $this->api($mgr)->postJson("/api/workforce/employees/{$d->id}/acts", ['act_type_id' => $k['delivery'], 'date' => '2026-11-08', 'quantity' => 1])->assertCreated()
+            ->assertJsonPath('record.total_cents', null)->assertJsonPath('record.priced', true);
+        $id = $this->api()->postJson("/api/workforce/employees/{$d->id}/acts", ['act_type_id' => $k['delivery'], 'date' => '2026-11-09', 'quantity' => 12])->assertCreated()
+            ->assertJsonPath('record.total_cents', 4800)->json('record.id');
+        $this->api($mgr)->postJson("/api/workforce/acts/{$id}/decide", ['approve' => true, 'version' => 0])->assertOk()->assertJsonPath('record.unit_amount_cents', null);
+
+        $panel = $this->api($mgr)->getJson("/api/workforce/employees/{$d->id}/acts?from=2026-11-01&to=2026-11-30")->assertOk()->json();
+        $this->assertTrue($panel['amounts_masked']);
+        $this->assertSame([12.0, 'approved', null, null, null], [(float) $panel['records'][0]['quantity'], $panel['records'][0]['status'], $panel['records'][0]['unit_amount_cents'], $panel['records'][0]['total_cents'], $panel['records'][0]['currency']]);
+        $this->assertSame([], $panel['summary']['total_by_currency']);
+        $this->assertNull($panel['summary']['by_type'][0]['total_cents']);
+        $this->assertSame(12.0, (float) $panel['summary']['by_type'][0]['quantity'], 'quantities stay');
+        $this->assertNull($panel['compensation_type']);
+        $rate = collect($panel['types'])->firstWhere('id', $k['delivery'])['rate'];
+        $this->assertSame([null, null, true], [$rate['amount_cents'], $rate['scope'], $rate['priced']]);
+        $this->assertStringNotContainsString('4800', json_encode($panel), 'no total anywhere in the payload');
+
+        $cat = $this->api($mgr)->getJson('/api/workforce/acts/catalogue')->assertOk()->json();
+        $this->assertTrue($cat['amounts_masked']);
+        $this->assertSame([null], array_values(array_unique(array_column($cat['rates'], 'amount_cents'))), 'no rate amount, the individual one included');
+        $this->api($mgr)->postJson('/api/workforce/acts/rates', ['act_type_id' => $k['cut'], 'scope' => 'company', 'amount' => 8, 'effective_from' => '2026-12-01'])->assertCreated()->assertJsonPath('rate.amount_cents', null);
+
+        $rows = $this->api($mgr)->getJson('/api/workforce/acts/export?from=2026-11-01&to=2026-11-30&kind=settlement&format=json')->assertOk()->assertJsonPath('amounts_masked', true)->json('rows');
+        $this->assertSame([['L1-Livreur', 12.0, null, null, null]], array_map(fn ($r) => [$r['employee_number'], (float) $r['quantity'], $r['unit_amount'], $r['total'], $r['currency']], $rows));
+        $csv = $this->api($mgr)->get('/api/workforce/acts/export?from=2026-11-01&to=2026-11-30&kind=settlement')->assertOk()->getContent();
+        $this->assertStringNotContainsString('48', $csv);
+        $this->assertTrue(\App\Core\Audit\CompanyAuditLog::query()->where('company_id', $this->co->id)->where('action', 'workforce.acts_exported')->get()->contains(fn ($l) => ($l->metadata['amounts_masked'] ?? null) === true));
+
+        // the person sees her own amounts ; a reader of pay sees them all
+        $this->api($u)->getJson('/api/workforce/me/acts?from=2026-11-01&to=2026-11-30')->assertOk()->assertJsonPath('amounts_masked', false)->assertJsonPath('summary.total_by_currency.EUR', 4800);
+        $this->api($payMgr)->getJson("/api/workforce/employees/{$d->id}/acts?from=2026-11-01&to=2026-11-30")->assertOk()->assertJsonPath('amounts_masked', false)->assertJsonPath('records.0.total_cents', 4800);
+        $this->assertSame(400, collect($this->api($payMgr)->getJson('/api/workforce/acts/catalogue')->assertOk()->json('rates'))->firstWhere('scope', 'employee')['amount_cents']);
+        $this->assertSame(48.0, (float) $this->api($payMgr)->getJson('/api/workforce/acts/export?from=2026-11-01&to=2026-11-30&kind=settlement&format=json')->json('rows.0.total'));
+        $this->assertSame(48.0, (float) $this->api()->getJson('/api/workforce/acts/export?from=2026-11-01&to=2026-11-30&kind=settlement&format=json')->json('rows.0.total'), 'the owner holds every right');
     }
 }

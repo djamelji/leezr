@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * P1b-7b (ADR-966.11) — CONFIDENTIAL, closed by default (ExposurePolicy) :
  *  - workforce:acts (permission workforce.compensation_read, ADR-966.12 : the amounts of an act are individual pay ; the
- *    application's act screens still show them to workforce.view within its perimeter — signalled to the owner) — act rates
+ *    application's act screens, API and CSV withhold them the same way since ADR-966.17) — act rates
  *    and act records (quantities, unit amounts, totals, decisions, corrections) ;
  *  - workforce:exit_pay (permission workforce.compensation_read : the one the settlement and the pay-carrying exit documents
  *    require) — end-of-contract settlements, their items (amount, state, origin, justification, history), the employer's

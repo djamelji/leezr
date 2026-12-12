@@ -17040,6 +17040,7 @@
     "companyRate": "Tarif entreprise en vigueur",
     "inactive": "désactivé",
     "noRate": "sans tarif",
+    "amountHidden": "montant masqué",
     "addRate": "Nouveau tarif",
     "ratesHistory": "Tarifs datés (historique)",
     "open": "en cours",
