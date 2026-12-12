@@ -1,6 +1,6 @@
 # P1-0 — Cartographie des données tenant et couverture de l'export (lecture seule)
 
-> 2026-12-12 · DEV local (`leezr`, migrations à jour) · **aucun code, aucun changement du contenu exporté**. Mesure reproductible : `information_schema` (colonnes, clés étrangères en chaîne), modèles Eloquent (`getTable()`, `morphTo`, `BelongsToCompany`) et lecture des colonnes des tables sans clé étrangère. Classification **proposée** pour revue (ChatGPT, puis propriétaire pour la politique des données sensibles).
+> 2026-12-12 · DEV local (`leezr`, migrations à jour) · **aucun code, aucun changement du contenu exporté**. Mesure reproductible (`scripts/data-extract/p1-0-facts.php` puis `p1-0-render.py`) : `information_schema` (colonnes, clés étrangères en chaîne), modèles Eloquent (`getTable()`, `morphTo`, `BelongsToCompany`) et lecture des colonnes des tables sans clé étrangère. Classification **proposée** pour revue (ChatGPT, puis propriétaire pour la politique des données sensibles).
 
 ## 1. Méthode et périmètre
 
