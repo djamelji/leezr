@@ -9631,6 +9631,17 @@
       "trackSignature": "Suivre la signature",
       "openFiche": "Ouvrir la fiche du collaborateur",
       "noSignatureYet": "Aucune signature requise pour ce document."
+    },
+    "letterCommunication": {
+      "internalDraft": "Projet interne — non communiqué",
+      "communicated": "Communiquée le {date}",
+      "communicatedUndated": "Communiquée",
+      "purpose": {
+        "convocation": "Convocation",
+        "sanction": "Notification de sanction",
+        "cancellation": "Annulation de sanction"
+      },
+      "hint": "Un projet interne n'est jamais visible par la personne tant qu'il n'est pas communiqué."
     }
   },
   "payslipDraft": {

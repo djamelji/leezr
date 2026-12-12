@@ -51,12 +51,12 @@ class EnsureCompanyAccess
 
         if (!CompanyAccess::can($user, $company, $ability, $context)) {
             $message = match ($ability) {
-                'access-surface' => 'Access restricted to management roles.',
+                // ADR-970.3 — in the person's language, never a permission key (the key stays in `debug`, debug only)
+                'access-surface' => __('access.surface_restricted'),
                 'use-module' => __('modules.inactive_for_company'), // ADR-950.1 (was a raw English text with the module key)
-                'use-permission' => "Permission required: {$key}",
-                'use-any-permission' => "One of these permissions is required: {$key}",
-                'manage-structure' => 'Administrative role required.',
-                default => 'Access denied.',
+                'use-permission', 'use-any-permission' => __('access.permission_required'),
+                'manage-structure' => __('access.administrative_required'),
+                default => __('access.denied'),
             };
 
             return response()->json([

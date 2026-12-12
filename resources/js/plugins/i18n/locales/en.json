@@ -9627,6 +9627,17 @@
       "trackSignature": "Track signature",
       "openFiche": "Open employee file",
       "noSignatureYet": "No signature required for this document."
+    },
+    "letterCommunication": {
+      "internalDraft": "Internal project — not communicated",
+      "communicated": "Communicated on {date}",
+      "communicatedUndated": "Communicated",
+      "purpose": {
+        "convocation": "Convocation",
+        "sanction": "Sanction notification",
+        "cancellation": "Sanction cancellation"
+      },
+      "hint": "An internal project is never visible to the person until it is communicated."
     }
   },
   "payslipDraft": {

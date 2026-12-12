@@ -181,5 +181,6 @@ test('Sans droit Facturation ni propriété : situation et export refusés', asy
 
   // no billing right : the whole billing group is refused (an administrator WITH billing rights but not owner gets
   // can_export=false and 403 on the request — covered by Adr845CompanyLifecycleTest)
-  expect(r).toEqual({ status: 403, post: 403, msg: 'Permission required: billing.manage' })
+  expect(r).toMatchObject({ status: 403, post: 403 }) // ADR-970.3 — a localised refusal, never the permission key
+  expect(r.msg).not.toContain('billing.manage')
 })

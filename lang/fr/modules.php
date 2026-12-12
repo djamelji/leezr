@@ -15,4 +15,19 @@ return [
     'deferred_payment_not_allowed' => 'Le paiement différé n\'est pas autorisé pour cette entreprise. Contactez l\'administration Leezr ou utilisez un moyen de paiement disponible.',
     // ADR-964.5 (R16) — a paid activation is a billing act
     'billing_permission_required' => 'Cette option est payante : son activation engage une dépense de l\'entreprise et demande le droit « Gérer la facturation ». Demandez-la à une personne qui le possède.',
+    // ADR-970.3 — activation / deactivation refusals in the person's language, naming the feature (never a technical key)
+    'activation' => [
+        'not_available' => 'La fonctionnalité « :module » n\'est pas disponible actuellement.',
+        'not_commercialisable' => 'La fonctionnalité « :module » n\'est pas proposée à l\'achat pour le moment.',
+        'plan_required' => 'La fonctionnalité « :module » demande une offre supérieure.',
+        'incompatible_jobdomain' => 'La fonctionnalité « :module » n\'est pas disponible pour votre métier.',
+        'not_in_plan' => 'La fonctionnalité « :module » n\'est pas incluse dans votre offre.',
+        'unknown_module' => 'Cette fonctionnalité n\'existe pas ou n\'est plus proposée.',
+        'dependency_unavailable' => '« :module » a besoin de « :required », qui n\'est pas disponible pour votre entreprise.',
+        'enabled' => 'Fonctionnalité activée.',
+        'disabled' => 'Fonctionnalité désactivée.',
+        'core_cannot_be_disabled' => 'Cette fonctionnalité fait partie du socle de Leezr : elle ne peut pas être désactivée.',
+        'has_dependents' => 'D\'autres fonctionnalités actives ont besoin de celle-ci : désactivez-les d\'abord, ou désactivez l\'ensemble.',
+        'core_dependent' => 'Une fonctionnalité du socle de Leezr a besoin de celle-ci : elle ne peut pas être désactivée.',
+    ],
 ];

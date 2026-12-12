@@ -6,6 +6,7 @@ import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 // servie au même endroit une fois la signature finalisée, l'original reste téléchargeable.
 import { $api } from '@/utils/api'
 import { formatDate } from '@/utils/datetime'
+import { letterCommunication } from '@/utils/disciplineLetter'
 import { useAppToast } from '@/composables/useAppToast'
 
 const props = defineProps({ employeeId: { type: [String, Number], required: true } })
@@ -88,6 +89,18 @@ const download = async (doc, signed = false) => {
                 label
               >
                 {{ t('employeeFile.' + SIGNATURE[d.signature_status].key) }}
+              </VChip>
+              <!-- ADR-970.2 — a disciplinary letter : internal project or communicated (and when) -->
+              <VChip
+                v-if="letterCommunication(d.communication, t)"
+                :color="letterCommunication(d.communication, t).color"
+                :title="letterCommunication(d.communication, t).title"
+                size="x-small"
+                variant="tonal"
+                label
+                data-test="letter-communication"
+              >
+                {{ letterCommunication(d.communication, t).label }}
               </VChip>
             </div>
           </div>

@@ -37022,3 +37022,37 @@ La recette navigateur rapproche les impayés de la source canonique.
 - `Adr9678DeviceCockpitTest` (8 tests) : déclaration, deux écrans différents égaux à Platform, attribution bornée par les droits, modification sans réappairage, couverture du responsable, droit retiré, module coupé, suspension, révocation, autre application.
 - `Adr9675DeviceScreensTest` mis à jour (registre à deux applications, `group`).
 - Recette navigateur `tests/e2e/adr9678-device-cockpit.spec.js`, 7/7 (dont redirection automatique, navigateur rouvert sur `/display`, retour à `/display` sur refus définitif), sur le clone marqué, avec un opérateur non super_admin et 2FA, des navigateurs séparés et un écran au format téléphone. Captures dans `docs/bmad/device-manager-live-cockpit/e2e-lc12/`.
+
+### ADR-970 — Consolidation Discipline : disponibilité, état des lettres, refus localisés (2026-12-12)
+
+**Contexte.** GO ChatGPT (lot C) après l'ADR-969. La recette P1c-3 ter (ADR-966.29) avait remonté trois constats :
+- aucune offre n'accorde Discipline ;
+- le registre ne distingue pas un projet de lettre d'une lettre communiquée ;
+- les refus 403 sont en anglais et citent des clés de permission.
+
+**ADR-970.1 — Disponibilité : une décision catalogue jamais prise, pas un défaut technique.**
+- `workforce_discipline` et sa dépendance `workforce_incidents` existent au catalogue, synchronisés le 2026-12-12, avec `is_listed=0`, `is_sellable=0` et sans `addon_pricing`.
+- Aucun JobDomain (`logistique`, `beta-services`) ne les compte dans `default_modules`. Le moteur refuse donc à juste titre (`not_available`).
+- Les deux mécanismes qui ouvrent le module existent déjà et sont pilotés depuis Platform, sans aucune exception propre à Discipline :
+  - la configuration commerciale du module (Platform › Modules : visible, vendable, prix ; l'écran indique `switched_off` / `no_price`) ;
+  - les modules par défaut d'un JobDomain (Platform › Métiers).
+- Le choix (inclus dans un métier ou option payante, et à quel prix) est une **décision commerciale du propriétaire**. Aucun prix ni aucune offre n'est modifié.
+- Un test vérifie que l'ajout au JobDomain suffit à ouvrir le droit.
+
+**ADR-970.2 — État de communication des lettres disciplinaires.** `DisciplineLetterCommunication::forDocuments` lit les faits déjà enregistrés, sans créer de nouvelle étape juridique :
+- **projet interne** : la pièce n'est qu'une lettre préparée (`prepared_letter`). Même règle que `withheldFromPerson` : la personne ne la voit jamais ;
+- **communiquée** : convocation, notification ou annulation, avec la date réelle de communication (`convocation_sent_on`, `notified_on`, `cancelled_at`) ; à défaut, la date d'enregistrement ;
+- « prêt à communiquer » n'existe pas dans le domaine : ce statut n'est pas inventé ;
+- le registre (`forCompany`) et le dossier de la personne (`fileOf`) exposent `communication` (nul hors Discipline). L'écran affiche une puce `VChip` (preset déjà utilisé pour la signature), et la date calendaire est formatée sans décalage de fuseau (`utils/disciplineLetter.js`) ;
+- restriction après communication : déjà acquise, puisque les documents générés n'ont aucune route de modification ni de suppression et que les pièces d'un dossier ne sont jamais remplacées (ADR-962.82) ; l'historique vit dans `DisciplineCaseEvent`.
+
+**ADR-970.3 — Refus localisés, sans clé technique.**
+- `EnsureCompanyAccess` : « Permission required: x.y » et les autres textes anglais sont remplacés par `access.*` (fr/en). La clé reste dans le bloc `debug`, présent uniquement en environnement de debug.
+- `ModuleActivationEngine` : tous les refus d'activation et de désactivation passent par `modules.activation.*`. Ils nomment la fonctionnalité par son libellé affiché, jamais par sa clé, et portent tous une `reason`.
+- Les refus métier de Discipline étaient déjà traduits (`discipline.*`). Un refus ne révèle jamais l'existence d'un dossier : la lecture d'un dossier hors périmètre reste un 404.
+
+**Recette.**
+- `Adr970DisciplineConsolidationTest` (4 tests).
+- Recette navigateur sur base isolée : `docs/bmad/adr970-recette/`.
+- Modern Web Guidance : le plugin n'est pas chargé dans cette session. Points appliqués à la main : texte de la puce lisible sans couleur (libellé explicite), info-bulle `title`, date calendaire formatée sans conversion de fuseau.
+

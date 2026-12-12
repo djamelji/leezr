@@ -269,7 +269,7 @@ class ModuleDependencyTest extends TestCase
 
         $this->assertFalse($result['success']);
         $this->assertEquals(422, $result['status']);
-        $this->assertEquals('Core modules cannot be disabled.', $result['data']['message']);
+        $this->assertEquals(__('modules.activation.core_cannot_be_disabled'), $result['data']['message']); $this->assertSame('core_module', $result['data']['reason']); // ADR-970.3
     }
 
     // ─── Cache sync ─────────────────────────────────────────
@@ -324,7 +324,7 @@ class ModuleDependencyTest extends TestCase
             ->putJson('/api/modules/logistics_tracking/enable');
 
         $response->assertStatus(200)
-            ->assertJsonPath('message', 'Module enabled.');
+            ->assertJsonPath('message', __('modules.activation.enabled'));
 
         // Both should be active
         $this->assertTrue(ModuleGate::isActive($this->company, 'logistics_tracking'));
@@ -341,7 +341,7 @@ class ModuleDependencyTest extends TestCase
             ->putJson('/api/modules/logistics_tracking/disable');
 
         $response->assertStatus(200)
-            ->assertJsonPath('message', 'Module disabled.');
+            ->assertJsonPath('message', __('modules.activation.disabled'));
 
         // Both should be inactive (orphan cleanup)
         $this->assertFalse(ModuleGate::isActive($this->company, 'logistics_tracking'));

@@ -15,4 +15,19 @@ return [
     'deferred_payment_not_allowed' => 'Deferred payment is not authorised for this company. Contact the Leezr administration or use an available payment method.',
     // ADR-964.5 (R16) — a paid activation is a billing act
     'billing_permission_required' => 'This option is paid: activating it commits a company expense and requires the « Manage billing » permission. Ask someone who has it.',
+    // ADR-970.3 — activation / deactivation refusals in the person's language, naming the feature (never a technical key)
+    'activation' => [
+        'not_available' => 'The « :module » feature is not available at the moment.',
+        'not_commercialisable' => 'The « :module » feature is not offered for purchase at the moment.',
+        'plan_required' => 'The « :module » feature requires a higher plan.',
+        'incompatible_jobdomain' => 'The « :module » feature is not available for your industry.',
+        'not_in_plan' => 'The « :module » feature is not included in your plan.',
+        'unknown_module' => 'This feature does not exist or is no longer offered.',
+        'dependency_unavailable' => '« :module » needs « :required », which is not available for your company.',
+        'enabled' => 'Feature activated.',
+        'disabled' => 'Feature deactivated.',
+        'core_cannot_be_disabled' => 'This feature is part of the Leezr foundation: it cannot be deactivated.',
+        'has_dependents' => 'Other active features need this one: deactivate them first, or deactivate them all together.',
+        'core_dependent' => 'A Leezr foundation feature needs this one: it cannot be deactivated.',
+    ],
 ];

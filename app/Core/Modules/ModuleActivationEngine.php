@@ -42,7 +42,7 @@ class ModuleActivationEngine
             return [
                 'success' => false,
                 'status' => 422,
-                'data' => ['message' => 'Module is not available globally.'],
+                'data' => ['message' => __('modules.activation.not_available', ['module' => self::label($key)]), 'reason' => 'not_available_globally'],
             ];
         }
 
@@ -58,7 +58,7 @@ class ModuleActivationEngine
                 'success' => false,
                 'status' => 422,
                 'data' => [
-                    'message' => 'This module is not available for purchase.',
+                    'message' => __('modules.activation.not_commercialisable', ['module' => self::label($key)]),
                     'reason' => 'not_commercialisable',
                 ],
             ];
@@ -84,17 +84,19 @@ class ModuleActivationEngine
         $entitlement = EntitlementResolver::check($company, $key);
 
         if (!$entitlement['entitled']) {
+            // ADR-970.3 — localised, naming the feature
             $messages = [
-                'plan_required' => 'This module requires a higher plan.',
-                'incompatible_jobdomain' => 'This module is not available for your industry.',
-                'not_available' => 'This module is not included in your plan.',
+                'plan_required' => 'modules.activation.plan_required',
+                'incompatible_jobdomain' => 'modules.activation.incompatible_jobdomain',
+                'not_available' => 'modules.activation.not_in_plan',
+                'unknown_module' => 'modules.activation.unknown_module',
             ];
 
             return [
                 'success' => false,
                 'status' => 422,
                 'data' => [
-                    'message' => $messages[$entitlement['reason']] ?? 'Module not available.',
+                    'message' => __($messages[$entitlement['reason']] ?? 'modules.activation.not_in_plan', ['module' => self::label($key)]),
                     'reason' => $entitlement['reason'],
                 ],
             ];
@@ -103,7 +105,7 @@ class ModuleActivationEngine
         // Collect all transitive requires (ADR-821 : résolution unique, cycles refusés)
         $resolution = ModuleDependencyResolver::resolve([$key]);
         if ($resolution['cycles'] !== [] || $resolution['unknown'] !== []) {
-            return ['success' => false, 'status' => 422, 'data' => ['message' => 'Module dependencies are inconsistent.',
+            return ['success' => false, 'status' => 422, 'data' => ['message' => __('modules.dependency_inconsistent'),
                 'reason' => $resolution['cycles'] !== [] ? 'dependency_cycle' : 'unknown_module', 'missing' => $resolution['unknown']]];
         }
         $allRequires = static::collectTransitiveRequires($key);
@@ -115,7 +117,8 @@ class ModuleActivationEngine
                     'success' => false,
                     'status' => 422,
                     'data' => [
-                        'message' => "Required module '{$reqKey}' is not available globally.",
+                        'message' => __('modules.activation.dependency_unavailable', ['module' => self::label($key), 'required' => self::label($reqKey)]),
+                        'reason' => 'dependency_unavailable',
                         'missing' => [$reqKey],
                     ],
                 ];
@@ -128,7 +131,8 @@ class ModuleActivationEngine
                     'success' => false,
                     'status' => 422,
                     'data' => [
-                        'message' => "Required module '{$reqKey}' is not available for this company.",
+                        'message' => __('modules.activation.dependency_unavailable', ['module' => self::label($key), 'required' => self::label($reqKey)]),
+                        'reason' => 'dependency_unavailable',
                         'missing' => [$reqKey],
                     ],
                 ];
@@ -202,7 +206,7 @@ class ModuleActivationEngine
             'success' => true,
             'status' => 200,
             'data' => [
-                'message' => 'Module enabled.',
+                'message' => __('modules.activation.enabled'),
                 'activated' => array_unique($activated),
                 'modules' => ModuleCatalogReadModel::forCompany($company),
             ],
@@ -229,7 +233,7 @@ class ModuleActivationEngine
             return [
                 'success' => false,
                 'status' => 404,
-                'data' => ['message' => 'Module not found.'],
+                'data' => ['message' => __('modules.activation.unknown_module'), 'reason' => 'unknown_module'],
             ];
         }
 
@@ -237,7 +241,7 @@ class ModuleActivationEngine
             return [
                 'success' => false,
                 'status' => 422,
-                'data' => ['message' => 'Core modules cannot be disabled.'],
+                'data' => ['message' => __('modules.activation.core_cannot_be_disabled'), 'reason' => 'core_module'],
             ];
         }
 
@@ -245,13 +249,13 @@ class ModuleActivationEngine
         // expliqué (liste des modules qui en dépendent) ; avec cascade, les dépendants sont désactivés d'abord.
         $dependents = ModuleDependencyResolver::activeDependents($company, $key);
         if ($dependents !== [] && ! $cascade) {
-            return ['success' => false, 'status' => 409, 'data' => ['message' => 'Other active modules depend on this module.',
+            return ['success' => false, 'status' => 409, 'data' => ['message' => __('modules.activation.has_dependents'),
                 'reason' => 'has_dependents', 'dependents' => $dependents]];
         }
         if ($dependents !== []) {
             foreach ($dependents as $dep) {
                 if ((ModuleRegistry::definitions()[$dep]->type ?? null) === 'core') {
-                    return ['success' => false, 'status' => 422, 'data' => ['message' => 'A core module depends on this module.', 'reason' => 'core_dependent', 'dependents' => [$dep]]];
+                    return ['success' => false, 'status' => 422, 'data' => ['message' => __('modules.activation.core_dependent'), 'reason' => 'core_dependent', 'dependents' => [$dep]]];
                 }
             }
         }
@@ -301,7 +305,7 @@ class ModuleActivationEngine
             'success' => true,
             'status' => 200,
             'data' => [
-                'message' => 'Module disabled.',
+                'message' => __('modules.activation.disabled'),
                 'deactivated' => $deactivated,
                 'modules' => ModuleCatalogReadModel::forCompany($company),
             ],
@@ -505,5 +509,13 @@ class ModuleActivationEngine
                 ],
             );
         }
+    }
+
+    /** ADR-970.3 — the feature's displayed name (Platform override, then manifest), never the technical key in a message. */
+    private static function label(string $key): string
+    {
+        $pm = PlatformModule::where('key', $key)->first(['display_name_override', 'name']);
+
+        return (string) ($pm?->display_name_override ?: (ModuleRegistry::definitions()[$key]->name ?? null) ?: $pm?->name ?: $key);
     }
 }

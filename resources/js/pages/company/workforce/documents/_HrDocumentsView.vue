@@ -11,6 +11,7 @@ import ContractTemplates from '@/pages/company/workforce/contract/_ContractTempl
 import SignaturePage from '@/pages/company/workforce/signature/_SignaturesView.vue'
 import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
 import DocumentDetailDrawer from './_DocumentDetailDrawer.vue'
+import { letterCommunication } from '@/utils/disciplineLetter'
 
 // ADR-802 — vue embarquée par l'espace Documents (`/company/documents/people`) ; l'ancienne route redirige.
 
@@ -490,6 +491,19 @@ const activeTab = ref(props.only || 'documents')
           >
             {{ formatSubject(item.subject_type, item.subject_id) }}
           </div>
+          <!-- ADR-970.2 — a disciplinary letter : internal project or communicated (and when) -->
+          <VChip
+            v-if="letterCommunication(item.communication, t)"
+            :color="letterCommunication(item.communication, t).color"
+            :title="letterCommunication(item.communication, t).title"
+            size="x-small"
+            variant="tonal"
+            label
+            class="mt-1"
+            data-test="letter-communication"
+          >
+            {{ letterCommunication(item.communication, t).label }}
+          </VChip>
         </template>
 
         <!-- Signature status -->

@@ -108,6 +108,9 @@ class GeneratedDocumentReadModel
         // Enrichissement collaborateur par PAGE (batch, pas de N+1).
         self::attachEmployees($paginator->getCollection(), $companyId);
         self::applyRealSignatureState($paginator->getCollection(), $companyId);
+        // ADR-970.2 — a disciplinary letter states whether it is an internal project or communicated (and when)
+        $communication = \App\Modules\Workforce\Discipline\DisciplineLetterCommunication::forDocuments($companyId, $paginator->getCollection()->pluck('id')->all());
+        $paginator->getCollection()->each(fn ($d) => $d->setAttribute('communication', $communication[$d->id] ?? null));
 
         return $paginator;
     }
@@ -304,7 +307,9 @@ class GeneratedDocumentReadModel
         $requests = \App\Modules\Workforce\Signature\Models\SignatureRequest::withoutGlobalScopes()->where('company_id', $companyId)
             ->whereIn('generated_document_id', $docs->pluck('id'))->orderBy('id')->get()->groupBy('generated_document_id');
 
-        return $docs->sortByDesc(fn ($d) => [$d->generated_at?->getTimestamp(), $d->id])->values()->map(function (GeneratedDocument $d) use ($requests, $canOpen) {
+        $communication = \App\Modules\Workforce\Discipline\DisciplineLetterCommunication::forDocuments($companyId, $docs->pluck('id')->all()); // ADR-970.2
+
+        return $docs->sortByDesc(fn ($d) => [$d->generated_at?->getTimestamp(), $d->id])->values()->map(function (GeneratedDocument $d) use ($requests, $canOpen, $communication) {
             $last = $requests->get($d->id)?->last();
             $signed = \App\Modules\Workforce\Documents\Security\GeneratedDocumentAccess::signedRequest($d);
 
@@ -322,6 +327,7 @@ class GeneratedDocumentReadModel
                 'signature_request' => $last ? ['id' => $last->id, 'status' => $last->status] : null,
                 'signed' => ['available' => $signed !== null, 'signature_request_id' => $signed?->id, 'completed_at' => $signed?->completed_at?->toIso8601String()],
                 'can_download' => (bool) $canOpen($d),
+                'communication' => $communication[$d->id] ?? null,
             ];
         })->all();
     }
