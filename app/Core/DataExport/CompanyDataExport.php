@@ -83,10 +83,26 @@ class CompanyDataExport extends Model
     }
 
     /** what the UI may show */
+    /**
+     * ADR-846 : an available archive past its date is expired. ADR-966.25 : an available archive that can no longer show its
+     * document provenance is never offered for download — said as « to regenerate », never as « available ».
+     */
+    private function displayStatus(): string
+    {
+        if (! in_array($this->status, self::AVAILABLE, true)) {
+            return $this->status;
+        }
+        if (! $this->isDownloadable()) {
+            return self::EXPIRED;
+        }
+
+        return \App\Modules\Core\DataExport\ArchiveConformity::provenanceUnproven($this->manifest ?? []) ? 'regeneration_required' : $this->status;
+    }
+
     public function summary(): array
     {
         return [
-            'id' => $this->id, 'status' => $this->isDownloadable() || ! in_array($this->status, self::AVAILABLE, true) ? $this->status : self::EXPIRED,
+            'id' => $this->id, 'status' => $this->displayStatus(),
             'origin' => $this->origin ?? self::ORIGIN_OWNER, 'missing' => $this->manifest['missing'] ?? [],
             'size_bytes' => $this->size_bytes, 'requested_at' => $this->created_at?->toIso8601String(), 'finished_at' => $this->finished_at?->toIso8601String(),
             'expires_at' => $this->expires_at?->toIso8601String(), 'download_count' => $this->download_count,

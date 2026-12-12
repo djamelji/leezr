@@ -14376,7 +14376,8 @@
         "revoked": "Revoked",
         "partial": "Partial export",
         "awaiting_approval": "Awaiting approval",
-        "rejected": "Rejected"
+        "rejected": "Rejected",
+        "regeneration_required": "To regenerate"
       },
       "tooMany": "Too many attempts: try again in a few minutes.",
       "downloadPartial": "Download the partial export",

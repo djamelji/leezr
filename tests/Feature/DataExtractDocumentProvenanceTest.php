@@ -355,6 +355,8 @@ class DataExtractDocumentProvenanceTest extends TestCase
         foreach ([['guarded_datasets' => []], ['files' => [['path' => 'documents/details/metadata.csv']], 'document_provenance' => 1]] as $manifest) {
             $as()->get('/api/company/data-exports/'.$mk($manifest)->id.'/download')->assertForbidden()->assertJsonPath('reason', 'regeneration_required');
         }
+        // never offered as available : the list says « to regenerate » (no download button, the closure advises a new export)
+        $this->assertSame(['regeneration_required'], array_unique(array_column($as()->getJson('/api/company/data-exports')->json('exports'), 'status')));
     }
 
     /** ADR-966.25 — a circular chain of copies proves nothing : unknown origin, never a wider right */
