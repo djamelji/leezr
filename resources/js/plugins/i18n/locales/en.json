@@ -173,7 +173,8 @@
       "messaging-email": "Email",
       "messaging-notifications": "Notifications",
       "workforceReferentials": "Collective agreements",
-      "devices": "Devices"
+      "devices": "Devices",
+      "liveCockpit": "Live Cockpit"
     },
     "company": {
       "dashboard": "Home",
@@ -7106,6 +7107,278 @@
     "medium": "Medium",
     "high": "High",
     "critical": "Critical"
+  },
+  "liveCockpit": {
+    "title": "Live Cockpit",
+    "metricsTitle": "Metrics",
+    "metricsDescription": "What the Live Cockpit measures: definition, source, quality and freshness of every metric your rights allow you to see.",
+    "stripLabel": "Metrics by measurement quality",
+    "tableLabel": "Metric catalog",
+    "search": "Search a metric",
+    "filterFamily": "Family",
+    "filterQuality": "Quality",
+    "empty": "No metric matches these filters.",
+    "loadError": "Metrics cannot be loaded right now.",
+    "columns": {
+      "metric": "Metric",
+      "family": "Family",
+      "quality": "Quality",
+      "value": "Value",
+      "freshness": "Freshness"
+    },
+    "family": {
+      "commercial": "Commercial",
+      "finance": "Finance",
+      "activity": "Activity",
+      "technical": "Technical"
+    },
+    "quality": {
+      "canonical": "Exact",
+      "estimated": "Estimated",
+      "unavailable": "Not measured"
+    },
+    "freshness": {
+      "fresh": "Up to date",
+      "stale": "Stale",
+      "error": "Calculation error",
+      "staleOrError": "Stale or in error"
+    },
+    "value": {
+      "unavailable": "Not measured",
+      "error": "Calculation error",
+      "noAmount": "No amount",
+      "series": "{n} months · last {last}"
+    },
+    "state": {
+      "ok": "Running",
+      "silent": "Silent",
+      "dead": "Stopped",
+      "unknown": "Unknown"
+    },
+    "companyStatus": {
+      "active": "active",
+      "suspended": "suspended"
+    },
+    "period": {
+      "instant": "Instant",
+      "rolling_5m": "Last 5 minutes",
+      "rolling_7d": "Last 7 days (rolling)",
+      "rolling_30d": "Last 30 days (rolling)",
+      "months_12": "Last 12 months",
+      "month_to_date": "Since the 1st of the month"
+    },
+    "detail": {
+      "definition": "Definition",
+      "period": "Period",
+      "reason": "Reason",
+      "estimate": "Estimate",
+      "source": "Source",
+      "freshness": "Freshness",
+      "ttl": "Guaranteed {s} s",
+      "computedAt": "computed on {at}"
+    },
+    "metrics": {
+      "companies": {
+        "total": {
+          "label": "Companies (total)",
+          "definition": "Every registered company, whatever its status. The model has no test, archived or deleted companies: all are counted."
+        },
+        "by_status": {
+          "label": "Companies by status",
+          "definition": "Number of companies for each status present in the database."
+        },
+        "active": {
+          "label": "Active companies",
+          "definition": "Companies with the « active » status. An active company is not necessarily paying."
+        },
+        "suspended": {
+          "label": "Suspended companies",
+          "definition": "Companies with the « suspended » status."
+        },
+        "new_7d": {
+          "label": "New companies (7 days)",
+          "definition": "Companies created during the last 7 days (rolling window)."
+        },
+        "new_30d": {
+          "label": "New companies (30 days)",
+          "definition": "Companies created during the last 30 days (rolling window)."
+        },
+        "paying": {
+          "label": "Paying companies",
+          "definition": "Companies whose current subscription is active and carries a recurring monthly amount (ADR-841). Past-due subscriptions are counted apart."
+        }
+      },
+      "subscriptions": {
+        "active": {
+          "label": "Active subscriptions",
+          "definition": "Current subscriptions with the « active » status. Past-due subscriptions are counted apart."
+        },
+        "past_due": {
+          "label": "Past-due subscriptions",
+          "definition": "Current subscriptions with the « past_due » status."
+        },
+        "churn_30d": {
+          "label": "Churn rate (30 days)",
+          "definition": "Share of subscriptions cancelled during the last 30 days."
+        }
+      },
+      "trials": {
+        "ending_7d": {
+          "label": "Trials ending within 7 days",
+          "definition": "Current trials whose end is due within the next 7 days."
+        },
+        "in_progress": {
+          "label": "Trials in progress",
+          "definition": "Current subscriptions in a trial period."
+        },
+        "conversion_rate": {
+          "label": "Trial conversion",
+          "definition": "Share of trials that became paying subscriptions."
+        }
+      },
+      "signups": {
+        "started_30d": {
+          "label": "Signups started (30 days)",
+          "definition": "Public signup journeys started during the last 30 days."
+        },
+        "completed_30d": {
+          "label": "Signups completed (30 days)",
+          "definition": "Journeys started in the period and carried through to the company's creation. Companies created from Platform are not included."
+        },
+        "activated_30d": {
+          "label": "Signups activated (30 days)",
+          "definition": "Completed signups whose company currently holds an active or trial subscription."
+        }
+      },
+      "billing": {
+        "mrr": {
+          "label": "Monthly recurring revenue (MRR)",
+          "definition": "Contractual monthly amount of active and past-due subscriptions, excluding trials, wallet and taxes (ADR-841), per currency."
+        },
+        "arr": {
+          "label": "Annual recurring revenue (ARR)",
+          "definition": "MRR multiplied by 12, per currency."
+        },
+        "mrr_history": {
+          "label": "MRR history (12 months)",
+          "definition": "Month-end MRR over 12 months, rebuilt from the current subscriptions."
+        },
+        "invoiced_30d": {
+          "label": "Invoiced excl. tax (last 30 days)",
+          "definition": "Revenue excl. tax of the invoices issued during the last 30 days (REVENUE entries), per currency. This is not cash collected."
+        },
+        "refunds_30d": {
+          "label": "Refunds (last 30 days)",
+          "definition": "Refunds issued during the last 30 days (REFUND entries)."
+        },
+        "collected_30d": {
+          "label": "Collected incl. tax (last 30 days)",
+          "definition": "Payments received during the last 30 days (CASH entries), incl. tax. This is not the current month's cash."
+        },
+        "collected_month": {
+          "label": "Collected this month",
+          "definition": "Payments received since the 1st of the month."
+        },
+        "failed_payments_7d": {
+          "label": "Failed payments (7 days)",
+          "definition": "Payments with the « failed » status created during the last 7 days."
+        },
+        "receivables": {
+          "label": "Receivables",
+          "definition": "Balance of the ledger's receivables account (AR), incl. tax, per currency."
+        },
+        "unpaid": {
+          "label": "Unpaid invoices",
+          "definition": "Unpaid invoices."
+        },
+        "wallet_total": {
+          "label": "Customer wallets",
+          "definition": "Total balance of the companies' wallets."
+        }
+      },
+      "users": {
+        "company_accounts": {
+          "label": "Company user accounts",
+          "definition": "Registered company user accounts."
+        },
+        "platform_accounts": {
+          "label": "Platform accounts",
+          "definition": "Platform operator accounts."
+        },
+        "human_presence": {
+          "label": "Human presence",
+          "definition": "People actually active in Leezr."
+        }
+      },
+      "sessions": {
+        "company_5m": {
+          "label": "Recent HTTP sessions (companies)",
+          "definition": "Distinct company users with an HTTP session active during the last 5 minutes. This is not human presence: an open screen refreshing by itself keeps the session alive."
+        },
+        "platform_5m": {
+          "label": "Recent HTTP sessions (Platform)",
+          "definition": "Distinct Platform operators with an HTTP session active during the last 5 minutes. This is not human presence."
+        }
+      },
+      "system": {
+        "scheduler": {
+          "label": "Scheduler",
+          "definition": "State of the scheduler from its last heartbeat."
+        },
+        "queue_default_ai_pending": {
+          "label": "Pending jobs (default and ai queues)",
+          "definition": "Jobs waiting in the « default » and « ai » queues only. Billing queues are not counted."
+        },
+        "outbox_pending": {
+          "label": "Events awaiting dispatch",
+          "definition": "Business events recorded but not yet dispatched (outbox)."
+        },
+        "alerts_active": {
+          "label": "Active Platform alerts",
+          "definition": "Platform alerts with the « active » status."
+        },
+        "alerts_critical": {
+          "label": "Critical alerts",
+          "definition": "Active Platform alerts of critical severity."
+        }
+      },
+      "devices": {
+        "total": {
+          "label": "Devices",
+          "definition": "Active and suspended devices (revoked excluded)."
+        },
+        "online": {
+          "label": "Devices online",
+          "definition": "Active devices that sent a heartbeat less than 90 seconds ago."
+        },
+        "unstable": {
+          "label": "Unstable devices",
+          "definition": "Active devices silent for 90 seconds to 5 minutes."
+        },
+        "offline": {
+          "label": "Devices offline",
+          "definition": "Active devices silent for more than 5 minutes."
+        },
+        "suspended": {
+          "label": "Suspended devices",
+          "definition": "Devices suspended by an operator or by security."
+        }
+      }
+    },
+    "reasons": {
+      "billing_expired_trials_counted": "Not measured: the Billing source also counts trials already past their end that the expiry task has not switched yet. Fix in progress in Billing.",
+      "billing_churn_counts_replacements": "Not measured: the Billing source counts every subscription replacement (plan change) as a cancellation. Fix in progress in Billing.",
+      "billing_conversion_proxy": "Not measured: no conversion timestamp exists, and the current calculation is an unvalidated proxy. Fix in progress in Billing.",
+      "signup_activation_snapshot": "Estimated: the subscription state is read now; Leezr does not record the moment of activation.",
+      "mrr_history_reconstructed": "Estimated: rebuilt from current subscriptions; no monthly snapshot is kept.",
+      "multi_currency_not_split": "Not measured: several currencies are present and the source does not split them. No sum across currencies is made.",
+      "billing_no_calendar_period": "Not measured: Billing does not yet provide calendar periods (since the 1st of the month). See « Collected incl. tax (last 30 days) ».",
+      "billing_unpaid_definitions": "Not measured: several definitions of unpaid coexist in Billing; a single definition is being decided.",
+      "billing_no_wallet_aggregate": "Not measured: Billing provides no wallet aggregate.",
+      "no_interaction_tracking": "Not measured: Leezr does not track people's actual interactions. Recent HTTP sessions are not human presence.",
+      "session_driver_not_database": "Not measured: sessions are not stored in the database on this environment.",
+      "device_supervision_unreliable": "Not measured: device supervision was interrupted; presence becomes reliable again after the grace period."
+    }
   },
   "devices": {
     "title": "Devices",

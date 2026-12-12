@@ -394,3 +394,9 @@ Verdict : **architecture validée sous réserves** ; DM-1A en « GO conditionnel
 | Roadmap | DM-1A (fondations) → DM-2 (appairage) → DM-1B (heartbeat, présence) → DM-3 → DM-4 → LC-1… | plus testable, et LC-1 attend les arbitrages Billing | **oui** |
 
 Les cinq décisions du propriétaire (§9) restent **ouvertes** ; les orientations de ChatGPT ne valent pas décision.
+
+## 11. Décisions du propriétaire (2026-12-12)
+
+- **§9.1 Objectifs** : **reportés**. LC-1 se limite aux indicateurs mesurés. L'événement « objectif atteint » attendra une phase dédiée (largeur avant profondeur, ADR-566).
+- **§9.4 Correctifs des définitions Billing** : **portés par Claude Code 1**, propriétaire du module Billing. Le cockpit ne modifie pas Billing : il affiche les indicateurs concernés comme `estimé` ou `indisponible`, avec leur définition exacte, et transmet la liste des écarts à Claude Code 1.
+- §9.2 (noms d'entreprises sur un écran mural), §9.3 (Reverb sur DEV) et §9.5 (distribution Android) restent ouverts. Ils ne bloquent pas LC-1.

@@ -43,7 +43,7 @@ class PlatformNavModularTest extends TestCase
     public function test_super_admin_sees_one_link_per_hub_with_no_children(): void
     {
         $t = $this->tree(null);
-        $this->assertSame(['dashboard', 'platform-messaging'], $t['cockpit']);
+        $this->assertSame(['dashboard', 'platform-messaging', 'liveCockpit'], $t['cockpit']); // ADR-967.6 : Live Cockpit
         $this->assertSame(['platform-companies', 'communications'], $t['clients']);
         $this->assertSame(['platform-billing'], $t['finance']);
         $this->assertSame(['catalog', 'contract-templates'], $t['governance']); // ADR-962.63 : no Markets entry (owner's decision) // ADR-638 (W-E2) + ADR-650 (W-CONTRACT-3B) ; ADR-802 : presets d'organisation via le JobDomain

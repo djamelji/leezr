@@ -36710,3 +36710,69 @@ Les points 2 à 9 suivront dans ce lot. La définition unique de « Impayé » (
   - `adr9675-device-multitab.spec.js` : 2 puis 3 onglets, fermeture du leader, coupure pendant une rotation, réponse de rotation perdue, navigateur sans Web Locks ;
   - `adr9675-device-real-silence.spec.js` : silence réel de plus de 10 minutes, sans aucune écriture en base. Seul l'événement planifié `devices:evaluate-presence` tourne (`schedule:test --name`), car `schedule:work` relèverait aussi une boîte IMAP, synchroniserait les taux de change et livrerait des webhooks.
 - Les tests PHP du worktree ont leur propre fichier d'environnement de test (APP_URL des tests, sans secret), indépendant du serveur de recette.
+
+### ADR-967.6 — Live Cockpit LC-1 : registre d'indicateurs canoniques et section Platform › Live Cockpit › Indicateurs
+
+**Date** : 2026-12-12 · **Statut** : implémenté sur `feature/device-manager-live-cockpit` (non fusionné) · **Cadre** : `docs/bmad/device-manager-live-cockpit/LC-1-cadrage.md` et `LC-1-mandat.md` (revue ChatGPT) ; décisions du propriétaire : DM-0 §11 (objectifs reportés, correctifs Billing confiés à Claude Code 1)
+
+**Contexte.** Le cockpit doit montrer l'état réel de Leezr sans jamais afficher un chiffre faux. L'audit des sources (12-12) a confronté chaque indicateur au code et trouvé 9 écarts dans Billing, transmis à Claude Code 1 : export Prometheus, « depuis le 1er » qui est en réalité une fenêtre glissante, 9 définitions de l'impayé, churn, conversion, MRR multi-devises, caches, files d'attente, essais échus, `last_login_at`.
+
+**Décision.**
+- **Module `platform.live_cockpit`**, sans rien dans le Core (ADR-562).
+  - Il ne stocke rien, donc il n'a ni table ni fournisseur de Data Extract.
+  - Permission d'accès : `view_live_cockpit`.
+  - Navigation : groupe Cockpit, élément « Live Cockpit ».
+- **`CockpitMetricRegistry`** est une couche de mesures (**ce qu'on mesure**), distincte de `WidgetManifest` (**comment on l'affiche**). C'est un registre fermé de 42 indicateurs.
+  - Chacun déclare : clé, famille, unité, période, qualité, permission source, source, TTL, capacité d'appareil (`cockpit.metric.{clé}`, sélection fine pour LC-3).
+  - Les fournisseurs appellent les services canoniques : `BillingMetricsCalculationService::recurringPortfolio` (ADR-841), `FinanceReconciliationService`, `PlatformBillingWidgetsReadService`, `OnboardingFunnelService`, `ScheduledTaskRegistry`, l'outbox, `PlatformAlert`, `DevicePresenceFilter`. **Aucun calcul financier concurrent.**
+- **Qualité et fraîcheur sont indépendantes.**
+  - Qualité : `canonical`, `estimated` (approximation légitime et documentée), `unavailable` (valeur `null` avec un motif, **jamais 0**).
+  - Fraîcheur : `fresh` ou `stale`. L'erreur de calcul est un troisième cas, distinct des deux autres.
+  - **Un bug n'est pas une estimation.** Restent `unavailable` jusqu'au correctif Billing : essais en cours, churn, conversion d'essai, impayés, encaissé du mois, agrégat des portefeuilles. La présence humaine aussi, faute de suivi des interactions.
+- **Monnaie.** MRR, facturé HT, encaissé TTC et portefeuille ne sont jamais additionnés entre eux. Tout montant est donné **par devise**.
+  - Une source Billing qui renvoie un seul montant pour tout le grand livre passe `unavailable` dès qu'il y a plusieurs devises.
+  - Le scalaire `mrr` de BMCS, qui additionne les devises, n'est jamais exposé.
+- **Fenêtres explicites.** L'encaissé et le facturé portent sur « 30 derniers jours (glissant) », jamais « ce mois ». Les nouvelles entreprises utilisent la même fenêtre glissante pour 7 et 30 jours.
+- **Entreprises.**
+  - Le total compte **toutes** les entreprises, avec une ventilation par statut réellement présent. Le modèle n'a ni état de test, ni archive, ni suppression douce.
+  - On distingue : entreprises actives, entreprises payantes (abonnement actif avec un montant mensuel, ADR-841), abonnements actifs, abonnements en retard.
+- **Double filtre de permission.** `view_live_cockpit`, puis la permission source de chaque indicateur.
+  - Il s'applique au **catalogue et aux valeurs**.
+  - Un indicateur non autorisé n'est ni calculé ni mentionné. Une clé inconnue ou interdite est absente, sans indice sur son existence.
+  - Au plus 50 indicateurs par appel ; limite de 120 requêtes par minute ; réponses en `no-store`.
+- **Cache.**
+  - `as_of` donne l'instant réel du calcul et n'est jamais remis à zéro par une lecture.
+  - Après le TTL, la dernière valeur est servie comme `stale` uniquement pendant le recalcul par une autre requête. Un verrou par indicateur protège contre le recalcul concurrent.
+  - Une erreur n'est jamais mise en cache.
+  - `forget()` par indicateur prépare LC-2 : un événement métier rafraîchit aussitôt les indicateurs concernés, quel que soit leur TTL.
+- **Appareils (correctif dans mon module).** `DevicePresenceFilter::summary` renvoie `null` pour en ligne, instable et hors ligne quand la supervision n'est pas fiable (ADR-967.4), comme le fait déjà la présence de chaque appareil.
+- **Écran.** La section définitive Platform › Live Cockpit › Indicateurs :
+  - `AppPageHeader` ;
+  - `AppStatStrip` cliquable par qualité, plus un compteur « périmés ou en erreur » ;
+  - recherche, filtres famille et qualité ;
+  - `VDataTable` avec une ligne de détail : définition, période, motif ou estimation, source, fraîcheur ;
+  - `AppStatusText` pour la qualité et la fraîcheur ;
+  - valeurs formatées avec `Intl` (nombres, devises, temps relatif).
+  - Aucune section future n'est affichée. Modern Web Guidance : guide `responsive-table`.
+
+**Coordination.** Claude Code 1 corrige les 9 écarts dans Billing (ordre convenu). Chaque correctif poussé, annoncé avec son commit, permettra de requalifier l'indicateur concerné, après test.
+
+**Tests.** `Adr9676LiveCockpitMetricsTest`, 7 tests :
+- déclaration et traduction complètes ;
+- double filtre, avec un indicateur interdit jamais calculé ;
+- égalité avec la source, jamais de 0 fictif, aucune somme entre devises ;
+- grand livre par devise ;
+- cache (`as_of`, `stale`, verrou, invalidation, erreur) ;
+- présence des appareils non mesurée pendant la période de grâce ;
+- limite d'appel et module coupé.
+
+Le test d'appairage `Adr9671DevicePairingTest` est adapté au code TOTP à usage unique d'ADR-966.20 : chaque approbation utilise un pas de temps neuf. Un nouveau test prouve qu'un code ayant approuvé un appareil n'en approuve jamais un second.
+
+**Recette réelle** (clone marqué `leezr_recipe_dm3`, données de démonstration chargées par `DevSeeder` et `BillingDemoSeeder`, Chrome réel) : `tests/e2e/adr9676-live-cockpit.spec.js`, 4/4.
+- **Rapprochement.** Le cockpit, la source canonique et l'écran Billing existant (`/billing/metrics`) donnent les mêmes valeurs : MRR, facturé HT, créances.
+- **RBAC** avec trois opérateurs non super_admin :
+  - finance : indicateurs financiers seulement ;
+  - commercial : entreprises, et un indicateur financier demandé explicitement n'est jamais mentionné ;
+  - sans `view_live_cockpit` : pas d'entrée de menu, page en 403, API en 403.
+- **Coût.** Calcul à froid des 35 indicateurs calculables : environ 60 ms et 157 requêtes. API `/cockpit/metrics` : p95 = 55 ms sur 20 appels. L'objectif était un p95 inférieur à 1 s.
+- **Constat de recette.** Des données écrites hors événement métier (seeders) restent invisibles jusqu'à l'expiration du TTL : les valeurs sont honnêtement datées par `as_of`, mais périmées. C'est le cas que traite LC-2 (invalidation sur événement). La recette vide le cache dans sa préparation, jamais pendant l'observation.

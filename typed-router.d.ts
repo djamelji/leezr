@@ -111,6 +111,7 @@ declare module 'vue-router/auto-routes' {
     'platform-forgot-password': RouteRecordInfo<'platform-forgot-password', '/platform/forgot-password', Record<never, never>, Record<never, never>>,
     'platform-jobdomains-id': RouteRecordInfo<'platform-jobdomains-id', '/platform/jobdomains/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'platform-jobdomains-id-tab': RouteRecordInfo<'platform-jobdomains-id-tab', '/platform/jobdomains/:id/:tab', { id: ParamValue<true>, tab: ParamValue<true> }, { id: ParamValue<false>, tab: ParamValue<false> }>,
+    'platform-live-cockpit-metrics': RouteRecordInfo<'platform-live-cockpit-metrics', '/platform/live-cockpit/metrics', Record<never, never>, Record<never, never>>,
     'platform-login': RouteRecordInfo<'platform-login', '/platform/login', Record<never, never>, Record<never, never>>,
     'platform-markets-key': RouteRecordInfo<'platform-markets-key', '/platform/markets/:key', { key: ParamValue<true> }, { key: ParamValue<false> }>,
     'platform-messaging-tab': RouteRecordInfo<'platform-messaging-tab', '/platform/messaging/:tab', { tab: ParamValue<true> }, { tab: ParamValue<false> }>,

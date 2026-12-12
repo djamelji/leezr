@@ -311,7 +311,7 @@ class Adr9673DeviceSupervisionTest extends TestCase
 
         $all = $get('?per_page=5');
         $this->assertSame(3, $all->json('total'));
-        $this->assertSame(['total' => 3, 'online' => 1, 'unstable' => 0, 'offline' => 1, 'never_seen' => 0, 'suspended' => 1], $all->json('summary'));
+        $this->assertSame(['total' => 3, 'online' => 1, 'unstable' => 0, 'offline' => 1, 'never_seen' => 0, 'suspended' => 1, 'reliable' => true], $all->json('summary')); // ADR-967.6 : presence counts are null while not reliable
         $this->assertSame(['Écran direction'], array_column($get('?presence=online')->json('devices'), 'name'));
         $this->assertSame(['ESP32 bureau'], array_column($get('?presence=offline')->json('devices'), 'name'));
         $this->assertSame(['Tablette 100%_test'], array_column($get('?status=suspended')->json('devices'), 'name'));
