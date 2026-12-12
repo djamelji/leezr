@@ -1,0 +1,150 @@
+{
+    "tier": "s",
+    "params": {
+        "employees": 50,
+        "time_per_employee": 200,
+        "documents": 200,
+        "doc_bytes": 50000,
+        "versions": 1,
+        "audit": 2000
+    },
+    "driver": "mysql",
+    "php": "8.3.30",
+    "os": "Darwin",
+    "generation_s": 0.46,
+    "build_s": 1.07,
+    "php_peak_mb": 8,
+    "php_peak_total_mb": 90.5,
+    "process_rss_max_mb": 115.6,
+    "process_rss_max_before_build_mb": 108,
+    "queries": 491,
+    "sql_ms": 210,
+    "tmp_peak_mb": 12.6,
+    "archive_mb": 9.8,
+    "entries": 307,
+    "source_document_mb": 9.5,
+    "documents_delivered": 200,
+    "status": "ready",
+    "manifest_column_kb": 296.1,
+    "integrity_check_s": 0.04,
+    "integrity_entries": 304,
+    "download_check_s": 0.01,
+    "download_check_queries": 34,
+    "documents_withdrawn": false,
+    "rows_exported": 22755,
+    "files": 104,
+    "exclusions": 23,
+    "errors": 0,
+    "mysql_version": "9.6.0",
+    "memory_limit": "2048M",
+    "top_datasets": {
+        "workforce:time": {
+            "produce_s": 0.552,
+            "queries": 53,
+            "sql_ms": 74,
+            "php_peak_mb": 3.9,
+            "zip_close_s": 0.013,
+            "entries": 2,
+            "rows": 10000
+        },
+        "core.documents:documents": {
+            "produce_s": 0.066,
+            "queries": 33,
+            "sql_ms": 12,
+            "php_peak_mb": 1.9,
+            "zip_close_s": 0.099,
+            "entries": 201,
+            "rows": 200
+        },
+        "workforce:time_details": {
+            "produce_s": 0.075,
+            "queries": 24,
+            "sql_ms": 44,
+            "php_peak_mb": 3.1,
+            "zip_close_s": 0.013,
+            "entries": 11,
+            "rows": 10000
+        },
+        "core.documents:document_details": {
+            "produce_s": 0.017,
+            "queries": 47,
+            "sql_ms": 10,
+            "php_peak_mb": 0.7,
+            "zip_close_s": 0.001,
+            "entries": 10,
+            "rows": 404
+        },
+        "core.audit:audit": {
+            "produce_s": 0.013,
+            "queries": 1,
+            "sql_ms": 8,
+            "php_peak_mb": 0.4,
+            "zip_close_s": 0.001,
+            "entries": 1,
+            "rows": 2001
+        },
+        "workforce_discipline:discipline": {
+            "produce_s": 0.012,
+            "queries": 21,
+            "sql_ms": 9,
+            "php_peak_mb": 0.1,
+            "zip_close_s": 0.001,
+            "entries": 8,
+            "rows": 0
+        },
+        "workforce_payroll:payroll": {
+            "produce_s": 0.01,
+            "queries": 13,
+            "sql_ms": 8,
+            "php_peak_mb": 0.1,
+            "zip_close_s": 0,
+            "entries": 5,
+            "rows": 0
+        },
+        "core.billing:billing_details": {
+            "produce_s": 0.006,
+            "queries": 12,
+            "sql_ms": 2,
+            "php_peak_mb": 0.1,
+            "zip_close_s": 0,
+            "entries": 9,
+            "rows": 0
+        },
+        "core.settings:fields_policies": {
+            "produce_s": 0.006,
+            "queries": 8,
+            "sql_ms": 2,
+            "php_peak_mb": 0.1,
+            "zip_close_s": 0,
+            "entries": 6,
+            "rows": 1
+        },
+        "workforce_planning:planning": {
+            "produce_s": 0.004,
+            "queries": 14,
+            "sql_ms": 1,
+            "php_peak_mb": 0.1,
+            "zip_close_s": 0.001,
+            "entries": 10,
+            "rows": 0
+        },
+        "workforce_incidents:incidents": {
+            "produce_s": 0.005,
+            "queries": 10,
+            "sql_ms": 3,
+            "php_peak_mb": 0.1,
+            "zip_close_s": 0,
+            "entries": 3,
+            "rows": 0
+        },
+        "workforce:hr_details": {
+            "produce_s": 0.004,
+            "queries": 11,
+            "sql_ms": 2,
+            "php_peak_mb": 0.2,
+            "zip_close_s": 0,
+            "entries": 7,
+            "rows": 0
+        }
+    }
+}

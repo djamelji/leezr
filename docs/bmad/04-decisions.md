@@ -37528,3 +37528,48 @@ Vérification SHA indépendante : 0,04 s, 0,5 s, 1,5 s. Contrôle au télécharg
 5. Le manifeste en base croît avec le nombre de fichiers : 940 Ko en L.
 
 **Conséquences.** P1c-5.3 traite ces contributeurs à leur racine. Les mêmes paliers seront relancés après l'optimisation, dans les mêmes conditions, pour comparaison. Un dépassement futur sera consigné comme une mesure, sans relever les limites.
+
+#### ADR-974.1 — P1c-5.3 : optimisation du moteur d'extraction (2026-12-12)
+
+Quatre étapes, un commit chacune :
+- **A, 948a0ee7 : `KeysetCursor`, nouvelle primitive du moteur.**
+  - Contrat : ordre lexicographique complet déclaré par l'appelant, dernière clé déclarée unique, NULL explicites (sémantique MySQL, MariaDB et SQLite ; une clé nullable est refusée sur un autre moteur), clés descendantes, jointures via alias, `limit` traité comme plafond total.
+  - Refus explicites : ordre propre à la requête, offset, union, expression brute, clé unique ailleurs qu'en dernier, champ non sélectionné, NULL lu sur une clé déclarée non nullable.
+  - Garde de progression : une page qui n'avance pas lève une exception au lieu de boucler.
+  - `TimeExportService` pagine par (date, clock_in ou start_at, id) au lieu de `chunk()` par décalage. L'ordre métier est conservé ; l'id départage les lignes que l'ancien ordre laissait ambiguës.
+  - Index additif `workforce_time_entries(company_id, date, clock_in)` ; l'id est ajouté implicitement par InnoDB, compatible MySQL et MariaDB. EXPLAIN ANALYZE sur 120 000 lignes : avant, consultation de l'index `company_id` puis tri de 120 000 lignes, 100 ms par page ; après, parcours d'intervalle sur l'index sans tri, 0,5 ms par page. Coût en écriture : un index secondaire de plus sur une table alimentée par pointage, jugé raisonnable. Aucun autre index n'est ajouté tant que le banc ne l'a pas démontré.
+- **B, bde654da.**
+  - `time_positions` ne résout plus que les pointages qui ont des positions.
+  - `TableProjection` (40 projections) parcourt par `KeysetCursor` en pages de 1000, nullabilité lue dans le schéma. Auparavant, `cursor()` était entièrement mis en mémoire par PDO MySQL.
+- **C, b6f01bb4 : `ExtractSink` en streaming.**
+  - CSV écrit par un tampon de 1 Mo au plus dans un fichier privé (répertoire de tentative en 0700, fichier en 0600), empreinte SHA-256 calculée sur les octets écrits, ajout à l'archive par `addFile`.
+  - `contentFrom` copie le flux d'un fournisseur par blocs ; `put()` au-delà de 256 Ko passe aussi par un fichier.
+  - Les fichiers vivent jusqu'à la fermeture du ZIP. Rien n'est ajouté si le producteur échoue.
+- **D, 7edb0fcd : documents par lots de 500.**
+  - Le registre `stored_files` est préchargé une fois par lot. Il ne fournit qu'un fait ; tous les contrôles restent faits fichier par fichier, et un chemin hors du lot est lu seul.
+  - Un sink abandonné alors que son archive est encore ouverte annule d'abord les entrées en attente.
+
+**Mesures après optimisation** : mêmes générateur, moteur (MySQL 9.6.0), PHP 8.3.30, `memory_limit` et volumes, sans suite concurrente. Résultats bruts dans `docs/bmad/p1c5-bench/after-p1c53-*.json`.
+
+| Palier | Génération | SQL | Requêtes | Pic PHP | RSS max | Temporaire | Archive | Lignes / documents |
+|---|---|---|---|---|---|---|---|---|
+| S | 1,2 → 1,07 s* | 0,34 → 0,19 s* | 638 → 491 | 10 → 8 Mo | 118 → 116 Mo | 9,5 → 12 Mo | 9,8 Mo | 22 755 / 200 (identiques) |
+| M | 33 → 12,0 s | 19,5 → 2,2 s | 2 380 → 1 048 | 58 → 16 Mo | 178 → 136 Mo | 143 → 174 Mo | 145 Mo | 266 406 / 1 500 (identiques) |
+| L | 417 → 52 s (−87 %) | 342 → 11 s (−97 %) | 6 400 → 2 958 | 227 → 42 Mo (−81 %) | 249 → 131 Mo | 382 → 507 Mo | 390 Mo | 1 121 105 / 4 000 (identiques) |
+
+\* S : deux remesures (1,07 s et 1,06 s). La première passe, à 1,31 s, relevait du bruit d'exécution.
+
+Ce qui ne change pas : la taille du manifeste en base, la vérification SHA-256 (1,5 s en L), le contrôle au téléchargement (34 requêtes), le nombre de fichiers, zéro erreur.
+
+Fournisseurs, palier L :
+- `workforce:time` : 390 → 37 s, SQL 333 → 7,8 s.
+- `time_positions` : pic de 255 Mo pour 0 ligne, devenu négligeable (sorti du classement).
+- `time_details` : pic 130 → 3,3 Mo. En contrepartie, 514 requêtes de page au lieu de 14 et 2,7 s de SQL au lieu de 0,5 s : c'est le prix d'une mémoire bornée.
+- `documents` : 4 032 → 48 requêtes.
+
+**Coûts résiduels assumés.**
+- L'espace temporaire augmente : les CSV sont désormais sur disque au lieu d'être en mémoire (RSS), et les copies vérifiées des documents restent, car elles sont la protection contre la substitution entre contrôle et copie.
+- Le reste de `workforce:time` est du formatage PHP : conversions de fuseau ligne par ligne.
+- Les tables de noms d'utilisateurs restent chargées en entier, ce qui est borné par l'effectif et non par les lignes : 1,16 Mo mesurés pour 10 000 membres. C'est une optimisation volontairement jugée non nécessaire, validée en revue.
+- La pagination par clé n'est pas un instantané : une ligne ajoutée, supprimée ou dont la clé de tri change pendant le parcours peut être vue ou non. Chaque ligne n'est vue qu'une fois lorsque ses clés sont immuables. Les garanties temporelles restent celles du manifeste.
+- La reprise après crash et le nettoyage des répertoires orphelins relèvent des étapes suivantes : lease, fencing et nettoyage.
