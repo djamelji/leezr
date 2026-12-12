@@ -32,6 +32,7 @@ class ActController
 
         return response()->json([
             'amounts_masked' => $masked,
+            'rights' => ActPanel::rateRights($request),
             'types' => ActType::withoutGlobalScopes()->where('company_id', $cid)->orderBy('name')->get(),
             'rates' => ActRate::withoutGlobalScopes()->where('company_id', $cid)->orderByDesc('effective_from')->get()
                 ->map(fn (ActRate $r) => $masked ? array_merge($r->toArray(), ['amount_cents' => null]) : $r->toArray())->values(),
@@ -54,8 +55,10 @@ class ActController
         $d = $request->validate(['act_type_id' => 'required|integer', 'scope' => 'required|in:company,job_role,employee', 'scope_id' => 'nullable|integer',
             'amount' => 'required|numeric|min:0|max:100000', 'currency' => 'nullable|string|size:3', 'effective_from' => 'required|date', 'reason' => 'nullable|string|max:500']);
         ActType::withoutGlobalScopes()->where('company_id', $cid)->where('id', $d['act_type_id'])->firstOrFail();
+        $rights = ActPanel::rateRights($request); // ADR-966.18 : the right to set pay, within the perimeter
+        abort_unless($d['scope'] === 'employee' ? $rights['individual'] : $rights['collective'], 403, __('acts.rate_forbidden'));
         match ($d['scope']) {
-            'employee' => Employee::withoutGlobalScopes()->where('company_id', $cid)->where('id', (int) ($d['scope_id'] ?? 0))->firstOrFail(),
+            'employee' => abort_if((int) $this->visible($request, (int) ($d['scope_id'] ?? 0))->user_id === (int) $request->user()->id, 403, __('acts.rate_forbidden')),
             'job_role' => \App\Core\Workforce\JobRole::withoutGlobalScopes()->where('company_id', $cid)->where('id', (int) ($d['scope_id'] ?? 0))->firstOrFail(),
             default => null,
         };
@@ -163,22 +166,7 @@ class ActController
         $this->acts->setStatus($e, $d['worker_status'], $d['reason'] ?? null, (bool) ($d['confirm_incoherence'] ?? false), $request->user()?->id);
         $e = $e->fresh();
 
-        return response()->json(['worker_status' => $e->worker_status, 'effective_status' => $e->workerStatus(), 'warnings' => self::statusWarnings($e)]);
-    }
-
-    public static function statusWarnings(Employee $e): array
-    {
-        $c = $e->currentContract;
-        $w = [];
-        $status = $e->worker_status ?: 'employee';
-        if ($status === 'employee' && $c?->contract_type === 'freelance') {
-            $w[] = 'employee_with_freelance_contract';
-        }
-        if ($status !== 'employee' && $c && in_array($c->contract_type, ['cdi', 'cdd', 'alternance', 'stage'], true)) {
-            $w[] = 'independent_with_employment_contract';
-        }
-
-        return $w;
+        return response()->json(['worker_status' => $e->worker_status, 'effective_status' => $e->workerStatus(), 'warnings' => ActPanel::statusWarnings($e)]);
     }
 
     // ── helpers ──

@@ -26,6 +26,9 @@ onMounted(async () => {
 const today = () => new Date().toISOString().slice(0, 10)
 // ADR-966.17 — rates pay the worker : without the right to read pay, their amounts are withheld by the API
 const masked = computed(() => !!data.value?.amounts_masked)
+// ADR-966.18 — setting a rate is a pay decision : the action exists only for those who may (never a 403 in the normal path)
+const rateRights = computed(() => data.value?.rights || { individual: false, collective: false })
+const rateScopes = computed(() => ['company', 'job_role', 'employee'].filter(s => s === 'employee' ? rateRights.value.individual : rateRights.value.collective))
 const rateAmount = r => masked.value ? t('acts.amountHidden') : money(r.amount_cents, r.currency)
 const currentRate = typeId => (data.value?.rates || []).find(r => r.act_type_id === typeId && r.scope === 'company' && r.effective_from.slice(0, 10) <= today() && (!r.effective_to || r.effective_to.slice(0, 10) >= today()))
 const scopeLabel = r => r.scope === 'company' ? t('acts.scope.company')
@@ -51,7 +54,7 @@ const saveType = async (preset = null) => {
 // rate
 const rateOpen = ref(false)
 const rate = ref({})
-const openRate = typeId => { rate.value = { act_type_id: typeId, scope: 'company', scope_id: null, amount: null, effective_from: today(), reason: '' }; rateOpen.value = true }
+const openRate = typeId => { rate.value = { act_type_id: typeId, scope: rateScopes.value[0], scope_id: null, amount: null, effective_from: today(), reason: '' }; rateOpen.value = true }
 const saveRate = async () => {
   try {
     await $api('/workforce/acts/rates', { method: 'POST', body: rate.value })
@@ -155,6 +158,7 @@ const download = async kind => {
             <td>{{ currentRate(ty.id) ? rateAmount(currentRate(ty.id)) : t('acts.noRate') }}</td>
             <td class="text-end text-no-wrap">
               <VBtn
+                v-if="rateScopes.length"
                 size="small"
                 variant="text"
                 :data-test="`acts-rate-add-${ty.key}`"
@@ -278,7 +282,7 @@ const download = async kind => {
     >
       <AppSelect
         v-model="rate.scope"
-        :items="['company', 'job_role', 'employee'].map(s => ({ value: s, title: t(`acts.scope.${s}`) }))"
+        :items="rateScopes.map(s => ({ value: s, title: t(`acts.scope.${s}`) }))"
         :label="t('acts.scopeLabel')"
         class="mb-3"
         data-test="acts-rate-scope"

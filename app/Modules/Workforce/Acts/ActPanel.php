@@ -32,7 +32,7 @@ final class ActPanel
 
         return [
             'amounts_masked' => $masked,
-            'worker_status' => $e->worker_status ?: 'employee', 'effective_status' => $e->workerStatus(), 'status_warnings' => ActController::statusWarnings($e), 'acts_tracked' => (bool) ($p['acts'] ?? false), 'tracking' => $p['tracking'] ?? 'clock',
+            'worker_status' => $e->worker_status ?: 'employee', 'effective_status' => $e->workerStatus(), 'status_warnings' => self::statusWarnings($e), 'acts_tracked' => (bool) ($p['acts'] ?? false), 'tracking' => $p['tracking'] ?? 'clock',
             'compensation_type' => $masked ? null : $plan?->compensation_type, 'from' => $from, 'to' => $to,
             'types' => ActType::withoutGlobalScopes()->where('company_id', $e->company_id)->where('is_active', true)->orderBy('name')->get(['id', 'key', 'name', 'unit'])
                 ->map(fn ($t) => $t->toArray() + ['rate' => ($r = $this->acts->rateAt($e, $t->id, now()->toDateString())) ? ['amount_cents' => $masked ? null : $r->amount_cents, 'currency' => $masked ? null : $r->currency, 'scope' => $masked ? null : $r->scope, 'priced' => true] : null])->values(),
@@ -49,10 +49,39 @@ final class ActPanel
         return $masked ? array_merge($r->toArray(), ['unit_amount_cents' => null, 'total_cents' => null, 'currency' => null, 'priced' => $r->unit_amount_cents !== null]) : $r;
     }
 
+    /**
+     * ADR-966.18 (owner decision) — who may set an act rate : a rate is pay, so it needs workforce.compensation_manage AND
+     * workforce.compensation_read (never set what one cannot read) on top of workforce.manage ; an individual rate only for
+     * a person within the employee perimeter (checked on the person), a collective one (company, position) only with the
+     * whole-company perimeter, since it pays everybody.
+     */
+    public static function rateRights(Request $request): array
+    {
+        $pay = WorkforceAccess::can($request, 'workforce.manage') && WorkforceAccess::canManageCompensation($request) && WorkforceAccess::canReadCompensation($request);
+
+        return ['individual' => $pay, 'collective' => $pay && WorkforceAccess::hasViewAll($request, 'employee')];
+    }
+
     /** Amounts withheld for this record : not the reader's own act, and no right to read pay. */
     public function masks(Request $request, ActRecord $r): bool
     {
         return ! WorkforceAccess::canReadCompensation($request)
             && (int) Employee::withoutGlobalScopes()->where('id', $r->employee_id)->value('user_id') !== (int) $request->user()->id;
+    }
+
+    /** Lot 1 — the person's STATUS (employee / independent / contractor) ; incompatibilities with the contract are said. */
+    public static function statusWarnings(Employee $e): array
+    {
+        $c = $e->currentContract;
+        $w = [];
+        $status = $e->worker_status ?: 'employee';
+        if ($status === 'employee' && $c?->contract_type === 'freelance') {
+            $w[] = 'employee_with_freelance_contract';
+        }
+        if ($status !== 'employee' && $c && in_array($c->contract_type, ['cdi', 'cdd', 'alternance', 'stage'], true)) {
+            $w[] = 'independent_with_employment_contract';
+        }
+
+        return $w;
     }
 }

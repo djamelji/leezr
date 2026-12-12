@@ -9,6 +9,7 @@ return [
     'version' => 'This act was just changed by someone else: reload.',
     'not_pending' => 'This act is not awaiting a decision.',
     'not_self' => 'You cannot decide on your own acts.',
+    'rate_forbidden' => "Setting a rate is a pay decision: it needs the right to manage pay, and the whole company for a collective rate.",
     'no_rate' => 'No rate in force on the date of the act: set the rate before approving.',
     'reason_required' => 'Give a reason (at least 3 characters).',
     'contest_own' => 'Only the person concerned can contest their act.',

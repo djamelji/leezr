@@ -229,7 +229,7 @@ class WfLot1ActsTest extends TestCase
         $cat = $this->api($mgr)->getJson('/api/workforce/acts/catalogue')->assertOk()->json();
         $this->assertTrue($cat['amounts_masked']);
         $this->assertSame([null], array_values(array_unique(array_column($cat['rates'], 'amount_cents'))), 'no rate amount, the individual one included');
-        $this->api($mgr)->postJson('/api/workforce/acts/rates', ['act_type_id' => $k['cut'], 'scope' => 'company', 'amount' => 8, 'effective_from' => '2026-12-01'])->assertCreated()->assertJsonPath('rate.amount_cents', null);
+        $this->api($mgr)->postJson('/api/workforce/acts/rates', ['act_type_id' => $k['cut'], 'scope' => 'company', 'amount' => 8, 'effective_from' => '2026-12-01'])->assertForbidden(); // ADR-966.18 : no right to set pay
 
         $rows = $this->api($mgr)->getJson('/api/workforce/acts/export?from=2026-11-01&to=2026-11-30&kind=settlement&format=json')->assertOk()->assertJsonPath('amounts_masked', true)->json('rows');
         $this->assertSame([['L1-Livreur', 12.0, null, null, null]], array_map(fn ($r) => [$r['employee_number'], (float) $r['quantity'], $r['unit_amount'], $r['total'], $r['currency']], $rows));
@@ -243,5 +243,47 @@ class WfLot1ActsTest extends TestCase
         $this->assertSame(400, collect($this->api($payMgr)->getJson('/api/workforce/acts/catalogue')->assertOk()->json('rates'))->firstWhere('scope', 'employee')['amount_cents']);
         $this->assertSame(48.0, (float) $this->api($payMgr)->getJson('/api/workforce/acts/export?from=2026-11-01&to=2026-11-30&kind=settlement&format=json')->json('rows.0.total'));
         $this->assertSame(48.0, (float) $this->api()->getJson('/api/workforce/acts/export?from=2026-11-01&to=2026-11-30&kind=settlement&format=json')->json('rows.0.total'), 'the owner holds every right');
+    }
+
+    /**
+     * ADR-966.18 (owner decision) — setting an act rate is a pay decision : workforce.manage alone no longer suffices ;
+     * it needs workforce.compensation_manage AND compensation_read, the whole-company perimeter for a collective rate,
+     * the person within the perimeter for an individual one, never one's own rate, never another company's people.
+     * Declaring, deciding and reading acts are untouched ; stored amounts never change.
+     */
+    public function test_setting_an_act_rate_needs_the_right_to_manage_pay(): void
+    {
+        $k = $this->setUpCompany();
+        $d = $this->person('Livreur', 'independent', contractType: 'freelance');
+        $this->assign($d->id, $k['actsOnly']);
+        Carbon::setTestNow('2026-11-10 09:00:00');
+        $body = fn (string $scope, ?int $id = null) => ['act_type_id' => $k['delivery'], 'scope' => $scope, 'scope_id' => $id, 'amount' => 9, 'effective_from' => '2026-12-01'];
+        $before = \App\Modules\Workforce\Acts\ActRate::query()->count();
+
+        $hr = $this->manager(['workforce.view', 'workforce.manage', 'workforce.time_manage', 'workforce.timesheet_approve_team'], [$d]);
+        $this->api($hr)->postJson('/api/workforce/acts/rates', $body('company'))->assertForbidden();
+        $this->api($hr)->postJson('/api/workforce/acts/rates', $body('employee', $d->id))->assertForbidden();
+        $this->assertSame(['individual' => false, 'collective' => false], $this->api($hr)->getJson('/api/workforce/acts/catalogue')->json('rights'), 'the action is not offered');
+        $id = $this->api()->postJson("/api/workforce/employees/{$d->id}/acts", ['act_type_id' => $k['delivery'], 'date' => '2026-11-09', 'quantity' => 2])->assertCreated()->json('record.id');
+        $this->api($hr)->postJson("/api/workforce/acts/{$id}/decide", ['approve' => true, 'version' => 0])->assertOk()->assertJsonPath('record.status', 'approved');
+
+        $manageOnly = $this->manager(['workforce.view', 'workforce.manage', 'workforce.compensation_manage'], [], administrative: true);
+        $this->api($manageOnly)->postJson('/api/workforce/acts/rates', $body('company'))->assertForbidden();
+
+        $team = $this->manager(['workforce.view', 'workforce.compensation_read', 'workforce.compensation_manage'], [$d], administrative: true);
+        $this->api($team)->postJson('/api/workforce/acts/rates', $body('employee', $d->id))->assertForbidden();
+        $this->assertSame($before, \App\Modules\Workforce\Acts\ActRate::query()->count(), 'nothing written by a refused call');
+
+        $pay = $this->manager(['workforce.view', 'workforce.manage', 'workforce.compensation_read', 'workforce.compensation_manage'], [], administrative: true);
+        $this->assertSame(['individual' => true, 'collective' => true], $this->api($pay)->getJson('/api/workforce/acts/catalogue')->json('rights'));
+        $this->api($pay)->postJson('/api/workforce/acts/rates', $body('employee', $d->id))->assertCreated()->assertJsonPath('rate.amount_cents', 900);
+        $this->api($pay)->postJson('/api/workforce/acts/rates', $body('company'))->assertCreated();
+        $mine = Employee::query()->where('user_id', $pay->id)->value('id');
+        $this->api($pay)->postJson('/api/workforce/acts/rates', $body('employee', $mine))->assertForbidden();
+        $this->assertSame(300, ActRecord::query()->find($id)->unit_amount_cents, 'an existing act keeps its amount');
+
+        $twinCo = \App\Core\Models\Company::create(['name' => 'Jumelle '.uniqid(), 'slug' => 'twin-'.uniqid(), 'jobdomain_key' => 'logistique', 'plan_key' => 'business', 'market_key' => 'FR']);
+        $twin = Employee::withoutGlobalScopes()->create(['company_id' => $twinCo->id, 'first_name' => 'Jumeau', 'last_name' => 'L1', 'email' => uniqid().'@co.test', 'status' => 'active', 'hire_date' => '2026-01-01'])->id;
+        $this->api($pay)->postJson('/api/workforce/acts/rates', $body('employee', $twin))->assertNotFound();
     }
 }

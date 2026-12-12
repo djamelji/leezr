@@ -35948,3 +35948,27 @@ Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et l
 **Réserve, à arbitrer par le propriétaire, sans changement silencieux.** La **création** d'un tarif exige `workforce.manage`, pas `workforce.compensation_manage`. Un gestionnaire sans droit de paie peut donc fixer un barème qu'il ne voit pas. L'aligner sur `compensation_manage` changerait les droits existants.
 
 **Tests.** `WfLot1ActsTest::test_act_amounts_are_withheld_without_the_right_to_read_pay`. Les décisions du test existant vérifient maintenant le masquage, et le montant en base.
+
+### ADR-966.18 — D3 complémentaire : fixer un tarif d'acte est une décision de paie (2026-12-12)
+
+**Contexte.** C'était la réserve de l'ADR-966.17 : créer un tarif d'acte n'exigeait que `workforce.manage`. Un gestionnaire sans droit de paie pouvait donc fixer un barème qu'il ne voit pas. Le propriétaire a validé la correction sur DEV (confirmation directe, 2026-12-12).
+
+**Inventaire des mutations.** Le seul chemin est `POST acts/rates` (`ActService::saveRate`). Il crée un tarif daté et clôt la veille le tarif ouvert précédent : c'est la seule modification de dates d'effet. Il n'existe ni modification, ni suppression, ni désactivation, ni import, ni mutation groupée de tarifs. Les modèles proposés par le jobdomain ne portent que des noms, jamais de prix.
+
+**Décision.** Fixer un tarif exige :
+- **Droits** : `workforce.manage` et `workforce.compensation_manage` sur la route, plus `workforce.compensation_read` (on ne fixe jamais ce qu'on ne peut pas lire). Aucune nouvelle permission.
+- **Tarif collectif** (entreprise, poste) : il paie tout le monde, donc le périmètre employé de toute l'entreprise.
+- **Tarif individuel** : la personne dans le périmètre employé, **jamais son propre tarif**, et jamais une personne d'une autre entreprise (404).
+
+**Effets.**
+- **Interface** : le catalogue renvoie `rights.individual` et `rights.collective`. L'action « Ajouter un tarif » et les niveaux proposés n'apparaissent que pour ceux qui peuvent (pas de 403 dans le parcours normal). Le serveur reste juge.
+- **Inchangés** : la déclaration, la validation, les quantités et l'historique. Les montants enregistrés ne sont jamais recalculés.
+- **Note** : aujourd'hui `workforce.manage` ouvre déjà le périmètre employé de toute l'entreprise (ADR-817). Le contrôle de périmètre est donc une défense en profondeur, pour le jour où ce droit serait borné.
+
+**Tests.** `WfLot1ActsTest::test_setting_an_act_rate_needs_the_right_to_manage_pay` couvre :
+- un gestionnaire RH sans droit de paie, qui garde la validation ;
+- `compensation_manage` sans `compensation_read` ;
+- un manager d'équipe avec droit de paie mais sans `workforce.manage` ;
+- un lecteur et gestionnaire de paie : tarif individuel, tarif collectif, refus de son propre tarif ;
+- l'entreprise jumelle (404) ;
+- aucune écriture en cas de refus, et le montant d'un acte existant inchangé.

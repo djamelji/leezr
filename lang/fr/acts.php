@@ -9,6 +9,7 @@ return [
     'version' => 'Cette prestation vient d\'être modifiée par quelqu\'un d\'autre : rechargez.',
     'not_pending' => 'Cette prestation n\'attend pas de décision.',
     'not_self' => 'Vous ne pouvez pas décider de vos propres prestations.',
+    'rate_forbidden' => "Fixer un tarif est un acte de rémunération : il faut le droit de modifier la paie, et toute l'entreprise pour un tarif collectif.",
     'no_rate' => 'Aucun tarif en vigueur à la date de la prestation : définissez le tarif avant de valider.',
     'reason_required' => 'Indiquez un motif (3 caractères au moins).',
     'contest_own' => 'Seule la personne concernée peut contester sa prestation.',

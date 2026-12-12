@@ -893,7 +893,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::get('acts/catalogue', [$ac, 'catalogue'])->middleware(\App\Modules\Workforce\Settings\WorkforceSettingsAccess::middleware()); // ADR-914 A (DP-4)
     Route::post('acts/types', [$ac, 'storeType'])->middleware($perm('workforce.manage'));
     Route::put('acts/types/{id}', [$ac, 'storeType'])->whereNumber('id')->middleware($perm('workforce.manage'));
-    Route::post('acts/rates', [$ac, 'storeRate'])->middleware($perm('workforce.manage'));
+    Route::post('acts/rates', [$ac, 'storeRate'])->middleware([$perm('workforce.manage'), $perm('workforce.compensation_manage')]); // ADR-966.18 : a rate is pay
     Route::get('acts/export', [$ac, 'export'])->middleware($perm('workforce.view'));
     Route::get('employees/{employeeId}/acts', [$ac, 'forEmployee'])->whereNumber('employeeId')->middleware($perm('workforce.view'));
     Route::post('employees/{employeeId}/acts', [$ac, 'declareFor'])->whereNumber('employeeId')->middleware([$perm('workforce.time_manage'), 'throttle:60,1']);
