@@ -711,7 +711,9 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
                 @click="swapsRef?.openPropose(sh)"
               />
             </div>
+            <!-- P1c-3 ter recette : swaps belong to Planning — never queried (403 + error toast) when the module is off -->
             <MyShiftSwaps
+              v-if="moduleActive('workforce_planning')"
               ref="swapsRef"
               class="mt-2"
               :shifts="shifts"
