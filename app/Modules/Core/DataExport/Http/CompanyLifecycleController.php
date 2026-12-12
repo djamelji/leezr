@@ -27,13 +27,21 @@ class CompanyLifecycleController
         $company = $request->attributes->get('company');
         $owner = $request->user()->isOwnerOf($company);
 
-        return response()->json(CompanyLifecycleReadModel::for($company) + [
-            'can_export' => $owner,
-            // ADR-846 : the owner sees every export ; another member only the exceptional exports delivered to them
-            'exports' => CompanyDataExport::with('requester:id,first_name,last_name', 'recipient:id,first_name,last_name')->where('company_id', $company->id)
-                ->when(! $owner, fn ($q) => $q->where('recipient_user_id', $request->user()->id)->whereIn('status', [...CompanyDataExport::AVAILABLE, CompanyDataExport::EXPIRED, CompanyDataExport::REVOKED]))
-                ->latest('id')->limit(10)->get()->map->summary(),
-        ]);
+        return response()->json(CompanyLifecycleReadModel::for($company) + ['can_export' => $owner, 'exports' => $this->visibleExports($request, $owner)]);
+    }
+
+    /** ADR-966.23 — the archives delivered to the requester, without any billing data (no billing right needed) */
+    public function deliveries(Request $request): JsonResponse
+    {
+        return response()->json(['exports' => $this->visibleExports($request, $request->user()->isOwnerOf($request->attributes->get('company')))]);
+    }
+
+    /** ADR-846 : the owner sees every export ; another member only the exceptional exports delivered to them */
+    private function visibleExports(Request $request, bool $owner): array
+    {
+        return CompanyDataExport::with('requester:id,first_name,last_name', 'recipient:id,first_name,last_name')->where('company_id', $request->attributes->get('company')->id)
+            ->when(! $owner, fn ($q) => $q->where('recipient_user_id', $request->user()->id)->whereIn('status', [...CompanyDataExport::AVAILABLE, CompanyDataExport::EXPIRED, CompanyDataExport::REVOKED]))
+            ->latest('id')->limit(10)->get()->map->summary()->all();
     }
 
     public function requestExport(Request $request, CompanyDataExportService $service): JsonResponse

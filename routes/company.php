@@ -196,11 +196,17 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
     Route::post('/billing/subscription/undo-cancel', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'undoCancel'])
         ->middleware('company.access:manage-structure');
     Route::post('/company/data-exports', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'requestExport'])->middleware('throttle:5,10,company-data-export');
-    Route::get('/company/data-exports/{id}/download', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'download'])->whereNumber('id')->middleware('throttle:10,1,company-data-export-download');
     Route::post('/billing/pay-now', [SubscriptionMutationController::class, 'payNow'])
         ->middleware('company.access:manage-structure');
     Route::put('/billing/subscription/billing-day', [SubscriptionMutationController::class, 'setBillingDay'])
         ->middleware('company.access:manage-structure');
+});
+
+// ADR-966.23 — retrieving a delivered archive is not a billing right : the owner, or the designated recipient of an
+// approved exceptional export (active membership), each archive's content re-checked domain by domain at download.
+Route::middleware('throttle:60,1')->group(function () {
+    Route::get('/company/data-exports', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'deliveries']);
+    Route::get('/company/data-exports/{id}/download', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'download'])->whereNumber('id')->middleware('throttle:10,1,company-data-export-download');
 });
 
 // ─── Company settings (module-gated) ─────────────────────

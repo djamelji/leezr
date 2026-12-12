@@ -258,7 +258,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
             Storage::disk('local')->put('exports/x.zip', 'zip');
 
             return CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $recipient, 'status' => $status,
-                'disk' => 'local', 'path' => 'exports/x.zip', 'size_bytes' => 3, 'origin' => 'company', 'expires_at' => now()->addDay(), 'manifest' => $manifest]);
+                'disk' => 'local', 'path' => 'exports/x.zip', 'size_bytes' => 3, 'origin' => $recipient ? CompanyDataExport::ORIGIN_EXCEPTIONAL : 'company', 'expires_at' => now()->addDay(), 'manifest' => $manifest]);
         };
         $docs = ['files' => [['path' => 'documents/index.csv']]];
 
@@ -269,7 +269,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $noDocs = $mk(['files' => [['path' => 'members.csv']]]);
         $as($this->owner)->get("/api/company/data-exports/{$noDocs->id}/download")->assertOk();
 
-        $hr = $this->member('hr', ['billing.manage', 'documents.view', 'workforce.view', 'workforce.manage', 'workforce.compensation_read']);
+        $hr = $this->member('hr', ['documents.view', 'workforce.view', 'workforce.manage', 'workforce.compensation_read']);
         $recent = $mk($docs + ['document_provenance' => 1, 'guarded_datasets' => ['core.documents:documents', 'workforce_contract:compensation']], $hr->id);
         $as($hr)->get("/api/company/data-exports/{$recent->id}/download")->assertOk();
         CompanyRole::where('key', 'hr')->first()->permissions()->detach(CompanyPermission::where('key', 'workforce.compensation_read')->value('id'));
@@ -277,5 +277,29 @@ class DataExtractDocumentProvenanceTest extends TestCase
 
         $revoked = $mk($docs + ['document_provenance' => 1], null, CompanyDataExport::REVOKED);
         $as($this->owner)->get("/api/company/data-exports/{$revoked->id}/download")->assertStatus(410);
+    }
+
+    /** ADR-966.23 — retrieving a delivered archive is not a billing right ; only an exceptional export's active recipient */
+    public function test_retrieval_is_not_a_billing_right(): void
+    {
+        $this->open([]);
+        $as = fn (User $u) => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
+        Storage::disk('local')->put('exports/y.zip', 'zip');
+        $mk = fn (int $recipient, string $origin) => CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $recipient,
+            'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => 'exports/y.zip', 'size_bytes' => 3, 'origin' => $origin, 'expires_at' => now()->addDay(),
+            'manifest' => ['files' => [['path' => 'members.csv']], 'document_provenance' => 1]]);
+        $reader = $this->member('reader', ['documents.view']); // no billing right
+        $exceptional = $mk($reader->id, CompanyDataExport::ORIGIN_EXCEPTIONAL);
+        $as($reader)->get("/api/company/data-exports/{$exceptional->id}/download")->assertOk();
+        $list = $as($reader)->getJson('/api/company/data-exports')->assertOk()->json();
+        $this->assertSame([$exceptional->id], array_column($list['exports'], 'id'));
+        $this->assertSame(['exports'], array_keys($list), 'no billing nor lifecycle data');
+        $as($reader)->getJson('/api/company/lifecycle')->assertForbidden(); // the commercial state stays a billing right
+
+        $notExceptional = $mk($reader->id, 'company');
+        $as($reader)->get("/api/company/data-exports/{$notExceptional->id}/download")->assertForbidden();
+
+        $this->company->memberships()->where('user_id', $reader->id)->update(['suspended_at' => now()]);
+        $as($reader->fresh())->get("/api/company/data-exports/{$exceptional->id}/download")->assertForbidden();
     }
 }

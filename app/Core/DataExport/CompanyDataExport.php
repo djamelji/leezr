@@ -68,7 +68,13 @@ class CompanyDataExport extends Model
     /** the owner, or the member an exceptional export was delivered to — nobody else, never a Platform operator */
     public function isDeliveredTo(User $user, Company $company): bool
     {
-        return $user->isOwnerOf($company) || ($this->recipient_user_id !== null && $this->recipient_user_id === $user->id && $user->isMemberOf($company));
+        if ($user->isOwnerOf($company)) {
+            return true;
+        }
+        // ADR-966.23 : the designated recipient of an approved exceptional export, while an active (not suspended) member
+        $membership = $this->recipient_user_id !== null && $this->recipient_user_id === $user->id ? $user->membershipFor($company) : null;
+
+        return $this->origin === self::ORIGIN_EXCEPTIONAL && $membership !== null && ! $membership->isSuspended();
     }
 
     public function isDownloadable(): bool

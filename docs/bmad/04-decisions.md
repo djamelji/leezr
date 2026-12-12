@@ -36080,3 +36080,32 @@ Les suites Discipline, documents générés, espace personnel, signature et rech
 - Un document historique dont le modèle a été modifié sur place sans changer de version (en-tête ou pied de page) est classé d'après le contenu actuel du modèle.
 
 **Tests.** `Adr96622TemplateProvenanceTest` couvre la classification, la couverture de toutes les variables autorisées, la provenance figée malgré une modification du modèle, ainsi que l'extraction : document ordinaire livré, document de paie verrouillé puis livré une fois son domaine ouvert, document historique non démontrable refusé dans tous les cas. Les suites Data Extract, documents, paie, contrats, sortie, Discipline et signature sont vertes (866 tests).
+
+### ADR-966.23 — Récupérer une archive n'est pas un droit de facturation (2026-12-12)
+
+**Contexte.** C'était la réserve 3 de l'ADR-966.19. Le téléchargement d'une archive (`/company/data-exports/{id}/download`) était dans le groupe de routes `billing.manage`. Un destinataire exceptionnel désigné et approuvé devait donc détenir le droit de modifier la facturation pour récupérer des données ; à l'inverse, ce droit ne disait rien de sa légitimité à recevoir des données.
+
+**Audit du parcours.**
+- **Demande** : propriétaire seul, mot de passe reconfirmé (`requestExport`), inchangé.
+- **Demande exceptionnelle** : Platform, deux opérateurs, justification, vérification d'autorité (ADR-846), inchangée.
+- **Génération** : pour le destinataire, selon ses permissions métier actuelles (ADR-966.8 et suivants).
+- **Statut** : liste des exports.
+- **Téléchargement** : remise, revérification des domaines et de la provenance (ADR-966.19).
+- **Révocation** : 410, inchangée.
+
+**Décision.**
+- Aucune nouvelle permission. Aucune permission existante n'a la bonne sémantique, et la remise est déjà décidée par la procédure : une permission transversale « récupérer des données » ouvrirait à tout porteur ce qui n'est destiné qu'au destinataire désigné.
+- Le **téléchargement** et une **liste des remises** (`GET /company/data-exports`, sans aucune donnée commerciale) sortent du groupe `billing.manage`. Le contrôle de remplacement est en place dans le même lot :
+  - `CompanyDataExport::isDeliveredTo` : le propriétaire, ou le **destinataire désigné d'un export exceptionnel** (origine `platform_exceptional`, donc approuvé), **membre actif non suspendu** ;
+  - les jeux et les documents livrés sont revérifiés pour lui à chaque téléchargement (permissions métier actuelles, politique, provenance).
+- L'état commercial (`/company/lifecycle`), la demande d'export et l'annulation restent sous `billing.manage`.
+- Le parcours Platform assisté reste la procédure exceptionnelle existante : Platform ne reçoit jamais l'archive, le contenu suit les droits du destinataire et les onze verrous restent fermés. L'interface P2 n'est pas implémentée.
+
+**Limite.** L'interface d'un destinataire sans `billing.manage` (page Clôture) relève de P2. Pour l'instant, il récupère son archive par la liste des remises et le lien de téléchargement.
+
+**Tests.** `DataExtractDocumentProvenanceTest::test_retrieval_is_not_a_billing_right` couvre :
+- le destinataire sans droit de facturation : téléchargement accepté, liste réduite à ses remises sans données commerciales, état commercial refusé ;
+- un export non exceptionnel désignant quelqu'un : refusé ;
+- le membre suspendu : refusé.
+
+Le test de retrait d'un droit (`exposure_withdrawn`) passe désormais sans `billing.manage`.
