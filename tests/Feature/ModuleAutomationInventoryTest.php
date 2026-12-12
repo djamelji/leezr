@@ -34,7 +34,7 @@ class ModuleAutomationInventoryTest extends TestCase
         'finalisation' => ['workforce:apply-departures', 'workforce:apply-amendments', 'leave:consume-due', 'workforce:signature-expire', 'workforce:flush-planning-notifications'],
         'security' => ['onboarding:expire', 'onboarding:scan-uploads', 'members:invitations-expire'],
         'retention' => ['workforce:purge-time-positions', 'referrals:purge', 'onboarding:retention', 'company-exports:prune'],
-        'platform_or_core' => ['scheduler:heartbeat', 'markets:social-model-sync', 'live:dispatch-pending', 'fx:rates-sync', 'billing:renew', 'billing:process-dunning',
+        'platform_or_core' => ['modules:record-states', 'scheduler:heartbeat', 'markets:social-model-sync', 'live:dispatch-pending', 'fx:rates-sync', 'billing:renew', 'billing:process-dunning',
             'billing:reconcile', 'storage:reconcile', 'storage:reservations-recover', 'billing:refunds-resume', 'billing:recover-webhooks', 'billing:recover-checkouts',
             'billing:reconcile-spend-intents', 'billing:check-dlq', 'billing:check-expiring-cards', 'billing:check-trial-expiring', 'billing:send-reminders',
             'billing:expire-trials', 'billing:collect-scheduled', 'documents:check-expiration', 'documents:auto-renew', 'documents:auto-remind',
@@ -80,23 +80,23 @@ class ModuleAutomationInventoryTest extends TestCase
         CompanyModuleActivationReason::where('company_id', $co->id)->where('module_key', 'workforce')->where('reason', '!=', CompanyModuleActivationReason::REASON_PLAN)->delete();
         $this->assertTrue(ModuleAutomationGuard::allows($co, 'workforce'), 'still active through the other reason');
         $this->assertNull(ModuleAutomationGuard::resumedAt($co, 'workforce'));
-        $this->assertSame(0, \DB::table('module_automation_states')->count(), 'no write on the hot path');
+        $this->assertFalse(\DB::table('module_automation_states')->where('company_id', $co->id)->where('module_key', 'workforce')->exists(), 'never paused : no row');
 
         $reasons = CompanyModuleActivationReason::where('company_id', $co->id)->where('module_key', 'workforce')->get();
         CompanyModuleActivationReason::where('company_id', $co->id)->where('module_key', 'workforce')->delete();
         $this->assertFalse(ModuleAutomationGuard::allows($co, 'workforce'));
         \Illuminate\Support\Carbon::setTestNow('2026-12-02 08:00:00');
         $this->assertFalse(ModuleAutomationGuard::allows($co, 'workforce'));
-        $this->assertSame('2026-12-01 08:00:00', \DB::table('module_automation_states')->value('paused_since'), 'the pause keeps its first sighting');
+        $this->assertSame('2026-12-01 08:00:00', \DB::table('module_automation_states')->where('company_id', $co->id)->where('module_key', 'workforce')->value('paused_since'), 'the pause keeps its true date');
         $this->assertNull(ModuleAutomationGuard::resumedAt($co, 'workforce'), 'paused : no resumption');
 
+        // ADR-965.2 — the reactivation is DATED when it happens (central recorder on the activation reasons), not when an
+        // automation happens to look : an automation running days later still sees the true date
         $reasons->each(fn ($r) => CompanyModuleActivationReason::create($r->only(['company_id', 'module_key', 'reason', 'source_module_key'])));
         \Illuminate\Support\Carbon::setTestNow('2026-12-05 08:00:00');
         $this->assertTrue(ModuleAutomationGuard::allows($co, 'workforce'));
-        \Illuminate\Support\Carbon::setTestNow('2026-12-05 09:00:00');
-        $this->assertTrue(ModuleAutomationGuard::allows($co, 'workforce'));
-        $this->assertSame('2026-12-05 08:00:00', ModuleAutomationGuard::resumedAt($co, 'workforce')?->format('Y-m-d H:i:s'), 'the first active sighting after the pause');
-        $this->assertSame(1, \DB::table('module_automation_states')->count());
+        $this->assertSame('2026-12-02 08:00:00', ModuleAutomationGuard::resumedAt($co, 'workforce')?->format('Y-m-d H:i:s'), 'the true transition date');
+        $this->assertSame(1, \DB::table('module_automation_states')->where('company_id', $co->id)->where('module_key', 'workforce')->count(), 'one row, never duplicated');
         \Illuminate\Support\Carbon::setTestNow();
     }
 
@@ -122,6 +122,31 @@ class ModuleAutomationInventoryTest extends TestCase
         $events = \App\Core\Notifications\NotificationEvent::where('topic_key', 'workforce.leave_accrual_to_regularise')->get();
         $this->assertSame(1, $events->pluck('entity_key')->unique()->count(), 'told once per gap');
         $this->assertSame(["leave-accrual-gap:{$co->id}:2026-09"], $events->pluck('entity_key')->unique()->values()->all());
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+
+    // ADR-965.2 — a deactivation then a reactivation BETWEEN two scheduler passes is still dated ; a change driven by
+    // something else than the reasons (an add-on cut, the platform) is dated by the reconciliation
+    public function test_a_short_interruption_between_two_passes_is_dated_and_the_reconciliation_catches_the_rest(): void
+    {
+        $co = $this->presenceCompany();
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 08:00:00');
+        // through the real engine (bulk reason removal, its own events)
+        \App\Core\Modules\ModuleActivationEngine::disable($co->fresh(), 'workforce_planning', cascade: true);
+        $this->assertSame('2026-12-01 08:00:00', \DB::table('module_automation_states')->where('company_id', $co->id)->where('module_key', 'workforce_planning')->value('paused_since'));
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 08:20:00');
+        \App\Core\Modules\ModuleActivationEngine::enable($co->fresh(), 'workforce_planning');
+        $this->assertSame('2026-12-01 08:20:00', ModuleAutomationGuard::resumedAt($co, 'workforce_planning')?->format('Y-m-d H:i:s'), 'no automation ran : still dated');
+
+        // the platform disables the module globally (no company event) : the reconciliation dates it
+        \App\Core\Modules\PlatformModule::where('key', 'workforce_planning')->update(['is_enabled_globally' => false]);
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 08:25:00');
+        $this->artisan('modules:record-states')->assertSuccessful();
+        $this->assertNull(ModuleAutomationGuard::resumedAt($co, 'workforce_planning'), 'paused');
+        \App\Core\Modules\PlatformModule::where('key', 'workforce_planning')->update(['is_enabled_globally' => true]);
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 08:30:00');
+        $this->artisan('modules:record-states')->assertSuccessful();
+        $this->assertSame('2026-12-01 08:30:00', ModuleAutomationGuard::resumedAt($co, 'workforce_planning')?->format('Y-m-d H:i:s'));
         \Illuminate\Support\Carbon::setTestNow();
     }
 }

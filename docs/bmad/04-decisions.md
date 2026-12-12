@@ -35151,3 +35151,25 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 - `ModuleAutomationInventoryTest` : vraie reprise seulement (autre raison maintenue, pause gardée à sa première observation, réactivations successives sans doublon), trou d'acquisition signalé une fois et jamais crédité.
 - `WfAbsencePoliciesTest` : retard réel sans notification ; une absence postérieure suit le cycle normal.
 - `Adr873ExtensionsTest` : aucun rattrapage immédiat, puis le cycle normal une seule fois.
+
+### ADR-965.2 — Transitions effectives datées de façon centrale (2026-12-12)
+
+**Contexte.** Revue ChatGPT de l'ADR-965.1 : dater la reprise par la seule observation des automatisations n'est pas fiable comme règle commune. Une tâche mensuelle peut ne jamais voir une interruption de plusieurs semaines.
+
+**Décision.**
+- `App\Core\Modules\ModuleStateRecorder` **date** les transitions de l'état effectif (`ModuleGate` reste la seule source, sans seconde machine d'état) dans `module_automation_states`, via `ModuleAutomationGuard::observe`, pour tous les modules de l'entreprise.
+- Il est appelé **après validation de la transaction** :
+  - sur les événements du moteur `ModuleEnabled` et `ModuleDisabled`, cascades comprises, car le moteur retire les raisons par une requête groupée sans événement de modèle ;
+  - sur tout enregistrement ou suppression d'une raison d'activation ou d'un abonnement à un add-on ;
+  - sur une entreprise créée, ou dont le plan, le métier ou le statut change.
+- Une **réconciliation** `modules:record-states` tourne toutes les 5 minutes pour les bascules qui dépendent du temps (désactivation programmée échue) ou de Platform (module désactivé globalement). L'observation par les automatisations reste un complément, jamais la seule horloge.
+- Une pause n'est enregistrée que pour un module **déjà activé** au moins une fois (ligne `company_modules`, ADR-808) : un module jamais activé n'a aucun arriéré à protéger.
+- Pas de dédoublonnage statique : une transaction annulée perd son rappel, et un worker de longue durée ne doit jamais garder une entreprise marquée « déjà en file ». L'enregistrement est idempotent.
+
+**Preuves.** `ModuleAutomationInventoryTest` :
+- la reprise est datée au moment de la réactivation, et non au passage suivant d'une automatisation ;
+- une désactivation puis une réactivation **entre deux passages** du planificateur sont datées, via le vrai moteur ;
+- une désactivation globale par Platform est datée par la réconciliation ;
+- une raison retirée alors qu'une autre maintient le module n'est pas une pause.
+
+**À noter (préexistant, hors lot).** `OrganizationPresetTest::test_set_profile_validates_against_jobdomain` dépend de l'ordre d'exécution : le cache statique de `OrgProfileRegistry` est rempli par un test précédent. Il échoue seul, aussi avant ce lot.

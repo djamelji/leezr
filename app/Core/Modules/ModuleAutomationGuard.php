@@ -48,10 +48,14 @@ final class ModuleAutomationGuard
     }
 
     /** Records a pause once (first inactive sighting) and its end once (first active sighting after it) — atomic, idempotent. */
-    private static function observe(int $companyId, string $moduleKey, bool $active): void
+    public static function observe(int $companyId, string $moduleKey, bool $active): void
     {
         $now = now();
         if (! $active) {
+            // a module NEVER activated for the company (no company_modules row, ADR-808) has no backlog to protect
+            if (! DB::table('company_modules')->where('company_id', $companyId)->where('module_key', $moduleKey)->exists()) {
+                return;
+            }
             DB::table('module_automation_states')->insertOrIgnore(['company_id' => $companyId, 'module_key' => $moduleKey, 'paused_since' => $now, 'created_at' => $now, 'updated_at' => $now]);
             DB::table('module_automation_states')->where('company_id', $companyId)->where('module_key', $moduleKey)->whereNull('paused_since')
                 ->update(['paused_since' => $now, 'updated_at' => $now]);

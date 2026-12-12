@@ -2,19 +2,19 @@
 
 namespace App\Providers;
 
+use App\Core\Ai\AiGatewayManager;
+use App\Core\Alerts\Observers\PlatformAlertObserver;
+use App\Core\Alerts\PlatformAlert;
+use App\Core\Audit\AuditLogger;
 use App\Core\Billing\BillingManager;
 use App\Core\Billing\Contracts\BillingProvider;
 use App\Core\Billing\PaymentGatewayManager;
 use App\Core\Billing\PaymentRegistry;
-use App\Core\Ai\AiGatewayManager;
 use App\Core\Models\Company;
 use App\Core\Models\User;
-use App\Core\Audit\AuditLogger;
 use App\Core\Realtime\Adapters\NullRealtimePublisher;
 use App\Core\Realtime\Adapters\SseRealtimePublisher;
 use App\Core\Realtime\Contracts\RealtimePublisher;
-use App\Core\Alerts\Observers\PlatformAlertObserver;
-use App\Core\Alerts\PlatformAlert;
 use App\Core\Realtime\Contracts\StreamTransport;
 use App\Core\Realtime\Transports\PollingTransport;
 use App\Core\Realtime\Transports\PubSubTransport;
@@ -63,8 +63,8 @@ class AppServiceProvider extends ServiceProvider
         // ADR-125: Bind realtime publisher (sse or null)
         $this->app->singleton(RealtimePublisher::class, function () {
             return match (config('realtime.driver')) {
-                'sse' => new SseRealtimePublisher(),
-                default => new NullRealtimePublisher(),
+                'sse' => new SseRealtimePublisher,
+                default => new NullRealtimePublisher,
             };
         });
 
@@ -157,7 +157,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Core\Ai\AiProviderRegistry::boot();
 
         // ADR-436: Register AI module contracts
-        \App\Core\Ai\AiModuleContractRegistry::register(new \App\Core\Documents\DocumentAiModule());
+        \App\Core\Ai\AiModuleContractRegistry::register(new \App\Core\Documents\DocumentAiModule);
 
         // ADR-437: Register workflow triggers (topics that can trigger company workflows)
         \App\Core\Automation\WorkflowTriggerRegistry::register('document.updated', 'Document mis à jour', [
@@ -238,6 +238,22 @@ class AppServiceProvider extends ServiceProvider
             \App\Core\Events\ModuleDisabled::class,
             \App\Core\Billing\Listeners\AddonCreditListener::class,
         );
+        // ADR-965.2 — every change of the right of use is DATED centrally (after commit, once per company) : activation
+        // reasons (engine, dependencies, plan), add-on subscriptions, the company's plan / jobdomain / status
+        $recordStates = fn ($m) => \App\Core\Modules\ModuleStateRecorder::recordAfterCommit((int) $m->company_id);
+        // the engine removes reasons in bulk (no model event) : its own events date enable / disable and their cascades
+        foreach ([\App\Core\Events\ModuleEnabled::class, \App\Core\Events\ModuleDisabled::class] as $event) {
+            \Illuminate\Support\Facades\Event::listen($event, fn ($e) => \App\Core\Modules\ModuleStateRecorder::recordAfterCommit((int) $e->company->id));
+        }
+        foreach ([\App\Core\Modules\CompanyModuleActivationReason::class, \App\Core\Billing\CompanyAddonSubscription::class] as $m) {
+            $m::saved($recordStates);
+            $m::deleted($recordStates);
+        }
+        \App\Core\Models\Company::saved(function (\App\Core\Models\Company $c) {
+            if ($c->wasRecentlyCreated || $c->wasChanged(['plan_key', 'jobdomain_key', 'status'])) {
+                \App\Core\Modules\ModuleStateRecorder::recordAfterCommit((int) $c->id);
+            }
+        });
 
         // ADR-446: Email event subscriber for delivery tracking
         \Illuminate\Support\Facades\Event::subscribe(
@@ -273,14 +289,14 @@ class AppServiceProvider extends ServiceProvider
         $modulesBase = app_path('Modules');
 
         // Module-local migrations (app/Modules/**/database/migrations/)
-        foreach (glob($modulesBase . '/*/*/database/migrations') ?: [] as $path) {
+        foreach (glob($modulesBase.'/*/*/database/migrations') ?: [] as $path) {
             $this->loadMigrationsFrom($path);
         }
 
         // Module-local routes (app/Modules/**/routes/company.php or platform.php)
         // Each file declares its own middleware — matches patterns from bootstrap/app.php
         foreach (['company', 'platform'] as $type) {
-            foreach (glob($modulesBase . "/*/*/routes/{$type}.php") ?: [] as $routeFile) {
+            foreach (glob($modulesBase."/*/*/routes/{$type}.php") ?: [] as $routeFile) {
                 require_once $routeFile;
             }
         }

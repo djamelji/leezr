@@ -324,4 +324,5 @@ Schedule::command('referrals:purge')->dailyAt('03:40')->withoutOverlapping()
 Schedule::command('integrations:deliver-webhooks')->everyMinute()->withoutOverlapping(); // ADR-871
 Schedule::command('assistant:run-orders')->dailyAt('08:00')->withoutOverlapping(); // ADR-872 (runs on Mondays)
 Schedule::command('workforce:escalate-requests')->hourlyAt(15)->withoutOverlapping(); // ADR-873
+Schedule::command('modules:record-states')->everyFiveMinutes()->withoutOverlapping(); // ADR-965.2 : reconciliation of module transitions
 Schedule::command('workforce:detect-presence-incidents')->everyFiveMinutes()->withoutOverlapping(); // ADR-903 : presence incidents
