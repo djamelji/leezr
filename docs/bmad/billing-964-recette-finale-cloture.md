@@ -99,6 +99,11 @@ Lecture seule le 2026-12-11 (DEV, `staging`, Stripe en mode test), puis rapproch
   2. facture de renouvellement 01/12 → 01/01 de **34,80 € TTC**, unique grâce à sa clé de renouvellement ;
   3. prélèvement par la carte enregistrée en **Stripe TEST**.
   - À constater le 12/12 en lecture seule. Le blocage protecteur reste la règle pour tout prix non prouvable.
+- **Constaté le 12/12 à 00:06 UTC (lecture seule, release `c6df278`)** :
+  - promotion auditée `subscription.contracted_price_reconstructed`, source `catalog_at_subscription`, 2900 cents, revue de prix levée ;
+  - facture **INV-2026-000005** de 34,80 € TTC, période 01/12 → 01/01, `renewal:1:2026-12-01:2027-01-01`, **payée** à 00:00:05 (paiement Stripe TEST `succeeded`) ;
+  - une seule facture pour la période, 5 écritures au grand livre ;
+  - aucune intervention manuelle. **Contrôle opérationnel : PASS.**
 - Autre abonnement échu (société #4) : son essai a pris fin le 06/12. Il a **une seule** facture ouverte (34,80 €) et aucun prélèvement, faute de moyen de paiement. Le passage nocturne la retrouve sans la dupliquer ; la relance s'en charge.
 
 ## 5. Réserves connues (non bloquantes, consignées)
@@ -113,7 +118,7 @@ Lecture seule le 2026-12-11 (DEV, `staging`, Stripe en mode test), puis rapproch
   - prélèvement à l'émission quand un moyen utilisable existe ;
   - sans moyen, ou si la carte est refusée, la facture reste ouverte jusqu'à son échéance ; pas de retard ni de suspension avant (d7bfbd1d).
 - Injection de formule CSV : **levée** sur les 7 exports de l'application, avec un test invariant (b7abc270).
-- DEV : le renouvellement de Leezr Logistics est attendu au passage du 12/12 à 00:00 UTC (voir §4 bis), à constater en lecture seule.
+- DEV : le renouvellement de Leezr Logistics du 12/12 est constaté conforme (voir §4 bis).
 
 ## 6. Procédure de déploiement consolidé (décision du propriétaire)
 
