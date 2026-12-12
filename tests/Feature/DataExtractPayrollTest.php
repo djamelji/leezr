@@ -156,6 +156,52 @@ class DataExtractPayrollTest extends TestCase
         $this->assertSame('complete', $manifest['outcome'], 'withheld by policy : declared, not a failure');
     }
 
+    /**
+     * P1c-3 ter — the year-to-date file reads the line of every calculation in ONE query for the company (was one per row) :
+     * the count does not grow with the months, each row keeps its own line, and a calculation of another company never resolves.
+     */
+    public function test_year_to_date_lines_are_read_once_exactly_and_within_the_company(): void
+    {
+        config(['data_extract.exposure' => self::OPEN]);
+        $c = $this->company->id;
+        $e = Employee::withoutGlobalScopes()->where('company_id', $c)->value('id');
+        $at = ['created_at' => now(), 'updated_at' => now()];
+        $expected = [2 => DB::table('workforce_payroll_lines')->where('company_id', $c)->value('id')];
+        foreach (range(3, 12) as $month) { // ten more closed months, each with its own run, line and calculation
+            $start = sprintf('2025-%02d-01', $month);
+            $run = DB::table('workforce_payroll_runs')->insertGetId(['company_id' => $c, 'period_start' => $start, 'period_end' => date('Y-m-t', strtotime($start)), 'currency' => 'EUR', 'status' => 'validated', 'total_gross_cents' => 1000 * $month, 'idempotency_key' => "IDEM-$month"] + $at);
+            $period = DB::table('workforce_timesheet_periods')->insertGetId(['company_id' => $c, 'employee_id' => $e, 'period_start' => $start, 'period_end' => date('Y-m-t', strtotime($start))] + $at);
+            $line = DB::table('workforce_payroll_lines')->insertGetId(['company_id' => $c, 'payroll_run_id' => $run, 'employee_id' => $e, 'timesheet_period_id' => $period, 'base_salary_cents' => 1000 * $month, 'gross_breakdown' => '{}', 'compensation_snapshot' => '{}', 'timesheet_snapshot' => '{}'] + $at);
+            $calc = DB::table('workforce_payroll_calculations')->insertGetId(['company_id' => $c, 'payroll_line_id' => $line, 'rule_version' => 'FR-2025.1', 'plafond_ss_monthly_cents' => 0, 'gross_total_cents' => 1000 * $month,
+                'contributions_employee_cents' => 0, 'contributions_employer_cents' => 0, 'total_cost_employer_cents' => 0, 'taxable_income_cents' => 0, 'tax_cents' => 0, 'net_before_tax_cents' => 0, 'net_payable_cents' => 0,
+                'contribution_lines' => '{}', 'tax_breakdown' => '{}', 'calculation_snapshot' => '{}', 'calculated_at' => now()] + $at);
+            DB::table('workforce_payroll_ytd_snapshots')->insert(['company_id' => $c, 'employee_id' => $e, 'fiscal_year' => 2025, 'period_month' => $month, 'payroll_calculation_id' => $calc,
+                'ytd_gross_total_cents' => 1000 * $month, 'ytd_gross_basis_cents' => 0, 'ytd_contributions_employee_cents' => 0, 'ytd_contributions_employer_cents' => 0, 'ytd_total_cost_employer_cents' => 0, 'ytd_plafond_ss_cents' => 0,
+                'ytd_base_plafonnee_cents' => 0, 'ytd_base_tranche2_cents' => 0, 'ytd_taxable_income_cents' => 0, 'ytd_tax_cents' => 0, 'ytd_net_before_tax_cents' => 0, 'ytd_net_payable_cents' => 0,
+                'ytd_contribution_lines' => '[]', 'snapshot_version' => 1, 'calc_rule_version' => 'FR-2025.1', 'months_included' => '[]', 'rule_versions_used' => '{}'] + $at);
+            $expected[$month] = $line;
+        }
+        $queries = 0;
+        DB::listen(function ($q) use (&$queries) {
+            // the line of a calculation : the per-row lookup (« where id = ? ») or the company map, never the calculations file itself
+            $queries += (int) preg_match('/^select ["`]?payroll_line_id["`]?(, ["`]?id["`]?)? from ["`]?workforce_payroll_calculations/', $q->sql);
+        });
+        $f = $this->archive();
+        $this->assertSame(1, $queries, 'the lines of the calculations are read once, whatever the number of months');
+
+        $m = json_decode($f['manifest.json'], true);
+        $keys = array_column(collect($m['datasets'])->flatMap(fn ($d) => $d['files'])->firstWhere('path', 'workforce/payroll/year_to_date.csv')['columns'], 'key');
+        $rows = array_map(fn ($r) => array_combine($keys, $r), array_slice(\Tests\Support\ExtractContract::rows($f['workforce/payroll/year_to_date.csv']), 1));
+        $this->assertSame($expected, collect($rows)->mapWithKeys(fn ($r) => [(int) $r['period_month'] => (int) $r['calculation_line_id']])->sortKeys()->all(), 'each month keeps its own line');
+
+        // a year-to-date row forged onto a calculation of another company never resolves to that company's line
+        $foreign = DB::table('workforce_payroll_calculations')->where('company_id', '!=', $c)->value('id');
+        DB::table('workforce_payroll_ytd_snapshots')->where('payroll_calculation_id', $foreign)->delete(); // one snapshot per calculation
+        DB::table('workforce_payroll_ytd_snapshots')->where('company_id', $c)->where('period_month', 12)->update(['payroll_calculation_id' => $foreign]);
+        $rows = array_map(fn ($r) => array_combine($keys, $r), array_slice(\Tests\Support\ExtractContract::rows($this->archive()['workforce/payroll/year_to_date.csv']), 1));
+        $this->assertSame('', collect($rows)->firstWhere('period_month', '12')['calculation_line_id'], 'tenant isolation');
+    }
+
     public function test_opened_really_exported_and_never_a_secret(): void
     {
         config(['data_extract.exposure' => self::OPEN]);
@@ -178,7 +224,7 @@ class DataExtractPayrollTest extends TestCase
         $this->assertSame('S10.G00.00.001 DSN-EXP', $f[$dsn['Fichier de déclaration']]);
         $this->assertSame('{"receipt":"OK-EXP"}', $f[$dsn['Accusé technique']]);
         $this->assertSame(['', 'foreign_reference'], [$dsn['Compte rendu métier'], $dsn['État du compte rendu métier']]);
-        $this->assertSame('[{"severity":"error","category":"nir","rubrique":"S21.G00.30.001","field":"employee.nir"}]', $dsn['Contrôles (JSON, sans message)']);
+        $this->assertEquals([['severity' => 'error', 'category' => 'nir', 'rubrique' => 'S21.G00.30.001', 'field' => 'employee.nir']], json_decode($dsn['Contrôles (JSON, sans message)'], true), 'content, not key order (MySQL JSON)');
 
         $item = $this->rows($f['documents/payslip_imports/items.csv'])[0];
         $this->assertSame(['MAT-EXP', 'MAT-EXP', 'yes'], [$item['Salarié associé'], $item['Salariés candidats'], $item['En échec']]);

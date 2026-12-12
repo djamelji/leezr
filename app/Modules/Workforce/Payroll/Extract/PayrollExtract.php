@@ -97,21 +97,30 @@ final class PayrollExtract implements DataExtractProvider
         ];
     }
 
-    /** @return array{0: callable, 1: callable} employee number, member name */
+    /** @return array{0: callable, 1: callable, 2: callable} employee number, member name, payroll line of a calculation */
     private static function resolvers(int $id): array
     {
         $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
 
-        return [fn ($v) => $employees[$v] ?? '', fn ($v) => $names[$v] ?? ''];
+        // P1c-3 ter : the line of each calculation, read ONCE for the company (was one query per year-to-date row) — loaded
+        // on first use only, tenant-scoped : a calculation of another company never resolves
+        $lines = null;
+        $line = function ($v) use (&$lines, $id) {
+            $lines ??= DB::table('workforce_payroll_calculations')->where('company_id', $id)->pluck('payroll_line_id', 'id')->all();
+
+            return $lines[$v] ?? '';
+        };
+
+        return [fn ($v) => $employees[$v] ?? '', fn ($v) => $names[$v] ?? '', $line];
     }
 
     private static function producePayroll(Company $company, ExtractSink $sink): void
     {
-        [$employee, $user] = self::resolvers($company->id);
+        [$employee, $user, $line] = self::resolvers($company->id);
         $json = new JsonProjection;
-        foreach (self::projections($json, $employee, $user) as $file => $x) {
+        foreach (self::projections($json, $employee, $user, $line) as $file => $x) {
             $sink->csv("workforce/payroll/$file.csv", "payroll_$file", $x->columns(), $x->rows($company->id));
         }
         $scalars = DB::table('company_payroll_rule_overrides')->where('company_id', $company->id)->pluck('value')
@@ -166,7 +175,7 @@ final class PayrollExtract implements DataExtractProvider
         'taxable', 'is_cash', 'frequency'];
 
     /** @return array<string, TableProjection> */
-    private static function projections(JsonProjection $json, callable $employee, callable $user): array
+    private static function projections(JsonProjection $json, callable $employee, callable $user, ?callable $line = null): array
     {
         $keep = fn (string $label, array $keys) => fn ($v) => $json->keep($v, $keys, $label);
         $months = array_map('strval', range(1, 12));
@@ -205,7 +214,7 @@ final class PayrollExtract implements DataExtractProvider
                 'status' => 'status', 'calculated_at' => 'calculated_at', 'calculated_by' => ['calculated_by', $user], 'created_at' => 'created_at', 'updated_at' => 'updated_at'],
                 ['payroll_line_id', 'id']),
             'year_to_date' => new TableProjection('workforce_payroll_ytd_snapshots', ['employee' => ['employee_id', $employee], 'fiscal_year' => 'fiscal_year',
-                'period_month' => 'period_month', 'calculation_line_id' => ['payroll_calculation_id', fn ($v) => DB::table('workforce_payroll_calculations')->where('id', $v)->value('payroll_line_id') ?? ''],
+                'period_month' => 'period_month', 'calculation_line_id' => ['payroll_calculation_id', $line ?? fn () => ''],
                 'ytd_gross_total_cents' => 'ytd_gross_total_cents', 'ytd_gross_basis_cents' => 'ytd_gross_basis_cents', 'ytd_contributions_employee_cents' => 'ytd_contributions_employee_cents',
                 'ytd_contributions_employer_cents' => 'ytd_contributions_employer_cents', 'ytd_total_cost_employer_cents' => 'ytd_total_cost_employer_cents',
                 'ytd_plafond_ss_cents' => 'ytd_plafond_ss_cents', 'ytd_base_plafonnee_cents' => 'ytd_base_plafonnee_cents', 'ytd_base_tranche2_cents' => 'ytd_base_tranche2_cents',
