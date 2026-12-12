@@ -135,4 +135,9 @@
   - `rollback.sh` remet l'unité IA à sa commande d'avant l'ADR-973. Il signale les jobs `exports` et `long` en attente, puis arrête et désactive le worker exports.
   - Ces jobs restent dans la table et repartent au redéploiement de l'ADR-973 ; c'est la voie recommandée.
   - Pour les traiter sans redéployer : depuis la release la plus récente (qui connaît ces connexions), `php artisan queue:work database-exports --queue=exports --stop-when-empty --timeout=1800`, puis `php artisan queue:work database-long --queue=long --stop-when-empty --timeout=300`. Ces commandes sont lancées à la main, une seule à la fois, par l'exploitant.
+- **Fenêtre de bascule** : entre le contrôle [8/9] et la bascule, l'ancien code web peut encore, pendant quelques secondes, avoir dispatché un job sur son ancienne file. Après la bascule, le contrôle est relancé à titre de signalement (WARN dans `deploy.log`, jamais de purge). Le worker `default` traite ce job comme avant l'ADR-973, avec l'ancien risque, une seule fois. Pour l'exclure totalement, déployer en dehors de toute demande d'extraction ou de lancement manuel de tâche (procédure d'exploitation, pas de mode maintenance imposé).
+- **Garanties IA (limites)** :
+  - La marque « opération terminée » est conservée 3 × `retry_after` du profil long (21 min par défaut). Elle protège les relivraisons dans cette fenêtre, pas indéfiniment.
+  - Le résultat est enregistré pendant l'analyse, et la marque est posée juste après : un arrêt entre les deux laisse rejouer l'analyse, qui est alors comptée honnêtement comme un deuxième appel réel.
+  - Aucune exécution externe exactement unique n'est promise.
 - **Diagnostic** : `php artisan queue:topology [--json]` affiche la topologie effective (lecture seule).

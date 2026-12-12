@@ -535,6 +535,10 @@ for unit in "${QUEUE_UNITS[@]}"; do
   log "  queue worker unit installed ($unit)"
 done
 
+# ADR-973 — between the pre-deploy check [8/9] and the switch, the OLD web code may still have dispatched a job on its old
+# queue (seconds). Reported (never purged) so the operator sees it ; the default worker drains it as before.
+$PHP_BIN artisan queue:topology --pre-deploy > /dev/null 2>&1 || log "  WARN: a job dispatched by the previous release during the switch waits on its old queue — see deployment §10 (drained by the default worker)"
+
 # Restart queue workers to pick up new code (ADR-416, ADR-431b)
 if sudo systemctl is-enabled "$QUEUE_SERVICE" &>/dev/null 2>&1; then
   # ADR-973 — --no-block : the graceful stop (≤ 330 s, running job finishes) must not stall the deploy

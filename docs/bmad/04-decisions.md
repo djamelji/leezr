@@ -37274,5 +37274,9 @@ Le gabarit billing préparé (300 s) avait le même défaut. La cause est struct
     - Au retour arrière, `rollback.sh` résout son outillage avant de déplacer `current`. Il signale les jobs `exports` et `long` en attente (`--pending`) avant d'arrêter leur consommateur, et le dossier de déploiement §10 décrit leur drainage.
     - Tests : l'ordre du script, le blocage et le rapport, et la compatibilité des unités.
 15. **Faux positif corrigé.** L'inspecteur ignore les lignes de commentaire : un commentaire décrit un worker, il n'en démarre pas un. La contre-épreuve sur le vrai script l'a révélé.
+16. **Limites documentées** (revue finale de ChatGPT, dossier de déploiement §10).
+    - La marque IA protège les relivraisons pendant 3 × `retry_after` (21 min), pas indéfiniment.
+    - Le résultat et la marque ne sont pas posés dans la même transaction : un arrêt entre les deux rejoue l'analyse, qui est comptée comme un deuxième appel réel.
+    - Après la bascule, le contrôle de déploiement est relancé à titre de signalement, pour un job que l'ancien code web aurait dispatché dans la fenêtre de quelques secondes avant la bascule.
 
 **Conséquences.** Une extraction volumineuse, une analyse IA ou une tâche longue ne peuvent plus être exécutées deux fois ni marquées en échec pendant qu'elles tournent. Un nouveau job, une nouvelle file ou un nouveau worker incohérent fait échouer la suite. Le déploiement DEV câble le worker exports. En PROD, le câblage n'aura lieu qu'au prochain déploiement décidé par le propriétaire (dossier de déploiement, §10).
