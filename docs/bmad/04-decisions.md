@@ -35720,3 +35720,17 @@ Aucune suppression de fichier.
   - révocation pendant la génération : l'export reste révoqué, l'archive est supprimée, aucune notification ;
   - téléchargement refusé une fois la politique fermée.
 - Les tests de construction directe demandent désormais l'archive au nom d'un **membre**.
+
+#### ADR-966.8 — complément : références des fichiers DSN (2026-12-12)
+
+**Défaut trouvé** pendant l'inventaire P1b-7a. `StoredFileReferences` déclarait la table `dsn_declarations`, qui n'existe pas (la vraie table est `workforce_dsn_declarations`). Le contrôle `hasTable` l'ignorait **silencieusement**. En conséquence :
+- les fichiers DSN (déclaration, accusé technique, compte rendu métier, copie transmise) paraissaient **non référencés** à `storage:reconcile`, qui les aurait classés comme orphelins ;
+- les mêmes fichiers paraissaient aussi non référencés à `release` et `retain`. Aucun appelant ne libère aujourd'hui de fichier DSN.
+
+**Correction** : le nom de table est rectifié.
+
+**Test** (`StoredFileReferencesSchemaTest`) :
+- chaque table et colonne déclarée doit exister ;
+- un fichier DSN doit être compté comme référencé.
+
+**Conséquence PROD** : à faire **avant** le `storage:reconcile` en lecture seule de la séquence ADR-966.4 ter. Sinon, son rapport montrerait à tort les fichiers DSN, soumis à une obligation de conservation, comme orphelins.

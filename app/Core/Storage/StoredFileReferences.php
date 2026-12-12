@@ -27,9 +27,9 @@ final class StoredFileReferences
         'payslip_import_items.source_file_path',
         'payslip_import_pages.source_file_path',
         'published_payslips.file_path',
-        'dsn_declarations.file_path',
-        'dsn_declarations.technical_receipt_path',
-        'dsn_declarations.business_report_path',
+        'workforce_dsn_declarations.file_path',
+        'workforce_dsn_declarations.technical_receipt_path',
+        'workforce_dsn_declarations.business_report_path',
     ];
 
     /** table => JSON column whose content names paths (searched as text, escaped and unescaped slashes) */
@@ -37,7 +37,7 @@ final class StoredFileReferences
         'workforce_signature_requests' => 'metadata', // PAdES revisions : metadata.revisions[].path
         'workforce_presence_incidents' => 'justification_document', // {path, …}
         'workforce_leave_requests' => 'metadata', // lot 3 justification : metadata.justification.path
-        'dsn_declarations' => 'gateway_metadata', // transmitted copy : target_path
+        'workforce_dsn_declarations' => 'gateway_metadata', // transmitted copy : target_path
     ];
 
     public static function count(string $path): int
