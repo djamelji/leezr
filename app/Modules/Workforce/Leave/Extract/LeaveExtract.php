@@ -26,6 +26,17 @@ final class LeaveExtract implements DataExtractProvider
     private const LEDGER_COLUMNS = ['entry_id', 'employee_number', 'leave_type', 'entry_type', 'period_key', 'credit', 'debit', 'balance_after', 'reference_type', 'reference_id',
         'correlation_id', 'description', 'actor_type', 'actor', 'recorded_at', 'metadata', 'created_at'];
 
+    /**
+     * Ledger metadata is projected KEY BY KEY (never the raw JSON) : only the keys written by the leave engine, each one
+     * classified ; an unknown key (a future writer) is dropped and declared in the manifest until it is classified here.
+     *  - paid_leave / paid_leave_rounding / paid_leave_seniority / paid_leave_conversion : acquisition computation (basis, days,
+     *    rule). `paid_leave.reduced_*` counts days of absence types acquiring at a reduced rate (L3141-5-1) : derivable from the
+     *    absence types and dates already exported (requests.csv, time/leaves) — no new disclosure ;
+     *  - origin / origin_recorded_by : provenance of a seeded line ; original_entry_* : the entry a storno cancels.
+     */
+    public const LEDGER_METADATA_KEYS = ['paid_leave', 'paid_leave_rounding', 'paid_leave_seniority', 'paid_leave_conversion', 'origin', 'origin_recorded_by',
+        'original_entry_id', 'original_correlation_id', 'original_entry_type'];
+
     private const BALANCE_COLUMNS = ['employee_number', 'leave_type', 'counting_unit', 'accrued', 'reserved', 'consumed', 'adjusted', 'available'];
 
     private const REGULARISATION_COLUMNS = ['period_key', 'status', 'reason', 'employees_credited', 'excluded_employees', 'decided_by', 'decided_at', 'created_at', 'updated_at'];
@@ -50,7 +61,14 @@ final class LeaveExtract implements DataExtractProvider
                 sourceColumns: ['workforce_leave_ledger_entries' => ['id', 'employee_id', 'leave_type_id', 'entry_type', 'period_key', 'credit', 'debit', 'balance_after', 'reference_type', 'reference_id',
                     'correlation_id', 'description', 'actor_type', 'actor_id', 'recorded_at', 'metadata', 'created_at']],
                 excludedColumns: ['workforce_leave_ledger_entries' => self::TENANT + ['idempotency_key' => 'technical : duplicate guard of the monthly accrual (derived from employee, type and period)']],
-                produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/leave/ledger.csv', 'leave_ledger', self::LEDGER_COLUMNS, self::ledger($c))),
+                produce: function (Company $c, ExtractSink $sink) {
+                    $dropped = [];
+                    $sink->csv('workforce/leave/ledger.csv', 'leave_ledger', self::LEDGER_COLUMNS, self::ledger($c, $dropped));
+                    if ($dropped) {
+                        ksort($dropped);
+                        $sink->exclude('leave ledger metadata keys not yet classified : '.implode(', ', array_keys($dropped)), 'unclassified — never exported until classified');
+                    }
+                }),
 
             new DatasetDefinition(key: 'workforce_leave:leave_balances', order: 120, format: 'csv', paths: ['workforce/leave/balances.csv'], columns: self::BALANCE_COLUMNS,
                 sensitivity: 'personal', tables: ['workforce_leave_balances'], permission: 'workforce.leave_view_all',
@@ -110,7 +128,8 @@ final class LeaveExtract implements DataExtractProvider
         }
     }
 
-    private static function ledger(Company $company): \Generator
+    /** @param  array<string, true>  $dropped  unknown metadata keys met (declared in the manifest) */
+    private static function ledger(Company $company, array &$dropped): \Generator
     {
         $rows = DB::table('workforce_leave_ledger_entries as l')
             ->join('workforce_employees as e', fn ($j) => $j->on('e.id', '=', 'l.employee_id')->where('e.company_id', $company->id))
@@ -124,8 +143,22 @@ final class LeaveExtract implements DataExtractProvider
             yield ['entry_id' => $r->id, 'employee_number' => $r->employee_number, 'leave_type' => $r->code, 'entry_type' => $r->entry_type, 'period_key' => $r->period_key,
                 'credit' => self::qty($r->credit), 'debit' => self::qty($r->debit), 'balance_after' => self::qty($r->balance_after),
                 'reference_type' => $r->reference_type, 'reference_id' => $r->reference_id, 'correlation_id' => $r->correlation_id, 'description' => $r->description,
-                'actor_type' => $r->actor_type, 'actor' => trim(($r->first_name ?? '').' '.($r->last_name ?? '')), 'recorded_at' => $r->recorded_at, 'metadata' => $r->metadata, 'created_at' => $r->created_at];
+                'actor_type' => $r->actor_type, 'actor' => trim(($r->first_name ?? '').' '.($r->last_name ?? '')), 'recorded_at' => $r->recorded_at, 'metadata' => self::ledgerMetadata($r->metadata, $dropped), 'created_at' => $r->created_at];
         }
+    }
+
+    private static function ledgerMetadata(?string $json, array &$dropped): string
+    {
+        $meta = $json === null ? null : json_decode($json, true);
+        if (! is_array($meta) || $meta === []) {
+            return '';
+        }
+        foreach (array_diff(array_keys($meta), self::LEDGER_METADATA_KEYS) as $unknown) {
+            $dropped[$unknown] = true;
+        }
+        $kept = array_intersect_key($meta, array_flip(self::LEDGER_METADATA_KEYS));
+
+        return $kept === [] ? '' : json_encode($kept, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /** Restituted from the ledger (LeaveLedger::computeBalance, the same rule as the screens) — never the balance cache. */

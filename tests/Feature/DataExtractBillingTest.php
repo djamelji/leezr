@@ -67,6 +67,8 @@ class DataExtractBillingTest extends TestCase
         $wallet = DB::table('company_wallets')->insertGetId(['company_id' => $c->id, 'currency' => 'EUR', 'cached_balance' => 777777] + $at);
         DB::table('company_wallet_transactions')->insert(['wallet_id' => $wallet, 'type' => 'credit', 'amount' => 1500, 'balance_after' => 1500, 'source_type' => 'credit_note',
             'description' => "Crédit avoir $m", 'actor_type' => 'platform_user', 'idempotency_key' => "widem-$m", 'created_at' => now()]);
+        DB::table('company_wallet_transactions')->insert(['wallet_id' => $wallet, 'type' => 'credit', 'amount' => 100, 'balance_after' => 1600, 'source_type' => 'admin_adjustment',
+            'description' => "Geste suite litige interne $m", 'actor_type' => 'admin', 'created_at' => now()->addMinute()]);
         DB::table('company_addon_subscriptions')->insert(['company_id' => $c->id, 'module_key' => 'logistics_shipments', 'interval' => 'monthly', 'amount_cents' => 500, 'currency' => 'EUR',
             'activated_at' => '2026-02-01', 'deactivated_at' => '2026-03-01', 'deactivation_reason' => "Plus utile $m"] + $at);
         DB::table('company_payment_profiles')->insert(['company_id' => $c->id, 'provider_key' => 'stripe', 'method_key' => 'card', 'label' => "Carte $m", 'provider_payment_method_id' => "pm_secret_$m",
@@ -117,6 +119,8 @@ class DataExtractBillingTest extends TestCase
             [$refund['Facture'], $refund['Avoir'], $refund['Montant TTC'], $refund['Destination'], $refund['Origine'], $refund['Motif']]);
         $wallet = $this->rows($f['billing/wallet.csv'])[0];
         $this->assertSame(['credit', '15,00', '15,00', 'Crédit avoir EXP'], [$wallet['Type'], $wallet['Montant TTC'], $wallet['Solde après'], $wallet['Description']]);
+        $adjust = $this->rows($f['billing/wallet.csv'])[1];
+        $this->assertSame(['admin_adjustment', __('billing.wallet_adjustment')], [$adjust['Source'], $adjust['Description']], 'the operator\'s free reason is replaced, as on the company screen');
         $addon = $this->rows($f['billing/addons.csv'])[0];
         $this->assertSame(['logistics_shipments', '5,00', 'Plus utile EXP'], [$addon['Module'], $addon['Montant TTC'], $addon['Motif de désactivation']]);
         $card = $this->rows($f['billing/payment_methods.csv'])[0];
@@ -127,7 +131,7 @@ class DataExtractBillingTest extends TestCase
     {
         $all = implode("\n", $this->archive());
         foreach (['internal-EXP', 'pi_secret', 'pi_meta', 'idem-EXP', 'widem', 'Note interne Platform', 'Contradiction EXP', 'Erreur technique', 're_secret', 'pm_secret', 'cus_secret',
-            '7777,77', 'platform_user', 'TWIN', '1881'] as $never) {
+            '7777,77', 'platform_user', 'TWIN', '1881', 'litige interne'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }
     }

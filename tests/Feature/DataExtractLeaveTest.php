@@ -65,7 +65,8 @@ class DataExtractLeaveTest extends TestCase
             'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 2500, 'counting_unit' => 'working_days', 'durations' => json_encode(['min' => 'half_day']),
             'metadata' => json_encode(['legal_basis' => "loi-$marker"]), 'enabled' => true, 'created_at' => now(), 'updated_at' => now()]);
         LeaveLedger::credit($c->id, $e->id, $cp, 208, 'accrual', '2026-01', "c-$marker-1", idempotencyKey: "accrual:{$e->id}:$cp:2026-01", description: "Acquisition $marker", metadata: ['origin' => "seed-$marker"]);
-        LeaveLedger::credit($c->id, $e->id, $cp, 208, 'accrual', '2026-02', "c-$marker-2", idempotencyKey: "accrual:{$e->id}:$cp:2026-02");
+        LeaveLedger::credit($c->id, $e->id, $cp, 208, 'accrual', '2026-02', "c-$marker-2", idempotencyKey: "accrual:{$e->id}:$cp:2026-02",
+            metadata: ['paid_leave' => ['basis' => 'ouvrables', 'reduced_days' => 3], 'future_diagnosis' => "secret-$marker"]); // an unknown key : dropped and declared
         $req = DB::table('workforce_leave_requests')->insertGetId(['company_id' => $c->id, 'employee_id' => $e->id, 'leave_type_id' => $cp, 'date_from' => '2026-03-02', 'date_to' => '2026-03-03',
             'days_count_hundredths' => 200, 'status' => 'approved', 'reviewer_id' => $this->owner->id, 'review_note' => "Bon repos $marker", 'reviewed_at' => '2026-02-20 09:00:00',
             'reason' => $secretReason, 'stoppage' => json_encode(['kind' => 'sick', 'note' => "stoppage-$marker"]), 'metadata' => json_encode(['justification' => "justif-$marker"]),
@@ -144,6 +145,9 @@ class DataExtractLeaveTest extends TestCase
         }
         $exclusions = json_decode($files['manifest.json'], true)['exclusions'];
         $this->assertContains('absence requests : reason, sick-leave stoppage, metadata', array_column($exclusions, 'what'), 'the provisional exclusion is declared in the manifest');
+        $this->assertContains('leave ledger metadata keys not yet classified : future_diagnosis', array_column($exclusions, 'what'), 'an unknown JSON key is dropped AND declared');
+        $this->assertStringNotContainsString('secret-EXP', $all);
+        $this->assertStringContainsString('reduced_days', $files['workforce/leave/ledger.csv'], 'classified keys kept');
     }
 
     public function test_exported_even_when_the_leave_module_is_switched_off(): void

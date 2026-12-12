@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Billing\Extract;
 
+use App\Core\Billing\ReadModels\CompanyBillingReadService;
 use App\Core\DataExtract\DatasetDefinition;
 use App\Core\DataExtract\ExtractSink;
 use App\Core\Models\Company;
@@ -107,8 +108,11 @@ final class BillingDetailsExtract
                 $q = DB::table('company_wallet_transactions as t')->join('company_wallets as w', 'w.id', '=', 't.wallet_id')->where('w.company_id', $id)
                     ->select('w.currency', 't.type', 't.amount', 't.balance_after', 't.source_type', 't.description', 't.created_at')->orderBy('t.created_at')->orderBy('t.id');
                 foreach ($q->cursor() as $t) {
+                    // the SAME rule as the company's billing screen (ADR-962.95) : an operator's free reason or a spend reservation's
+                    // technical label is replaced by a generic label ; system descriptions are kept
+                    $safe = CompanyBillingReadService::companySafeSources([['source_type' => $t->source_type, 'description' => $t->description]])[0];
                     yield ['currency' => $t->currency, 'type' => $t->type, 'amount' => self::money($t->amount), 'balance_after' => self::money($t->balance_after),
-                        'source_type' => $t->source_type, 'description' => $t->description, 'created_at' => $t->created_at];
+                        'source_type' => $t->source_type, 'description' => $safe['description'], 'created_at' => $t->created_at];
                 }
             },
             'addons' => function () use ($id) {

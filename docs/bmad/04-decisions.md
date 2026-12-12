@@ -35395,3 +35395,17 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 | Partielle | 13 | 13 |
 | Manquante | 120 | 111 |
 | Exclue | 58 | 59 (`company_payment_customers`) |
+
+#### ADR-966.2 bis — corrections issues de la revue ChatGPT (2026-12-12)
+
+- **Échecs de stockage expliqués.**
+  - Après mon `pkill -f "artisan test"`, le processus enfant `vendor/phpunit/phpunit/phpunit` a survécu de 03:31 à 03:34. Il a tourné en même temps que la suite suivante.
+  - Or `Storage::fake()` vide le **même** répertoire (`storage/framework/testing/disks/*`) pour toutes les suites, sauf si un jeton parallèle (`TEST_TOKEN`) est défini.
+  - Rejeu seul : 5963 réussis, 0 échec.
+  - Règle convenue avec la session parallèle : **jamais deux suites PHPUnit en même temps sur ce dépôt**, prévenir avant chaque suite complète, et arrêter une suite par son processus PHPUnit, pas seulement par `artisan`.
+- **Grand livre des congés : métadonnées projetées clé par clé** (`LeaveExtract::LEDGER_METADATA_KEYS`).
+  - Une clé inconnue, écrite plus tard par un nouveau code, est écartée et déclarée dans le manifeste jusqu'à ce qu'elle soit classée.
+  - `paid_leave.reduced_*` compte les jours d'absence acquis à taux réduit (maladie non professionnelle, L3141-5-1). Cette information est **déductible** des types et dates d'absence déjà exportés (`requests.csv`, `time/leaves`), donc elle n'apporte aucune divulgation nouvelle. Elle est conservée et justifiée.
+  - Les descriptions du grand livre sont générées par le système, ou ce sont les justifications écrites par les RH pour une correction. Le motif d'une demande d'absence n'y est jamais recopié.
+- **Portefeuille : même règle que l'écran de facturation de l'entreprise** (`CompanyBillingReadService::companySafeSources`, ADR-962.95). Le texte libre d'un opérateur Platform (`admin_adjustment`) et le libellé technique d'une réservation (`spend_intent`) sont remplacés par un libellé générique.
+- Les autres champs de facturation sont exportés comme la Company les voit à l'écran : motif de l'avoir et motif **public** du remboursement.
