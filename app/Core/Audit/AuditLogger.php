@@ -5,7 +5,6 @@ namespace App\Core\Audit;
 use App\Core\Notifications\NotificationDispatcher;
 use App\Core\Realtime\Contracts\RealtimePublisher;
 use App\Core\Realtime\EventEnvelope;
-use App\Core\Realtime\TopicRegistry;
 use App\Notifications\BillingCriticalAlert;
 use App\Platform\Models\PlatformUser;
 use Illuminate\Http\Request;
@@ -119,6 +118,29 @@ class AuditLogger
     /**
      * Log a company-scoped audit event.
      */
+    /**
+     * ADR-966.24 — who acted, never guessed : an EXPLICIT actorId (even null : system, unattended job) is never replaced by
+     * the request's user ; without one, the request's Company user is a 'user', a Platform operator a 'platform' actor
+     * (never attributed as a Company user), and no authenticated user at all (console, worker) is the 'system'.
+     *
+     * @return array{0: ?int, 1: string}
+     */
+    private function companyActor(array $options): array
+    {
+        if (array_key_exists('actorId', $options)) {
+            return [$options['actorId'], $options['actorType'] ?? ($options['actorId'] === null ? 'system' : 'user')];
+        }
+        $user = $this->request->user(); // the guard of the current route (auth:platform → the operator), never another session
+        if ($user instanceof \App\Core\Models\User) {
+            return [$user->id, $options['actorType'] ?? 'user'];
+        }
+        if ($user instanceof \App\Platform\Models\PlatformUser) {
+            return [$user->id, $options['actorType'] ?? 'platform'];
+        }
+
+        return [null, $options['actorType'] ?? 'system'];
+    }
+
     public function logCompany(
         int $companyId,
         string $action,
@@ -126,10 +148,11 @@ class AuditLogger
         ?string $targetId = null,
         array $options = [],
     ): CompanyAuditLog {
+        [$actorId, $actorType] = $this->companyActor($options);
         $log = CompanyAuditLog::create([
             'company_id' => $companyId,
-            'actor_id' => $options['actorId'] ?? $this->request->user()?->id,
-            'actor_type' => $options['actorType'] ?? 'user',
+            'actor_id' => $actorId,
+            'actor_type' => $actorType,
             'action' => $action,
             'target_type' => $targetType,
             'target_id' => $targetId,

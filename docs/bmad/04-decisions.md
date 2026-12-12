@@ -36109,3 +36109,17 @@ Les suites Discipline, documents générés, espace personnel, signature et rech
 - le membre suspendu : refusé.
 
 Le test de retrait d'un droit (`exposure_withdrawn`) passe désormais sans `billing.manage`.
+
+### ADR-966.24 — Le journal Company ne devine jamais qui a agi (2026-12-12)
+
+**Contexte.** Dette remontée par Claude Code 2 et confirmée par ChatGPT. Dans `AuditLogger::logCompany`, un appel qui passait `actorId => null` (job, traitement système) retombait sur l'utilisateur de la requête : `$options['actorId'] ?? request()->user()`. Une génération d'archive lancée dans une requête était ainsi attribuée à la personne connectée. Une action Platform sur une entreprise était, elle, enregistrée avec `actor_type = 'user'` et l'identifiant de l'opérateur, comme s'il s'agissait d'un utilisateur Company.
+
+**Décision.** Le composant canonique est corrigé, sans duplication. Le contrat est coordonné avec Claude Code 2 et identique à son correctif `logPlatform` (ADR-967.1).
+- Un `actorId` explicite, même null, n'est **jamais remplacé**. Null sans type vaut « system ».
+- Sans acteur explicite :
+  - l'utilisateur Company de la route → `user` ;
+  - l'opérateur Platform de la route (garde de la route courante, jamais une autre session du navigateur) → `platform`, jamais un utilisateur Company ;
+  - aucun utilisateur (console, worker) → `system`, acteur null.
+- Un `actorType` explicite reste prioritaire (`candidate`, `signer`, et `device` le jour où une portée Company existera pour les appareils). L'isolation tenant est inchangée.
+
+**Tests.** `Adr96624AuditActorTest` (3 tests). Les suites audit, export, cycle de vie et Platform sont vertes (700 tests).
