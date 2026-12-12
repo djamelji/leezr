@@ -210,7 +210,7 @@ class Adr967DeviceFoundationsTest extends TestCase
         $life->suspend($device, 'Écran déplacé', DeviceActor::operator($op->id));
         $this->assertSame('suspended', $device->status);
         $this->assertSame(0, DeviceToken::where('device_id', $device->id)->whereNull('revoked_at')->count());
-        $this->assertSame('revoked', DeviceSession::where('device_id', $device->id)->value('end_reason'));
+        $this->assertSame('suspended', DeviceSession::where('device_id', $device->id)->value('end_reason'));
         $this->assertFalse($device->fresh()->isUsable(), 'a suspended device comes back only through a re-pairing');
 
         $life->revoke($device, 'Appareil perdu', DeviceActor::operator($op->id));

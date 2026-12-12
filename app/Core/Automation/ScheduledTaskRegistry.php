@@ -410,6 +410,23 @@ class ScheduledTaskRegistry
             'cron' => '*/10 * * * *',
             'expected_interval_minutes' => 10,
         ],
+        // ADR-967.3 — Device Manager (Platform devices, no company data) : availability sweep and retention purge
+        'devices:evaluate-presence' => [
+            'command' => 'devices:evaluate-presence',
+            'description' => 'automations.tasks.devicesEvaluatePresence',
+            'category' => 'system',
+            'frequency' => 'every_minute',
+            'cron' => '* * * * *',
+            'expected_interval_minutes' => 1,
+        ],
+        'devices:prune' => [
+            'command' => 'devices:prune',
+            'description' => 'automations.tasks.devicesPrune',
+            'category' => 'system',
+            'frequency' => 'daily',
+            'cron' => '50 3 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         'onboarding:retention' => [
             'command' => 'onboarding:retention',
             'description' => 'automations.tasks.onboardingRetention',

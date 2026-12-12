@@ -32,6 +32,12 @@ if (in_array($mode, ['exchange', 'rbac'], true)) {
     $ex = $flow->exchange($codeA, '127.0.0.1');
     $out['device'] = $ex['device']->id;
     $out['refresh'] = $ex['tokens']['refresh_token'];
+    if ($mode === 'prune') {
+        // an aged closed family on the same device : the purge must delete it while the live family rotates untouched
+        \App\Core\Devices\Models\DeviceToken::create(['device_id' => $ex['device']->id, 'type' => 'refresh', 'auth_mode' => 'native_bearer',
+            'token_hash' => hash('sha256', $tag.'old'), 'prefix' => 'lzd_rt_old', 'family_id' => 'OLD'.$tag, 'expires_at' => now()->subDays(60),
+            'family_expires_at' => now()->addYear(), 'revoked_at' => now()->subDays(40)]);
+    }
     if ($mode === 'repair') {
         app(\App\Core\Devices\DeviceLifecycle::class)->suspend($ex['device'], 'race', DeviceActor::operator($op->id));
         $out['code_a'] = $approve($ex['device']->fresh());

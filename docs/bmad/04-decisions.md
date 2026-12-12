@@ -36572,3 +36572,52 @@ Les points 2 à 9 suivront dans ce lot. La définition unique de « Impayé » (
 - **Dette transmise à Claude Code 1** : rejeu TOTP dans sa fenêtre (RFC 6238 §5.2) et acteur de `logCompany`.
 
 **Tests** : `Adr9671DevicePairingTest` passe à 21 tests (+5 : mode figé et non convertible, émission refusée sur une approbation obsolète, rafraîchissement refusé sans couverture, ancien secret sans effet après réappairage, famille expirée sans suspension).
+
+### ADR-967.3 — Device Manager DM-1B : heartbeat, présence, épisodes de connexion, rétention, alertes de disponibilité
+
+**Date** : 2026-12-12 · **Statut** : implémenté sur `feature/device-manager-live-cockpit` (non fusionné) · **Cadrage** : revue ChatGPT de DM-2.1 (« GO DM-1B »)
+
+**Décisions** :
+- **Heartbeat** `POST /api/device/heartbeat` (`device.auth:device.heartbeat`) :
+  - supervision générique, sans aucune logique Live Cockpit ;
+  - horloge serveur seulement ;
+  - **une écriture au plus toutes les 25 s par appareil**, décidée sous le verrou de la ligne appareil. Deux battements simultanés ne peuvent donc pas écrire tous les deux. Le heartbeat est recommandé toutes les 30 s ; les 5 s d'écart absorbent la gigue de l'appareil ;
+  - télémétrie déclarée bornée et non fiable, purement informative : elle n'accorde jamais de droit ;
+  - corps limité à 2 Ko (413) ;
+  - réponse : `server_time`, `next_heartbeat_in`, `config_version`. Le contenu de la configuration relève de DM-4.
+
+  Un appareil suspendu ou révoqué reçoit 401 `invalid_token` : son état n'est pas divulgué.
+- **Présence calculée à la lecture, jamais stockée** (`DevicePresence`) :
+  - en ligne : moins de 90 s ;
+  - instable : de 90 s à moins de 5 min ;
+  - hors ligne : 5 min ou plus ;
+  - inconnue : jamais vu, ou supervision non fiable.
+
+  Elle est indépendante du statut administratif. C'est une estimation, pas la preuve qu'un écran est allumé.
+- **Session = épisode de connexion**, et non vie d'un jeton :
+  - ouverte par le premier battement écrit après un silence ;
+  - une rotation ou une nouvelle famille de jetons n'en ouvre pas ;
+  - fermée en `timeout` à l'heure du dernier battement (jamais présentée comme une déconnexion volontaire), soit par le balayage, soit par le battement de reconnexion ;
+  - fermée en `suspended`, `revoked` ou `replaced` par le cycle de vie ;
+  - une seule session ouverte par appareil (verrou appareil, puis sessions).
+- **Alertes** (`devices:evaluate-presence`, chaque minute, `DeviceAvailability`) :
+  - `device.offline` : une par épisode (référence `offline_alert_id` posée de façon conditionnelle, aucun doublon d'un balayage à l'autre), à 10 min de silence ;
+  - résolution automatique au retour de l'appareil, ou s'il n'est plus actif ;
+  - jamais pour un appareil suspendu ou révoqué ; jamais pour un appareil jamais vu (compté à part) ;
+  - au moins 5 appareils **et** au moins 50 % du parc supervisé silencieux ensemble : **une** alerte agrégée `device.offline_mass` remplace les alertes individuelles ;
+  - un balayage absent depuis plus de 3 min (serveur ou planificateur arrêté) ouvre une grâce d'une durée `alert_after` ;
+  - module coupé : le balayage est mis en pause, et la grâce évite une rafale d'alertes à la réactivation.
+
+  Ces alertes passent par `SecurityDetector::raiseEpisode`, sans compteur Redis, avec la même insertion, le même journal et la même publication.
+- **Rétention** (`devices:prune`, chaque jour à 03:50, `--dry-run`, un seul passage à la fois via un verrou de cache en plus de `withoutOverlapping`) :
+  - appairages expirés : 7 j ;
+  - sessions closes : 180 j ;
+  - jetons **par famille** : une famille vivante n'est jamais touchée. Une famille close (dernier jeton révoqué ou expiré) ou arrivée à son expiration absolue est purgée 30 j après ;
+  - l'éligibilité est revérifiée au moment de supprimer, sous le verrou des lignes de la famille. MySQL refuse un `DELETE` dont la sous-requête lit la même table : la vérification se fait donc en PHP sur les lignes verrouillées ;
+  - les identités d'appareils ne sont jamais purgées ;
+  - la purge tourne même module coupé : les obligations de rétention ne s'arrêtent pas.
+- **Planificateur** : `ScheduledTaskRegistry` (catégorie system), `routes/console.php` avec instrumentation, `ModuleAutomationInventoryTest` (`devices:prune` en retention, `devices:evaluate-presence` en platform_or_core), libellés fr et en.
+- **Migration** `2027_01_10_000400` : `telemetry`, `applied_config_version`, `offline_alert_id` (ULID), index (`status`, `last_seen_at`) et (`device_id`, `ended_at`).
+- **Concurrence** : 7ᵉ scénario « purge contre rotation » ajouté à `tests/concurrency/device-race.sh`. Il a été répété sur SQLite ; **l'exécution sur MySQL reste à faire**.
+
+**Tests** : `Adr9673DeviceSupervisionTest` (13). La classe de test `ScreenApplication` est déplacée dans `tests/Fixtures/Devices`.

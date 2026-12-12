@@ -6,7 +6,6 @@ use App\Core\Audit\AuditAction;
 use App\Core\Audit\PlatformAuditLog;
 use App\Core\Auth\TwoFactorCredential;
 use App\Core\Auth\TwoFactorService;
-use App\Core\Devices\Contracts\DeviceApplication;
 use App\Core\Devices\DeviceApplicationRegistry;
 use App\Core\Devices\DeviceStatus;
 use App\Core\Devices\DeviceTokens;
@@ -37,7 +36,7 @@ class Adr9671DevicePairingTest extends TestCase
     {
         parent::setUp();
         $this->seed(\Database\Seeders\PlatformSeeder::class);
-        config(['devices.applications' => [Adr9671ScreenApplication::class], 'devices.web_origins' => ['https://leezr-lc.test']]);
+        config(['devices.applications' => [\Tests\Fixtures\Devices\ScreenApplication::class], 'devices.web_origins' => ['https://leezr-lc.test']]);
         $this->app->forgetInstance(DeviceApplicationRegistry::class);
         $this->g2fa = new Google2FA;
     }
@@ -64,8 +63,11 @@ class Adr9671DevicePairingTest extends TestCase
         return TwoFactorCredential::where('authenticatable_type', PlatformUser::class)->where('authenticatable_id', $u->id)->first()->secret;
     }
 
+    /** A code of a FRESH time step each time (anti-replay ADR-966.20 : a TOTP step is accepted once). */
     private function otp(PlatformUser $u): string
     {
+        $this->travel(31)->seconds();
+
         return $this->g2fa->getCurrentOtp($this->secret($u));
     }
 
@@ -478,36 +480,5 @@ class Adr9671DevicePairingTest extends TestCase
                     $file->getRelativePathname().' mutates Platform RBAC : call DeviceCoverage::afterRbacCommit() after commit (ADR-967.1)');
             }
         }
-    }
-}
-
-class Adr9671ScreenApplication implements DeviceApplication
-{
-    public function key(): string
-    {
-        return 'screen';
-    }
-
-    public function label(): string
-    {
-        return 'devices.apps.screen';
-    }
-
-    public function ownerScopes(): array
-    {
-        return ['platform'];
-    }
-
-    public function capabilities(): array
-    {
-        return [
-            'screen.finance' => ['label' => 'Finance', 'permission' => 'view_billing'],
-            'screen.health' => ['label' => 'Health', 'permission' => 'view_system_health'],
-        ];
-    }
-
-    public function configRules(): array
-    {
-        return [];
     }
 }

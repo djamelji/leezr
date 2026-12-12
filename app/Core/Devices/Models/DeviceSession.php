@@ -5,12 +5,15 @@ namespace App\Core\Devices\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** ADR-967 — connection history of a device (one row per token family / connection, not per heartbeat). */
+/**
+ * ADR-967.3 — connection EPISODE of a device (not the life of a token) : opened by the first heartbeat after a silence,
+ * closed by silence (timeout, ended_at = last heartbeat), suspension / revocation / re-pairing. One open session at most.
+ */
 class DeviceSession extends Model
 {
     protected $table = 'platform_device_sessions';
 
-    public const END_REASONS = ['revoked', 'expired', 'signed_out', 'replaced'];
+    public const END_REASONS = ['revoked', 'suspended', 'replaced', 'timeout', 'signed_out'];
 
     protected $fillable = ['device_id', 'started_at', 'ended_at', 'end_reason', 'ip', 'app_version'];
 

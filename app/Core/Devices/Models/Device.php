@@ -22,11 +22,11 @@ class Device extends Model
     protected $fillable = [
         'owner_scope', 'name', 'kind', 'auth_mode', 'status', 'application_key', 'capabilities', 'profile_id', 'config_overrides',
         'config_version', 'approved_by', 'approved_at', 'responsible_user_id', 'last_seen_at', 'last_ip', 'app_version', 'platform_info',
-        'suspend_reason', 'revoked_at', 'revoked_by', 'revoke_reason',
+        'suspend_reason', 'revoked_at', 'revoked_by', 'revoke_reason', 'telemetry', 'applied_config_version', 'offline_alert_id',
     ];
 
     protected $casts = [
-        'capabilities' => 'array', 'config_overrides' => 'array', 'platform_info' => 'array',
+        'capabilities' => 'array', 'config_overrides' => 'array', 'platform_info' => 'array', 'telemetry' => 'array',
         'approved_at' => 'datetime', 'last_seen_at' => 'datetime', 'revoked_at' => 'datetime',
         'config_version' => 'integer',
     ];

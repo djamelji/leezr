@@ -77,6 +77,17 @@ class SecurityDetector
     }
 
     /**
+     * ADR-967.3 — raise ONE alert for an episode the caller tracks itself (e.g. a device going offline, resolved when it
+     * comes back) : no Redis counter, no window. Same insert, log and realtime publish as check().
+     */
+    public static function raiseEpisode(string $alertType, array $evidence = [], ?int $companyId = null): SecurityAlert
+    {
+        $definition = AlertTypeRegistry::get($alertType) ?? throw new \InvalidArgumentException("Unknown alert type $alertType");
+
+        return self::raise($alertType, $definition['severity'], $companyId, null, $evidence);
+    }
+
+    /**
      * Raise a security alert: DB insert + realtime publish.
      */
     private static function raise(
@@ -85,7 +96,7 @@ class SecurityDetector
         ?int $companyId,
         ?int $actorId,
         array $evidence,
-    ): void {
+    ): SecurityAlert {
         $alert = SecurityAlert::create([
             'alert_type' => $alertType,
             'severity' => $severity,
@@ -120,5 +131,7 @@ class SecurityDetector
                 'error' => $e->getMessage(),
             ]);
         }
+
+        return $alert;
     }
 }

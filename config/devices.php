@@ -29,16 +29,26 @@ return [
         'family_ttl' => (int) env('DEVICES_FAMILY_TTL', 31536000),            // 365 days : absolute life of a refresh chain
     ],
 
+    /* ADR-967.3 (DM-1B) — supervision. Presence is COMPUTED at read time from last_seen_at, never stored. */
     'presence' => [
-        'heartbeat_interval' => (int) env('DEVICES_HEARTBEAT_INTERVAL', 30),
+        'heartbeat_interval' => (int) env('DEVICES_HEARTBEAT_INTERVAL', 30),   // recommended to the device
+        'write_min_interval' => (int) env('DEVICES_HEARTBEAT_WRITE_MIN', 25),  // at most one write per device per window (jitter margin under 30 s)
         'online_within' => (int) env('DEVICES_ONLINE_WITHIN', 90),        // last heartbeat younger : online
-        'offline_after' => (int) env('DEVICES_OFFLINE_AFTER', 300),       // older : offline ; between both : unstable
+        'offline_after' => (int) env('DEVICES_OFFLINE_AFTER', 300),       // older or equal : offline ; between both : unstable
+        'max_payload_bytes' => 2048,
+    ],
+
+    'availability' => [
+        'alert_after' => (int) env('DEVICES_ALERT_AFTER', 600),           // silence before a device.offline alert (one per episode)
+        'mass_min' => 5,                  // at least this many devices AND
+        'mass_ratio' => 0.5,              // this share of the supervised fleet silent together : ONE device.offline_mass alert
+        'supervision_gap' => 180,         // the sweep did not run for longer : supervision was down, alerts wait one alert_after
     ],
 
     /* Retention (days) — platform tables are outside the tenant Data Extract invariant, the policy is written here. */
     'retention' => [
         'pairings_days' => 7,      // after expiry / decision
-        'tokens_days' => 30,       // after the FAMILY expired, or after revocation of a revoked device (late reuse stays detectable)
+        'tokens_days' => 30,       // after the family CLOSED (revoked, replaced, idle-expired) or its absolute expiry ; a live family is never touched
         'sessions_days' => 180,    // connection history
     ],
 ];

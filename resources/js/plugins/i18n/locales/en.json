@@ -8139,6 +8139,8 @@
       "onboardingExpire": "Onboarding files expiry",
       "onboardingScanUploads": "Analysis of quarantined deposits",
       "onboardingRetention": "Onboarding files retention (dry run)",
+      "devicesEvaluatePresence": "Device supervision (presence, sessions, availability alerts)",
+      "devicesPrune": "Device technical data purge",
       "referralsPurge": "Referral: anonymise closed referrals after the retention period",
       "companyExportsPrune": "Delete expired export archives",
       "applyAmendments": "Apply signed contract amendments",

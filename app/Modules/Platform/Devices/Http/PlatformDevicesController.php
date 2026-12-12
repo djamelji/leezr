@@ -125,6 +125,7 @@ class PlatformDevicesController
     {
         return ['id' => $d->public_id, 'name' => $d->name, 'kind' => $d->kind, 'auth_mode' => $d->auth_mode, 'status' => $d->status, 'application' => $d->application_key,
             'capabilities' => $d->capabilities, 'responsible_user_id' => $d->responsible_user_id, 'approved_at' => $d->approved_at,
-            'last_seen_at' => $d->last_seen_at, 'app_version' => $d->app_version, 'suspend_reason' => $d->suspend_reason, 'revoked_at' => $d->revoked_at];
+            'last_seen_at' => $d->last_seen_at, 'presence' => \App\Core\Devices\DevicePresence::of($d->last_seen_at), 'app_version' => $d->app_version,
+            'applied_config_version' => $d->applied_config_version, 'telemetry' => $d->telemetry, 'suspend_reason' => $d->suspend_reason, 'revoked_at' => $d->revoked_at];
     }
 }

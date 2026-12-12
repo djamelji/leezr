@@ -4,7 +4,6 @@ namespace App\Core\Devices;
 
 use App\Core\Audit\AuditAction;
 use App\Core\Devices\Models\Device;
-use App\Core\Devices\Models\DeviceSession;
 use App\Core\Devices\Models\DeviceToken;
 use App\Core\Security\SecurityDetector;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +36,6 @@ class DeviceTokens
     public function issueNewFamily(Device $lockedDevice, ?string $ip): array
     {
         $familyExpires = now()->addSeconds((int) config('devices.tokens.family_ttl'));
-        DeviceSession::create(['device_id' => $lockedDevice->id, 'started_at' => now(), 'ip' => $ip, 'app_version' => $lockedDevice->app_version]);
 
         return $this->issuePair($lockedDevice, (string) Str::ulid(), $familyExpires, $ip, $lockedDevice->auth_mode ?? DeviceAuthMode::NATIVE_BEARER);
     }

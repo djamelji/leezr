@@ -16,10 +16,35 @@ use Illuminate\Http\Request;
  *   POST /api/device/token/refresh   rotation (browser : cookie ; native : body)
  *   POST /api/device/token/forget    browser sign-out of the cookie
  *   GET  /api/device/me              the device's own identity (device.auth:device.config.read)
+ *   POST /api/device/heartbeat       supervision (device.auth:device.heartbeat) — ADR-967.3
  */
 class DeviceAuthController
 {
     public function __construct(private readonly DevicePairingFlow $pairing, private readonly DeviceTokens $tokens) {}
+
+    /**
+     * Declared telemetry : bounded, untrusted, informative only (never a right). Server time only. A suspended or
+     * revoked device never gets here (401 invalid_token from device.auth, its state is not disclosed).
+     */
+    public function heartbeat(Request $request, \App\Core\Devices\DeviceHeartbeat $heartbeat): JsonResponse
+    {
+        if (strlen((string) $request->getContent()) > (int) config('devices.presence.max_payload_bytes')) {
+            return self::json(['error' => 'payload_too_large'], 413);
+        }
+        $data = validator($request->all(), [
+            'app_version' => ['sometimes', 'string', 'max:40'], 'os_version' => ['sometimes', 'string', 'max:60'],
+            'screen' => ['sometimes', 'string', 'in:on,off,unknown'], 'battery' => ['sometimes', 'integer', 'between:0,100'],
+            'power' => ['sometimes', 'string', 'in:ac,usb,battery,unknown'], 'transport' => ['sometimes', 'string', 'in:websocket,sse,polling,none'],
+            'config_version' => ['sometimes', 'integer', 'min:0', 'max:4294967295'], 'live_cursor' => ['sometimes', 'string', 'max:64'],
+        ]);
+        if ($data->fails()) {
+            return self::json(['error' => 'invalid_payload', 'fields' => array_keys($data->errors()->toArray())], 422);
+        }
+        $result = $heartbeat->record($request->attributes->get('device'), $data->validated(), $request->ip());
+
+        return self::json(['server_time' => $result['server_time'], 'next_heartbeat_in' => $result['next_heartbeat_in'],
+            'config_version' => $result['config_version']]);
+    }
 
     public function start(Request $request): JsonResponse
     {
