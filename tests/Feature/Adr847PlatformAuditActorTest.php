@@ -100,7 +100,7 @@ class Adr847PlatformAuditActorTest extends TestCase
                 $this->assertLessThanOrEqual(100, strlen($value), "$name too long for audit_logs.action");
             }
         }
-        $this->assertSame(['admin', 'system', 'webhook'], AuditLogger::PLATFORM_ACTOR_TYPES);
+        $this->assertSame(['admin', 'system', 'webhook', 'device'], AuditLogger::PLATFORM_ACTOR_TYPES); // ADR-967 : paired devices
     }
 
     public function test_historical_rows_with_a_role_in_actor_type_still_read_as_admin_with_their_name(): void

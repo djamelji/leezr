@@ -7068,6 +7068,11 @@
         "status_changed": "Statut d'expédition modifié",
         "delivered_undone": "Livraison reprise par le chauffeur",
         "rescheduled": "Expédition replanifiée"
+      },
+      "device": {
+        "suspended": "Appareil suspendu",
+        "reactivated": "Appareil réactivé",
+        "revoked": "Appareil révoqué"
       }
     },
     "actionCode": "Code technique"

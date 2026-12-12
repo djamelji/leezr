@@ -36410,3 +36410,68 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
 - **Test :** vert sur les deux moteurs.
 
 Les points 2 à 9 suivront dans ce lot. La définition unique de « Impayé » (point 3) sera d'abord soumise à ChatGPT.
+
+## ADR-967 — Device Manager & Live Cockpit : cadrage DM-0 et fondations DM-1A (2026-12-12)
+
+**Statut** : DM-0 validé sous réserves par ChatGPT (revue du 2026-12-12) ; DM-1A implémenté localement sur `feature/device-manager-live-cockpit` (pas de push, pas de déploiement). Les ADR suivants du chantier prennent les numéros 967.x (attribution convenue avec Claude Code 1).
+
+**Contexte** : la mission « Device Manager & Live Cockpit » (`docs/bmad/mission-claude-code-2-device-manager-live-cockpit.md`) demande une infrastructure universelle d'appareils appairés, puis un cockpit Platform temps réel. L'audit DM-0 (`docs/bmad/device-manager-live-cockpit/DM-0-audit-architecture.md`) établit qu'aucune infrastructure d'appareils n'existe. Il établit aussi les points suivants :
+- le bus Live (ADR-868) est réservé aux entreprises ;
+- aucun événement métier Platform n'est émis (nouvelle entreprise, abonnement, conversion) ;
+- plusieurs indicateurs financiers sont ambigus.
+
+**Décisions d'architecture (DM-0, revue comprise)** :
+1. **Un appareil n'est jamais un utilisateur.**
+   - Ce n'est ni un `Authenticatable`, ni un jeton Sanctum (un jeton Sanctum ouvrirait les routes Company), ni une session Platform.
+   - Ses droits forment une liste fermée de **capacités**, déclarées par l'application cliente.
+   - Chaque capacité ne peut être accordée que par un approbateur qui détient la permission qu'elle nomme. Elles sont réévaluées quand l'approbateur perd ses droits ou part.
+2. **Découpage** :
+   - `app/Core/Devices` : identité, cycle de vie, secrets, capacités et contrats. Aucune dépendance vers un module, un modèle utilisateur ou un garde.
+   - module `platform.devices` : droits, puis écrans.
+   - module `platform.live_cockpit` : à venir, il sera une application cliente parmi d'autres.
+   - Portée d'appartenance `platform` en V1 ; la portée `company` est réservée et refusée tant qu'elle n'a pas son périmètre, son isolation et son fournisseur Data Extract.
+3. **Appairage (DM-2)** sur le modèle de RFC 8628 :
+   - le QR ne contient que l'URL de vérification et un code court éphémère, jamais de secret ;
+   - l'administrateur confirme le code lu sur l'appareil, avec preuve fraîche de second facteur ;
+   - jeton d'accès court, jeton de rafraîchissement rotatif à usage unique (une réutilisation révoque la famille et lève une alerte) ;
+   - dans une PWA, le jeton de rafraîchissement est en cookie `HttpOnly`.
+4. **Temps réel** :
+   - polling sur un curseur rejouable d'abord, Reverb ensuite (ADR-889), sans nouveau moteur ni SSE ;
+   - flux Platform dédié `platform_live_events`, écrit après commit ;
+   - sur les canaux, seulement des signaux de disponibilité ; le contenu est lu par l'API autorisée.
+5. **Indicateurs** : registre à sources canoniques. Les quatre notions monétaires sont toujours distinctes : MRR, facturé, encaissé, portefeuille. La présence humaine reste « non mesurée » tant qu'aucun suivi d'interaction fiable n'existe.
+6. **Ordre retenu** : DM-1A → DM-2 → DM-1B → DM-3 → DM-4 → LC-1… LC-1 attend les arbitrages Billing.
+
+**Livraison DM-1A** :
+- `config/devices.php` : seuils de présence, durées des jetons et des codes, rétention ; tout est configurable.
+- Migration `2027_01_10_000100_adr967_create_platform_devices_tables` : `platform_devices`, `platform_device_pairings`, `platform_device_tokens`, `platform_device_sessions`.
+  - Ces tables n'ont **ni `company_id` ni clé étrangère vers une table tenant** : elles sont hors de l'invariant Data Extract, ce que `DataExtractCoverageInvariantTest` vérifie.
+  - Elles ne stockent que des empreintes : SHA-256, et HMAC pour les codes courts.
+- `app/Core/Devices` :
+  - modèles ;
+  - `DeviceStatus` : transitions fermées, révocation terminale ;
+  - `DeviceOwnerScope` ;
+  - `DeviceSecrets` : alphabet RFC 8628 de 20 consonnes, code `XXXX-XXXX` ;
+  - `DeviceCapabilities` : catalogue, plafond de l'approbateur, détection des capacités non couvertes ;
+  - `DeviceApplicationRegistry` : fermé, déclaré en configuration ;
+  - `DeviceLifecycle` : suspendre, réactiver, révoquer, sous verrou. Suspendre ou révoquer coupe tous les jetons et toutes les sessions, et chaque changement est audité au journal Platform ;
+  - `DeviceRetention` ;
+  - contrats `DeviceApplication` et `DeviceAuthenticator`. Ce dernier est préparé pour DM-2 et **non branché** : aucun point d'authentification n'est exposé.
+- Module `platform.devices` :
+  - `view_devices` ;
+  - `manage_devices`, en **attribution explicite seulement** (`EXPLICIT_GRANT_ONLY`) ;
+  - aucune route, aucun écran.
+- `AuditLogger::PLATFORM_ACTOR_TYPES` accepte `device`. Actions `device.suspended`, `device.reactivated` et `device.revoked`, libellées en fr et en.
+
+**Tests** :
+- `Adr967DeviceFoundationsTest` : 16 tests.
+- Invariants et tests concernés verts : manifestes, navigation, alignement pages et modules, couverture des routes, Data Extract, i18n, audit, catalogue.
+- Suite complète (≈ 6 030 tests, SQLite en mémoire) : 17 échecs, **identiques sur le code de départ** (`Adr8011PlatformSessionSupportTest`, `TwoFactorAuthTest`, `ExampleTest`). Ils tiennent à l'environnement du worktree, qui n'a ni `.env` ni build Vite. Aucune régression.
+- Deux tests préexistants mis à jour pour une raison de conception :
+  - `Adr852ReleaseReadinessTest` fige la liste des droits à attribution explicite ;
+  - `Adr832SystemSyncTest` simulait une « nouvelle permission » en prenant la dernière par identifiant, désormais `manage_devices`, qui n'est jamais proposée à admin : le tirage exclut maintenant ces droits.
+
+**Réserves** :
+- `logCompany` ne valide pas `actor_type`. C'est préexistant et hors périmètre ; un test garantit que le code Devices n'écrit jamais au journal Company.
+- La purge de rétention sera planifiée avec DM-1B.
+- Les cinq décisions du propriétaire (DM-0 §9) restent ouvertes.

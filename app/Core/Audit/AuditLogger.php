@@ -104,7 +104,7 @@ class AuditLogger
     }
 
     /** ADR-847 : platform actor categories (actor_type, varchar 20). An unknown value is a programming error : loud, never truncated. */
-    public const PLATFORM_ACTOR_TYPES = ['admin', 'system', 'webhook'];
+    public const PLATFORM_ACTOR_TYPES = ['admin', 'system', 'webhook', 'device']; // ADR-967 : a paired device acting on its own behalf
 
     private static function platformActorType(string $type): string
     {
