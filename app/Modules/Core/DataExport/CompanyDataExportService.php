@@ -52,6 +52,11 @@ class CompanyDataExportService
     public function build(CompanyDataExport $export): void
     {
         $export->update(['status' => CompanyDataExport::RUNNING, 'started_at' => now()]);
+        // P1c-3 bis : the archive is written in its RECIPIENT's language (ADR-813 rule, as every message to a user) — labels,
+        // descriptions and LISEZMOI ; keys, codes and values never change. Restored after (the worker serves other jobs).
+        $previous = app()->getLocale();
+        $recipient = \App\Core\Models\User::find($export->recipient_user_id ?? $export->requested_by_user_id);
+        app()->setLocale($recipient ? $recipient->preferredLocale() : \App\Core\Notifications\MailLocale::forCompany($export->company));
         try {
             $result = app()->make(CompanyDataExportBuilder::class, ['company' => $export->company])->build($export);
             $status = ($result['manifest']['outcome'] ?? 'complete') === 'complete' ? CompanyDataExport::READY : CompanyDataExport::PARTIAL;
@@ -91,6 +96,8 @@ class CompanyDataExportService
             app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $export->id, [
                 'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed'],
             ]);
+        } finally {
+            app()->setLocale($previous);
         }
     }
 

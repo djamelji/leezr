@@ -68,13 +68,14 @@ class CompanyDataExportBuilder
                 if ($refusal = ExposurePolicy::refusal($dataset, $this->company, ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id))) {
                     // a withholding DECIDED by policy is a declared exclusion (like the historical ones), not a delivery failure :
                     // it does not make the archive « partial », and it is never counted as recoverable (ADR-966.9)
-                    $sink->exclude("dataset {$dataset->key} ({$dataset->sensitivity})", match ($refusal) {
-                        ExposurePolicy::LOCKED => 'locked_by_policy : not opened by the owner\'s exposure policy',
-                        ExposurePolicy::PERIMETER => 'perimeter_denied : the recipient does not see the whole company in this domain',
-                        ExposurePolicy::UNDECLARED => 'scope_undeclared : the dataset does not declare whom its data is about',
-                        ExposurePolicy::INDIVIDUAL => 'individual_scope : data of one person, never in a company archive',
-                        default => 'permission_denied : the recipient does not hold the required permission',
-                    });
+                    [$code, $reason] = match ($refusal) {
+                        ExposurePolicy::LOCKED => ['locked_by_policy', 'locked_by_policy : not opened by the owner\'s exposure policy'],
+                        ExposurePolicy::PERIMETER => ['perimeter_denied', 'perimeter_denied : the recipient does not see the whole company in this domain'],
+                        ExposurePolicy::UNDECLARED => ['scope_undeclared', 'scope_undeclared : the dataset does not declare whom its data is about'],
+                        ExposurePolicy::INDIVIDUAL => ['individual_scope', 'individual_scope : data of one person, never in a company archive'],
+                        default => ['permission_denied', 'permission_denied : the recipient does not hold the required permission'],
+                    };
+                    $sink->exclude('dataset :key (:sensitivity)', $reason, "dataset_$code", ['key' => $dataset->key, 'sensitivity' => $dataset->sensitivity]);
 
                     continue;
                 }
@@ -112,13 +113,14 @@ class CompanyDataExportBuilder
             $missing[] = ['part' => $e['part'], 'reason' => $e['reason'], 'count' => null];
         }
 
-        $exclusions = array_merge([
-            ['what' => 'passwords, two-factor secrets, sessions, API tokens', 'reason' => 'security secrets — never exported'],
-            ['what' => 'IP addresses and user agents of the audit log', 'reason' => 'technical connection data of individual users'],
-            ['what' => 'previous versions of documents', 'reason' => 'only the current version of each document is exported'],
-            ['what' => 'social declarations (DSN) files', 'reason' => 'available from Payroll › DSN, filed with the authorities'],
-            ['what' => 'files still in antivirus quarantine', 'reason' => 'not verified'],
-        ], $sink->exclusions);
+        // the standing exclusions of every archive (stable codes ; texts in the archive language, P1c-3 bis)
+        $standing = new ExtractSink(new \ZipArchive);
+        $standing->exclude('passwords, two-factor secrets, sessions, API tokens', 'security secrets — never exported', 'security_secrets');
+        $standing->exclude('IP addresses and user agents of the audit log', 'technical connection data of individual users', 'audit_connection_data');
+        $standing->exclude('previous versions of documents', 'only the current version of each document is exported', 'document_versions');
+        $standing->exclude('social declarations (DSN) files', 'available from Payroll › DSN, filed with the authorities', 'dsn_files');
+        $standing->exclude('files still in antivirus quarantine', 'not verified', 'quarantined_files');
+        $exclusions = array_merge($standing->exclusions, $sink->exclusions);
 
         $manifest = [
             'format_version' => \App\Core\DataExtract\ExtractManifest::VERSION, // ADR-966.27 : v1 keys unchanged, v2 sections added

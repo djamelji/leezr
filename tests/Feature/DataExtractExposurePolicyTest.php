@@ -109,6 +109,8 @@ class DataExtractExposurePolicyTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -127,7 +129,7 @@ class DataExtractExposurePolicyTest extends TestCase
         $this->assertEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')));
         $this->assertStringNotContainsString('fictive payslip', \Tests\Support\ArchiveText::of($files), 'the locked content is in no other dataset');
         $manifest = json_decode($files['manifest.json'], true);
-        $this->assertContains(['what' => 'dataset core.documents:documents (confidential)', 'reason' => 'locked_by_policy : not opened by the owner\'s exposure policy'], $manifest['exclusions']);
+        \Tests\Support\ExtractContract::assertExcluded($manifest, 'dataset_locked_by_policy', 'core.documents:documents', 'confidential', 'locked_by_policy');
         $this->assertSame([], $manifest['missing']);
         $this->assertArrayNotHasKey('exposed_datasets', $manifest);
     }
@@ -232,8 +234,7 @@ class DataExtractExposurePolicyTest extends TestCase
         $this->company->memberships()->create(['user_id' => $reader->id, 'role' => 'user', 'company_role_id' => $role->id]);
         $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $reader->id]);
         $result = (new CompanyDataExportBuilder($this->company))->build($export);
-        $this->assertContains(['what' => 'dataset core.billing:billing_details (standard)', 'reason' => 'permission_denied : the recipient does not hold the required permission'],
-            $result['manifest']['exclusions'], 'billing.manage missing : billing details withheld, declared');
+        \Tests\Support\ExtractContract::assertExcluded($result['manifest'], 'dataset_permission_denied', 'core.billing:billing_details', 'standard', 'permission_denied'); // billing.manage missing : withheld, declared
         $this->assertContains('core.documents:documents', $result['guarded']);
         $this->assertNotContains('core.billing:billing_details', $result['guarded']);
     }

@@ -1,0 +1,170 @@
+EXPORT DE DONNÉES LEEZR — [RECETTE] P1c Extraction
+============================================================
+Contrat : leezr.extract v2 — logiciel Leezr dev
+Extraction 8e98a271-be6c-433f-b13d-a481990e7f3b, générée du 2026-12-12T14:46:45+00:00 au 2026-12-12T14:46:45+00:00
+Résultat : complète dans le périmètre de vos droits
+Langue de cette archive : fr (les clés, codes et valeurs ne sont jamais traduits)
+
+OUVRIR LES FICHIERS
+- CSV : UTF-8 avec BOM, séparateur « ; ». La première ligne porte les libellés ; les clés stables des colonnes, leur type et leurs relations sont dans manifest.json (datasets[].files[].columns).
+- Cellule vide = valeur absente. Une cellule texte commençant par = + - @ est précédée d'une apostrophe (protection contre les formules) : retirez-la.
+- Fuseau horaire de l'entreprise : Europe/Paris. Chaque colonne de date indique dans manifest.json si elle est en UTC, à l'heure de l'entreprise ou dans le fuseau propre à la ligne.
+
+CONTENU (32 ensembles de données)
+- core.settings:company : Identité, adresse, offre et modules actifs de l'entreprise
+    company.json — Identité, adresse, offre et modules actifs de l'entreprise (1 ligne(s))
+- core.members:members : Utilisateurs rattachés et leur accès
+    members.csv — Utilisateurs rattachés et leur accès (5 ligne(s))
+- workforce:employees : Collaborateurs (fiche RH sans rémunération ni identifiant national)
+    workforce/employees.csv — Collaborateurs (fiche RH sans rémunération ni identifiant national) (1 ligne(s))
+- workforce:contracts : Contrats de travail (métadonnées ; les documents signés sont dans documents/)
+    workforce/contracts.csv — Contrats de travail (métadonnées ; les documents signés sont dans documents/) (1 ligne(s))
+- workforce:time — aucun fichier : pas de donnée à exporter
+- logistics_shipments:shipments : Expéditions et livraisons
+    logistics/shipments.csv — Expéditions et livraisons (0 ligne(s))
+- core.billing:billing
+    billing/invoices.csv — Factures émises par Leezr (0 ligne(s))
+    billing/subscriptions.csv — Historique des abonnements (0 ligne(s))
+- core.audit:audit : Journal d'audit de l'entreprise
+    audit/company_audit_log.csv — Journal d'audit de l'entreprise (19 ligne(s))
+- core.documents:documents : Index des documents (inclus, manquants ou hors budget de taille)
+    documents/index.csv — Index des documents (inclus, manquants ou hors budget de taille) (2 ligne(s))
+    + 2 fichier(s) joint(s), décrits par leur index
+- core.documents:personal_files — aucun fichier : pas de donnée à exporter
+- workforce_leave:leave_types : Types d'absence et leurs règles
+    workforce/leave/types.csv — Types d'absence et leurs règles (0 ligne(s))
+- workforce_leave:leave_ledger : Grand livre des congés (source de tous les soldes)
+    workforce/leave/ledger.csv — Grand livre des congés (source de tous les soldes) (0 ligne(s))
+- workforce_leave:leave_balances : Soldes de congés recalculés depuis le grand livre
+    workforce/leave/balances.csv — Soldes de congés recalculés depuis le grand livre (0 ligne(s))
+- workforce_leave:leave_regularisations : Décisions de régularisation des acquisitions
+    workforce/leave/regularisations.csv — Décisions de régularisation des acquisitions (0 ligne(s))
+- workforce_leave:leave_requests : Historique des demandes d'absence (sans motif ni arrêt : données sensibles en attente de politique)
+    workforce/leave/requests.csv — Historique des demandes d'absence (sans motif ni arrêt : données sensibles en attente de politique) (0 ligne(s))
+- core.billing:billing_details
+    billing/invoice_lines.csv — Lignes des factures (0 ligne(s))
+    billing/credit_notes.csv — Avoirs (0 ligne(s))
+    billing/payments.csv — Paiements (0 ligne(s))
+    billing/refunds.csv — Remboursements (0 ligne(s))
+    billing/wallet.csv — Mouvements du portefeuille (le solde est le dernier « Solde après ») (0 ligne(s))
+    billing/addons.csv — Options souscrites (add-ons) (1 ligne(s))
+    billing/payment_methods.csv — Moyens de paiement (affichage seulement, jamais de jeton) (0 ligne(s))
+- core.roles:roles
+    organisation/roles.csv — Rôles de l'entreprise et permissions accordées (4 ligne(s))
+    organisation/permissions.csv — Référentiel des permissions utilisées par les rôles (6 ligne(s))
+- core.jobdomain:jobdomain : Activité (métier) de l'entreprise
+    organisation/jobdomain.csv — Activité (métier) de l'entreprise (0 ligne(s))
+- workforce:organisation
+    workforce/organisation/establishments.csv — Établissements et convention collective (0 ligne(s))
+    workforce/organisation/departments.csv — Services (arborescence, responsable) (0 ligne(s))
+    workforce/organisation/job_roles.csv — Postes (sans taux horaire : rémunération en attente de politique) (0 ligne(s))
+    workforce/organisation/functions.csv — Fonctions occupées et leur historique (sans indemnité : rémunération en attente de politique) (0 ligne(s))
+- core.settings:fields_policies
+    fields/definitions.csv — Champs personnalisés utilisés par l'entreprise (0 ligne(s))
+    fields/values.csv — Valeurs des champs ordinaires (champs sensibles, chiffrés ou restreints en attente de politique) (0 ligne(s))
+    fields/changes.csv — Historique des modifications des champs ordinaires (0 ligne(s))
+    fields/disclosures.csv — Informations données aux personnes sur leurs champs (finalité, base légale) (0 ligne(s))
+    settings/policies.csv — Règles et paramètres de l'entreprise (0 ligne(s))
+    members/memberships.csv — Détail des accès : rôle, invitations, suspensions (5 ligne(s))
+- core.documents:document_details
+    documents/details/metadata.csv — Métadonnées de chaque document exporté (même nature et identifiant que documents/index.csv) (2 ligne(s))
+    documents/details/types.csv — Types de documents utilisés (2 ligne(s))
+    documents/details/templates.csv — Modèles de documents de l'entreprise (2 ligne(s))
+    documents/details/versions.csv — Versions antérieures (métadonnées ; fichiers non inclus) (0 ligne(s))
+    documents/details/requests.csv — Demandes de documents (0 ligne(s))
+    documents/details/request_events.csv — Historique des demandes de documents (0 ligne(s))
+    documents/details/campaigns.csv — Campagnes de collecte (0 ligne(s))
+    documents/details/campaign_recipients.csv — Destinataires des campagnes (0 ligne(s))
+    documents/details/requirements.csv — Exigences documentaires et de champs (0 ligne(s))
+    documents/details/settings.csv — Paramètres des documents (0 ligne(s))
+- workforce_signature:signatures
+    signature/requests.csv — Demandes de signature (et fichier signé dans signature/files) (0 ligne(s))
+    signature/signers.csv — Signataires (sans jeton ni secret) (0 ligne(s))
+    signature/events.csv — Journal de preuve des signatures (0 ligne(s))
+    signature/certificates.csv — Certificats de signature (identité, numéro, empreinte, validité) (0 ligne(s))
+    signature/enrollments.csv — Enrôlements des signataires (0 ligne(s))
+    signature/settings.csv — Paramètres de signature (0 ligne(s))
+- workforce_planning:planning
+    workforce/planning/work_locations.csv — Lieux de travail (sans secret QR) (0 ligne(s))
+    workforce/planning/coverage_categories.csv — Catégories de couverture (0 ligne(s))
+    workforce/planning/coverage_requirements.csv — Besoins de couverture (0 ligne(s))
+    workforce/planning/shift_templates.csv — Modèles de créneaux (0 ligne(s))
+    workforce/planning/activity_presets.csv — Activités types (0 ligne(s))
+    workforce/planning/week_templates.csv — Semaines types (0 ligne(s))
+    workforce/planning/week_template_lines.csv — Lignes des semaines types (0 ligne(s))
+    workforce/planning/activities.csv — Activités planifiées (0 ligne(s))
+    workforce/planning/swaps.csv — Échanges de créneaux (0 ligne(s))
+- workforce:time_details
+    workforce/time/details/periods.csv — Périodes de feuilles de temps (totaux, validation, règles appliquées) (0 ligne(s))
+    workforce/time/details/day_declarations.csv — Déclarations journalières (forfait jours) (0 ligne(s))
+    workforce/time/details/policies.csv — Politiques de temps (0 ligne(s))
+    workforce/time/details/policy_assignments.csv — Affectations des politiques de temps (0 ligne(s))
+    workforce/time/details/regularisations.csv — Régularisations de temps (0 ligne(s))
+    workforce/time/details/workload_reviews.csv — Entretiens de charge de travail (0 ligne(s))
+    workforce/time/details/incidents.csv — Incidents de présence (sans justification libre ni document) (0 ligne(s))
+    workforce/time/details/incident_events.csv — Historique des incidents de présence (0 ligne(s))
+- workforce:hr_details
+    workforce/hr/announcements.csv — Annonces (0 ligne(s))
+    workforce/hr/announcement_receipts.csv — Accusés de lecture des annonces (0 ligne(s))
+    workforce/hr/onboarding_invitations.csv — Invitations d'arrivée (sans jeton ni code) (0 ligne(s))
+    workforce/hr/onboarding_uploads.csv — Pièces demandées à l'arrivée (statut) (0 ligne(s))
+    workforce/hr/exit_documents.csv — Documents de sortie (sans montants) (0 ligne(s))
+    workforce/hr/expenses.csv — Notes de frais (et justificatifs dans expense_receipts) (0 ligne(s))
+    workforce/hr/onboarding_answers.csv — Réponses données à l'arrivée (champs ordinaires) (0 ligne(s))
+- workforce_referral:referrals
+    workforce/referral/referrals.csv — Cooptations (0 ligne(s))
+    workforce/referral/settings.csv — Paramètres de cooptation (0 ligne(s))
+- workforce_contract:amendments : Avenants (sans le détail des modifications)
+    workforce/contracts/amendments.csv — Avenants (sans le détail des modifications) (0 ligne(s))
+- core.workflows:integrations_ai
+    settings/integrations/api_clients.csv — Clients API (sans clé) (0 ligne(s))
+    settings/integrations/connections.csv — Connexions (sans identifiants) (0 ligne(s))
+    settings/integrations/external_ids.csv — Identifiants externes (0 ligne(s))
+    settings/integrations/webhooks.csv — Webhooks (sans secret ni URL) (0 ligne(s))
+    settings/integrations/assistant_settings.csv — Paramètres de l'assistant (0 ligne(s))
+    settings/integrations/standing_orders.csv — Ordres permanents de l'assistant (0 ligne(s))
+    settings/integrations/assistant_drafts.csv — Brouillons de l'assistant (sans contenu) (0 ligne(s))
+- core.modules:decisions
+    settings/modules/field_mappings.csv — Champs associés aux besoins des modules (0 ligne(s))
+    settings/modules/contribution_decisions.csv — Décisions sur les contributions des modules (0 ligne(s))
+- core.support:tickets
+    support/tickets.csv — Tickets de support (0 ligne(s))
+    support/messages.csv — Messages de support (sans notes internes) (0 ligne(s))
+- core.workflows:rules : Règles d'automatisation
+    settings/workflows.csv — Règles d'automatisation (0 ligne(s))
+- workforce:conventions_acts
+    workforce/organisation/convention_evidence.csv — Preuves de la convention collective (0 ligne(s))
+    workforce/organisation/convention_change_impacts.csv — Impacts des changements de convention (0 ligne(s))
+    workforce/organisation/act_types.csv — Types d'actes (0 ligne(s))
+
+CE QUI N'EST PAS INCLUS
+- mots de passe, secrets de double authentification, sessions, jetons d'API : secrets de sécurité — jamais exportés
+- adresses IP et navigateurs du journal d'audit : données techniques de connexion des utilisateurs
+- versions antérieures des documents : seule la version courante de chaque document est exportée
+- fichiers des déclarations sociales (DSN) : disponibles depuis Paie › DSN, déposés auprès des organismes
+- fichiers encore en quarantaine antivirus : non vérifiés
+- fichiers de documents et leurs métadonnées : retenus : leur domaine n'est pas ouvert à ce destinataire, ou leur origine ne peut pas être prouvée
+- ensemble core.documents:protected_personal_files (sensitive) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- demandes d'absence : motif, arrêt de travail, métadonnées : sensible (santé) — dans workforce_leave:absence_files, fermé par défaut (ADR-966.14)
+- éléments de rémunération de l'organisation : primes de fonction, taux horaires par défaut des postes : pending_policy — confidentiel (rémunération), provisoirement non exporté en attendant la politique d'accès
+- valeurs de champs personnalisés portées par la personne (partagées par toutes ses entreprises) : pending_policy — pas des données propres à l'entreprise, décision en attente
+- ensemble workforce_payroll:payroll (confidential) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce_payroll:dsn (confidential) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble core.documents:payslip_imports (confidential) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce_contract:compensation (confidential) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce:acts (confidential) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce:exit_pay (confidential) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce_discipline:discipline (sensitive) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce_incidents:incidents (sensitive) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce_leave:absence_files (sensitive) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce_payroll:tax_profiles (sensitive) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+- ensemble workforce:time_positions (sensitive) : locked_by_policy : non ouvert par la politique d'exposition du propriétaire
+
+VÉRIFIER L'INTÉGRITÉ
+- Le fichier SHA256SUMS liste l'empreinte SHA-256 de chaque fichier de l'archive (manifest.json et ce fichier compris).
+- Vérification : « sha256sum -c SHA256SUMS » (Linux), « shasum -a 256 -c SHA256SUMS » (macOS). À lancer dans le dossier où l'archive a été extraite.
+- Une empreinte prouve qu'un fichier n'a pas été modifié ; elle ne prouve pas qui a produit l'archive (pas de signature numérique).
+
+LIMITES
+- par ensemble : chaque ensemble est lu en une passe pendant la fenêtre de génération ; l'archive n'est PAS un instantané transactionnel de toute l'entreprise — une modification faite pendant la génération peut apparaître dans un ensemble lu ensuite et pas dans un ensemble lu avant
+- toute l'entreprise, dans la limite des droits du destinataire : une archive complète ne signifie pas que toutes les données de l'entreprise ont été communiquées (voir les exclusions)

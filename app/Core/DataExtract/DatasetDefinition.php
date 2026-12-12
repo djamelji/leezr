@@ -63,10 +63,16 @@ final class DatasetDefinition
         public readonly ?string $scope = null,
         /** P1c-1 (ADR-966.19) — fn (Company): iterable<DocumentClaim> : the stored documents this dataset's domain produces ; they inherit its restrictions */
         public readonly ?Closure $documents = null,
-        /** P1c-3 (ADR-966.27) — column key => declared type (ColumnType syntax), checked cell by cell against the archive */
-        public readonly array $columnTypes = [],
-        /** P1c-3 (ADR-966.27) — column key => « dataset key.column » it refers to (a reference never brings the referenced data) */
-        public readonly array $references = [],
+        /**
+         * P1c-3 (ADR-966.27) — declared type (ColumnType syntax) of each column, checked cell by cell against the archive. Key :
+         * « column », several « a,b,c », or « file.csv#column » for one file of the dataset (overrides the dataset-wide type).
+         */
+        array $columnTypes = [],
+        /**
+         * P1c-3 — same keys => what the value refers to : « archive/path.csv#column » (a record another dataset exports), or
+         * « internal:entity » (a record no dataset exports : the value only correlates rows). A reference never brings the data.
+         */
+        array $references = [],
     ) {
         if (! preg_match('/^[a-z0-9_.]+:[a-z0-9_]+$/', $key)) {
             throw new \InvalidArgumentException("Dataset key « $key » must be « moduleKey:name »");
@@ -80,24 +86,142 @@ final class DatasetDefinition
         if ($partition !== null && ($partition !== 'year' || $temporal === null)) {
             throw new \InvalidArgumentException("Dataset « $key » : a yearly partition needs a temporal column");
         }
-        foreach ([...array_keys($columnTypes), ...array_keys($references)] as $column) {
-            if (! in_array($column, $columns, true)) {
-                throw new \InvalidArgumentException("Dataset « $key » : « $column » is not one of its columns");
+        $this->columnTypes = self::expand($key, $columnTypes, $columns);
+        $this->references = self::expand($key, $references, $columns);
+        array_map([ColumnType::class, 'parse'], $this->columnTypes); // an unknown type fails at declaration
+        foreach ($this->references as $target) {
+            if (! preg_match('/^([a-z0-9_\/{}.-]+\.csv#[a-z0-9_]+(\[[a-z0-9_]+=@?[a-z0-9_]+\])?[!~]?|internal:[a-z0-9_]+)$/', $target)) {
+                throw new \InvalidArgumentException("Dataset « $key » : reference « $target » must be « path.csv#column[qualifier=value|@column] » (« ! » : the target row may be withheld ; « ~ » : a soft reference, the target may have been deleted) or « internal:entity »");
             }
         }
-        array_map([ColumnType::class, 'parse'], $columnTypes); // an unknown type fails at declaration
+    }
+
+    /** @var array<string, string> expanded declarations : « column » or « file.csv#column » => type */
+    public readonly array $columnTypes;
+
+    /** @var array<string, string> expanded : « column » or « file.csv#column » => « path.csv#column » | « internal:entity » */
+    public readonly array $references;
+
+    private static function expand(string $key, array $declared, array $columns): array
+    {
+        $out = [];
+        foreach ($declared as $k => $v) {
+            foreach (array_map('trim', explode(',', $k)) as $one) {
+                $column = str_contains($one, '#') ? substr($one, strpos($one, '#') + 1) : $one;
+                if (! in_array($column, $columns, true)) {
+                    throw new \InvalidArgumentException("Dataset « $key » : « $column » is not one of its columns");
+                }
+                if (isset($out[$one])) {
+                    throw new \InvalidArgumentException("Dataset « $key » : « $one » declared twice");
+                }
+                $out[$one] = $v;
+            }
+        }
+
+        return $out;
+    }
+
+    /** the declaration that applies to a column of one file : the file's own, else the dataset-wide one */
+    private function lookup(array $declared, string $path, string $column): ?string
+    {
+        foreach ($declared as $k => $v) {
+            if (str_contains($k, '#') && substr($k, strpos($k, '#') + 1) === $column) {
+                $file = strstr($k, '#', true);
+                if ($path === $file || str_ends_with($path, '/'.$file) || self::matches($file, $path)) {
+                    return $v;
+                }
+            }
+        }
+
+        return $declared[$column] ?? null;
+    }
+
+    /** « time/leaves_{year}.csv » matches « workforce/time/leaves_2026.csv » */
+    private static function matches(string $pattern, string $path): bool
+    {
+        return (bool) preg_match('#(^|/)'.str_replace('\\{year\\}', '\d{4}', preg_quote($pattern, '#')).'$#', $path);
+    }
+
+    public function typeOf(string $path, string $column): ?string
+    {
+        return $this->lookup($this->columnTypes, $path, $column);
+    }
+
+    public function referenceOf(string $path, string $column): ?string
+    {
+        return $this->lookup($this->references, $path, $column);
     }
 
     /**
-     * P1c-3 (ADR-966.27) — the contract v2 description of each column : its stable key, then its declared type, or
-     * « undeclared » (never guessed). The CSV header carries translated labels in the same order.
+     * P1c-3 bis — the relation a column carries : target, cardinality (a list column refers to several records), optional
+     * (an empty cell refers to nothing), and whether the target is in THIS archive (null when no archive is known).
      *
+     * @param  ?callable(string): bool  $inArchive  « path.csv » pattern => present in the archive
+     */
+    public function relationOf(string $path, string $column, ?callable $inArchive = null): ?array
+    {
+        $target = $this->referenceOf($path, $column);
+        if ($target === null) {
+            return null;
+        }
+        $type = ColumnType::parse((string) $this->typeOf($path, $column));
+        $internal = str_starts_with($target, 'internal:');
+        $file = $internal ? null : strstr($target, '#', true);
+        $where = null;
+        $resolves = match (substr($target, -1)) {
+            '!' => 'unless_withheld', '~' => 'unless_deleted', default => 'always'
+        };
+        $target = rtrim($target, '!~');
+        if (preg_match('/^(.*)\[([a-z0-9_]+)=(@?)([a-z0-9_]+)\]$/', $target, $q)) {
+            // the target key is unique only together with a qualifier : a constant, or the value of a column of the same row
+            [$target, $where] = [$q[1], [$q[2] => $q[3] === '@' ? ['column' => $q[4]] : $q[4]]];
+        }
+
+        return [
+            'target' => $internal ? null : $target,
+            'where' => $where,
+            'entity' => $internal ? substr($target, 9) : null,
+            'cardinality' => $type['type'] === 'identifier_list' ? 'many_to_many' : 'many_to_one',
+            'optional' => $type['nullable'],
+            'target_exported' => ! $internal,
+            'target_in_archive' => $internal ? false : ($inArchive ? $inArchive($file) : null),
+            // always : every value is a row of the target when it is in the archive ; unless_withheld : the target row may have been
+            // withheld from this recipient (counted in the exclusions) ; unless_deleted : a soft reference (no foreign key, by design)
+            // may name a record deleted since — the key stays as recorded, the application shows it « invalid »
+            'resolves' => $internal ? null : $resolves,
+        ];
+    }
+
+    /** « workforce/time/leaves_{year}.csv » is any yearly file of that name */
+    public static function pathMatches(string $pattern, string $path): bool
+    {
+        return $pattern === $path || self::matches($pattern, $path) && substr_count($pattern, '/') === substr_count($path, '/');
+    }
+
+    /** P1c-3 — columns of the dataset that no declaration types (dataset-wide or for a file) : must be none */
+    public function undeclaredColumns(): array
+    {
+        $typed = array_map(fn ($k) => str_contains($k, '#') ? substr($k, strpos($k, '#') + 1) : $k, array_keys($this->columnTypes));
+
+        return array_values(array_diff(array_unique($this->columns), $typed));
+    }
+
+    /**
+     * P1c-3 — the contract v2 description of the columns of ONE file, in header order : stable key, declared type (or
+     * « undeclared », never guessed), reference.
+     *
+     * @param  list<string>  $keys
      * @return list<array<string, mixed>>
      */
-    public function columnDescriptors(): array
+    public function fileColumnDescriptors(string $path, array $keys, ?callable $inArchive = null): array
     {
-        return array_map(fn (string $c) => ['key' => $c] + (isset($this->columnTypes[$c]) ? ColumnType::describe($this->columnTypes[$c]) : ['type' => 'undeclared'])
-            + (isset($this->references[$c]) ? ['references' => $this->references[$c]] : []), array_values(array_unique($this->columns)));
+        return array_map(function (string $c) use ($path, $inArchive) {
+            $type = $this->typeOf($path, $c);
+            $relation = $this->relationOf($path, $c, $inArchive);
+
+            return ['key' => $c] + ($type !== null ? ColumnType::describe($type) : ['type' => 'undeclared'])
+                + ($relation !== null ? array_filter(['references' => $relation['target'], 'relation' => array_filter($relation, fn ($v) => $v !== null)], fn ($v) => $v !== null) : []);
+        }, $keys);
     }
 
     /** P1b — a dataset accounting for every column of its tables (exported or excluded with a reason). */

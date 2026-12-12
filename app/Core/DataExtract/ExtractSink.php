@@ -39,6 +39,9 @@ final class ExtractSink
     /** @var array<string, array{sha256: string, bytes: int, dataset: ?string}> P1c-3 — every archive entry, hashed as written */
     public array $entries = [];
 
+    /** @var array<string, list<string>> P1c-3 — the stable column keys of each CSV entry, in header order (the manifest describes each file) */
+    public array $columnsOf = [];
+
     /** P1b-4 bis — verified copies : the archive is fed from them, they live until the sink (and so the archive) is done */
     private array $temps = [];
 
@@ -54,6 +57,9 @@ final class ExtractSink
     public function json(string $path, string $key, array $data, int $rows = 1): void
     {
         $this->put($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+        if (! array_is_list($data)) {
+            $this->columnsOf[$path] = array_keys($data); // P1c-3 bis : the properties of a JSON object are described and typed like columns
+        }
         $this->files[] = ['path' => $path, 'format' => 'json', 'rows' => $rows, 'description' => __("companyExport.files.$key")];
     }
 
@@ -71,14 +77,18 @@ final class ExtractSink
         rewind($out);
         $this->put($path, stream_get_contents($out));
         fclose($out);
+        $this->columnsOf[$path] = array_values($columns);
         $this->files[] = array_filter(['path' => $path, 'format' => 'csv', 'rows' => $n, 'period' => $period, 'description' => __("companyExport.files.$key")], fn ($v) => $v !== null);
     }
 
     /** A file whose content the provider wrote itself (e.g. a reused module export) ; $entry is its manifest line. */
-    public function content(string $path, string $content, array $entry): void
+    public function content(string $path, string $content, array $entry, ?array $columns = null): void
     {
         self::assertSafe($path);
         $this->put($path, $content);
+        if ($columns !== null) {
+            $this->columnsOf[$path] = array_values($columns);
+        }
         $this->files[] = ['path' => $path] + $entry;
     }
 
@@ -141,9 +151,15 @@ final class ExtractSink
         }
     }
 
-    public function exclude(string $what, string $reason): void
+    /**
+     * A declared exclusion. P1c-3 bis : $what and $reason are the English source (« :name » placeholders filled from $params),
+     * written in the archive language ; $code is its stable identifier (never translated).
+     */
+    public function exclude(string $what, string $reason, ?string $code = null, array $params = []): void
     {
-        $this->exclusions[] = ['what' => $what, 'reason' => $reason];
+        $this->exclusions[] = array_filter(['code' => $code,
+            'what' => $code ? ExtractText::t("exclusions.$code.what", $what, $params) : $what,
+            'reason' => $code ? ExtractText::t("exclusions.$code.reason", $reason, $params) : $reason], fn ($v) => $v !== null);
     }
 
     public function missing(string $part, string $reason, ?int $count): void

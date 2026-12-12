@@ -40,6 +40,9 @@ final class FileInclusion
 
     public const POLICY = 'excluded_by_policy';
 
+    /** P1c-3 (ADR-966.27) — the closed list of statuses a document index can carry */
+    public const STATUSES = [self::INCLUDED, self::MISSING, self::ALTERED, self::FOREIGN, self::UNPROVEN, self::UNSAFE, self::OVER_BUDGET, self::DENIED, self::POLICY];
+
     /** @var array<string, int> */
     private array $counts = [];
 
@@ -98,7 +101,8 @@ final class FileInclusion
     public function declare(string $part, string $label, string $index): void
     {
         if ($n = $this->counts[self::OVER_BUDGET] ?? 0) {
-            $this->sink->exclude("$n $label(s)", "beyond the size budget of one archive — listed in $index, ask support for a complement");
+            $this->sink->exclude(':count :label(s)', 'beyond the size budget of one archive — listed in :index, ask support for a complement', 'size_budget',
+                ['count' => $n, 'label' => ExtractText::t("files.$part", $label), 'index' => $index]);
         }
         foreach ([self::OVER_BUDGET, self::MISSING, self::ALTERED, self::FOREIGN, self::UNPROVEN, self::UNSAFE, self::DENIED, self::POLICY] as $status) {
             if ($n = $this->counts[$status] ?? 0) {

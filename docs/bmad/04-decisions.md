@@ -36239,3 +36239,70 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
 - Les descriptions de fichiers suivent la langue de génération ; le lisez-moi est en français.
 - Les relations sont déclarées sur un exemple.
 - Le multi-volume est préparé (empreinte par entrée), mais relève de P1c-5.
+
+### ADR-966.28 — P1c-3 bis : contrat d'extraction complet, typé, relié et lisible en deux langues (2026-12-12)
+
+**Contexte.** ADR-966.27 avait livré le contrat v2 avec un cliquet : 1 222 colonnes non déclarées, 35 jeux sous une base gelée, relations sur un exemple, LISEZMOI en français seulement. Le GO P1c-3 bis demande un invariant strict : 0 colonne non déclarée, 0 jeu exempté, 0 type inconnu, 0 contradiction entre la déclaration et les valeurs, des relations complètes, une archive localisée et une intégrité vérifiable par les outils standard.
+
+**Décision.**
+- **Typage complet, d'après la projection réellement exportée** (jamais d'après le nom ni le schéma SQL).
+  - Le cliquet est supprimé et `undeclaredColumns()` est vide pour tous les jeux.
+  - Un fournisseur qui ajoute une colonne non typée échoue au test.
+  - Le vocabulaire `ColumnType` est fermé (35 types). Le type logique est distinct de la représentation physique :
+    - montants en `amount_cents` (unités mineures) ;
+    - taux en `basis_points` ;
+    - quantités en `hundredths` ;
+    - décimaux exacts `decimal` (point) ou `decimal_comma` (virgule), jamais de flottant ;
+    - dates et heures en `datetime_utc`, `datetime_local` (fuseau de l'entreprise), `datetime_zoned` (fuseau de la ligne) ou `datetime_iso` (JSON).
+  - Les propriétés de `company.json` sont décrites et typées comme des colonnes.
+- **Représentations changées seulement sur anomalie démontrée**, avec `schema_version` porté à 2 :
+  - booléens `0`/`1` → `yes`/`no` :
+    - `workforce:time_details` ;
+    - `workforce_leave:absence_files` ;
+    - `workforce_discipline:discipline` ;
+    - `workforce_incidents:incidents` ;
+  - clés manquantes alors que d'autres jeux y renvoient : `contract_id` (contrats) et `job_role_id` (organisation), ajoutés **en fin de fichier** ;
+  - fuseau absent des activités du planning : colonne `timezone`, issue du créneau.
+- **Clé salarié (`EmployeeKey`)** : le matricule, ou `#<id>` s'il est vide (le matricule est facultatif ; 2 salariés DEV sur 245 en étaient dépourvus et apparaissaient sans clé). C'est la même clé partout, `employees.csv` compris.
+- **Relations complètes** : `chemin.csv#colonne[qualificatif]` avec les suffixes `!` et `~`, ou `internal:entité`.
+  - Le manifeste décrit chaque relation : cible, `where`, cardinalité, caractère facultatif, `target_exported`, `target_in_archive`, `resolves`.
+  - Valeurs de `resolves` :
+    - `always` ;
+    - `unless_withheld` : la cible a pu être retenue, et l'exclusion est déclarée ;
+    - `unless_deleted` : références souples par conception, par exemple au planning (ADR-710).
+  - Une relation n'ajoute jamais de donnée protégée.
+  - Le test d'intégrité référentielle résout chaque valeur quand la cible est dans l'archive.
+- **Langue** : l'archive est écrite dans la langue de son **destinataire**, selon la règle ADR-813 (`preferredLocale`).
+  - Le job restaure la langue du worker ensuite.
+  - Le manifeste porte `language` : code, source `en`, repli explicite et liste de ce qui n'est jamais traduit (clés, codes, identifiants, types, chemins, valeurs).
+  - Les textes passent par `ExtractText::t()` : anglais source dans le code, traductions dans `lang/{locale}/dataExtract.php` (FR livré).
+  - Les éléments traduits sont : règles d'évolution, conventions, description des types, intégrité, LISEZMOI et exclusions.
+  - Chaque exclusion reçoit un `code` stable et non traduit : 26 codes.
+  - Le nom `LISEZMOI.txt` reste stable dans toutes les langues.
+- **Intégrité** : `SHA256SUMS` est vérifié par `shasum -a 256 -c` et par `sha256sum -c`. Le test couvre :
+  - un fichier de 3 Mo copié octet par octet ;
+  - un nom avec accents, espaces et ponctuation ;
+  - une altération détectée par les deux outils.
+- **Anomalies corrigées en chemin** :
+  - un avenant signé n'enregistre qu'un document généré pour lui, dans sa société (fb655279) ;
+  - `types.csv` inclut les types plateforme utilisés par la société ;
+  - les références vers une demande de document supprimée sont vidées et déclarées (`request_orphans`) ;
+  - les commandes de nettoyage E2E et onboarding ne laissent plus de référence orpheline ;
+  - `company.json` est relu en base, plus en mémoire ;
+  - la période corrigée d'un import de bulletins est validée `AAAA-MM`.
+
+**Preuves.**
+- Suite DataExtract complète : 94 tests, dont :
+  - le contrat cellule par cellule et l'intégrité référentielle ;
+  - parité FR/EN : mêmes clés, types, codes et données, aucun texte non traduit ;
+  - langue du destinataire et restauration de la langue du worker ;
+  - outils standard d'intégrité ;
+  - salarié sans matricule.
+- DEV (MySQL), données réelles : 13 sociétés avec membres, toutes conformes ; 103 195 cellules contrôlées et 6 026 références résolues, en FR comme en EN.
+- Exemples FR et EN dans `docs/bmad/p1c-3-manifest-v2/{fr,en}/` (société de recette fictive) : 32 jeux, 92 fichiers, 1 180 colonnes, 102 relations ; 96/96 OK avec `shasum` comme avec `sha256sum`.
+
+**Réserves.**
+- Les deux conventions décimales (point et virgule) coexistent selon les fichiers. Elles sont déclarées, et l'harmonisation demanderait un changement de schéma.
+- `issued_at` de la facturation est le jour calendaire de l'instant UTC.
+- `scope_id` des tarifs d'actes et `shift_id` du planning sont des identifiants internes (`internal:`).
+- Le cumul annuel de paie fait une requête N+1 sur `calculation_line_id`.

@@ -35,7 +35,7 @@ final class JsonProjection
     {
         foreach ($this->dropped as $label => $keys) {
             ksort($keys);
-            $sink->exclude("$label : keys not yet classified : ".implode(', ', array_keys($keys)), 'unclassified — never exported until classified');
+            $sink->exclude(':label : keys not yet classified : :keys', 'unclassified — never exported until classified', 'unclassified_keys', ['label' => $label, 'keys' => implode(', ', array_keys($keys))]);
         }
     }
 
