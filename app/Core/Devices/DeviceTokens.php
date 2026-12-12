@@ -24,7 +24,9 @@ class DeviceTokens
     public const ERROR_INVALID = 'invalid_grant';
     public const ERROR_REUSED = 'token_reused';
 
-    public function __construct(private readonly DeviceLifecycle $lifecycle) {}
+    public const ERROR_MODE = 'auth_mode_mismatch';
+
+    public function __construct(private readonly DeviceLifecycle $lifecycle, private readonly DeviceCoverage $coverage) {}
 
     /**
      * Issue a fresh pair in a NEW family (first pairing or re-pairing). Must run inside the caller's transaction, with
@@ -37,15 +39,24 @@ class DeviceTokens
         $familyExpires = now()->addSeconds((int) config('devices.tokens.family_ttl'));
         DeviceSession::create(['device_id' => $lockedDevice->id, 'started_at' => now(), 'ip' => $ip, 'app_version' => $lockedDevice->app_version]);
 
-        return $this->issuePair($lockedDevice, (string) Str::ulid(), $familyExpires, $ip);
+        return $this->issuePair($lockedDevice, (string) Str::ulid(), $familyExpires, $ip, $lockedDevice->auth_mode ?? DeviceAuthMode::NATIVE_BEARER);
     }
 
     /**
-     * Rotate a refresh token.
+     * Rotate a refresh token, presented through $transport (the request's mode, decided by the server).
+     *
+     * Order of the checks (ADR-967.2) :
+     *  1. unknown token, wrong transport                         → refused, nothing touched ;
+     *  2. family CLOSED (token revoked : suspension, revocation, replacement by re-pairing) or family expired
+     *                                                            → refused, never a suspension : an old stolen secret
+     *                                                              can not suspend a re-paired device again and again ;
+     *  3. consumed token of a LIVE family                        → reuse = compromise : suspension + critical alert ;
+     *  4. device unusable or its grant no longer valid           → refused ;
+     *  5. otherwise                                              → rotation.
      *
      * @return array{ok: true, tokens: array}|array{ok: false, error: string}
      */
-    public function refresh(string $plainRefresh, ?string $ip): array
+    public function refresh(string $plainRefresh, ?string $ip, string $transport = DeviceAuthMode::NATIVE_BEARER): array
     {
         if (! str_starts_with($plainRefresh, DeviceSecrets::PREFIX_REFRESH)) {
             return ['ok' => false, 'error' => self::ERROR_INVALID];
@@ -55,16 +66,21 @@ class DeviceTokens
         if ($probe === null) {
             return ['ok' => false, 'error' => self::ERROR_INVALID];
         }
+        if ($probe->auth_mode !== $transport) {
+            return ['ok' => false, 'error' => self::ERROR_MODE];                 // a cookie credential never becomes JSON, and back
+        }
 
         $outcome = DB::transaction(function () use ($probe, $hash, $ip) {
             $device = Device::query()->whereKey($probe->device_id)->lockForUpdate()->firstOrFail();
             $token = DeviceToken::query()->where('token_hash', $hash)->lockForUpdate()->firstOrFail();
 
-            if ($token->used_at !== null) {
-                return ['reuse' => $device];                                  // handled after commit (suspension is its own transaction)
+            if ($token->revoked_at !== null || ($token->family_expires_at && $token->family_expires_at->isPast())) {
+                return ['error' => self::ERROR_INVALID];                      // closed or expired family : refusal only
             }
-            if ($token->revoked_at !== null || ! $device->isUsable()
-                || $token->expires_at->isPast() || ($token->family_expires_at && $token->family_expires_at->isPast())) {
+            if ($token->used_at !== null) {
+                return ['reuse' => $device];                                  // live family : handled after commit (own transaction)
+            }
+            if (! $device->isUsable() || $token->expires_at->isPast() || ! $this->coverage->deviceStillValid($device)) {
                 return ['error' => self::ERROR_INVALID];
             }
 
@@ -73,7 +89,7 @@ class DeviceTokens
             DeviceToken::query()->where('family_id', $token->family_id)->where('type', DeviceToken::ACCESS)->whereNull('revoked_at')
                 ->update(['revoked_at' => now()]);
 
-            return ['tokens' => $this->issuePair($device, $token->family_id, $token->family_expires_at, $ip)];
+            return ['tokens' => $this->issuePair($device, $token->family_id, $token->family_expires_at, $ip, $token->auth_mode)];
         });
 
         if (isset($outcome['reuse'])) {
@@ -89,7 +105,7 @@ class DeviceTokens
         return isset($outcome['error']) ? ['ok' => false, 'error' => $outcome['error']] : ['ok' => true, 'tokens' => $outcome['tokens']];
     }
 
-    private function issuePair(Device $device, string $familyId, $familyExpires, ?string $ip): array
+    private function issuePair(Device $device, string $familyId, $familyExpires, ?string $ip, string $mode): array
     {
         $access = DeviceSecrets::token(DeviceSecrets::PREFIX_ACCESS);
         $refresh = DeviceSecrets::token(DeviceSecrets::PREFIX_REFRESH);
@@ -100,7 +116,7 @@ class DeviceTokens
         }
 
         foreach ([[DeviceToken::ACCESS, $access, now()->addSeconds($accessTtl)], [DeviceToken::REFRESH, $refresh, $refreshExpires]] as [$type, $plain, $expires]) {
-            DeviceToken::create(['device_id' => $device->id, 'type' => $type, 'token_hash' => DeviceSecrets::hash($plain),
+            DeviceToken::create(['device_id' => $device->id, 'type' => $type, 'auth_mode' => $mode, 'token_hash' => DeviceSecrets::hash($plain),
                 'prefix' => DeviceSecrets::displayPrefix($plain), 'family_id' => $familyId, 'expires_at' => $expires,
                 'family_expires_at' => $familyExpires, 'last_ip' => $ip]);
         }

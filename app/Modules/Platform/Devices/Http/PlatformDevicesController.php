@@ -39,7 +39,7 @@ class PlatformDevicesController
 
         return $pairing === null
             ? response()->json(['error' => 'unknown_or_expired_code'], 404)
-            : response()->json(['pairing' => ['id' => $pairing->id, 'declared' => $pairing->declared_info, 'expires_at' => $pairing->expires_at]]);
+            : response()->json(['pairing' => ['id' => $pairing->id, 'declared' => $pairing->declared_info, 'auth_mode' => $pairing->auth_mode, 'expires_at' => $pairing->expires_at]]);
     }
 
     public function approve(Request $request, DevicePairing $pairing): JsonResponse
@@ -48,6 +48,7 @@ class PlatformDevicesController
             'user_code' => ['required', 'string', 'max:20'], 'code' => ['required', 'string', 'max:32'],
             'name' => ['required', 'string', 'max:100'], 'application_key' => ['required', 'string', 'max:60'],
             'capabilities' => ['array'], 'capabilities.*' => ['string', 'max:80'], 'device_id' => ['nullable', 'string', 'size:26'],
+            'auth_mode' => ['required', 'string', 'in:browser_cookie,native_bearer'],   // ADR-967.2 : explicit acknowledgement
         ]);
         $operator = $this->operator($request);
         if (! $this->ops->confirmsPairing($pairing, $input['user_code'])) {
@@ -122,7 +123,7 @@ class PlatformDevicesController
     /** Never a token, a hash or a code. */
     private static function present(Device $d): array
     {
-        return ['id' => $d->public_id, 'name' => $d->name, 'kind' => $d->kind, 'status' => $d->status, 'application' => $d->application_key,
+        return ['id' => $d->public_id, 'name' => $d->name, 'kind' => $d->kind, 'auth_mode' => $d->auth_mode, 'status' => $d->status, 'application' => $d->application_key,
             'capabilities' => $d->capabilities, 'responsible_user_id' => $d->responsible_user_id, 'approved_at' => $d->approved_at,
             'last_seen_at' => $d->last_seen_at, 'app_version' => $d->app_version, 'suspend_reason' => $d->suspend_reason, 'revoked_at' => $d->revoked_at];
     }

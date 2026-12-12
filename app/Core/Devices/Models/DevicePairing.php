@@ -19,7 +19,7 @@ class DevicePairing extends Model
     public const CONSUMED = 'consumed';
 
     protected $fillable = [
-        'device_code_hash', 'user_code_hash', 'status', 'expires_at', 'interval', 'attempts', 'last_polled_at',
+        'device_code_hash', 'user_code_hash', 'status', 'auth_mode', 'expires_at', 'interval', 'attempts', 'last_polled_at',
         'declared_info', 'approved_grant', 'request_ip', 'device_id', 'decided_by', 'decided_at',
     ];
 

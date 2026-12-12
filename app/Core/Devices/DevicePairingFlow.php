@@ -29,6 +29,7 @@ final class DevicePairingFlow
     public const DENIED = 'access_denied';
     public const EXPIRED = 'expired_token';
     public const INVALID = 'invalid_grant';
+    public const MODE_MISMATCH = 'auth_mode_mismatch';
 
     public function __construct(
         private readonly DeviceApplicationRegistry $applications,
@@ -36,11 +37,15 @@ final class DevicePairingFlow
         private readonly DeviceTokens $tokens,
         private readonly DeviceLifecycle $lifecycle,
         private readonly AuditLogger $audit,
+        private readonly DeviceCoverage $coverage,
     ) {}
 
     /** @return array{device_code: string, user_code: string, expires_in: int, interval: int} */
-    public function start(array $declared, ?string $ip): array
+    public function start(array $declared, ?string $ip, string $authMode = DeviceAuthMode::NATIVE_BEARER): array
     {
+        if (! in_array($authMode, DeviceAuthMode::ALL, true)) {
+            throw new \DomainException('Unknown authentication mode.');
+        }
         $deviceCode = DeviceSecrets::token(DeviceSecrets::PREFIX_DEVICE_CODE);
         for ($try = 0; ; $try++) {
             $userCode = DeviceSecrets::userCode();
@@ -54,7 +59,7 @@ final class DevicePairingFlow
         }
 
         DevicePairing::create([
-            'device_code_hash' => DeviceSecrets::hash($deviceCode), 'user_code_hash' => $userHash, 'status' => DevicePairing::PENDING,
+            'device_code_hash' => DeviceSecrets::hash($deviceCode), 'user_code_hash' => $userHash, 'status' => DevicePairing::PENDING, 'auth_mode' => $authMode,
             'expires_at' => now()->addSeconds((int) config('devices.pairing.expires_in')),
             'interval' => (int) config('devices.pairing.interval'), 'declared_info' => self::declared($declared), 'request_ip' => $ip,
         ]);
@@ -80,8 +85,12 @@ final class DevicePairingFlow
      * $repairDevice : re-pair this existing device (same identity, history, configuration) instead of creating one.
      */
     public function approve(DevicePairing $pairing, DeviceActor $operator, string $applicationKey, string $name, array $capabilities,
-        callable $approverHolds, ?Device $repairDevice = null): DevicePairing
+        callable $approverHolds, ?Device $repairDevice = null, ?string $acknowledgedMode = null): DevicePairing
     {
+        // ADR-967.2 : the approver must see and acknowledge the transport mode they authorise (native = readable refresh token)
+        if ($acknowledgedMode !== $pairing->auth_mode) {
+            throw new \DomainException('The authentication mode must be explicitly acknowledged by the approver.');
+        }
         $application = $this->applications->get($applicationKey);
         DeviceOwnerScope::assertSupported(DeviceOwnerScope::PLATFORM);
         if (! in_array(DeviceOwnerScope::PLATFORM, $application->ownerScopes(), true)) {
@@ -101,14 +110,14 @@ final class DevicePairingFlow
                 'status' => DevicePairing::APPROVED, 'decided_by' => $operator->operatorId(), 'decided_at' => now(),
                 'device_id' => $repairDevice?->id,
                 'approved_grant' => ['name' => mb_substr($name, 0, 100), 'application_key' => $applicationKey, 'capabilities' => $granted,
-                    'responsible_user_id' => $operator->operatorId()],
+                    'responsible_user_id' => $operator->operatorId(), 'auth_mode' => $locked->auth_mode],
             ])->save();
 
             return $locked;
         });
 
         $this->audit->logPlatform($repairDevice ? AuditAction::DEVICE_REPAIR_APPROVED : AuditAction::DEVICE_PAIRING_APPROVED, 'device_pairing',
-            (string) $updated->id, [...$operator->auditOptions(), 'metadata' => ['application' => $applicationKey, 'capabilities' => $granted,
+            (string) $updated->id, [...$operator->auditOptions(), 'metadata' => ['application' => $applicationKey, 'capabilities' => $granted, 'auth_mode' => $updated->auth_mode,
                 'device' => $repairDevice?->public_id]]);
 
         return $updated;
@@ -128,17 +137,21 @@ final class DevicePairingFlow
      *
      * @return array{error: string, interval?: int}|array{device: Device, tokens: array}
      */
-    public function exchange(string $plainDeviceCode, ?string $ip): array
+    public function exchange(string $plainDeviceCode, ?string $ip, string $transport = DeviceAuthMode::NATIVE_BEARER): array
     {
         if (! str_starts_with($plainDeviceCode, DeviceSecrets::PREFIX_DEVICE_CODE)) {
             return ['error' => self::INVALID];
         }
         $hash = DeviceSecrets::hash($plainDeviceCode);
 
-        return DB::transaction(function () use ($hash, $ip) {
+        $revoked = null;
+        $result = DB::transaction(function () use ($hash, $ip, $transport, &$revoked) {
             $pairing = DevicePairing::query()->where('device_code_hash', $hash)->lockForUpdate()->first();
             if ($pairing === null || $pairing->status === DevicePairing::CONSUMED) {
                 return ['error' => self::INVALID];
+            }
+            if ($pairing->auth_mode !== $transport) {
+                return ['error' => self::MODE_MISMATCH];                       // the mode was fixed at start : never converted
             }
             if ($pairing->status === DevicePairing::DENIED) {
                 return ['error' => self::DENIED];
@@ -157,8 +170,16 @@ final class DevicePairingFlow
                 return $tooSoon ? ['error' => self::SLOW_DOWN, 'interval' => $pairing->interval] : ['error' => self::PENDING];
             }
 
-            // approved : consume, create or re-attach the device, issue credentials — all or nothing
+            // approved : the approval must still be backed by today's rights (ADR-967.2) — never issue on a stale grant
             $grant = $pairing->approved_grant;
+            if (! $this->coverage->grantStillValid(DeviceOwnerScope::PLATFORM, $grant['responsible_user_id'] ?? null, $grant['application_key'] ?? null, $grant['capabilities'] ?? [])) {
+                $pairing->forceFill(['status' => DevicePairing::DENIED])->save();
+                $revoked = $pairing;
+
+                return ['error' => self::DENIED];
+            }
+
+            // consume, create or re-attach the device, issue credentials — all or nothing
             if ($pairing->device_id !== null) {
                 $device = Device::query()->whereKey($pairing->device_id)->lockForUpdate()->firstOrFail();
                 if ($device->status === DeviceStatus::REVOKED) {
@@ -170,13 +191,13 @@ final class DevicePairingFlow
                 }
             } else {
                 $info = $pairing->declared_info ?? [];
-                $device = Device::create(['owner_scope' => DeviceOwnerScope::PLATFORM, 'name' => $grant['name'],
+                $device = Device::create(['owner_scope' => DeviceOwnerScope::PLATFORM, 'name' => $grant['name'], 'auth_mode' => $pairing->auth_mode,
                     'kind' => in_array($info['kind'] ?? null, Device::KINDS, true) ? $info['kind'] : 'web', 'status' => DeviceStatus::PENDING]);
                 $device = Device::query()->whereKey($device->id)->lockForUpdate()->firstOrFail();
                 DeviceStatus::assertTransition($device->status, DeviceStatus::ACTIVE);
             }
             $device->forceFill([
-                'status' => DeviceStatus::ACTIVE, 'name' => $grant['name'], 'application_key' => $grant['application_key'],
+                'status' => DeviceStatus::ACTIVE, 'auth_mode' => $pairing->auth_mode, 'name' => $grant['name'], 'application_key' => $grant['application_key'],
                 'capabilities' => $grant['capabilities'], 'approved_by' => $pairing->decided_by, 'approved_at' => $pairing->decided_at,
                 'responsible_user_id' => $grant['responsible_user_id'], 'last_ip' => $ip,
                 'app_version' => $pairing->declared_info['app_version'] ?? $device->app_version,
@@ -186,6 +207,13 @@ final class DevicePairingFlow
 
             return ['device' => $device, 'tokens' => $this->tokens->issueNewFamily($device, $ip)];
         });
+
+        if ($revoked !== null) {
+            $this->audit->logPlatform(AuditAction::DEVICE_PAIRING_DENIED, 'device_pairing', (string) $revoked->id,
+                [...DeviceActor::system()->auditOptions(), 'severity' => 'warning', 'metadata' => ['reason' => 'grant_no_longer_covered']]);
+        }
+
+        return $result;
     }
 
     /** Only plain, bounded, declarative fields are kept from what an anonymous device says about itself. */

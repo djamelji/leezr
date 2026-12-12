@@ -36,6 +36,28 @@ final class DeviceCoverage
     }
 
     /**
+     * ADR-967.2 — may credentials be issued NOW for this grant ? Application still declared, responsible operator
+     * still existing and active, every capability still covered. An approval never outlives the rights behind it.
+     */
+    public function grantStillValid(string $ownerScope, ?int $responsibleId, ?string $applicationKey, array $capabilities): bool
+    {
+        if ($applicationKey === null || app(DeviceApplicationRegistry::class)->find($applicationKey) === null || $responsibleId === null) {
+            return false;
+        }
+        $policy = $this->policy($ownerScope);
+        if (! $policy->operatorIsActive($responsibleId)) {
+            return false;
+        }
+
+        return $this->capabilities->uncoveredGrant($applicationKey, $capabilities, fn (string $p) => $policy->operatorHolds($responsibleId, $p)) === [];
+    }
+
+    public function deviceStillValid(Device $device): bool
+    {
+        return $this->grantStillValid($device->owner_scope, $device->responsible_user_id, $device->application_key, $device->capabilities ?? []);
+    }
+
+    /**
      * Called by every Platform RBAC mutation path (role permissions, operator roles, operator deletion), AFTER its
      * commit and outside its transaction. Never throws : the RBAC change itself must never fail because of devices.
      * Proactive only — the effective control is the per-request coverage check.
