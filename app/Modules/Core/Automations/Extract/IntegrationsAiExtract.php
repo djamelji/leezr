@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * P1b-6 (ADR-966) — integrations and the AI assistant, as the company configured them : API clients (name, scopes, allowed
  * addresses, status — never a key), connections (provider, label, status — never the credentials ; their settings key by
- * key, none classified yet so declared), external ids, webhook subscriptions (events, status, URL WITHOUT its query string,
- * user info nor fragment, which may carry a secret ; never the signing secret), assistant settings, standing orders and
+ * key, none classified yet so declared), external ids, webhook subscriptions (events, status — never the URL,
+ * whose path, host or parameters may carry a secret, never the signing secret), assistant settings, standing orders and
  * drafts (whose content may carry HR data : pending the owner's policy).
  */
 final class IntegrationsAiExtract
@@ -28,7 +28,7 @@ final class IntegrationsAiExtract
         $excluded = [
             'integration_connections' => self::TENANT + ['credentials' => 'secret : provider credentials (never exported)'],
             'integration_external_ids' => self::TENANT + ['last_synced_hash' => 'technical synchronisation fingerprint'],
-            'webhook_subscriptions' => self::TENANT + ['secret' => 'secret : webhook signing secret (never exported)', 'failure_count' => 'technical delivery counter'],
+            'webhook_subscriptions' => self::TENANT + ['secret' => 'secret : webhook signing secret (never exported)', 'url' => 'may carry a secret in its path, host or parameters (Slack-like hook URLs) : withheld (ADR-966.8)', 'failure_count' => 'technical delivery counter'],
             'ai_drafts' => self::TENANT + ['payload' => 'content of the draft : may carry HR or personal data — pending the owner\'s policy (a sensitive datum does not become ordinary in the assistant)'],
         ];
 
@@ -54,17 +54,6 @@ final class IntegrationsAiExtract
         $json->declareDropped($sink);
     }
 
-    /** scheme://host[:port]/path only : a query string, user info or fragment may carry a secret */
-    public static function safeUrl(?string $url): string
-    {
-        $u = parse_url((string) $url);
-        if (! $u || empty($u['host'])) {
-            return '';
-        }
-
-        return ($u['scheme'] ?? 'https').'://'.$u['host'].(isset($u['port']) ? ':'.$u['port'] : '').($u['path'] ?? '');
-    }
-
     /** @return array<string, TableProjection> */
     private static function projections(JsonProjection $json, callable $user): array
     {
@@ -80,7 +69,7 @@ final class IntegrationsAiExtract
                 'last_success_at' => 'last_success_at', 'created_at' => 'created_at', 'updated_at' => 'updated_at']),
             'external_ids' => $t('integration_external_ids', ['connection_id' => 'integration_connection_id', 'resource_type' => 'resource_type', 'resource_id' => 'resource_id',
                 'external_id' => 'external_id', 'external_version' => 'external_version', 'created_at' => 'created_at', 'updated_at' => 'updated_at', 'external_id_row' => 'id']),
-            'webhooks' => $t('webhook_subscriptions', ['webhook_id' => 'id', 'connection_id' => 'integration_connection_id', 'url' => ['url', fn ($v) => self::safeUrl($v)], 'events' => 'events',
+            'webhooks' => $t('webhook_subscriptions', ['webhook_id' => 'id', 'connection_id' => 'integration_connection_id', 'events' => 'events',
                 'status' => 'status', 'created_by' => ['created_by', $user], 'created_at' => 'created_at', 'updated_at' => 'updated_at']),
             'assistant_settings' => $t('ai_assistant_settings', ['enabled' => ['enabled', $yes], 'monthly_request_cap' => 'monthly_request_cap',
                 'provider_acknowledged' => ['provider_acknowledged', $yes], 'orders_suspended' => ['orders_suspended', $yes], 'enabled_by' => ['enabled_by', $user],

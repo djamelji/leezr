@@ -55,8 +55,16 @@ class CompanyDataExportService
         try {
             $result = app()->make(CompanyDataExportBuilder::class, ['company' => $export->company])->build($export);
             $status = ($result['manifest']['outcome'] ?? 'complete') === 'complete' ? CompanyDataExport::READY : CompanyDataExport::PARTIAL;
-            $export->update(['status' => $status, 'path' => $result['path'], 'size_bytes' => $result['size'], 'manifest' => $result['manifest'],
-                'finished_at' => now(), 'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days'))]);
+            // P1b-7 (ADR-966.8) : only a still-running export becomes available — a revocation during the build wins
+            $delivered = CompanyDataExport::whereKey($export->id)->where('status', CompanyDataExport::RUNNING)->update(['status' => $status, 'path' => $result['path'],
+                'size_bytes' => $result['size'], 'manifest' => json_encode($result['manifest'] + ($result['exposed'] ? ['exposed_datasets' => $result['exposed']] : [])), 'finished_at' => now(),
+                'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days'))]);
+            if ($delivered === 0) {
+                Storage::disk($export->disk)->delete($result['path']);
+
+                return;
+            }
+            $export->refresh();
             // ADR-963 — an export lives until its TTL then is purged : a TEMPORARY file (registered, physically counted,
             // outside the commercial quota ; bounded by the TTL and the existing purge)
             app(\App\Core\Storage\TenantStorage::class)->adopt($export->company_id, $export->disk, $result['path'], 'exports',
@@ -70,9 +78,14 @@ class CompanyDataExportService
             } catch (\Throwable $e) {
                 Log::warning('[company-export] ready notice not sent', ['export' => $export->id, 'error' => $e->getMessage()]);
             }
+        } catch (ExportWithdrawn) {
+            return; // revoked during the build : it stays revoked, nothing was kept
         } catch (\Throwable $e) {
             report($e);
-            $export->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => mb_substr($e->getMessage(), 0, 500)]);
+            if (CompanyDataExport::whereKey($export->id)->where('status', CompanyDataExport::RUNNING)
+                ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => mb_substr($e->getMessage(), 0, 500)]) === 0) {
+                return; // revoked meanwhile : it stays revoked
+            }
             app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $export->id, [
                 'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed'],
             ]);

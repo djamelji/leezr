@@ -60,7 +60,7 @@ class DataExtractOtherModulesTest extends TestCase
             'settings' => json_encode(['api_token' => "SETTING-TOKEN-$m"])] + $at);
         DB::table('integration_external_ids')->insert(['company_id' => $c->id, 'integration_connection_id' => $conn, 'resource_type' => 'employee', 'resource_id' => 1,
             'external_id' => "EXT-$m", 'last_synced_hash' => "SYNCHASH-$m"] + $at);
-        DB::table('webhook_subscriptions')->insert(['company_id' => $c->id, 'url' => "https://hook:URLPASS-$m@example.test/in?token=URLTOKEN-$m#frag", 'events' => json_encode(['employee.created']),
+        DB::table('webhook_subscriptions')->insert(['company_id' => $c->id, 'url' => "https://hook:URLPASS-$m@HOSTSECRET-$m.example.test/services/PATHSECRET-$m?token=URLTOKEN-$m#frag", 'events' => json_encode(['employee.created']),
             'secret' => "WEBHOOK-SECRET-$m"] + $at);
         DB::table('ai_assistant_settings')->insert(['company_id' => $c->id, 'enabled' => true, 'monthly_request_cap' => 500] + $at);
         DB::table('ai_standing_orders')->insert(['company_id' => $c->id, 'tool' => "relance_$m"] + $at);
@@ -113,7 +113,7 @@ class DataExtractOtherModulesTest extends TestCase
         $this->assertSame('ERP EXP', $this->rows($f['settings/integrations/api_clients.csv'])[0]['Libellé']);
         $this->assertSame(['payfit', 'Paie EXP', ''], array_values(array_intersect_key($this->rows($f['settings/integrations/connections.csv'])[0], array_flip(['Fournisseur', 'Libellé', 'Réglages (JSON)']))));
         $this->assertSame('EXT-EXP', $this->rows($f['settings/integrations/external_ids.csv'])[0]['Identifiant externe']);
-        $this->assertSame('https://example.test/in', $this->rows($f['settings/integrations/webhooks.csv'])[0]['URL (sans paramètres)']);
+        $this->assertSame('["employee.created"]', $this->rows($f['settings/integrations/webhooks.csv'])[0]['Événements (JSON)']);
         $this->assertSame('500', $this->rows($f['settings/integrations/assistant_settings.csv'])[0]['Plafond mensuel de requêtes']);
         $this->assertSame(['letter', 'Rita EXP RH'], [$this->rows($f['settings/integrations/assistant_drafts.csv'])[0]['Outil'], $this->rows($f['settings/integrations/assistant_drafts.csv'])[0]['Auteur']]);
         $this->assertSame('badge_EXP', $this->rows($f['settings/modules/field_mappings.csv'])[0]['Champ']);
@@ -132,7 +132,7 @@ class DataExtractOtherModulesTest extends TestCase
     public function test_never_a_secret_a_draft_content_an_internal_note_a_counter_or_the_twin(): void
     {
         $all = implode("\n", $this->archive());
-        foreach (['CREDENTIAL-EXP', 'SETTING-TOKEN', 'SYNCHASH', 'URLPASS', 'URLTOKEN', 'frag', 'WEBHOOK-SECRET', 'DRAFT-CONTENT', 'INTERNAL-NOTE', '987654', 'TWIN'] as $never) {
+        foreach (['CREDENTIAL-EXP', 'SETTING-TOKEN', 'SYNCHASH', 'URLPASS', 'URLTOKEN', 'HOSTSECRET', 'PATHSECRET', 'frag', 'WEBHOOK-SECRET', 'DRAFT-CONTENT', 'INTERNAL-NOTE', '987654', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }
     }

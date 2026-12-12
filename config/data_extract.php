@@ -35,6 +35,15 @@ return [
         'plans' => 'catalogue des plans',
     ],
 
+    /*
+     * P1b-7 (ADR-966.8) — the owner's exposure policy : the ONLY way a confidential or sensitive dataset enters an archive.
+     * One entry per dataset key, with the decision that opened it. Empty = every such dataset locked. Never read from a request.
+     */
+    'exposure' => [
+        // historical : in the archive since ADR-846 (before P1b), kept as is pending the owner's policy — flagged, not new
+        'core.documents:documents' => ['decision' => 'historical — archive content since ADR-846, to be confirmed by the owner\'s policy'],
+    ],
+
     'partial' => [
         'ai_drafts' => 'brouillons de l\'assistant exportés (outil, nature, statut, auteur) ; contenu (payload) : peut porter des données RH — politique du propriétaire',
         'integration_connections' => 'connexions exportées sans credentials ; réglages (settings) projetés clé par clé, aucune clé encore classée : déclarées dans le manifeste',

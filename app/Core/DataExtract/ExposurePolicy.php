@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Core\DataExtract;
+
+use App\Core\Models\Company;
+use App\Core\Models\User;
+
+/**
+ * P1b-7 (ADR-966.8) — the one lock on confidential and sensitive datasets. Closed by default : such a dataset is produced
+ * only when ALL hold —
+ *  1. the owner's exposure policy names THIS dataset (config `data_extract.exposure`, keyed by dataset : never a global
+ *     switch, never set from a request) with the decision that opened it ;
+ *  2. the person who receives the archive is still an active member of the company ;
+ *  3. that person holds the dataset's business permission (RBAC ; the classification alone never grants anything, the
+ *     permission alone never opens a locked dataset).
+ * Checked when the archive is built (before each dataset, so a change during the build is seen) and again at download.
+ */
+final class ExposurePolicy
+{
+    public const LOCKED_SENSITIVITIES = ['confidential', 'sensitive'];
+
+    public const LOCKED = 'locked_by_policy';
+
+    public const DENIED = 'permission_denied';
+
+    public static function isLocked(DatasetDefinition $dataset): bool
+    {
+        return in_array($dataset->sensitivity, self::LOCKED_SENSITIVITIES, true);
+    }
+
+    /** the owner's decision opening this dataset, or null */
+    public static function decision(string $datasetKey): ?string
+    {
+        $rule = (config('data_extract.exposure') ?? [])[$datasetKey] ?? null;
+
+        return is_array($rule) && is_string($rule['decision'] ?? null) && trim($rule['decision']) !== '' ? $rule['decision'] : null;
+    }
+
+    /** null : the dataset may be produced for this holder ; otherwise why it is withheld */
+    public static function refusal(DatasetDefinition $dataset, Company $company, ?User $holder): ?string
+    {
+        if (! self::isLocked($dataset)) {
+            return null;
+        }
+        if (self::decision($dataset->key) === null) {
+            return self::LOCKED;
+        }
+        $membership = $holder?->membershipFor($company);
+        if ($membership === null || $membership->isSuspended()) {
+            return self::DENIED;
+        }
+        if ($dataset->permission !== null && ! $holder->hasCompanyPermission($company, $dataset->permission)) {
+            return self::DENIED;
+        }
+
+        return null;
+    }
+
+    /** who receives the archive : the designated recipient (exceptional export) or the requester */
+    public static function holder(?int $recipientUserId, ?int $requesterUserId): ?User
+    {
+        $id = $recipientUserId ?? $requesterUserId;
+
+        return $id ? User::find($id) : null;
+    }
+}

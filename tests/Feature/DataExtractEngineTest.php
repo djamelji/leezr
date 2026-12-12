@@ -177,6 +177,7 @@ class DataExtractEngineTest extends TestCase
     {
         $owner = $this->company;
         $this->company = Company::create(['name' => 'Vide', 'slug' => 'vide', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']); // the requester is a member (ADR-966.8)
         $files = $this->assertIdentical('empty company');
         $this->assertSame('complete', json_decode($files['manifest.json'], true)['outcome']);
 

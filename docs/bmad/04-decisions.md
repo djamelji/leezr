@@ -35686,3 +35686,37 @@ Aucune suppression de fichier.
 - 11 valeurs interdites sont absentes de toute l'archive : identifiants, jeton dans les réglages, empreinte de synchronisation, mot de passe et jeton dans l'URL, fragment, secret de webhook, contenu de brouillon, note interne, compteur, jumelle.
 
 **Couverture.** Plus aucune structure « à faire ». Restent les 30 `pending_policy` : P1b-7, décision du propriétaire.
+
+### ADR-966.8 — P1b-7 : verrou des données confidentielles et sensibles (2026-12-12)
+
+**Contexte.** P1b-7 va déclarer la paie, la DSN, la discipline, les justificatifs sensibles, la géolocalisation, les notifications individuelles et le contenu des brouillons IA. Jusqu'ici le moteur produisait **tous** les jeux de données : il ignorait `sensitivity` et `permission`.
+
+**Décision.**
+- **Un seul verrou, dans le Core** : `App\Core\DataExtract\ExposurePolicy`. Il ne contient aucune logique métier.
+- **Fermé par défaut.** Un jeu `confidential` ou `sensitive` n'est produit que si TOUTES les conditions suivantes sont vraies :
+  1. la politique d'exposition du propriétaire (`config('data_extract.exposure')`) nomme **ce** jeu de données, avec la décision qui l'ouvre. C'est une entrée par jeu : jamais un interrupteur global, jamais lue depuis une requête ;
+  2. le destinataire de l'archive (le destinataire désigné, sinon le demandeur) est **membre actif** de l'entreprise (non suspendu) ;
+  3. il détient la **permission métier** du jeu (RBAC existant). La classification seule n'accorde rien ; la permission seule n'ouvre pas un jeu verrouillé.
+- **Contrôles :**
+  - **avant chaque jeu verrouillé pendant la génération** : l'export est relu, et une révocation arrête la génération et supprime le fichier ;
+  - **en fin de génération** : seul un export encore « en cours » devient disponible. Une révocation intervenue pendant la génération l'emporte (défaut trouvé : la fin de génération écrasait la révocation) ;
+  - **au téléchargement** : chaque jeu exposé, enregistré avec l'export (`manifest.exposed_datasets` en base, pas dans le ZIP), est revérifié pour la personne qui télécharge. Une politique fermée ou un droit perdu donne un refus `exposure_withdrawn`, journalisé. Un jeu disparu donne aussi un refus (fermeture en cas de doute).
+- **Un jeu retenu est déclaré**, jamais retiré en silence : exclusion `dataset … (sensibilité)`, et `missing` avec le motif `locked_by_policy` ou `permission_denied`. L'archive est alors « partielle ».
+- **Rapports** : distinguer fournisseur implémenté, testé, autorisé par la politique, effectivement accessible. Un jeu verrouillé n'est **pas** compté comme récupérable.
+
+**Exception historique, signalée.** `core.documents:documents` (classé `confidential` depuis P1a : bulletins, documents) figurait dans l'archive avant P1b (ADR-846). Il est inscrit dans la politique avec la décision « historique, à confirmer par la politique du propriétaire ». Ce n'est pas une exposition nouvelle. Sa confirmation ou sa fermeture revient au propriétaire.
+
+**Compatibilité.** Les jeux `standard` et `personal` sont inchangés. Le manifeste du ZIP est inchangé tant que rien n'est retenu.
+
+**Intégrations (revue ChatGPT).** L'URL des webhooks n'est plus exportée du tout : un secret peut se trouver dans le chemin ou l'hôte (URL de type Slack), pas seulement dans les paramètres. En cas de doute, le champ est retenu.
+
+**Preuves.**
+- `DataExtractExposurePolicyTest` :
+  - fermé par défaut ;
+  - un paramètre forgé dans la requête n'ouvre rien ;
+  - le contenu retenu n'apparaît dans aucun autre jeu ;
+  - l'ouverture se fait jeu par jeu ;
+  - membre sans permission, membre suspendu, non-membre, autre entreprise : refusés ;
+  - révocation pendant la génération : l'export reste révoqué, l'archive est supprimée, aucune notification ;
+  - téléchargement refusé une fois la politique fermée.
+- Les tests de construction directe demandent désormais l'archive au nom d'un **membre**.

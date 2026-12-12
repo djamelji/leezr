@@ -113,7 +113,7 @@ class DataExtractDocumentsSignatureTest extends TestCase
     /** @return array<string, string> */
     private function archive(): array
     {
-        $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => User::factory()->create()->id]);
+        $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => DB::table('memberships')->where('company_id', $this->company->id)->orderBy('id')->value('user_id')]); // a member : confidential datasets are for members only (ADR-966.8)
         $result = (new CompanyDataExportBuilder($this->company))->build($export);
         $zip = new ZipArchive;
         $zip->open(Storage::disk('local')->path($result['path']));

@@ -4,6 +4,7 @@ namespace App\Modules\Core\DataExport;
 
 use App\Core\DataExport\CompanyDataExport;
 use App\Core\DataExtract\DataExtractRegistry;
+use App\Core\DataExtract\ExposurePolicy;
 use App\Core\DataExtract\ExtractSink;
 use App\Core\Models\Company;
 use Illuminate\Support\Facades\Storage;
@@ -31,7 +32,7 @@ class CompanyDataExportBuilder
 
     public function __construct(private readonly Company $company) {}
 
-    /** @return array{path: string, size: int, manifest: array} */
+    /** @return array{path: string, size: int, manifest: array, exposed: list<string>} */
     public function build(CompanyDataExport $export): array
     {
         $disk = Storage::disk($export->disk);
@@ -43,7 +44,24 @@ class CompanyDataExportBuilder
         }
         $sink = new ExtractSink($zip);
 
+        $exposed = [];
         foreach (DataExtractRegistry::datasets() as $dataset) {
+            if (ExposurePolicy::isLocked($dataset)) {
+                // P1b-7 (ADR-966.8) : re-read before EACH locked dataset — a revocation or a lost right during the build counts
+                if ($export->exists && $export->refresh()->status !== CompanyDataExport::RUNNING) { // a stored export only (not a direct build)
+                    $zip->close();
+                    $disk->delete($relative);
+                    throw new ExportWithdrawn;
+                }
+                if ($refusal = ExposurePolicy::refusal($dataset, $this->company, ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id))) {
+                    $sink->exclude("dataset {$dataset->key} ({$dataset->sensitivity})", $refusal === ExposurePolicy::LOCKED
+                        ? 'locked : not opened by the owner\'s exposure policy' : 'withheld : the recipient does not hold the required permission');
+                    $sink->missing($dataset->part(), $refusal, null);
+
+                    continue;
+                }
+                $exposed[] = $dataset->key;
+            }
             $this->attempt($dataset->part(), fn () => ($dataset->produce)($this->company, $sink));
         }
 
@@ -80,10 +98,13 @@ class CompanyDataExportBuilder
             'missing' => $missing,
             'retention_policy' => config('company_lifecycle.retention.markets.'.($this->company->market_key ?? ''), null),
         ];
+
         $zip->addFromString('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $zip->close();
 
-        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest];
+        // exposed : the confidential / sensitive datasets delivered, kept with the export (not in the archive's manifest,
+        // unchanged until v2) and re-checked at download (ADR-966.8)
+        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest, 'exposed' => $exposed];
     }
 
     private function attempt(string $part, callable $fn): void

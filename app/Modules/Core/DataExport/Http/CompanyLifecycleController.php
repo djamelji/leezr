@@ -6,6 +6,8 @@ use App\Core\Audit\AuditAction;
 use App\Core\Audit\AuditLogger;
 use App\Core\Billing\SubscriptionCanceller;
 use App\Core\DataExport\CompanyDataExport;
+use App\Core\DataExtract\DataExtractRegistry;
+use App\Core\DataExtract\ExposurePolicy;
 use App\Modules\Core\DataExport\CompanyDataExportService;
 use App\Modules\Core\DataExport\CompanyLifecycleReadModel;
 use Illuminate\Http\JsonResponse;
@@ -53,6 +55,19 @@ class CompanyLifecycleController
         abort_unless($export->isDeliveredTo($request->user(), $company), 403, __('companyExport.owner_only'));
         if (! $export->isDownloadable()) {
             return response()->json(['message' => __('companyExport.expired'), 'reason' => 'expired'], 410);
+        }
+        // P1b-7 (ADR-966.8) : a confidential or sensitive dataset delivered in this archive is re-checked for THIS person,
+        // now — a policy closed or a right lost since the build refuses the download (fail closed if the dataset is gone)
+        $datasets = collect(DataExtractRegistry::datasets())->keyBy('key');
+        foreach ($export->manifest['exposed_datasets'] ?? [] as $key) {
+            $dataset = $datasets[$key] ?? null;
+            if ($dataset === null || ExposurePolicy::refusal($dataset, $company, $request->user()) !== null) {
+                app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED, 'company_data_export', (string) $export->id, [
+                    'severity' => 'warning', 'metadata' => ['result' => 'refused_exposure', 'dataset' => $key],
+                ]);
+
+                return response()->json(['message' => __('companyExport.exposure_withdrawn'), 'reason' => 'exposure_withdrawn'], 403);
+            }
         }
         $export->increment('download_count');
         $export->update(['downloaded_at' => now()]);

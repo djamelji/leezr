@@ -1,0 +1,216 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Company\RBAC\CompanyRole;
+use App\Core\Audit\CompanyAuditLog;
+use App\Core\Billing\Subscription;
+use App\Core\DataExport\CompanyDataExport;
+use App\Core\DataExtract\DatasetDefinition;
+use App\Core\DataExtract\ExposurePolicy;
+use App\Core\Fields\FieldDefinitionCatalog;
+use App\Core\Markets\MarketRegistry;
+use App\Core\Models\Company;
+use App\Core\Models\User;
+use App\Core\Modules\ModuleRegistry;
+use App\Core\Plans\PlanRegistry;
+use App\Core\Workforce\Employee;
+use App\Core\Workforce\TimeEntry;
+use App\Modules\Core\DataExport\CompanyDataExportBuilder;
+use App\Platform\RBAC\PlatformPermissionCatalog;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\SetsUpCompanyRbac;
+use Tests\TestCase;
+use ZipArchive;
+
+/**
+ * P1b-7 (ADR-966.8) — the lock on confidential and sensitive datasets : closed by default, opened dataset by dataset by
+ * the owner's exposure policy only (never from a request), combined with membership and the business permission,
+ * re-checked during the build (a revocation wins) and at download.
+ */
+class DataExtractExposurePolicyTest extends TestCase
+{
+    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
+
+    private Company $company;
+
+    private User $owner;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PlatformSeeder::class);
+        ModuleRegistry::sync();
+        MarketRegistry::sync();
+        PlanRegistry::sync();
+        FieldDefinitionCatalog::sync();
+        PlatformPermissionCatalog::sync();
+        Storage::fake('local');
+        Notification::fake();
+        Carbon::setTestNow(Carbon::parse('2026-03-16 10:00:00'));
+
+        $this->company = Company::create(['name' => 'Fin De Contrat', 'slug' => 'fin-de-contrat', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR', 'siret' => '12345678900011']);
+        $this->activateCompanyModules($this->company);
+        $adminRole = $this->setUpCompanyRbac($this->company);
+        $this->owner = User::factory()->create(['password' => bcrypt('password'), 'first_name' => 'Olga', 'last_name' => 'Owner']);
+        $this->admin = User::factory()->create(['password' => bcrypt('password')]);
+        $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
+        $this->company->memberships()->create(['user_id' => $this->admin->id, 'role' => 'user', 'company_role_id' => $adminRole->id]);
+        Subscription::create(['company_id' => $this->company->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'active', 'plan_price_cents' => 2900, 'plan_price_source' => 'catalog', 'is_current' => 1,
+            'current_period_start' => '2026-03-01', 'current_period_end' => '2026-04-01']);
+
+        $e = Employee::create(['company_id' => $this->company->id, 'first_name' => 'Émile', 'last_name' => 'Données', 'employee_number' => 'E-1', 'status' => 'active', 'hire_date' => '2025-06-01']);
+        TimeEntry::create(['company_id' => $this->company->id, 'employee_id' => $e->id, 'date' => '2026-03-10', 'clock_in' => '2026-03-10 08:00:00', 'clock_out' => '2026-03-10 12:00:00', 'status' => 'completed', 'total_worked_minutes' => 240, 'total_break_minutes' => 0]);
+        DB::table('shipments')->insert(['company_id' => $this->company->id, 'created_by_user_id' => $this->owner->id, 'reference' => 'SHP-1', 'status' => 'delivered', 'origin_address' => 'Dépôt', 'destination_address' => 'Client', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('invoices')->insert(['company_id' => $this->company->id, 'number' => 'INV-2026-001', 'amount' => 3480, 'subtotal' => 2900, 'tax_amount' => 580, 'amount_due' => 3480, 'currency' => 'EUR', 'status' => 'open', 'issued_at' => '2026-03-01', 'created_at' => now(), 'updated_at' => now()]);
+        $payslip = "payslip-imports/{$this->company->id}/1/e1-2026-02.pdf"; // P1b-4 bis : a real tenant path, ownership provable
+        Storage::disk('local')->put($payslip, '%PDF-1.4 fictive payslip');
+        DB::table('published_payslips')->insert(['company_id' => $this->company->id, 'document_subject_type' => 'employee', 'document_subject_id' => $e->id, 'period' => '2026-02',
+            'file_path' => $payslip, 'file_name' => 'bulletin-fevrier.pdf', 'file_sha256' => hash('sha256', '%PDF-1.4 fictive payslip'), 'file_size_bytes' => 24, 'source' => 'import', 'version_no' => 1, 'created_at' => now()]);
+
+        // another company's data : must never appear
+        $other = Company::create(['name' => 'Voisine', 'slug' => 'voisine', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        Employee::create(['company_id' => $other->id, 'first_name' => 'Secret', 'last_name' => 'Voisin', 'employee_number' => 'X-9', 'status' => 'active', 'hire_date' => '2025-01-01']);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    private function as(User $u)
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
+    }
+
+    private function readyExport(array $extra = []): CompanyDataExport
+    {
+        $id = $this->as($this->owner)->postJson('/api/company/data-exports', ['password' => 'password'] + $extra)->assertStatus(202)->json('export.id');
+
+        return CompanyDataExport::findOrFail($id)->fresh();
+    }
+
+    private function zipEntries(CompanyDataExport $export): array
+    {
+        $zip = new ZipArchive;
+        $zip->open(Storage::disk('local')->path($export->path));
+        $out = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
+        }
+
+        return $out;
+    }
+
+    private function locked(?string $permission = 'documents.manage', string $sensitivity = 'sensitive'): DatasetDefinition
+    {
+        return new DatasetDefinition(key: 'core.documents:fictive_sensitive', order: 999, format: 'csv', paths: ['x.csv'], columns: ['a'], sensitivity: $sensitivity,
+            tables: [], produce: fn () => null, permission: $permission);
+    }
+
+    public function test_closed_by_default_and_a_request_cannot_open_it(): void
+    {
+        config(['data_extract.exposure' => []]);
+        $export = $this->readyExport(['exposure' => ['core.documents:documents' => ['decision' => 'forged']], 'datasets' => ['core.documents:documents']]);
+        $this->assertSame(CompanyDataExport::PARTIAL, $export->status, 'a locked dataset is declared missing : never counted as delivered');
+        $files = $this->zipEntries($export);
+        $this->assertEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')));
+        $this->assertStringNotContainsString('fictive payslip', implode("\n", $files), 'the locked content is in no other dataset');
+        $manifest = json_decode($files['manifest.json'], true);
+        $this->assertContains(['part' => 'documents', 'reason' => 'locked_by_policy', 'count' => null], $manifest['missing']);
+        $this->assertContains('dataset core.documents:documents (confidential)', array_column($manifest['exclusions'], 'what'));
+        $this->assertArrayNotHasKey('exposed_datasets', $manifest);
+    }
+
+    public function test_opened_dataset_by_dataset_and_recorded_for_the_download_check(): void
+    {
+        $export = $this->readyExport();
+        $files = $this->zipEntries($export);
+        $this->assertNotEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')), 'historical exposure kept (flagged in ADR-966.8)');
+        $this->assertArrayNotHasKey('exposed_datasets', json_decode($files['manifest.json'], true), 'the archive\'s manifest is unchanged');
+        $this->assertSame(['core.documents:documents'], $export->manifest['exposed_datasets'], 'kept with the export for the download check');
+    }
+
+    public function test_refusal_combines_policy_membership_and_permission(): void
+    {
+        $c = $this->company;
+        $this->assertNull(ExposurePolicy::refusal($this->locked(sensitivity: 'personal'), $c, null), 'standard and personal datasets : unchanged');
+        $this->assertSame('locked_by_policy', ExposurePolicy::refusal($this->locked(), $c, $this->owner), 'not opened : locked even for the owner');
+        config(['data_extract.exposure' => ['core.documents:fictive_sensitive' => ['decision' => ' ']]]);
+        $this->assertSame('locked_by_policy', ExposurePolicy::refusal($this->locked(), $c, $this->owner), 'an empty decision opens nothing');
+        config(['data_extract.exposure' => ['core.documents:fictive_sensitive' => ['decision' => 'owner, test']]]);
+        $this->assertNull(ExposurePolicy::refusal($this->locked(), $c, $this->owner));
+        $this->assertNull(ExposurePolicy::refusal($this->locked(), $c, $this->admin), 'admin role holds the permission');
+        $this->assertSame('locked_by_policy', ExposurePolicy::refusal(new DatasetDefinition(key: 'core.documents:other', order: 1, format: 'csv', paths: [], columns: [],
+            sensitivity: 'confidential', tables: [], produce: fn () => null), $c, $this->owner), 'opening one dataset opens no other');
+
+        $reader = User::factory()->create();
+        $role = CompanyRole::create(['company_id' => $c->id, 'key' => 'reader', 'name' => 'Lecteur']);
+        $m = $c->memberships()->create(['user_id' => $reader->id, 'role' => 'user', 'company_role_id' => $role->id]);
+        $this->assertSame('permission_denied', ExposurePolicy::refusal($this->locked(), $c, $reader->fresh()), 'member without the business permission');
+        $this->assertNull(ExposurePolicy::refusal($this->locked(null), $c, $reader->fresh()), 'no business permission declared : membership suffices');
+        $m->update(['suspended_at' => now()]);
+        $this->assertSame('permission_denied', ExposurePolicy::refusal($this->locked(null), $c, $reader->fresh()), 'suspended member');
+        $this->assertSame('permission_denied', ExposurePolicy::refusal($this->locked(null), $c, User::factory()->create()), 'not a member');
+        $this->assertSame('permission_denied', ExposurePolicy::refusal($this->locked(null), $c, null), 'nobody to deliver to');
+        $other = Company::where('slug', 'voisine')->first();
+        $this->assertSame('permission_denied', ExposurePolicy::refusal($this->locked(), $other, $this->owner), 'tenant : owner here is nobody there');
+    }
+
+    public function test_a_revocation_during_the_build_wins(): void
+    {
+        $this->app->bind(CompanyDataExportBuilder::class, fn ($app, $p) => new class($p['company'])
+        {
+            public function __construct(private Company $company) {}
+
+            public function build(CompanyDataExport $export): array
+            {
+                $result = (new CompanyDataExportBuilder($this->company))->build($export);
+                CompanyDataExport::whereKey($export->id)->update(['status' => CompanyDataExport::REVOKED, 'path' => null]); // operator, meanwhile
+                $this->kept = $result['path'];
+
+                return $result;
+            }
+
+            public ?string $kept = null;
+        });
+        $export = $this->readyExport();
+        $this->assertSame(CompanyDataExport::REVOKED, $export->status);
+        $this->assertNull($export->path);
+        $this->assertSame([], Storage::disk('local')->files("company-exports/{$this->company->id}"), 'the built archive is deleted');
+        Notification::assertNothingSent();
+        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
+    }
+
+    public function test_revoked_before_a_locked_dataset_stops_the_build(): void
+    {
+        $export = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'status' => CompanyDataExport::REVOKED, 'disk' => 'local']);
+        try {
+            (new CompanyDataExportBuilder($this->company))->build($export);
+            $this->fail('the build must stop');
+        } catch (\App\Modules\Core\DataExport\ExportWithdrawn) {
+        }
+        $this->assertSame([], Storage::disk('local')->files("company-exports/{$this->company->id}"));
+    }
+
+    public function test_download_refused_once_the_policy_is_closed(): void
+    {
+        $export = $this->readyExport();
+        config(['data_extract.exposure' => []]);
+        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
+        $this->assertSame(0, $export->fresh()->download_count);
+        $this->assertTrue(CompanyAuditLog::where('action', 'company_export.downloaded')->where('metadata->result', 'refused_exposure')->exists());
+        config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'owner, test']]]);
+        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertOk();
+    }
+}
