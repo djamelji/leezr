@@ -40,7 +40,10 @@ final class RequestEscalationService
             $companies = \App\Core\Modules\ModuleAutomationGuard::filterCompanyIds($def['module'],
                 $def['model']::query()->withoutGlobalScopes()->where('status', $def['status'])->distinct()->pluck('company_id'));
             foreach ([['reminded', self::REMIND_HOURS, 'decide'], ['escalated', self::ESCALATE_HOURS, 'escalate']] as [$stage, $hours, $right]) {
-                $rows = $def['model']::query()->withoutGlobalScopes()->whereIn('company_id', $companies)->where('status', $def['status'])->where($def['since'], '<=', now()->subHours($hours))
+                // ADR-965.1 — after a true resumption the delay restarts from it : max(since, resumed) <= now - hours, so a
+                // reactivation never replays the backlog of reminders at once (the requests stay visible in the inbox)
+                $inDelay = array_values(array_filter($companies, fn (int $id) => ! (($at = \App\Core\Modules\ModuleAutomationGuard::resumedAt($id, $def['module'])) && $at->gt(now()->subHours($hours)))));
+                $rows = $def['model']::query()->withoutGlobalScopes()->whereIn('company_id', $inDelay)->where('status', $def['status'])->where($def['since'], '<=', now()->subHours($hours))
                     ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('workforce_request_escalations as e')->where('e.request_type', $type)->where('e.stage', $stage)
                         ->whereColumn('e.request_id', (new $def['model'])->getTable().'.id'))
                     ->limit(200)->get();

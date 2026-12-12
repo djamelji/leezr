@@ -136,8 +136,20 @@ class WfAbsencePoliciesTest extends TestCase
         $this->assertSame(['expected', null], [$s->fresh()->justification_status, $s->fresh()->justification_reminded_at], 'inactive module : untouched');
 
         $reasons->each(fn ($r) => \App\Core\Modules\CompanyModuleActivationReason::create($r->only(['company_id', 'module_key', 'reason', 'source_module_key'])));
+        $before = \App\Core\Notifications\NotificationEvent::where('topic_key', 'like', 'workforce.absence_justification_%')->count();
         $this->artisan('workforce:sweep-absence-justifications')->assertSuccessful();
-        $this->assertSame('late', $s->fresh()->justification_status, 'reactivated : the sweep resumes');
+        $this->assertSame('late', $s->fresh()->justification_status, 'reactivated : the REAL state is set (still in the absence queue)');
+        $this->assertSame($before, \App\Core\Notifications\NotificationEvent::where('topic_key', 'like', 'workforce.absence_justification_%')->count(),
+            'ADR-965.1 : a deadline passed during the interruption is not notified after the fact');
+        $this->assertSame('2026-11-21 10:00:00', $s->fresh()->justification_due_at->format('Y-m-d H:i:s'), 'original deadline kept');
+
+        // a NEW absence after the resumption follows the normal cycle (notified)
+        Carbon::setTestNow('2026-11-23 10:00:00');
+        $n = LeaveRequest::query()->find($this->declare($e->id, ['date' => '2026-11-25', 'leave_type_id' => $sick->id], $mgr)->json('leave_request_id'));
+        Carbon::setTestNow('2026-11-24 11:00:00');
+        $this->artisan('workforce:sweep-absence-justifications')->assertSuccessful();
+        $this->assertSame('late', $n->fresh()->justification_status);
+        $this->assertGreaterThan($before, \App\Core\Notifications\NotificationEvent::where('topic_key', 'workforce.absence_justification_late')->count());
     }
 
     public function test_three_dimensions_documents_review_late_and_replacement(): void

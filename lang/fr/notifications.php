@@ -216,6 +216,10 @@ return [
         'title' => 'Justificatif reçu : :name',
         'body' => 'Un justificatif a été déposé pour l\'absence du :date : examen attendu.',
     ],
+    'workforce_leave_accrual_to_regularise' => [
+        'title' => 'Acquisition des congés à régulariser',
+        'body' => 'L\'acquisition des congés n\'a pas été enregistrée depuis :from (module interrompu). Les droits des salariés ne sont pas perdus : vérifiez puis régularisez ces mois. Rien n\'est crédité automatiquement.',
+    ],
     'workforce_absence_justification_decided' => [
         'title' => 'Justificatif examiné',
         'body' => 'Votre justificatif pour l\'absence du :date a été examiné. Consultez Mes absences.',

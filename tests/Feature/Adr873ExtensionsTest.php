@@ -163,7 +163,11 @@ class Adr873ExtensionsTest extends TestCase
 
         $reasons->each(fn ($r) => \App\Core\Modules\CompanyModuleActivationReason::create($r->only(['company_id', 'module_key', 'reason', 'source_module_key'])));
         $this->artisan('workforce:escalate-requests')->assertSuccessful();
-        $this->assertSame(['reminded'], \Illuminate\Support\Facades\DB::table('workforce_request_escalations')->pluck('stage')->all(), 'reactivated : resumes');
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('workforce_request_escalations')->count(), 'ADR-965.1 : the delay restarts from the resumption, no backlog replayed');
+        Carbon::setTestNow('2026-10-03 13:00:00'); // > reminder delay after the resumption
+        $this->artisan('workforce:escalate-requests')->assertSuccessful();
+        $this->artisan('workforce:escalate-requests')->assertSuccessful();
+        $this->assertSame(['reminded'], \Illuminate\Support\Facades\DB::table('workforce_request_escalations')->pluck('stage')->all(), 'then the normal cycle, once');
     }
 
     public function test_reporting_is_real_and_collective_only(): void

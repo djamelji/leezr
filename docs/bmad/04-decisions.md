@@ -35128,3 +35128,26 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 - Un jeu de test (acquisition) activait le congé dans le seul cache : il porte désormais une raison d'activation et le droit d'usage du métier.
 
 **Conséquences.** P1 à P4 (registre d'extraction, export par module, état archivé, fenêtre post-contrat) restent soumis au propriétaire, phase par phase. `live:dispatch-pending` relève du chantier de Claude Code 2.
+
+### ADR-965.1 — Reprise après interruption d'un module : aucun rattrapage massif (2026-12-12)
+
+**Contexte.** ChatGPT a relu P0 : une réactivation rejouait d'un coup tout ce qui était arrivé à échéance pendant l'interruption (justificatifs en retard notifiés, relances de toutes les demandes en attente). Le propriétaire a demandé de poursuivre. Les règles (a) à (d) ont été validées par ChatGPT.
+
+**Décision.**
+- **(A) Date de reprise.** La garde enregistre ce qu'elle observe dans `module_automation_states` (migration additive) : `paused_since` à la première observation « inactif », `resumed_at` à la première observation « actif » qui suit. Il s'agit donc d'une **vraie** transition, quelle qu'en soit la cause : raisons d'activation, droit d'usage, add-on coupé.
+  - Retirer une raison quand une autre maintient le module actif n'est pas une pause.
+  - Aucune écriture tant que le module n'a jamais été vu en pause.
+  - La précision égale la fréquence de l'automatisation (1 h pour les relances et les justificatifs).
+  - Pas de seconde machine d'état : `ModuleGate` reste la source.
+- **(B) Justificatifs.** Une échéance passée pendant l'interruption prend son **état réel** (« en retard »), **sans notification**. L'événement de dossier est tracé (`during_module_interruption`, `notified: false`) et l'élément reste dans la file des absences. Un rappel dont l'heure tombait dans l'interruption n'est pas envoyé après coup. L'échéance et les dates d'origine sont conservées.
+- **(C) Relances et escalades.** Le délai repart de la reprise : max(depuis, reprise) ≤ maintenant − délai. Aucun rejeu des notifications historiques ; les demandes restent visibles dans la boîte des demandes.
+- **(D) Acquisition des congés.**
+  - L'interruption n'est **jamais** une perte de droits.
+  - Les mois manquants ne sont **jamais** crédités automatiquement.
+  - `leave:accrue` détecte le trou (`AccrueLeaveUseCase::gapBefore`) et prévient **une fois par trou** les personnes qui gèrent les congés (sujet `workforce.leave_accrual_to_regularise`, in-app, dédoublonné par clé d'entité). Les autres entreprises sont traitées et le passage n'est pas en échec.
+  - **Reste à faire, sous-lot suivant** : l'action RH de régularisation (écran et permission) pour créditer les mois manquants après vérification, selon les contrats.
+
+**Preuves.**
+- `ModuleAutomationInventoryTest` : vraie reprise seulement (autre raison maintenue, pause gardée à sa première observation, réactivations successives sans doublon), trou d'acquisition signalé une fois et jamais crédité.
+- `WfAbsencePoliciesTest` : retard réel sans notification ; une absence postérieure suit le cycle normal.
+- `Adr873ExtensionsTest` : aucun rattrapage immédiat, puis le cycle normal une seule fois.

@@ -278,7 +278,12 @@ final class AbsenceFileService
     }
 
     /** Reminders before the deadline, LATE at the deadline (never unjustified), HR told ; idempotent, catches up after an outage. */
-    public function sweep(Company $company, CarbonImmutable $now): array
+    /**
+     * ADR-965.1 — $resumedAt : the module came back from an interruption. A deadline that passed while it was off sets its
+     * REAL state (late) silently — no historical notification, still listed in the absence queue — and a reminder whose
+     * time fell in the interruption is not sent after the fact. Original deadlines and dates are kept.
+     */
+    public function sweep(Company $company, CarbonImmutable $now, ?CarbonImmutable $resumedAt = null): array
     {
         $out = ['reminded' => 0, 'late' => 0];
         $open = LeaveRequest::withoutGlobalScopes()->where('company_id', $company->id)->where('justification_status', 'expected')->whereNotNull('justification_due_at')->get();
@@ -286,12 +291,17 @@ final class AbsenceFileService
             $due = CarbonImmutable::parse($l->justification_due_at);
             $created = CarbonImmutable::parse($l->created_at);
             $remindAt = $created->addSeconds((int) ($created->diffInSeconds($due) * 0.75)); // product setting : at 3/4 of the delay
+            $duringInterruption = $resumedAt !== null && $due->lt($resumedAt);
             if ($now->gte($due)) {
                 LeaveRequest::withoutEvents(fn () => $l->forceFill(['justification_status' => 'late', 'justification_late_at' => $now])->saveQuietly());
-                $this->event($l, 'justification_late', null, 'system', ['due' => $due->toIso8601String()]);
-                $this->tellEmployee($l, 'workforce.absence_justification_late');
-                $this->tellHr($l, 'workforce.absence_justification_late');
+                $this->event($l, 'justification_late', null, 'system', ['due' => $due->toIso8601String()] + ($duringInterruption ? ['during_module_interruption' => true, 'notified' => false] : []));
+                if (! $duringInterruption) {
+                    $this->tellEmployee($l, 'workforce.absence_justification_late');
+                    $this->tellHr($l, 'workforce.absence_justification_late');
+                }
                 $out['late']++;
+            } elseif ($resumedAt !== null && $remindAt->lt($resumedAt)) {
+                // the reminder time fell in the interruption : not sent after the fact (the deadline itself still applies)
             } elseif ($now->gte($remindAt) && $l->justification_reminded_at === null) {
                 LeaveRequest::withoutEvents(fn () => $l->forceFill(['justification_reminded_at' => $now])->saveQuietly());
                 $this->event($l, 'justification_reminded', null, 'system', ['due' => $due->toIso8601String()]);

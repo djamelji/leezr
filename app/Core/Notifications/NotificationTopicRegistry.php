@@ -353,6 +353,10 @@ class NotificationTopicRegistry
                 'label' => 'Supporting document received', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-file-check',
                 'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 14, 'description' => 'An employee sent a supporting document: a review is expected.',
             ],
+            'workforce.leave_accrual_to_regularise' => [ // ADR-965.1 — months not acquired while the leave module was off
+                'label' => 'Leave accrual to regularise', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-calendar-exclamation',
+                'severity' => 'warning', 'default_channels' => ['in_app'], 'sort_order' => 16, 'description' => 'Some months of paid-leave accrual were not credited: an HR review is required.',
+            ],
             'workforce.absence_justification_decided' => [
                 'label' => 'Supporting document reviewed', 'category' => 'workforce', 'scope' => 'company', 'icon' => 'tabler-checks',
                 'severity' => 'info', 'default_channels' => ['in_app'], 'sort_order' => 15, 'description' => 'Your supporting document was reviewed.',

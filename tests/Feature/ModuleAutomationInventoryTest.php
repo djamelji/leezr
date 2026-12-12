@@ -69,4 +69,59 @@ class ModuleAutomationInventoryTest extends TestCase
         $this->assertFalse(ModuleAutomationGuard::allows(999999, 'workforce'));
         $this->assertTrue(Company::whereKey($co->id)->exists(), 'nothing deleted');
     }
+
+    // ADR-965.1 — a TRUE resumption only : another reason keeping the module active is not a pause ; successive
+    // reactivations move the date, never duplicate the row
+    public function test_the_guard_records_a_pause_and_a_true_resumption_only(): void
+    {
+        $co = $this->presenceCompany();
+        \Illuminate\Support\Carbon::setTestNow('2026-12-01 08:00:00');
+        CompanyModuleActivationReason::create(['company_id' => $co->id, 'module_key' => 'workforce', 'reason' => CompanyModuleActivationReason::REASON_PLAN]);
+        CompanyModuleActivationReason::where('company_id', $co->id)->where('module_key', 'workforce')->where('reason', '!=', CompanyModuleActivationReason::REASON_PLAN)->delete();
+        $this->assertTrue(ModuleAutomationGuard::allows($co, 'workforce'), 'still active through the other reason');
+        $this->assertNull(ModuleAutomationGuard::resumedAt($co, 'workforce'));
+        $this->assertSame(0, \DB::table('module_automation_states')->count(), 'no write on the hot path');
+
+        $reasons = CompanyModuleActivationReason::where('company_id', $co->id)->where('module_key', 'workforce')->get();
+        CompanyModuleActivationReason::where('company_id', $co->id)->where('module_key', 'workforce')->delete();
+        $this->assertFalse(ModuleAutomationGuard::allows($co, 'workforce'));
+        \Illuminate\Support\Carbon::setTestNow('2026-12-02 08:00:00');
+        $this->assertFalse(ModuleAutomationGuard::allows($co, 'workforce'));
+        $this->assertSame('2026-12-01 08:00:00', \DB::table('module_automation_states')->value('paused_since'), 'the pause keeps its first sighting');
+        $this->assertNull(ModuleAutomationGuard::resumedAt($co, 'workforce'), 'paused : no resumption');
+
+        $reasons->each(fn ($r) => CompanyModuleActivationReason::create($r->only(['company_id', 'module_key', 'reason', 'source_module_key'])));
+        \Illuminate\Support\Carbon::setTestNow('2026-12-05 08:00:00');
+        $this->assertTrue(ModuleAutomationGuard::allows($co, 'workforce'));
+        \Illuminate\Support\Carbon::setTestNow('2026-12-05 09:00:00');
+        $this->assertTrue(ModuleAutomationGuard::allows($co, 'workforce'));
+        $this->assertSame('2026-12-05 08:00:00', ModuleAutomationGuard::resumedAt($co, 'workforce')?->format('Y-m-d H:i:s'), 'the first active sighting after the pause');
+        $this->assertSame(1, \DB::table('module_automation_states')->count());
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+
+    // ADR-965.1 (D) — months not accrued while the leave module was off are never credited automatically : HR is told
+    // once per gap, the run is not a failure
+    public function test_an_accrual_gap_is_told_to_hr_once_and_never_credited(): void
+    {
+        $co = $this->presenceCompany();
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning', 'workforce_leave']]);
+        CompanyModuleActivationReason::create(['company_id' => $co->id, 'module_key' => 'workforce_leave', 'reason' => CompanyModuleActivationReason::REASON_DIRECT]);
+        \Illuminate\Support\Carbon::setTestNow('2026-11-15 10:00:00');
+        \App\Core\Workforce\LeaveType::query()->create(['company_id' => $co->id, 'code' => 'CP', 'name' => 'Congés payés', 'accrual_mode' => 'monthly',
+            'annual_entitlement_hundredths' => 2500, 'enabled' => true, 'is_paid' => true]);
+        $e = $this->presenceEmployee('Gap');
+        $hr = \App\Core\Models\User::factory()->create();
+        $co->memberships()->create(['user_id' => $hr->id, 'role' => 'owner']);
+        $this->artisan('leave:accrue', ['--company' => $co->id, '--period' => '2026-08'])->assertSuccessful();
+
+        foreach (['2026-10', '2026-10'] as $p) { // September never accrued (module off) : a gap
+            $this->artisan('leave:accrue', ['--company' => $co->id, '--period' => $p])->assertSuccessful();
+        }
+        $this->assertSame(['2026-08'], \App\Core\Workforce\LeaveLedgerEntry::where('employee_id', $e->id)->pluck('period_key')->unique()->values()->all(), 'nothing credited automatically');
+        $events = \App\Core\Notifications\NotificationEvent::where('topic_key', 'workforce.leave_accrual_to_regularise')->get();
+        $this->assertSame(1, $events->pluck('entity_key')->unique()->count(), 'told once per gap');
+        $this->assertSame(["leave-accrual-gap:{$co->id}:2026-09"], $events->pluck('entity_key')->unique()->values()->all());
+        \Illuminate\Support\Carbon::setTestNow();
+    }
 }

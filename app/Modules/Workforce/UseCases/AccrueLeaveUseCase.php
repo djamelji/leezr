@@ -210,6 +210,15 @@ class AccrueLeaveUseCase
      * (the screens show it apart as « being acquired ») ; months are credited in order — the next month after the last
      * one credited for the company, or any earlier month (idempotent re-run, a gap filled) — never with a gap.
      */
+    /** ADR-965.1 — the first month NOT credited before $periodKey (a gap), or null when $periodKey follows in order. */
+    public static function gapBefore(int $companyId, string $periodKey): ?string
+    {
+        $last = LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('entry_type', LeaveLedgerEntry::TYPE_ACCRUAL)->max('period_key');
+        $next = $last ? \Carbon\Carbon::parse($last.'-01')->addMonthNoOverflow()->format('Y-m') : null;
+
+        return $next !== null && $periodKey > $next ? $next : null;
+    }
+
     public static function assertAccruable(int $companyId, string $periodKey, bool $checkOrder = true): void
     {
         $current = now()->format('Y-m');

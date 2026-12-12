@@ -33,7 +33,7 @@ class WorkforceSweepAbsenceJustificationsCommand extends Command
             if (! \App\Core\Modules\ModuleAutomationGuard::allows($company, 'workforce')) { // Cadrage F P0 : no late mark nor reminder for an inactive module
                 continue;
             }
-            $r = $files->sweep($company, $now);
+            $r = $files->sweep($company, $now, \App\Core\Modules\ModuleAutomationGuard::resumedAt($company, 'workforce'));
             $late += $r['late'];
             $reminded += $r['reminded'];
         }

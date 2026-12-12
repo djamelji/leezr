@@ -216,6 +216,10 @@ return [
         'title' => 'Supporting document received: :name',
         'body' => 'A supporting document was sent for the absence of :date: a review is expected.',
     ],
+    'workforce_leave_accrual_to_regularise' => [
+        'title' => 'Leave accrual to regularise',
+        'body' => 'Leave accrual has not been recorded since :from (module interrupted). Employees keep their rights: review, then regularise these months. Nothing is credited automatically.',
+    ],
     'workforce_absence_justification_decided' => [
         'title' => 'Supporting document reviewed',
         'body' => 'Your supporting document for the absence of :date was reviewed. See My absences.',

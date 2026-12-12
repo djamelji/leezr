@@ -39,6 +39,14 @@ class AccrueLeaveCommand extends Command
         $total = 0;
         $failed = 0;
         foreach ($companyIds as $cid) {
+            // ADR-965.1 — months missing (the leave module was off) : never credited automatically nor treated as a loss of
+            // rights ; HR is told ONCE per gap and decides. Not a failure of the run : the other companies are accrued.
+            if (($from = AccrueLeaveUseCase::gapBefore((int) $cid, $period)) !== null) {
+                $this->tellHrToRegularise((int) $cid, $from);
+                $this->warn("company #{$cid}: acquisition à régulariser depuis {$from} (rien n'est crédité)");
+
+                continue;
+            }
             try {
                 $processed = $useCase->execute((int) $cid, $period);
                 $total += $processed;
@@ -53,5 +61,17 @@ class AccrueLeaveCommand extends Command
         $this->info("Accrual {$period} terminé : {$companyIds->count()} company(ies), {$total} salarié(s) traité(s).");
 
         return $failed > 0 ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function tellHrToRegularise(int $companyId, string $from): void
+    {
+        $company = \App\Core\Models\Company::query()->find($companyId);
+        $key = "leave-accrual-gap:{$companyId}:{$from}";
+        if (! $company || \App\Core\Notifications\NotificationEvent::where('topic_key', 'workforce.leave_accrual_to_regularise')->where('entity_key', $key)->exists()) {
+            return;
+        }
+        $hr = $company->memberships()->with('user')->get()->pluck('user')->filter()
+            ->filter(fn ($u) => $u->hasCompanyPermission($company, 'workforce.leave_manage'))->values();
+        \App\Core\Notifications\NotificationDispatcher::send('workforce.leave_accrual_to_regularise', $hr, ['from' => $from, 'link' => '/company/workforce/leave'], $company, null, $key);
     }
 }

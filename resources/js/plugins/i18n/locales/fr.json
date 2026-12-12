@@ -19224,6 +19224,7 @@
     "planChangeIncluded": "Changement d'offre vers {plan} déjà pris en compte"
   },
   "notificationTopics": {
+    "workforce_leave_accrual_to_regularise": "Acquisition des congés à régulariser",
     "billing_account_suspended": "Compte suspendu",
     "billing_addon_activated": "Module complémentaire activé",
     "billing_invoice_created": "Facture émise",

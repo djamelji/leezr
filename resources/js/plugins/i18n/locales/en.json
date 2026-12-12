@@ -19195,6 +19195,7 @@
     "planChangeIncluded": "Plan change to {plan} already included"
   },
   "notificationTopics": {
+    "workforce_leave_accrual_to_regularise": "Leave accrual to regularise",
     "billing_account_suspended": "Account suspended",
     "billing_addon_activated": "Add-on activated",
     "billing_invoice_created": "Invoice issued",
