@@ -54,9 +54,10 @@ class CompanyDataExportBuilder
                     throw new ExportWithdrawn;
                 }
                 if ($refusal = ExposurePolicy::refusal($dataset, $this->company, ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id))) {
+                    // a withholding DECIDED by policy is a declared exclusion (like the historical ones), not a delivery failure :
+                    // it does not make the archive « partial », and it is never counted as recoverable (ADR-966.9)
                     $sink->exclude("dataset {$dataset->key} ({$dataset->sensitivity})", $refusal === ExposurePolicy::LOCKED
-                        ? 'locked : not opened by the owner\'s exposure policy' : 'withheld : the recipient does not hold the required permission');
-                    $sink->missing($dataset->part(), $refusal, null);
+                        ? 'locked_by_policy : not opened by the owner\'s exposure policy' : 'permission_denied : the recipient does not hold the required permission');
 
                     continue;
                 }

@@ -35734,3 +35734,46 @@ Aucune suppression de fichier.
 - un fichier DSN doit être compté comme référencé.
 
 **Conséquence PROD** : à faire **avant** le `storage:reconcile` en lecture seule de la séquence ADR-966.4 ter. Sinon, son rapport montrerait à tort les fichiers DSN, soumis à une obligation de conservation, comme orphelins.
+
+### ADR-966.9 — P1b-7a : paie, DSN et imports de bulletins, verrouillés par défaut (2026-12-12)
+
+**Fournisseurs**, tous `confidential`, donc fermés tant que la politique du propriétaire ne les ouvre pas (ADR-966.8) :
+
+| Jeu | Module | Ordre | Permission |
+|---|---|---|---|
+| `workforce_payroll:payroll` | workforce_payroll | 400 | `workforce.compensation_read` |
+| `workforce_payroll:dsn` | workforce_payroll | 410 | `workforce.payroll_export` |
+| `core.documents:payslip_imports` | core.documents | 420 | `payslips.review` |
+
+Les permissions sont celles que l'application exige déjà :
+- `workforce.compensation_read` pour montrer un montant de salaire (PayrollConfidentiality, ADR-680) ;
+- `workforce.payroll_export` pour tout écran DSN (ADR-962.35) ;
+- `payslips.review` pour la vérification des imports.
+
+**`workforce_payroll:payroll`** :
+- périodes, lignes, calculs (montants ; cotisations, impôt, avantages, retenues et allègements par clés classées), cumuls annuels, dérogations aux règles de paie ;
+- une valeur JSON scalaire (le taux d'une dérogation) n'a pas de clé : elle est exportée telle quelle.
+
+**`workforce_payroll:dsn`** :
+- déclarations, avec le fichier déposé, l'accusé technique et le compte rendu métier via FileInclusion ;
+- conventions de chemins : `workforce/dsn/{company}/`, `workforce/dsn/returns/{company}/`, `workforce/dsn/transmitted/{company}/` ;
+- les **messages** de contrôle ne sont **jamais** exportés, car l'un d'eux recopie le NIR du salarié. Gravité, catégorie, rubrique et champ disent la même chose sans lui.
+
+**`core.documents:payslip_imports`** :
+- lots, bulletins reconnus (salarié associé et candidats par matricule, confiance, vérification) et pages ;
+- fichiers importés et segments reconstitués via FileInclusion, chaque fichier source n'étant livré qu'une fois ;
+- jamais le texte brut d'une erreur de traitement, qui peut contenir des détails internes : seulement « en échec ».
+
+**Non exportés, `pending_policy`, tables partielles** : les instantanés complets (calculation_snapshot, policy_snapshot, exported_snapshot, compensation et timesheet snapshot, export_payload, payload_snapshot de la DSN). Ce sont des copies du contexte des règles, avec des identifiants techniques.
+
+**Correction de l'ADR-966.8 : une retenue décidée par politique n'est pas un manque.**
+- Un jeu retenu par la politique (`locked_by_policy`) ou par les droits du destinataire (`permission_denied`) est une **exclusion déclarée**, avec son motif, comme l'exclusion historique « fichiers DSN ».
+- Ce n'est pas un échec de livraison : l'archive ne devient pas « partielle » pour autant.
+- Sans cette règle, toutes les archives seraient devenues partielles dès l'ajout des jeux verrouillés, et un vrai manque (fichier absent, altéré) aurait été noyé.
+- Un jeu verrouillé n'est **jamais compté comme récupérable** dans les rapports de couverture.
+
+**Preuves** (`DataExtractPayrollTest`) :
+- fermé par défaut : aucun fichier, aucun montant, aucune référence dans l'archive ; exclusions déclarées ; résultat « complet » ;
+- une fois ouvert : valeurs réelles de chaque table, fichiers DSN livrés à l'octet près, fichier étranger retenu (`foreign_reference`), fichier source unique, clé JSON inconnue déclarée ;
+- 12 valeurs interdites absentes de toute l'archive : NIR, quatre instantanés, données de transport, clé d'idempotence, erreur SQL, trace d'exécution, clé non classée, rapport étranger, jumelle ;
+- un déclarant (`payroll_export` sans `compensation_read`) reçoit la DSN, mais ni la paie ni les imports : exclusions `permission_denied` déclarées.

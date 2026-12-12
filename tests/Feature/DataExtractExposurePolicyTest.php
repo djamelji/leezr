@@ -122,13 +122,13 @@ class DataExtractExposurePolicyTest extends TestCase
     {
         config(['data_extract.exposure' => []]);
         $export = $this->readyExport(['exposure' => ['core.documents:documents' => ['decision' => 'forged']], 'datasets' => ['core.documents:documents']]);
-        $this->assertSame(CompanyDataExport::PARTIAL, $export->status, 'a locked dataset is declared missing : never counted as delivered');
+        $this->assertSame(CompanyDataExport::READY, $export->status, 'a withholding decided by policy is a declared exclusion, not a delivery failure');
         $files = $this->zipEntries($export);
         $this->assertEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')));
         $this->assertStringNotContainsString('fictive payslip', implode("\n", $files), 'the locked content is in no other dataset');
         $manifest = json_decode($files['manifest.json'], true);
-        $this->assertContains(['part' => 'documents', 'reason' => 'locked_by_policy', 'count' => null], $manifest['missing']);
-        $this->assertContains('dataset core.documents:documents (confidential)', array_column($manifest['exclusions'], 'what'));
+        $this->assertContains(['what' => 'dataset core.documents:documents (confidential)', 'reason' => 'locked_by_policy : not opened by the owner\'s exposure policy'], $manifest['exclusions']);
+        $this->assertSame([], $manifest['missing']);
         $this->assertArrayNotHasKey('exposed_datasets', $manifest);
     }
 

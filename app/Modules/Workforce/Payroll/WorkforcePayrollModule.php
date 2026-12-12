@@ -65,6 +65,7 @@ class WorkforcePayrollModule implements ModuleDefinition
                         'reason' => ['fr' => 'Justifie les coordonnées bancaires du salaire.', 'en' => 'Proves the salary bank details.']],
                 ],
             ],
+            dataExtract: [\App\Modules\Workforce\Payroll\Extract\PayrollExtract::class], // P1b-7a — confidential, closed by default (ADR-966.9)
         );
     }
 }
