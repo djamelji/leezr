@@ -102,7 +102,7 @@ class ModuleAutomationInventoryTest extends TestCase
 
     // ADR-965.1 (D) — months not accrued while the leave module was off are never credited automatically : HR is told
     // once per gap, the run is not a failure
-    public function test_an_accrual_gap_is_told_to_hr_once_and_never_credited(): void
+    public function test_an_accrual_gap_is_told_to_hr_once_never_credited_and_never_blocks_the_current_month(): void
     {
         $co = $this->presenceCompany();
         \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning', 'workforce_leave']]);
@@ -118,7 +118,9 @@ class ModuleAutomationInventoryTest extends TestCase
         foreach (['2026-10', '2026-10'] as $p) { // September never accrued (module off) : a gap
             $this->artisan('leave:accrue', ['--company' => $co->id, '--period' => $p])->assertSuccessful();
         }
-        $this->assertSame(['2026-08'], \App\Core\Workforce\LeaveLedgerEntry::where('employee_id', $e->id)->pluck('period_key')->unique()->values()->all(), 'nothing credited automatically');
+        // ADR-965.3 — the missing month is noted « to regularise », never credited ; the current month is accrued as usual
+        $this->assertSame(['2026-08', '2026-10'], \App\Core\Workforce\LeaveLedgerEntry::where('employee_id', $e->id)->pluck('period_key')->unique()->sort()->values()->all(), 'September never credited automatically');
+        $this->assertSame(['2026-09' => 'pending'], \DB::table('leave_accrual_regularisations')->where('company_id', $co->id)->pluck('status', 'period_key')->all());
         $events = \App\Core\Notifications\NotificationEvent::where('topic_key', 'workforce.leave_accrual_to_regularise')->get();
         $this->assertSame(1, $events->pluck('entity_key')->unique()->count(), 'told once per gap');
         $this->assertSame(["leave-accrual-gap:{$co->id}:2026-09"], $events->pluck('entity_key')->unique()->values()->all());

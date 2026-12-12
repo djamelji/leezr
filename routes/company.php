@@ -1107,6 +1107,11 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('leaves/reference-review/{code}', [\App\Modules\Workforce\Leave\Http\ReferenceReviewController::class, 'decide'])->where('code', '[A-Za-z0-9_\-]{1,50}')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
     Route::post('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'store'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/types/{id}/archive', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'archive'])->whereNumber('id')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    // ADR-965.3 — leave-accrual months missed while the module was off : HR previews then credits or acknowledges them
+    $reg = \App\Modules\Workforce\Leave\Http\LeaveAccrualRegularisationController::class;
+    Route::get('leaves/accrual-regularisations', [$reg, 'index'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
+    Route::get('leaves/accrual-regularisations/{period}', [$reg, 'preview'])->where('period', '\d{4}-\d{2}')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
+    Route::post('leaves/accrual-regularisations/{period}', [$reg, 'decide'])->where('period', '\d{4}-\d{2}')->middleware($perm('workforce.leave_manage'))->middleware(['company.access:use-module,workforce_leave', 'throttle:20,1']);
     Route::get('leaves/closing-preview', [\App\Modules\Workforce\Leave\LeaveClosingController::class, 'preview'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // C5 (ADR-909) : consequences only, never applied
     // ADR-926 — paid-leave counting basis (ouvrables / ouvrés) : preview then explicit adoption
     Route::get('leaves/types/{id}/paid-leave', [\App\Modules\Workforce\Leave\Http\PaidLeaveSetupController::class, 'preview'])->whereNumber('id')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');

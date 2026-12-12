@@ -137,3 +137,68 @@
   - `ProcessWorkflowJob` exécute des actions génériques (notification, webhook, journal) du module cœur `core.workflows`.
 - `live:dispatch-pending` relève du chantier Device Manager / Live Cockpit (Claude Code 2) : il est hors de ce lot.
 - **Contrat de la garde proposée** : `App\Core\Modules\ModuleAutomationGuard::allows($company, $module)` (`ModuleGate`, raisons d'activation, mémoïsé par exécution), `filterCompanyIds()` et `reset()`. La vérification a lieu à l'exécution. Test invariant : toute tâche planifiée est classée (métier gardée, finalisation, sécurité, conservation, cœur). Une nouvelle tâche non classée fait échouer la suite.
+
+## 10. P1 — Conception détaillée du Data Extract Engine (proposée, à revoir avant le code)
+
+> 2026-12-12. Rédigée après la clôture du P0 (ADR-965 → 965.3). **Aucun code** : ouvrir P1 relève du propriétaire, après la revue ChatGPT.
+
+### 10.1 Constat de départ (code réel)
+
+- `app/Modules/Core/DataExport/CompanyDataExportBuilder.php` assemble à la main **9 blocs** : company, members, employees, contracts, time (5 jeux annuels), shipments, billing, audit, documents. Il les assemble dans un ZIP avec `manifest.json` (`format_version: 1`, files, exclusions, errors, outcome, missing).
+- Le comportement en cas d'échec (ADR-846) est déjà bon : un bloc en échec est consigné, et seul un échec total fait échouer l'export. Le défaut est structurel : la liste est figée.
+- Environ **175 tables** portent un `company_id`. Rien ne dit aujourd'hui lesquelles sont exportées, exclues volontairement ou oubliées, par exemple les actes Workforce, la discipline, les congés hors demandes ou les signatures.
+- Tests existants à garder verts : `Adr845CompanyLifecycleTest` et `Adr846CompanyDataRecoveryTest`.
+
+### 10.2 Contrat (Core, aucun métier)
+
+```php
+interface DataExtractProvider {            // app/Core/DataExtract/
+    public function datasets(): array;     // list<DatasetDefinition>
+}
+final class DatasetDefinition {            // valeur, déclarative
+    string $key;          // 'workforce.leave.ledger' (préfixe = module)
+    string $path;         // 'workforce/leave/ledger.csv' (chemin dans le ZIP, stable)
+    array  $columns;      // en-têtes stables (contrat de format)
+    string $sensitivity;  // 'standard' | 'personal' | 'sensitive' (art. 9 / disciplinaire)
+    array  $tables;       // tables company_id couvertes (pour l'invariant)
+    ?string $partition;   // null | 'year:<colonne>' (découpage annuel, comme time aujourd'hui)
+    Closure $rows;        // fn (Company, ?array $partition): iterable<array> — générateur paginé
+}
+interface FileExtractProvider {            // facultatif : fichiers via stored_files (ADR-963)
+    public function files(Company $c): iterable; // {kind, id, stored_file_id|path, name}
+}
+```
+
+- **Déclaration** : une seule clé de manifeste, `dataExtract: [ProviderClass::class]`, à côté de `dataNeeds`. Elle est enregistrée par `ModuleRegistry`. Le Core ne connaît que l'interface.
+- **Données du Core** (company, members, audit) : un fournisseur du module `core`, ou des modules Core existants. Il n'y a pas d'exception dans l'orchestrateur.
+- **Règles d'écriture** : `CsvCell` est obligatoire (l'invariant existant l'impose déjà), sans calcul métier dans le Core. Les montants et les durées sont formatés par le fournisseur, avec la convention du manifeste.
+
+### 10.3 Orchestrateur
+
+- `CompanyDataExportBuilder` devient un **orchestrateur**. Il parcourt les fournisseurs des modules **ayant des données** (activés au moins une fois : ligne `company_modules`, comme pour P0), **actifs ou non**. Une donnée reste exportable après désactivation.
+- Il garde `attempt`, les erreurs par jeu de données, le résultat partiel, les exclusions et le budget de taille des documents.
+- **Manifeste `format_version: 2`** : on ajoute `datasets[]` (clé, module, chemin, nombre de lignes, partition, sensibilité, sha256) et `modules[]` (clé, état au moment de l'export). Les champs de la version 1 restent présents pour les lecteurs existants.
+- **Volumes** (ADR 4) : hors P1. P1 garde la limite actuelle et la consigne dans `missing`.
+
+### 10.4 Invariants (tests)
+
+1. **Couverture** : toute table qui porte `company_id` est soit couverte par une `DatasetDefinition.tables`, soit déclarée dans une liste fermée `NOT_EXPORTED` avec un motif (secrets, sessions, caches, données techniques, files d'attente, table d'état P0). Une nouvelle table non classée fait échouer le test : **c'est la garantie « anciens et futurs modules »**.
+2. **Non-régression P1a** : à jeu de données égal, le ZIP produit par l'orchestrateur a **les mêmes chemins, en-têtes et lignes** que le constructeur actuel (comparaison fichier par fichier, sauf `manifest.generated_at` et les ajouts de la version 2).
+3. **Isolement** : un fournisseur n'émet que des lignes de l'entreprise demandée. Le test croise deux entreprises.
+4. **Sensibilité** : un jeu de données `sensitive` est listé dans le manifeste. Son inclusion suit la même autorisation que l'export complet, réservé au propriétaire avec saisie du mot de passe. Aucun assouplissement.
+
+### 10.5 Découpage proposé
+
+| Lot | Contenu | Risque |
+|---|---|---|
+| P1a | Contrat, registre et orchestrateur. Les **9 blocs actuels** deviennent des fournisseurs dans leurs modules. **ZIP identique** (invariant 2). | Faible, refonte sans changement visible |
+| P1b | Invariant de couverture (1) avec la liste `NOT_EXPORTED` justifiée, et ajout des jeux manquants qu'il révèle : actes, discipline (`sensitive`), grand livre et régularisations des congés, signatures, conformité documentaire… | Moyen : classement table par table |
+| P1c | Manifeste version 2 (sha256 et états des modules), et documentation du format pour l'entreprise | Faible |
+
+### 10.6 Coordination et limites
+
+- **Manifestes** : `dataExtract` est une clé nouvelle et additive. Il faut se coordonner avec Claude Code 2 (Device Manager / Live Cockpit) **avant** de toucher à leurs manifestes ; leurs tables entrent dans l'invariant 1.
+- **Hors P1** : l'export par module (P2), l'état archivé (P3), la fenêtre post-contrat et la rétention (P4, validation juridique).
+- **Questions ouvertes** :
+  1. Les données `sensitive` (discipline, santé) entrent-elles dans l'archive globale par défaut, ou à la demande explicite ?
+  2. Faut-il un format JSON en plus du CSV pour les structures imbriquées, comme les règles et les paramètres ?

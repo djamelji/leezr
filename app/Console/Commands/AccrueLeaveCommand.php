@@ -39,13 +39,13 @@ class AccrueLeaveCommand extends Command
         $total = 0;
         $failed = 0;
         foreach ($companyIds as $cid) {
-            // ADR-965.1 — months missing (the leave module was off) : never credited automatically nor treated as a loss of
-            // rights ; HR is told ONCE per gap and decides. Not a failure of the run : the other companies are accrued.
-            if (($from = AccrueLeaveUseCase::gapBefore((int) $cid, $period)) !== null) {
+            // ADR-965.1 / 965.3 — months missing (the leave module was off) are never credited automatically nor treated as a
+            // loss of rights : they are noted « to regularise » (HR decides : credit or acknowledge) and HR is told once ;
+            // the current month is then accrued as usual — a missing past month never blocks the current rights
+            if ($period < now()->format('Y-m') && ($from = AccrueLeaveUseCase::gapBefore((int) $cid, $period)) !== null) {
+                \App\Modules\Workforce\Leave\LeaveAccrualRegularisationService::notePending((int) $cid, $from, $period);
                 $this->tellHrToRegularise((int) $cid, $from);
-                $this->warn("company #{$cid}: acquisition à régulariser depuis {$from} (rien n'est crédité)");
-
-                continue;
+                $this->warn("company #{$cid}: mois {$from} → ".\Carbon\Carbon::parse($period.'-01')->subMonthNoOverflow()->format('Y-m').' à régulariser (rien de crédité pour eux)');
             }
             try {
                 $processed = $useCase->execute((int) $cid, $period);
@@ -72,6 +72,6 @@ class AccrueLeaveCommand extends Command
         }
         $hr = $company->memberships()->with('user')->get()->pluck('user')->filter()
             ->filter(fn ($u) => $u->hasCompanyPermission($company, 'workforce.leave_manage'))->values();
-        \App\Core\Notifications\NotificationDispatcher::send('workforce.leave_accrual_to_regularise', $hr, ['from' => $from, 'link' => '/company/workforce/leave'], $company, null, $key);
+        \App\Core\Notifications\NotificationDispatcher::send('workforce.leave_accrual_to_regularise', $hr, ['from' => $from, 'link' => '/company/workforce/leave/balances'], $company, null, $key);
     }
 }

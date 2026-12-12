@@ -35173,3 +35173,33 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 - une raison retirée alors qu'une autre maintient le module n'est pas une pause.
 
 **À noter (préexistant, hors lot).** `OrganizationPresetTest::test_set_profile_validates_against_jobdomain` dépend de l'ordre d'exécution : le cache statique de `OrgProfileRegistry` est rempli par un test précédent. Il échoue seul, aussi avant ce lot.
+
+### ADR-965.3 — Régularisation RH des acquisitions de congés manquées (2026-12-12)
+
+**Contexte.** L'ADR-965.1 refusait de créditer les mois d'acquisition manqués pendant l'interruption du module Congés. Mais l'écart bloquait aussi l'acquisition des mois suivants, ce qui retardait indéfiniment les droits courants. La revue ChatGPT (sous-lot P0 B) demande une régularisation par les RH, qui réutilise les écrans Congés et les moteurs existants.
+
+**Décision.**
+- **Mois manquants notés, jamais crédités d'office.** Quand `leave:accrue` constate un écart, il note chaque mois manquant comme « à régulariser » dans la table `leave_accrual_regularisations` (une ligne unique par entreprise et par mois). Il prévient les RH une seule fois (comportement de l'ADR-965.1), puis **acquiert le mois courant normalement**.
+- **Chronologie.** Pour la chronologie, `AccrueLeaveUseCase::lastRecordedPeriod` retient le mois le plus récent entre le grand livre et les mois notés. Un mois noté conserve donc l'ordre sans inventer de crédit.
+- **Aperçu.** `LeaveAccrualRegularisationService::preview` exécute le **vrai calcul** dans une transaction toujours annulée : rien n'est écrit. Il s'applique aux **personnes sous contrat pendant ce mois** (actives, suspendues ou parties depuis), selon les règles de prorata habituelles (`LeaveAcquisitionFactor`).
+- **Décision des RH** (`decide`), avec un **motif obligatoire** de 5 caractères minimum :
+  - « créditer » écrit dans le grand livre existant, avec les clés d'idempotence habituelles `accrual:{emp}:{type}:{mois}` ;
+  - « constater sans crédit » signifie que le mois a déjà été traité hors de Leezr.
+- **Garanties.** Une transaction avec `lockForUpdate`. Une double soumission renvoie la première décision (`already_decided`) et n'écrit rien de plus. Chaque décision est journalisée (`leave_accrual.regularised`).
+- **Période clôturée.** Si la période de congés de l'année est déjà clôturée (écritures `close:*:{année}`), le mois peut seulement être constaté. Aucun crédit ne vient contourner une clôture.
+- **Permission et isolement.** Les routes `GET/POST /api/workforce/leaves/accrual-regularisations[/{YYYY-MM}]` exigent `workforce.leave_manage` et le module `workforce_leave`. Elles sont limitées à l'entreprise courante, et la décision est limitée à 20 requêtes par minute.
+- **Écran.** Une carte apparaît dans Congés › Soldes, uniquement s'il existe des mois concernés. Elle est composée de presets existants : `VCard`, `VAlert`, `VTable`, `VChip`, une `VDialog` avec aperçu et `AppTextarea`. Elle ne modifie jamais directement un solde.
+
+**Universalité (point C).** Le Core date les pauses et les reprises (ADR-965.2) et expose `resumedAt`. Chaque module déclare et met en œuvre sa propre régularisation dans ses écrans métier. Pour les congés, la régularisation se fait dans l'écran Soldes. Le point d'entrée commun vers les files métier existantes reste à concevoir avec le P1.
+
+**Preuves.**
+- `LeaveAccrualRegularisationTest` (4 tests) :
+  - plusieurs mois manquants sont notés, le mois courant puis le suivant sont acquis ;
+  - l'aperçu n'écrit rien et correspond exactement au crédit ;
+  - une personne partie depuis est incluse pour les mois où elle était sous contrat ;
+  - motif obligatoire, double soumission, constat sans crédit, période clôturée ;
+  - permissions et mois inconnu.
+- `ModuleAutomationInventoryTest` : l'écart n'est jamais crédité et ne bloque plus le mois courant.
+- Recette navigateur `tests/e2e/adr9653-leave-regularisation-recipe.spec.js`, sur le clone marqué avec le vrai `leave:accrue` : aperçu, double-clic sur « Créditer » qui crédite une seule fois (autant de lignes que dans l'aperçu), septembre constaté sans crédit, lecture mobile.
+
+**Correctif de 965.2.** `modules:record-states` n'était pas déclaré dans `ScheduledTaskRegistry` (cockpit des automatisations). Seule la suite complète l'a révélé, via `ScheduledTaskRegistryConsistencyTest`. La tâche est maintenant déclarée (catégorie `system`, toutes les 5 minutes, libellé fr/en). Suite PHPUnit complète : 5 944 tests réussis et 13 ignorés ; les 2 seuls échecs étaient ces tests de cohérence, verts après correction (28 tests ciblés réussis).

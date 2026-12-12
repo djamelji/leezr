@@ -8121,6 +8121,7 @@
       "emailFetchInbox": "Récupérer les emails entrants",
       "usageCollectSnapshots": "Collecter les snapshots d'utilisation",
       "workflowResetCounters": "Réinitialiser les compteurs quotidiens",
+      "modulesRecordStates": "Datation des pauses et reprises des modules",
       "leaveAccrue": "Acquisition mensuelle des congés",
       "leaveConsumeDue": "Consommation des congés à échéance",
       "signatureExpire": "Expiration des demandes de signature échues",
@@ -17448,6 +17449,32 @@
       "hours_decided": "Décision sur des heures non valorisées",
       "partial_exported": "Export partiel"
     }
+  },
+  "leaveRegularisation": {
+    "title": "Acquisitions de congés à régulariser",
+    "intro": "{n} mois d'acquisition n'ont pas été enregistrés pendant l'interruption du module. Les droits des salariés ne sont pas perdus et rien n'a été crédité automatiquement : examinez chaque mois.",
+    "month": "Mois",
+    "status": "État",
+    "action": "Action",
+    "examine": "Examiner",
+    "statuses": {
+      "pending": "À régulariser",
+      "credited": "Crédité",
+      "acknowledged": "Constaté sans crédit"
+    },
+    "dialogSubtitle": "Acquisition des congés à régulariser",
+    "previewHint": "Aperçu du calcul habituel, appliqué aux personnes sous contrat pendant ce mois. Rien n'est enregistré avant votre décision.",
+    "closed": "La période de congés de cette année est déjà clôturée : ce mois ne peut plus être crédité, seulement constaté.",
+    "nothingToCredit": "Aucun droit à créditer pour ce mois selon les contrats et les types de congés.",
+    "person": "Personne",
+    "type": "Type",
+    "credit": "Jours acquis",
+    "reason": "Motif",
+    "reasonHint": "Obligatoire (5 caractères minimum), conservé dans l'historique.",
+    "acknowledge": "Constater sans crédit",
+    "credit_action": "Créditer",
+    "doneCredited": "{month} crédité pour {n} personne(s).",
+    "doneAcknowledged": "{month} constaté sans crédit."
   },
   "leaveClosing": {
     "title": "Clôture de période — aperçu des conséquences",

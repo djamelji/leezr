@@ -23,7 +23,11 @@ class AccrueLeaveUseCase
      *
      * @return int Number of employees processed
      */
-    public function execute(int $companyId, string $periodKey, ?int $onlyTypeId = null): int
+    /**
+     * @param  bool  $contractsOfThePeriod  ADR-965.3 — a PAST month regularised by HR : the people under contract DURING that
+     *                                      month (active, suspended or since terminated), not today's staff
+     */
+    public function execute(int $companyId, string $periodKey, ?int $onlyTypeId = null, bool $contractsOfThePeriod = false): int
     {
         // Parse period_key to determine month number
         $parts = explode('-', $periodKey);
@@ -52,6 +56,17 @@ class AccrueLeaveUseCase
         }
 
         // Get all active employees with active current contracts
+        if ($contractsOfThePeriod) {
+            $from = $periodKey.'-01';
+            $to = \Carbon\Carbon::parse($from)->endOfMonth()->toDateString();
+            $employees = Employee::withoutCompanyScope()->where('company_id', $companyId)
+                ->whereIn('id', EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)
+                    ->whereIn('status', [EmploymentContract::STATUS_ACTIVE, EmploymentContract::STATUS_SUSPENDED, EmploymentContract::STATUS_TERMINATED])
+                    ->whereDate('start_date', '<=', $to)->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $from))->select('employee_id'))
+                ->get()->filter(fn (Employee $e) => $e->isSalaried())->values();
+
+            return $this->accrueAll($companyId, $employees, $leaveTypes, $periodKey, $month);
+        }
         $employees = Employee::withoutCompanyScope()
             ->where('company_id', $companyId)
             // ADR-959.5 — acquisition follows the ACTIVE contract, not the administrative file : a hire whose file is not
@@ -70,6 +85,11 @@ class AccrueLeaveUseCase
         // ADR-910 R6 (GA-19) — paid leave is acquired by SALARIED people only (never an independent, never a status to confirm)
         $employees = $employees->concat($leavers)->filter(fn (Employee $e) => $e->isSalaried())->values();
 
+        return $this->accrueAll($companyId, $employees, $leaveTypes, $periodKey, $month);
+    }
+
+    private function accrueAll(int $companyId, $employees, $leaveTypes, string $periodKey, int $month): int
+    {
         $processedCount = 0;
 
         foreach ($employees as $employee) {
@@ -210,10 +230,23 @@ class AccrueLeaveUseCase
      * (the screens show it apart as « being acquired ») ; months are credited in order — the next month after the last
      * one credited for the company, or any earlier month (idempotent re-run, a gap filled) — never with a gap.
      */
-    /** ADR-965.1 — the first month NOT credited before $periodKey (a gap), or null when $periodKey follows in order. */
+    /**
+     * ADR-965.3 — the last month RECORDED for the company : accrued in the ledger, or noted for regularisation (pending,
+     * credited or acknowledged by HR). A month noted pending keeps the chronology without inventing a credit.
+     */
+    public static function lastRecordedPeriod(int $companyId): ?string
+    {
+        $accrued = LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('entry_type', LeaveLedgerEntry::TYPE_ACCRUAL)->max('period_key');
+        $noted = \Illuminate\Support\Facades\Schema::hasTable('leave_accrual_regularisations')
+            ? \Illuminate\Support\Facades\DB::table('leave_accrual_regularisations')->where('company_id', $companyId)->max('period_key') : null;
+
+        return max((string) $accrued, (string) $noted) ?: null;
+    }
+
+    /** ADR-965.1 — the first month NOT recorded before $periodKey (a gap), or null when $periodKey follows in order. */
     public static function gapBefore(int $companyId, string $periodKey): ?string
     {
-        $last = LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('entry_type', LeaveLedgerEntry::TYPE_ACCRUAL)->max('period_key');
+        $last = self::lastRecordedPeriod($companyId);
         $next = $last ? \Carbon\Carbon::parse($last.'-01')->addMonthNoOverflow()->format('Y-m') : null;
 
         return $next !== null && $periodKey > $next ? $next : null;
@@ -228,7 +261,7 @@ class AccrueLeaveUseCase
         if (! $checkOrder) {
             return;
         }
-        $last = LeaveLedgerEntry::withoutCompanyScope()->where('company_id', $companyId)->where('entry_type', LeaveLedgerEntry::TYPE_ACCRUAL)->max('period_key');
+        $last = self::lastRecordedPeriod($companyId);
         $next = $last ? \Carbon\Carbon::parse($last.'-01')->addMonthNoOverflow()->format('Y-m') : null;
         if ($next !== null && $periodKey > $next) {
             throw new \DomainException(__('leave.accrual_gap', ['period' => $periodKey, 'next' => $next]));

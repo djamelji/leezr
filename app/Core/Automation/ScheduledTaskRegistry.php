@@ -241,6 +241,15 @@ class ScheduledTaskRegistry
             'cron' => '55 23 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-965.2 — réconciliation des transitions effectives des modules (pause / reprise datées)
+        'modules:record-states' => [
+            'command' => 'modules:record-states',
+            'description' => 'automations.tasks.modulesRecordStates',
+            'category' => 'system',
+            'frequency' => 'every5min',
+            'cron' => '*/5 * * * *',
+            'expected_interval_minutes' => 5,
+        ],
         // W-HR-UX-5 (P3) — cycle de vie des congés
         'leave:accrue' => [
             'command' => 'leave:accrue',

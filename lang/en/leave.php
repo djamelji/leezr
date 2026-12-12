@@ -22,4 +22,8 @@ return [
     'paid_leave_conversion_required' => 'Changing the basis converts your employees\' balances: confirm the conversion so that no right is lost.',
     'paid_leave_current_more_favourable' => 'Your current right (:current days a year) is more favourable than the rule (:legal): keep it as your own right (« Our yearly right »).',
     'rounding_blocked' => 'Legal rounding refused: :reasons.',
+    'regularisation' => [
+        'unknown' => 'This month is not to be regularised.',
+        'period_closed' => 'This leave period is already closed: the month can no longer be credited, only acknowledged.',
+    ],
 ];

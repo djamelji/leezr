@@ -8121,6 +8121,7 @@
       "emailFetchInbox": "Fetch incoming emails",
       "usageCollectSnapshots": "Collect usage snapshots",
       "workflowResetCounters": "Reset workflow daily counters",
+      "modulesRecordStates": "Dating of module pauses and resumptions",
       "leaveAccrue": "Monthly leave accrual",
       "leaveConsumeDue": "Consume due leaves",
       "signatureExpire": "Expire overdue signature requests",
@@ -17419,6 +17420,32 @@
       "hours_decided": "Decision on hours not valued",
       "partial_exported": "Partial export"
     }
+  },
+  "leaveRegularisation": {
+    "title": "Leave accrual to regularise",
+    "intro": "{n} month(s) of accrual were not recorded while the module was interrupted. Employees keep their rights and nothing was credited automatically: review each month.",
+    "month": "Month",
+    "status": "Status",
+    "action": "Action",
+    "examine": "Review",
+    "statuses": {
+      "pending": "To regularise",
+      "credited": "Credited",
+      "acknowledged": "Acknowledged without credit"
+    },
+    "dialogSubtitle": "Leave accrual to regularise",
+    "previewHint": "Preview of the usual computation, applied to the people under contract during that month. Nothing is recorded before your decision.",
+    "closed": "This year's leave period is already closed: this month can no longer be credited, only acknowledged.",
+    "nothingToCredit": "No right to credit for this month according to the contracts and leave types.",
+    "person": "Person",
+    "type": "Type",
+    "credit": "Days acquired",
+    "reason": "Reason",
+    "reasonHint": "Required (at least 5 characters), kept in the history.",
+    "acknowledge": "Acknowledge without credit",
+    "credit_action": "Credit",
+    "doneCredited": "{month} credited for {n} person(s).",
+    "doneAcknowledged": "{month} acknowledged without credit."
   },
   "leaveClosing": {
     "title": "Period closing — preview of consequences",

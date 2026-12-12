@@ -5,6 +5,7 @@ import AbsenceFileDrawer from '@/components/workforce/AbsenceFileDrawer.vue'
 import AbsencePolicyFields from './_AbsencePolicyFields.vue'
 import PaidLeaveBasis from './_PaidLeaveBasis.vue'
 import LeaveClosingPreview from './_LeaveClosingPreview.vue'
+import LeaveAccrualRegularisations from './_LeaveAccrualRegularisations.vue'
 import LeaveReferenceReview from './_LeaveReferenceReview.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
@@ -1142,6 +1143,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
       <!-- TAB: SOLDES                                            -->
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="balances">
+        <LeaveAccrualRegularisations v-if="can('workforce.leave_manage')" />
         <VCard>
           <VCardText>
             <VRow>
