@@ -278,6 +278,6 @@ class Adr845CompanyLifecycleTest extends TestCase
         $this->assertEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')));
         $this->assertStringContainsString('over_size_budget', $files['documents/index.csv']);
         $manifest = json_decode($files['manifest.json'], true);
-        $this->assertSame('1 document file(s)', collect($manifest['exclusions'])->last()['what']);
+        $this->assertContains('1 document file(s)', array_column($manifest['exclusions'], 'what')); // P1b appends other datasets' exclusions after it
     }
 }

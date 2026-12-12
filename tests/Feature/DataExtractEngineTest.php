@@ -117,14 +117,31 @@ class DataExtractEngineTest extends TestCase
         return $out;
     }
 
+    /** P1b datasets : appended AFTER the historical files, under their own paths — never replacing or altering one. */
+    private const P1B_PATHS = ['workforce/leave/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv'];
+
+    /**
+     * The historical archive is preserved : every historical entry byte for byte, in the same order ; new P1b files only appended
+     * under their own paths ; the manifest identical except the files and exclusions lists, which only GROW (historical prefix kept).
+     */
     private function assertIdentical(string $why): array
     {
         $legacy = $this->archive(new LegacyCompanyDataExportBuilder($this->company));
         $engine = $this->archive(new CompanyDataExportBuilder($this->company));
-        $this->assertSame(array_keys($legacy), array_keys($engine), "$why : same entries, same order");
+        $added = array_values(array_filter(array_keys($engine), fn ($n) => collect(self::P1B_PATHS)->contains(fn ($p) => str_starts_with($n, $p))));
+        $this->assertSame(array_keys($legacy), array_values(array_diff(array_keys($engine), $added)), "$why : the historical entries, same order");
         foreach ($legacy as $name => $bytes) {
-            $this->assertSame($bytes, $engine[$name], "$why : $name byte for byte");
+            if ($name !== 'manifest.json') {
+                $this->assertSame($bytes, $engine[$name], "$why : $name byte for byte");
+            }
         }
+        $old = json_decode($legacy['manifest.json'], true);
+        $now = json_decode($engine['manifest.json'], true);
+        foreach (['files', 'exclusions'] as $grows) {
+            $this->assertSame($old[$grows], array_slice($now[$grows], 0, count($old[$grows])), "$why : manifest $grows keeps the historical prefix");
+            unset($old[$grows], $now[$grows]);
+        }
+        $this->assertSame($old, $now, "$why : rest of the manifest identical");
 
         return $engine;
     }
@@ -197,7 +214,7 @@ class DataExtractEngineTest extends TestCase
     {
         $datasets = DataExtractRegistry::datasets();
         $this->assertSame(['core.settings:company', 'core.members:members', 'workforce:employees', 'workforce:contracts', 'workforce:time', 'logistics_shipments:shipments',
-            'core.billing:billing', 'core.audit:audit', 'core.documents:documents'], array_map(fn ($d) => $d->key, $datasets), 'historical archive order');
+            'core.billing:billing', 'core.audit:audit', 'core.documents:documents'], array_slice(array_map(fn ($d) => $d->key, $datasets), 0, 9), 'historical archive order, P1b datasets after');
         foreach ($datasets as $d) {
             $this->assertArrayHasKey($d->module(), ModuleRegistry::definitions(), "{$d->key} belongs to a declared module");
             $this->assertNotEmpty($d->columns, "{$d->key} : explicit columns, never SELECT *");

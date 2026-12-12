@@ -72,6 +72,7 @@ class WorkforceLeaveModule implements ModuleDefinition
                 'steps' => ['access', 'leave_types'],
                 'readiness' => \App\Modules\Workforce\Leave\LeaveSetupReadiness::class,
             ],
+            dataExtract: [\App\Modules\Workforce\Leave\Extract\LeaveExtract::class], // P1b-1 — Data Extract Engine (ADR-966)
         );
     }
 }

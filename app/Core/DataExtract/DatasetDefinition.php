@@ -23,6 +23,9 @@ final class DatasetDefinition
      * @param  ?string  $temporal  column allowing a period filter, null when the data has no time meaning
      * @param  ?string  $partition  null | 'year' — never imposed on data without a time meaning
      * @param  Closure(\App\Core\Models\Company, ExtractSink): void  $produce
+     * @param  array<string, list<string>>  $sourceColumns  P1b — per covered table, the columns actually read (column-level coverage)
+     * @param  array<string, array<string, string>>  $excludedColumns  P1b — per covered table, column → why it is not exported
+     *                                                                 (technical id, tenant key, secret, pending_policy : …)
      */
     public function __construct(
         public readonly string $key,
@@ -38,6 +41,8 @@ final class DatasetDefinition
         public readonly ?string $temporal = null,
         public readonly ?string $partition = null,
         public readonly bool $withFiles = false,
+        public readonly array $sourceColumns = [],
+        public readonly array $excludedColumns = [],
     ) {
         if (! preg_match('/^[a-z0-9_.]+:[a-z0-9_]+$/', $key)) {
             throw new \InvalidArgumentException("Dataset key « $key » must be « moduleKey:name »");
@@ -48,6 +53,12 @@ final class DatasetDefinition
         if ($partition !== null && ($partition !== 'year' || $temporal === null)) {
             throw new \InvalidArgumentException("Dataset « $key » : a yearly partition needs a temporal column");
         }
+    }
+
+    /** P1b — a dataset accounting for every column of its tables (exported or excluded with a reason). */
+    public function accountsForColumns(): bool
+    {
+        return $this->sourceColumns !== [];
     }
 
     public function module(): string
