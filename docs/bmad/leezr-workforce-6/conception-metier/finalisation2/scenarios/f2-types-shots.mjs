@@ -1,7 +1,7 @@
 // Finalisation 2 — captures of the absence types settings (owner = HR ; salarie@ sees no « new type ») on the marked clone.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites.noindex/leezr/package.json')
+const require = createRequire('/Users/djamel/Sites/leezr/package.json')
 const { chromium } = require('playwright')
 const { BASE, OUT } = process.env
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()

@@ -6,14 +6,14 @@
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
-const require = createRequire('/Users/djamel/Sites.noindex/leezr/package.json')
+const require = createRequire('/Users/djamel/Sites/leezr/package.json')
 const { chromium } = require('playwright')
 const { BASE, OUT, DB, PDF } = process.env
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()
 const errors = []
 const note = (k, v) => console.log(`[${k}] ${typeof v === 'string' ? v : JSON.stringify(v)}`)
 const sql = q => execFileSync('mysql', [`--defaults-file=${process.env.MYCNF}`, DB, '-N', '-e', q]).toString().trim()
-const sweep = () => execFileSync('php', ['artisan', 'workforce:absence-justifications', '--company=1', '--apply'], { cwd: '/Users/djamel/Sites.noindex/leezr', env: { ...process.env, DB_DATABASE: DB, CACHE_STORE: 'array', QUEUE_CONNECTION: 'sync' } }).toString().replace(/\s+/g, ' ').slice(0, 200)
+const sweep = () => execFileSync('php', ['artisan', 'workforce:absence-justifications', '--company=1', '--apply'], { cwd: '/Users/djamel/Sites/leezr', env: { ...process.env, DB_DATABASE: DB, CACHE_STORE: 'array', QUEUE_CONNECTION: 'sync' } }).toString().replace(/\s+/g, ' ').slice(0, 200)
 const b = await chromium.launch({ channel: 'chrome', headless: true })
 async function login(email, { mobile = false, dark = false } = {}) {
   const ctx = await b.newContext({ locale: 'fr-FR', colorScheme: dark ? 'dark' : 'light', viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: mobile, hasTouch: mobile })

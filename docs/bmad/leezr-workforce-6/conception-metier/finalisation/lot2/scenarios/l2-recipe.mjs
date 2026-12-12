@@ -4,7 +4,7 @@
 // date is refused. Owner, desktop + mobile.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites.noindex/leezr/package.json')
+const require = createRequire('/Users/djamel/Sites/leezr/package.json')
 const { chromium } = require('playwright')
 const { BASE, OUT } = process.env
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()

@@ -2,7 +2,7 @@
 // shift appears in the target cell, and persists after reload. Network and screenshots recorded.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites.noindex/leezr/package.json')
+const require = createRequire('/Users/djamel/Sites/leezr/package.json')
 const { chromium } = require('playwright')
 const BASE = process.env.BASE, OUT = process.env.OUT, PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()
 const b = await chromium.launch({ channel: 'chrome', headless: false })

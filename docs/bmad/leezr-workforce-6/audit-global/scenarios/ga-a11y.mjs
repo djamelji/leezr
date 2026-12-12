@@ -2,7 +2,7 @@
 // pages, desktop and mobile. Clone only, read only.
 import { createRequire } from 'node:module'
 import { login, note, save, browser, BASE } from './lib.mjs'
-const require = createRequire('/Users/djamel/Sites.noindex/leezr/package.json'); const { AxeBuilder } = require('@axe-core/playwright')
+const require = createRequire('/Users/djamel/Sites/leezr/package.json'); const { AxeBuilder } = require('@axe-core/playwright')
 const pages = [['owner', '/company/workforce/planning'], ['owner', '/company/workforce/leave'], ['owner', '/company/workforce/leave/config'], ['owner', '/company/workforce/time'], ['owner', '/company/workforce/payroll'], ['owner', '/company/workforce/requests'], ['owner', '/company/people/employee-1237'], ['salarie', '/company/workforce/me']]
 const who = { owner: 'owner@leezr.test', salarie: 'salarie@leezr.test' }
 const out = {}

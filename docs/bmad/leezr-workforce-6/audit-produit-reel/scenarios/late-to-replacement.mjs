@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'; import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites.noindex/leezr/package.json'); const { chromium } = require('playwright')
+const require = createRequire('/Users/djamel/Sites/leezr/package.json'); const { chromium } = require('playwright')
 const BASE = 'http://127.0.0.1:8842', PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim(), OUT = process.env.OUT
 const b = await chromium.launch({ channel: 'chrome', headless: true }); const R = { clicks: 0, steps: [] }
 const p = await (await b.newContext({ locale: 'fr-FR', timezoneId: 'Europe/Paris', viewport: { width: 1440, height: 1000 } })).newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 100)))

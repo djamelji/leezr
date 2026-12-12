@@ -4,7 +4,7 @@
 //         hires « Marc R946 » and sends both invitations. Both addresses MUST already be in DEV MAIL_RECIPIENT_ALLOWLIST.
 // No token is ever read : the recipient accepts from the e-mail and chooses the password himself.
 import fs from 'node:fs'
-import pw from '/Users/djamel/Sites.noindex/leezr/node_modules/@playwright/test/index.js'
+import pw from '/Users/djamel/Sites/leezr/node_modules/@playwright/test/index.js'
 const [SP, MODE = 'prepare', EMP_MAIL, MGR_MAIL] = process.argv.slice(2)
 const sec = Object.fromEntries(fs.readFileSync(`${SP}/recette934-dev.secret`, 'utf8').trim().split('\n').map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))
 const dom = e => (e ? '@' + e.split('@')[1] : '—')

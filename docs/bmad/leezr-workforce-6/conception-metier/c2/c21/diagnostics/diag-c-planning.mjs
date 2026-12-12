@@ -4,7 +4,7 @@
 //   PWFILE=… OUT=… EMP=1218 node diag-c-planning.mjs
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites.noindex/leezr/package.json')
+const require = createRequire('/Users/djamel/Sites/leezr/package.json')
 const { chromium } = require('playwright')
 const BASE = 'http://127.0.0.1:8842'
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()

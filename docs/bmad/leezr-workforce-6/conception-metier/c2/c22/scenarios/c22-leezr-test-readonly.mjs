@@ -1,6 +1,6 @@
 // leezr.test — READ ONLY : the planning shows the compliance of the current week ; no click that writes.
 import { createRequire } from 'node:module'; import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites.noindex/leezr/package.json'); const { chromium } = require('playwright')
+const require = createRequire('/Users/djamel/Sites/leezr/package.json'); const { chromium } = require('playwright')
 const BASE = 'https://leezr.test', PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim(), OUT = process.env.OUT
 const b = await chromium.launch({ channel: 'chrome', headless: true })
 const p = await (await b.newContext({ ignoreHTTPSErrors: true, locale: 'fr-FR', timezoneId: 'Europe/Paris', viewport: { width: 1600, height: 1000 } })).newPage()
