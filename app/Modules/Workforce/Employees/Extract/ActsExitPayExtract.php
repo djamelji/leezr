@@ -12,8 +12,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * P1b-7b (ADR-966.11) — CONFIDENTIAL, closed by default (ExposurePolicy) :
- *  - workforce:acts (permission workforce.view : the one the act screens and their export require) — act rates and act
- *    records (quantities, unit amounts, totals, decisions, corrections) ;
+ *  - workforce:acts (permission workforce.compensation_read, ADR-966.12 : the amounts of an act are individual pay ; the
+ *    application's act screens still show them to workforce.view within its perimeter — signalled to the owner) — act rates
+ *    and act records (quantities, unit amounts, totals, decisions, corrections) ;
  *  - workforce:exit_pay (permission workforce.compensation_read : the one the settlement and the pay-carrying exit documents
  *    require) — end-of-contract settlements, their items (amount, state, origin, justification, history), the employer's
  *    inputs, and the pay figures of the exit documents (corrections, payment confirmation). Never the author's internal id.
@@ -42,14 +43,14 @@ final class ActsExitPayExtract
 
         return [
             new DatasetDefinition(key: 'workforce:acts', order: 440, format: 'csv', paths: array_map(fn ($f) => "workforce/acts/$f.csv", array_keys($acts)),
-                columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($acts))))), sensitivity: 'confidential', permission: 'workforce.view',
+                columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($acts))))), sensitivity: 'confidential', permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
                 tables: $actTables, sourceColumns: $actSources,
                 excludedColumns: ['workforce_act_rates' => self::TENANT, 'workforce_act_records' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter']],
                 produce: fn (Company $c, ExtractSink $sink) => self::produceActs($c, $sink)),
             new DatasetDefinition(key: 'workforce:exit_pay', order: 450, format: 'csv',
                 paths: [...array_map(fn ($f) => "workforce/departures/$f.csv", array_keys($pay)), 'workforce/departures/exit_document_pay.csv'],
                 columns: array_values(array_unique(array_merge(self::EXIT_DOC_PAY, ...array_map(fn ($x) => $x->columns(), array_values($pay))))), sensitivity: 'confidential',
-                permission: 'workforce.compensation_read', tables: $payTables, sourceColumns: $paySources,
+                permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), tables: $payTables, sourceColumns: $paySources,
                 excludedColumns: ['workforce_exit_settlements' => self::TENANT + ['inputs_fingerprint' => 'technical fingerprint of the inputs'], 'workforce_exit_settlement_items' => self::TENANT + ['inputs_fingerprint' => 'technical fingerprint of the inputs', 'id' => 'technical id']],
                 produce: fn (Company $c, ExtractSink $sink) => self::produceExitPay($c, $sink)),
         ];

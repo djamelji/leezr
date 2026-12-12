@@ -27,7 +27,7 @@ final class CompensationExtract
 
         return [new DatasetDefinition(key: 'workforce_contract:compensation', order: 430, format: 'csv',
             paths: ['workforce/contracts/compensation_plans.csv', 'workforce/contracts/amendment_pay_changes.csv'],
-            columns: array_values(array_unique([...$p->columns(), ...self::PAY_CHANGES])), sensitivity: 'confidential', permission: 'workforce.compensation_read',
+            columns: array_values(array_unique([...$p->columns(), ...self::PAY_CHANGES])), sensitivity: 'confidential', permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
             tables: ['workforce_compensation_plans'], sourceColumns: ['workforce_compensation_plans' => $p->sources()],
             excludedColumns: ['workforce_compensation_plans' => ['company_id' => 'tenant key (implicit : the archive is one company)']],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];

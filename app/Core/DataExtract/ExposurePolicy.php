@@ -25,10 +25,12 @@ final class ExposurePolicy
 
     public const DENIED = 'permission_denied';
 
+    public const PERIMETER = 'perimeter_denied';
+
     /** a dataset whose delivery depends on who receives the archive : re-checked during the build and at download */
     public static function isGuarded(DatasetDefinition $dataset): bool
     {
-        return self::isLocked($dataset) || $dataset->permission !== null;
+        return self::isLocked($dataset) || $dataset->permission !== null || $dataset->perimeter !== null;
     }
 
     public static function isLocked(DatasetDefinition $dataset): bool
@@ -51,7 +53,7 @@ final class ExposurePolicy
         if ($locked && self::decision($dataset->key) === null) {
             return self::LOCKED;
         }
-        if (! $locked && $dataset->permission === null) {
+        if (! $locked && $dataset->permission === null && $dataset->perimeter === null) {
             return null; // an ordinary dataset with no business permission : the export right itself suffices (historical content)
         }
         $membership = $holder?->membershipFor($company);
@@ -60,6 +62,9 @@ final class ExposurePolicy
         }
         if ($dataset->permission !== null && ! $holder->hasCompanyPermission($company, $dataset->permission)) {
             return self::DENIED;
+        }
+        if ($dataset->perimeter !== null && ! ($dataset->perimeter)(fn (string $p) => $holder->hasCompanyPermission($company, $p))) {
+            return self::PERIMETER; // ADR-966.12 : the permission is held, but not on the whole company
         }
 
         return null;

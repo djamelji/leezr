@@ -178,6 +178,12 @@ class WorkforceAccess
         };
     }
 
+    /** ADR-966.12 — the « see everyone » rule of a domain, for a Data Extract dataset (the archive covers the whole company) */
+    public static function perimeter(string $domain): \Closure
+    {
+        return fn (callable $has) => static::viewAllWith($has, $domain);
+    }
+
     /** ADR-910 R2 — publishing / replacing / deciding swaps : company-wide or team variant (the perimeter bounds it). */
     public static function canPublishPlanning(Request $request): bool
     {

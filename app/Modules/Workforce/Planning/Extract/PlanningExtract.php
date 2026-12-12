@@ -39,7 +39,7 @@ final class PlanningExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'workforce_planning:planning', order: 220, format: 'csv',
             paths: array_map(fn ($f) => "workforce/planning/$f.csv", array_keys($projections)),
             columns: array_values(array_unique(array_merge(...array_map(fn ($p) => $p->columns(), array_values($projections))))),
-            sensitivity: 'personal', permission: 'workforce.planning_view',
+            sensitivity: 'personal', permission: 'workforce.planning_view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('planning'),
             tables: array_map(fn ($p) => $p->table, array_values($projections)),
             sourceColumns: array_combine(array_map(fn ($p) => $p->table, array_values($projections)), array_map(fn ($p) => $p->sources(), array_values($projections))),
             excludedColumns: array_combine(array_map(fn ($p) => $p->table, array_values($projections)),

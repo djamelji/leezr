@@ -26,6 +26,9 @@ final class DatasetDefinition
      * @param  array<string, list<string>>  $sourceColumns  P1b — per covered table, the columns actually read (column-level coverage)
      * @param  array<string, array<string, string>>  $excludedColumns  P1b — per covered table, column → why it is not exported
      *                                                                 (technical id, tenant key, secret, pending_policy : …)
+     * @param  ?Closure(callable(string): bool): bool  $perimeter  ADR-966.12 — the owning module's own « see everyone » rule : the
+     *                                                             archive covers the whole company, so a permission held on a team
+     *                                                             only never opens it (evaluated with the holder's permissions)
      */
     public function __construct(
         public readonly string $key,
@@ -43,6 +46,7 @@ final class DatasetDefinition
         public readonly bool $withFiles = false,
         public readonly array $sourceColumns = [],
         public readonly array $excludedColumns = [],
+        public readonly ?Closure $perimeter = null,
     ) {
         if (! preg_match('/^[a-z0-9_.]+:[a-z0-9_]+$/', $key)) {
             throw new \InvalidArgumentException("Dataset key « $key » must be « moduleKey:name »");

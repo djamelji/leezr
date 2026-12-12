@@ -23,8 +23,7 @@ use ZipArchive;
 
 /**
  * P1b-7b (ADR-966.11) — acts, pay and departure pay : CLOSED by default ; once opened, really exported for a recipient
- * holding the permission, never an author's internal id nor the twin's data ; a member holding workforce.view only gets
- * the acts, not the pay.
+ * holding the permission on the whole company (ADR-966.12), never an author's internal id nor the twin's data.
  */
 class DataExtractActsPayTest extends TestCase
 {
@@ -157,17 +156,51 @@ class DataExtractActsPayTest extends TestCase
         }
     }
 
-    public function test_workforce_view_gets_the_acts_not_the_pay(): void
+    private function member(string $key, array $permissions): User
+    {
+        $u = User::factory()->create();
+        $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => $key, 'name' => $key]);
+        $role->permissions()->sync(CompanyPermission::whereIn('key', $permissions)->pluck('id'));
+        $this->company->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $role->id]);
+
+        return $u;
+    }
+
+    /** ADR-966.12 — a company-wide HR reader without the pay right : the employees' files, never an amount (acts included) */
+    public function test_company_wide_reader_without_pay_gets_no_amount(): void
     {
         config(['data_extract.exposure' => self::OPEN]);
-        $viewer = User::factory()->create();
-        $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'viewer', 'name' => 'Lecteur RH']);
-        $role->permissions()->sync(CompanyPermission::where('key', 'workforce.view')->pluck('id'));
-        $this->company->memberships()->create(['user_id' => $viewer->id, 'role' => 'user', 'company_role_id' => $role->id]);
-        $f = $this->archive($viewer);
-        $this->assertArrayHasKey('workforce/acts/records.csv', $f);
-        $this->assertArrayNotHasKey('workforce/contracts/compensation_plans.csv', $f);
-        $this->assertArrayNotHasKey('workforce/departures/settlements.csv', $f);
+        $f = $this->archive($this->member('reader', ['workforce.view', 'workforce.view_all']));
+        $this->assertArrayHasKey('workforce/contracts/amendments.csv', $f);
+        foreach (['workforce/acts/records.csv', 'workforce/contracts/compensation_plans.csv', 'workforce/departures/settlements.csv'] as $never) {
+            $this->assertArrayNotHasKey($never, $f);
+        }
+        $all = implode("\n", $f);
+        foreach (['314159', '12963', '161803'] as $never) {
+            $this->assertStringNotContainsString($never, $all);
+        }
+    }
+
+    /** ADR-966.12 — a permission held on a TEAM only never opens a company-wide dataset, the pay right included */
+    public function test_team_perimeter_never_opens_the_company(): void
+    {
+        config(['data_extract.exposure' => self::OPEN]);
+        $f = $this->archive($this->member('manager', ['workforce.view', 'workforce.compensation_read']));
+        foreach (['workforce/contracts/amendments.csv', 'workforce/acts/records.csv', 'workforce/contracts/compensation_plans.csv'] as $never) {
+            $this->assertArrayNotHasKey($never, $f);
+        }
+        $exclusions = json_decode($f['manifest.json'], true)['exclusions'];
+        $this->assertContains(['what' => 'dataset workforce_contract:compensation (confidential)', 'reason' => 'perimeter_denied : the recipient does not see the whole company in this domain'],
+            array_map(fn ($e) => array_intersect_key($e, array_flip(['what', 'reason'])), $exclusions));
         $this->assertStringNotContainsString('314159', implode("\n", $f));
+    }
+
+    public function test_hr_with_pay_right_on_the_whole_company_gets_everything_opened(): void
+    {
+        config(['data_extract.exposure' => self::OPEN]);
+        $f = $this->archive($this->member('hr', ['workforce.view', 'workforce.manage', 'workforce.compensation_read']));
+        foreach (['workforce/acts/records.csv', 'workforce/contracts/compensation_plans.csv', 'workforce/departures/settlements.csv', 'workforce/contracts/amendments.csv'] as $file) {
+            $this->assertArrayHasKey($file, $f);
+        }
     }
 }

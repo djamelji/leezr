@@ -34,7 +34,7 @@ final class WorkforceOrganisationExtract
     {
         return [new DatasetDefinition(key: 'workforce:organisation', order: 180, format: 'csv',
             paths: array_map(fn ($f) => "workforce/organisation/$f.csv", array_keys(self::FILES)), columns: array_values(array_unique(array_merge(...array_values(self::FILES)))),
-            sensitivity: 'personal', permission: 'workforce.manage',
+            sensitivity: 'personal', permission: 'workforce.manage', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
             tables: ['workforce_establishments', 'workforce_departments', 'workforce_job_roles', 'workforce_employee_functions', 'convention_collectives'],
             sourceColumns: [
                 'workforce_establishments' => ['name', 'legal_identifier', 'subdivision_key', 'timezone', 'convention_collective_id', 'convention_scope', 'convention_justification',

@@ -80,7 +80,7 @@ final class LeaveExtract implements DataExtractProvider
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/leave/balances.csv', 'leave_balances', self::BALANCE_COLUMNS, self::balances($c))),
 
             new DatasetDefinition(key: 'workforce_leave:leave_regularisations', order: 130, format: 'csv', paths: ['workforce/leave/regularisations.csv'], columns: self::REGULARISATION_COLUMNS,
-                sensitivity: 'standard', tables: ['leave_accrual_regularisations'], permission: 'workforce.leave_manage', temporal: 'period_key',
+                sensitivity: 'standard', tables: ['leave_accrual_regularisations'], permission: 'workforce.leave_manage', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('leave'), temporal: 'period_key',
                 sourceColumns: ['leave_accrual_regularisations' => ['period_key', 'status', 'reason', 'employees_credited', 'excluded_employee_ids', 'decided_by', 'decided_at', 'created_at', 'updated_at']],
                 excludedColumns: ['leave_accrual_regularisations' => self::TENANT + ['id' => 'technical id : the decision is identified by its period']],
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/leave/regularisations.csv', 'leave_regularisations', self::REGULARISATION_COLUMNS, self::regularisations($c))),

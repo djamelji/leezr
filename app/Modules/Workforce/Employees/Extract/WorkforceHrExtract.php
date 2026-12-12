@@ -56,7 +56,7 @@ final class WorkforceHrExtract
         return [new DatasetDefinition(key: 'workforce:hr_details', order: 240, format: 'files',
             paths: [...array_map(fn ($f) => "workforce/hr/$f.csv", [...array_keys($projections), 'expenses', 'onboarding_answers']), 'workforce/hr/expense_receipts/*'],
             columns: array_values(array_unique(array_merge(self::EXPENSE_COLUMNS, self::ANSWER_COLUMNS, ...array_map(fn ($p) => $p->columns(), array_values($projections))))),
-            sensitivity: 'personal', permission: 'workforce.view', withFiles: true,
+            sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), withFiles: true,
             tables: $tables, sourceColumns: $sources,
             excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t] ?? self::TENANT, $tables)),
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];

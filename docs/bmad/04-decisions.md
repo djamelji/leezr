@@ -35822,3 +35822,19 @@ Les permissions sont celles que l'application exige déjà :
 - un lecteur RH (`workforce.view` seul) reçoit les actes, mais ni la rémunération ni les soldes.
 
 **Complément ADR-966.11 : valeurs des dérogations de paie (revue de l'ADR-966.9).** Une dérogation ne vise qu'une règle de cotisation ou d'avantage (PayrollRuleResolver). Sa valeur est donc un objet règle, projeté par les clés classées de ces règles : code, libellé, catégorie, assiette, taux salarial et patronal, groupe de bulletin, montant, imposable, en nature, périodicité. Une **valeur scalaire n'est plus exportée telle quelle** : aucune classification ne dit ce qu'elle représente. Elle est comptée et déclarée en exclusion. Les fichiers DSN originaux contiennent des NIR : ils restent dans `workforce_payroll:dsn` (confidentiel, `workforce.payroll_export`), octets préservés, fermé par défaut.
+
+### ADR-966.12 — Périmètre « toute l'entreprise » des jeux Workforce, et actes sous droit rémunération (2026-12-12)
+
+**Constat (revue d'ADR-966.10).** Un jeu Workforce gardé par `workforce.view` était remis à toute personne détenant cette permission. Or l'archive couvre **toute l'entreprise**. Dans l'application, `workforce.view` seul ne donne que son équipe (soi et ses rapports directs). Voir tout le monde exige `workforce.view` + (`workforce.manage` ou `workforce.view_all`) : c'est la règle de l'ADR-817 dans `WorkforceAccess::viewAllWith`. Un manager d'équipe pouvait donc recevoir les dossiers RH de toute l'entreprise.
+
+**Décision**
+- `DatasetDefinition` reçoit un `perimeter` optionnel : la règle « voir tout le monde » **du module propriétaire**, fournie par `WorkforceAccess::perimeter($domaine)`. Le Core se contente de l'évaluer avec les permissions du destinataire ; il ne porte aucun métier. Refus : `perimeter_denied`, une exclusion déclarée comme les autres, revérifiée au téléchargement.
+- **Domaine employé** : dossier RH, organisation, avenants, cooptation, rémunération, soldes de tout compte, actes.
+- **Autres domaines** : temps (`time_details`), planning, congés (régularisations).
+- **Sans périmètre**, comme dans l'application, car ces écrans sont à l'échelle de l'entreprise pour qui détient le droit : paie et DSN, congés gardés par `leave_view_all` (qui est déjà la règle « tout le monde »).
+- **Actes** : passent sous `workforce.compensation_read`. Leurs montants sont une rémunération individuelle (revue ChatGPT). **Écart signalé au propriétaire** : les écrans et l'export des actes de l'application montrent encore ces montants à `workforce.view`, dans son périmètre. L'application n'est pas modifiée ici.
+
+**Preuves** (`DataExtractActsPayTest`) :
+- un lecteur RH à l'échelle de l'entreprise sans droit rémunération n'obtient aucun montant, actes compris ;
+- un manager d'équipe, même avec le droit rémunération, n'ouvre aucun jeu de l'entreprise (`perimeter_denied` déclaré) ;
+- un RH à l'échelle de l'entreprise avec le droit rémunération obtient tout ce qui est ouvert.

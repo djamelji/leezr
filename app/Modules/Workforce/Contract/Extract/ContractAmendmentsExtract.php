@@ -26,7 +26,7 @@ final class ContractAmendmentsExtract implements DataExtractProvider
         $p = self::projection(fn () => '', fn () => '');
 
         return [new DatasetDefinition(key: 'workforce_contract:amendments', order: 260, format: 'csv', paths: ['workforce/contracts/amendments.csv'], columns: $p->columns(),
-            sensitivity: 'personal', permission: 'workforce.view', tables: ['workforce_contract_amendments'], sourceColumns: ['workforce_contract_amendments' => $p->sources()],
+            sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), tables: ['workforce_contract_amendments'], sourceColumns: ['workforce_contract_amendments' => $p->sources()],
             excludedColumns: ['workforce_contract_amendments' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter']],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...CompensationExtract::datasets()];
     }

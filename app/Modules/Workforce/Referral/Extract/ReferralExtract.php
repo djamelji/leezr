@@ -24,7 +24,7 @@ final class ReferralExtract implements DataExtractProvider
         $tables = array_map(fn ($x) => $x->table, array_values($p));
 
         return [new DatasetDefinition(key: 'workforce_referral:referrals', order: 250, format: 'csv', paths: array_map(fn ($f) => "workforce/referral/$f.csv", array_keys($p)),
-            columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'personal', permission: 'workforce.view',
+            columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: ['workforce_referrals' => self::TENANT + ['token_hash' => 'secret : the candidate\'s link (never exported)'], 'workforce_referral_settings' => self::TENANT],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
