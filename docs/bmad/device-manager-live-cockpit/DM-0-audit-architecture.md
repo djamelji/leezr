@@ -372,3 +372,25 @@ Le plugin `modern-web-guidance@googlechrome` est disponible dans cette session. 
 3. Stockage du jeton de rafraîchissement côté PWA : IndexedDB avec CSP stricte, ou cookie `HttpOnly` limité à un chemin ?
 4. Écran d'appareil : route `/display` en layout `blank` hors `pages/platform`, avec un ADR ?
 5. Définition de la présence des utilisateurs (« actif sur 5 min » via `sessions.last_activity`).
+
+## 10. Revue ChatGPT (2026-12-12) et corrections retenues
+
+Verdict : **architecture validée sous réserves** ; DM-1A en « GO conditionnel » après coordination avec Claude Code 1. Chaque point a été confronté au code avant d'être retenu.
+
+| # | Point soulevé | Confrontation | Retenu |
+|---|---|---|---|
+| Q1 | `app/Core/Devices` + modules Platform (puis Company) | conforme à ADR-562 si le Core ne dépend d'aucun module | **oui** : le Core expose des contrats ; la portée d'appartenance (`owner_scope`) est définie dès DM-1A, même si seule la portée Platform est implémentée |
+| Q2 | séquence globale : trous après filtrage, ordre d'attribution différent de l'ordre des commits | le bus Company (`LiveEvents::record`) garde le verrou de séquence jusqu'au commit, donc l'ordre est sûr, mais une séquence **globale** tenue pendant les transactions métier sérialiserait toute la Platform | **oui** : écriture **après commit**, dans une transaction courte qui attribue la séquence sous verrou ; curseur opaque côté serveur ; **pas de détection de trou** sur un flux filtré (`has_more` + `resync_required`) ; un événement perdu entre le commit et l'écriture est rattrapé par `dedup_key` et un balayage de réconciliation |
+| Q2 | Reverb : diffuser une simple notification, pas le contenu | évite toute fuite après révocation ou changement de droits | **oui** : signal `events.available`, puis lecture par l'API autorisée |
+| Q3 | rafraîchissement PWA en cookie `HttpOnly` | correct (un secret lisible par JavaScript ne résiste pas à une XSS) | **oui** : cookie `HttpOnly`, `Secure`, `SameSite=Strict`, contrôle `Origin`, anti-CSRF sur le renouvellement, rotation atomique, test de rafraîchissement concurrent ; Keystore pour Android ; mécanisme propre pour l'ESP32 |
+| Q4 | `/display` indépendant | — | **oui** : ADR, exception ciblée dans `PageLayoutMetaTest`, tests de refus des routes d'administration, aucun secret dans l'URL, aucun contenu en cache après révocation |
+| Q5 | `sessions.last_activity` ne mesure pas une présence humaine | exact : le polling automatique renouvelle l'activité HTTP | **oui** : deux indicateurs distincts (sessions HTTP récentes / utilisateurs réellement actifs) ; présence humaine « non mesurée » tant qu'aucun suivi fiable d'interaction n'existe |
+| A | révocation et connexions WebSocket déjà ouvertes | une révocation en base ne ferme pas une socket | **oui** : aucune donnée métier sur les canaux (cf. Q2) ; déconnexion à prouver en LC-5 |
+| B | approbateur qui perd ses droits ou quitte l'équipe | non traité dans DM-0 | **oui** : réévaluation des capacités à chaque changement de rôle ou désactivation de l'approbateur (suspension de l'appareil en attente de réapprobation), et contrôle périodique |
+| C | confirmation physique du code | RFC 8628 §5.4 (appairage à distance frauduleux) | **oui** : l'administrateur saisit ou confirme le code **lu sur l'appareil** ; le QR pré-remplit seulement |
+| D | contraintes, index, rétention, atomicité | — | **oui** : unicités (`token_hash`, `user_code_hash` actif, `dedup_key`), purge des appairages expirés, rétention des sessions et des jetons, consommation du code et rotation en `UPDATE … WHERE` conditionnel ; politique de rétention écrite même hors invariant tenant |
+| E | seuils de présence configurables ; « supervision indisponible » ≠ « hors ligne » | si le scheduler est mort, l'absence de heartbeat ne prouve rien | **oui** : seuils en configuration ; état `unknown` quand le scheduler ou l'évaluateur est en défaut |
+| F | contrat `DeviceApplication` | — | **oui** : clé, capacités, schéma de configuration, validation ; aucune permission ajoutée hors catalogue, aucun code exécuté depuis la configuration |
+| Roadmap | DM-1A (fondations) → DM-2 (appairage) → DM-1B (heartbeat, présence) → DM-3 → DM-4 → LC-1… | plus testable, et LC-1 attend les arbitrages Billing | **oui** |
+
+Les cinq décisions du propriétaire (§9) restent **ouvertes** ; les orientations de ChatGPT ne valent pas décision.
