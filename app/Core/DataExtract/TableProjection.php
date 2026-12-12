@@ -26,6 +26,25 @@ final class TableProjection
         return array_values(array_unique(array_merge(...array_map(fn ($m) => is_array($m) ? [$m[0], ...($m[2] ?? [])] : [$m], array_values($this->map)))));
     }
 
+    /** @var array<string, array<string, bool>> table => column => nullable */
+    private static array $nullable = [];
+
+    /** The declared order closed by the row id (unique), each key's nullability read from the schema (never assumed). */
+    private function keys(): array
+    {
+        $nullable = self::$nullable[$this->table] ??= array_column(array_map(fn ($c) => [$c['name'], (bool) $c['nullable']], \Illuminate\Support\Facades\Schema::getColumns($this->table)), 1, 0);
+        $order = $this->order;
+        if (end($order) !== 'id') {
+            $order[] = 'id';
+        }
+        $keys = [];
+        foreach (array_values($order) as $i => $column) {
+            $keys[] = ['column' => "{$this->table}.$column", 'field' => $column, 'nullable' => $nullable[$column] ?? true] + ($i === count($order) - 1 ? ['unique' => true] : []);
+        }
+
+        return $keys;
+    }
+
     /** @param  ?\Closure(\Illuminate\Database\Query\Builder): void  $where  a provider's own restriction (ADR-966.13 : never about the recipient) */
     public function rows(int $companyId, ?\Closure $where = null): \Generator
     {
@@ -33,10 +52,9 @@ final class TableProjection
         if ($where) {
             $where($q);
         }
-        foreach ($this->order as $column) {
-            $q->orderBy($column);
-        }
-        foreach ($q->cursor() as $row) {
+        // ADR-974 (P1c-5.3) : keyset pages of 1000 in the declared order closed by the id — a PDO cursor() on MySQL buffers the
+        // WHOLE result client-side (130 MB for workforce:time_details at the L baseline)
+        foreach (KeysetCursor::each($q, $this->keys(), 1000) as $row) {
             $out = [];
             foreach ($this->map as $column => $m) {
                 $out[$column] = is_array($m) ? ($m[1])($row->{$m[0]}, $row) : $row->{$m};

@@ -200,4 +200,36 @@ class Adr974KeysetCursorTest extends TestCase
         $this->assertSame($expected, $worked);
         $this->assertLessThanOrEqual(3 * 4, $count, '3 pages (500, 500, 203) : one page query + grouped relation loads each — no offset rescans, no N+1');
     }
+
+    public function test_time_positions_without_any_position_fetches_no_time_entry(): void
+    {
+        MarketRegistry::sync();
+        $company = Company::create(['name' => 'Geo Co', 'slug' => 'geo-co', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        $at = ['created_at' => now(), 'updated_at' => now()];
+        $e = DB::table('workforce_employees')->insertGetId(['company_id' => $company->id, 'first_name' => 'Geo', 'last_name' => 'Less', 'employee_number' => 'G-1', 'status' => 'active', 'hire_date' => '2025-01-01'] + $at);
+        DB::table('workforce_time_entries')->insert(array_map(fn ($i) => ['company_id' => $company->id, 'employee_id' => $e, 'date' => '2026-03-01', 'clock_in' => '2026-03-01 08:00:00',
+            'status' => 'completed', 'total_worked_minutes' => $i, 'total_break_minutes' => 0] + $at, range(1, 800)));
+
+        $fetched = [];
+        $replaying = false;
+        DB::listen(function ($q) use (&$fetched, &$replaying) {
+            if (! $replaying && str_starts_with(strtolower(ltrim($q->sql)), 'select') && str_contains($q->sql, 'workforce_time_entries')) {
+                $replaying = true;
+                $fetched[] = count(DB::connection($q->connectionName)->select($q->sql, $q->bindings)); // replayed : how many entry rows it brought back
+                $replaying = false;
+            }
+        });
+        $zipPath = tempnam(sys_get_temp_dir(), 'ks974');
+        $zip = new \ZipArchive;
+        $zip->open($zipPath, \ZipArchive::OVERWRITE);
+        $sink = new \App\Core\DataExtract\ExtractSink($zip);
+        $sink->holderId = 0;
+        (\App\Modules\Workforce\Employees\Extract\TimePositionsExtract::datasets()[0]->produce)($company, $sink);
+        $zip->close();
+        @unlink($zipPath);
+
+        $this->assertNotEmpty($fetched, 'the dataset does resolve its employees through the time entries');
+        $this->assertSame(0, array_sum($fetched), 'no position : not one of the 800 time entries is loaded (it loaded them all)');
+        $this->assertSame(0, $sink->files[0]['rows']);
+    }
 }

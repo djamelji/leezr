@@ -31,7 +31,10 @@ final class TimePositionsExtract
             references: ['work_location_id' => 'workforce/planning/work_locations.csv#location_id', 'employee' => 'workforce/employees.csv#employee_number'],
             excludedColumns: ['workforce_time_entry_positions' => ['company_id' => 'tenant key (implicit : the archive is one company)', 'id' => 'technical id']],
             produce: function (Company $c, ExtractSink $sink) {
+                // ADR-974 (P1c-5.3) : only the time entries that HAVE positions are resolved (it loaded every time entry of the
+                // company — 255 MB for 0 position at 500 000 entries)
                 $employees = DB::table('workforce_time_entries as t')->join('workforce_employees as e', 'e.id', '=', 't.employee_id')->where('t.company_id', $c->id)
+                    ->whereIn('t.id', DB::table('workforce_time_entry_positions')->where('company_id', $c->id)->select('time_entry_id'))
                     ->get(['t.id', 'e.id as eid', 'e.employee_number'])->mapWithKeys(fn ($r) => [$r->id => EmployeeKey::of($r->employee_number, $r->eid)]);
                 $x = self::projection(fn ($v) => $employees[$v] ?? '');
                 $n = 0;
