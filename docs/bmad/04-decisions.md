@@ -35269,6 +35269,16 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 - Isolement à deux entreprises : rien de l'autre entreprise, aucun hash de mot de passe, ni IP ni user agent de l'audit.
 - Contrat du registre : ordre, module déclarant, colonnes et tables déclarées, refus d'une clé sans module et d'un jeu de données déclaré par un autre module.
 - `Adr845CompanyLifecycleTest` et `Adr846CompanyDataRecoveryTest` inchangés et verts.
+- Compléments demandés par la revue ChatGPT :
+  - l'archive reste identique pour une **entreprise vide** ;
+  - elle reste identique **après la désactivation d'un module** : l'historique des expéditions demeure dans l'archive, seule la liste `active_modules` change, et de la même façon des deux côtés ;
+  - **isolement entre deux entreprises jumelles**, qui ont le même numéro de salarié, les mêmes noms et la même référence d'expédition : seules nos lignes sont exportées.
+- La référence gelée est une copie de `CompanyDataExportBuilder.php` au commit b7abc270, inchangé jusqu'à a5a7b1e2. Seuls le namespace et le nom de la classe diffèrent. Elle est indépendante des nouveaux fournisseurs et ne doit jamais être modifiée pour faire passer une comparaison.
+- Suite PHPUnit complète : 5953 réussis, 13 ignorés, 0 échec.
+
+**Limites connues, reportées.**
+- **Propriété des bulletins de paie.** Les bulletins publiés (`published_payslips`) appartiennent au domaine Paie, mais ils partagent `documents/index.csv` avec les autres documents : les séparer changerait l'archive. Ils restent donc dans le fournisseur Documents pendant P1a ; le transfert vers le module Paie se fera en P1b, avec l'enrichissement.
+- **Détection de présence des données.** La découverte efficace (« ce module a-t-il des données pour cette entreprise ? », sans parcourir toutes les tables à chaque demande) sera déclarée par chaque fournisseur en P2, avec l'export par module. L'archive globale, elle, exécute tous les fournisseurs, comme avant.
 
 **Suite.**
 - P1b, **après revue** : invariant de couverture et liste `NOT_EXPORTED` gouvernée, puis ajout des jeux manquants (P1-0 §8).

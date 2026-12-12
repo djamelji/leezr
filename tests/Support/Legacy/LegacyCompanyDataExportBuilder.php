@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use ZipArchive;
 
-/** P1a reference : the builder AS IT WAS before the Data Extract Engine, frozen to prove the new archive is identical (removed in P1c).
+/** P1a reference : the builder AS IT WAS before the Data Extract Engine — frozen copy of app/Modules/Core/DataExport/CompanyDataExportBuilder.php at commit b7abc270 (last change of that file, unchanged up to a5a7b1e2), only namespace and class name differ. NEVER edit it to make a comparison pass ; independent of the new providers. Removed in P1c, after durable format contract tests.
  *
  * ADR-845 (Leezr 4.2 M8) — builds the full data archive of ONE company (ZIP on the private disk) :
  * one CSV per dataset (UTF-8 + BOM, « ; »), the authorised document files, and `manifest.json` describing every

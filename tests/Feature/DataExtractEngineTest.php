@@ -154,6 +154,37 @@ class DataExtractEngineTest extends TestCase
         $this->assertContains('over_size_budget', array_column($manifest['missing'], 'reason'));
     }
 
+    public function test_identical_for_an_empty_company_and_after_a_module_was_deactivated(): void
+    {
+        $owner = $this->company;
+        $this->company = Company::create(['name' => 'Vide', 'slug' => 'vide', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        $files = $this->assertIdentical('empty company');
+        $this->assertSame('complete', json_decode($files['manifest.json'], true)['outcome']);
+
+        // the shipments module is switched off : its history stays in the archive (never filtered by the module state)
+        $this->company = $owner;
+        \App\Core\Modules\CompanyModuleActivationReason::where('company_id', $owner->id)->where('module_key', 'logistics_shipments')->delete();
+        DB::table('company_modules')->where('company_id', $owner->id)->where('module_key', 'logistics_shipments')->update(['is_enabled_for_company' => false]);
+        $this->assertFalse(\App\Core\Modules\ModuleGate::isActive($owner->fresh(), 'logistics_shipments'));
+        $files = $this->assertIdentical('module deactivated');
+        $this->assertStringContainsString('SHP-1', $files['logistics/shipments.csv']);
+        $this->assertNotContains('logistics_shipments', json_decode($files['company.json'], true)['active_modules']);
+    }
+
+    public function test_isolation_between_two_companies_with_similar_data(): void
+    {
+        // a twin company : same employee number, same names, same shipment reference — only its own marker differs
+        $twin = Company::create(['name' => 'Jumelle', 'slug' => 'jumelle', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        Employee::create(['company_id' => $twin->id, 'first_name' => 'Émile', 'last_name' => 'Données', 'employee_number' => 'E-1', 'email' => 'jumelle@twin.test', 'status' => 'active', 'hire_date' => '2024-06-01']);
+        DB::table('shipments')->insert(['company_id' => $twin->id, 'created_by_user_id' => $this->owner->id, 'reference' => 'SHP-1', 'status' => 'delivered', 'origin_address' => 'Dépôt jumeau', 'destination_address' => 'Client', 'created_at' => now(), 'updated_at' => now()]);
+        $files = $this->assertIdentical('with a twin company');
+        $this->assertSame(3, substr_count($files['workforce/employees.csv'], "\n"), 'header + our 2 employees, never the twin');
+        $this->assertSame(3, substr_count($files['logistics/shipments.csv'], "\n"), 'header + our 2 shipments');
+        $all = implode("\n", $files);
+        $this->assertStringNotContainsString('jumelle@twin.test', $all);
+        $this->assertStringNotContainsString('Dépôt jumeau', $all);
+    }
+
     public function test_never_another_companys_data_nor_a_secret(): void
     {
         $all = implode("\n", $this->archive(new CompanyDataExportBuilder($this->company)));
