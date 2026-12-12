@@ -78,6 +78,8 @@ class Adr838AccountSecurityTest extends TestCase
         $service->enable($user);
         $credential = TwoFactorCredential::where('authenticatable_type', get_class($user))->where('authenticatable_id', $user->id)->first();
         $service->confirm($user, $this->g2fa->getCurrentOtp($credential->secret));
+        // ADR-966.20 : the factor was confirmed in an earlier time step — the code of this step is not a replay
+        TwoFactorCredential::whereKey($credential->id)->update(['last_totp_timestep' => intdiv(time(), 30) - 2]);
 
         return $credential->fresh();
     }

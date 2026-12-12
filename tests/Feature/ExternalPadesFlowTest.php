@@ -461,6 +461,8 @@ class ExternalPadesFlowTest extends TestCase
         $svc = app(\App\Core\Auth\TwoFactorService::class);
         $secret = $svc->enable($user)['secret'];
         $svc->confirm($user, (new \PragmaRX\Google2FA\Google2FA())->getCurrentOtp($secret));
+        // ADR-966.20 : the factor was confirmed in an earlier time step — the code of this step is not a replay
+        \App\Core\Auth\TwoFactorCredential::where('authenticatable_id', $userId)->where('authenticatable_type', get_class($user))->update(['last_totp_timestep' => intdiv(time(), 30) - 2]);
 
         return $secret;
     }

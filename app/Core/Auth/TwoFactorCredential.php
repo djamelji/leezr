@@ -25,6 +25,7 @@ class TwoFactorCredential extends Model
             'confirmed_at' => 'datetime',
             'last_used_at' => 'datetime',
             'enabled' => 'boolean',
+            'last_totp_timestep' => 'integer',
         ];
     }
 

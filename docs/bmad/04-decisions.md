@@ -36010,3 +36010,22 @@ Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et l
   - les anciennes archives, les archives révoquées et le retrait d'un droit après génération.
 - `DataExtractDocumentProducerInvariantTest`.
 - `DataExtractEngineTest::test_payslips_are_withheld_until_the_owner_opens_them`. Les tests historiques ouvrent explicitement les bulletins pour vérifier l'identité avec l'archive historique.
+
+### ADR-966.20 — Un code TOTP déjà accepté n'est jamais accepté une seconde fois (RFC 6238 §5.2) (2026-12-12)
+
+**Contexte.** Dette remontée par Claude Code 2, confirmée par ChatGPT (GO correction sur DEV). `TwoFactorService::verify` (connexion Company et Platform, step-up de signature) et `confirm` (activation) acceptaient le même code plusieurs fois pendant sa fenêtre (±1 pas de 30 s). Les opérations sensibles (ADR-838) avaient une protection par cache (`Cache::add` sur le code) : locale au store de cache, elle ne couvrait ni la connexion, ni les pas adjacents.
+
+**Décision.**
+- Le dernier pas de temps accepté est conservé par credential (`two_factor_credentials.last_totp_timestep`, migration additive). On stocke le pas, jamais le code.
+- Un code n'est accepté que pour un pas **strictement postérieur** (`Google2FA::verifyKeyNewer`). Un code d'un pas antérieur ou égal est refusé, y compris dans la fenêtre adjacente.
+- La consommation se fait sous **verrou de ligne** (`lockForUpdate`), dans la même transaction que l'effet : activation, ouverture de session, ou changement sensible. Elle est donc atomique, quel que soit le nombre d'instances applicatives. La protection par cache est retirée.
+- Les pas sont **communs à tous les parcours** d'une même identité : le code d'activation n'ouvre pas de session, et le code de connexion n'autorise pas une opération sensible. Ils sont isolés par identité (type et identifiant).
+- Les codes de secours gardent leur propre usage unique, sans rapport avec les pas.
+- Les limitations existantes (throttle de la route, compteur sensible 5 / 15 min) sont inchangées.
+
+**Preuves.**
+- `Adr96620TotpReplayTest` (8 tests) : activation, connexion, pas adjacents, opération sensible, isolation par identité et par type (Company et Platform), codes de secours, stockage du pas seul, rejeu HTTP refusé (422).
+- Concurrence sur MySQL local (moteur DEV) : 3 manches de 6 processus simultanés avec le même code, **exactement 1 acceptation par manche**. Le compte fictif a été supprimé ensuite.
+- Les helpers des tests existants (`TwoFactorAuthTest`, `Adr838AccountSecurityTest`, `ExternalPadesFlowTest`) datent la confirmation d'un pas antérieur : un test qui confirme puis réutilise le même code est précisément un rejeu.
+
+**Limite.** Un code d'un pas futur de la fenêtre (+1), une fois accepté, rend le code du pas courant inutilisable pendant 30 s. C'est voulu par la RFC : l'utilisateur attend le code suivant.

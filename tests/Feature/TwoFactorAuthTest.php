@@ -73,6 +73,8 @@ class TwoFactorAuthTest extends TestCase
 
         $code = $this->google2fa->getCurrentOtp($credential->secret);
         $service->confirm($user, $code);
+        // ADR-966.20 : the factor was confirmed in an earlier time step — the code of this step is not a replay
+        TwoFactorCredential::whereKey($credential->id)->update(['last_totp_timestep' => intdiv(time(), 30) - 2]);
 
         return $credential->fresh();
     }

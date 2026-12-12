@@ -3,7 +3,6 @@
 namespace App\Core\Auth;
 
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -15,7 +14,7 @@ class TwoFactorService
 
     public function __construct()
     {
-        $this->google2fa = new Google2FA();
+        $this->google2fa = new Google2FA;
     }
 
     /**
@@ -55,22 +54,15 @@ class TwoFactorService
      */
     public function confirm(Authenticatable $user, string $code): bool
     {
-        $credential = $this->getCredential($user);
-        if (!$credential || $credential->enabled) {
-            return false;
-        }
+        return DB::transaction(function () use ($user, $code) {
+            $credential = $this->lockedCredential($user);
+            if (! $credential || $credential->enabled || ! $this->consumeTotp($credential, $code)) {
+                return false;
+            }
+            $credential->forceFill(['confirmed_at' => now(), 'enabled' => true])->save();
 
-        if (!$this->google2fa->verifyKey($credential->secret, $code)) {
-            return false;
-        }
-
-        $credential->update([
-            'confirmed_at' => now(),
-            'enabled' => true,
-            'last_used_at' => now(),
-        ]);
-
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -78,20 +70,19 @@ class TwoFactorService
      */
     public function verify(Authenticatable $user, string $code): bool
     {
-        $credential = $this->getCredential($user);
-        if (!$credential || !$credential->enabled) {
-            return false;
-        }
+        return DB::transaction(function () use ($user, $code) {
+            $credential = $this->lockedCredential($user);
+            if (! $credential || ! $credential->enabled) {
+                return false;
+            }
+            if ($this->consumeTotp($credential, $code)) { // single use (ADR-966.20)
+                $credential->save();
 
-        // Try TOTP first
-        if ($this->google2fa->verifyKey($credential->secret, $code)) {
-            $credential->update(['last_used_at' => now()]);
+                return true;
+            }
 
-            return true;
-        }
-
-        // Try backup codes
-        return $this->consumeBackupCode($credential, $code);
+            return $this->consumeBackupCode($credential, $code);
+        });
     }
 
     /**
@@ -159,18 +150,15 @@ class TwoFactorService
         }
 
         $factor = DB::transaction(function () use ($user, $code, $change) {
-            $credential = TwoFactorCredential::where('authenticatable_type', get_class($user))
-                ->where('authenticatable_id', $user->getAuthIdentifier())
-                ->lockForUpdate()->first();
+            $credential = $this->lockedCredential($user);
             if (! $credential || ! $credential->enabled || $credential->confirmed_at === null) {
                 return null;
             }
 
             $factor = null;
             if (preg_match('/^\d{6}$/', $code) === 1) {
-                // single use : the same TOTP code never authorises a second sensitive operation
-                $replayKey = '2fa-sensitive-otp:'.sha1(get_class($user).'|'.$user->getAuthIdentifier().'|'.$code);
-                if ($this->google2fa->verifyKey($credential->secret, $code) && Cache::add($replayKey, 1, 120)) {
+                // single use (ADR-966.20) : a step already accepted — at login or for another operation — never passes again
+                if ($this->consumeTotp($credential, $code)) {
                     $factor = 'totp';
                 }
             } else {
@@ -212,6 +200,34 @@ class TwoFactorService
         $credential = $this->getCredential($user);
 
         return $credential && $credential->enabled && $credential->confirmed_at !== null;
+    }
+
+    /** the credential, row-locked for the rest of the transaction (the lock serialises concurrent requests, on every instance) */
+    private function lockedCredential(Authenticatable $user): ?TwoFactorCredential
+    {
+        return TwoFactorCredential::where('authenticatable_type', get_class($user))
+            ->where('authenticatable_id', $user->getAuthIdentifier())
+            ->lockForUpdate()->first();
+    }
+
+    /**
+     * ADR-966.20 — RFC 6238 §5.2 : accepts a TOTP code only for a time step strictly later than the last accepted one
+     * (the adjacent steps of the window included), then records that step (never the code) on the locked credential.
+     * The caller saves it inside the same transaction.
+     */
+    private function consumeTotp(TwoFactorCredential $credential, string $code): bool
+    {
+        $code = trim($code);
+        if (preg_match('/^\d{6}$/', $code) !== 1) {
+            return false;
+        }
+        $step = $this->google2fa->verifyKeyNewer($credential->secret, $code, (int) ($credential->last_totp_timestep ?? 0));
+        if (! is_int($step)) {
+            return false;
+        }
+        $credential->forceFill(['last_totp_timestep' => $step, 'last_used_at' => now()]);
+
+        return true;
     }
 
     private function getCredential(Authenticatable $user): ?TwoFactorCredential
