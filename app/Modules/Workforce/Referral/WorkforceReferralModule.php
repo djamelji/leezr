@@ -45,6 +45,7 @@ class WorkforceReferralModule implements ModuleDefinition
             scope: 'company',
             type: 'addon',
             requires: ['workforce'],
+            dataExtract: [\App\Modules\Workforce\Referral\Extract\ReferralExtract::class], // P1b-5b — Data Extract Engine (ADR-966)
         );
     }
 }

@@ -57,6 +57,7 @@ class WorkforceContractModule implements ModuleDefinition
             // ADR-805 — un contrat se génère depuis un modèle PUBLIÉ (géré dans Documents → Modèles).
             setup: ['steps' => ['access', 'contract_templates'], 'readiness' => \App\Modules\Workforce\Contract\Setup\ContractSetupReadiness::class,
                 'related' => ['workforce.team', 'workforce.hr_management']],
+            dataExtract: [\App\Modules\Workforce\Contract\Extract\ContractAmendmentsExtract::class], // P1b-5b — Data Extract Engine (ADR-966)
         );
     }
 }

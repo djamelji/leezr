@@ -61,6 +61,16 @@ final class FieldsAndPoliciesExtract
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 
+    /**
+     * The ONE rule for a custom field value to be exported (reused by every provider exporting field values, e.g. the
+     * onboarding answers) : not encrypted, not `validation_rules.sensitive`, no `visibility_roles` restriction.
+     */
+    public static function isOrdinary(object $definition): bool
+    {
+        return ! $definition->encrypted && ! (json_decode($definition->validation_rules ?? '[]', true)['sensitive'] ?? false)
+            && (json_decode($definition->visibility_roles ?? '[]', true) ?: []) === [];
+    }
+
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
@@ -68,8 +78,7 @@ final class FieldsAndPoliciesExtract
         $defs = DB::table('field_definitions as d')->leftJoin('field_activations as a', fn ($j) => $j->on('a.field_definition_id', '=', 'd.id')->where('a.company_id', $id))
             ->where(fn ($q) => $q->where('d.company_id', $id)->orWhereNotNull('a.id'))
             ->select('d.*', 'a.enabled', 'a.required_override', 'a.order as activation_order')->orderBy('d.default_order')->orderBy('d.code')->get()->keyBy('id');
-        $ordinary = $defs->filter(fn ($d) => ! $d->encrypted && ! (json_decode($d->validation_rules ?? '[]', true)['sensitive'] ?? false)
-            && (json_decode($d->visibility_roles ?? '[]', true) ?: []) === [])->keys()->flip();
+        $ordinary = $defs->filter(fn ($d) => self::isOrdinary($d))->keys()->flip();
         $subjects = [
             'company' => [$id => ''],
             'membership' => DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)->pluck('u.email', 'm.id')->all(),

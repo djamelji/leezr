@@ -35580,3 +35580,28 @@ Statuts réservés aux retenues décidées par le fournisseur : `permission_deni
 - Les révisions PAdES et la composition des modèles de créneaux sont désormais classées clé par clé. Le chemin de stockage d'une révision est exclu explicitement.
 
 **Couverture.** `document_versions` repasse en **partielle** : métadonnées exportées, fichiers en P1c.
+
+### ADR-966.6 — P1b-5b : RH restante, cooptation, avenants (2026-12-12)
+
+**`workforce:hr_details`** (ordre 240, module `workforce`) : 7 fichiers dans `workforce/hr/`, plus les justificatifs.
+- **Notes de frais.** Le justificatif suit la règle commune `FileInclusion`. Il n'est **jamais** livré tant que l'antivirus ne l'a pas déclaré sain : statut `excluded_by_policy`, compté.
+- **Annonces** et accusés de lecture.
+- **Invitations d'arrivée.** Exportés : ce qui a été demandé (clés imbriquées classées), le message RH, l'information légale et la conservation. **Jamais** : jeton, code de vérification, compteurs anti-abus, erreur d'envoi.
+- **Réponses données à l'arrivée.** Même règle **unique** que les champs personnalisés : `FieldsAndPoliciesExtract::isOrdinary`, désormais publique et réutilisée. Les autres réponses sont comptées et réservées à la politique du propriétaire.
+- **Pièces du candidat.** Seul leur statut est exporté. Les fichiers non validés restent hors archive ; une fois validés, ils deviennent des documents du membre, déjà exportés. Table **partielle**.
+- **Documents de sortie.** Exportés : versions, remise, historique. Les montants (corrections, confirmation de paiement) relèvent de P1b-7 et sont comptés. Ils sont déjà masqués dans l'application pour qui n'a pas le droit de voir la paie. Table **partielle**.
+
+**`workforce_referral:referrals`** (ordre 250) : cooptations (consentement, examen, anonymisation déjà faite conservée) et paramètres. Jamais le jeton du lien du candidat.
+
+**`workforce_contract:amendments`** (ordre 260) : avenants (type, date d'effet, motif, signature, application).
+- Le **détail des modifications** peut porter la rémunération (`base_salary_cents`). Il relève de P1b-7 et est compté. Table **partielle**.
+- L'avenant signé est un document généré, déjà dans l'archive.
+
+**`workforce_onboardings`** (état de l'assistant de mise en route de l'entreprise) : **exclusion technique définitive**.
+
+**Preuves** (`DataExtractHrDetailsTest`) :
+- les valeurs de chaque table ;
+- le justificatif sain est inclus, le justificatif non analysé est retenu et déclaré ;
+- seule la réponse au champ ordinaire est exportée ;
+- une clé imbriquée inconnue est déclarée ;
+- 14 valeurs interdites sont absentes de toute l'archive : fichier non analysé, moteur, jeton, code, erreur d'envoi, clé interne, NIR, fichier du candidat, montant de sortie, référence de paiement, jeton de cooptation, salaire de l'avenant, jumelle…
