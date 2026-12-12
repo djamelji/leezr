@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Billing;
 
+use App\Core\Queue\RoutesQueue;
 use App\Core\Tenancy\CompanyContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  */
 class RenewSubscriptionBatchJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RoutesQueue, SerializesModels;
 
     public int $tries = 3;
 
@@ -32,7 +33,7 @@ class RenewSubscriptionBatchJob implements ShouldQueue
     public function __construct(
         public readonly Collection $subscriptionIds,
     ) {
-        $this->onQueue('billing');
+        $this->routeTo('billing'); // ADR-973 — queue + connection of its execution profile
     }
 
     public function handle(): void

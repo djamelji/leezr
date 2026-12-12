@@ -36,7 +36,8 @@ const { result } = concurrently(
     { command: 'mailpit', name: 'mailpit', prefixColor: 'gray' },
     { command: 'pnpm dev:all', name: 'vite', prefixColor: 'cyan' },
     { command: 'ollama serve', name: 'ollama', prefixColor: 'green' },
-    { command: 'php artisan queue:work --queue=ai --sleep=3 --tries=3 --timeout=120', name: 'queue', prefixColor: 'blue' },
+    { command: 'php artisan queue:work database-long --queue=ai,long --sleep=3 --tries=3 --timeout=300', name: 'queue', prefixColor: 'blue' },
+    { command: 'php artisan queue:work database-exports --queue=exports --sleep=5 --tries=1 --timeout=1800', name: 'exports', prefixColor: 'magenta' }, // ADR-973
   ],
   {
     prefix: 'name',

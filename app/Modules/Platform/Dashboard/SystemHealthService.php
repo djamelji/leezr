@@ -83,6 +83,9 @@ class SystemHealthService
                 'default_failed_24h' => $stats['queue_default_failed_24h'] ?? 0, 'ai_failed_24h' => $stats['queue_ai_failed_24h'] ?? 0,
                 'billing_pending' => $stats['queue_billing_pending'], 'billing_slow_pending' => $stats['queue_billing_slow_pending'],
                 'billing_failed_24h' => $stats['queue_billing_failed_24h'], 'billing_slow_failed_24h' => $stats['queue_billing_slow_failed_24h'],
+                // ADR-973 — the long (AI-adjacent, on-demand tasks) and exports profiles are supervised too
+                'long_pending' => $stats['queue_long_pending'], 'long_failed_24h' => $stats['queue_long_failed_24h'],
+                'exports_pending' => $stats['queue_exports_pending'], 'exports_failed_24h' => $stats['queue_exports_failed_24h'],
                 'measurable' => $stats['measurable'], 'measured_at' => $stats['measured_at'],
             ]];
         } catch (\Throwable) {

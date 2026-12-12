@@ -621,7 +621,8 @@ class ScheduledTaskRegistry
      * Gather queue statistics from jobs/failed_jobs tables.
      */
     /** ADR-968.7 — every queue the application dispatches to (billing and billing-slow were not supervised) */
-    public const QUEUES = ['default', 'ai', 'billing', 'billing-slow'];
+    /** ADR-973 — derived from QueueTopology : a queue declared there is supervised here, never forgotten (proof queues aside) */
+    public const QUEUES = ['default', 'ai', 'long', 'billing', 'billing-slow', 'exports'];
 
     /**
      * Pending and failed (24 h) jobs PER QUEUE, with the measure's instant and whether it is measurable at all : the counts

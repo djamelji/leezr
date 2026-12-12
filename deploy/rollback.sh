@@ -113,9 +113,21 @@ fi
 # ADR-964.5 — queue workers keep the code they started with : without a restart, billing jobs would run the release
 # being rolled back FROM for up to an hour (--max-time=3600). Same services as deploy_release.sh [6/9].
 ENV_TAG=$(basename "$APP_PATH")
-for svc in "leezr-queue-ai-${ENV_TAG}" "leezr-queue-default-${ENV_TAG}"; do
+# ADR-973 — rolling back to a release older than the queue topology : units must match it (no crash loop, nothing purged).
+# The helper comes from THIS rollback script's directory (the tooling being run), never from the older release.
+COMPAT="$(cd "$(dirname "$0")" && pwd)/queue-units-compat.sh"
+if [ -x "$COMPAT" ] && command -v systemctl &> /dev/null; then
+  while read -r action unit; do
+    case "$action" in
+      stop-and-disable) sudo systemctl stop --no-block "$unit" 2>/dev/null; sudo systemctl disable "$unit" 2>/dev/null; log "  $unit stopped (target release predates ADR-973 ; exports jobs kept in the table)" ;;
+      rewritten) log "  $unit back to its pre-ADR-973 command" ;;
+    esac
+  done < <(sudo "$COMPAT" "$ROLLBACK_DIR" /etc/systemd/system "$ENV_TAG")
+  sudo systemctl daemon-reload 2>/dev/null || true
+fi
+for svc in "leezr-queue-ai-${ENV_TAG}" "leezr-queue-default-${ENV_TAG}" "leezr-queue-exports-${ENV_TAG}"; do # ADR-973 : + exports
   if command -v systemctl &> /dev/null && sudo systemctl is-enabled "$svc" &>/dev/null; then
-    sudo systemctl restart "$svc" 2>/dev/null && log "  queue worker restarted ($svc)" || log "  WARN: queue worker restart failed ($svc)"
+    sudo systemctl restart --no-block "$svc" 2>/dev/null && log "  queue worker restarted ($svc)" || log "  WARN: queue worker restart failed ($svc)"
   fi
 done
 $PHP_BIN artisan queue:restart 2>/dev/null || true # any non-systemd worker (crontab safety net) exits after its job

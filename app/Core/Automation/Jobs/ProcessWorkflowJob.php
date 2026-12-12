@@ -6,6 +6,7 @@ use App\Core\Automation\ActionExecutor;
 use App\Core\Automation\ConditionEvaluator;
 use App\Core\Automation\WorkflowExecutionLog;
 use App\Core\Automation\WorkflowRule;
+use App\Core\Queue\RoutesQueue;
 use App\Core\Tenancy\CompanyContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ProcessWorkflowJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RoutesQueue, SerializesModels;
 
     public int $tries = 1;
 
@@ -33,7 +34,7 @@ class ProcessWorkflowJob implements ShouldQueue
         public readonly string $triggerTopic,
         public readonly array $payload,
     ) {
-        $this->onQueue('default');
+        $this->routeTo('default'); // ADR-973 — queue + connection of its execution profile
     }
 
     public function handle(): void

@@ -9,6 +9,7 @@
 #
 # One worker, sequential (no --max-procs) : billing jobs lock subscriptions / invoices row by row ;
 # timeout above the longest batch (renewal batch of 50 subscriptions), tries 3 with the jobs' own backoff.
+# ADR-973 : pops with the `database-long` connection (retry_after 420 > 300 + margin) — QueueTopology profile of billing.
 [Unit]
 Description=Leezr Billing Queue Worker (${ENV_TAG})
 After=network.target
@@ -17,7 +18,7 @@ After=network.target
 User=${VHOST_USER}
 Group=${VHOST_GROUP}
 WorkingDirectory=${CURRENT_LINK}
-ExecStart=${PHP_BIN} ${CURRENT_LINK}/artisan queue:work --queue=billing,billing-slow --sleep=3 --tries=3 --timeout=300 --max-jobs=50 --max-time=3600
+ExecStart=${PHP_BIN} ${CURRENT_LINK}/artisan queue:work database-long --queue=billing,billing-slow --sleep=3 --tries=3 --timeout=300 --max-jobs=50 --max-time=3600
 Restart=always
 RestartSec=5
 StandardOutput=append:${SHARED_DIR}/storage/logs/queue-billing.log

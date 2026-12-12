@@ -4,6 +4,7 @@ namespace App\Jobs\Billing;
 
 use App\Core\Billing\DunningEngine;
 use App\Core\Billing\Invoice;
+use App\Core\Queue\RoutesQueue;
 use App\Core\Tenancy\CompanyContext;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ProcessDunningBatchJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RoutesQueue, SerializesModels;
 
     public int $tries = 3;
 
@@ -33,7 +34,7 @@ class ProcessDunningBatchJob implements ShouldQueue
     public function __construct(
         public readonly Collection $invoiceIds,
     ) {
-        $this->onQueue('billing');
+        $this->routeTo('billing'); // ADR-973 — queue + connection of its execution profile
     }
 
     public function handle(): void

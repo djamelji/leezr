@@ -3,6 +3,7 @@
 namespace App\Core\Tenancy;
 
 use App\Company\RBAC\CompanyRole;
+use App\Core\Queue\RoutesQueue;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class TenantContextProbeJob implements ShouldQueue
 {
-    use Dispatchable;
+    use Dispatchable, RoutesQueue;
     use InteractsWithQueue;
     use InteractsWithTenant;
     use Queueable;
@@ -32,7 +33,7 @@ class TenantContextProbeJob implements ShouldQueue
     public function __construct(int $companyId, public readonly string $resultKey)
     {
         $this->onTenant($companyId);
-        $this->onQueue('p0d2-proof');
+        $this->routeTo('p0d2-proof'); // ADR-973 — queue + connection of its execution profile
     }
 
     public function handle(): void

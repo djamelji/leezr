@@ -14,6 +14,7 @@ use App\Core\Documents\MemberDocument;
 use App\Core\Models\Company;
 use App\Core\Models\User;
 use App\Core\Notifications\NotificationDispatcher;
+use App\Core\Queue\RoutesQueue;
 use App\Core\Realtime\Contracts\RealtimePublisher;
 use App\Core\Realtime\EventEnvelope;
 use App\Modules\Core\Documents\Services\DocumentAiAnalysisService;
@@ -36,7 +37,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class ProcessDocumentAiJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RoutesQueue, SerializesModels;
 
     public int $tries = 3;
 
@@ -49,10 +50,38 @@ class ProcessDocumentAiJob implements ShouldQueue
         private readonly int $documentId,
         private readonly ?int $documentTypeId = null,
     ) {
-        $this->onQueue('ai');
+        $this->routeTo('ai'); // ADR-973 — queue + connection of its execution profile
     }
 
+    /**
+     * ADR-973 — one analysis of a document at a time. A double delivery (reservation expired, redeploy, manual replay)
+     * must not run a second, concurrent analysis : two AI calls, two quota consumptions, two writers of the same result.
+     * The lock lives the job's timeout + margin : a worker killed at its timeout frees it by expiry, and the queue only
+     * re-delivers that job after retry_after (> timeout + margin, QueueTopology invariant) — so a legitimate retry always
+     * finds it free, an exception releases it at once (finally), and a contended lock can only mean a concurrent
+     * duplicate, which is skipped.
+     */
     public function handle(DocumentAiAnalysisService $service): void
+    {
+        $lock = \Illuminate\Support\Facades\Cache::lock(self::lockKey($this->documentClass, $this->documentId), $this->timeout + \App\Core\Queue\QueueTopology::MARGIN_SECONDS);
+        if (! $lock->get()) {
+            Log::info('ProcessDocumentAiJob: analysis already running for this document, duplicate delivery skipped', ['class' => $this->documentClass, 'id' => $this->documentId]);
+
+            return;
+        }
+        try {
+            $this->analyse($service);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public static function lockKey(string $documentClass, int $documentId): string
+    {
+        return 'ai-document-analysis:'.md5($documentClass).':'.$documentId;
+    }
+
+    private function analyse(DocumentAiAnalysisService $service): void
     {
         /** @var MemberDocument|CompanyDocument $document */
         // ADR-733.1 (P0-D.1) : chargement hors-scope (PK du payload, lot inter-company légitime), strict-safe.

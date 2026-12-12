@@ -44,6 +44,26 @@ return [
             'after_commit' => false,
         ],
 
+        // ADR-973 — execution profiles (App\Core\Queue\QueueTopology). Same `jobs` table, a retry_after sized for the
+        // longest job of the profile + QueueTopology::MARGIN_SECONDS. A job never outlives its reservation.
+        'database-long' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'long',
+            'retry_after' => (int) env('DB_QUEUE_LONG_RETRY_AFTER', 420),
+            'after_commit' => false,
+        ],
+
+        'database-exports' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'exports',
+            'retry_after' => (int) env('DB_QUEUE_EXPORTS_RETRY_AFTER', 2100),
+            'after_commit' => false,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),

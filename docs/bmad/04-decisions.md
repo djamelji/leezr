@@ -37211,3 +37211,59 @@ Pour chaque entrée, il indique la preuve et le niveau de certitude. Toute régu
   - aucune de ces phases ne peut être close tant que son invariant est inactif ;
   - `Adr834MysqlIdempotencyRaceTest` exige une recette sur clone isolé, avec des processus indépendants et des preuves conservées, avant toute validation finale.
 
+
+### ADR-973 — Topologie universelle des files : aucun job ne survit à sa réservation (2026-12-12)
+
+**Contexte.** L'audit P1c-5 a établi que la connexion `database` reprend un job réservé au bout de `retry_after` (90 s), quel que soit le `$timeout` du job. Trois jobs pouvaient dépasser cette durée :
+- `BuildCompanyDataExportJob` (1800 s, `tries` 1) : marqué FAILED pendant qu'il tourne encore ;
+- `ProcessDocumentAiJob` (120 s, `tries` 3) : double analyse possible, donc double appel IA et double consommation de quota ;
+- `RunScheduledTaskJob` (300 s, `tries` 1) : faux échec d'une tâche lancée à la demande.
+
+Le gabarit billing préparé (300 s) avait le même défaut. La cause est structurelle : rien ne liait un job, sa file, la connexion de son worker et le `retry_after` de cette connexion.
+
+**Décision** (revue et GO de ChatGPT, coordination avec CC2 sans conflit).
+1. **Profils d'exécution, pas une connexion par module.** `App\Core\Queue\QueueTopology` déclare, pour chaque file, sa connexion. Toutes les connexions utilisent la même table `jobs`.
+   - `database` (90 s) : file `default`, jobs courts, 60 s au plus ;
+   - `database-long` (420 s) : files `ai`, `long` (tâches planifiées lancées à la demande), `billing`, `billing-slow` ;
+   - `database-exports` (2100 s) : file `exports` (extraction des données d'une société, 30 min au plus).
+   - Le `retry_after` global de `database` est inchangé. Les nouvelles valeurs sont surchargeables par l'environnement (`DB_QUEUE_LONG_RETRY_AFTER`, `DB_QUEUE_EXPORTS_RETRY_AFTER`).
+2. **Routage unique.** Un job choisit sa file uniquement par `RoutesQueue::routeTo()`, qui fixe ensemble la file et la connexion. Un `onQueue()` nu est refusé. La seule exception est un `onQueue()` au point de dispatch, accompagné de `QueueTopology::connectionFor()` sur la même ligne (commande de preuve p0d2).
+   - Quand le pilote par défaut n'est pas `database` (sync en test), la connexion par défaut est conservée.
+3. **Invariant permanent** (`QueueTopologyInspector`, `Adr973QueueTopologyTest`). Il lit les jobs et notifications ShouldQueue de `app/` (valeurs héritées comprises), chaque `queue:work` de `deploy/deploy_release.sh`, `deploy/templates/` et `scripts/dev-leezr.js`, et les `retry_after` effectifs. Il exige :
+   - (timeout du job, ou celui du worker par défaut) + 15 s < `retry_after` de la connexion du worker ;
+   - un worker qui consomme sa file avec la connexion déclarée ;
+   - des files déclarées, chacune consommée par un worker ;
+   - des profils configurés.
+   - Contre-épreuves : 8 configurations invalides détectées, plus le script de déploiement réel ramené à l'ancien worker IA. Sur le dépôt, l'inspecteur a d'abord signalé de lui-même `BuildCompanyDataExportJob` (1800 s, connexion 90 s).
+   - Limites : la lecture est statique. Une file choisie par variable au dispatch, un worker lancé hors de ces fichiers ou une valeur d'environnement serveur échappent au contrôle. La déclaration unique, le trait de routage et le refus de `onQueue()` nu empêchent qu'ils apparaissent silencieusement.
+4. **Workers.**
+   - Le worker IA devient le worker du profil long : `queue:work database-long --queue=ai,long --timeout=300`, avec `TimeoutStopSec=330`.
+   - Un worker exports est câblé : `leezr-queue-exports-{env}`, `database-exports`, `--tries=1 --timeout=1800 --memory=1024`, `TimeoutStopSec=1830`. Il traite une extraction à la fois et n'en bloque aucune autre file.
+   - Arrêt gracieux : SIGTERM laisse finir le job en cours. Le déploiement et le retour arrière redémarrent ces workers en `--no-block`, pour qu'un job long ne bloque jamais le déploiement.
+   - Le gabarit billing (préparé, non câblé) passe en `database-long`.
+5. **Idempotence de l'IA.** `ProcessDocumentAiJob` prend un verrou par document, dont la durée de vie est le timeout du job plus la marge. Une double livraison concurrente est ignorée, sans analyse et sans consommer de quota.
+   - Une relance légitime trouve toujours le verrou libre : la file ne relivre qu'après `retry_after`, qui est supérieur au timeout plus la marge, et une exception libère le verrou immédiatement.
+6. **Supervision.** `ScheduledTaskRegistry::QUEUES` couvre toutes les files déclarées (dont `long` et `exports`). Un test vérifie qu'aucune file déclarée ne reste hors de la supervision. Les clés `queue_pending_total` et `measurable` gardent leur sens ; le total inclut désormais `long` et `exports` (CC2 informé pour la définition de la métrique du cockpit).
+
+7. **Exclusivité des consommateurs** (revue ChatGPT). La table `jobs` est commune : c'est le `retry_after` de la connexion du worker qui retire une réservation, pas celui du job. L'invariant vérifie donc chaque worker, chaque file qu'il consomme et sa connexion.
+   - Un worker sans `--queue` est rattaché à la file par défaut de sa connexion ; un consommateur « de tout » ne passe donc pas inaperçu.
+   - Un worker `retry_after=90` qui consommerait `ai`, `long` ou `exports` est refusé (contre-épreuve : l'ancien worker IA).
+8. **Diagnostic de la configuration effective** : `php artisan queue:topology [--json]`, en lecture seule, renvoie le code 1 sur violation. Il montre la connexion par défaut, si la configuration est en cache, `retry_after` par profil, les workers de la release et les violations.
+   - Ce qu'il ne voit pas : un worker lancé à la main ou une unité systemd modifiée sur le serveur. Pour ceux-là, `systemctl cat leezr-queue-*` reste le contrôle (dossier de déploiement §10).
+9. **Retour arrière.** `deploy/queue-units-compat.sh` est appelé par `rollback.sh` depuis l'outillage en cours, jamais depuis l'ancienne release. Si la release cible ne connaît pas `database-long`, l'unité IA reprend octet pour octet sa commande d'avant l'ADR-973, et l'unité exports est arrêtée puis désactivée.
+   - Rien n'est purgé : les jobs `exports` et `long` restent dans la table et repartent au redéploiement.
+   - Test sur un répertoire isolé, sans sudo.
+10. **Lancement manuel d'une tâche planifiée.** `RunScheduledTaskJob` prend désormais le **même mutex** que l'événement planifié (`withoutOverlapping`) : le scheduler saute son exécution pendant un lancement manuel, et un lancement manuel refuse de démarrer pendant une exécution planifiée.
+    - Avant, `Artisan::call` contournait ce mutex. Les verrous du contrôleur (dispatch, « déjà en cours », confirmation des tâches sensibles, audit) sont inchangés.
+    - Contre-épreuve : sans le garde, le test échoue.
+    - Limite : comme pour le scheduler Laravel, un worker tué pendant l'exécution laisse le mutex jusqu'à son expiration.
+11. **IA : ce que le verrou garantit, et ce qu'il ne garantit pas.**
+    - Le quota est le décompte des `ai_request_logs`, une ligne par appel réel au fournisseur. Il n'existe aucune facturation interne par appel.
+    - Le verrou empêche deux analyses simultanées d'un même document.
+    - Un job réussi est supprimé de la file : une relivraison après la fin de l'analyse n'existe donc plus (`retry_after` > timeout + marge). Une réanalyse voulue (re-upload, retry, commande) est un nouveau job, légitime.
+    - Après un crash survenu entre la réponse du fournisseur et l'enregistrement local, la relance rappelle le fournisseur. Ce double coût externe ne peut pas être exclu par un verrou, puisque le fournisseur n'offre pas d'exécution exactement unique. Il est en revanche **compté honnêtement** (deux appels réels, deux lignes), jamais imputé deux fois pour un seul appel.
+    - Aucune refonte du module IA.
+12. **Contention du worker long.** `ai` est prioritaire sur `long` (ordre de `--queue=ai,long`). Une tâche lancée à la main, action rare d'un administrateur, peut retarder les analyses de 300 s au plus. Les traitements financiers ne sont pas sur ce processus : billing a son propre gabarit de worker, non câblé, et le scheduler exécute billing de façon synchrone.
+13. **Mémoire du worker exports** : `--memory=1024` est **provisoire**, ce n'est pas une preuve. Les benchmarks P1c-5 fixeront la limite.
+
+**Conséquences.** Une extraction volumineuse, une analyse IA ou une tâche longue ne peuvent plus être exécutées deux fois ni marquées en échec pendant qu'elles tournent. Un nouveau job, une nouvelle file ou un nouveau worker incohérent fait échouer la suite. Le déploiement DEV câble le worker exports. En PROD, le câblage n'aura lieu qu'au prochain déploiement décidé par le propriétaire (dossier de déploiement, §10).

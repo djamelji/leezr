@@ -4,6 +4,7 @@ namespace App\Core\Automation\Jobs;
 
 use App\Core\Automation\ScheduledTaskRegistry;
 use App\Core\Automation\ScheduledTaskRun;
+use App\Core\Queue\RoutesQueue;
 use App\Core\Realtime\Contracts\RealtimePublisher;
 use App\Core\Realtime\EventEnvelope;
 use Illuminate\Bus\Queueable;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
 
 class RunScheduledTaskJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, Queueable, RoutesQueue, SerializesModels;
 
     public int $timeout = 300;   // 5 min max
     public int $tries = 1;       // no automatic retry
@@ -26,7 +27,7 @@ class RunScheduledTaskJob implements ShouldQueue
         public readonly string $taskName,
         public readonly int $runId,
     ) {
-        $this->onQueue('default');
+        $this->routeTo('long'); // ADR-973 — queue + connection of its execution profile
     }
 
     public function handle(): void
@@ -62,6 +63,16 @@ class RunScheduledTaskJob implements ShouldQueue
             return;
         }
 
+        // ADR-973 — a manual run honours the scheduler's own overlap protection : it holds the SAME mutex as the scheduled
+        // event (withoutOverlapping), so the scheduler skips while it runs, and it refuses to start while a scheduled run
+        // holds it. Without this, Artisan::call bypassed the mutex and a scheduled run could start alongside.
+        $event = self::scheduledEvent($command);
+        if ($event && $event->withoutOverlapping && ! $event->mutex->create($event)) {
+            $run->update(['status' => 'failed', 'finished_at' => now(), 'error' => 'A scheduled run of this task is in progress — manual execution skipped.']);
+
+            return;
+        }
+
         $start = microtime(true);
 
         try {
@@ -87,6 +98,10 @@ class RunScheduledTaskJob implements ShouldQueue
             ]);
         }
 
+        if ($event && $event->withoutOverlapping) {
+            $event->mutex->forget($event);
+        }
+
         // Publish realtime event for cockpit live update
         try {
             app(RealtimePublisher::class)->publish(
@@ -99,5 +114,17 @@ class RunScheduledTaskJob implements ShouldQueue
         } catch (\Throwable $e) {
             Log::debug("[RunScheduledTaskJob] Realtime publish failed: {$e->getMessage()}");
         }
+    }
+
+    /** The scheduled event running this artisan command, if the schedule declares one (ADR-973). */
+    public static function scheduledEvent(string $command): ?\Illuminate\Console\Scheduling\Event
+    {
+        foreach (app(\Illuminate\Console\Scheduling\Schedule::class)->events() as $event) {
+            if (preg_match("/'artisan'\\s+".preg_quote($command, '/')."(\\s|$)/", (string) $event->command)) {
+                return $event;
+            }
+        }
+
+        return null;
     }
 }

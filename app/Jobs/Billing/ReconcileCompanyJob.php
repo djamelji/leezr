@@ -3,6 +3,7 @@
 namespace App\Jobs\Billing;
 
 use App\Core\Billing\ReconciliationEngine;
+use App\Core\Queue\RoutesQueue;
 use App\Core\Tenancy\InteractsWithTenant;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\Log;
  */
 class ReconcileCompanyJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, InteractsWithTenant, Queueable, SerializesModels;
+    use Dispatchable, InteractsWithQueue, InteractsWithTenant, Queueable, RoutesQueue, SerializesModels;
 
     public int $tries = 3;
 
@@ -33,7 +34,7 @@ class ReconcileCompanyJob implements ShouldQueue
         public readonly int $companyId,
         public readonly bool $autoRepair = false,
     ) {
-        $this->onQueue('billing-slow');
+        $this->routeTo('billing-slow'); // ADR-973 — queue + connection of its execution profile
         $this->onTenant($companyId);
     }
 

@@ -77,7 +77,7 @@ class TenancyWorkerProofCommand extends Command
             Model::reguard();
             $keyS = "$tag:S";
             Cache::forget($keyS);
-            ProcessWorkflowJob::dispatch($rule->id, 't', [])->onQueue('p0d2-proof');
+            ProcessWorkflowJob::dispatch($rule->id, 't', [])->onConnection(\App\Core\Queue\QueueTopology::connectionFor('p0d2-proof'))->onQueue('p0d2-proof'); // ADR-973
             TenantContextProbeJob::dispatch($s->id, $keyS);
 
             $this->info("Worker réel (queue database, file dédiée p0d2-proof)…");

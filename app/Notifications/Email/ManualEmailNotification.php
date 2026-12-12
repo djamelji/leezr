@@ -4,6 +4,7 @@ namespace App\Notifications\Email;
 
 use App\Core\Email\EmailAttachment;
 use App\Core\Email\EmailService;
+use App\Core\Queue\RoutesQueue;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 
 class ManualEmailNotification extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, RoutesQueue;
 
     public ?int $emailLogId = null;
     public ?string $emailMessageId = null;
@@ -35,7 +36,7 @@ class ManualEmailNotification extends Notification implements ShouldQueue
         private string $emailSubject,
         private string $emailBody,
     ) {
-        $this->onQueue('default');
+        $this->routeTo('default'); // ADR-973 — queue + connection of its execution profile
     }
 
     public function via(): array

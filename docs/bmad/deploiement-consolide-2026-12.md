@@ -120,3 +120,11 @@
   - `deploy.yml` est inchangé et ne dépend d'aucun résultat de tests.
   - **Exigence future** : rendre la CI obligatoire avant toute fusion et tout déploiement, par une protection de branche. C'est une décision du propriétaire, non appliquée.
 - **Réconciliation des litiges** : la commande `billing:disputes-reconcile` est manuelle et n'est jamais planifiée. En dehors de la production, elle refuse toute clé LIVE.
+
+## 10. Ajouts ADR-973 — topologie des files (2026-12-12)
+
+- **Nouveau worker systemd** `leezr-queue-exports-{web2|web3}`, créé et activé par `deploy_release.sh` [6.6/9] : connexion `database-exports`, file `exports`. Sans lui, les extractions de données des sociétés restent en attente. À vérifier après le déploiement : `systemctl is-active leezr-queue-exports-<env>` et le journal `storage/logs/queue-exports.log`.
+- **Le worker IA change de ligne de commande** (même unité `leezr-queue-ai-<env>`) : `queue:work database-long --queue=ai,long --timeout=300`, avec `TimeoutStopSec=330`. Il traite désormais aussi les tâches planifiées lancées à la demande (file `long`).
+- **Arrêt gracieux** : les workers IA/long et exports redémarrent en `--no-block`. Un job en cours se termine ; le déploiement ne l'attend pas.
+- **Variables d'environnement facultatives** : `DB_QUEUE_LONG_RETRY_AFTER` (420 par défaut) et `DB_QUEUE_EXPORTS_RETRY_AFTER` (2100 par défaut). Ne pas les abaisser sous le timeout du profil plus 15 s : `Adr973QueueTopologyTest` le refuse avec la configuration effective.
+- **Jobs déjà en file au moment du déploiement** : ils gardent leur file d'origine. Un `ProcessDocumentAiJob` ancien est déjà sur `ai`. Un ancien `RunScheduledTaskJob` sur `default` ou un ancien `BuildCompanyDataExportJob` sur `default` sont encore traités par le worker default, avec l'ancien risque, une dernière fois. Il est conseillé de déployer quand aucune extraction n'est en cours.

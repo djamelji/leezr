@@ -325,14 +325,16 @@ sudo systemctl daemon-reload 2>/dev/null || true
 
 cat > /tmp/${QUEUE_SERVICE}.service <<QEOF
 [Unit]
-Description=Leezr AI Queue Worker ($ENV_TAG / $BRANCH)
+Description=Leezr AI + long Queue Worker ($ENV_TAG / $BRANCH) — ADR-973 profile database-long
 After=network.target
 
 [Service]
 User=$VHOST_USER
 Group=$VHOST_GROUP
 WorkingDirectory=$CURRENT_LINK
-ExecStart=$PHP_BIN $CURRENT_LINK/artisan queue:work --queue=ai --sleep=3 --tries=3 --timeout=120 --max-jobs=100 --max-time=3600
+ExecStart=$PHP_BIN $CURRENT_LINK/artisan queue:work database-long --queue=ai,long --sleep=3 --tries=3 --timeout=300 --max-jobs=100 --max-time=3600
+# ADR-973 — graceful stop : SIGTERM lets the running job finish (≤ 300 s) before systemd kills it.
+TimeoutStopSec=330
 Restart=always
 RestartSec=5
 StandardOutput=append:$SHARED_DIR/storage/logs/queue-ai.log
@@ -361,6 +363,7 @@ User=$VHOST_USER
 Group=$VHOST_GROUP
 WorkingDirectory=$CURRENT_LINK
 ExecStart=$PHP_BIN $CURRENT_LINK/artisan queue:work --queue=default --sleep=3 --tries=3 --timeout=60 --max-jobs=100 --max-time=3600
+TimeoutStopSec=90
 Restart=always
 RestartSec=5
 StandardOutput=append:$SHARED_DIR/storage/logs/queue-default.log
@@ -374,6 +377,38 @@ sudo cp /tmp/${QUEUE_DEFAULT_SERVICE}.service /etc/systemd/system/${QUEUE_DEFAUL
 sudo systemctl daemon-reload
 sudo systemctl enable "$QUEUE_DEFAULT_SERVICE" 2>/dev/null || true
 log "  Default queue worker service configured ($QUEUE_DEFAULT_SERVICE)"
+
+# ─── [6.6/9] Setup exports queue worker (systemd) — ADR-973 ─────
+# Company data extraction (up to 30 min) on its own connection (`database-exports`, retry_after 2100 > 1800 + margin)
+# and its own worker : one extraction at a time, never in the way of billing, mails, AI or the cockpit. Graceful stop
+# lets a running extraction finish ; tries 1 — an interrupted extraction is failed and cleaned, never re-run blindly.
+log "→ [6.6/9] Setup exports queue worker (systemd)"
+QUEUE_EXPORTS_SERVICE="leezr-queue-exports-${ENV_TAG}"
+
+cat > /tmp/${QUEUE_EXPORTS_SERVICE}.service <<QXEOF
+[Unit]
+Description=Leezr Exports Queue Worker ($ENV_TAG / $BRANCH) — ADR-973 profile database-exports
+After=network.target
+
+[Service]
+User=$VHOST_USER
+Group=$VHOST_GROUP
+WorkingDirectory=$CURRENT_LINK
+ExecStart=$PHP_BIN $CURRENT_LINK/artisan queue:work database-exports --queue=exports --sleep=5 --tries=1 --timeout=1800 --max-jobs=20 --max-time=7200 --memory=1024
+TimeoutStopSec=1830
+Restart=always
+RestartSec=5
+StandardOutput=append:$SHARED_DIR/storage/logs/queue-exports.log
+StandardError=append:$SHARED_DIR/storage/logs/queue-exports.log
+
+[Install]
+WantedBy=multi-user.target
+QXEOF
+
+sudo cp /tmp/${QUEUE_EXPORTS_SERVICE}.service /etc/systemd/system/${QUEUE_EXPORTS_SERVICE}.service
+sudo systemctl daemon-reload
+sudo systemctl enable "$QUEUE_EXPORTS_SERVICE" 2>/dev/null || true
+log "  Exports queue worker service configured ($QUEUE_EXPORTS_SERVICE)"
 
 # ─── [6.7/9] Remove redundant systemd scheduler — ADR-739 ───────
 # schedule:run is driven by the per-site ISPConfig cron (one per env,
@@ -487,14 +522,22 @@ fi
 
 # Restart queue workers to pick up new code (ADR-416, ADR-431b)
 if sudo systemctl is-enabled "$QUEUE_SERVICE" &>/dev/null 2>&1; then
-  sudo systemctl restart "$QUEUE_SERVICE" 2>/dev/null \
-    && log "  AI queue worker restarted ($QUEUE_SERVICE)" \
+  # ADR-973 — --no-block : the graceful stop (≤ 330 s, running job finishes) must not stall the deploy
+  sudo systemctl restart --no-block "$QUEUE_SERVICE" 2>/dev/null \
+    && log "  AI + long queue worker restart requested ($QUEUE_SERVICE)" \
     || log "  WARN: AI queue worker restart failed"
 fi
 if sudo systemctl is-enabled "$QUEUE_DEFAULT_SERVICE" &>/dev/null 2>&1; then
   sudo systemctl restart "$QUEUE_DEFAULT_SERVICE" 2>/dev/null \
     && log "  Default queue worker restarted ($QUEUE_DEFAULT_SERVICE)" \
     || log "  WARN: Default queue worker restart failed"
+fi
+# ADR-973 — the exports worker finishes a running extraction (≤ 30 min) before restarting : never block the deploy on it
+QUEUE_EXPORTS_SERVICE="leezr-queue-exports-${ENV_TAG}"
+if sudo systemctl is-enabled "$QUEUE_EXPORTS_SERVICE" &>/dev/null 2>&1; then
+  sudo systemctl restart --no-block "$QUEUE_EXPORTS_SERVICE" 2>/dev/null \
+    && log "  Exports queue worker restart requested ($QUEUE_EXPORTS_SERVICE)" \
+    || log "  WARN: Exports queue worker restart failed"
 fi
 
 # ─── Cleanup old releases (keep 5) ──────────────────────────────
