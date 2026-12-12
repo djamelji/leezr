@@ -69,6 +69,20 @@ final class AlertTypeRegistry
             'severity' => 'high',
             'description' => 'More than 10 wrong device pairing codes in 10 minutes.',
         ],
+        // ADR-967.3 — availability : raised once per episode by the devices sweep (SecurityDetector::raiseEpisode), resolved
+        // automatically when the device is back ; threshold / window unused for episode alerts
+        'device.offline' => [
+            'threshold' => 0,
+            'window' => 600,
+            'severity' => 'medium',
+            'description' => 'An active device sent no heartbeat for longer than the alert delay.',
+        ],
+        'device.offline_mass' => [
+            'threshold' => 0,
+            'window' => 600,
+            'severity' => 'high',
+            'description' => 'A large share of the supervised devices went silent together (network or Leezr side ?).',
+        ],
         'realtime.event_flood' => [
             'threshold' => 1000,
             'window' => 300,      // 5 minutes

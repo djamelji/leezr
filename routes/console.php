@@ -222,6 +222,20 @@ Schedule::command('company-exports:prune')->cron('30 3 * * *')->withoutOverlappi
     ->onSuccess(SI::onSuccess('company-exports:prune'))
     ->onFailure(SI::onFailure('company-exports:prune'));
 
+// ── Devices (ADR-967.3) — Platform devices, no company data ──
+Schedule::command('devices:evaluate-presence')->everyMinute()->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/devices-evaluate-presence.log'))
+    ->when(SI::enabled('devices:evaluate-presence'))
+    ->before(SI::before('devices:evaluate-presence'))
+    ->onSuccess(SI::onSuccess('devices:evaluate-presence'))
+    ->onFailure(SI::onFailure('devices:evaluate-presence'));
+Schedule::command('devices:prune')->cron('50 3 * * *')->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/devices-prune.log'))
+    ->when(SI::enabled('devices:prune'))
+    ->before(SI::before('devices:prune'))
+    ->onSuccess(SI::onSuccess('devices:prune'))
+    ->onFailure(SI::onFailure('devices:prune'));
+
 // Recovery of quarantined deposits (worker down / engine unavailable) — fail-closed, idempotent.
 Schedule::command('onboarding:scan-uploads')->everyTenMinutes()->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/onboarding-scan-uploads.log'))

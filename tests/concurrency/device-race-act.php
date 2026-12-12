@@ -1,6 +1,6 @@
 <?php
 
-// ADR-967.2 — one side of a race. RACE_ACT : exchange | refresh | suspend | revoke | detach. Echoes the outcome.
+// ADR-967.2/967.3 — one side of a race. RACE_ACT : exchange | refresh | suspend | revoke | detach | prune. Echoes the outcome.
 require __DIR__.'/device-race-app.php';
 
 use App\Core\Devices\DeviceActor;
@@ -14,6 +14,7 @@ try {
         'refresh' => app(\App\Core\Devices\DeviceTokens::class)->refresh($s['refresh'], '127.0.0.1'),
         'suspend' => app(\App\Core\Devices\DeviceLifecycle::class)->suspend(Device::findOrFail($s['device']), 'race', DeviceActor::operator($s['operator'])),
         'revoke' => app(\App\Core\Devices\DeviceLifecycle::class)->revoke(Device::findOrFail($s['device']), 'race', DeviceActor::operator($s['operator'])),
+        'prune' => app(\App\Core\Devices\DeviceRetention::class)->purge() ? 'ok' : 'ok',
         'detach' => \App\Platform\Models\PlatformRole::findOrFail($s['role'])->permissions()->detach(\App\Platform\Models\PlatformPermission::where('key', 'view_billing')->value('id')),
     };
     echo is_array($r) ? ($r['error'] ?? 'ok') : 'ok';

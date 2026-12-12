@@ -8139,6 +8139,8 @@
       "onboardingExpire": "Expiration des dossiers d’intégration",
       "onboardingScanUploads": "Analyse des dépôts en quarantaine",
       "onboardingRetention": "Conservation des dossiers d’intégration (simulation)",
+      "devicesEvaluatePresence": "Supervision des appareils (présence, sessions, alertes de disponibilité)",
+      "devicesPrune": "Purge des données techniques des appareils",
       "referralsPurge": "Parrainage : anonymise les parrainages clos après la durée de conservation",
       "companyExportsPrune": "Suppression des archives d'export expirées",
       "applyAmendments": "Entrée en vigueur des avenants signés",

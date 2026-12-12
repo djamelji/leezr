@@ -15,5 +15,6 @@ echo json_encode([
     'status' => $devices->pluck('status')->implode(','),
     'live_refresh' => $live->count(),
     'live_families' => $live->distinct('family_id')->count('family_id'),
+    'closed_left' => DeviceToken::whereIn('device_id', $devices->pluck('id'))->where('family_id', 'like', 'OLDrace%')->count(),
     'usable_but_uncovered' => $devices->filter(fn ($d) => $d->isUsable() && ! $coverage->deviceStillValid($d))->count(),
 ]);

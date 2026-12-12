@@ -35,5 +35,6 @@ for i in ${RACE_ROUNDS:-1 2 3}; do
   race "refresh vs revoke #$i" refresh refresh revoke;              check "revoked, nothing live" "$STATE" '"status":"revoked","live_refresh":0'
   race "double re-pairing #$i" repair exchange exchange;            check "one device, one live family" "$STATE" '"devices":1,"status":"active","live_refresh":1,"live_families":1'
   race "rbac vs exchange #$i" rbac exchange detach;                 check "never usable while uncovered" "$STATE" '"usable_but_uncovered":0'
+  race "prune vs rotation #$i" prune refresh prune;                 check "live family rotated, closed one purged" "$STATE" '"live_refresh":1,"live_families":1,"closed_left":0'
 done
 exit $FAIL

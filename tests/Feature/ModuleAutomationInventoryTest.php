@@ -33,13 +33,13 @@ class ModuleAutomationInventoryTest extends TestCase
     private const NOT_BLOCKED = [
         'finalisation' => ['workforce:apply-departures', 'workforce:apply-amendments', 'leave:consume-due', 'workforce:signature-expire', 'workforce:flush-planning-notifications'],
         'security' => ['onboarding:expire', 'onboarding:scan-uploads', 'members:invitations-expire'],
-        'retention' => ['workforce:purge-time-positions', 'referrals:purge', 'onboarding:retention', 'company-exports:prune'],
+        'retention' => ['workforce:purge-time-positions', 'referrals:purge', 'onboarding:retention', 'company-exports:prune', 'devices:prune'],
         'platform_or_core' => ['modules:record-states', 'scheduler:heartbeat', 'markets:social-model-sync', 'live:dispatch-pending', 'fx:rates-sync', 'billing:renew', 'billing:process-dunning',
             'billing:reconcile', 'storage:reconcile', 'storage:reservations-recover', 'billing:refunds-resume', 'billing:recover-webhooks', 'billing:recover-checkouts',
             'billing:reconcile-spend-intents', 'billing:check-dlq', 'billing:check-expiring-cards', 'billing:check-trial-expiring', 'billing:send-reminders',
             'billing:expire-trials', 'billing:collect-scheduled', 'documents:check-expiration', 'documents:auto-renew', 'documents:auto-remind',
             'workflow:reset-daily-counters', 'alerts:evaluate', 'alerts:escalate', 'usage:collect-snapshots', 'email:fetch-inbox', 'registration:detect-abandoned',
-            'integrations:deliver-webhooks'],
+            'integrations:deliver-webhooks', 'devices:evaluate-presence'],
     ];
 
     public function test_every_scheduled_task_is_classified_and_every_business_one_is_guarded(): void

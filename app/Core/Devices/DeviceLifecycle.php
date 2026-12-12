@@ -25,7 +25,7 @@ final class DeviceLifecycle
 
     public function suspend(Device $device, string $reason, DeviceActor $actor, string $action = AuditAction::DEVICE_SUSPENDED): Device
     {
-        return $this->transition($device, DeviceStatus::SUSPENDED, $action, $actor, ['suspend_reason' => mb_substr($reason, 0, 300)], 'revoked',
+        return $this->transition($device, DeviceStatus::SUSPENDED, $action, $actor, ['suspend_reason' => mb_substr($reason, 0, 300)], 'suspended',
             ['reason' => mb_substr($reason, 0, 300)]);
     }
 

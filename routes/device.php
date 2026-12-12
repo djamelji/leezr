@@ -15,4 +15,5 @@ Route::middleware(['module.active:platform.devices'])->group(function () {
     Route::post('/token/forget', [DeviceAuthController::class, 'forget'])->middleware('throttle:30,1,devices-token-forget');
 
     Route::get('/me', [DeviceAuthController::class, 'me'])->middleware('device.auth:device.config.read');
+    Route::post('/heartbeat', [DeviceAuthController::class, 'heartbeat'])->middleware('device.auth:device.heartbeat');   // ADR-967.3
 });
