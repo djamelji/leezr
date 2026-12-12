@@ -7219,7 +7219,7 @@
         },
         "churn_30d": {
           "label": "Churn rate (30 days)",
-          "definition": "Share of subscriptions cancelled during the last 30 days."
+          "definition": "Share of paying companies at the start of the last 30 days that cancelled or expired during the window. A subscription replacement is not churn."
         }
       },
       "trials": {
@@ -7229,11 +7229,11 @@
         },
         "in_progress": {
           "label": "Trials in progress",
-          "definition": "Current subscriptions in a trial period."
+          "definition": "Trials whose end date has not passed."
         },
         "conversion_rate": {
           "label": "Trial conversion",
-          "definition": "Share of trials that became paying subscriptions."
+          "definition": "Among trials started in the last 30 days and already decided, the share converted to a paid subscription. Trials still running are not counted."
         }
       },
       "signups": {
@@ -7277,7 +7277,7 @@
         },
         "collected_month": {
           "label": "Collected this month",
-          "definition": "Payments received since the 1st of the month."
+          "definition": "Payments received since the 1st of the current month (Billing reporting time zone), including tax, per currency."
         },
         "failed_payments_7d": {
           "label": "Failed payments (7 days)",
@@ -7285,11 +7285,11 @@
         },
         "receivables": {
           "label": "Receivables",
-          "definition": "Balance of the ledger's receivables account (AR), incl. tax, per currency."
+          "definition": "Amount including tax still owed on issued invoices (due or not), per currency. Excludes voided invoices and amounts written off."
         },
         "unpaid": {
-          "label": "Unpaid invoices",
-          "definition": "Unpaid invoices."
+          "label": "Unpaid",
+          "definition": "Amount including tax of invoices past their due date that are still owed, per currency. Includes invoices in dunning and in recovery; excludes amounts written off."
         },
         "wallet_total": {
           "label": "Customer wallets",
@@ -7325,10 +7325,6 @@
           "label": "Scheduler",
           "definition": "State of the scheduler from its last heartbeat."
         },
-        "queue_default_ai_pending": {
-          "label": "Pending jobs (default and ai queues)",
-          "definition": "Jobs waiting in the « default » and « ai » queues only. Billing queues are not counted."
-        },
         "outbox_pending": {
           "label": "Events awaiting dispatch",
           "definition": "Business events recorded but not yet dispatched (outbox)."
@@ -7340,6 +7336,10 @@
         "alerts_critical": {
           "label": "Critical alerts",
           "definition": "Active Platform alerts of critical severity."
+        },
+        "queue_pending": {
+          "label": "Pending jobs (all queues)",
+          "definition": "Jobs waiting in every Leezr queue (default, ai, billing, billing-slow). Measurable only when queues are stored in the database."
         }
       },
       "devices": {
@@ -7366,18 +7366,16 @@
       }
     },
     "reasons": {
-      "billing_expired_trials_counted": "Not measured: the Billing source also counts trials already past their end that the expiry task has not switched yet. Fix in progress in Billing.",
-      "billing_churn_counts_replacements": "Not measured: the Billing source counts every subscription replacement (plan change) as a cancellation. Fix in progress in Billing.",
-      "billing_conversion_proxy": "Not measured: no conversion timestamp exists, and the current calculation is an unvalidated proxy. Fix in progress in Billing.",
       "signup_activation_snapshot": "Estimated: the subscription state is read now; Leezr does not record the moment of activation.",
       "mrr_history_reconstructed": "Estimated: rebuilt from current subscriptions; no monthly snapshot is kept.",
       "multi_currency_not_split": "Not measured: several currencies are present and the source does not split them. No sum across currencies is made.",
-      "billing_no_calendar_period": "Not measured: Billing does not yet provide calendar periods (since the 1st of the month). See « Collected incl. tax (last 30 days) ».",
-      "billing_unpaid_definitions": "Not measured: several definitions of unpaid coexist in Billing; a single definition is being decided.",
       "billing_no_wallet_aggregate": "Not measured: Billing provides no wallet aggregate.",
       "no_interaction_tracking": "Not measured: Leezr does not track people's actual interactions. Recent HTTP sessions are not human presence.",
       "session_driver_not_database": "Not measured: sessions are not stored in the database on this environment.",
-      "device_supervision_unreliable": "Not measured: device supervision was interrupted; presence becomes reliable again after the grace period."
+      "device_supervision_unreliable": "Not measured: device supervision was interrupted; presence becomes reliable again after the grace period.",
+      "queue_driver_not_measurable": "Not measured: queues are not stored in the database on this environment; their length cannot be read.",
+      "no_measurable_population": "Not measured: no measurable population over the period (no paying company or no decided trial).",
+      "lifecycle_history_partial": "Partial coverage: the subscription lifecycle journal started during the period; the ratio is exact over what it covers, earlier events are not known."
     }
   },
   "devices": {
@@ -7417,7 +7415,8 @@
       "lastSeen": "Last signal"
     },
     "applications": {
-      "display_shell": "Generic display"
+      "display_shell": "Generic display",
+      "live_cockpit": "Live Cockpit (metrics)"
     },
     "authMode": {
       "browser_cookie": "Browser (secure cookie)",
@@ -7458,11 +7457,19 @@
         "deniedHint": "The device shows that pairing was denied."
       },
       "fromLink": "Code received through a link or a QR code: check that it is shown on the screen in front of you before approving.",
-      "codeMatches": "I confirm this code matches the one shown on the device I want to pair."
+      "codeMatches": "I confirm this code matches the one shown on the device I want to pair.",
+      "missing": {
+        "title": "To approve: {items}",
+        "name": "device name",
+        "application": "application",
+        "codeMatches": "confirm the code matches",
+        "acknowledged": "confirm the device mode",
+        "code": "two-factor code (6 digits or backup code)"
+      }
     },
     "secondFactor": {
       "label": "Two-factor code",
-      "hint": "Type the 6-digit code from your authenticator app.",
+      "hint": "Enter the 6-digit code from your authenticator app, or one of your backup codes (format XXXX-XXXX).",
       "notEnabled": "This action requires two-factor authentication: enable it first in your account (Security)."
     },
     "errors": {

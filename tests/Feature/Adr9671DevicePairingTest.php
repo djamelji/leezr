@@ -205,6 +205,25 @@ class Adr9671DevicePairingTest extends TestCase
         $this->assertSame(['approved', 'pending'], \App\Core\Devices\Models\DevicePairing::orderBy('id')->pluck('status')->all()); // the device is created at token exchange
     }
 
+    /** A backup code is a valid fresh second factor for approval (the screen accepts the XXXX-XXXX format), consumed once */
+    public function test_a_backup_code_approves_once_and_is_consumed(): void
+    {
+        $op = $this->operator(['manage_devices', 'view_billing']);
+        $this->secret($op); // 2FA enabled
+        $cred = TwoFactorCredential::where('authenticatable_type', PlatformUser::class)->where('authenticatable_id', $op->id)->first();
+        $backup = $cred->backup_codes[0];
+        $this->assertMatchesRegularExpression('/^[\dA-Z]{4}-[\dA-Z]{4}$/', $backup, 'the format the screens accept');
+        foreach ([$this->startPairing(), $this->startPairing()] as $i => $started) {
+            $pairing = $this->actingAs($op, 'platform')->postJson('/api/platform/devices/pairings/lookup', ['user_code' => $started['user_code']])->json('pairing.id');
+            $r = $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/$pairing/approve", [
+                'user_code' => $started['user_code'], 'code' => strtolower($backup), 'name' => 'Écran '.$i, 'application_key' => 'screen',
+                'capabilities' => ['screen.finance'], 'auth_mode' => $started['auth_mode'], 'code_confirmed' => true,
+            ]);
+            $i === 0 ? $r->assertOk() : $r->assertStatus(422)->assertJsonPath('error', 'second_factor_required');
+        }
+        $this->assertNotContains($backup, $cred->fresh()->backup_codes, 'consumed');
+    }
+
     public function test_expired_or_denied_requests_never_create_a_device(): void
     {
         $op = $this->operator(['manage_devices', 'view_billing']);

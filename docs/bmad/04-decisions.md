@@ -36937,3 +36937,35 @@ Une fixture qui les violait passait la suite SQLite et n'échouait qu'en MySQL :
 - DEV, lecture seule : 4 alertes `abnormal.module_toggling` (société 1, octobre 2026) portent `actor_id = 1`, l'opérateur Platform n° 1. L'auteur réel est l'utilisateur de société n° 1. Elles restent en l'état : corriger l'historique est une décision du propriétaire.
 
 **ADR-969.10 (complément) — Correspondances de conventions.** `ActivityCorrespondenceBuilder` comparait les critères par octets JSON. Sous MySQL, chaque relance ouvrait donc un faux changement `criteria_changed`. La comparaison porte maintenant sur le contenu : l'ordre des clés est ignoré, l'ordre des listes est conservé. Les autres fixtures corrigées identifiaient la société ou la facture en dur (« 1 »).
+
+### ADR-967.7 — Live Cockpit LC-1.1 : requalification sur les définitions canoniques de Billing (ADR-968)
+
+**Date** : 2026-12-12 · **Statut** : implémenté · **Cadre** : ADR-967.6 (registre LC-1) ; ADR-968.2 à 968.9 (Claude Code 1, sur dev `e18ec65a`)
+
+**Contexte.** En LC-1, les indicateurs dont la source Billing était fausse sont restés « non mesurés » : un bug n'est pas une estimation. Billing publie maintenant des définitions canoniques et testées sur SQLite et MySQL. Chaque indicateur concerné est requalifié en lisant ces sources, sans aucun calcul propre au cockpit.
+
+**Décision.**
+
+| Indicateur | Avant | Source canonique | Qualité |
+|---|---|---|---|
+| `billing.receivables` | créance du grand livre (non renversée à l'annulation d'une facture) | `ReceivablesReadService::snapshot` `outstanding_cents` par devise (factures restant dues, annulées exclues) | exact |
+| `billing.unpaid` | non mesuré (9 définitions concurrentes) | même instantané, `past_due_cents` par devise (échéance passée, relance et recouvrement inclus, pertes exclues) ; unité monétaire | exact |
+| `billing.collected_month` | non mesuré (pas de période calendaire) | `timeseriesDataset` `by_currency.cashflow_trend` depuis `PeriodParser::parse('mtd')` (1er du mois dans le fuseau de reporting) | exact |
+| `billing.collected_30d` | non mesuré dès qu'il y avait plusieurs devises | `timeseriesDataset` `by_currency` (ADR-968.9) | exact, par devise |
+| `billing.refunds_30d` | non mesuré dès qu'il y avait plusieurs devises | `kpisDataset` `by_currency.refunds` (ADR-968.4) | exact, par devise |
+| `trials.in_progress`, `trials.ending_7d` | les essais échus étaient comptés | `PlatformTrialsEndingWidget` `total` / `ending_7d` (ADR-968.6) | exact |
+| `subscriptions.churn_30d` | non mesuré (un remplacement comptait comme résiliation) | `LifecycleMetricsReadService::churn` `customer_rate` (journal des cycles de vie) | exact ; le motif `lifecycle_history_partial` signale une couverture partielle (la couverture n'est pas la qualité, revue ChatGPT de LC-1.2) |
+| `trials.conversion_rate` | non mesuré (proxy) | `LifecycleMetricsReadService::trialConversion` `rate` (cohorte des 30 derniers jours, converti / décidé) | idem |
+| `system.queue_default_ai_pending` devient `system.queue_pending` | files default et ai seulement | `queueStats` `queue_pending_total` (toutes les files) | exact ; **non mesuré** (`queue_driver_not_measurable`) si le pilote n'est pas `database` |
+
+- Un ratio sans population mesurable (aucune entreprise payante, aucun essai décidé) est « non mesuré » avec le motif `no_measurable_population`, **jamais 0**.
+- Restent non mesurés : `billing.wallet_total` (pas d'agrégat des portefeuilles), `users.human_presence` (aucun suivi d'interaction) et `billing.mrr_history` sur plusieurs devises.
+- L'assistant `$single`, qui rendait « non mesuré » toute source à un seul montant dès qu'il y avait plusieurs devises, est supprimé : toutes les sources monétaires sont désormais ventilées par devise.
+
+**Tests.** `Adr9676LiveCockpitMetricsTest` passe à 10 tests :
+- encaissé du mois en fuseau Europe/Paris, avec une écriture du 31 mai 22h30 UTC comptée en juin ;
+- créances et impayés égaux à l'instantané des factures, la créance du grand livre jamais lue ;
+- essais égaux au widget ;
+- ratios exacts (couverture indiquée) ou non mesurés selon le journal.
+
+La recette navigateur rapproche les impayés de la source canonique.

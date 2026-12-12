@@ -31,16 +31,16 @@ Un indicateur dont la permission source manque n'est **ni calculé ni mentionné
 | # | Écart | Indicateurs concernés | État |
 |---|---|---|---|
 | 1 | export Prometheus : colonnes inexistantes | aucun (le cockpit ne l'utilise pas) | **corrigé** sur dev (6d2c84ae, ADR-968.1) ; format modifié : un libellé `currency` par ligne |
-| 2 | « depuis le 1er » alors que le calcul est glissant ; aucune période calendaire | `billing.collected_month` (non mesuré) | à faire |
-| 3 | 9 définitions de l'impayé | `billing.unpaid` (non mesuré) | arbitrage avec ChatGPT, puis correction |
-| 4 | churn : les remplacements d'abonnement comptent comme résiliations | `subscriptions.churn_30d` (non mesuré) | à faire |
-| 5 | conversion d'essai : un proxy | `trials.conversion_rate` (non mesuré) | à faire |
-| 6 | le MRR scalaire additionne les devises | aucun (le cockpit lit `by_currency`) | à faire |
-| 7 | cache du widget de risque à clé fixe ; `queueStats` sans les files Billing | `system.queue_default_ai_pending` (mesure partielle nommée) | à faire |
-| 8 | les essais échus sont comptés comme en cours | `trials.in_progress` (non mesuré) | à faire |
-| 9 | `last_login_at` n'est écrit qu'à la première connexion | aucun | à faire |
+| 2 | « depuis le 1er » alors que le calcul est glissant ; aucune période calendaire | `billing.collected_month` | **corrigé** (ADR-968.5) ; requalifié exact (ADR-967.7) |
+| 3 | 9 définitions de l'impayé | `billing.unpaid`, `billing.receivables` | **corrigé** (ADR-968.3, `ReceivablesReadService`) ; requalifiés exacts |
+| 4 | churn : les remplacements d'abonnement comptent comme résiliations | `subscriptions.churn_30d` | **corrigé** (ADR-968.7, journal des cycles de vie) ; exact, ou estimé si l'historique est partiel |
+| 5 | conversion d'essai : un proxy | `trials.conversion_rate` | **corrigé** (ADR-968.8) ; exact, ou estimé si l'historique est partiel |
+| 6 | le MRR scalaire additionne les devises | aucun (le cockpit lit `by_currency`) | **corrigé** (ADR-968.2) |
+| 7 | cache du widget de risque à clé fixe ; `queueStats` sans les files Billing | `system.queue_pending` | **corrigé** (ADR-968) ; toutes les files |
+| 8 | les essais échus sont comptés comme en cours | `trials.in_progress` | **corrigé** (ADR-968.6) ; requalifié exact |
+| 9 | `last_login_at` n'est écrit qu'à la première connexion | aucun | **corrigé** (ADR-968) |
 
-Chaque correctif annoncé avec son commit permettra de requalifier l'indicateur concerné, après test.
+Les 9 écarts sont corrigés (dev `e18ec65a`). La requalification LC-1.1 est décrite dans ADR-967.7. Le catalogue ci-dessous reflète l'état LC-1 initial.
 
 ## Captures (`e2e-lc1/`)
 

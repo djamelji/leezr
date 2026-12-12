@@ -51,11 +51,11 @@ final class OperationsMetrics
             new CockpitMetric('system.scheduler', 'technical', 'state', 'instant', 'canonical', 'view_system_health', 'ScheduledTaskRegistry::globalHealth', 30,
                 fn () => ['value' => ScheduledTaskRegistry::globalHealth()['status']]),
             // Partial measure, named as such : the billing and billing-slow queues are not counted (reported to Billing)
-            new CockpitMetric('system.queue_default_ai_pending', 'technical', 'count', 'instant', 'canonical', 'view_system_health', 'ScheduledTaskRegistry::queueStats (queues default and ai only)', 30,
+            new CockpitMetric('system.queue_pending', 'technical', 'count', 'instant', 'canonical', 'view_system_health', 'ScheduledTaskRegistry::queueStats queue_pending_total (every queue, database driver only)', 30,
                 function () {
                     $q = ScheduledTaskRegistry::queueStats();
 
-                    return ['value' => (int) $q['queue_default_pending'] + (int) $q['queue_ai_pending']];
+                    return $q['measurable'] ? ['value' => (int) $q['queue_pending_total']] : ['quality' => 'unavailable', 'reason' => 'queue_driver_not_measurable'];
                 }),
             new CockpitMetric('system.outbox_pending', 'technical', 'count', 'instant', 'canonical', 'realtime.metrics.view', 'OutboxSupervisionController::show (domain events not dispatched)', 30,
                 fn () => ['value' => (int) app(OutboxSupervisionController::class)->show()->getData(true)['pending']]),

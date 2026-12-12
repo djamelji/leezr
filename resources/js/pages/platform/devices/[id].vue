@@ -104,7 +104,7 @@ const needsCode = computed(() => dialog.value === 'revoke' || dialog.value === '
 const canConfirm = computed(() => {
   if (acting.value)
     return false
-  if (needsCode.value && !/^\d{6}$/.test(code.value))
+  if (needsCode.value && !/^(?:\d{6}|[\da-z]{4}-[\da-z]{4})$/i.test(code.value))
     return false
   if (dialog.value === 'transfer')
     return !!operatorId.value
@@ -473,8 +473,7 @@ const confirmAction = async () => {
                   type="text"
                   inputmode="numeric"
                   autocomplete="one-time-code"
-                  pattern="\d{6}"
-                  maxlength="6"
+                  maxlength="9"
                   aria-describedby="action-otp-hint"
                   style="letter-spacing: 4px;"
                   data-test="action-otp"

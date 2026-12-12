@@ -7219,7 +7219,7 @@
         },
         "churn_30d": {
           "label": "Taux de résiliation (30 jours)",
-          "definition": "Part des abonnements résiliés au cours des 30 derniers jours."
+          "definition": "Part des entreprises payantes au début des 30 derniers jours qui ont résilié ou expiré pendant la fenêtre. Un remplacement d'abonnement n'est pas une résiliation."
         }
       },
       "trials": {
@@ -7229,11 +7229,11 @@
         },
         "in_progress": {
           "label": "Essais en cours",
-          "definition": "Abonnements en cours en période d'essai."
+          "definition": "Essais dont la date de fin n'est pas passée."
         },
         "conversion_rate": {
           "label": "Conversion des essais",
-          "definition": "Part des essais devenus des abonnements payants."
+          "definition": "Parmi les essais démarrés ces 30 derniers jours et déjà décidés, part convertie en abonnement payant. Les essais encore en cours ne comptent pas."
         }
       },
       "signups": {
@@ -7277,7 +7277,7 @@
         },
         "collected_month": {
           "label": "Encaissé ce mois",
-          "definition": "Paiements reçus depuis le 1er du mois."
+          "definition": "Paiements reçus depuis le 1er du mois en cours (fuseau de reporting Billing), TTC, par devise."
         },
         "failed_payments_7d": {
           "label": "Paiements échoués (7 jours)",
@@ -7285,11 +7285,11 @@
         },
         "receivables": {
           "label": "Créances clients",
-          "definition": "Solde du compte clients (AR) du grand livre, TTC, par devise."
+          "definition": "Montant TTC restant dû sur les factures émises (échues ou non), par devise. Exclut les factures annulées et les pertes passées en comptabilité."
         },
         "unpaid": {
           "label": "Impayés",
-          "definition": "Factures impayées."
+          "definition": "Montant TTC des factures dont l'échéance est passée et qui restent dues, par devise. Inclut les factures en relance et en recouvrement ; exclut les pertes passées en comptabilité."
         },
         "wallet_total": {
           "label": "Portefeuilles clients",
@@ -7325,10 +7325,6 @@
           "label": "Planificateur",
           "definition": "État du planificateur d'après son dernier signal de vie."
         },
-        "queue_default_ai_pending": {
-          "label": "Tâches en attente (files default et ai)",
-          "definition": "Tâches en attente dans les files « default » et « ai » uniquement. Les files de facturation ne sont pas comptées."
-        },
         "outbox_pending": {
           "label": "Événements en attente de diffusion",
           "definition": "Événements métier enregistrés mais pas encore diffusés (outbox)."
@@ -7340,6 +7336,10 @@
         "alerts_critical": {
           "label": "Alertes critiques",
           "definition": "Alertes Platform actives de gravité critique."
+        },
+        "queue_pending": {
+          "label": "Tâches en attente (toutes les files)",
+          "definition": "Tâches en file d'attente pour toutes les files de Leezr (default, ai, billing, billing-slow). Mesurable seulement quand les files sont stockées en base."
         }
       },
       "devices": {
@@ -7366,18 +7366,16 @@
       }
     },
     "reasons": {
-      "billing_expired_trials_counted": "Non mesuré : la source Billing compte aussi des essais déjà échus que la tâche d'expiration n'a pas encore basculés. Correction en cours côté Billing.",
-      "billing_churn_counts_replacements": "Non mesuré : la source Billing compte comme résiliation chaque remplacement d'abonnement (changement d'offre). Correction en cours côté Billing.",
-      "billing_conversion_proxy": "Non mesuré : aucun horodatage de conversion n'existe, et le calcul actuel est un indicateur indirect non validé. Correction en cours côté Billing.",
       "signup_activation_snapshot": "Estimé : l'état de l'abonnement est lu au moment présent ; Leezr n'enregistre pas l'instant de l'activation.",
       "mrr_history_reconstructed": "Estimé : reconstruit à partir des abonnements actuels ; aucun instantané mensuel n'est conservé.",
       "multi_currency_not_split": "Non mesuré : plusieurs devises sont présentes et la source ne les sépare pas. Aucune somme entre devises n'est faite.",
-      "billing_no_calendar_period": "Non mesuré : Billing ne fournit pas encore de période calendaire (depuis le 1er du mois). Voir « Encaissé TTC (30 derniers jours) ».",
-      "billing_unpaid_definitions": "Non mesuré : plusieurs définitions de l'impayé coexistent dans Billing ; une définition unique est en cours d'arbitrage.",
       "billing_no_wallet_aggregate": "Non mesuré : Billing ne fournit pas d'agrégat des portefeuilles.",
       "no_interaction_tracking": "Non mesuré : Leezr ne suit pas les interactions réelles des personnes. Les sessions HTTP récentes ne sont pas une présence humaine.",
       "session_driver_not_database": "Non mesuré : les sessions ne sont pas stockées en base sur cet environnement.",
-      "device_supervision_unreliable": "Non mesuré : la supervision des appareils a été interrompue ; la présence redeviendra fiable après la période de grâce."
+      "device_supervision_unreliable": "Non mesuré : la supervision des appareils a été interrompue ; la présence redeviendra fiable après la période de grâce.",
+      "queue_driver_not_measurable": "Non mesuré : les files ne sont pas stockées en base sur cet environnement ; leur longueur n'est pas lisible.",
+      "no_measurable_population": "Non mesuré : aucune population mesurable sur la période (aucune entreprise payante ou aucun essai décidé).",
+      "lifecycle_history_partial": "Couverture partielle : le journal des cycles de vie d'abonnement a démarré pendant la période ; le ratio est exact sur ce qu'il couvre, les événements antérieurs ne sont pas connus."
     }
   },
   "devices": {
@@ -7417,7 +7415,8 @@
       "lastSeen": "Dernier signal"
     },
     "applications": {
-      "display_shell": "Affichage générique"
+      "display_shell": "Affichage générique",
+      "live_cockpit": "Live Cockpit (indicateurs)"
     },
     "authMode": {
       "browser_cookie": "Navigateur (cookie sécurisé)",
@@ -7458,11 +7457,19 @@
         "deniedHint": "L'appareil affiche que l'appairage a été refusé."
       },
       "fromLink": "Code reçu par un lien ou un QR code : vérifiez qu'il est bien affiché sur l'écran que vous avez devant vous avant d'approuver.",
-      "codeMatches": "Je confirme que ce code correspond à celui affiché sur l'appareil que je souhaite associer."
+      "codeMatches": "Je confirme que ce code correspond à celui affiché sur l'appareil que je souhaite associer.",
+      "missing": {
+        "title": "Pour approuver : {items}",
+        "name": "nom de l'appareil",
+        "application": "application",
+        "codeMatches": "confirmer que le code correspond",
+        "acknowledged": "confirmer le mode de l'appareil",
+        "code": "code de double authentification (6 chiffres ou code de secours)"
+      }
     },
     "secondFactor": {
       "label": "Code de double authentification",
-      "hint": "Saisissez le code à 6 chiffres de votre application d'authentification.",
+      "hint": "Saisissez le code à 6 chiffres de votre application d'authentification, ou l'un de vos codes de secours (format XXXX-XXXX).",
       "notEnabled": "Cette action exige la double authentification : activez-la d'abord dans votre compte (Sécurité)."
     },
     "errors": {

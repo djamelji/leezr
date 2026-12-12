@@ -64,8 +64,9 @@ test('1. finance operator : finance metrics only, values reconciled with Billing
   const src = JSON.parse(php(String.raw`
 $p = app(\App\Core\Billing\BillingMetricsCalculationService::class)->recurringPortfolio();
 $inv = collect(\App\Core\Billing\ReadModels\FinanceReconciliationService::revenueBreakdown(now()->subDays(30), now()))->mapWithKeys(fn ($r) => [$r['currency'] => $r['revenue_ht_cents']]);
-$ar = collect(\App\Core\Billing\ReadModels\FinanceReconciliationService::receivablesBreakdown())->mapWithKeys(fn ($r) => [$r['currency'] => $r['ledger_ar_cents']]);
-echo json_encode(['mrr' => $p['by_currency'], 'active' => $p['active_subscriptions'], 'invoiced' => $inv, 'receivables' => $ar]);`))
+$snap = app(\App\Core\Billing\ReadModels\ReceivablesReadService::class)->snapshot()['currencies'];
+$ar = array_map(fn ($c) => $c['outstanding_cents'], $snap); $unpaid = array_map(fn ($c) => $c['past_due_cents'], $snap);
+echo json_encode(['mrr' => $p['by_currency'], 'active' => $p['active_subscriptions'], 'invoiced' => $inv, 'receivables' => $ar, 'unpaid' => $unpaid]);`))
   console.log(`[LC1] source : ${JSON.stringify(src)}`)
   console.log(`[LC1] cockpit : ${JSON.stringify({ mrr: v['billing.mrr'].by_currency, invoiced: v['billing.invoiced_30d'].by_currency, receivables: v['billing.receivables'].by_currency, collected: v['billing.collected_30d'] })}`)
   expect(v['billing.mrr'].by_currency).toEqual(src.mrr)
@@ -83,7 +84,10 @@ echo json_encode(['mrr' => $p['by_currency'], 'active' => $p['active_subscriptio
   await expect(detail).toContainText('Ce n\'est pas l\'encaissé du mois en cours')
   await expect(detail).toContainText('Source')
   await shot(page, '02-finance-collected-detail')
-  await expect(page.locator('[data-test="cockpit-value-billing.unpaid"]')).toHaveText('Non mesuré')
+  // LC-1.1 : unpaid is canonical now (ADR-968.3), equal to the claims snapshot, per currency
+  expect(v['billing.unpaid'].quality).toBe('canonical')
+  expect(v['billing.unpaid'].by_currency).toEqual(src.unpaid)
+  await expect(page.locator('[data-test="cockpit-value-billing.wallet_total"]')).toHaveText('Non mesuré')
   await ctx.close()
 })
 

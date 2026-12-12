@@ -89,9 +89,13 @@ class Adr9676LiveCockpitMetricsTest extends TestCase
                 }
             }
         }
-        // ChatGPT LC-1 review : a calculation bug is never an estimate
-        foreach (['trials.in_progress', 'subscriptions.churn_30d', 'trials.conversion_rate', 'billing.unpaid', 'billing.collected_month', 'users.human_presence'] as $k) {
+        // ChatGPT LC-1 review : a calculation bug is never an estimate — what Billing has not fixed stays unavailable
+        foreach (['users.human_presence', 'billing.wallet_total'] as $k) {
             $this->assertSame('unavailable', $metrics[$k]->quality, $k);
+        }
+        // LC-1.1 : requalified once Billing published its canonical definitions (ADR-968.2-968.9)
+        foreach (['trials.in_progress', 'subscriptions.churn_30d', 'trials.conversion_rate', 'billing.unpaid', 'billing.collected_month', 'billing.receivables'] as $k) {
+            $this->assertSame('canonical', $metrics[$k]->quality, $k);
         }
     }
 
@@ -144,7 +148,7 @@ class Adr9676LiveCockpitMetricsTest extends TestCase
         $this->assertSame('unavailable', $v['billing.mrr_history']['quality']);
         $this->assertSame('multi_currency_not_split', $v['billing.mrr_history']['reason']);
 
-        foreach (['billing.unpaid', 'trials.in_progress', 'subscriptions.churn_30d', 'users.human_presence'] as $k) {
+        foreach (['users.human_presence', 'billing.wallet_total'] as $k) {
             if (isset($v[$k])) {
                 $this->assertSame('unavailable', $v[$k]['quality'], $k);
                 $this->assertNull($v[$k]['value'], "$k : null, never 0");
@@ -160,18 +164,91 @@ class Adr9676LiveCockpitMetricsTest extends TestCase
         $this->ledger('payment_received', 'CASH', 2000, 0, 'EUR', 40); // outside the 30-day window
         $this->ledger('invoice_issued', 'REVENUE', 0, 2500, 'EUR');
 
-        $v = $this->values($op, ['billing.collected_30d', 'billing.invoiced_30d', 'billing.collected_month']);
+        $v = $this->values($op, ['billing.collected_30d', 'billing.invoiced_30d']);
         $this->assertSame(['EUR' => 3000], $v['billing.collected_30d']['by_currency']);
         $this->assertSame(['EUR' => 2500], $v['billing.invoiced_30d']['by_currency']);
         $this->assertSame('rolling_30d', $v['billing.collected_30d']['period'], 'never presented as this month');
-        $this->assertSame('unavailable', $v['billing.collected_month']['quality']);
 
         $this->ledger('payment_received', 'CASH', 700, 0, 'USD');
+        $this->ledger('refund_issued', 'REFUND', 150, 0, 'USD');
         Cache::flush();
-        $v = $this->values($op, ['billing.collected_30d', 'billing.invoiced_30d']);
-        $this->assertSame('unavailable', $v['billing.collected_30d']['quality'], 'the source returns one amount for every currency : no sum');
-        $this->assertSame('multi_currency_not_split', $v['billing.collected_30d']['reason']);
+        $v = $this->values($op, ['billing.collected_30d', 'billing.invoiced_30d', 'billing.refunds_30d']);
+        $this->assertSame('canonical', $v['billing.collected_30d']['quality'], 'ADR-968.9 : the source now splits currencies');
+        $this->assertSame(['EUR' => 3000, 'USD' => 700], $v['billing.collected_30d']['by_currency'], 'per currency, never summed');
+        $this->assertSame(150, $v['billing.refunds_30d']['by_currency']['USD']);
         $this->assertSame(['EUR' => 2500], $v['billing.invoiced_30d']['by_currency'], 'a per-currency source stays exact');
+    }
+
+    /** LC-1.1 — the month to date starts on the 1st in the Billing reporting time zone, never 30 rolling days */
+    public function test_collected_this_month_is_a_calendar_period_in_the_reporting_time_zone(): void
+    {
+        \Illuminate\Support\Carbon::setTestNow('2026-06-10 12:00:00');
+        config(['billing.reporting_timezone' => 'Europe/Paris']);
+        $op = $this->operator(['view_live_cockpit', 'view_billing']);
+        $company = Company::create(['name' => 'Co', 'slug' => 'co-mtd', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique']);
+        foreach ([['2026-06-01 00:30:00', 1100], ['2026-05-31 21:30:00', 2200], ['2026-05-31 22:30:00', 4400]] as [$at, $cents]) {
+            // 2026-05-31 22:30 UTC is 2026-06-01 00:30 in Paris : this month ; 21:30 UTC is still May in Paris
+            LedgerEntry::create(['company_id' => $company->id, 'entry_type' => 'payment_received', 'account_code' => 'CASH', 'debit' => $cents, 'credit' => 0,
+                'currency' => 'EUR', 'reference_type' => 'payment', 'reference_id' => random_int(1, 99999), 'correlation_id' => (string) Str::uuid(), 'recorded_at' => $at]);
+        }
+        $v = $this->values($op, ['billing.collected_month', 'billing.collected_30d']);
+        $expected = (int) array_sum(\App\Core\Billing\ReadModels\PlatformBillingWidgetsReadService::timeseriesDataset('global', null,
+            \App\Modules\Dashboard\PeriodParser::parse('mtd'), now())['by_currency']['EUR']['cashflow_trend']['series']);
+        $this->assertSame('month_to_date', $v['billing.collected_month']['period']);
+        $this->assertSame(['EUR' => $expected], $v['billing.collected_month']['by_currency'], 'equal to the canonical source');
+        $this->assertSame(['EUR' => 7700], $v['billing.collected_30d']['by_currency']);
+        \Illuminate\Support\Carbon::setTestNow();
+    }
+
+    /** LC-1.1 — receivables and unpaid from the single source of claims (invoices), not the ledger AR */
+    public function test_receivables_and_unpaid_come_from_the_canonical_claims_snapshot(): void
+    {
+        $op = $this->operator(['view_live_cockpit', 'view_billing']);
+        $company = Company::create(['name' => 'Co', 'slug' => 'co-ar', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique']);
+        $inv = fn (array $a) => \Illuminate\Support\Facades\DB::table('invoices')->insert(array_merge(['company_id' => $company->id, 'number' => 'INV-'.uniqid(),
+            'amount' => 0, 'subtotal' => 0, 'tax_amount' => 0, 'amount_due' => 0, 'currency' => 'EUR', 'status' => 'open', 'finalized_at' => now(),
+            'created_at' => now(), 'updated_at' => now()], $a));
+        $inv(['amount' => 1000, 'amount_due' => 1000, 'due_at' => now()->addDays(10)]);                       // not due
+        $inv(['amount' => 2500, 'amount_due' => 2500, 'due_at' => now()->subDays(3)]);                        // past due
+        $inv(['amount' => 900, 'amount_due' => 900, 'status' => 'void', 'voided_at' => now(), 'due_at' => now()->subDays(9)]); // void : never
+        $inv(['amount' => 1500, 'amount_due' => 1500, 'currency' => 'GBP', 'status' => 'overdue', 'due_at' => now()->subDays(40)]);
+        $this->ledger('invoice_issued', 'AR', 99999, 0, 'EUR'); // a ledger AR that disagrees : never read
+
+        $v = $this->values($op, ['billing.receivables', 'billing.unpaid']);
+        $snap = app(\App\Core\Billing\ReadModels\ReceivablesReadService::class)->snapshot()['currencies'];
+        $this->assertSame(['EUR' => 3500, 'GBP' => 1500], $v['billing.receivables']['by_currency']);
+        $this->assertSame(['EUR' => $snap['EUR']['outstanding_cents'], 'GBP' => $snap['GBP']['outstanding_cents']], $v['billing.receivables']['by_currency']);
+        $this->assertSame(['EUR' => 2500, 'GBP' => 1500], $v['billing.unpaid']['by_currency']);
+        $this->assertSame('money', $v['billing.unpaid']['unit']);
+    }
+
+    /** LC-1.1 — trials and lifecycle ratios follow Billing ; a partial journal is said (exact over its coverage), no population is not 0 */
+    public function test_trials_and_lifecycle_ratios_follow_billing_and_say_when_they_are_partial_or_empty(): void
+    {
+        $op = $this->operator(['view_live_cockpit', 'view_billing']);
+        $mk = fn (string $slug) => Company::create(['name' => $slug, 'slug' => $slug, 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'status' => 'active']);
+        foreach ([['run', now()->addDays(3)], ['far', now()->addDays(20)], ['late', now()->subDay()]] as [$slug, $end]) {
+            \App\Core\Billing\Subscription::create(['company_id' => $mk($slug)->id, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'trialing', 'is_current' => 1,
+                'current_period_start' => now(), 'current_period_end' => now()->addMonth(), 'trial_ends_at' => $end]);
+        }
+        $v = $this->values($op, ['trials.in_progress', 'trials.ending_7d', 'subscriptions.churn_30d', 'trials.conversion_rate']);
+        $w = (new \App\Modules\Dashboard\Widgets\PlatformTrialsEndingWidget)->resolve([]);
+        $this->assertSame([2, 1], [$v['trials.in_progress']['value'], $v['trials.ending_7d']['value']], 'an ended trial is never in progress');
+        $this->assertSame([$w['total'], $w['ending_7d']], [$v['trials.in_progress']['value'], $v['trials.ending_7d']['value']]);
+
+        $churn = app(\App\Core\Billing\ReadModels\LifecycleMetricsReadService::class)->churn(now()->subDays(30), now());
+        foreach (['subscriptions.churn_30d' => $churn['customer_rate'], 'trials.conversion_rate' => null] as $k => $source) {
+            if ($v[$k]['value'] === null) {
+                $this->assertSame('unavailable', $v[$k]['quality'], "$k : nothing measurable is not 0");
+                $this->assertSame('no_measurable_population', $v[$k]['reason']);
+            } else {
+                $this->assertContains($v[$k]['quality'], ['canonical', 'estimated'], $k);
+            }
+        }
+        $this->assertSame($churn['customer_rate'], $v['subscriptions.churn_30d']['value']);
+        if (! $churn['history_complete'] && $churn['customer_rate'] !== null) {
+            $this->assertSame(['canonical', 'lifecycle_history_partial'], [$v['subscriptions.churn_30d']['quality'], $v['subscriptions.churn_30d']['reason']], 'coverage is said, not turned into an estimate');
+        }
     }
 
     public function test_cache_keeps_the_real_computation_instant_serves_stale_honestly_and_is_invalidated_per_metric(): void

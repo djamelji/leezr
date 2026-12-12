@@ -80,8 +80,26 @@ const applicationItems = computed(() => applications.value.map(a => ({ title: t(
 const repairItems = computed(() => repairable.value.map(d => ({ title: `${d.name} (${t(`devices.status.${d.status}`)})`, value: d.id })))
 const modeLabel = computed(() => pairing.value ? t(`devices.authMode.${pairing.value.auth_mode}`) : '')
 
-const canSubmit = computed(() => pairing.value && form.value.name.trim() && form.value.application_key
-  && form.value.acknowledged && form.value.codeMatches && /^\d{6}$/.test(form.value.code) && !submitting.value)
+// What still blocks the approval, said in words next to the button (a greyed button alone does not explain itself)
+const missing = computed(() => {
+  if (!pairing.value)
+    return []
+  const m = []
+  if (!form.value.name.trim())
+    m.push(t('devices.pair.missing.name'))
+  if (!form.value.application_key)
+    m.push(t('devices.pair.missing.application'))
+  if (!form.value.codeMatches)
+    m.push(t('devices.pair.missing.codeMatches'))
+  if (!form.value.acknowledged)
+    m.push(t('devices.pair.missing.acknowledged'))
+  if (!/^(?:\d{6}|[\da-z]{4}-[\da-z]{4})$/i.test(form.value.code.trim()))
+    m.push(t('devices.pair.missing.code'))
+
+  return m
+})
+
+const canSubmit = computed(() => pairing.value && missing.value.length === 0 && !submitting.value)
 
 const approve = async () => {
   submitError.value = ''
@@ -360,8 +378,7 @@ const restart = () => {
                       type="text"
                       inputmode="numeric"
                       autocomplete="one-time-code"
-                      pattern="\d{6}"
-                      maxlength="6"
+                      maxlength="9"
                       aria-describedby="pair-otp-hint"
                       style="letter-spacing: 4px;"
                       data-test="pair-otp"
@@ -397,6 +414,14 @@ const restart = () => {
                   >
                     {{ t('devices.pair.deny') }}
                   </VBtn>
+                  <div
+                    v-if="missing.length"
+                    class="text-body-2 text-medium-emphasis align-self-center"
+                    data-test="pair-missing"
+                    aria-live="polite"
+                  >
+                    {{ t('devices.pair.missing.title', { items: missing.join(' · ') }) }}
+                  </div>
                   <VSpacer />
                   <VBtn
                     variant="text"

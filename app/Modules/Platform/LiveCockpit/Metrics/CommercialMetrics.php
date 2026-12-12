@@ -3,8 +3,9 @@
 namespace App\Modules\Platform\LiveCockpit\Metrics;
 
 use App\Core\Billing\BillingMetricsCalculationService;
-use App\Core\Billing\Subscription;
+use App\Core\Billing\ReadModels\LifecycleMetricsReadService;
 use App\Core\Models\Company;
+use App\Modules\Dashboard\Widgets\PlatformTrialsEndingWidget;
 use App\Modules\Platform\Dashboard\OnboardingFunnelService;
 
 /**
@@ -20,6 +21,25 @@ final class CommercialMetrics
         $companies = 'Company (companies.status, created_at)';
         $portfolio = 'BillingMetricsCalculationService::recurringPortfolio (ADR-841)';
         $funnel = 'OnboardingFunnelService::analytics(30)';
+
+        // ADR-968.6 — the trials widget is the single definition of a running trial (an ended trial is never « in progress »)
+        $trials = function (): array {
+            $r = app(PlatformTrialsEndingWidget::class)->resolve([]);
+            if (! empty($r['error'])) {
+                throw new \RuntimeException('trials widget failed');
+            }
+
+            return $r;
+        };
+        // ADR-968.7/8 — lifecycle ratios : no population → not measured. A journal that starts inside the window gives an EXACT
+        // ratio over what it covers (ChatGPT, LC-1.2 review : coverage is not quality) — the coverage is said, the quality stays canonical
+        $lifecycle = function (array $r, string $key): array {
+            if ($r[$key] === null) {
+                return ['quality' => 'unavailable', 'reason' => 'no_measurable_population'];
+            }
+
+            return $r['history_complete'] ? ['value' => $r[$key]] : ['value' => $r[$key], 'reason' => 'lifecycle_history_partial'];
+        };
 
         return [
             // Inclusion policy : every row of `companies` (no soft delete, no test flag exists in the model), all statuses.
@@ -46,12 +66,14 @@ final class CommercialMetrics
                 fn () => ['value' => app(BillingMetricsCalculationService::class)->recurringPortfolio()['active_subscriptions']]),
             new CockpitMetric('subscriptions.past_due', 'commercial', 'count', 'instant', 'canonical', 'view_billing', $portfolio, 60,
                 fn () => ['value' => app(BillingMetricsCalculationService::class)->recurringPortfolio()['past_due_subscriptions']]),
-            new CockpitMetric('trials.ending_7d', 'commercial', 'count', 'rolling_7d', 'canonical', 'view_billing', 'Subscription (is_current, trialing, trial_ends_at in the next 7 days)', 60,
-                fn () => ['value' => Subscription::withoutCompanyScope()->where('is_current', 1)->where('status', 'trialing')
-                    ->whereBetween('trial_ends_at', [now(), now()->addDays(7)])->count()]),
-            CockpitMetric::unavailable('trials.in_progress', 'commercial', 'count', 'instant', 'view_billing', 'billing_expired_trials_counted', 'Subscription (trialing)'),
-            CockpitMetric::unavailable('subscriptions.churn_30d', 'commercial', 'ratio', 'rolling_30d', 'view_billing', 'billing_churn_counts_replacements', 'BillingMetricsCalculationService::calculate'),
-            CockpitMetric::unavailable('trials.conversion_rate', 'commercial', 'ratio', 'rolling_30d', 'view_billing', 'billing_conversion_proxy', 'BillingMetricsCalculationService::trialConversionRate'),
+            new CockpitMetric('trials.ending_7d', 'commercial', 'count', 'rolling_7d', 'canonical', 'view_billing', 'PlatformTrialsEndingWidget ending_7d (trial still running, ends within 7 days, ADR-968.6)', 60,
+                fn () => ['value' => $trials()['ending_7d']]),
+            new CockpitMetric('trials.in_progress', 'commercial', 'count', 'instant', 'canonical', 'view_billing', 'PlatformTrialsEndingWidget total (trials whose end has not passed, ADR-968.6)', 60,
+                fn () => ['value' => $trials()['total']]),
+            new CockpitMetric('subscriptions.churn_30d', 'commercial', 'ratio', 'rolling_30d', 'canonical', 'view_billing', 'LifecycleMetricsReadService::churn customer_rate (lifecycle journal, a replacement is not churn, ADR-968.7)', 600,
+                fn () => $lifecycle(app(LifecycleMetricsReadService::class)->churn(now()->subDays(30), now()), 'customer_rate')),
+            new CockpitMetric('trials.conversion_rate', 'commercial', 'ratio', 'rolling_30d', 'canonical', 'view_billing', 'LifecycleMetricsReadService::trialConversion rate (trials started in the last 30 days, converted / decided, ADR-968.8)', 600,
+                fn () => $lifecycle(app(LifecycleMetricsReadService::class)->trialConversion(now()->subDays(30), now()), 'rate')),
 
             new CockpitMetric('signups.started_30d', 'commercial', 'count', 'rolling_30d', 'canonical', 'view_usage_monitoring', $funnel, 120,
                 fn () => ['value' => app(OnboardingFunnelService::class)->analytics(30)['steps']['started'] ?? 0]),
