@@ -1,5 +1,8 @@
 // ADR-967.5 (DM-3) — shared pieces of the Device Manager recipes (marked clone only, fixtures through `e2e:php`).
 import crypto from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { chromium, expect } from '@playwright/test'
 import { FIXTURE_PASSWORD } from './helpers.js'
 import { recipePhp } from './recipe.js'
@@ -41,11 +44,15 @@ echo json_encode($out);
 // ── RFC 6238 (SHA-1, 30 s, 6 digits) ; a step is never used twice (the server may refuse a replay, ADR-966.20) ──
 const b32 = s => { const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const ch of s.replace(/=+$/, '').toUpperCase()) bits += a.indexOf(ch).toString(2).padStart(5, '0'); return Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2))) }
 const totpAt = (secret, step) => { const m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(step)); const h = crypto.createHmac('sha1', b32(secret)).update(m).digest(); const o = h[h.length - 1] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0') }
-const usedStep = {}
+// used steps are remembered ACROSS recipe processes (one spec after another reuses the same operators)
+const STEPS = path.join(os.tmpdir(), 'leezr-recipe-totp-steps.json')
+const readSteps = () => { try { return JSON.parse(fs.readFileSync(STEPS, 'utf8')) } catch { return {} } }
 export async function freshOtp(fix, who, page) {
+  const id = fix[who].email
+  const used = readSteps()[id]
   let step = Math.floor(Date.now() / 30000)
-  if (usedStep[who] !== undefined && step <= usedStep[who]) { await page.waitForTimeout((usedStep[who] + 1) * 30000 - Date.now() + 1500); step = Math.floor(Date.now() / 30000) }
-  usedStep[who] = step
+  if (used !== undefined && step <= used) { await page.waitForTimeout((used + 1) * 30000 - Date.now() + 1500); step = Math.floor(Date.now() / 30000) }
+  fs.writeFileSync(STEPS, JSON.stringify({ ...readSteps(), [id]: step }))
 
   return totpAt(fix[who].secret, step)
 }
@@ -82,6 +89,9 @@ export async function approve(op, device, fix, name) {
   await op.locator('[data-test="pair-find"]').click()
   await expect(op.locator('[data-test="pair-name"]')).toBeVisible()
   await op.locator('[data-test="pair-name"] input').fill(name)
+  // ADR-967.8 : the Live Cockpit is preselected when several applications exist ; this recipe pairs the generic shell
+  await op.locator('[data-test="pair-application"] .v-field').click()
+  await op.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Affichage générique' }).first().click()
   await op.locator('[data-test="pair-acknowledge"] input').check()
   await op.locator('[data-test="pair-otp"] input').fill(await freshOtp(fix, 'a', op))
   await op.locator('[data-test="pair-code-matches"] input').check()

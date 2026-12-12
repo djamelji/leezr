@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import { chromium, expect, test } from '@playwright/test'
 import { FIXTURE_PASSWORD } from './helpers.js'
 import { recipePhp } from './recipe.js'
+import { freshOtp as sharedFreshOtp } from './dm3-devices.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-dm3'
 fs.mkdirSync(OUT, { recursive: true })
@@ -55,14 +56,7 @@ echo json_encode($out);
 // ── RFC 6238 (SHA-1, 30 s, 6 digits) ; a step is never used twice (the server may refuse a replay, ADR-966.20) ──
 const b32 = s => { const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const ch of s.replace(/=+$/, '').toUpperCase()) bits += a.indexOf(ch).toString(2).padStart(5, '0'); return Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2))) }
 const totpAt = (secret, step) => { const m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(step)); const h = crypto.createHmac('sha1', b32(secret)).update(m).digest(); const o = h[h.length - 1] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0') }
-const usedStep = {}
-const freshOtp = async (who, page) => {
-  let step = Math.floor(Date.now() / 30000)
-  if (usedStep[who] !== undefined && step <= usedStep[who]) { await page.waitForTimeout((usedStep[who] + 1) * 30000 - Date.now() + 1500); step = Math.floor(Date.now() / 30000) }
-  usedStep[who] = step
-
-  return totpAt(FIX[who].secret, step)
-}
+const freshOtp = (who, page) => sharedFreshOtp(FIX, who, page) // steps shared across recipe processes
 
 const php = code => recipePhp(`<?php\n${code}\n`).trim().split('\n').pop()
 const evaluate = () => php(`echo json_encode(app(\\App\\Core\\Devices\\DeviceAvailability::class)->evaluate());`)
@@ -102,6 +96,9 @@ const approveOnPlatform = async ({ name, repairOf = null, viaLink = false }) => 
   }
   await expect(op.locator('[data-test="pair-name"]')).toBeVisible()
   await op.locator('[data-test="pair-name"] input').fill(name)
+  // ADR-967.8 : the Live Cockpit is preselected when several applications exist ; this recipe pairs the generic shell
+  await op.locator('[data-test="pair-application"] .v-field').click()
+  await op.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Affichage générique' }).first().click()
   if (repairOf) {
     await op.locator('[data-test="pair-repair"] .v-field').click()
     await op.locator('.v-overlay--active .v-list-item').filter({ hasText: repairOf }).first().click()
@@ -169,7 +166,7 @@ test('2. overview, inventory, sheet with presence, telemetry and history', async
 
   await op.getByRole('link', { name: 'Écran accueil (recette)' }).click()
   await expect(op.getByText('Télémétrie')).toBeVisible()
-  await expect(op.getByText('display-shell/1.0').first()).toBeVisible()
+  await expect(op.getByText('display-shell/1.1').first()).toBeVisible()
   await expect(op.getByText('En cours')).toBeVisible() // open connection episode
   await shot(op, '06-device-sheet')
 })

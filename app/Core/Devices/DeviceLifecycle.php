@@ -75,6 +75,46 @@ final class DeviceLifecycle
         return $device;
     }
 
+    /**
+     * ADR-967.8 — change what a device may do (e.g. the metrics a screen shows) WITHOUT re-pairing. The new set is validated
+     * like an approval (declared by the application, every capability held by the operator now) AND must stay covered by
+     * the responsible operator (else the device would be refused at its next request). Its credentials stay valid : the
+     * capabilities are read from the device row on every request, never from the token, so a withdrawal applies at once.
+     * The configuration version moves so the device knows its content changed.
+     *
+     * @param  list<string>  $requested
+     */
+    public function changeCapabilities(Device $device, array $requested, DeviceActor $actor, DeviceCapabilities $capabilities,
+        DeviceApplicationRegistry $applications, callable $operatorHolds, callable $responsibleHolds): Device
+    {
+        [$before, $after] = DB::transaction(function () use ($device, $requested, $capabilities, $applications, $operatorHolds, $responsibleHolds) {
+            $locked = Device::query()->whereKey($device->getKey())->lockForUpdate()->firstOrFail();
+            if ($locked->status === DeviceStatus::REVOKED) {
+                throw new \DomainException('A revoked device can not be given capabilities.');
+            }
+            $granted = $capabilities->grant($applications->get((string) $locked->application_key), $requested, $operatorHolds);
+            if (($missing = $capabilities->uncoveredGrant($locked->application_key, $granted, $responsibleHolds)) !== []) {
+                throw new \DomainException('The responsible operator does not cover : '.implode(', ', $missing));
+            }
+            $before = $locked->capabilities ?? [];
+            if ($before === $granted) {
+                return [$before, $granted];
+            }
+            $locked->forceFill(['capabilities' => $granted, 'config_version' => (int) $locked->config_version + 1])->save();
+            $device->setRawAttributes($locked->getAttributes(), true);
+
+            return [$before, $granted];
+        });
+        if ($before !== $after) {
+            $this->audit->logPlatform(AuditAction::DEVICE_CAPABILITIES_CHANGED, 'device', $device->public_id, [
+                ...$actor->auditOptions(), 'diffBefore' => ['capabilities' => $before], 'diffAfter' => ['capabilities' => $after],
+                'severity' => 'warning',
+            ]);
+        }
+
+        return $device;
+    }
+
     /** Cut every live credential of a (locked) device ; open sessions end with $reason. */
     public static function cutCredentials(Device $lockedDevice, string $reason): void
     {

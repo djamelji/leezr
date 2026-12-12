@@ -5,6 +5,8 @@
  * Composed from presets : resources/ui/presets/apps/user/view/UserBioPanel.vue (identity card),
  * UserTabConnections / VTable (history), dialogs/UserInfoEditDialog.vue (VDialog + DialogCloseBtn) for actions.
  * Revocation and transfer ask a fresh second factor (one-time-code field per Modern Web Guidance forms guide).
+ * ADR-967.8 (LC-1.2) : the screen's content (granted capabilities) is shown in words and changed here, without
+ * re-pairing — same picker as the approval, fresh second factor, audited ; the device reads it at its next refresh.
  */
 import { $platformApi } from '@/utils/platformApi'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -12,6 +14,7 @@ import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatusText from '@/components/app/AppStatusText.vue'
 import { errorKey } from '@/modules/platform-admin/devices/presentation'
+import CapabilityPicker from './_CapabilityPicker.vue'
 
 definePage({
   meta: {
@@ -65,6 +68,7 @@ const telemetryRows = computed(() => {
     ['power', tl.power ? t(`devices.telemetry.powerValue.${tl.power}`) : null],
     ['screen', tl.screen ? t(`devices.telemetry.screenValue.${tl.screen}`) : null],
     ['transport', tl.transport || null],
+    ['wake_lock', tl.wake_lock ? t(`devices.telemetry.wakeLockValue.${tl.wake_lock}`) : null],
     ['os_version', tl.os_version || null],
     ['app_version', device.value?.app_version || null],
     ['config', device.value ? `${device.value.applied_config_version ?? '—'}` : null],
@@ -87,6 +91,10 @@ const acting = ref(false)
 const actionError = ref('')
 const actionDone = ref('')
 
+const applications = ref([])
+const selection = ref([])
+const INTRINSIC = ['device.heartbeat', 'device.config.read']
+
 const open = async kind => {
   dialog.value = kind
   reason.value = ''
@@ -95,11 +103,30 @@ const open = async kind => {
   actionError.value = ''
   if (kind === 'transfer' && !operators.value.length)
     operators.value = (await $platformApi('/devices/operators').catch(() => ({ operators: [] }))).operators
+  if (kind === 'capabilities') {
+    selection.value = granted.value
+    if (!applications.value.length)
+      applications.value = (await $platformApi('/devices/applications').catch(() => ({ applications: [] }))).applications
+  }
+}
+
+// What the device was granted, in words (never raw capability codes on screen, ADR-782)
+const granted = computed(() => (device.value?.capabilities || []).filter(c => !INTRINSIC.includes(c)))
+const declared = computed(() => applications.value.find(a => a.key === device.value?.application)?.capabilities || [])
+
+const capabilityLabel = c => {
+  if (c.startsWith('cockpit.metric.')) {
+    const key = `liveCockpit.metrics.${c.slice('cockpit.metric.'.length)}.label`
+
+    return te(key) ? t(key) : c
+  }
+
+  return c
 }
 
 const operatorItems = computed(() => operators.value.filter(o => o.id !== device.value?.responsible_user_id).map(o => ({ title: o.display_name, value: o.id })))
 
-const needsCode = computed(() => dialog.value === 'revoke' || dialog.value === 'transfer')
+const needsCode = computed(() => ['revoke', 'transfer', 'capabilities'].includes(dialog.value))
 
 const canConfirm = computed(() => {
   if (acting.value)
@@ -108,6 +135,8 @@ const canConfirm = computed(() => {
     return false
   if (dialog.value === 'transfer')
     return !!operatorId.value
+  if (dialog.value === 'capabilities')
+    return true
 
   return reason.value.trim().length > 0
 })
@@ -118,9 +147,11 @@ const confirmAction = async () => {
   try {
     const body = dialog.value === 'transfer'
       ? { operator_id: operatorId.value, code: code.value }
-      : { reason: reason.value.trim(), ...(needsCode.value ? { code: code.value } : {}) }
+      : dialog.value === 'capabilities'
+        ? { capabilities: selection.value, code: code.value }
+        : { reason: reason.value.trim(), ...(needsCode.value ? { code: code.value } : {}) }
 
-    await $platformApi(`/devices/${device.value.id}/${dialog.value}`, { method: 'POST', body })
+    await $platformApi(`/devices/${device.value.id}/${dialog.value}`, { method: dialog.value === 'capabilities' ? 'PUT' : 'POST', body })
     actionDone.value = t(`devices.actions.${dialog.value}Done`)
     dialog.value = null
     await load()
@@ -228,7 +259,7 @@ const confirmAction = async () => {
               </VListItem>
               <VListItem>
                 <span class="font-weight-medium">{{ t('devices.sheet.capabilities') }} :</span>
-                {{ (device.capabilities || []).join(', ') || '—' }}
+                {{ t('devices.sheet.contentCount', { n: granted.length }, granted.length) }}
               </VListItem>
             </VList>
           </VCardText>
@@ -287,6 +318,48 @@ const confirmAction = async () => {
         >
           {{ actionDone }}
         </VAlert>
+
+        <!-- Screen content (ADR-967.8) -->
+        <VCard
+          class="mb-6"
+          :title="t('devices.sheet.content')"
+          data-test="device-content"
+        >
+          <template
+            v-if="canManage && device.status !== 'revoked'"
+            #append
+          >
+            <VBtn
+              variant="tonal"
+              size="small"
+              data-test="device-capabilities"
+              @click="open('capabilities')"
+            >
+              {{ t('devices.actions.capabilities') }}
+            </VBtn>
+          </template>
+          <VCardText>
+            <div
+              v-if="granted.length"
+              class="d-flex flex-wrap gap-2"
+            >
+              <VChip
+                v-for="c in granted"
+                :key="c"
+                size="small"
+                label
+              >
+                {{ capabilityLabel(c) }}
+              </VChip>
+            </div>
+            <p
+              v-else
+              class="text-body-2 text-disabled mb-0"
+            >
+              {{ t('devices.sheet.contentEmpty') }}
+            </p>
+          </VCardText>
+        </VCard>
 
         <!-- Telemetry -->
         <VCard
@@ -413,7 +486,7 @@ const confirmAction = async () => {
 
     <!-- Action dialog (preset UserInfoEditDialog : VDialog + DialogCloseBtn) -->
     <VDialog
-      :width="$vuetify.display.smAndDown ? 'auto' : 560"
+      :width="$vuetify.display.smAndDown ? 'auto' : dialog === 'capabilities' ? 760 : 560"
       :model-value="!!dialog"
       @update:model-value="v => !v && (dialog = null)"
     >
@@ -432,7 +505,17 @@ const confirmAction = async () => {
           <VForm @submit.prevent="confirmAction">
             <VRow>
               <VCol
-                v-if="dialog !== 'transfer'"
+                v-if="dialog === 'capabilities'"
+                cols="12"
+              >
+                <CapabilityPicker
+                  v-model="selection"
+                  :capabilities="declared"
+                  :can-grant="p => auth.hasPermission(p)"
+                />
+              </VCol>
+              <VCol
+                v-else-if="dialog !== 'transfer'"
                 cols="12"
               >
                 <AppTextarea

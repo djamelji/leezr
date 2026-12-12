@@ -36969,3 +36969,49 @@ Une fixture qui les violait passait la suite SQLite et n'échouait qu'en MySQL :
 - ratios exacts (couverture indiquée) ou non mesurés selon le journal.
 
 La recette navigateur rapproche les impayés de la source canonique.
+
+### ADR-967.8 — Live Cockpit LC-1.2 : un écran appairé affiche ce qui lui a été attribué et reste allumé
+
+**Date** : 2026-12-12 · **Statut** : implémenté · **Cadre** : ADR-967.5 (Device Manager DM-3), ADR-967.6 et 967.7 (registre des indicateurs) ; mandat `docs/bmad/device-manager-live-cockpit/LC-1-2-mandat.md` (GO de ChatGPT, LC-1.2 avant LC-2)
+
+**Contexte.** Lors de la recette réelle sur DEV (iPhone appairé), l'écran connecté n'affichait rien de métier : le shell DM-3 ne connaissait aucune application, et le téléphone se mettait en veille. Le propriétaire demande qu'un écran affiche, une fois connecté, ce qui a été convenu pour lui, et qu'il ne se mette pas en veille.
+
+**Décision.**
+- **Application d'appareil `live_cockpit`** (`LiveCockpitDeviceApplication`, registre fermé `config('devices.applications')`).
+  - Ses capacités sont les indicateurs du registre canonique : `cockpit.metric.{clé}`, chacun avec la permission de sa source.
+  - Elles sont regroupées par famille : la clé optionnelle `group` est ajoutée au contrat `DeviceApplication`.
+- **Choix par écran, borné par les droits.** À l'approbation, un sélecteur avec recherche et groupes (`_CapabilityPicker.vue`) propose les indicateurs.
+  - Un indicateur dont l'opérateur ne détient pas la permission est visible mais grisé : il ne peut pas l'attribuer.
+  - Le serveur revérifie : l'opérateur **et** le responsable de l'appareil doivent couvrir chaque capacité.
+  - Les profils d'écran viendront en LC-4.
+- **Modification sans réappairage.** La fiche de l'appareil comporte un bloc « Contenu de l'écran » (libellés, jamais de codes bruts) avec le bouton « Modifier le contenu ».
+  - L'appel est `PUT /api/platform/devices/{id}/capabilities`, avec `manage_devices` et un second facteur frais.
+  - `DeviceLifecycle::changeCapabilities` verrouille la ligne, refuse un appareil révoqué, incrémente `config_version` si l'ensemble change, et journalise `device.capabilities_changed` (avant/après, sévérité warning).
+  - L'écran l'apprend par son prochain heartbeat (`config_version` différente) : il relit `/me` puis ses indicateurs.
+- **Lecture côté appareil.** `GET /api/device/cockpit/metrics`, middleware `device.auth:device.config.read` (jeton porteur, couverture du responsable revérifiée à chaque requête, 120/min par appareil, `no-store`).
+  - La réponse ne renvoie que les indicateurs accordés, dans l'ordre du registre, par le **même cache** que Platform › Indicateurs : les valeurs sont identiques.
+  - Les cas de refus : module coupé → 503 ; appareil d'une autre application → 403 ; jeton invalide, droit retiré, appareil suspendu ou révoqué → 401.
+  - Agrégats uniquement (Q3) ; transport `polling`, toutes les 30 s.
+- **Affichage** (`display.vue`, grille `CockpitMetricGrid` réutilisable en LC-3, tuiles `AppKpiTile`).
+  - Chaque tuile porte libellé, valeur formatée (monnaie par devise, ratio en %), qualité et fraîcheur en mots.
+  - La mention est « Actualisé … · rafraîchi toutes les 30 secondes », jamais « LIVE ».
+  - Connexion perdue : les dernières valeurs autorisées restent affichées, marquées « Non actualisé », avec un bandeau.
+  - Refus, module coupé ou réappairage : l'écran est vidé.
+  - Valeurs en mémoire seulement, rien dans localStorage, IndexedDB ou le cache. Rien n'est demandé quand l'onglet est masqué.
+- **Anti-veille** (`useScreenWakeLock`) : uniquement l'API native Screen Wake Lock (pas de vidéo cachée ni d'audio silencieux).
+  - Le verrou est tenu seulement quand l'application est affichée dans l'onglet leader et visible, et repris au retour de visibilité.
+  - Il est relâché sur réappairage, refus, coupure ou démontage.
+  - Un relâchement ou un refus du système (économie d'énergie, politique) est affiché tel quel, avec un nouvel essai calme toutes les 60 s et un bouton « Garder l'écran allumé » (geste utilisateur).
+  - Un navigateur sans l'API affiche « ne peut pas garder l'écran allumé ».
+  - L'état est remonté dans la télémétrie du heartbeat (`wake_lock`) et visible sur la fiche.
+- Correction LC-1 au passage : les ratios s'affichaient en nombre brut. Le formatage est mutualisé (`useCockpitFormat`) entre Platform › Indicateurs et l'écran.
+
+**Conséquences.**
+- Un écran n'affiche que ce que son responsable a encore le droit de voir : un droit retiré coupe l'écran au prochain appel.
+- LC-2 (temps réel) remplacera le polling sans changer le contrat de lecture ni la grille.
+- Le maintien allumé dépend du système : iOS en mode économie d'énergie peut refuser, et l'écran le dit.
+
+**Tests.**
+- `Adr9678DeviceCockpitTest` (8 tests) : déclaration, deux écrans différents égaux à Platform, attribution bornée par les droits, modification sans réappairage, couverture du responsable, droit retiré, module coupé, suspension, révocation, autre application.
+- `Adr9675DeviceScreensTest` mis à jour (registre à deux applications, `group`).
+- Recette navigateur `tests/e2e/adr9678-device-cockpit.spec.js`, 7/7, sur le clone marqué, avec un opérateur non super_admin et 2FA, des navigateurs séparés et un écran au format téléphone. Captures dans `docs/bmad/device-manager-live-cockpit/e2e-lc12/`.

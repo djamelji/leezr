@@ -10,6 +10,7 @@ import { $platformApi } from '@/utils/platformApi'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatStrip from '@/components/app/AppStatStrip.vue'
 import AppStatusText from '@/components/app/AppStatusText.vue'
+import { useCockpitFormat } from '@/modules/platform-admin/live-cockpit/useCockpitFormat'
 
 definePage({
   meta: {
@@ -106,7 +107,6 @@ const onStrip = key => {
     selectedQuality.value = selectedQuality.value === key ? undefined : key
 }
 
-const qualityTone = q => ({ canonical: 'success', estimated: 'warning', unavailable: 'info' }[q] || 'info')
 
 const familyOptions = computed(() => FAMILIES.map(f => ({ title: t(`liveCockpit.family.${f}`), value: f })))
 const qualityOptions = computed(() => QUALITIES.map(q => ({ title: t(`liveCockpit.quality.${q}`), value: q })))
@@ -120,52 +120,12 @@ const headers = computed(() => [
   { title: '', key: 'data-table-expand', sortable: false },
 ])
 
-// ── Formatting (Intl, locale of the interface) ─────────────────────────────
-const nf = computed(() => new Intl.NumberFormat(locale.value))
-const money = (cents, currency) => new Intl.NumberFormat(locale.value, { style: 'currency', currency }).format(cents / 100)
-const rtf = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
-
-const formatValue = r => {
-  const v = r.v
-  if (!v)
-    return isLoading.value ? '…' : '—'
-  if (v.error && v.value === null && v.by_currency === null)
-    return t('liveCockpit.value.error')
-  if (v.quality === 'unavailable')
-    return t('liveCockpit.value.unavailable')
-  if (r.unit === 'money') {
-    const entries = Object.entries(v.by_currency || {})
-
-    return entries.length ? entries.map(([c, n]) => money(n, c)).join(' · ') : t('liveCockpit.value.noAmount')
-  }
-  if (r.unit === 'state')
-    return t(`liveCockpit.state.${v.value}`)
-  if (r.unit === 'breakdown') {
-    const entries = Object.entries(v.value || {})
-
-    return entries.length ? entries.map(([k, n]) => `${t(`liveCockpit.companyStatus.${k}`, k)} ${nf.value.format(n)}`).join(' · ') : nf.value.format(0)
-  }
-  if (r.unit === 'series') {
-    const s = v.value?.series || []
-
-    return t('liveCockpit.value.series', { n: s.length, last: s.length && v.value.currency ? money(s[s.length - 1], v.value.currency) : '—' })
-  }
-
-  return nf.value.format(v.value)
-}
-
-const ago = iso => {
-  if (!iso)
-    return '—'
-  const s = Math.round((new Date(iso).getTime() - now.value) / 1000)
-
-  return Math.abs(s) < 60 ? rtf.value.format(s, 'second') : rtf.value.format(Math.round(s / 60), 'minute')
-}
+// ── Formatting : shared with the paired screens (useCockpitFormat) ─────────
+const { formatValue: format, ago: agoAt, qualityTone, freshnessTone, freshnessText } = useCockpitFormat()
+const formatValue = r => format(r.unit, r.v, isLoading.value)
+const ago = iso => agoAt(iso, now.value)
 
 const freshnessDetail = item => item.quality === 'unavailable' ? '—' : [t('liveCockpit.detail.ttl', { s: item.ttl }), item.v?.as_of ? t('liveCockpit.detail.computedAt', { at: new Date(item.v.as_of).toLocaleString(locale.value) }) : null].filter(Boolean).join(' · ')
-
-const freshnessTone = v => (v?.error ? 'error' : v?.freshness === 'stale' ? 'warning' : 'success')
-const freshnessText = v => (v?.error ? t('liveCockpit.freshness.error') : v?.freshness === 'stale' ? t('liveCockpit.freshness.stale') : t('liveCockpit.freshness.fresh'))
 </script>
 
 <template>

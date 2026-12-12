@@ -7,6 +7,7 @@
  * One-time code field per Modern Web Guidance (forms / sms-otp-form) : a single text input, inputmode numeric,
  * autocomplete one-time-code, visible label and hint above.
  */
+import CapabilityPicker from './_CapabilityPicker.vue'
 import { $platformApi } from '@/utils/platformApi'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDateTime } from '@/utils/datetime'
@@ -51,8 +52,11 @@ onMounted(async () => {
 
   applications.value = apps.applications
   repairable.value = list.devices.filter(d => d.status !== 'revoked')
+  // one application : nothing to choose ; otherwise the Live Cockpit is what a paired screen is for (ADR-967.8)
   if (applications.value.length === 1)
     form.value.application_key = applications.value[0].key
+  else if (applications.value.some(a => a.key === 'live_cockpit'))
+    form.value.application_key = 'live_cockpit'
   if (fromLink.value)
     lookup()
 })
@@ -76,6 +80,10 @@ const lookup = async () => {
 }
 
 const application = computed(() => applications.value.find(a => a.key === form.value.application_key))
+
+// another application : its own closed list (never carry a selection over)
+watch(() => form.value.application_key, () => { form.value.capabilities = [] })
+
 const applicationItems = computed(() => applications.value.map(a => ({ title: t(a.label), value: a.key })))
 const repairItems = computed(() => repairable.value.map(d => ({ title: `${d.name} (${t(`devices.status.${d.status}`)})`, value: d.id })))
 const modeLabel = computed(() => pairing.value ? t(`devices.authMode.${pairing.value.auth_mode}`) : '')
@@ -309,6 +317,7 @@ const restart = () => {
                       v-model="form.application_key"
                       :label="t('devices.pair.application')"
                       :items="applicationItems"
+                      data-test="pair-application"
                     />
                   </VCol>
                   <VCol
@@ -318,15 +327,10 @@ const restart = () => {
                     <div class="text-body-1 mb-2">
                       {{ t('devices.pair.capabilities') }}
                     </div>
-                    <VCheckbox
-                      v-for="c in application.capabilities"
-                      :key="c.key"
+                    <CapabilityPicker
                       v-model="form.capabilities"
-                      :value="c.key"
-                      :label="c.label"
-                      :disabled="!auth.hasPermission(c.permission)"
-                      density="compact"
-                      hide-details
+                      :capabilities="application.capabilities"
+                      :can-grant="p => auth.hasPermission(p)"
                     />
                   </VCol>
                   <VCol cols="12">

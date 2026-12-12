@@ -53,13 +53,13 @@ class Adr9675DeviceScreensTest extends TestCase
     {
         $manager = $this->operator(['view_devices', 'manage_devices']);
         $res = $this->actingAs($manager, 'platform')->getJson('/api/platform/devices/applications')->assertOk();
-        $this->assertSame(['display_shell'], array_column($res->json('applications'), 'key'));
+        $this->assertSame(['display_shell', 'live_cockpit'], array_column($res->json('applications'), 'key')); // ADR-967.8 : the Live Cockpit screen
 
         config(['devices.applications' => [DisplayShellApplication::class, \Tests\Fixtures\Devices\ScreenApplication::class]]);
         $this->app->forgetInstance(DeviceApplicationRegistry::class);
         $screen = collect($this->actingAs($manager, 'platform')->getJson('/api/platform/devices/applications')->json('applications'))->firstWhere('key', 'screen');
-        $this->assertSame([['key' => 'screen.finance', 'label' => 'Finance', 'permission' => 'view_billing'],
-            ['key' => 'screen.health', 'label' => 'Health', 'permission' => 'view_system_health']], $screen['capabilities']);
+        $this->assertSame([['key' => 'screen.finance', 'label' => 'Finance', 'permission' => 'view_billing', 'group' => null],
+            ['key' => 'screen.health', 'label' => 'Health', 'permission' => 'view_system_health', 'group' => null]], $screen['capabilities']); // group : optional (ADR-967.8)
 
         $reader = $this->operator(['view_devices']);
         $this->actingAs($reader, 'platform')->getJson('/api/platform/devices/applications')->assertForbidden();

@@ -661,6 +661,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
             Route::post('/devices/{publicId}/suspend', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'suspend']);
             Route::post('/devices/{publicId}/revoke', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'revoke']);
             Route::post('/devices/{publicId}/transfer', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'transfer']);
+            Route::put('/devices/{publicId}/capabilities', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'capabilities']); // ADR-967.8
         });
     });
 

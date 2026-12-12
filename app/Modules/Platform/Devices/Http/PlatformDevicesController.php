@@ -56,7 +56,7 @@ class PlatformDevicesController
     {
         return response()->json(['applications' => collect($registry->all())->filter(fn ($a) => in_array('platform', $a->ownerScopes(), true))
             ->map(fn ($a) => ['key' => $a->key(), 'label' => $a->label(),
-                'capabilities' => collect($a->capabilities())->map(fn ($c, $k) => ['key' => $k, 'label' => $c['label'], 'permission' => $c['permission']])->values()])
+                'capabilities' => collect($a->capabilities())->map(fn ($c, $k) => ['key' => $k, 'label' => $c['label'], 'permission' => $c['permission'], 'group' => $c['group'] ?? null])->values()])
             ->values()]);
     }
 
@@ -159,6 +159,19 @@ class PlatformDevicesController
         $new = PlatformUser::query()->findOrFail((int) $request->input('operator_id'));
 
         return $this->attempt(fn () => ['device' => self::present($this->ops->transfer($operator, $device, $new))]);
+    }
+
+    /** ADR-967.8 — PUT /devices/{id}/capabilities : fresh second factor, then the same grant rules as an approval. */
+    public function capabilities(Request $request, string $publicId): JsonResponse
+    {
+        $request->validate(['capabilities' => ['present', 'array', 'max:100'], 'capabilities.*' => ['string', 'max:80'], 'code' => ['required', 'string', 'max:32']]);
+        $operator = $this->operator($request);
+        if ($refusal = $this->ops->freshFactorRefusal($operator, (string) $request->input('code'))) {
+            return response()->json(['error' => $refusal], $refusal === PlatformDeviceOperations::REFUSED_FACTOR_LOCKED ? 429 : 422);
+        }
+        $device = Device::query()->where('public_id', $publicId)->firstOrFail();
+
+        return $this->attempt(fn () => ['device' => self::present($this->ops->changeCapabilities($operator, $device, (array) $request->input('capabilities', [])))]);
     }
 
     private function attempt(callable $act): JsonResponse

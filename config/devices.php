@@ -9,10 +9,11 @@ return [
     /*
      * Client applications a device can run (classes implementing App\Core\Devices\Contracts\DeviceApplication).
      * The Core never references them : modules register theirs here. DM-3 (ADR-967.5) : the generic display shell ;
-     * the Live Cockpit (LC-1) comes later.
+     * the Live Cockpit (LC-1.2, ADR-967.8).
      */
     'applications' => [
         \App\Modules\Platform\Devices\DisplayShellApplication::class,
+        \App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication::class, // ADR-967.8 (LC-1.2)
     ],
 
     /* ADR-967.1 — per owner scope, the class that tells whether an operator holds a permission today. */

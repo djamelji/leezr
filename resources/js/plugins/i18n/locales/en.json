@@ -7079,7 +7079,8 @@
         "repair_approved": "Re-pairing approved",
         "responsibility_transferred": "Device responsibility transferred",
         "coverage_lost": "Device suspended: responsible operator's rights withdrawn",
-        "refresh_reuse_detected": "Device suspended: token reuse detected"
+        "refresh_reuse_detected": "Device suspended: token reuse detected",
+        "capabilities_changed": "Device content changed"
       }
     },
     "actionCode": "Technical code"
@@ -7442,7 +7443,7 @@
       "declaredWarning": "This information is declared by the device itself: make sure the device is in front of you.",
       "name": "Device name",
       "application": "Application",
-      "capabilities": "Granted capabilities",
+      "capabilities": "Metrics shown by the screen",
       "repair": "Re-pair an existing device (optional)",
       "repairHint": "The chosen device keeps its identity and history; its former access is cut.",
       "acknowledge": "I confirm this device runs in mode: {mode}",
@@ -7465,7 +7466,14 @@
         "codeMatches": "confirm the code matches",
         "acknowledged": "confirm the device mode",
         "code": "two-factor code (6 digits or backup code)"
-      }
+      },
+      "capabilitiesSearch": "Search a metric",
+      "capabilitiesSelected": "No metric selected | {n} metric selected | {n} metrics selected",
+      "capabilitiesAll": "Select all",
+      "capabilitiesNone": "Clear all",
+      "capabilitiesOther": "Other",
+      "capabilitiesNoMatch": "No metric matches the search.",
+      "capabilityNotGrantable": "You are not allowed to see this metric: you can not grant it."
     },
     "secondFactor": {
       "label": "Two-factor code",
@@ -7486,8 +7494,11 @@
       "approvedAt": "Approved on",
       "suspendReason": "Suspension reason",
       "revokedAt": "Revoked on",
-      "capabilities": "Capabilities",
-      "suspendedHint": "To bring a suspended device back, re-pair it from the device, then choose it under « Re-pair an existing device »."
+      "capabilities": "Content",
+      "suspendedHint": "To bring a suspended device back, re-pair it from the device, then choose it under « Re-pair an existing device ».",
+      "content": "Screen content",
+      "contentEmpty": "No metric: the screen shows a waiting message.",
+      "contentCount": "No metric | {n} metric | {n} metrics"
     },
     "telemetry": {
       "title": "Telemetry",
@@ -7509,6 +7520,14 @@
         "on": "On",
         "off": "Off",
         "unknown": "Unknown"
+      },
+      "wake_lock": "Screen kept on",
+      "wakeLockValue": {
+        "active": "Screen kept on",
+        "released": "Interrupted by the system",
+        "denied": "Refused by the system",
+        "unsupported": "Not supported",
+        "idle": "Inactive"
       }
     },
     "history": {
@@ -7555,7 +7574,11 @@
       "transferDone": "Responsibility transferred.",
       "reason": "Reason",
       "newResponsible": "New responsible",
-      "noOperator": "No other operator can manage devices."
+      "noOperator": "No other operator can manage devices.",
+      "capabilities": "Change content",
+      "capabilitiesTitle": "Screen content",
+      "capabilitiesHint": "Choose what « {name} » shows. The change applies without re-pairing, at the screen's next refresh.",
+      "capabilitiesDone": "Device content changed."
     },
     "display": {
       "state": {
@@ -7582,7 +7605,21 @@
         "standby": "This tab takes over automatically if the other one closes."
       },
       "qrLabel": "Pairing QR code: scan it with the operator's phone",
-      "orType": "or type this code:"
+      "orType": "or type this code:",
+      "notRefreshed": "Not refreshed",
+      "refreshedAgo": "Refreshed {ago} · every 30 seconds",
+      "staleBanner": "Connection lost: the last values stay on screen but are no longer refreshed.",
+      "contentEmpty": "No metric is assigned to this screen. An operator can choose them from the device sheet, without re-pairing.",
+      "contentUnavailable": "The Live Cockpit is unavailable for now. The screen will retry automatically.",
+      "contentError": "The metrics could not be loaded. Retrying in 30 seconds.",
+      "wakeLock": {
+        "active": "Screen kept on",
+        "released": "Keeping the screen on was interrupted by the system",
+        "denied": "The system refuses to keep the screen on",
+        "unsupported": "This browser can not keep the screen on",
+        "idle": "",
+        "retry": "Keep the screen on"
+      }
     }
   },
   "documents": {

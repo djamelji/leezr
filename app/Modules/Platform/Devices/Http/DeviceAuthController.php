@@ -36,6 +36,7 @@ class DeviceAuthController
             'screen' => ['sometimes', 'string', 'in:on,off,unknown'], 'battery' => ['sometimes', 'integer', 'between:0,100'],
             'power' => ['sometimes', 'string', 'in:ac,usb,battery,unknown'], 'transport' => ['sometimes', 'string', 'in:websocket,sse,polling,none'],
             'config_version' => ['sometimes', 'integer', 'min:0', 'max:4294967295'], 'live_cursor' => ['sometimes', 'string', 'max:64'],
+            'wake_lock' => ['sometimes', 'string', 'in:active,released,denied,unsupported,idle'], // ADR-967.8 : the screen says whether it is kept on
         ]);
         if ($data->fails()) {
             return self::json(['error' => 'invalid_payload', 'fields' => array_keys($data->errors()->toArray())], 422);

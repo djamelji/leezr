@@ -31,7 +31,9 @@ const PLATFORM_NS = new Set(['Platform Users', 'regulatoryNav', /* ADR-949 : Pla
   'marketGeo',
   'platformJobdomains',
   'platformModules',
-  'platformContract'])
+  'platformContract',
+  'liveCockpit', /* ADR-967.6 : Platform › Live Cockpit (and the Platform screens it feeds) */
+])
 
 const isCompany = path => !PLATFORM_NS.has(path[0]) && !path[0].startsWith('platform') && !path.at(-1).toLowerCase().includes('platform')
   && !(path[0] === 'nav' && path[1] === 'platform') && !(path[0] === 'l7' && ['settings', 'access'].includes(path[1]))

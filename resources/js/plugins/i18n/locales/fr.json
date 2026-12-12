@@ -7079,7 +7079,8 @@
         "repair_approved": "Réappairage approuvé",
         "responsibility_transferred": "Responsable de l'appareil transféré",
         "coverage_lost": "Appareil suspendu : droits du responsable retirés",
-        "refresh_reuse_detected": "Appareil suspendu : réutilisation de jeton détectée"
+        "refresh_reuse_detected": "Appareil suspendu : réutilisation de jeton détectée",
+        "capabilities_changed": "Contenu de l'appareil modifié"
       }
     },
     "actionCode": "Code technique"
@@ -7442,7 +7443,7 @@
       "declaredWarning": "Ces informations sont déclarées par l'appareil lui-même : vérifiez que vous avez bien l'appareil sous les yeux.",
       "name": "Nom de l'appareil",
       "application": "Application",
-      "capabilities": "Capacités accordées",
+      "capabilities": "Indicateurs affichés par l'écran",
       "repair": "Réappairer un appareil existant (facultatif)",
       "repairHint": "L'appareil choisi reprend son identité et son historique ; ses anciens accès sont coupés.",
       "acknowledge": "Je confirme que cet appareil fonctionne en mode : {mode}",
@@ -7465,7 +7466,14 @@
         "codeMatches": "confirmer que le code correspond",
         "acknowledged": "confirmer le mode de l'appareil",
         "code": "code de double authentification (6 chiffres ou code de secours)"
-      }
+      },
+      "capabilitiesSearch": "Rechercher un indicateur",
+      "capabilitiesSelected": "Aucun indicateur sélectionné | {n} indicateur sélectionné | {n} indicateurs sélectionnés",
+      "capabilitiesAll": "Tout sélectionner",
+      "capabilitiesNone": "Tout retirer",
+      "capabilitiesOther": "Autres",
+      "capabilitiesNoMatch": "Aucun indicateur ne correspond à la recherche.",
+      "capabilityNotGrantable": "Vous n'avez pas le droit de voir cet indicateur : vous ne pouvez pas l'attribuer."
     },
     "secondFactor": {
       "label": "Code de double authentification",
@@ -7486,8 +7494,11 @@
       "approvedAt": "Approuvé le",
       "suspendReason": "Motif de suspension",
       "revokedAt": "Révoqué le",
-      "capabilities": "Capacités",
-      "suspendedHint": "Pour remettre en service un appareil suspendu, réappairez-le depuis l'appareil puis choisissez-le dans « Réappairer un appareil existant »."
+      "capabilities": "Contenu",
+      "suspendedHint": "Pour remettre en service un appareil suspendu, réappairez-le depuis l'appareil puis choisissez-le dans « Réappairer un appareil existant ».",
+      "content": "Contenu de l'écran",
+      "contentEmpty": "Aucun indicateur : l'écran affiche un message d'attente.",
+      "contentCount": "Aucun indicateur | {n} indicateur | {n} indicateurs"
     },
     "telemetry": {
       "title": "Télémétrie",
@@ -7509,6 +7520,14 @@
         "on": "Allumé",
         "off": "Éteint",
         "unknown": "Inconnu"
+      },
+      "wake_lock": "Maintien de l'écran",
+      "wakeLockValue": {
+        "active": "Écran maintenu allumé",
+        "released": "Interrompu par le système",
+        "denied": "Refusé par le système",
+        "unsupported": "Non pris en charge",
+        "idle": "Inactif"
       }
     },
     "history": {
@@ -7555,7 +7574,11 @@
       "transferDone": "Responsabilité transférée.",
       "reason": "Motif",
       "newResponsible": "Nouveau responsable",
-      "noOperator": "Aucun autre opérateur ne peut gérer les appareils."
+      "noOperator": "Aucun autre opérateur ne peut gérer les appareils.",
+      "capabilities": "Modifier le contenu",
+      "capabilitiesTitle": "Contenu de l'écran",
+      "capabilitiesHint": "Choisissez ce que « {name} » affiche. Le changement s'applique sans réappairage, dès le prochain rafraîchissement de l'écran.",
+      "capabilitiesDone": "Contenu de l'appareil modifié."
     },
     "display": {
       "state": {
@@ -7582,7 +7605,21 @@
         "standby": "Cet onglet prendra le relais automatiquement si l'autre se ferme."
       },
       "qrLabel": "QR code d'appairage : à scanner avec le téléphone de l'opérateur",
-      "orType": "ou saisissez ce code :"
+      "orType": "ou saisissez ce code :",
+      "notRefreshed": "Non actualisé",
+      "refreshedAgo": "Actualisé {ago} · rafraîchi toutes les 30 secondes",
+      "staleBanner": "Connexion interrompue : les dernières valeurs restent affichées mais ne sont plus actualisées.",
+      "contentEmpty": "Aucun indicateur n'est attribué à cet écran. Un opérateur peut les choisir depuis la fiche de l'appareil, sans réappairage.",
+      "contentUnavailable": "Le Live Cockpit est indisponible pour le moment. L'écran réessaiera automatiquement.",
+      "contentError": "Les indicateurs n'ont pas pu être chargés. Nouvel essai dans 30 secondes.",
+      "wakeLock": {
+        "active": "Écran maintenu allumé",
+        "released": "Maintien de l'écran interrompu par le système",
+        "denied": "Le système refuse de garder l'écran allumé",
+        "unsupported": "Ce navigateur ne peut pas garder l'écran allumé",
+        "idle": "",
+        "retry": "Garder l'écran allumé"
+      }
     }
   },
   "documents": {

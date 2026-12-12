@@ -193,6 +193,7 @@ final class AuditAction
     public const DEVICE_PAIRING_DENIED = 'device.pairing_denied';
     public const DEVICE_REPAIR_APPROVED = 'device.repair_approved';           // re-pairing = the only way back from a suspension
     public const DEVICE_RESPONSIBILITY_TRANSFERRED = 'device.responsibility_transferred';
+    public const DEVICE_CAPABILITIES_CHANGED = 'device.capabilities_changed';    // ADR-967.8 : what a screen shows, changed without re-pairing
     public const DEVICE_COVERAGE_LOST = 'device.coverage_lost';               // system : responsible operator lost a right
     public const DEVICE_REFRESH_REUSE_DETECTED = 'device.refresh_reuse_detected'; // system : compromised refresh chain
 }

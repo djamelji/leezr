@@ -21,7 +21,7 @@ interface DeviceApplication
     /** Owner scopes this application can run in (V1 : ['platform']). @return list<string> */
     public function ownerScopes(): array;
 
-    /** @return array<string, array{label: string, permission: string}> capability => label + permission required to grant it */
+    /** @return array<string, array{label: string, permission: string, group?: string}> capability => label + permission required to grant it (+ optional display group) */
     public function capabilities(): array;
 
     /** Laravel validation rules for the device configuration (profile + overrides). @return array<string, mixed> */

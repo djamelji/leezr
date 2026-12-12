@@ -16,4 +16,7 @@ Route::middleware(['module.active:platform.devices'])->group(function () {
 
     Route::get('/me', [DeviceAuthController::class, 'me'])->middleware('device.auth:device.config.read');
     Route::post('/heartbeat', [DeviceAuthController::class, 'heartbeat'])->middleware('device.auth:device.heartbeat');   // ADR-967.3
+    // ADR-967.8 (LC-1.2) — the metrics granted to a Live Cockpit screen (aggregates only, same registry and cache as Platform)
+    Route::get('/cockpit/metrics', \App\Modules\Platform\LiveCockpit\Http\DeviceCockpitController::class)
+        ->middleware('device.auth:device.config.read'); // per-device limit in device.auth (an office NAT must not share an IP quota)
 });
