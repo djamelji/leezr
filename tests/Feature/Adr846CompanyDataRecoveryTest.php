@@ -174,6 +174,8 @@ class Adr846CompanyDataRecoveryTest extends TestCase
     // 3 + 4 + 5 — complete, excluded file, partial failure : distinct statuses, missing data listed with its reason
     public function test_complete_partial_and_missing_are_never_confused(): void
     {
+        // P1c-1 (ADR-966.19) : the payslip inherits its domain's lock ; opened here so the budget and missing-file paths are exercised
+        config(['data_extract.exposure' => array_merge(config('data_extract.exposure'), ['core.documents:payslip_imports' => ['decision' => 'test : the owner opened payslips']])]);
         $complete = $this->readyExport()->fresh();
         $this->assertSame('ready', $complete->status);
         $this->assertSame('complete', json_decode($this->zipEntries($complete)['manifest.json'], true)['outcome']);

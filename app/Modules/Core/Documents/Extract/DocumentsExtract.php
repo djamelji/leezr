@@ -4,13 +4,24 @@ namespace App\Modules\Core\Documents\Extract;
 
 use App\Core\DataExtract\DataExtractProvider;
 use App\Core\DataExtract\DatasetDefinition;
+use App\Core\DataExtract\DocumentClaim;
+use App\Core\DataExtract\DocumentGate;
+use App\Core\DataExtract\ExposurePolicy;
 use App\Core\DataExtract\ExtractSink;
 use App\Core\DataExtract\FileInclusion;
 use App\Core\Models\Company;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** P1a — current version of every stored document of the company, within the size budget ; the rest is listed, never dropped silently. */
+/**
+ * P1a — current version of every stored document of the company, within the size budget ; the rest is listed, never dropped silently.
+ * P1c-1 (ADR-966.19) — a document never loses the restrictions of the domain that produced it : each file is delivered only
+ * when the recipient may receive it under EVERY dataset that claims it (DocumentGate) ; a file nobody claims is of unknown
+ * origin and withheld. A withheld file is absent from documents/index.csv and from the metadata (its name, subject or type
+ * could reveal what it is) : the manifest only counts the withheld files by reason, as declared exclusions.
+ * This dataset claims what the document domain itself owns : the company's own documents, and the COPIES it makes (the
+ * vault copy of a generated document, a document derived from a parent document), which carry their original's claims.
+ */
 final class DocumentsExtract implements DataExtractProvider
 {
     /** where the document producers write (tenant segment at a fixed position) — the proof of ownership of an unregistered file */
@@ -23,17 +34,49 @@ final class DocumentsExtract implements DataExtractProvider
         'published_payslips' => ['dir' => 'documents/payslips', 'name' => 'file_name', 'kind' => 'payslip'],
     ];
 
+    /** what the manifest says of withheld files — never which domain, never which person */
+    private const WITHHELD = [
+        DocumentGate::UNKNOWN => 'origin_unknown : no module vouches for where these documents come from',
+        ExposurePolicy::LOCKED => 'locked_by_policy : their domain\'s data is not opened by the owner\'s exposure policy',
+        ExposurePolicy::PERIMETER => 'perimeter_denied : the recipient does not see the whole company in their domain',
+        ExposurePolicy::DENIED => 'permission_denied : the recipient does not hold their domain\'s permission',
+    ];
+
     public function datasets(): array
     {
         return [new DatasetDefinition(key: 'core.documents:documents', scope: 'company', order: 90, format: 'files',
             paths: ['documents/index.csv', 'documents/personnel/*', 'documents/company/*', 'documents/generated/*', 'documents/payslips/*'],
             columns: ['kind', 'id', 'file', 'status'], sensitivity: 'confidential', tables: [...array_keys(self::SOURCES), 'stored_files'], withFiles: true,
-            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...DocumentDetailsExtract::datasets()];
+            documents: fn (Company $c) => self::claims($c),
+            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...DocumentDetailsExtract::datasets(), ...PersonalFilesExtract::datasets()];
+    }
+
+    /** null : the document may be delivered to this archive ; otherwise the withholding reason (shared with the metadata) */
+    public static function refusal(Company $company, ExtractSink $sink, string $source, int $id): ?string
+    {
+        $refusal = DocumentGate::for($company, $sink)->refusal($source, $id);
+
+        return $refusal === null ? null : (isset(self::WITHHELD[$refusal]) ? $refusal : ExposurePolicy::DENIED);
+    }
+
+    /** the company's own documents, and the copies the document domain makes */
+    private static function claims(Company $c): \Generator
+    {
+        foreach (DB::table('company_documents')->where('company_id', $c->id)->orderBy('id')->pluck('id') as $id) {
+            yield DocumentClaim::of('company_documents', (int) $id);
+        }
+        foreach (DB::table('generated_documents')->where('company_id', $c->id)->whereNotNull('member_document_id')->orderBy('id')->get(['id', 'member_document_id']) as $g) {
+            yield DocumentClaim::copy('member_documents', (int) $g->member_document_id, 'generated_documents', (int) $g->id);
+        }
+        foreach (DB::table('member_documents')->where('company_id', $c->id)->whereNotNull('parent_document_id')->orderBy('id')->get(['id', 'parent_document_id']) as $m) {
+            yield DocumentClaim::copy('member_documents', (int) $m->id, 'member_documents', (int) $m->parent_document_id);
+        }
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $index = [];
+        $withheld = [];
         $files = new FileInclusion($sink, $company->id, self::CONVENTIONS);
         foreach (self::SOURCES as $table => $src) {
             $q = DB::table($table)->where('company_id', $company->id)->whereNotNull('file_path');
@@ -41,6 +84,11 @@ final class DocumentsExtract implements DataExtractProvider
                 $q->whereNull('superseded_at')->whereNull('revoked_at');
             }
             foreach ($q->orderBy('id')->cursor() as $d) {
+                if (($refusal = self::refusal($company, $sink, $table, (int) $d->id)) !== null) {
+                    $withheld[$refusal] = ($withheld[$refusal] ?? 0) + 1;
+
+                    continue;
+                }
                 $name = $src['name'] ? ($d->{$src['name']} ?: basename($d->file_path)) : basename($d->file_path);
                 $target = $src['dir'].'/'.$d->id.'_'.Str::limit(preg_replace('/[^\w.\- ]+/u', '_', $name), 120, '');
                 // P1b-4 bis : ownership proven, bytes verified against the recorded SHA-256 on the copy the archive takes
@@ -50,5 +98,10 @@ final class DocumentsExtract implements DataExtractProvider
         }
         $sink->csv('documents/index.csv', 'documents', ['kind', 'id', 'file', 'status'], $index);
         $files->declare('documents', 'document file', 'documents/index.csv');
+        foreach (self::WITHHELD as $reason => $text) { // a decided withholding : a declared exclusion, never « partial »
+            if ($withheld[$reason] ?? 0) {
+                $sink->exclude("{$withheld[$reason]} document file(s) and their metadata", $text);
+            }
+        }
     }
 }

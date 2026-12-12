@@ -61,6 +61,8 @@ final class DatasetDefinition
         public readonly ?Closure $perimeter = null,
         public readonly ?Closure $selfScope = null,
         public readonly ?string $scope = null,
+        /** P1c-1 (ADR-966.19) — fn (Company): iterable<DocumentClaim> : the stored documents this dataset's domain produces ; they inherit its restrictions */
+        public readonly ?Closure $documents = null,
     ) {
         if (! preg_match('/^[a-z0-9_.]+:[a-z0-9_]+$/', $key)) {
             throw new \InvalidArgumentException("Dataset key « $key » must be « moduleKey:name »");

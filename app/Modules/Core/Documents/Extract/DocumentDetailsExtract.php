@@ -115,9 +115,14 @@ final class DocumentDetailsExtract
         $types = DB::table('document_types')->pluck('code', 'id');
         $templates = DB::table('document_templates')->where('company_id', $id)->pluck('code', 'id');
         $yes = fn ($v) => $v === null ? '' : ($v ? 'yes' : 'no');
+        // P1c-1 (ADR-966.19) : the metadata of a withheld document (name, subject, type, versions) is withheld with it
+        $withheld = fn (string $source, $docId) => DocumentsExtract::refusal($company, $sink, $source, (int) $docId) !== null;
         $rows = [
-            'metadata' => function () use ($id, $types, $templates, $subject, $members, $employees, $names, $json) {
+            'metadata' => function () use ($id, $types, $templates, $subject, $members, $employees, $names, $json, $withheld) {
                 foreach (DB::table('member_documents')->where('company_id', $id)->orderBy('id')->cursor() as $d) {
+                    if ($withheld('member_documents', $d->id)) {
+                        continue;
+                    }
                     yield ['kind' => 'personal_document', 'id' => $d->id, 'document_type' => $types[$d->document_type_id] ?? '', 'subject' => $subject($d->document_subject_type, $d->document_subject_id),
                         'member' => $members[$d->user_id] ?? '', 'relation_type' => $d->relation_type, 'parent_document_id' => $d->parent_document_id, 'file_name' => $d->file_name,
                         'file_size_bytes' => $d->file_size_bytes, 'mime_type' => $d->mime_type, 'file_sha256' => $d->file_sha256, 'uploaded_by' => $names[$d->uploaded_by] ?? '',
@@ -125,11 +130,17 @@ final class DocumentDetailsExtract
                         'previous_member' => $members[$d->previous_user_id] ?? '', 'created_at' => $d->created_at, 'updated_at' => $d->updated_at];
                 }
                 foreach (DB::table('company_documents')->where('company_id', $id)->orderBy('id')->cursor() as $d) {
+                    if ($withheld('company_documents', $d->id)) {
+                        continue;
+                    }
                     yield ['kind' => 'company_document', 'id' => $d->id, 'document_type' => $types[$d->document_type_id] ?? '', 'file_name' => $d->file_name, 'file_size_bytes' => $d->file_size_bytes,
                         'mime_type' => $d->mime_type, 'file_sha256' => $d->file_sha256, 'uploaded_by' => $names[$d->uploaded_by] ?? '', 'expires_at' => $d->expires_at,
                         'published_state' => $d->published_state, 'created_at' => $d->created_at, 'updated_at' => $d->updated_at];
                 }
                 foreach (DB::table('generated_documents')->where('company_id', $id)->orderBy('id')->cursor() as $d) {
+                    if ($withheld('generated_documents', $d->id)) {
+                        continue;
+                    }
                     yield ['kind' => 'generated_document', 'id' => $d->id, 'template' => $templates[$d->document_template_id] ?? '', 'template_version' => $d->template_version,
                         'subject' => $subject($d->subject_type, $d->subject_id), 'file_size_bytes' => $d->file_size_bytes, 'generated_by' => $names[$d->generated_by] ?? '',
                         'generated_at' => $d->generated_at, 'signature_status' => $d->signature_status, 'signature_provider' => $d->signature_provider,
@@ -156,8 +167,12 @@ final class DocumentDetailsExtract
                         'body_html' => $t->body_html, 'header_html' => $t->header_html, 'footer_html' => $t->footer_html, 'created_at' => $t->created_at, 'updated_at' => $t->updated_at];
                 }
             },
-            'versions' => function () use ($id, $subject, $names, $json) {
+            'versions' => function () use ($id, $subject, $names, $json, $withheld) {
                 foreach (DB::table('document_versions')->where('company_id', $id)->orderBy('created_at')->orderBy('id')->cursor() as $v) {
+                    $parent = ['member_document' => 'member_documents', 'company_document' => 'company_documents'][$v->documentable_type] ?? null;
+                    if ($parent === null || $withheld($parent, $v->documentable_id)) { // the version of a withheld (or unknown) document says what it is
+                        continue;
+                    }
                     yield ['documentable' => $v->documentable_type.'#'.$v->documentable_id, 'member_document_id' => $v->member_document_id, 'subject' => $subject($v->subject_type, $v->subject_id),
                         'version_no' => $v->version_no, 'file_name' => $v->file_name, 'file_size_bytes' => $v->file_size_bytes, 'mime_type' => $v->mime_type, 'file_sha256' => $v->file_sha256,
                         'source' => $v->source, 'uploaded_by' => $names[$v->uploaded_by] ?? '', 'metadata' => $json->keep($v->metadata, [], 'document_versions.metadata'), 'created_at' => $v->created_at];

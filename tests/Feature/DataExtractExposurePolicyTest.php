@@ -136,9 +136,18 @@ class DataExtractExposurePolicyTest extends TestCase
     {
         $export = $this->readyExport();
         $files = $this->zipEntries($export);
-        $this->assertNotEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')), 'historical exposure kept (flagged in ADR-966.8)');
+        // P1c-1 (ADR-966.19) : the documents dataset is open, but a payslip inherits the lock of its own domain (payslip imports)
+        $this->assertEmpty(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/')), 'the payslip keeps its domain\'s lock');
         $this->assertArrayNotHasKey('exposed_datasets', json_decode($files['manifest.json'], true), 'the archive\'s manifest is unchanged');
         $this->assertContains('core.documents:documents', $export->manifest['guarded_datasets'], 'kept with the export for the download check');
+        $this->assertSame(\App\Modules\Core\DataExport\CompanyDataExportBuilder::DOCUMENT_PROVENANCE, $export->manifest['document_provenance']);
+
+        // the owner opens payslips : delivered, and their domain is re-checked at download like any guarded dataset
+        config(['data_extract.exposure' => array_merge(config('data_extract.exposure'), ['core.documents:payslip_imports' => ['decision' => 'test : the owner opened payslips']]),
+            'company_lifecycle.export.cooldown_minutes' => 0]);
+        $opened = $this->readyExport();
+        $this->assertNotEmpty(array_filter(array_keys($this->zipEntries($opened)), fn ($n) => str_starts_with($n, 'documents/payslips/')));
+        $this->assertContains('core.documents:payslip_imports', $opened->manifest['guarded_datasets']);
     }
 
     public function test_refusal_combines_policy_membership_and_permission(): void

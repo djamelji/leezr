@@ -96,7 +96,18 @@ const download = async exp => {
     await load()
   }
   catch (e) {
-    message.value = { type: 'error', text: e?.status === 410 || e?.response?.status === 410 ? t('companyClosure.export.expiredLink') : t('companyClosure.genericError') }
+    const status = e?.status ?? e?.response?.status
+    let reason = e?.data?.reason
+
+    // the refusal comes back as a Blob (responseType blob) : read its JSON reason (P1c-1, ADR-966.19)
+    if (!reason && typeof e?.data?.text === 'function') {
+      try { reason = JSON.parse(await e.data.text())?.reason }
+      catch { reason = null }
+    }
+
+    const known = { 'regeneration_required': 'regenerationRequired', 'exposure_withdrawn': 'exposureWithdrawn' }
+
+    message.value = { type: 'error', text: status === 410 ? t('companyClosure.export.expiredLink') : known[reason] ? t(`companyClosure.export.${known[reason]}`) : t('companyClosure.genericError') }
     await load()
   }
 }

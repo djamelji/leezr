@@ -59,6 +59,16 @@ class CompanyLifecycleController
         // P1b-7 (ADR-966.8, 966.10) : a guarded dataset delivered in this archive (confidential / sensitive, or requiring a
         // business permission) is re-checked for THIS person,
         // now — a policy closed or a right lost since the build refuses the download (fail closed if the dataset is gone)
+        // P1c-1 (ADR-966.19) : an archive holding documents built before their provenance was enforced cannot be shown to
+        // comply with the current rights — never downloaded again (a new archive is generated ; the old one is kept, untouched)
+        $paths = array_column($export->manifest['files'] ?? [], 'path');
+        if (! isset($export->manifest['document_provenance']) && array_filter($paths, fn ($p) => is_string($p) && str_starts_with($p, 'documents/')) !== []) {
+            app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED, 'company_data_export', (string) $export->id, [
+                'severity' => 'warning', 'metadata' => ['result' => 'refused_provenance'],
+            ]);
+
+            return response()->json(['message' => __('companyExport.regeneration_required'), 'reason' => 'regeneration_required'], 403);
+        }
         $datasets = collect(DataExtractRegistry::datasets())->keyBy('key');
         foreach ([...$export->manifest['guarded_datasets'] ?? [], ...$export->manifest['exposed_datasets'] ?? []] as $key) { // exposed_datasets : DEV exports of 64f9d8bb
             $dataset = $datasets[$key] ?? null;

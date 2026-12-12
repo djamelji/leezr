@@ -26,6 +26,13 @@ use ZipArchive;
  */
 class CompanyDataExportBuilder
 {
+    /**
+     * P1c-1 (ADR-966.19) — version of the document provenance rules an archive was built with (kept with the export, not in
+     * the archive). An archive holding documents without it was built before every document inherited its domain's
+     * restrictions : its conformity cannot be shown, so it is never downloaded again (a new archive is generated instead).
+     */
+    public const DOCUMENT_PROVENANCE = 1;
+
     private array $errors = [];
 
     private int $attempted = 0;
@@ -76,6 +83,18 @@ class CompanyDataExportBuilder
             $this->attempt($dataset->part(), fn () => ($dataset->produce)($this->company, $sink));
         }
 
+        // P1c-1 (ADR-966.19) : a delivered document inherited the restrictions of the datasets that claim it — they are
+        // re-checked at download exactly like a guarded dataset (and their « never about the recipient » fingerprint too)
+        $byKey = collect(DataExtractRegistry::datasets())->keyBy('key');
+        foreach (array_keys($sink->inherited) as $key) {
+            if (! in_array($key, $guarded, true) && isset($byKey[$key])) {
+                $guarded[] = $key;
+                if (($print = ExposurePolicy::selfFingerprint($byKey[$key], $this->company, $sink->holderId)) !== null) {
+                    $selfScopes[$key] = $print;
+                }
+            }
+        }
+
         // ADR-846 : nothing usable produced → total failure (the caller marks the export failed, keeps every other archive)
         if (count($this->errors) === $this->attempted) {
             $zip->close();
@@ -115,7 +134,8 @@ class CompanyDataExportBuilder
 
         // guarded : the datasets delivered whose delivery depends on the recipient (confidential / sensitive, or a business permission), kept with the export (not in the archive's manifest,
         // unchanged until v2) and re-checked at download (ADR-966.8, ADR-966.10)
-        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest, 'guarded' => $guarded, 'self_scopes' => $selfScopes];
+        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest, 'guarded' => $guarded, 'self_scopes' => $selfScopes,
+            'document_provenance' => self::DOCUMENT_PROVENANCE];
     }
 
     private function attempt(string $part, callable $fn): void

@@ -14390,6 +14390,8 @@
       "files": "{n} fichier(s)",
       "requested": "Votre export est en préparation. Vous recevrez un e-mail quand il sera prêt.",
       "expiredLink": "Ce lien a expiré ou a été révoqué : préparez un nouvel export.",
+      "regenerationRequired": "Cette archive a été préparée avant le contrôle de provenance des documents et ne peut plus être téléchargée. Préparez un nouvel export.",
+      "exposureWithdrawn": "Vos droits ou les règles d'exposition ont changé depuis la préparation de cette archive : elle ne peut plus être téléchargée. Préparez un nouvel export.",
       "confirmTitle": "Confirmer votre identité",
       "confirmText": "L'export contient des données personnelles de vos collaborateurs. Saisissez votre mot de passe pour le lancer.",
       "password": "Mot de passe",

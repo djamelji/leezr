@@ -14361,6 +14361,8 @@
       "files": "{n} file(s)",
       "requested": "Your export is being prepared. You will get an e-mail when it is ready.",
       "expiredLink": "This link expired or was revoked: prepare a new export.",
+      "regenerationRequired": "This archive was prepared before document provenance checks and can no longer be downloaded. Prepare a new export.",
+      "exposureWithdrawn": "Your rights or the exposure rules changed since this archive was prepared: it can no longer be downloaded. Prepare a new export.",
       "confirmTitle": "Confirm your identity",
       "confirmText": "The export contains personal data of your employees. Enter your password to start it.",
       "password": "Password",

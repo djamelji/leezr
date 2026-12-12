@@ -4,6 +4,7 @@ namespace App\Modules\Core\Documents\Extract;
 
 use App\Core\DataExtract\DataExtractProvider;
 use App\Core\DataExtract\DatasetDefinition;
+use App\Core\DataExtract\DocumentClaim;
 use App\Core\DataExtract\ExtractSink;
 use App\Core\DataExtract\FileInclusion;
 use App\Core\DataExtract\JsonProjection;
@@ -45,6 +46,7 @@ final class PayslipImportsExtract implements DataExtractProvider
                 'payslip_import_items' => ['company_id' => 'tenant key (implicit : the archive is one company)'],
                 'payslip_import_pages' => ['company_id' => 'tenant key (implicit : the archive is one company)', 'id' => 'technical id'],
             ],
+            documents: fn (Company $c) => self::claims($c), // ADR-966.19 : published payslips (and their vault publication) are this domain's
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 
@@ -102,5 +104,16 @@ final class PayslipImportsExtract implements DataExtractProvider
         })());
         $files->declare('payslip_imports', 'payslip import file', 'documents/payslip_imports/items.csv');
         $json->declareDropped($sink);
+    }
+
+    /** ADR-966.19 — the published payslips, and their publication in the person's vault (recorded on the import item) */
+    private static function claims(Company $c): \Generator
+    {
+        foreach (DB::table('published_payslips')->where('company_id', $c->id)->orderBy('id')->get(['id', 'document_subject_type', 'document_subject_id']) as $p) {
+            yield DocumentClaim::of('published_payslips', (int) $p->id, $p->document_subject_type === 'employee' ? (int) $p->document_subject_id : null);
+        }
+        foreach (DB::table('payslip_import_items')->where('company_id', $c->id)->whereNotNull('published_member_document_id')->orderBy('id')->get(['published_member_document_id', 'matched_employee_id']) as $i) {
+            yield DocumentClaim::of('member_documents', (int) $i->published_member_document_id, $i->matched_employee_id === null ? null : (int) $i->matched_employee_id);
+        }
     }
 }

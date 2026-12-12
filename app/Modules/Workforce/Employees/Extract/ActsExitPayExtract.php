@@ -3,6 +3,7 @@
 namespace App\Modules\Workforce\Employees\Extract;
 
 use App\Core\DataExtract\DatasetDefinition;
+use App\Core\DataExtract\DocumentClaim;
 use App\Core\DataExtract\ExtractSink;
 use App\Core\DataExtract\JsonProjection;
 use App\Core\DataExtract\TableProjection;
@@ -52,6 +53,7 @@ final class ActsExitPayExtract
                 columns: array_values(array_unique(array_merge(self::EXIT_DOC_PAY, ...array_map(fn ($x) => $x->columns(), array_values($pay))))), sensitivity: 'confidential',
                 permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), tables: $payTables, sourceColumns: $paySources,
                 excludedColumns: ['workforce_exit_settlements' => self::TENANT + ['inputs_fingerprint' => 'technical fingerprint of the inputs'], 'workforce_exit_settlement_items' => self::TENANT + ['inputs_fingerprint' => 'technical fingerprint of the inputs', 'id' => 'technical id']],
+                documents: fn (Company $c) => self::exitPayClaims($c), // ADR-966.19 : the exit documents that write the pay
                 produce: fn (Company $c, ExtractSink $sink) => self::produceExitPay($c, $sink)),
         ];
     }
@@ -136,5 +138,27 @@ final class ActsExitPayExtract
                 'exported_at' => 'exported_at', 'history' => ['history', fn ($v) => $json->keep($v, ['*.action', '*.at', '*.gross_cents', '*.state', '*.reason', '*.value'],
                     'exit_settlement_items.history', ['*.by'])], 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['settlement_id', 'id']),
         ];
+    }
+
+    /**
+     * ADR-966.19 — the exit documents that write the pay (settlement receipt, France Travail certificate), read from the
+     * exit file itself (its versions record each generated document ; its official certificate is a vault document).
+     */
+    private static function exitPayClaims(Company $c): \Generator
+    {
+        $pay = \App\Modules\Workforce\Departures\Documents\ExitDocumentService::EMBEDS_PAY;
+        foreach (DB::table('workforce_exit_documents')->where('company_id', $c->id)->orderBy('id')->get(['employee_id', 'kind', 'versions', 'official_member_document_id']) as $row) {
+            if (! in_array($row->kind, $pay, true)) {
+                continue;
+            }
+            foreach ((array) json_decode((string) $row->versions, true) as $v) {
+                if (isset($v['generated_document_id'])) {
+                    yield DocumentClaim::of('generated_documents', (int) $v['generated_document_id'], (int) $row->employee_id);
+                }
+            }
+            if ($row->official_member_document_id) {
+                yield DocumentClaim::of('member_documents', (int) $row->official_member_document_id, (int) $row->employee_id);
+            }
+        }
     }
 }

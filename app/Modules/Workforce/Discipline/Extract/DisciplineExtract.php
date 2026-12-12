@@ -4,6 +4,7 @@ namespace App\Modules\Workforce\Discipline\Extract;
 
 use App\Core\DataExtract\DataExtractProvider;
 use App\Core\DataExtract\DatasetDefinition;
+use App\Core\DataExtract\DocumentClaim;
 use App\Core\DataExtract\ExtractSink;
 use App\Core\DataExtract\FileInclusion;
 use App\Core\DataExtract\JsonProjection;
@@ -52,6 +53,7 @@ final class DisciplineExtract implements DataExtractProvider
                 'workforce_discipline_sanctions' => self::TENANT + self::LOCK,
                 'workforce_discipline_settings' => self::TENANT + self::LOCK + ['id' => 'technical id (one row per company)'],
             ],
+            documents: fn (Company $c) => self::letterClaims($c), // ADR-966.19 : the letters of a procedure, linked by the procedure itself
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 
@@ -134,5 +136,15 @@ final class DisciplineExtract implements DataExtractProvider
                 'four_eyes' => 'four_eyes', 'automation_enabled' => 'automation_enabled', 'automation_draft_warning' => 'automation_draft_warning',
                 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['id']),
         ];
+    }
+
+    /** ADR-966.19 — the letters generated for a procedure, linked by the procedure itself (never by the letter's name) */
+    private static function letterClaims(Company $c): \Generator
+    {
+        $q = DB::table('workforce_discipline_case_documents as d')->join('workforce_discipline_cases as k', 'k.id', '=', 'd.case_id')
+            ->where('d.company_id', $c->id)->whereNotNull('d.generated_document_id')->orderBy('d.id');
+        foreach ($q->get(['d.generated_document_id', 'k.employee_id']) as $d) {
+            yield DocumentClaim::of('generated_documents', (int) $d->generated_document_id, (int) $d->employee_id);
+        }
     }
 }

@@ -58,6 +58,7 @@ final class PayrollExtract implements DataExtractProvider
                 columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'confidential',
                 permission: 'workforce.compensation_read', tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
                 excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t], $tables)),
+                documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['payroll_line', 'payroll_run']), // ADR-966.19 : payslip drafts and official payslips
                 produce: fn (Company $c, ExtractSink $sink) => self::producePayroll($c, $sink)),
             new DatasetDefinition(key: 'workforce_payroll:dsn', scope: 'company', order: 410, format: 'csv', paths: ['workforce/payroll/dsn_declarations.csv', 'workforce/payroll/dsn/*'],
                 columns: self::DSN_COLUMNS, sensitivity: 'confidential', permission: 'workforce.payroll_export', tables: ['workforce_dsn_declarations'], withFiles: true,

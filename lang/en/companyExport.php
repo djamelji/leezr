@@ -7,6 +7,7 @@ return [
     'already_running' => 'An export is already being prepared for this company.',
     'cooldown' => 'An export was just requested: you can request a new one in :minutes minutes.',
     'exposure_withdrawn' => 'This archive holds confidential data you no longer have access to: download refused. Request a new export.',
+    'regeneration_required' => 'This archive was prepared before document protection was strengthened: it can no longer be downloaded. It is kept; request a new export, prepared according to your current rights.',
     'expired' => 'This download link expired or was revoked: request a new export.',
     'no_scheduled_cancellation' => 'No scheduled cancellation to undo.',
     'exceptional' => [

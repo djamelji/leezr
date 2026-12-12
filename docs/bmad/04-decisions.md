@@ -35972,3 +35972,41 @@ Tous ces jeux sont `sensitive`, donc fermés par défaut, avec les droits **et l
 - un lecteur et gestionnaire de paie : tarif individuel, tarif collectif, refus de son propre tarif ;
 - l'entreprise jumelle (404) ;
 - aucune écriture en cas de refus, et le montant d'un acte existant inchangé.
+
+### ADR-966.19 — P1c-1 : un document ne perd jamais les restrictions du domaine qui l'a produit (2026-12-12)
+
+**Contexte.** Analyse d'impact : `docs/bmad/data-extract-p1c1-document-security-impact.md`. Le jeu `core.documents:documents` livrait tous les fichiers de l'entreprise sous `documents.view`. Un contrat (salaire), un avenant, un bulletin, un reçu pour solde de tout compte, une lettre disciplinaire ou un certificat médical partaient donc dans l'archive, même quand le jeu de leur domaine était fermé ou que le destinataire n'avait pas le droit de le lire. Le propriétaire a validé les cinq décisions par confirmation directe le 2026-12-12 : provenance avec héritage et refus de l'origine inconnue ; option A (les 11 jeux verrouillés restent fermés, sans exemption pour le propriétaire) ; aucun inventaire en PROD ; refus au téléchargement des anciennes archives dont la conformité ne peut être prouvée, avec possibilité d'en préparer une nouvelle.
+
+**Décision.**
+- **Revendication (claim).** Chaque jeu de données déclare les documents de son domaine (`DatasetDefinition::documents`, qui renvoie des `DocumentClaim`). La revendication repose sur les relations enregistrées par le producteur : sujet, procédure, dossier de sortie, lot d'import. Jamais sur le nom de fichier.
+  - Contrats et avenants → `workforce_contract:compensation`.
+  - Lignes de paie → `workforce_payroll:payroll`.
+  - Bulletins publiés et leur copie au coffre → `core.documents:payslip_imports`.
+  - Documents de sortie porteurs de paie (reçu pour solde, attestation France Travail) et le document officiel → `workforce:exit_pay`.
+  - Tout document généré au sujet d'une personne → `workforce:hr_details`.
+  - Lettres disciplinaires → `workforce_discipline:discipline`.
+  - Documents liés à une demande d'absence → `workforce_leave:leave_requests`.
+  - Pièces déposées avec un type → `core.documents:personal_files` (personnel, `documents.view`) ou `core.documents:protected_personal_files` (certificat médical, casier judiciaire, RIB, sécurité sociale ; sensible, fermé).
+  - Documents de l'entreprise → `core.documents:documents`.
+- **Cumul.** Un document revendiqué par plusieurs domaines doit satisfaire chacun d'eux : politique d'exposition, permission, périmètre sur toute l'entreprise, et jamais au sujet du destinataire.
+- **Héritage.** Une copie (versement au coffre, `parent_document_id`) porte les revendications de son original. La copie d'un original d'origine inconnue est elle-même d'origine inconnue.
+- **Refus par défaut.** Un document que personne ne revendique (pièce sans type, module futur sans déclaration) est refusé (`origin_unknown`, `DocumentGate`).
+- **Métadonnées et versions.** Un document retenu disparaît aussi de `documents/index.csv`, des métadonnées et des versions. Le manifeste compte les retenues par motif, sans jamais nommer le domaine ni la personne. Une retenue décidée n'est pas un échec : l'archive n'est pas « partielle ».
+- **Téléchargement.** Les domaines hérités par les documents livrés rejoignent `guarded_datasets` et sont revérifiés à chaque téléchargement. Une archive sans `document_provenance` qui contient des documents est refusée (403 `regeneration_required`, audit `refused_provenance`). Elle n'est ni supprimée ni modifiée. L'interface le dit clairement et invite à préparer un nouvel export.
+- **Invariant.** La liste des producteurs est fermée et revue (`DataExtractDocumentProducerInvariantTest`) : écrivains de lignes documentaires, appelants du générateur, types de sujet des modèles. Un nouveau producteur échoue tant que ses documents ne sont pas revendiqués. À l'exécution, le refus par défaut s'applique de toute façon.
+
+**Conséquence visible (option A).** Par défaut, les bulletins, contrats, documents de paie de sortie, lettres disciplinaires et pièces protégées ne sont plus dans l'archive, même celle du propriétaire, tant que leur domaine n'est pas ouvert par la politique d'exposition.
+
+**Réserves.**
+- Les lettres disciplinaires ouvertes dans l'application (`GeneratedDocumentAccess`) ne demandent que le périmètre employé. À aligner dans un lot ultérieur.
+- Un document généré au sujet d'une personne à partir d'un modèle personnalisé n'est revendiqué que par `workforce:hr_details`, même si son contenu parle de paie : son domaine réel n'est pas déclaré par le modèle.
+- Le téléchargement exige toujours `billing.manage` (règle de route antérieure).
+
+**Tests.**
+- `DataExtractDocumentProvenanceTest` couvre :
+  - chaque producteur, la copie au coffre, les pièces avec et sans type, les pièces protégées, un module inconnu, la copie d'un original inconnu, le cumul ;
+  - l'entreprise jumelle, le destinataire sans droits métier, le manager d'équipe, le sujet d'une procédure ;
+  - les métadonnées et versions des documents retenus ;
+  - les anciennes archives, les archives révoquées et le retrait d'un droit après génération.
+- `DataExtractDocumentProducerInvariantTest`.
+- `DataExtractEngineTest::test_payslips_are_withheld_until_the_owner_opens_them`. Les tests historiques ouvrent explicitement les bulletins pour vérifier l'identité avec l'archive historique.

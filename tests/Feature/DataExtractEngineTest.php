@@ -50,6 +50,9 @@ class DataExtractEngineTest extends TestCase
         FieldDefinitionCatalog::sync();
         Storage::fake('local');
         Carbon::setTestNow(Carbon::parse('2026-03-16 10:00:00'));
+        // P1c-1 (ADR-966.19) : a payslip inherits the lock of its domain — the identity with the historical archive is checked
+        // with the owner's decision opening it (the default, closed, is checked by test_payslips_are_withheld_until_the_owner_opens_them)
+        config(['data_extract.exposure' => array_merge(config('data_extract.exposure'), ['core.documents:payslip_imports' => ['decision' => 'test : the owner opened payslips']])]);
 
         $this->company = Company::create(['name' => 'Archive Identique', 'slug' => 'archive-identique', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR', 'siret' => '12345678900011',
             'address_street' => '1 rue du Port', 'address_city' => 'Marseille', 'address_postal_code' => '13001', 'address_country_code' => 'FR']);
@@ -120,7 +123,7 @@ class DataExtractEngineTest extends TestCase
     }
 
     /** P1b datasets : appended AFTER the historical files, under their own paths — never replacing or altering one. */
-    private const P1B_PATHS = ['settings/integrations/', 'settings/modules/', 'settings/workflows.csv', 'support/', 'workforce/organisation/convention_', 'workforce/organisation/act_types.csv', 'workforce/hr/', 'workforce/referral/', 'workforce/contracts/amendments.csv', 'workforce/planning/', 'workforce/time/details/', 'documents/details/', 'signature/', 'workforce/leave/', 'workforce/organisation/', 'organisation/', 'fields/', 'settings/', 'members/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv'];
+    private const P1B_PATHS = ['documents/payslip_imports/', 'settings/integrations/', 'settings/modules/', 'settings/workflows.csv', 'support/', 'workforce/organisation/convention_', 'workforce/organisation/act_types.csv', 'workforce/hr/', 'workforce/referral/', 'workforce/contracts/amendments.csv', 'workforce/planning/', 'workforce/time/details/', 'documents/details/', 'signature/', 'workforce/leave/', 'workforce/organisation/', 'organisation/', 'fields/', 'settings/', 'members/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv'];
 
     /**
      * The historical archive is preserved : every historical entry byte for byte, in the same order ; new P1b files only appended
@@ -253,5 +256,24 @@ class DataExtractEngineTest extends TestCase
         } finally {
             ModuleRegistry::clearCache();
         }
+    }
+
+    /**
+     * P1c-1 (ADR-966.19) — closed by default (option A) : the payslips inherit the lock of their domain. They are absent from
+     * the files, from documents/index.csv and from the metadata ; the manifest counts them as a declared exclusion (by
+     * reason, never by domain or person), which never makes the archive « partial ».
+     */
+    public function test_payslips_are_withheld_until_the_owner_opens_them(): void
+    {
+        $exposure = config('data_extract.exposure');
+        unset($exposure['core.documents:payslip_imports']);
+        config(['data_extract.exposure' => $exposure]);
+        $files = $this->archive(new CompanyDataExportBuilder($this->company));
+        $this->assertSame([], array_values(array_filter(array_keys($files), fn ($n) => str_starts_with($n, 'documents/payslips/'))));
+        $this->assertStringNotContainsString('payslip;', $files['documents/index.csv']);
+        $this->assertStringNotContainsString('bulletin', $files['documents/index.csv'].($files['documents/details/metadata.csv'] ?? ''));
+        $manifest = json_decode($files['manifest.json'], true);
+        $this->assertContains(['what' => '2 document file(s) and their metadata', 'reason' => 'locked_by_policy : their domain\'s data is not opened by the owner\'s exposure policy'], $manifest['exclusions']);
+        $this->assertSame('complete', $manifest['outcome'], 'a decided withholding is not a delivery failure');
     }
 }

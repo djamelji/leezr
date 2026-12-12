@@ -61,6 +61,8 @@ class Adr845CompanyLifecycleTest extends TestCase
         Storage::fake('local');
         Notification::fake();
         Carbon::setTestNow(Carbon::parse('2026-03-16 10:00:00'));
+        // P1c-1 (ADR-966.19) : payslips inherit the lock of their domain ; this lifecycle test exercises the documents with the owner's decision opening them
+        config(['data_extract.exposure' => array_merge(config('data_extract.exposure'), ['core.documents:payslip_imports' => ['decision' => 'test : the owner opened payslips']])]);
 
         $this->company = Company::create(['name' => 'Fin De Contrat', 'slug' => 'fin-de-contrat', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR', 'siret' => '12345678900011']);
         $this->activateCompanyModules($this->company);

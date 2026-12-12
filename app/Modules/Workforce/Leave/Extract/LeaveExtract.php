@@ -87,6 +87,7 @@ final class LeaveExtract implements DataExtractProvider
 
             new DatasetDefinition(key: 'workforce_leave:leave_requests', scope: 'business_perimeter', order: 140, format: 'csv', paths: ['workforce/leave/requests.csv'], columns: self::REQUEST_COLUMNS,
                 sensitivity: 'personal', tables: ['workforce_leave_requests'], permission: 'workforce.leave_view_all', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('leave'), temporal: 'date_from',
+                documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['leave_request']), // ADR-966.19 : a document generated about a leave request
                 sourceColumns: ['workforce_leave_requests' => ['id', 'employee_id', 'leave_type_id', 'date_from', 'date_to', 'start_time', 'end_time', 'days_count_hundredths', 'hours_count_hundredths',
                     'status', 'authorization_status', 'justification_status', 'justification_due_at', 'justification_reminded_at', 'justification_late_at', 'extends_leave_request_id',
                     'reviewer_id', 'review_note', 'reviewed_at', 'consumed_at', 'created_at', 'updated_at']],

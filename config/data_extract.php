@@ -57,6 +57,8 @@ return [
         'core.audit:audit' => 'historique ADR-846 : journal de l\'entreprise remis au propriétaire — RÉSERVE R1',
         'core.documents:documents' => 'historique ADR-846 — RÉSERVE BLOQUANTE D2 : tous les documents générés, sans les droits de leur domaine d\'origine (P1c-1)',
         'core.settings:fields_policies' => 'définitions et politiques des champs : réglage de l\'entreprise (settings.manage, sans périmètre dans l\'application)',
+        'core.documents:personal_files' => 'P1c-1 (ADR-966.19) : classification des pièces déposées ordinaires — documents.view, le droit de l\'application pour les voir sur toute l\'entreprise (aucun périmètre documentaire n\'existe)',
+        'core.documents:protected_personal_files' => 'P1c-1 (ADR-966.19) : certificat médical, casier judiciaire, RIB, numéro de sécurité sociale — sensibles, fermés par la politique d\'exposition (option A)',
         'core.documents:document_details' => 'documents.manage — RÉSERVE R2 : gestion documentaire ≠ consultation de tous les dossiers, à trancher avec P1c-1',
         'workforce_payroll:payroll' => 'écrans de paie à l\'échelle de l\'entreprise pour compensation_read (aucun filtre par salarié, vérifié ADR-966.12)',
         'workforce_payroll:dsn' => 'déclarations de l\'entreprise (payroll_export, sans filtre par salarié dans l\'application)',
