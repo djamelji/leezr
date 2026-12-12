@@ -35510,3 +35510,36 @@ Changements dans les tables partielles :
 - 16 structures passent de « à faire » à « complète ».
 - `member_documents`, `company_documents` et `generated_documents` sont désormais couverts colonne par colonne.
 - `published_payslips` passe en **partielle** : ses fichiers sont exportés, mais ses métadonnées de paie relèvent de P1b-7, confidentiel.
+
+### ADR-966.5 — P1b-5a : planning et temps (2026-12-12)
+
+**Découpage.** P1b-5 compte une trentaine de tables. Il est découpé en deux :
+- **5a**, planning et temps ;
+- **5b**, notes de frais, arrivées, annonces, cooptation, avenants et documents de sortie.
+
+**Projection de table générique (Core, `TableProjection`).** Chaque colonne de sortie est soit une colonne source, soit une colonne source passée par une fonction de conversion, qui peut déclarer d'autres colonnes lues. Les colonnes sources du dataset (`sourceColumns`) sont **dérivées de la même carte que l'export**. Ce qui est déclaré ne peut donc jamais diverger de ce qui est exporté.
+
+**`workforce_planning:planning`** (ordre 220, module `workforce_planning`) : 9 fichiers dans `workforce/planning/`.
+- Contenu : lieux, catégories et besoins de couverture, modèles de créneaux et leur composition, activités types, semaines types et leurs lignes, activités planifiées, échanges de créneaux.
+- Les identifiants sont conservés, pour que les fichiers se joignent. Les salariés sont désignés par leur matricule, les membres par leur nom.
+- **Jamais exporté** : le secret QR d'un lieu.
+- `workforce_planning_operations` (pile annuler/rétablir de l'éditeur) : **exclusion technique définitive**. Le planning résultant est exporté.
+
+**`workforce:time_details`** (ordre 230, module `workforce`) : 8 fichiers dans `workforce/time/details/`.
+- Contenu :
+  - périodes de feuilles de temps : totaux, circuit de validation, et **règles appliquées** (instantané sans `company_id`) ;
+  - déclarations journalières ;
+  - politiques de temps et leurs affectations ;
+  - régularisations ;
+  - entretiens de charge ;
+  - incidents de présence et leur historique.
+- **La justification libre et le document joint d'un incident ne sont pas exportés** : ils peuvent révéler la santé. Ils relèvent de la politique du propriétaire (P1b-7) et sont comptés dans le manifeste. La table est **partielle**.
+- `workforce_request_escalations` (routage des relances) : **exclusion technique définitive**.
+
+**Preuves** (`DataExtractPlanningTimeTest`) :
+- des valeurs de chaque table, et les jointures par identifiant ;
+- l'instantané de règles sans `company_id` ;
+- les clés JSON inconnues déclarées ;
+- 8 valeurs interdites absentes de toute l'archive : secret QR, justification, document, clé inconnue, `company_id` de l'instantané, clé de dédoublonnage, jumelle.
+
+**Couverture.** 15 structures passent à « complète », 1 à « partielle », 2 à « exclusion technique définitive ».

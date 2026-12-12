@@ -31,6 +31,7 @@ final class WorkforceExtract implements DataExtractProvider
                 sensitivity: 'personal', tables: ['workforce_time_entries', 'workforce_time_entry_breaks', 'workforce_timesheet_lines', 'workforce_shifts', 'workforce_leave_requests'],
                 temporal: 'date', partition: 'year', produce: fn (Company $c, ExtractSink $sink) => self::time($c, $sink)),
             ...WorkforceOrganisationExtract::datasets(),
+            ...TimeDetailsExtract::datasets(),
         ];
     }
 

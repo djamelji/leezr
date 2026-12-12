@@ -83,6 +83,7 @@ class WorkforcePlanningModule implements ModuleDefinition
                 'steps' => ['access'],
                 'readiness' => \App\Modules\Workforce\Planning\PlanningSetupReadiness::class,
             ],
+            dataExtract: [\App\Modules\Workforce\Planning\Extract\PlanningExtract::class], // P1b-5a — Data Extract Engine (ADR-966)
         );
     }
 }
