@@ -59,6 +59,15 @@ final class ExtractSink
      */
     public function __destruct()
     {
+        if ($this->temps !== []) {
+            // an archive still OPEN when its sink goes is abandoned (an error escaped before the close) : its pending entries are
+            // dropped first, so libzip never tries to read the files removed below when the archive object itself goes
+            try {
+                $this->zip->unchangeAll();
+            } catch (\ValueError) {
+                // closed (the normal case) or never opened : nothing pending
+            }
+        }
         foreach ($this->temps as $tmp) {
             @unlink($tmp);
         }

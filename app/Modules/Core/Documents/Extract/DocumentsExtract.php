@@ -104,17 +104,21 @@ final class DocumentsExtract implements DataExtractProvider
             if ($table === 'published_payslips') {
                 $q->whereNull('superseded_at')->whereNull('revoked_at');
             }
-            foreach ($q->orderBy('id')->cursor() as $d) {
-                if (($refusal = self::refusal($company, $sink, $table, (int) $d->id)) !== null) {
-                    $withheld[$refusal] = ($withheld[$refusal] ?? 0) + 1;
+            // ADR-974 (P1c-5.3) : batches of 500 by id ; the registry owners of a batch are read at once (no query per document)
+            foreach (\App\Core\DataExtract\KeysetCursor::batches($q, [['column' => "$table.id", 'field' => 'id', 'unique' => true]], 500) as $batch) {
+                $files->prefetch($batch->pluck('file_path'));
+                foreach ($batch as $d) {
+                    if (($refusal = self::refusal($company, $sink, $table, (int) $d->id)) !== null) {
+                        $withheld[$refusal] = ($withheld[$refusal] ?? 0) + 1;
 
-                    continue;
+                        continue;
+                    }
+                    $name = $src['name'] ? ($d->{$src['name']} ?: basename($d->file_path)) : basename($d->file_path);
+                    $target = $src['dir'].'/'.$d->id.'_'.Str::limit(preg_replace('/[^\w.\- ]+/u', '_', $name), 120, '');
+                    // P1b-4 bis : ownership proven, bytes verified against the recorded SHA-256 on the copy the archive takes
+                    $status = $files->include($d->file_path, $d->file_sha256 ?? null, $target);
+                    $index[] = ['kind' => $src['kind'], 'id' => $d->id, 'file' => $status === FileInclusion::INCLUDED ? $target : '', 'status' => $status];
                 }
-                $name = $src['name'] ? ($d->{$src['name']} ?: basename($d->file_path)) : basename($d->file_path);
-                $target = $src['dir'].'/'.$d->id.'_'.Str::limit(preg_replace('/[^\w.\- ]+/u', '_', $name), 120, '');
-                // P1b-4 bis : ownership proven, bytes verified against the recorded SHA-256 on the copy the archive takes
-                $status = $files->include($d->file_path, $d->file_sha256 ?? null, $target);
-                $index[] = ['kind' => $src['kind'], 'id' => $d->id, 'file' => $status === FileInclusion::INCLUDED ? $target : '', 'status' => $status];
             }
         }
         $sink->csv('documents/index.csv', 'documents', ['kind', 'id', 'file', 'status'], $index);

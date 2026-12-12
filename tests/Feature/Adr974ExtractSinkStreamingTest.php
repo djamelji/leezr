@@ -120,6 +120,23 @@ class Adr974ExtractSinkStreamingTest extends TestCase
         $this->assertSame($before, self::dirs());
     }
 
+    public function test_a_sink_dropped_while_its_archive_is_still_open_leaves_no_dangling_entry(): void
+    {
+        $before = self::dirs();
+        $zip = $this->open();
+        $sink = new ExtractSink($zip);
+        $sink->csv('data/a.csv', 'audit', ['a'], [['a' => str_repeat('y', 300000)]]);
+        unset($sink); // an error escaped before the close : the archive is abandoned
+        $this->assertSame($before, self::dirs());
+        set_error_handler(fn ($no, $msg) => throw new \ErrorException($msg, 0, $no));
+        try {
+            $zip->close(); // libzip must not look for the removed files (« Can't open file »)
+            $this->addToAssertionCount(1);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
     public function test_a_large_csv_does_not_grow_php_memory_with_its_size(): void
     {
         $zip = $this->open();

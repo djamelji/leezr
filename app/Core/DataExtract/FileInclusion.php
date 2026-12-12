@@ -48,10 +48,36 @@ final class FileInclusion
 
     private readonly int $budget;
 
+    /**
+     * ADR-974 (P1c-5.3) — the registry owners of the CURRENT batch only (path_hash => company id, null = not registered or
+     * no company) : one grouped read per batch instead of one per file. A fact of the registry, never a decision : every
+     * other check still runs file by file ; a path outside the batch is read on its own.
+     *
+     * @var array<string, ?int>|null
+     */
+    private ?array $owners = null;
+
     /** @param  list<string>  $conventions  exact path conventions of the provider's producers, « {company} » = the tenant segment */
     public function __construct(private readonly ExtractSink $sink, private readonly int $companyId, private readonly array $conventions, private readonly string $disk = 'local')
     {
         $this->budget = (int) config('company_lifecycle.export.max_document_bytes');
+    }
+
+    /** ADR-974 — reads the registry owners of a batch of paths at once (replaces the previous batch : memory bounded by the batch). */
+    public function prefetch(iterable $paths): void
+    {
+        $owners = [];
+        foreach ($paths as $path) {
+            if (is_string($path) && self::canonical($path)) {
+                $owners[StoredFile::hashOf($this->disk, $path)] = null;
+            }
+        }
+        foreach (array_chunk(array_keys($owners), 500) as $chunk) {
+            foreach (DB::table('stored_files')->where('disk', $this->disk)->whereIn('path_hash', $chunk)->get(['path_hash', 'company_id']) as $r) {
+                $owners[$r->path_hash] = $r->company_id === null ? null : (int) $r->company_id; // path_hash is unique : one row at most
+            }
+        }
+        $this->owners = $owners;
     }
 
     /** @return string the status ; the file is in the archive at $target only when it is INCLUDED */
@@ -72,7 +98,9 @@ final class FileInclusion
         if ($tenant !== null && $tenant !== $this->companyId) {
             return $this->count(self::FOREIGN); // the path itself names another company : no registry entry can override it
         }
-        $owner = DB::table('stored_files')->where('disk', $this->disk)->where('path_hash', StoredFile::hashOf($this->disk, $path))->value('company_id');
+        $hash = StoredFile::hashOf($this->disk, $path);
+        $owner = $this->owners !== null && array_key_exists($hash, $this->owners) ? $this->owners[$hash]
+            : DB::table('stored_files')->where('disk', $this->disk)->where('path_hash', $hash)->value('company_id');
         if ($owner !== null && (int) $owner !== $this->companyId) {
             return $this->count(self::FOREIGN);
         }

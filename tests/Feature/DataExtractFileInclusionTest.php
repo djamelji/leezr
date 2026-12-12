@@ -57,6 +57,47 @@ class DataExtractFileInclusionTest extends TestCase
 
     public function test_every_adversarial_reference_gets_its_own_status_and_is_never_shipped(): void
     {
+        $this->adversarial(false);
+    }
+
+    /** ADR-974 — the same verdicts when the registry owners were read in one batch (prefetch) : a fact, never a decision */
+    public function test_the_batched_registry_read_gives_exactly_the_same_verdicts(): void
+    {
+        $this->adversarial(true);
+    }
+
+    /** ADR-974 — registry reads grow with the number of batches, not with the number of documents */
+    public function test_registry_reads_depend_on_batches_not_documents(): void
+    {
+        $paths = array_map(fn ($i) => "expenses/1/doc-$i.pdf", range(1, 1200));
+        foreach (array_chunk($paths, 300) as $chunk) {
+            DB::table('stored_files')->insert(array_map(fn ($p) => ['company_id' => self::COMPANY, 'disk' => 'local', 'path' => $p, 'path_hash' => StoredFile::hashOf('local', $p),
+                'size_bytes' => 1, 'category' => 'documents', 'purpose' => 'optional', 'created_at' => now(), 'updated_at' => now()], $chunk));
+        }
+        $disk = Storage::disk('local');
+        foreach ($paths as $p) {
+            $disk->put($p, 'x');
+        }
+        $reads = 0;
+        DB::listen(function ($q) use (&$reads) {
+            if (str_contains($q->sql, 'stored_files')) {
+                $reads++;
+            }
+        });
+        $files = new FileInclusion(new ExtractSink($this->zip), self::COMPANY, ['expenses/{company}/']);
+        $included = 0;
+        foreach (array_chunk($paths, 500) as $batch) { // as DocumentsExtract : one prefetch per batch of 500
+            $files->prefetch($batch);
+            foreach ($batch as $p) {
+                $included += $files->include($p, null, 'files/'.md5($p)) === FileInclusion::INCLUDED ? 1 : 0;
+            }
+        }
+        $this->assertSame(1200, $included);
+        $this->assertSame(3, $reads, '1 200 documents in 3 batches : 3 registry reads (it was 1 200)');
+    }
+
+    private function adversarial(bool $prefetch): void
+    {
         $disk = Storage::disk('local');
         foreach (['expenses/1/ok.pdf', 'expenses/10/similar.pdf', 'archive/1/expenses/x.pdf', 'expenses/1/registered-elsewhere.pdf', 'expenses/2/registered-here.pdf',
             'shared/registered.pdf', 'shared/nothing.pdf', 'expenses/1/altered.pdf', 'expenses/1/file'] as $p) {
@@ -90,11 +131,29 @@ class DataExtractFileInclusionTest extends TestCase
             'expenses/1/gone.pdf' => [null, FileInclusion::MISSING],
             'expenses/1' => [null, FileInclusion::MISSING], // a directory is not a file
         ];
+        $registryReads = 0;
+        DB::listen(function ($q) use (&$registryReads) {
+            if (str_contains($q->sql, 'stored_files')) {
+                $registryReads++;
+            }
+        });
+        if ($prefetch) {
+            $files->prefetch(array_keys($cases));
+        }
         $got = [];
         foreach ($cases as $path => [$sha, $expected]) {
             $got[$path] = $files->include($path, $sha, 'files/'.md5($path).'.pdf');
         }
         $this->assertSame(array_map(fn ($c) => $c[1], $cases), $got);
+        if ($prefetch) {
+            $this->assertSame(1, $registryReads, 'one grouped registry read for the batch, none per file');
+            // a path outside the prefetched batch is read on its own (never answered from a stale batch) — separate instance,
+            // so the declared counts below stay those of the cases
+            $other = new FileInclusion(new ExtractSink(new ZipArchive), self::COMPANY, ['expenses/{company}/']);
+            $other->prefetch(['expenses/1/ok.pdf']);
+            $this->assertSame(FileInclusion::FOREIGN, $other->include('expenses/1/registered-elsewhere.pdf', null, 'files/again.pdf'));
+            $this->assertSame(3, $registryReads, 'the batch read, then the out-of-batch path read on its own');
+        }
         $files->declare('test', 'file', 'index.csv');
         $this->zip->close();
         @unlink($outside);
