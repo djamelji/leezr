@@ -56,7 +56,7 @@ final class DeviceAvailability
                 }
 
                 return DeviceSession::query()->where('device_id', $id)->whereNull('ended_at')
-                    ->update(['ended_at' => $d->last_seen_at, 'end_reason' => 'timeout']);
+                    ->update(['ended_at' => $d->last_seen_at, 'closed_at' => now(), 'last_heartbeat_at' => $d->last_seen_at, 'end_reason' => 'timeout']);
             });
         }
 
@@ -76,38 +76,61 @@ final class DeviceAvailability
         $mass = $silentCount >= (int) $cfg['mass_min'] && $silentCount >= (float) $cfg['mass_ratio'] * max(1, $supervised->count());
         $out['mass'] = $mass;
 
-        $massAlert = Cache::get(self::MASS_ALERT);
-        if (! $mass && $massAlert !== null) {
-            self::resolveAlert((string) $massAlert);
-            Cache::forget(self::MASS_ALERT);
-            $out['alerts_resolved']++;
-        }
-        if ($grace) {
-            return $out;
-        }
-        if ($mass) {
-            if ($massAlert === null) {
-                $alert = SecurityDetector::raiseEpisode('device.offline_mass', ['silent_devices' => $silentCount, 'supervised' => $supervised->count()]);
+        // the collective episode is decided under an ATOMIC lock (two sweeps may overlap : found by the MySQL race
+        // « double sweep », where each raised its own device.offline_mass) ; the stored id is re-read inside the lock
+        $massOutcome = Cache::lock('devices:availability:mass', 30)->block(10, function () use ($mass, $grace, $silentCount, $supervised, $cfg) {
+            $raised = $resolved = 0;
+            $massAlert = Cache::get(self::MASS_ALERT);
+            if (! $mass && $massAlert !== null) {
+                self::resolveAlert((string) $massAlert);
+                Cache::forget(self::MASS_ALERT);
+                $resolved++;
+            }
+            if ($mass && ! $grace && $massAlert === null) {
+                // factual : how many were silent together ; never a claim about the cause
+                $alert = SecurityDetector::raiseEpisode('device.offline_mass', ['silent_devices' => $silentCount, 'supervised' => $supervised->count(),
+                    'silent_for_seconds_at_least' => (int) $cfg['alert_after']]);
                 Cache::forever(self::MASS_ALERT, $alert->id);
-                $out['alerts_raised']++;
+                $raised++;
             }
 
+            return [$raised, $resolved];
+        });
+        $out['alerts_raised'] += $massOutcome[0];
+        $out['alerts_resolved'] += $massOutcome[1];
+        if ($grace || $mass) {
             return $out;
         }
 
-        // 3. one alert per episode
-        (clone $silent)->whereNull('offline_alert_id')->each(function (Device $d) use (&$out) {
-            $alert = SecurityDetector::raiseEpisode('device.offline', ['device' => $d->public_id, 'name' => $d->name,
-                'last_seen_at' => $d->last_seen_at?->toIso8601String()]);
-            $won = Device::query()->whereKey($d->id)->whereNull('offline_alert_id')->update(['offline_alert_id' => $alert->id]);
-            if ($won === 1) {
-                $out['alerts_raised']++;
-            } else {
-                $alert->delete();                                                  // lost a race : never two alerts for one episode
-            }
+        // 3. one alert per episode — decided under the device row lock, re-checked there : a concurrent sweep (or a
+        //    heartbeat) waits, then finds the episode already alerted (or the device back) ; no alert is ever created
+        //    then deleted, so none is published or logged twice (ChatGPT review of DM-1B)
+        $alertAfter = (int) $cfg['alert_after'];
+        (clone $silent)->whereNull('offline_alert_id')->pluck('id')->each(function (int $id) use (&$out, $now, $alertAfter) {
+            $out['alerts_raised'] += DB::transaction(function () use ($id, $now, $alertAfter) {
+                $d = Device::query()->whereKey($id)->lockForUpdate()->first();
+                if ($d === null || $d->offline_alert_id !== null || $d->status !== DeviceStatus::ACTIVE || $d->last_seen_at === null
+                    || $d->last_seen_at->getTimestamp() > $now->getTimestamp() - $alertAfter) {
+                    return 0;
+                }
+                $alert = SecurityDetector::raiseEpisode('device.offline', ['device' => $d->public_id, 'name' => $d->name,
+                    'last_seen_at' => $d->last_seen_at->toIso8601String()]);
+                $d->forceFill(['offline_alert_id' => $alert->id])->saveQuietly();
+
+                return 1;
+            });
         });
 
         return $out;
+    }
+
+    /**
+     * ADR-967.4 — can presence be trusted right now ? Not during the grace that follows a supervision gap : devices may
+     * look silent only because Leezr itself could not receive them. Presence is then « unknown ».
+     */
+    public static function supervisionReliable(): bool
+    {
+        return (int) Cache::get(self::GRACE_UNTIL, 0) <= now()->getTimestamp();
     }
 
     /** Automatic resolution (resolved_by null = the system). An alert already handled by an operator is left as it is. */

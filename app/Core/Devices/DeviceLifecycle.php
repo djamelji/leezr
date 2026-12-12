@@ -80,7 +80,7 @@ final class DeviceLifecycle
     {
         DeviceToken::query()->where('device_id', $lockedDevice->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
         DeviceSession::query()->where('device_id', $lockedDevice->id)->whereNull('ended_at')
-            ->update(['ended_at' => now(), 'end_reason' => $reason]);
+            ->update(['ended_at' => now(), 'closed_at' => now(), 'last_heartbeat_at' => $lockedDevice->last_seen_at, 'end_reason' => $reason]);
     }
 
     private function transition(Device $device, string $to, string $action, DeviceActor $actor, array $attributes, string $cutReason, array $metadata): Device

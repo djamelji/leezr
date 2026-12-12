@@ -23,6 +23,12 @@ $approve = function (?\App\Core\Devices\Models\Device $repair = null) use ($flow
     return $started['device_code'];
 };
 
+// supervision races start from a clean fleet : earlier race devices are retired (this database is the isolated one)
+if (in_array(getenv('RACE_MODE'), ['silent', 'mass'], true)) {
+    \App\Core\Devices\Models\Device::where('name', 'Race screen')->where('status', 'active')->update(['status' => 'revoked', 'revoked_at' => now()]);
+    \App\Core\Security\SecurityAlert::where('alert_type', 'like', 'device.offline%')->where('status', 'open')->update(['status' => 'resolved', 'resolved_at' => now()]);
+    \Illuminate\Support\Facades\Cache::forget('devices:availability:mass_alert');
+}
 $out = ['operator' => $op->id, 'role' => $role->id];
 $mode = getenv('RACE_MODE');
 if (in_array($mode, ['exchange', 'rbac'], true)) {
@@ -32,6 +38,19 @@ if (in_array($mode, ['exchange', 'rbac'], true)) {
     $ex = $flow->exchange($codeA, '127.0.0.1');
     $out['device'] = $ex['device']->id;
     $out['refresh'] = $ex['tokens']['refresh_token'];
+    if ($mode === 'mass') {
+        for ($i = 0; $i < 5; $i++) {                       // 6 silent devices in all : a collective episode
+            $more = $flow->exchange($approve(), '127.0.0.1');
+            \App\Core\Devices\Models\Device::whereKey($more['device']->id)->update(['last_seen_at' => now()->subMinutes(11)]);
+        }
+        $mode = 'silent';
+    }
+    if ($mode === 'silent') {
+        // silent for 11 min, sweep history fresh (no supervision-gap grace) : two sweeps race to alert the episode
+        \App\Core\Devices\Models\Device::whereKey($ex['device']->id)->update(['last_seen_at' => now()->subMinutes(11)]);
+        \Illuminate\Support\Facades\Cache::put('devices:availability:last_run', now()->getTimestamp(), 3600);
+        \Illuminate\Support\Facades\Cache::forget('devices:availability:grace_until');
+    }
     if ($mode === 'prune') {
         // an aged closed family on the same device : the purge must delete it while the live family rotates untouched
         \App\Core\Devices\Models\DeviceToken::create(['device_id' => $ex['device']->id, 'type' => 'refresh', 'auth_mode' => 'native_bearer',

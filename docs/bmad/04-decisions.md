@@ -36621,3 +36621,31 @@ Les points 2 à 9 suivront dans ce lot. La définition unique de « Impayé » (
 - **Concurrence** : 7ᵉ scénario « purge contre rotation » ajouté à `tests/concurrency/device-race.sh`. Il a été répété sur SQLite ; **l'exécution sur MySQL reste à faire**.
 
 **Tests** : `Adr9673DeviceSupervisionTest` (13). La classe de test `ScreenApplication` est déplacée dans `tests/Fixtures/Devices`.
+
+### ADR-967.4 — Device Manager : assainissement de la recette, concurrence MySQL réelle, précisions serveur de DM-3
+
+**Date** : 2026-12-12 · **Statut** : implémenté sur `feature/device-manager-live-cockpit` (non fusionné) · **Cadre** : directive du propriétaire « rien de bâclé » (aucune réserve reportée), revue DM-1B
+
+**Constats et décisions** :
+- **Les 17 échecs dits « d'environnement » sont résolus**, sans modifier aucun test :
+  - `ExampleTest` : le build Vite n'avait jamais été fait dans le worktree (`pnpm build`) ;
+  - 16 tests de session (`Adr8011PlatformSessionSupportTest`, `TwoFactorAuthTest`) : `APP_URL` était absent. Les tests envoient `Origin: https://leezr.test`, que Sanctum ne traite en « stateful » que si `APP_URL` vaut ce domaine.
+
+  Avec ces deux conditions, la suite complète est verte. Le fichier d'environnement du worktree, à créer par le propriétaire, doit contenir `APP_URL=https://leezr.test`.
+- **Base isolée** `leezr_live_cockpit`, créée sur le MySQL local (root sans mot de passe, configuration Homebrew par défaut), migrée et peuplée par `PlatformSeeder`. Aucune autre base n'a été touchée.
+- **Recette de concurrence réelle sur MySQL** (`tests/concurrency/device-race.sh`) : 10 scénarios, chacun avec deux processus PHP indépendants synchronisés sur un même instant, 3 tours, **30 contrôles sur 30**.
+  - Scénarios : double échange, double rafraîchissement, rafraîchissement contre suspension, rafraîchissement contre révocation, double réappairage, retrait RBAC contre émission, purge contre rotation, double heartbeat, double balayage, double balayage en panne collective.
+  - Chaque tour a un seul gagnant ; le perdant reçoit le refus attendu (`invalid_grant`, `token_reused`, `access_denied`, `throttled`, 0 alerte).
+- **Défaut réel trouvé par la course et corrigé** : deux balayages simultanés levaient chacun une alerte `device.offline_mass`, car la déduplication par cache n'était pas atomique. La décision collective est maintenant prise sous `Cache::lock`, et l'identifiant est relu dans le verrou.
+- **Alerte individuelle** : décidée sous le verrou de la ligne appareil, avec revérification. Plus aucune alerte n'est créée puis supprimée, donc rien n'est publié ni journalisé en double.
+- **Alerte collective factuelle** : elle donne des comptes (appareils silencieux, parc supervisé, durée minimale) et ne présume jamais de la cause.
+- **Présence `unknown`** pendant la grâce qui suit un trou de supervision (`DeviceAvailability::supervisionReliable`), exposée dans l'API (`supervision_reliable`).
+- **Historique** : migration `2027_01_10_000500`, qui distingue trois instants pour chaque session :
+  - `last_heartbeat_at` : dernière preuve de vie ;
+  - `ended_at` : perte estimée (le dernier battement pour un silence, l'acte pour une suspension, une révocation ou un remplacement) ;
+  - `closed_at` : détection par Leezr.
+- **API de liste** (`GET /api/platform/devices`) :
+  - pagination serveur (5 à 100 lignes) ;
+  - filtres `status` et `presence` (calculée en requête avec les mêmes seuils, `DevicePresenceFilter`) ;
+  - recherche par nom, avec un `LIKE … ESCAPE '!'` portable entre SQLite et MySQL ;
+  - compteurs du parc (`summary`).

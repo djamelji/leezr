@@ -16,5 +16,8 @@ echo json_encode([
     'live_refresh' => $live->count(),
     'live_families' => $live->distinct('family_id')->count('family_id'),
     'closed_left' => DeviceToken::whereIn('device_id', $devices->pluck('id'))->where('family_id', 'like', 'OLDrace%')->count(),
+    'open_sessions' => \App\Core\Devices\Models\DeviceSession::whereIn('device_id', $devices->pluck('id'))->whereNull('ended_at')->count(),
+    'offline_alerts' => \App\Core\Security\SecurityAlert::where('alert_type', 'device.offline')->where('evidence', 'like', '%'.($devices->first()->public_id ?? '-').'%')->count(),
+    'mass_open' => \App\Core\Security\SecurityAlert::where('alert_type', 'device.offline_mass')->where('status', 'open')->count(),
     'usable_but_uncovered' => $devices->filter(fn ($d) => $d->isUsable() && ! $coverage->deviceStillValid($d))->count(),
 ]);
