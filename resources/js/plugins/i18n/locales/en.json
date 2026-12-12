@@ -17422,6 +17422,10 @@
     }
   },
   "leaveRegularisation": {
+    "exclude": "Exclude",
+    "excludeOne": "Exclude {name} (already regularised outside Leezr)",
+    "already": "Already credited",
+    "excludeHint": "Tick the people whose month was already regularised outside Leezr: they will not be credited, and their exclusion is kept with the decision.",
     "title": "Leave accrual to regularise",
     "intro": "{n} month(s) of accrual were not recorded while the module was interrupted. Employees keep their rights and nothing was credited automatically: review each month.",
     "month": "Month",
@@ -17443,7 +17447,7 @@
     "reason": "Reason",
     "reasonHint": "Required (at least 5 characters), kept in the history.",
     "acknowledge": "Acknowledge without credit",
-    "credit_action": "Credit",
+    "credit_action": "Credit {n} person(s)",
     "doneCredited": "{month} credited for {n} person(s).",
     "doneAcknowledged": "{month} acknowledged without credit."
   },

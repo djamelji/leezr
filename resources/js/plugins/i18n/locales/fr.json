@@ -17451,6 +17451,10 @@
     }
   },
   "leaveRegularisation": {
+    "exclude": "Exclure",
+    "excludeOne": "Exclure {name} (déjà régularisé hors Leezr)",
+    "already": "Déjà crédité",
+    "excludeHint": "Cochez les personnes dont ce mois a déjà été régularisé hors Leezr : elles ne seront pas créditées, et leur exclusion est conservée avec la décision.",
     "title": "Acquisitions de congés à régulariser",
     "intro": "{n} mois d'acquisition n'ont pas été enregistrés pendant l'interruption du module. Les droits des salariés ne sont pas perdus et rien n'a été crédité automatiquement : examinez chaque mois.",
     "month": "Mois",
@@ -17472,7 +17476,7 @@
     "reason": "Motif",
     "reasonHint": "Obligatoire (5 caractères minimum), conservé dans l'historique.",
     "acknowledge": "Constater sans crédit",
-    "credit_action": "Créditer",
+    "credit_action": "Créditer {n} personne(s)",
     "doneCredited": "{month} crédité pour {n} personne(s).",
     "doneAcknowledged": "{month} constaté sans crédit."
   },

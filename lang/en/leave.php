@@ -23,6 +23,8 @@ return [
     'paid_leave_current_more_favourable' => 'Your current right (:current days a year) is more favourable than the rule (:legal): keep it as your own right (« Our yearly right »).',
     'rounding_blocked' => 'Legal rounding refused: :reasons.',
     'regularisation' => [
+        'preview_changed' => 'The preview is no longer up to date (contracts, rules or accruals changed since): nothing was credited, review the new preview.',
+        'handed_to_hr' => 'Month :period is handed to the HR regularisation (Leave › Balances): the monthly accrual does not credit it.',
         'unknown' => 'This month is not to be regularised.',
         'period_closed' => 'This leave period is already closed: the month can no longer be credited, only acknowledged.',
     ],

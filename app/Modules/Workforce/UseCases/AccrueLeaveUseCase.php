@@ -23,11 +23,7 @@ class AccrueLeaveUseCase
      *
      * @return int Number of employees processed
      */
-    /**
-     * @param  bool  $contractsOfThePeriod  ADR-965.3 — a PAST month regularised by HR : the people under contract DURING that
-     *                                      month (active, suspended or since terminated), not today's staff
-     */
-    public function execute(int $companyId, string $periodKey, ?int $onlyTypeId = null, bool $contractsOfThePeriod = false): int
+    public function execute(int $companyId, string $periodKey, ?int $onlyTypeId = null): int
     {
         // Parse period_key to determine month number
         $parts = explode('-', $periodKey);
@@ -42,6 +38,11 @@ class AccrueLeaveUseCase
             throw new \DomainException(__('workforce_errors.invalid_month_in_period_key', ['p1' => $month]));
         }
         self::assertAccruable($companyId, $periodKey);
+        // ADR-965.3 — a month missed while the module was off belongs to the HR regularisation (credit or acknowledge) :
+        // the monthly accrual never credits it behind HR's back (e.g. a manual « leave:accrue --period »)
+        if (self::handedToHr($companyId, $periodKey)) {
+            throw new \DomainException(__('leave.regularisation.handed_to_hr', ['period' => $periodKey]));
+        }
 
         // Get all enabled leave types with monthly accrual for this company
         $leaveTypes = LeaveType::withoutCompanyScope()
@@ -56,17 +57,6 @@ class AccrueLeaveUseCase
         }
 
         // Get all active employees with active current contracts
-        if ($contractsOfThePeriod) {
-            $from = $periodKey.'-01';
-            $to = \Carbon\Carbon::parse($from)->endOfMonth()->toDateString();
-            $employees = Employee::withoutCompanyScope()->where('company_id', $companyId)
-                ->whereIn('id', EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)
-                    ->whereIn('status', [EmploymentContract::STATUS_ACTIVE, EmploymentContract::STATUS_SUSPENDED, EmploymentContract::STATUS_TERMINATED])
-                    ->whereDate('start_date', '<=', $to)->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $from))->select('employee_id'))
-                ->get()->filter(fn (Employee $e) => $e->isSalaried())->values();
-
-            return $this->accrueAll($companyId, $employees, $leaveTypes, $periodKey, $month);
-        }
         $employees = Employee::withoutCompanyScope()
             ->where('company_id', $companyId)
             // ADR-959.5 — acquisition follows the ACTIVE contract, not the administrative file : a hire whose file is not
@@ -86,6 +76,66 @@ class AccrueLeaveUseCase
         $employees = $employees->concat($leavers)->filter(fn (Employee $e) => $e->isSalaried())->values();
 
         return $this->accrueAll($companyId, $employees, $leaveTypes, $periodKey, $month);
+    }
+
+    /** ADR-965.3 — the month is noted for HR regularisation (pending, credited or acknowledged). */
+    public static function handedToHr(int $companyId, string $periodKey): bool
+    {
+        return \Illuminate\Support\Facades\Schema::hasTable('leave_accrual_regularisations')
+            && \Illuminate\Support\Facades\DB::table('leave_accrual_regularisations')->where('company_id', $companyId)->where('period_key', $periodKey)->exists();
+    }
+
+    /**
+     * ADR-965.3 — what the monthly accrual WOULD credit for a past month, for the people under contract DURING that month
+     * (active, suspended or since terminated), by the same rules (month factor, paid-leave rule, legacy figure). Pure
+     * computation : nothing is written, no event, no audit. A line whose idempotent key is already in the ledger is
+     * marked « already » (credited by another path) and is never credited again.
+     *
+     * @return list<array{employee_id:int, leave_type_id:int, amount:int, key:string, description:string, metadata:?array, already:bool}>
+     */
+    public function regularisationPlan(int $companyId, string $periodKey): array
+    {
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodKey)) {
+            throw new \DomainException(__('workforce_errors.invalid_period_key_format_expected_yyyy_mm', ['p1' => $periodKey]));
+        }
+        self::assertAccruable($companyId, $periodKey, checkOrder: false);
+        $month = (int) substr($periodKey, 5, 2);
+        $leaveTypes = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->enabled()
+            ->where('accrual_mode', LeaveType::ACCRUAL_MONTHLY)->orderBy('id')->get();
+        $from = $periodKey.'-01';
+        $to = \Carbon\Carbon::parse($from)->endOfMonth()->toDateString();
+        $employees = Employee::withoutCompanyScope()->where('company_id', $companyId)
+            ->whereIn('id', EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)
+                ->whereIn('status', [EmploymentContract::STATUS_ACTIVE, EmploymentContract::STATUS_SUSPENDED, EmploymentContract::STATUS_TERMINATED])
+                ->whereDate('start_date', '<=', $to)->where(fn ($q) => $q->whereNull('end_date')->orWhereDate('end_date', '>=', $from))->select('employee_id'))
+            ->orderBy('id')->get()->filter(fn (Employee $e) => $e->isSalaried())->values();
+        $lines = [];
+        foreach ($employees as $employee) {
+            $f = \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $periodKey);
+            foreach ($this->planEmployee($companyId, $employee->id, $leaveTypes, $periodKey, $month, $f['factor'], $f) as $l) {
+                $lines[] = $l + ['already' => LeaveLedgerEntry::withoutCompanyScope()->where('idempotency_key', $l['key'])->exists()];
+            }
+        }
+
+        return $lines;
+    }
+
+    /** ADR-965.3 — writes the given plan lines into the ledger (same keys as the monthly accrual), by an HR actor. */
+    public function creditPlan(int $companyId, string $periodKey, array $lines, int $actorId, string $reason): int
+    {
+        $people = [];
+        foreach ($lines as $l) {
+            if ($l['already']) {
+                continue;
+            }
+            LeaveLedger::credit(companyId: $companyId, employeeId: $l['employee_id'], leaveTypeId: $l['leave_type_id'], amount: $l['amount'],
+                entryType: LeaveLedgerEntry::TYPE_ACCRUAL, periodKey: $periodKey, correlationId: (string) Str::uuid(), idempotencyKey: $l['key'],
+                description: $l['description'].' — HR regularisation: '.$reason, actorType: 'user', actorId: $actorId, metadata: $l['metadata'],
+                auditCategory: 'workforce.leave.accrual');
+            $people[$l['employee_id']] = true;
+        }
+
+        return count($people);
     }
 
     private function accrueAll(int $companyId, $employees, $leaveTypes, string $periodKey, int $month): int
@@ -277,9 +327,38 @@ class AccrueLeaveUseCase
     private function accrueEmployee(int $companyId, int $employeeId, $leaveTypes, string $periodKey, int $month, float $prorationFactor = 1.0, array $basis = []): bool
     {
         $accrued = false;
+        foreach ($this->planEmployee($companyId, $employeeId, $leaveTypes, $periodKey, $month, $prorationFactor, $basis) as $l) {
+            LeaveLedger::credit(
+                companyId: $companyId,
+                employeeId: $employeeId,
+                leaveTypeId: $l['leave_type_id'],
+                amount: $l['amount'],
+                entryType: LeaveLedgerEntry::TYPE_ACCRUAL,
+                periodKey: $periodKey,
+                correlationId: (string) Str::uuid(),
+                idempotencyKey: $l['key'],
+                description: $l['description'],
+                actorType: 'system',
+                metadata: $l['metadata'],
+                auditCategory: 'workforce.leave.accrual',
+            );
+            $accrued = true;
+        }
+
+        return $accrued;
+    }
+
+    /**
+     * The monthly share of each monthly-accrual type for one employee — computed, never written (ADR-965.3 : the HR
+     * preview and the credit use this same computation).
+     *
+     * @return list<array{employee_id:int, leave_type_id:int, amount:int, key:string, description:string, metadata:?array}>
+     */
+    private function planEmployee(int $companyId, int $employeeId, $leaveTypes, string $periodKey, int $month, float $prorationFactor = 1.0, array $basis = []): array
+    {
+        $lines = [];
 
         foreach ($leaveTypes as $leaveType) {
-            $idempotencyKey = "accrual:{$employeeId}:{$leaveType->id}:{$periodKey}";
             // ADR-959.6 — a non-statutory type acquires only once the Company configured it, from that month
             $acq = (array) (($leaveType->metadata ?? [])['acquisition'] ?? []);
             if (($acq['status'] ?? null) === 'to_configure' || (($acq['from'] ?? null) && $periodKey < $acq['from'])) {
@@ -305,25 +384,17 @@ class AccrueLeaveUseCase
             }
 
             $prorated = $prorationFactor < 1.0;
-            LeaveLedger::credit(
-                companyId: $companyId,
-                employeeId: $employeeId,
-                leaveTypeId: $leaveType->id,
-                amount: $amount,
-                entryType: LeaveLedgerEntry::TYPE_ACCRUAL,
-                periodKey: $periodKey,
-                correlationId: (string) Str::uuid(),
-                idempotencyKey: $idempotencyKey,
-                description: ($prorated ? 'Pro-rata accrual' : 'Monthly accrual')." for {$leaveType->code} — period {$periodKey}"
+            $lines[] = [
+                'employee_id' => $employeeId,
+                'leave_type_id' => $leaveType->id,
+                'amount' => (int) $amount,
+                'key' => "accrual:{$employeeId}:{$leaveType->id}:{$periodKey}",
+                'description' => ($prorated ? 'Pro-rata accrual' : 'Monthly accrual')." for {$leaveType->code} — period {$periodKey}"
                     .($basis ? " — {$basis['covered_days']}/{$basis['days_in_month']} days covered, {$basis['suspended_days']} suspended (suspension rule: {$basis['suspension']})" : ''),
-                actorType: 'system',
-                metadata: $meta,
-                auditCategory: 'workforce.leave.accrual',
-            );
-
-            $accrued = true;
+                'metadata' => $meta,
+            ];
         }
 
-        return $accrued;
+        return $lines;
     }
 }

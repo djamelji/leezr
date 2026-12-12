@@ -24,6 +24,8 @@ return [
     'paid_leave_current_more_favourable' => 'Votre droit actuel (:current jours par an) est plus favorable que la règle (:legal) : conservez-le comme droit propre (« Notre droit annuel »).',
     'rounding_blocked' => 'Arrondi légal impossible : :reasons.',
     'regularisation' => [
+        'preview_changed' => "L'aperçu n'est plus à jour (contrats, règles ou acquisitions modifiés depuis) : rien n'a été crédité, relisez le nouvel aperçu.",
+        'handed_to_hr' => "Le mois :period est confié à la régularisation RH (Congés › Soldes) : l'acquisition mensuelle ne le crédite pas.",
         'unknown' => "Ce mois n'est pas à régulariser.",
         'period_closed' => 'Cette période de congés est déjà clôturée : le mois ne peut plus être crédité, seulement constaté.',
     ],

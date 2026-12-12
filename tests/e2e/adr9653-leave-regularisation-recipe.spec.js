@@ -5,7 +5,8 @@ import { loginCompany } from './helpers.js'
 
 // ADR-965.3 closure recipe — on the MARKED clone, the REAL monthly accrual left August and September « to regularise »
 // (the leave module was off) : the Company's HR reviews each month in Congés › Soldes, previews the real computation
-// (nothing written), credits August (double-click = credited once) and acknowledges September without credit.
+// (nothing written), excludes one person already regularised outside Leezr, credits August for the other one
+// (double-click = credited once) and acknowledges September without credit.
 const STATE = process.env.E2E_REG_STATE
 const OWNER = 'recette-stockage-5bis@recipe.test'
 const OUT = process.env.E2E_OUT || '/tmp'
@@ -40,6 +41,11 @@ test('RH : régularisation des mois d’acquisition manqués — aperçu, crédi
 
   expect(state().ledger['2026-08']).toBeUndefined()
   await expect(dialog.locator('[data-test="leave-regularisation-credit"]')).toBeDisabled()
+  // one person was already regularised in the external payroll : excluded, never credited
+  const excludedRow = preview.filter({ hasText: 'Régul' })
+
+  await excludedRow.getByRole('checkbox').check()
+  await expect(dialog.locator('[data-test="leave-regularisation-credit"]')).toContainText(`Créditer ${lines - 1} personne`)
   await dialog.getByRole('textbox', { name: 'Motif' }).fill('Module congés interrompu en août, droits vérifiés avec les contrats')
   await page.screenshot({ path: `${OUT}/reg-2-preview.png`, fullPage: true })
   await dialog.locator('[data-test="leave-regularisation-credit"]').dblclick()
@@ -55,7 +61,7 @@ test('RH : régularisation des mois d’acquisition manqués — aperçu, crédi
 
   const after = state()
 
-  expect(after.ledger['2026-08']).toBe(lines) // exactly the previewed lines, once despite the double-click
+  expect(after.ledger['2026-08']).toBe(lines - 1) // the previewed lines minus the excluded person, once despite the double-click
   expect(after.ledger['2026-09']).toBeUndefined()
   expect(after.regs.map(r => [r.period_key, r.status])).toEqual([['2026-08', 'credited'], ['2026-09', 'acknowledged']])
 

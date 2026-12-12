@@ -28,11 +28,14 @@ class LeaveAccrualRegularisationController extends Controller
 
     public function decide(Request $request, string $period): JsonResponse
     {
-        $d = $request->validate(['decision' => 'required|in:credit,acknowledge', 'reason' => 'required|string|min:5|max:500']);
+        $d = $request->validate(['decision' => 'required|in:credit,acknowledge', 'reason' => 'required|string|min:5|max:500',
+            'plan_hash' => 'required_if:decision,credit|nullable|string|size:64', 'excluded_employee_ids' => 'array|max:5000', 'excluded_employee_ids.*' => 'integer']);
         try {
-            return response()->json($this->service->decide((int) $request->attributes->get('company')->id, $period, $d['decision'], $d['reason'], (int) $request->user()->id));
+            return response()->json($this->service->decide((int) $request->attributes->get('company')->id, $period, $d['decision'], $d['reason'],
+                (int) $request->user()->id, $d['plan_hash'] ?? null, $d['excluded_employee_ids'] ?? []));
         } catch (\DomainException $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            return response()->json(['message' => $e->getMessage(), 'preview_changed' => $e->getCode() === LeaveAccrualRegularisationService::PREVIEW_CHANGED],
+                $e->getCode() === LeaveAccrualRegularisationService::PREVIEW_CHANGED ? 409 : 422);
         }
     }
 }
