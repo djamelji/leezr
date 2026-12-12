@@ -21,12 +21,14 @@ class DsnGatewayManager extends Manager
 {
     public function getDefaultDriver(): string
     {
-        return $this->config->get('workforce.dsn.gateway', 'null');
+        // « DSN_GATEWAY_DRIVER=null » in an environment file is read by Laravel as a PHP null, not as the driver named « null » :
+        // an absent or null setting means the null driver (no transmission), never a TypeError
+        return (string) ($this->config->get('workforce.dsn.gateway') ?? 'null');
     }
 
     protected function createNullDriver(): NullDsnGateway
     {
-        return new NullDsnGateway();
+        return new NullDsnGateway;
     }
 
     protected function createFileDriver(): FileDsnGateway
@@ -50,7 +52,7 @@ class DsnGatewayManager extends Manager
     {
         $client = $this->container->bound(NetEntreprises\NetEntreprisesClientInterface::class)
             ? $this->container->make(NetEntreprises\NetEntreprisesClientInterface::class)
-            : new FakeNetEntreprisesClient();
+            : new FakeNetEntreprisesClient;
 
         return new NetEntreprisesDsnGateway(
             client: $client,

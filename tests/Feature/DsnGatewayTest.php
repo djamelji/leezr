@@ -6,14 +6,14 @@ use App\Core\Audit\CompanyAuditLog;
 use App\Core\Markets\Market;
 use App\Core\Models\Company;
 use App\Core\Models\User;
-use App\Core\Workforce\DsnDeclaration;
 use App\Core\Workforce\Dsn\DsnPreflightChecker;
-use App\Core\Workforce\Dsn\PreflightResult;
 use App\Core\Workforce\Dsn\Gateway\DsnGatewayInterface;
 use App\Core\Workforce\Dsn\Gateway\DsnGatewayManager;
 use App\Core\Workforce\Dsn\Gateway\DsnSubmissionResult;
 use App\Core\Workforce\Dsn\Gateway\FileDsnGateway;
 use App\Core\Workforce\Dsn\Gateway\NullDsnGateway;
+use App\Core\Workforce\Dsn\PreflightResult;
+use App\Core\Workforce\DsnDeclaration;
 use App\Core\Workforce\PayrollRun;
 use App\Modules\Workforce\UseCases\SubmitDsnDeclarationUseCase;
 use Illuminate\Database\Eloquent\Model;
@@ -31,7 +31,9 @@ class DsnGatewayTest extends TestCase
     use RefreshDatabase;
 
     private Company $company;
+
     private User $user;
+
     private DsnDeclaration $declaration;
 
     protected function setUp(): void
@@ -119,7 +121,8 @@ class DsnGatewayTest extends TestCase
      */
     private function makeSubmitUseCase(DsnGatewayInterface $gateway): SubmitDsnDeclarationUseCase
     {
-        $bypassPreflight = new class extends DsnPreflightChecker {
+        $bypassPreflight = new class extends DsnPreflightChecker
+        {
             public function check(\App\Core\Workforce\DsnDeclaration $declaration): PreflightResult
             {
                 return PreflightResult::ready();
@@ -133,9 +136,15 @@ class DsnGatewayTest extends TestCase
     // NullDsnGateway
     // ═══════════════════════════════════════════════════════════════
 
+    public function test_a_null_setting_from_the_environment_file_means_the_null_driver(): void
+    {
+        config(['workforce.dsn.gateway' => null]); // « DSN_GATEWAY_DRIVER=null » as Laravel reads it
+        $this->assertSame('null', app(DsnGatewayManager::class)->getDefaultDriver());
+    }
+
     public function test_null_gateway_returns_success(): void
     {
-        $gateway = new NullDsnGateway();
+        $gateway = new NullDsnGateway;
         $result = $gateway->submit('any/path.dsn', [
             'company_id' => 1,
             'period_month' => '2026-04',
@@ -149,7 +158,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_null_gateway_reference_contains_metadata(): void
     {
-        $gateway = new NullDsnGateway();
+        $gateway = new NullDsnGateway;
         $result = $gateway->submit('test.dsn', [
             'company_id' => 42,
             'period_month' => '2026-03',
@@ -257,7 +266,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_submit_happy_path(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $result = $useCase->execute($this->declaration, $this->user->id);
 
         $this->assertSame(DsnDeclaration::STATUS_SUBMITTED, $result->status);
@@ -269,7 +278,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_submit_persists_to_database(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $useCase->execute($this->declaration, $this->user->id);
 
         $fresh = DsnDeclaration::withoutGlobalScopes()->find($this->declaration->id);
@@ -281,7 +290,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_submit_creates_audit_log(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $useCase->execute($this->declaration, $this->user->id);
 
         $log = CompanyAuditLog::where('company_id', $this->company->id)
@@ -302,7 +311,7 @@ class DsnGatewayTest extends TestCase
         $this->declaration->update(['status' => DsnDeclaration::STATUS_DRAFT]);
         Model::reguard();
 
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
 
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage("status is 'draft'");
@@ -315,7 +324,7 @@ class DsnGatewayTest extends TestCase
         $this->declaration->update(['status' => DsnDeclaration::STATUS_VALIDATED]);
         Model::reguard();
 
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
 
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage("status is 'validated'");
@@ -328,7 +337,7 @@ class DsnGatewayTest extends TestCase
         $this->declaration->update(['file_path' => null]);
         Model::reguard();
 
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
 
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage('no DSN file path');
@@ -341,7 +350,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_submit_idempotent_already_submitted(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
 
         // First submit
         $first = $useCase->execute($this->declaration, $this->user->id);
@@ -356,7 +365,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_submit_idempotent_already_accepted(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
 
         // Submit then accept
         $useCase->execute($this->declaration, $this->user->id);
@@ -373,7 +382,8 @@ class DsnGatewayTest extends TestCase
 
     public function test_submit_gateway_failure_throws_and_keeps_exported(): void
     {
-        $failingGateway = new class implements DsnGatewayInterface {
+        $failingGateway = new class implements DsnGatewayInterface
+        {
             public function submit(string $filePath, array $metadata): DsnSubmissionResult
             {
                 return DsnSubmissionResult::failure('Network error');
@@ -401,7 +411,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_mark_accepted_transitions_from_submitted(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $useCase->execute($this->declaration, $this->user->id);
 
         $result = $useCase->markAccepted($this->declaration, $this->user->id);
@@ -418,7 +428,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_mark_rejected_transitions_from_submitted(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $useCase->execute($this->declaration, $this->user->id);
 
         $result = $useCase->markRejected($this->declaration, $this->user->id, 'Invalid SIRET');
@@ -436,7 +446,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_mark_accepted_idempotent(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $useCase->execute($this->declaration, $this->user->id);
         $useCase->markAccepted($this->declaration, $this->user->id);
 
@@ -448,7 +458,7 @@ class DsnGatewayTest extends TestCase
     public function test_mark_rejected_blocks_from_exported(): void
     {
         // Cannot reject directly from exported (must submit first)
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
 
         $this->expectException(\DomainException::class);
         $useCase->markRejected($this->declaration, $this->user->id);
@@ -518,7 +528,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_submitted_immutability_blocks_arbitrary_updates(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $useCase->execute($this->declaration, $this->user->id);
 
         $this->expectException(\RuntimeException::class);
@@ -529,7 +539,7 @@ class DsnGatewayTest extends TestCase
 
     public function test_accepted_immutability_blocks_updates(): void
     {
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $useCase->execute($this->declaration, $this->user->id);
         $useCase->markAccepted($this->declaration, $this->user->id);
 
@@ -548,7 +558,7 @@ class DsnGatewayTest extends TestCase
         $hashBefore = $this->declaration->payload_hash;
         $fileBefore = $this->declaration->file_path;
 
-        $useCase = $this->makeSubmitUseCase(new NullDsnGateway());
+        $useCase = $this->makeSubmitUseCase(new NullDsnGateway);
         $useCase->execute($this->declaration, $this->user->id);
 
         $fresh = DsnDeclaration::withoutGlobalScopes()->find($this->declaration->id);
