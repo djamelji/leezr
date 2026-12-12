@@ -36,7 +36,8 @@ class AuditLogger
         $actor = $this->resolvePlatformActor();
 
         $log = PlatformAuditLog::create([
-            'actor_id' => $options['actorId'] ?? $actor['id'],
+            // ADR-967.1 : an EXPLICIT actorId (even null : system, unattended job) is never replaced by the request's operator
+            'actor_id' => array_key_exists('actorId', $options) ? $options['actorId'] : $actor['id'],
             'actor_type' => self::platformActorType($options['actorType'] ?? $actor['type']),
             'actor_role' => array_key_exists('actorType', $options) ? null : $actor['role'],
             'action' => $action,

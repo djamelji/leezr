@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Core\Audit\AuditAction;
 use App\Core\Audit\PlatformAuditLog;
 use App\Core\Devices\Contracts\DeviceApplication;
+use App\Core\Devices\DeviceActor;
 use App\Core\Devices\DeviceApplicationRegistry;
 use App\Core\Devices\DeviceCapabilities;
 use App\Core\Devices\DeviceLifecycle;
@@ -193,48 +194,50 @@ class Adr967DeviceFoundationsTest extends TestCase
 
         $device = $this->device(DeviceStatus::REVOKED);
         $this->expectException(\DomainException::class);
-        app(DeviceLifecycle::class)->reactivate($device);
+        app(DeviceLifecycle::class)->suspend($device, 'x', DeviceActor::system());
     }
 
-    public function test_suspension_and_revocation_cut_every_live_credential_and_are_audited(): void
+    public function test_suspension_and_revocation_cut_every_live_credential_and_are_audited_with_an_explicit_actor(): void
     {
         $op = $this->operator(['manage_devices', 'view_devices']);
-        $this->actingAs($op, 'platform');
-        // as inside a Platform HTTP request (the resolver only exists there) : AuditLogger reads the operator from it
-        request()->setUserResolver(fn ($guard = null) => auth()->guard($guard)->user());
         $life = app(DeviceLifecycle::class);
         $device = $this->device();
         $this->token($device);
         $this->token($device, DeviceToken::REFRESH);
         DeviceSession::create(['device_id' => $device->id, 'started_at' => now()]);
 
-        $life->suspend($device, 'Écran déplacé');
+        // no HTTP request, no authenticated user : the actor comes ONLY from the explicit context (ChatGPT review G)
+        $life->suspend($device, 'Écran déplacé', DeviceActor::operator($op->id));
         $this->assertSame('suspended', $device->status);
         $this->assertSame(0, DeviceToken::where('device_id', $device->id)->whereNull('revoked_at')->count());
         $this->assertSame('revoked', DeviceSession::where('device_id', $device->id)->value('end_reason'));
+        $this->assertFalse($device->fresh()->isUsable(), 'a suspended device comes back only through a re-pairing');
 
-        $life->reactivate($device);
-        $this->assertTrue($device->fresh()->isUsable());
-
-        $life->revoke($device, 'Appareil perdu', null, $op->id);
+        $life->revoke($device, 'Appareil perdu', DeviceActor::operator($op->id));
         $fresh = $device->fresh();
         $this->assertSame('revoked', $fresh->status);
         $this->assertNotNull($fresh->revoked_at);
         $this->assertSame($op->id, $fresh->revoked_by);
 
         $logs = PlatformAuditLog::where('target_type', 'device')->where('target_id', $device->public_id)->orderBy('created_at')->get();
-        $this->assertSame([AuditAction::DEVICE_SUSPENDED, AuditAction::DEVICE_REACTIVATED, AuditAction::DEVICE_REVOKED], $logs->pluck('action')->all());
+        $this->assertSame([AuditAction::DEVICE_SUSPENDED, AuditAction::DEVICE_REVOKED], $logs->pluck('action')->all());
         $this->assertSame(['admin'], $logs->pluck('actor_type')->unique()->values()->all());
-        $this->assertSame($op->id, $logs->last()->actor_id);
+        $this->assertSame([$op->id], $logs->pluck('actor_id')->unique()->values()->all());
         $this->assertSame('warning', $logs->last()->severity);
     }
 
-    public function test_device_and_system_can_be_audit_actors(): void
+    public function test_system_and_device_actors_are_never_attributed_to_a_logged_in_operator(): void
     {
+        $op = $this->operator(['manage_devices']);
+        $this->actingAs($op, 'platform');
+        request()->setUserResolver(fn ($guard = null) => auth()->guard($guard)->user());   // even with an operator known to the request
         $device = $this->device();
-        app(DeviceLifecycle::class)->suspend($device, 'Réutilisation de jeton détectée', ['type' => 'system', 'id' => null]);
-        app(DeviceLifecycle::class)->reactivate($device, ['type' => 'device', 'id' => $device->id]);
-        $this->assertSame(['system', 'device'], PlatformAuditLog::where('target_id', $device->public_id)->orderBy('created_at')->pluck('actor_type')->all());
+        app(DeviceLifecycle::class)->suspend($device, 'Réutilisation de jeton détectée', DeviceActor::system());
+        $other = $this->device();
+        app(DeviceLifecycle::class)->revoke($other, 'Auto-révocation', DeviceActor::device($other->id));
+        $rows = PlatformAuditLog::whereIn('target_id', [$device->public_id, $other->public_id])->orderBy('created_at')->get();
+        $this->assertSame(['system', 'device'], $rows->pluck('actor_type')->all());
+        $this->assertSame([null, $other->id], $rows->pluck('actor_id')->all());
     }
 
     // ── Secrets ─────────────────────────────────────────────────────────────
@@ -275,6 +278,7 @@ class Adr967DeviceFoundationsTest extends TestCase
         DevicePairing::create(['device_code_hash' => Str::random(64), 'user_code_hash' => Str::random(64), 'expires_at' => now()->addMinutes(5)]);
         $this->token($device);
         DeviceToken::query()->update(['revoked_at' => now()->subDays(31)]);
+        $device->forceFill(['revoked_at' => now()->subDays(31)])->save();       // family closed : its device was revoked long ago
         DeviceSession::create(['device_id' => $device->id, 'started_at' => now()->subDays(200), 'ended_at' => now()->subDays(190)]);
         DeviceSession::create(['device_id' => $device->id, 'started_at' => now()->subDay()]);
 

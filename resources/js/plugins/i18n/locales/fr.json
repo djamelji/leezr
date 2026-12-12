@@ -7071,8 +7071,13 @@
       },
       "device": {
         "suspended": "Appareil suspendu",
-        "reactivated": "Appareil réactivé",
-        "revoked": "Appareil révoqué"
+        "revoked": "Appareil révoqué",
+        "pairing_approved": "Appairage approuvé",
+        "pairing_denied": "Appairage refusé",
+        "repair_approved": "Réappairage approuvé",
+        "responsibility_transferred": "Responsable de l'appareil transféré",
+        "coverage_lost": "Appareil suspendu : droits du responsable retirés",
+        "refresh_reuse_detected": "Appareil suspendu : réutilisation de jeton détectée"
       }
     },
     "actionCode": "Code technique"

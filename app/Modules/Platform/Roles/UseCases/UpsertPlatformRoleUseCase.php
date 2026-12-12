@@ -72,6 +72,7 @@ class UpsertPlatformRoleUseCase
 
             if (array_key_exists('permissions', $validated)) {
                 $role->permissions()->sync($validated['permissions']);
+                \App\Core\Devices\DeviceCoverage::afterRbacCommit(); // ADR-967.1 : proactive device suspension ; the effective control runs at every device request
             }
 
             $this->audit->logPlatform(
