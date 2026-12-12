@@ -63,6 +63,7 @@ class WorkforceSignatureModule implements ModuleDefinition
             // ADR-805 — prérequis réel : un prestataire résolu (Réglages → Signature électronique).
             setup: ['steps' => ['access', 'signature_settings'], 'readiness' => \App\Modules\Workforce\Signature\Setup\SignatureSetupReadiness::class,
                 'related' => ['workforce.team', 'workforce.hr_management']],
+            dataExtract: [\App\Modules\Workforce\Signature\Extract\SignatureExtract::class], // P1b-4 — Data Extract Engine (ADR-966)
         );
     }
 }

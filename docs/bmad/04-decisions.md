@@ -35464,3 +35464,49 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 Changements dans les tables partielles :
 - complétées : `company_roles`, `memberships`, `workforce_departments` ;
 - désormais partielles (champs classés ou rémunération) : `field_values`, `field_value_changes`, `workforce_employee_functions`.
+
+### ADR-966.4 — P1b-4 : documents et signatures électroniques (2026-12-12)
+
+**Décision.** Deux fournisseurs.
+
+**1. `core.documents:document_details`** : 10 fichiers dans `documents/details/`.
+- `metadata.csv` donne les métadonnées de chaque document exporté. Il a **la même nature et le même identifiant** que `documents/index.csv` (`personal_document`, `company_document`, `generated_document`), ce qui permet de joindre les deux fichiers.
+- Les autres fichiers : types utilisés (propres ou Platform activés), modèles de l'entreprise, versions antérieures, demandes et leur historique, campagnes et destinataires, exigences, paramètres.
+- **Versions antérieures : métadonnées seulement.** Leurs fichiers restent hors de l'archive, conformément à la règle historique (version courante seulement). Les volumes multiples viendront en P1c.
+- **Jamais exportés** :
+  - le texte OCR et les analyses IA (dérivés du fichier exporté, recalculables) ;
+  - l'instantané de génération (il double le PDF généré et peut contenir une rémunération) ;
+  - le lien vers le catalogue Platform (`platform_template_id`, `origin_platform_id`) ;
+  - les erreurs d'envoi.
+
+**2. `workforce_signature:signatures`** : 6 fichiers dans `signature/`, plus `signature/files/`.
+- Contenu : demandes, signataires, journal de preuve, certificats (identité, numéro, empreinte, validité), enrôlements, paramètres, **et le document signé lui-même**.
+- Avant d'être copié, le document signé est **comparé à son SHA-256 enregistré**. Un fichier altéré n'est jamais livré : il est déclaré `integrity_mismatch` dans le manifeste (`missing`).
+- La limite de taille est **partagée** avec les documents historiques, grâce à un compteur générique dans le Core (`ExtractSink::fileBytes`). L'archive historique reste identique.
+- **Jamais exportés** :
+  - jetons, défis et sessions de signature (secrets) ;
+  - matériel cryptographique brut (clé publique, signature personnelle, certificat PEM), déjà embarqué dans le PDF signé ;
+  - IP des enrôlements (données de connexion individuelles, comme pour l'audit).
+
+**Révisions PAdES et références étrangères.**
+- Les révisions (une par signataire) restent dans les métadonnées de la demande : ordre, empreinte, date, titulaire, signataire, certificat. **Leur chemin de stockage n'est jamais exporté.** Le PDF final les embarque de façon incrémentale.
+- Avant toute copie, le registre `stored_files` est consulté. Un fichier signé enregistré au nom d'une autre entreprise n'est **jamais livré** et il est déclaré `foreign_reference`.
+- Le manifeste distingue ainsi quatre cas : fichier absent (`missing_file`), altéré (`integrity_mismatch`), interdit (`foreign_reference`) et volontairement écarté (`over_size_budget`).
+
+**Projection JSON générique (Core, `JsonProjection`).** Chaque clé d'une colonne JSON est :
+- soit exportée (clé classée) ;
+- soit écartée sans bruit (clé classée exclue, par exemple `performed_by` ou `public_key_id`) ;
+- soit **inconnue** : elle est alors écartée **et déclarée** dans le manifeste jusqu'à ce qu'elle soit classée.
+
+**Défaut trouvé par le test et corrigé avant livraison** : les natures de `metadata.csv` (`personnel`, …) ne correspondaient pas à celles de l'index historique (`personal_document`, …). La jointure annoncée aurait été fausse.
+
+**Preuves** (`DataExtractDocumentsSignatureTest`) :
+- des valeurs de chaque table, et la jointure avec l'index ;
+- le fichier signé est présent et identique ; le fichier altéré est absent et déclaré ;
+- une clé JSON inconnue est déclarée ;
+- 19 valeurs interdites sont absentes : jeton, défi, préparation, signature brute, PEM, clé, IP, OCR, IA, instantané, chemin ancien, erreur d'envoi, lien Platform, contenu altéré, jumelle…
+
+**Couverture.**
+- 16 structures passent de « à faire » à « complète ».
+- `member_documents`, `company_documents` et `generated_documents` sont désormais couverts colonne par colonne.
+- `published_payslips` passe en **partielle** : ses fichiers sont exportés, mais ses métadonnées de paie relèvent de P1b-7, confidentiel.

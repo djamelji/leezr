@@ -25,7 +25,7 @@ final class DocumentsExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'core.documents:documents', order: 90, format: 'files',
             paths: ['documents/index.csv', 'documents/personnel/*', 'documents/company/*', 'documents/generated/*', 'documents/payslips/*'],
             columns: ['kind', 'id', 'file', 'status'], sensitivity: 'confidential', tables: [...array_keys(self::SOURCES), 'stored_files'], withFiles: true,
-            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
+            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...DocumentDetailsExtract::datasets()];
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
@@ -62,6 +62,7 @@ final class DocumentsExtract implements DataExtractProvider
                 $index[] = ['kind' => $src['kind'], 'id' => $d->id, 'file' => $target, 'status' => 'included'];
             }
         }
+        $sink->fileBytes += $used; // P1b-4 : the budget is shared with the providers that come after (signed documents)
         $sink->csv('documents/index.csv', 'documents', ['kind', 'id', 'file', 'status'], $index);
         if ($skipped) {
             $sink->exclude("$skipped document file(s)", 'beyond the size budget of one archive — listed in documents/index.csv, ask support for a complement');

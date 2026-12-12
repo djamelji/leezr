@@ -18,6 +18,9 @@ final class ExtractSink
     /** ADR-846 : company data that SHOULD be in the archive but is not — makes the export partial */
     public array $missing = [];
 
+    /** P1b-4 — bytes of stored files already copied into the archive : providers with files share ONE size budget. */
+    public int $fileBytes = 0;
+
     public function __construct(private readonly ZipArchive $zip) {}
 
     public function json(string $path, string $key, array $data, int $rows = 1): void
