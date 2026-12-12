@@ -1,0 +1,206 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Core\DataExport\CompanyDataExport;
+use App\Core\DataExtract\DataExtractProvider;
+use App\Core\DataExtract\DataExtractRegistry;
+use App\Core\DataExtract\DatasetDefinition;
+use App\Core\Fields\FieldDefinitionCatalog;
+use App\Core\Markets\MarketRegistry;
+use App\Core\Models\Company;
+use App\Core\Models\User;
+use App\Core\Modules\ModuleRegistry;
+use App\Core\Plans\PlanRegistry;
+use App\Core\Workforce\Employee;
+use App\Core\Workforce\TimeEntry;
+use App\Modules\Core\DataExport\CompanyDataExportBuilder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\Legacy\LegacyCompanyDataExportBuilder;
+use Tests\Support\SetsUpCompanyRbac;
+use Tests\TestCase;
+use ZipArchive;
+
+/**
+ * P1a (Data Extract Engine) — the datasets moved from the builder to the modules (manifest key `dataExtract`) : the archive
+ * must be IDENTICAL, entry by entry and byte by byte (manifest included), to the one of the historical builder frozen in
+ * tests/Support/Legacy, on a company exercising every dataset, failures and the document budget ; isolation between two
+ * companies ; the registry contract (prefixed keys, owning module, no duplicate, explicit columns).
+ */
+class DataExtractEngineTest extends TestCase
+{
+    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
+
+    private Company $company;
+
+    private User $owner;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PlatformSeeder::class);
+        ModuleRegistry::sync();
+        MarketRegistry::sync();
+        PlanRegistry::sync();
+        FieldDefinitionCatalog::sync();
+        Storage::fake('local');
+        Carbon::setTestNow(Carbon::parse('2026-03-16 10:00:00'));
+
+        $this->company = Company::create(['name' => 'Archive Identique', 'slug' => 'archive-identique', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR', 'siret' => '12345678900011',
+            'address_street' => '1 rue du Port', 'address_city' => 'Marseille', 'address_postal_code' => '13001', 'address_country_code' => 'FR']);
+        $this->activateCompanyModules($this->company);
+        $role = $this->setUpCompanyRbac($this->company);
+        $this->owner = User::factory()->create(['first_name' => 'Olga', 'last_name' => 'Owner']);
+        $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
+        $suspended = User::factory()->create(['first_name' => '=Formule', 'last_name' => 'Suspendue']);
+        $this->company->memberships()->create(['user_id' => $suspended->id, 'role' => 'user', 'company_role_id' => $role->id, 'suspended_at' => now()]);
+
+        $c = $this->company->id;
+        $e = Employee::create(['company_id' => $c, 'first_name' => 'Émile', 'last_name' => 'Données', 'employee_number' => 'E-1', 'status' => 'active', 'hire_date' => '2024-06-01', 'phone' => '+33 6 12 34 56 78']);
+        $f = Employee::create(['company_id' => $c, 'first_name' => 'Zoé', 'last_name' => 'Ancienne', 'employee_number' => 'E-2', 'status' => 'terminated', 'hire_date' => '2023-01-01', 'termination_date' => '2025-12-31']);
+        DB::table('workforce_employment_contracts')->insert([
+            ['company_id' => $c, 'employee_id' => $e->id, 'contract_type' => 'cdi', 'work_model_key' => 'horaire', 'start_date' => '2024-06-01', 'end_date' => null, 'weekly_hours' => 35, 'status' => 'active', 'is_current' => 1, 'created_at' => now(), 'updated_at' => now()],
+            ['company_id' => $c, 'employee_id' => $f->id, 'contract_type' => 'cdd', 'work_model_key' => 'horaire', 'start_date' => '2023-01-01', 'end_date' => '2025-12-31', 'weekly_hours' => 24.5, 'status' => 'terminated', 'is_current' => 0, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        // two years of time (one file per dataset and year)
+        foreach (['2025-11-03', '2026-03-10'] as $day) {
+            TimeEntry::create(['company_id' => $c, 'employee_id' => $e->id, 'date' => $day, 'clock_in' => "$day 08:00:00", 'clock_out' => "$day 12:30:00", 'status' => 'completed', 'total_worked_minutes' => 255, 'total_break_minutes' => 15]);
+        }
+        DB::table('shipments')->insert([
+            ['company_id' => $c, 'created_by_user_id' => $this->owner->id, 'assigned_to_user_id' => $this->owner->id, 'assigned_employee_id' => null, 'reference' => 'SHP-1', 'status' => 'delivered', 'origin_address' => 'Dépôt', 'destination_address' => 'Client ; Nord', 'scheduled_at' => '2026-03-02 07:00:00', 'notes' => '@SUM(1)', 'created_at' => now(), 'updated_at' => now()],
+            ['company_id' => $c, 'created_by_user_id' => $this->owner->id, 'assigned_to_user_id' => null, 'assigned_employee_id' => $e->id, 'reference' => 'SHP-2', 'status' => 'planned', 'origin_address' => 'Dépôt', 'destination_address' => 'Client "Sud"', 'scheduled_at' => null, 'notes' => null, 'created_at' => now()->subDay(), 'updated_at' => now()],
+        ]);
+        DB::table('invoices')->insert(['company_id' => $c, 'number' => 'INV-2026-001', 'amount' => 3480, 'subtotal' => 2900, 'tax_amount' => 580, 'amount_due' => 3480, 'currency' => 'EUR', 'status' => 'paid',
+            'issued_at' => '2026-03-01', 'due_at' => '2026-03-01', 'paid_at' => '2026-03-01', 'period_start' => '2026-03-01', 'period_end' => '2026-04-01', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('subscriptions')->insert(['company_id' => $c, 'plan_key' => 'pro', 'interval' => 'monthly', 'status' => 'active', 'plan_price_cents' => 2900, 'plan_price_source' => 'catalog', 'is_current' => 1,
+            'current_period_start' => '2026-03-01', 'current_period_end' => '2026-04-01', 'created_at' => now(), 'updated_at' => now()]);
+        \App\Core\Audit\CompanyAuditLog::create(['company_id' => $c, 'actor_id' => $this->owner->id, 'actor_type' => 'user', 'action' => 'member.invited', 'target_type' => 'user', 'target_id' => (string) $suspended->id,
+            'severity' => 'info', 'ip_address' => '203.0.113.7', 'user_agent' => 'Secret-Agent/1.0', 'created_at' => now()]);
+        // documents : included, a dotted file name, a missing file, a superseded payslip (never exported)
+        Storage::disk('local')->put('payslips/e1-2026-02.pdf', '%PDF-1.4 fictive payslip');
+        Storage::disk('local')->put('payslips/e1-2026-01.pdf', '%PDF-1.4 old payslip');
+        foreach ([['e1-2026-02.pdf', 'bulletin..février.pdf', null], ['e1-2026-01.pdf', 'ancien.pdf', now()], ['absent.pdf', 'absent.pdf', null]] as $i => [$file, $name, $superseded]) {
+            DB::table('published_payslips')->insert(['company_id' => $c, 'document_subject_type' => 'employee', 'document_subject_id' => $e->id, 'period' => '2026-0'.($i + 1),
+                'file_path' => "payslips/$file", 'file_name' => $name, 'file_sha256' => str_repeat('a', 64), 'file_size_bytes' => 24, 'source' => 'import', 'version_no' => 1, 'superseded_at' => $superseded, 'created_at' => now()]);
+        }
+
+        // another company's data : must never appear
+        $other = Company::create(['name' => 'Voisine', 'slug' => 'voisine', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        $x = Employee::create(['company_id' => $other->id, 'first_name' => 'Secret', 'last_name' => 'Voisin', 'employee_number' => 'X-9', 'status' => 'active', 'hire_date' => '2025-01-01']);
+        DB::table('shipments')->insert(['company_id' => $other->id, 'created_by_user_id' => $this->owner->id, 'reference' => 'SHP-VOISIN', 'status' => 'delivered', 'origin_address' => 'A', 'destination_address' => 'B', 'created_at' => now(), 'updated_at' => now()]);
+        TimeEntry::create(['company_id' => $other->id, 'employee_id' => $x->id, 'date' => '2026-03-10', 'clock_in' => '2026-03-10 08:00:00', 'clock_out' => '2026-03-10 09:00:00', 'status' => 'completed', 'total_worked_minutes' => 60, 'total_break_minutes' => 0]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
+
+    /** @return array<string, string> entries of the archive, in archive order */
+    private function archive(object $builder): array
+    {
+        $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => $this->owner->id]);
+        $result = $builder->build($export);
+        $zip = new ZipArchive;
+        $zip->open(Storage::disk('local')->path($result['path']));
+        $out = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
+        }
+
+        return $out;
+    }
+
+    private function assertIdentical(string $why): array
+    {
+        $legacy = $this->archive(new LegacyCompanyDataExportBuilder($this->company));
+        $engine = $this->archive(new CompanyDataExportBuilder($this->company));
+        $this->assertSame(array_keys($legacy), array_keys($engine), "$why : same entries, same order");
+        foreach ($legacy as $name => $bytes) {
+            $this->assertSame($bytes, $engine[$name], "$why : $name byte for byte");
+        }
+
+        return $engine;
+    }
+
+    public function test_the_archive_is_identical_to_the_historical_builder(): void
+    {
+        $files = $this->assertIdentical('full company');
+        // the comparison is meaningful : every dataset is really there
+        foreach (['company.json', 'members.csv', 'workforce/employees.csv', 'workforce/contracts.csv', 'workforce/time/entries_2025.csv', 'workforce/time/entries_2026.csv',
+            'workforce/time/breaks_2026.csv', 'logistics/shipments.csv', 'billing/invoices.csv', 'billing/subscriptions.csv', 'audit/company_audit_log.csv', 'documents/index.csv'] as $f) {
+            $this->assertArrayHasKey($f, $files);
+        }
+        $this->assertNotNull(collect(array_keys($files))->first(fn ($n) => str_starts_with($n, 'documents/payslips/') && str_contains($n, 'bulletin..f')), 'a dotted file name is kept');
+        $manifest = json_decode($files['manifest.json'], true);
+        $this->assertSame('partial', $manifest['outcome'], 'the missing file makes it partial, as before');
+        $this->assertSame([['part' => 'documents', 'reason' => 'missing_file', 'count' => 1]], $manifest['missing']);
+        $this->assertStringContainsString("'=Formule", $files['members.csv'], 'CSV formula guard kept');
+    }
+
+    public function test_identical_on_failures_and_beyond_the_document_budget(): void
+    {
+        config(['company_lifecycle.export.max_document_bytes' => 10]);
+        Schema::drop('shipments');
+        $files = $this->assertIdentical('a dataset failing + documents over budget');
+        $manifest = json_decode($files['manifest.json'], true);
+        $this->assertSame([['part' => 'shipments', 'reason' => 'generation_failed']], $manifest['errors']);
+        $this->assertContains('over_size_budget', array_column($manifest['missing'], 'reason'));
+    }
+
+    public function test_never_another_companys_data_nor_a_secret(): void
+    {
+        $all = implode("\n", $this->archive(new CompanyDataExportBuilder($this->company)));
+        foreach (['Secret', 'Voisin', 'SHP-VOISIN', 'X-9', '$2y$', 'remember_token', '203.0.113.7', 'Secret-Agent'] as $leak) {
+            $this->assertStringNotContainsString($leak, $all, "never in the archive : $leak");
+        }
+    }
+
+    public function test_registry_contract(): void
+    {
+        $datasets = DataExtractRegistry::datasets();
+        $this->assertSame(['core.settings:company', 'core.members:members', 'workforce:employees', 'workforce:contracts', 'workforce:time', 'logistics_shipments:shipments',
+            'core.billing:billing', 'core.audit:audit', 'core.documents:documents'], array_map(fn ($d) => $d->key, $datasets), 'historical archive order');
+        foreach ($datasets as $d) {
+            $this->assertArrayHasKey($d->module(), ModuleRegistry::definitions(), "{$d->key} belongs to a declared module");
+            $this->assertNotEmpty($d->columns, "{$d->key} : explicit columns, never SELECT *");
+            $this->assertNotEmpty($d->tables, "{$d->key} : covered tables declared");
+            $this->assertNotEmpty($d->paths);
+        }
+        // a key must carry its module ; a yearly partition needs a time column
+        $this->expectException(\InvalidArgumentException::class);
+        new DatasetDefinition(key: 'no-module', order: 1, format: 'csv', paths: ['x.csv'], columns: ['a'], sensitivity: 'standard', tables: ['x'], produce: fn () => null);
+    }
+
+    public function test_a_provider_cannot_declare_another_modules_dataset(): void
+    {
+        $this->app->bind('FakeExtract', fn () => new class implements DataExtractProvider
+        {
+            public function datasets(): array
+            {
+                return [new DatasetDefinition(key: 'workforce:stolen', order: 1, format: 'csv', paths: ['x.csv'], columns: ['a'], sensitivity: 'standard', tables: ['x'], produce: fn () => null)];
+            }
+        });
+        $defs = ModuleRegistry::definitions();
+        $audit = $defs['core.audit'];
+        $ref = new \ReflectionClass($audit);
+        $args = [];
+        foreach ($ref->getConstructor()->getParameters() as $p) {
+            $args[$p->getName()] = $p->getName() === 'dataExtract' ? ['FakeExtract'] : $audit->{$p->getName()};
+        }
+        $prop = (new \ReflectionClass(ModuleRegistry::class))->getProperty('cache');
+        $prop->setValue(null, ['core.audit' => new \App\Core\Modules\ModuleManifest(...$args)] + $defs);
+        try {
+            $this->expectException(\LogicException::class);
+            DataExtractRegistry::datasets();
+        } finally {
+            ModuleRegistry::clearCache();
+        }
+    }
+}

@@ -50,6 +50,7 @@ class SettingsModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Settings\Extract\CompanyProfileExtract::class], // P1a — Data Extract Engine
         );
     }
 }

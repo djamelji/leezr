@@ -41,6 +41,7 @@ class CoreBillingModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Billing\Extract\BillingExtract::class], // P1a — Data Extract Engine
         );
     }
 }

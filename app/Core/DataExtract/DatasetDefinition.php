@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Core\DataExtract;
+
+use Closure;
+
+/**
+ * P1a — one dataset of a module, declared (what it is, how sensitive, what it covers) and produced (rows written to the
+ * archive through the sink). Columns are an explicit projection : a producer never writes « SELECT * ».
+ */
+final class DatasetDefinition
+{
+    public const SENSITIVITIES = ['standard', 'personal', 'confidential', 'sensitive'];
+
+    public const FORMATS = ['csv', 'json', 'files'];
+
+    /**
+     * @param  string  $key  stable identifier, prefixed by the owning module : « {moduleKey}:{name} »
+     * @param  int  $order  position in the archive (the historical order is kept : P1a changes nothing in the ZIP)
+     * @param  list<string>  $paths  archive paths produced (patterns allowed : « workforce/time/entries_{year}.csv »)
+     * @param  list<string>  $columns  stable column keys (contract of the format)
+     * @param  list<string>  $tables  tenant tables covered (for the coverage invariant, P1b)
+     * @param  ?string  $temporal  column allowing a period filter, null when the data has no time meaning
+     * @param  ?string  $partition  null | 'year' — never imposed on data without a time meaning
+     * @param  Closure(\App\Core\Models\Company, ExtractSink): void  $produce
+     */
+    public function __construct(
+        public readonly string $key,
+        public readonly int $order,
+        public readonly string $format,
+        public readonly array $paths,
+        public readonly array $columns,
+        public readonly string $sensitivity,
+        public readonly array $tables,
+        public readonly Closure $produce,
+        public readonly int $schemaVersion = 1,
+        public readonly ?string $permission = null,
+        public readonly ?string $temporal = null,
+        public readonly ?string $partition = null,
+        public readonly bool $withFiles = false,
+    ) {
+        if (! preg_match('/^[a-z0-9_.]+:[a-z0-9_]+$/', $key)) {
+            throw new \InvalidArgumentException("Dataset key « $key » must be « moduleKey:name »");
+        }
+        if (! in_array($sensitivity, self::SENSITIVITIES, true) || ! in_array($format, self::FORMATS, true)) {
+            throw new \InvalidArgumentException("Dataset « $key » : unknown sensitivity or format");
+        }
+        if ($partition !== null && ($partition !== 'year' || $temporal === null)) {
+            throw new \InvalidArgumentException("Dataset « $key » : a yearly partition needs a temporal column");
+        }
+    }
+
+    public function module(): string
+    {
+        return strstr($this->key, ':', true);
+    }
+
+    /** The historical part name (manifest `errors[].part`), kept identical. */
+    public function part(): string
+    {
+        return substr($this->key, strpos($this->key, ':') + 1);
+    }
+}

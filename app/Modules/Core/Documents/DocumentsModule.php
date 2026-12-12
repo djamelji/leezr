@@ -81,6 +81,7 @@ class DocumentsModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Documents\Extract\DocumentsExtract::class], // P1a — Data Extract Engine
         );
     }
 }

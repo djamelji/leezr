@@ -35212,3 +35212,64 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 - **Concurrence MySQL** (clone marqué, `leave:accrue` réel) : deux confirmations lancées au même instant donnent une décision unique, la seconde répondant `already_decided`, avec exactement une ligne par personne. Une acquisition du mois courant lancée en parallèle passe normalement. La sûreté repose sur `lockForUpdate` de la ligne de régularisation, le verrou du cache des soldes et l'index unique `idempotency_key` du grand livre.
 - **Période clôturée.** On peut seulement constater. Une correction légalement nécessaire passe par l'**ajustement individuel existant** (`POST employees/{id}/leave-adjustments`, motif obligatoire, écriture `adjustment` dans le grand livre, audit), jamais par une réécriture silencieuse de l'historique ou de la clôture.
 - Tests : `LeaveAccrualRegularisationTest` passe à 6 tests (aperçu sans écriture, aperçu périmé refusé en 409, exclusion individuelle, ligne « déjà créditée », calcul mensuel refusé). La recette navigateur exclut une personne en août (« Créditer 1 personne(s) ») et vérifie le grand livre.
+
+## ADR-966 — Data Extract Engine, P1a : registre des fournisseurs, archive identique (2026-12-12)
+
+**Contexte.** Le cadrage F (P1) a été validé par ChatGPT et le propriétaire a ouvert le chantier. L'inventaire P1-0 (`docs/bmad/p1-0-inventaire-donnees-tenant.md`) montre que l'archive « complète » d'une entreprise repose sur 9 blocs **codés en dur** dans `CompanyDataExportBuilder`. Ces blocs couvrent 9 structures entièrement, 12 partiellement, et 125 manquent.
+
+**Décision (P1a, refonte technique seule, sans enrichissement).**
+- **Contrat du Core** (`app/Core/DataExtract/`, aucune logique métier) :
+  - `DataExtractProvider::datasets()` ;
+  - `DatasetDefinition` :
+    - clé `moduleKey:nom` ;
+    - ordre dans l'archive ;
+    - format csv / json / files ;
+    - chemins produits ;
+    - colonnes explicites, jamais de `SELECT *` ;
+    - sensibilité standard / personal / confidential / sensitive ;
+    - tables couvertes ;
+    - colonne temporelle facultative ;
+    - partition annuelle facultative, jamais imposée et refusée sans colonne temporelle ;
+    - `schemaVersion` ;
+    - permission et présence de fichiers.
+  - `ExtractSink` reprend à l'identique les primitives d'écriture de l'archive : CSV UTF-8 avec BOM et séparateur « ; », garde `CsvCell`, JSON, fichiers, exclusions, manquants. Il ajoute une garde contre le « ZIP slip » : un segment `..` ou un chemin absolu est refusé, mais un **nom** contenant des points reste permis.
+- **Déclaration par le module.** Une nouvelle clé de manifeste **additive** `dataExtract` (valeur par défaut vide) liste les fournisseurs. `DataExtractRegistry` les découvre sans dépendre de l'état actif du module ni de son historique d'activation. Il refuse :
+  - une clé qui n'est pas préfixée par le module déclarant ;
+  - un doublon ;
+  - une classe qui n'implémente pas le contrat.
+- **Les 9 blocs deviennent 7 fournisseurs**, chacun dans le module qui possède ses données :
+
+  | Module | Fournisseur | Jeux de données |
+  |---|---|---|
+  | `core.settings` | CompanyProfile | company |
+  | `core.members` | Members | members |
+  | `workforce` | Workforce | employees, contracts, time (partition annuelle) |
+  | `logistics_shipments` | Shipments | shipments |
+  | `core.billing` | Billing | billing |
+  | `core.audit` | Audit | audit |
+  | `core.documents` | Documents | documents (fichiers, budget) |
+
+- **L'orchestrateur `CompanyDataExportBuilder` est inchangé pour ses appelants.** Il exécute chaque jeu de données dans une tentative isolée, dans l'ordre historique. Il conserve à l'identique :
+  - les noms de parties (`errors[].part`) ;
+  - le manifeste en `format_version: 1` ;
+  - les exclusions ;
+  - l'échec total (ADR-846).
+- **Coordination.** La session Billing / activation ne modifie pas `ModuleManifest`. Aucun manifeste du chantier Device Manager / Live Cockpit n'est touché. Les colonnes commerciales de `companies` gouvernées par Platform (paiement différé, gel financier) restent hors de l'export.
+
+**Preuves (`DataExtractEngineTest`).**
+- **Archive identique, entrée par entrée et octet par octet, manifeste compris**, à celle de l'ancien constructeur gelé dans `tests/Support/Legacy`. Le jeu de test mobilise les 9 parties :
+  - deux années de temps ;
+  - un membre suspendu dont le nom commence par une formule ;
+  - une expédition avec un « ; » et des guillemets ;
+  - un bulletin remplacé ;
+  - un nom de fichier avec des points ;
+  - un fichier absent.
+- Identique aussi en cas d'échec d'un jeu de données (table supprimée) et au-delà du budget de documents.
+- Une mutation volontaire d'un fournisseur est détectée (« members.csv byte for byte »).
+- Isolement à deux entreprises : rien de l'autre entreprise, aucun hash de mot de passe, ni IP ni user agent de l'audit.
+- Contrat du registre : ordre, module déclarant, colonnes et tables déclarées, refus d'une clé sans module et d'un jeu de données déclaré par un autre module.
+- `Adr845CompanyLifecycleTest` et `Adr846CompanyDataRecoveryTest` inchangés et verts.
+
+**Suite.**
+- P1b, **après revue** : invariant de couverture et liste `NOT_EXPORTED` gouvernée, puis ajout des jeux manquants (P1-0 §8).
+- P1c : manifeste v2 (sha256, états des modules, complétude explicite, volumes), documentation du format, suppression de la référence gelée.

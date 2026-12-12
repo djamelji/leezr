@@ -236,6 +236,7 @@ class WorkforceModule implements ModuleDefinition
                         'reason' => ['fr' => 'Permet le remboursement des frais.', 'en' => 'Allows expense reimbursements.']],
                 ],
             ],
+            dataExtract: [\App\Modules\Workforce\Employees\Extract\WorkforceExtract::class], // P1a — Data Extract Engine
         );
     }
 }

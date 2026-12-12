@@ -37,6 +37,7 @@ class AuditModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Audit\Extract\AuditExtract::class], // P1a — Data Extract Engine
         );
     }
 }

@@ -67,6 +67,7 @@ class MembersModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Members\Extract\MembersExtract::class], // P1a — Data Extract Engine
         );
     }
 }

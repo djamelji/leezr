@@ -57,5 +57,8 @@ final class ModuleManifest
         // ['key', 'label', 'hint', 'type' (string|number|date|boolean|select), 'population' => ['permission' => …],
         //  'unique' => bool, 'blocks' => opération qui en dépend (seule elle est bloquée si la valeur manque)].
         public readonly array $dataNeeds = [],
+        // P1a (Data Extract Engine) — the module's data providers : class names implementing
+        // App\Core\DataExtract\DataExtractProvider. A module that owns company data declares how it is recovered.
+        public readonly array $dataExtract = [],
     ) {}
 }

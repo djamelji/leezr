@@ -74,6 +74,7 @@ class ShipmentsModule implements ModuleDefinition
                 'hint' => 'Identifier of the driver used on delivery rounds and partner exports.',
                 'population' => ['permission' => 'shipments.view_own'], 'unique' => true, 'blocks' => 'assign',
             ]],
+            dataExtract: [\App\Modules\Logistics\Shipments\Extract\ShipmentsExtract::class], // P1a — Data Extract Engine
         );
     }
 }
