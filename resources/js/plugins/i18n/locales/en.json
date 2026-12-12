@@ -174,7 +174,8 @@
       "messaging-notifications": "Notifications",
       "workforceReferentials": "Collective agreements",
       "devices": "Devices",
-      "liveCockpit": "Live Cockpit"
+      "liveCockpit": "Live Cockpit",
+      "liveCockpitMetrics": "Live Cockpit"
     },
     "company": {
       "dashboard": "Home",
@@ -7082,7 +7083,8 @@
         "responsibility_transferred": "Device responsibility transferred",
         "coverage_lost": "Device suspended: responsible operator's rights withdrawn",
         "refresh_reuse_detected": "Device suspended: token reuse detected",
-        "capabilities_changed": "Device content changed"
+        "capabilities_changed": "Device content changed",
+        "application_changed": "Device application changed"
       }
     },
     "actionCode": "Technical code"
@@ -7342,7 +7344,7 @@
         },
         "queue_pending": {
           "label": "Pending jobs (all queues)",
-          "definition": "Jobs waiting in every Leezr queue (default, ai, billing, billing-slow). Measurable only when queues are stored in the database."
+          "definition": "Jobs waiting across every queue Leezr declares (billing included). Measurable only when queues are stored in the database."
         }
       },
       "devices": {
@@ -7379,6 +7381,40 @@
       "queue_driver_not_measurable": "Not measured: queues are not stored in the database on this environment; their length cannot be read.",
       "no_measurable_population": "Not measured: no measurable population over the period (no paying company or no decided trial).",
       "lifecycle_history_partial": "Partial coverage: the subscription lifecycle journal started during the period; the ratio is exact over what it covers, earlier events are not known."
+    },
+    "space": {
+      "navLabel": "Live Cockpit sections",
+      "sections": {
+        "overview": "Overview",
+        "devices": "Devices",
+        "metrics": "Metrics"
+      },
+      "overview": {
+        "description": "Pair a screen, choose what it shows and manage it remotely, from one place.",
+        "devices": "Devices",
+        "screens": "My screens",
+        "allDevices": "All devices",
+        "noScreen": "No active device. Pair a screen to start.",
+        "alerts": "Availability alerts",
+        "noAlert": "No unreachable device",
+        "offlineSince": "Unreachable since {at}",
+        "moreAlerts": "and {n} more",
+        "metricsHint": "Definitions, sources, quality and freshness of the metrics screens can show.",
+        "openMetrics": "Open the metrics"
+      },
+      "config": {
+        "pending": "Configuration waiting to be applied",
+        "applied": "Configuration applied by the device",
+        "versions": "requested version {desired} · confirmed version {applied}",
+        "pendingHint": "The device will apply this content at its next connection, without anyone touching it."
+      },
+      "preview": {
+        "title": "Preview",
+        "subtitle": "What the screen must show, computed with your rights — not a retransmission of the screen.",
+        "hidden": "No hidden metric | {n} metric granted to the screen is not shown here: you are not allowed to see it. | {n} metrics granted to the screen are not shown here: you are not allowed to see them.",
+        "forbidden": "Preview unavailable: you have no access to this screen's content."
+      },
+      "applicationChange": "The screen's application will change: it switches by itself at its next signal, without re-pairing. Its credentials do not change."
     }
   },
   "devices": {

@@ -25,10 +25,12 @@ class DevicesModule implements ModuleDefinition
             sortOrder: 64,
             capabilities: new Capabilities(
                 navItems: [
-                    // ADR-967.5 (DM-3) : Platform › Devices ; readers and managers alike
-                    ['key' => 'devices', 'title' => 'Devices', 'to' => ['name' => 'platform-devices'], 'icon' => 'tabler-device-tablet', 'anyPermission' => ['view_devices', 'manage_devices'], 'group' => 'system', 'sort' => 64],
+                    // LC-1.3 (ADR-967.9) : ONE entry, Platform › Live Cockpit (overview, devices, metrics). The Device
+                    // Manager offers it, so switching the Live Cockpit off never makes a device unmanageable ; each
+                    // section keeps its own permissions (the entry shows when at least one section is allowed).
+                    ['key' => 'liveCockpit', 'title' => 'Live Cockpit', 'to' => ['name' => 'platform-live-cockpit-overview'], 'icon' => 'tabler-device-desktop-analytics', 'anyPermission' => ['view_devices', 'manage_devices', 'view_live_cockpit'], 'group' => 'cockpit', 'sort' => 12],
                 ],
-                routeNames: ['platform-devices', 'platform-devices-id', 'platform-devices-pair'],
+                routeNames: ['platform-live-cockpit-overview', 'platform-live-cockpit-devices', 'platform-live-cockpit-devices-id', 'platform-live-cockpit-devices-id-content', 'platform-live-cockpit-devices-pair'],
             ),
             permissions: [
                 ['key' => 'view_devices', 'label' => 'View Devices'],

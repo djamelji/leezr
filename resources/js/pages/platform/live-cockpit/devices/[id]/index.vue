@@ -7,14 +7,21 @@
  * Revocation and transfer ask a fresh second factor (one-time-code field per Modern Web Guidance forms guide).
  * ADR-967.8 (LC-1.2) : the screen's content (granted capabilities) is shown in words and changed here, without
  * re-pairing — same picker as the approval, fresh second factor, audited ; the device reads it at its next refresh.
+ * LC-1.3 (ADR-967.9) : part of the single Live Cockpit space. The content is changed on its own page
+ * (/platform/live-cockpit/devices/:id/content, clean URL), APPLICATION included (a generic screen becomes a Live
+ * Cockpit screen without being touched). The sheet tells the desired configuration
+ * from the one the device confirmed (« pending » while it is offline), and shows a PREVIEW made with the device's
+ * real view (discovered, @/core/devices/deviceDisplays) fed by the Platform API with the operator's rights — said
+ * to be a preview, never a retransmission of the remote screen.
  */
 import { $platformApi } from '@/utils/platformApi'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatusText from '@/components/app/AppStatusText.vue'
-import { errorKey } from '@/modules/platform-admin/devices/presentation'
-import CapabilityPicker from './_CapabilityPicker.vue'
+import { configState, errorKey } from '@/modules/platform-admin/devices/presentation'
+import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
+import { displayForApplication } from '@/core/devices/deviceDisplays'
 
 definePage({
   meta: {
@@ -22,12 +29,12 @@ definePage({
     platform: true,
     module: 'platform.devices',
     anyPermission: ['view_devices', 'manage_devices'],
-    navActiveLink: 'platform-devices',
+    navActiveLink: 'platform-live-cockpit-devices',
   },
 })
 
 const { t, te } = useI18n()
-const route = useRoute('platform-devices-id')
+const route = useRoute('platform-live-cockpit-devices-id')
 const auth = usePlatformAuthStore()
 const canManage = computed(() => auth.hasPermission('manage_devices'))
 
@@ -82,17 +89,18 @@ const auditLabel = a => te(`audit.actions.${a.action}`) ? t(`audit.actions.${a.a
 const auditActor = a => a.actor_type === 'system' ? t('devices.audit.system') : a.actor_type === 'device' ? t('devices.audit.device') : t('devices.audit.operator', { id: a.actor_id ?? '—' })
 
 // ── actions ──────────────────────────────────────────────────────────────
-const dialog = ref(null) // 'suspend' | 'revoke' | 'transfer'
+const dialog = ref(null) // 'suspend' | 'revoke' | 'transfer'  (the content has its own page)
 const reason = ref('')
 const code = ref('')
 const operatorId = ref(null)
 const operators = ref([])
 const acting = ref(false)
 const actionError = ref('')
-const actionDone = ref('')
+// a confirmation coming back from the content page travels in the history state, never in the URL ; read once
+const actionDone = ref(window.history.state?.done === 'capabilities' ? t('devices.actions.capabilitiesDone') : '')
+if (window.history.state?.done)
+  window.history.replaceState({ ...window.history.state, done: null }, '')
 
-const applications = ref([])
-const selection = ref([])
 const INTRINSIC = ['device.heartbeat', 'device.config.read']
 
 const open = async kind => {
@@ -103,16 +111,29 @@ const open = async kind => {
   actionError.value = ''
   if (kind === 'transfer' && !operators.value.length)
     operators.value = (await $platformApi('/devices/operators').catch(() => ({ operators: [] }))).operators
-  if (kind === 'capabilities') {
-    selection.value = granted.value
-    if (!applications.value.length)
-      applications.value = (await $platformApi('/devices/applications').catch(() => ({ applications: [] }))).applications
-  }
 }
+
+// ── configuration and preview (LC-1.3) ───────────────────────────────────
+const config = computed(() => configState(device.value))
+const view = computed(() => displayForApplication(device.value?.application))
+
+const canPreview = computed(() => !!view.value?.preview
+  && (!view.value.previewPermission || auth.hasPermission(view.value.previewPermission))
+  && (!view.value.previewModule || !auth.isModuleInactive(view.value.previewModule)))
+
+const previewHidden = ref(0)
+const previewNow = ref(Date.now())
+let previewClock = null
+
+onMounted(() => { previewClock = setInterval(() => { previewNow.value = Date.now() }, 1000) })
+onBeforeUnmount(() => clearInterval(previewClock))
+
+const previewRequest = computed(() => canPreview.value && device.value
+  ? view.value.preview(device.value, $platformApi, info => { previewHidden.value = info.hidden })
+  : null)
 
 // What the device was granted, in words (never raw capability codes on screen, ADR-782)
 const granted = computed(() => (device.value?.capabilities || []).filter(c => !INTRINSIC.includes(c)))
-const declared = computed(() => applications.value.find(a => a.key === device.value?.application)?.capabilities || [])
 
 const capabilityLabel = c => {
   if (c.startsWith('cockpit.metric.')) {
@@ -126,7 +147,7 @@ const capabilityLabel = c => {
 
 const operatorItems = computed(() => operators.value.filter(o => o.id !== device.value?.responsible_user_id).map(o => ({ title: o.display_name, value: o.id })))
 
-const needsCode = computed(() => ['revoke', 'transfer', 'capabilities'].includes(dialog.value))
+const needsCode = computed(() => ['revoke', 'transfer'].includes(dialog.value))
 
 const canConfirm = computed(() => {
   if (acting.value)
@@ -135,8 +156,6 @@ const canConfirm = computed(() => {
     return false
   if (dialog.value === 'transfer')
     return !!operatorId.value
-  if (dialog.value === 'capabilities')
-    return true
 
   return reason.value.trim().length > 0
 })
@@ -147,11 +166,9 @@ const confirmAction = async () => {
   try {
     const body = dialog.value === 'transfer'
       ? { operator_id: operatorId.value, code: code.value }
-      : dialog.value === 'capabilities'
-        ? { capabilities: selection.value, code: code.value }
-        : { reason: reason.value.trim(), ...(needsCode.value ? { code: code.value } : {}) }
+      : { reason: reason.value.trim(), ...(needsCode.value ? { code: code.value } : {}) }
 
-    await $platformApi(`/devices/${device.value.id}/${dialog.value}`, { method: dialog.value === 'capabilities' ? 'PUT' : 'POST', body })
+    await $platformApi(`/devices/${device.value.id}/${dialog.value}`, { method: 'POST', body })
     actionDone.value = t(`devices.actions.${dialog.value}Done`)
     dialog.value = null
     await load()
@@ -169,11 +186,12 @@ const confirmAction = async () => {
 <template>
   <section>
     <AppPageHeader
-      :back="{ to: { name: 'platform-devices' }, label: t('devices.pair.backToFleet') }"
+      :back="{ to: { name: 'platform-live-cockpit-devices' }, label: t('devices.pair.backToFleet') }"
       :title="device?.name || t('devices.title')"
       :description="device?.application ? t(`devices.applications.${device.application}`) : ''"
       data-test="device-header"
     />
+    <LiveCockpitNav />
 
     <VAlert
       v-if="notFound"
@@ -333,7 +351,7 @@ const confirmAction = async () => {
               variant="tonal"
               size="small"
               data-test="device-capabilities"
-              @click="open('capabilities')"
+              :to="{ name: 'platform-live-cockpit-devices-id-content', params: { id: device.id } }"
             >
               {{ t('devices.actions.capabilities') }}
             </VBtn>
@@ -357,6 +375,71 @@ const confirmAction = async () => {
               class="text-body-2 text-disabled mb-0"
             >
               {{ t('devices.sheet.contentEmpty') }}
+            </p>
+            <!-- desired configuration vs. the one the device confirmed (LC-1.3) -->
+            <div
+              class="d-flex flex-wrap align-center gap-2 mt-4 text-body-2"
+              data-test="device-config"
+              :data-config="config"
+            >
+              <AppStatusText
+                :tone="config === 'pending' ? 'warning' : 'success'"
+                :text="t(`liveCockpit.space.config.${config === 'pending' ? 'pending' : 'applied'}`)"
+              />
+              <span class="text-disabled">
+                {{ t('liveCockpit.space.config.versions', { desired: device.config_version ?? '—', applied: device.applied_config_version ?? '—' }) }}
+              </span>
+            </div>
+            <p
+              v-if="config === 'pending'"
+              class="text-body-2 text-medium-emphasis mt-2 mb-0"
+            >
+              {{ t('liveCockpit.space.config.pendingHint') }}
+            </p>
+          </VCardText>
+        </VCard>
+
+        <!-- Preview : the device's real view, with the operator's rights (LC-1.3) — never a retransmission -->
+        <VCard
+          v-if="view && device.status !== 'revoked'"
+          class="mb-6"
+          :title="t('liveCockpit.space.preview.title')"
+          data-test="device-preview"
+        >
+          <VCardText>
+            <!-- said in full (never truncated) : a preview, not a retransmission of the remote screen -->
+            <p
+              class="text-body-2 text-medium-emphasis"
+              data-test="device-preview-notice"
+            >
+              {{ t('liveCockpit.space.preview.subtitle') }}
+            </p>
+            <template v-if="previewRequest">
+              <VAlert
+                v-if="previewHidden > 0"
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="mb-4"
+                data-test="device-preview-hidden"
+              >
+                {{ t('liveCockpit.space.preview.hidden', { n: previewHidden }, previewHidden) }}
+              </VAlert>
+              <component
+                :is="view.component"
+                :key="`${device.id}-${device.config_version}`"
+                :request="previewRequest"
+                connection="connected"
+                :config-version="device.config_version"
+                :now="previewNow"
+              />
+            </template>
+            <p
+              v-else
+              class="text-body-2 text-disabled mb-0"
+              data-test="device-preview-forbidden"
+            >
+              {{ t('liveCockpit.space.preview.forbidden') }}
             </p>
           </VCardText>
         </VCard>
@@ -486,7 +569,7 @@ const confirmAction = async () => {
 
     <!-- Action dialog (preset UserInfoEditDialog : VDialog + DialogCloseBtn) -->
     <VDialog
-      :width="$vuetify.display.smAndDown ? 'auto' : dialog === 'capabilities' ? 760 : 560"
+      :width="$vuetify.display.smAndDown ? 'auto' : 560"
       :model-value="!!dialog"
       @update:model-value="v => !v && (dialog = null)"
     >
@@ -505,17 +588,7 @@ const confirmAction = async () => {
           <VForm @submit.prevent="confirmAction">
             <VRow>
               <VCol
-                v-if="dialog === 'capabilities'"
-                cols="12"
-              >
-                <CapabilityPicker
-                  v-model="selection"
-                  :capabilities="declared"
-                  :can-grant="p => auth.hasPermission(p)"
-                />
-              </VCol>
-              <VCol
-                v-else-if="dialog !== 'transfer'"
+                v-if="dialog !== 'transfer'"
                 cols="12"
               >
                 <AppTextarea

@@ -25,7 +25,8 @@ class LiveCockpitModule implements ModuleDefinition
             sortOrder: 11,
             capabilities: new Capabilities(
                 navItems: [
-                    ['key' => 'liveCockpit', 'title' => 'Live Cockpit', 'to' => ['name' => 'platform-live-cockpit-metrics'], 'icon' => 'tabler-device-desktop-analytics', 'permission' => 'view_live_cockpit', 'group' => 'cockpit', 'sort' => 12],
+                    // LC-1.3 (ADR-967.9) : fallback entry, only while the Device Manager (which offers the shared entry) is off
+                    ['key' => 'liveCockpitMetrics', 'title' => 'Live Cockpit', 'to' => ['name' => 'platform-live-cockpit-metrics'], 'icon' => 'tabler-device-desktop-analytics', 'permission' => 'view_live_cockpit', 'group' => 'cockpit', 'sort' => 12, 'unlessModule' => 'platform.devices'],
                 ],
                 routeNames: ['platform-live-cockpit-metrics'],
             ),

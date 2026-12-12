@@ -225,7 +225,11 @@ class PageModuleAlignmentTest extends TestCase
             'platform-contract-templates' => $base . '/platform/contract-templates/index.vue',
             'platform-documents-id' => $base . '/platform/documents/[id].vue',
             'platform-users-id' => $base . '/platform/users/[id].vue',
-            'platform-devices-id' => $base . '/platform/devices/[id].vue', // ADR-967.5
+            'platform-live-cockpit-overview' => $base . '/platform/live-cockpit/overview.vue', // ADR-967.9 (LC-1.3) : clean URLs
+            'platform-live-cockpit-devices' => $base . '/platform/live-cockpit/devices/index.vue',
+            'platform-live-cockpit-devices-id' => $base . '/platform/live-cockpit/devices/[id]/index.vue',
+            'platform-live-cockpit-devices-id-content' => $base . '/platform/live-cockpit/devices/[id]/content.vue',
+            'platform-live-cockpit-devices-pair' => $base . '/platform/live-cockpit/devices/pair.vue',
             'platform-live-cockpit-metrics' => $base . '/platform/live-cockpit/metrics.vue', // ADR-967.6
             'company-shipments' => $base . '/company/shipments/index.vue',
             'company-shipments-create' => $base . '/company/shipments/create.vue',

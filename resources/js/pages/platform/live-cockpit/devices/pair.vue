@@ -8,31 +8,35 @@
  * autocomplete one-time-code, visible label and hint above.
  */
 import CapabilityPicker from './_CapabilityPicker.vue'
+import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
 import { $platformApi } from '@/utils/platformApi'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { errorKey } from '@/modules/platform-admin/devices/presentation'
 
+// clean URL (owner's requirement, LC-1.3) : the code of a QR is a path segment, /…/devices/pair/ABCD-EFGH
 definePage({
+  path: '/platform/live-cockpit/devices/pair/:code?',
   meta: {
     layout: 'platform',
     platform: true,
     module: 'platform.devices',
     permission: 'manage_devices',
-    navActiveLink: 'platform-devices',
+    navActiveLink: 'platform-live-cockpit-devices',
   },
 })
 
 const { t } = useI18n()
 const router = useRouter()
-const route = useRoute()
+const route = useRoute('platform-live-cockpit-devices-pair')
 const auth = usePlatformAuthStore()
 
 // RFC 8628 verification_uri_complete (QR code shown by the device) : the code arrives by link, so the operator is
 // asked to check it against the screen in front of them (a link can be sent from afar : remote phishing)
-const fromLink = ref(typeof route.query.code === 'string' && route.query.code.length <= 20)
-const userCode = ref(fromLink.value ? route.query.code : '')
+const linked = typeof route.params.code === 'string' ? route.params.code : ''
+const fromLink = ref(linked.length > 0 && linked.length <= 20)
+const userCode = ref(fromLink.value ? linked : '')
 const pairing = ref(null)
 const lookupError = ref('')
 const looking = ref(false)
@@ -60,6 +64,15 @@ onMounted(async () => {
   if (fromLink.value)
     lookup()
 })
+
+// never a referrer to another site from a page whose URL may carry the code — also when reached inside the app (the
+// server sets the header on a direct load, ADR-967.9). same-origin : Sanctum needs the Referer of our own API calls
+let referrerMeta = null
+onMounted(() => {
+  referrerMeta = Object.assign(document.createElement('meta'), { name: 'referrer', content: 'same-origin' })
+  document.head.append(referrerMeta)
+})
+onBeforeUnmount(() => referrerMeta?.remove())
 
 const lookup = async () => {
   lookupError.value = ''
@@ -127,6 +140,7 @@ const approve = async () => {
       },
     })
     done.value = 'approved'
+    forgetCodeInUrl()
   }
   catch (e) {
     submitError.value = t(errorKey(e))
@@ -143,6 +157,7 @@ const deny = async () => {
   try {
     await $platformApi(`/devices/pairings/${pairing.value.id}/deny`, { method: 'POST', body: { user_code: userCode.value } })
     done.value = 'denied'
+    forgetCodeInUrl()
   }
   catch (e) {
     submitError.value = t(errorKey(e))
@@ -152,11 +167,19 @@ const deny = async () => {
   }
 }
 
+// once used (approved, denied) or abandoned, the code leaves the address bar and the history entry : a spent code is
+// never bookmarked, shared or replayed by « back » (it is single use, expires and locks after failed attempts anyway)
+const forgetCodeInUrl = () => {
+  if (route.params.code)
+    router.replace({ path: '/platform/live-cockpit/devices/pair' }) // a path : a named route would inherit the current :code
+}
+
 const restart = () => {
   done.value = null
   pairing.value = null
   userCode.value = ''
   fromLink.value = false
+  forgetCodeInUrl()
   form.value = { ...form.value, name: '', capabilities: [], device_id: null, acknowledged: false, codeMatches: false, code: '' }
 }
 </script>
@@ -164,10 +187,11 @@ const restart = () => {
 <template>
   <section>
     <AppPageHeader
-      :back="{ to: { name: 'platform-devices' }, label: t('devices.pair.backToFleet') }"
+      :back="{ to: { name: 'platform-live-cockpit-devices' }, label: t('devices.pair.backToFleet') }"
       :title="t('devices.pair.title')"
       :description="t('devices.pair.subtitle')"
     />
+    <LiveCockpitNav />
     <VRow justify="center">
       <VCol
         cols="12"
@@ -199,7 +223,7 @@ const restart = () => {
               >
                 {{ t('devices.pair.another') }}
               </VBtn>
-              <VBtn :to="{ name: 'platform-devices' }">
+              <VBtn :to="{ name: 'platform-live-cockpit-devices' }">
                 {{ t('devices.pair.backToFleet') }}
               </VBtn>
             </div>
@@ -429,7 +453,7 @@ const restart = () => {
                   <VSpacer />
                   <VBtn
                     variant="text"
-                    @click="router.push({ name: 'platform-devices' })"
+                    @click="router.push({ name: 'platform-live-cockpit-devices' })"
                   >
                     {{ t('common.cancel') }}
                   </VBtn>

@@ -44,6 +44,12 @@ final class NavItem
          * otherwise the generic space label stays. The Core reads a key, it knows no business.
          */
         public readonly ?string $spaceLabel = null,
+        /**
+         * LC-1.3 (ADR-967.9) — the entry is a FALLBACK : hidden while this other module is active (that module then
+         * offers the shared entry). Lets two independent modules share one menu entry without either becoming
+         * unreachable when the other is switched off. The Core reads a module key, it knows no business.
+         */
+        public readonly ?string $unlessModule = null,
     ) {}
 
     public static function fromManifestArray(array $data, int $moduleSortOrder = 0): self
@@ -68,6 +74,7 @@ final class NavItem
             settings: $data['settings'] ?? null,
             allPermissions: $data['allPermissions'] ?? null,
             spaceLabel: $data['spaceLabel'] ?? null,
+            unlessModule: $data['unlessModule'] ?? null,
         );
     }
 

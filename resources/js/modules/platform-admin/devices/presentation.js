@@ -9,3 +9,16 @@ export const errorKey = e => {
 
   return `devices.errors.${KNOWN.includes(code) ? code : 'generic'}`
 }
+
+// LC-1.3 (ADR-967.9) — desired configuration (config_version, what the device must show) vs. the last one the device
+// CONFIRMED (applied_config_version, reported by its heartbeat). 'pending' : changed, not yet picked up (offline device).
+export const configState = device => {
+  if (!device || device.config_version == null)
+    return 'unknown'
+
+  return (device.applied_config_version ?? 0) >= device.config_version ? 'applied' : 'pending'
+}
+
+// what the device shows, without the intrinsic capabilities every device holds
+const INTRINSIC = ['device.heartbeat', 'device.config.read']
+export const grantedContent = device => (device?.capabilities || []).filter(c => !INTRINSIC.includes(c))

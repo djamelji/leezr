@@ -133,6 +133,12 @@ class NavBuilderTest extends TestCase
             }
 
             foreach ($manifest->capabilities->navItems as $item) {
+                // ADR-967.9 : a fallback entry steps aside while the module offering the shared entry is on
+                if (isset($item['unlessModule']) && \App\Core\Modules\ModuleGate::isEnabledGlobally($item['unlessModule'])) {
+                    $this->assertNotContains($item['key'], $allKeys);
+
+                    continue;
+                }
                 $this->assertContains($item['key'], $allKeys, "Super-admin should see nav item '{$item['key']}' from module '{$manifest->key}'");
             }
         }

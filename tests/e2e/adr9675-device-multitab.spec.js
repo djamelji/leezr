@@ -101,6 +101,9 @@ test('M4. rotation response lost after the server rotated : strict policy, one e
       await route.continue()
     }
   })
+  // the leader refreshes only when its access token is close to expiry (up to a full access life after M3) : wait for
+  // that first attempt, THEN for the retry — one 60 s window for both raced the heartbeat cadence
+  await expect.poll(() => attempts, { timeout: 90_000, intervals: [1000] }).toBeGreaterThan(0)
   await expect.poll(() => attempts, { timeout: 60_000, intervals: [1000] }).toBeGreaterThan(1) // the retry presents the old token
   await expect.poll(() => stateOf(leader), { timeout: 30_000, intervals: [1000] }).toBe('repair')
   const outcome = tokenState(deviceId)

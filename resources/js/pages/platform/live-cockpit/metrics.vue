@@ -11,6 +11,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatStrip from '@/components/app/AppStatStrip.vue'
 import AppStatusText from '@/components/app/AppStatusText.vue'
 import { useCockpitFormat } from '@/modules/platform-admin/live-cockpit/useCockpitFormat'
+import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
 
 definePage({
   meta: {
@@ -136,6 +137,7 @@ const freshnessDetail = item => item.quality === 'unavailable' ? '—' : [t('liv
       :description="t('liveCockpit.metricsDescription')"
       data-test="cockpit-header"
     />
+    <LiveCockpitNav />
 
     <AppStatStrip
       :items="stripItems"

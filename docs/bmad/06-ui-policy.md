@@ -121,3 +121,17 @@ Modern Web Guidance (guide `dialog`) recommande l'élément natif `<dialog>` ave
 - les erreurs annoncées par `role=alert`.
 
 Le QR code du shell `/display` réutilise le composant existant `core/components/AppQrCode.vue`.
+
+## ADR-967.9 — Live Cockpit (LC-1.3) : sections d'un espace unique et Modern Web Guidance
+
+- **Navigation entre les sections** (Vue d'ensemble, Appareils, Indicateurs) : `VTabs class="v-tabs-pill"` avec des liens de routeur (`LiveCockpitNav.vue`), comme les autres hubs Platform (Paramètres, Facturation, Mon compte, Communications). La règle d'ADR-782 (« onglets soulignés ») n'est pas appliquée ici : les hubs Platform l'ont tous remplacée par les pilules, et l'espace suit la convention Platform en vigueur. Aucun composant inventé.
+- **Modern Web Guidance** (guides `navbar` et `tabs`) : une navigation entre pages n'est **pas** un widget ARIA d'onglets.
+  - Le composant Vuetify garde ses rôles internes : ce sont des liens de routeur.
+  - Il est enveloppé dans un `<nav>` libellé (« Sections du Live Cockpit »).
+  - La section courante porte `aria-current="page"`.
+  - Remplacer `VTabs` par une barre de navigation maison serait inventer un composant ; l'écart est consigné ici.
+- **Vue d'ensemble** : `AppPageHeader`, `AppStatStrip`, `VCard` + `VList` (cartes du preset `apps/user/view`), `AppStatusText`. Chaque bloc n'apparaît qu'avec sa permission propre.
+- **Fiche d'appareil** :
+  - L'aperçu réutilise la vraie vue de l'écran (`LiveCockpitDisplay.vue`, découverte par `deviceDisplays`).
+  - La mention « ce n'est pas une retransmission » est écrite en entier dans le corps de la carte : le sous-titre d'une `VCard` est tronqué sur mobile.
+  - L'état de configuration (demandée ou confirmée) passe par `AppStatusText`.

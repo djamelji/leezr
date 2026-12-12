@@ -265,6 +265,10 @@ class NavBuilder
         // Validate unique keys early
         static::validateUniqueKeys($items);
 
+        // LC-1.3 (ADR-967.9) — a fallback entry steps aside while the module offering the shared entry is active
+        $activeKeys = $manifests->keys()->all();
+        $items = array_values(array_filter($items, fn (NavItem $item) => $item->unlessModule === null || ! in_array($item->unlessModule, $activeKeys, true)));
+
         // 3. Filter: item-level plan (company only)
         if ($company) {
             $planKey = CompanyEntitlements::planKey($company);

@@ -1,7 +1,7 @@
 <script setup>
 /**
  * ADR-967.5 (DM-3) — generic display shell (/display). A device, not a user : it never holds a user session.
- *  - pairing RFC 8628 (code shown here, approved by an operator on /platform/devices/pair) ;
+ *  - pairing RFC 8628 (code shown here, approved by an operator on the Platform pairing page) ;
  *  - browser_cookie mode : refresh token in an HttpOnly cookie (never readable here), access token in memory only ;
  *  - ONE active tab per browser (leader election) : the refresh token is shared by every tab (one cookie) and
  *    single use ; two tabs presenting it would look like a replay and the server would suspend the device. The
@@ -360,8 +360,11 @@ const beat = async () => {
     state.value = 'connected'
     backoff = 5
     lastBeatAt.value = Date.now()
-    if (r.data.config_version !== undefined && r.data.config_version !== configVersion.value) // content changed (ADR-967.8)
+    if (r.data.config_version !== undefined && r.data.config_version !== configVersion.value) { // content changed (ADR-967.8)
       await readMe()
+
+      return later(beat, 2) // confirm the applied version promptly (the sheet says « pending » until then, LC-1.3)
+    }
     later(beat, jitter(r.data.next_heartbeat_in || 30))
   }
   catch {

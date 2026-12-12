@@ -4,9 +4,12 @@
 // The supervision must run every minute during the recipe : the real scheduled event, ONLY that one (schedule:work
 // would also fetch an IMAP inbox, sync FX rates, deliver webhooks… on the clone) :
 //   while true; do php artisan schedule:test --name=devices:evaluate-presence; sleep 60; done
+// Start that loop at least `devices.availability.alert_after` (10 min) BEFORE the recipe : the first sweep after a pause
+// is a supervision gap, which opens a grace of alert_after during which presence is « unknown » (ADR-967.4).
 //   DB_DATABASE=leezr_recipe_dm3 E2E_BASE_URL=https://localhost:8967 E2E_DB_DATABASE=leezr_recipe_dm3 \
 //   AUDIT_PASSWORD_FILE=<recipe secret file> npx playwright test tests/e2e/adr9675-device-real-silence.spec.js
-// Reads the database to observe ; writes nothing but the fixtures (operators) before the cycle starts.
+// Reads the database to observe ; writes nothing but the fixtures (operators, and the revocation of screens left active
+// by earlier recipes on the clone) before the cycle starts.
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { OUT, approve, deviceIdNamed, fixtures, launch, login, newContext, php, waitState } from './dm3-devices.js'
@@ -30,13 +33,18 @@ test('real silence of more than ten minutes, scheduled alert, automatic recovery
   const devCtx = await newContext(devBrowser)
   const dev = await devCtx.newPage()
   try {
+    // clone hygiene : screens left ACTIVE by earlier recipes are silent now ; with them, this single cut would be read
+    // as a MASS outage (one fleet alert, ADR-967.4) instead of this device's own alert. The E2E suite runs only on a marked
+    // clone (global-setup), whose screens all come from recipes.
+    const retired = php(`echo \\App\\Core\\Devices\\Models\\Device::where('status', 'active')->update(['status' => 'revoked', 'revoked_at' => now()]);`)
+    console.log(`[R] leftover recipe screens revoked before the cycle : ${retired}`)
     await dev.goto('/display', { waitUntil: 'networkidle' })
     await waitState(dev, 'pairing', 30_000)
     await login(op, FIX, 'a')
     await approve(op, dev, FIX, NAME)
     await waitState(dev, 'connected', 30_000)
     const id = deviceIdNamed(NAME)
-    // after any interruption of supervision, presence is « unknown » during the grace period (3 min) : wait until reliable
+    // after any interruption of supervision, presence is « unknown » during the grace (alert_after) : wait until reliable
     await expect.poll(() => observe(id).presence, { timeout: 300_000, intervals: [10_000] }).toBe('online')
     expect(observe(id).alerts).toBe(0)
 

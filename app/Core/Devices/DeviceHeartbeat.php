@@ -31,7 +31,13 @@ final class DeviceHeartbeat
             $now = now();
             $previous = $locked->last_seen_at;
             if ($previous !== null && $previous->getTimestamp() > $now->getTimestamp() - (int) config('devices.presence.write_min_interval')) {
-                return false;                                                       // throttled : nothing written
+                // throttled : presence not rewritten — but a NEWLY confirmed configuration is recorded at once (LC-1.3 :
+                // the sheet must not say « pending » for a content the device already applied)
+                if (isset($telemetry['config_version']) && (int) $telemetry['config_version'] !== (int) $locked->applied_config_version) {
+                    $locked->forceFill(['applied_config_version' => (int) $telemetry['config_version']])->saveQuietly();
+                }
+
+                return false;
             }
 
             $open = DeviceSession::query()->where('device_id', $locked->id)->whereNull('ended_at')->orderByDesc('id')->get();

@@ -164,14 +164,16 @@ class PlatformDevicesController
     /** ADR-967.8 — PUT /devices/{id}/capabilities : fresh second factor, then the same grant rules as an approval. */
     public function capabilities(Request $request, string $publicId): JsonResponse
     {
-        $request->validate(['capabilities' => ['present', 'array', 'max:100'], 'capabilities.*' => ['string', 'max:80'], 'code' => ['required', 'string', 'max:32']]);
+        $request->validate(['capabilities' => ['present', 'array', 'max:100'], 'capabilities.*' => ['string', 'max:80'], 'code' => ['required', 'string', 'max:32'],
+            'application_key' => ['sometimes', 'nullable', 'string', 'max:60']]); // LC-1.3 : change the application without re-pairing
         $operator = $this->operator($request);
         if ($refusal = $this->ops->freshFactorRefusal($operator, (string) $request->input('code'))) {
             return response()->json(['error' => $refusal], $refusal === PlatformDeviceOperations::REFUSED_FACTOR_LOCKED ? 429 : 422);
         }
         $device = Device::query()->where('public_id', $publicId)->firstOrFail();
 
-        return $this->attempt(fn () => ['device' => self::present($this->ops->changeCapabilities($operator, $device, (array) $request->input('capabilities', [])))]);
+        return $this->attempt(fn () => ['device' => self::present($this->ops->changeCapabilities($operator, $device, (array) $request->input('capabilities', []),
+            $request->input('application_key')))]);
     }
 
     private function attempt(callable $act): JsonResponse
@@ -194,6 +196,6 @@ class PlatformDevicesController
         return ['id' => $d->public_id, 'name' => $d->name, 'kind' => $d->kind, 'auth_mode' => $d->auth_mode, 'status' => $d->status, 'application' => $d->application_key,
             'capabilities' => $d->capabilities, 'responsible_user_id' => $d->responsible_user_id, 'approved_at' => $d->approved_at,
             'last_seen_at' => $d->last_seen_at, 'presence' => \App\Core\Devices\DevicePresence::of($d->last_seen_at, $supervisionReliable), 'app_version' => $d->app_version,
-            'applied_config_version' => $d->applied_config_version, 'telemetry' => $d->telemetry, 'suspend_reason' => $d->suspend_reason, 'revoked_at' => $d->revoked_at];
+            'config_version' => (int) $d->config_version, 'applied_config_version' => $d->applied_config_version, 'telemetry' => $d->telemetry, 'suspend_reason' => $d->suspend_reason, 'revoked_at' => $d->revoked_at];
     }
 }

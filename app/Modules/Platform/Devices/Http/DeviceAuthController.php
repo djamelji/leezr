@@ -55,12 +55,12 @@ class DeviceAuthController
         $mode = DeviceClientMode::transport($request);
         $started = $this->pairing->start((array) $request->input('device', []), $request->ip(), $mode);
 
-        $uri = rtrim((string) config('app.url'), '/').'/platform/devices/pair';
+        $uri = rtrim((string) config('app.url'), '/').'/platform/live-cockpit/devices/pair'; // LC-1.3 canonical ; /platform/devices/pair still redirects (printed QR)
 
         // RFC 8628 §3.3.1 : the complete URI (QR code on the device) ; the operator still checks the request and
         // confirms with a fresh second factor (ADR-967.5)
         return self::json([...$started, 'auth_mode' => $mode, 'verification_uri' => $uri,
-            'verification_uri_complete' => $uri.'?code='.rawurlencode($started['user_code'])]);
+            'verification_uri_complete' => $uri.'/'.rawurlencode($started['user_code'])]); // clean URL : the code is a path segment (LC-1.3)
     }
 
     public function token(Request $request): JsonResponse

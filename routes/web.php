@@ -19,7 +19,16 @@ Route::get('/health/scheduler', SchedulerHealthEndpointController::class)
 Route::get('/media/{path}', StorageFileController::class)
     ->where('path', '.*');
 
-Route::get('{any?}', function() {
-    return view('application');
+Route::get('{any?}', function (\Illuminate\Http\Request $request) {
+    $response = response()->view('application');
+    // ADR-967.9 (LC-1.3) : a pairing page may carry the user code in its path (QR, /…/devices/pair/:code) — nothing at
+    // all is sent to another site, not even the origin. `same-origin`, not `no-referrer` : Sanctum recognises the SPA's
+    // cookie session by the Referer of its own API calls (a no-referrer page would be signed out). Other pages keep the
+    // browser default (strict-origin-when-cross-origin).
+    if ($request->is('platform/live-cockpit/devices/pair*', 'platform/devices/pair*')) {
+        $response->headers->set('Referrer-Policy', 'same-origin');
+    }
+
+    return $response;
 })->where('any', '^(?!api|sanctum|health|media).*$')
   ->middleware(['maintenance.check', \App\Http\Middleware\NoCacheHeaders::class]);

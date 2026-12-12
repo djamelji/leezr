@@ -188,6 +188,12 @@ class NavEndpointTest extends TestCase
             }
 
             foreach ($manifest->capabilities->navItems as $item) {
+                // LC-1.3 (ADR-967.9) : a fallback entry steps aside while the module offering the shared entry is on
+                if (isset($item['unlessModule']) && ModuleGate::isEnabledGlobally($item['unlessModule'])) {
+                    $this->assertNotContains($item['key'], $allKeys, "'{$item['key']}' is a fallback of '{$item['unlessModule']}'");
+
+                    continue;
+                }
                 $this->assertContains($item['key'], $allKeys,
                     "Super admin should see '{$item['key']}' from '{$manifest->key}'");
             }

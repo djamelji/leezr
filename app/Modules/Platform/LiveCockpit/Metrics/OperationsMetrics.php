@@ -50,7 +50,8 @@ final class OperationsMetrics
 
             new CockpitMetric('system.scheduler', 'technical', 'state', 'instant', 'canonical', 'view_system_health', 'ScheduledTaskRegistry::globalHealth', 30,
                 fn () => ['value' => ScheduledTaskRegistry::globalHealth()['status']]),
-            // Partial measure, named as such : the billing and billing-slow queues are not counted (reported to Billing)
+            // Every queue DECLARED by the platform's queue topology (billing included since ADR-968.7) : the definition never
+            // lists them by name, so a new queue (ADR-973 : long, exports) is counted without the label going stale
             new CockpitMetric('system.queue_pending', 'technical', 'count', 'instant', 'canonical', 'view_system_health', 'ScheduledTaskRegistry::queueStats queue_pending_total (every queue, database driver only)', 30,
                 function () {
                     $q = ScheduledTaskRegistry::queueStats();

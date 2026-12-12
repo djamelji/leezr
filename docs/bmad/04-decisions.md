@@ -37281,3 +37281,82 @@ Le gabarit billing préparé (300 s) avait le même défaut. La cause est struct
 17. **Preuve sur deux moteurs.** La suite MySQL sur checkout propre a détecté que `delayed` est un mot réservé de MySQL : il servait d'alias dans le comptage des jobs de `queue:topology`. Les alias sont désormais préfixés, `Adr973` passe 15/15 sur MySQL, et SQLite ne l'aurait pas vu.
 
 **Conséquences.** Une extraction volumineuse, une analyse IA ou une tâche longue ne peuvent plus être exécutées deux fois ni marquées en échec pendant qu'elles tournent. Un nouveau job, une nouvelle file ou un nouveau worker incohérent fait échouer la suite. Le déploiement DEV câble le worker exports. En PROD, le câblage n'aura lieu qu'au prochain déploiement décidé par le propriétaire (dossier de déploiement, §10).
+
+### ADR-967.9 — Live Cockpit LC-1.3 : un seul espace Platform › Live Cockpit pour tout gérer
+
+**Date** : 2026-12-12 · **Statut** : implémenté · **Cadre** : ADR-967.8 (LC-1.2) ; mandat `docs/bmad/device-manager-live-cockpit/LC-1-3-mandat.md` (GO de ChatGPT avec amendements) ; proposition `LC-1-3-UX-espace-unique-proposition.md`
+
+**Contexte.** Le propriétaire veut un seul endroit pour tout faire : associer un écran, choisir ce qu'il affiche et le modifier à distance. Il ne veut pas deux menus « Appareils » (Système) et « Live Cockpit » (Cockpit). Il veut aussi qu'un écran déjà installé change d'usage sans que personne ne le touche.
+
+**Décision.**
+- **Une seule entrée de menu, Platform › Live Cockpit**, avec trois sections : Vue d'ensemble, Appareils, Indicateurs.
+  - Les pages sont **déplacées** (`git mv`), pas dupliquées. Les deux modules techniques restent indépendants.
+  - Profils, Événements et Paramètres ne sont pas affichés tant qu'ils ne fonctionnent pas.
+- **Qui porte l'entrée.** C'est le module Device Manager (`liveCockpit`, visible avec `view_devices`, `manage_devices` ou `view_live_cockpit`). Couper le Live Cockpit ne rend donc **jamais** un appareil impossible à administrer.
+  - Si le Device Manager est coupé, une entrée de repli du Live Cockpit (`liveCockpitMetrics`, vers les Indicateurs) apparaît.
+  - Pour cela, le Core gagne une propriété générique `NavItem::$unlessModule` : l'entrée s'efface tant que ce module est actif. Le Core lit une clé de module, il ne connaît aucun métier.
+- **Permissions par bloc.** Chaque section, compteur, action et aperçu garde sa permission propre ; l'accès à la vue d'ensemble n'est pas un droit général de lecture.
+  - Compteurs et « Mes écrans » : `view_devices` ou `manage_devices`.
+  - Alertes de disponibilité : `security.alerts.view`.
+  - Associer : `manage_devices`.
+  - Indicateurs : `view_live_cockpit`, module actif.
+- **URL propres (exigence du propriétaire, validée par ChatGPT).** Une page = une URL canonique lisible ; aucun paramètre de requête ni ancre pour structurer la navigation (ils restent permis pour les appels API : pagination, recherche, filtres). Routage natif (unplugin-vue-router, segments de chemin) :
+
+  | Page | URL |
+  |---|---|
+  | Vue d'ensemble | `/platform/live-cockpit/overview` (`/platform/live-cockpit` y redirige, sans entrée d'historique) |
+  | Appareils | `/platform/live-cockpit/devices` |
+  | Associer | `/platform/live-cockpit/devices/pair` ; depuis un QR : `/platform/live-cockpit/devices/pair/:code` |
+  | Fiche appareil | `/platform/live-cockpit/devices/:id` |
+  | Contenu de l'écran | `/platform/live-cockpit/devices/:id/content` (page dédiée, plus une boîte de dialogue) |
+  | Indicateurs | `/platform/live-cockpit/metrics` |
+  | Écran | `/display`, `/display/live-cockpit` |
+
+  - Profils, Événements et Paramètres n'ont pas d'URL tant qu'ils n'existent pas (pas de coquille).
+  - La confirmation « Contenu modifié » revient vers la fiche par l'état d'historique, jamais par l'URL.
+  - Les suspendre / transférer / révoquer restent des boîtes de dialogue : ce sont des actions, pas des pages.
+- **Anciennes adresses.** `/platform/devices`, `/platform/devices/:id` et `/platform/devices/pair?code=X` redirigent en un saut vers l'URL propre (`…/pair/X`), l'ancienne requête étant explicitement abandonnée. Un QR déjà imprimé fonctionne toujours. `verification_uri_complete` (RFC 8628) des nouveaux appairages est `…/devices/pair/<code>`.
+- **Code d'appairage dans l'URL.** Ce n'est pas un secret d'authentification : il ne fait qu'identifier une demande, que l'opérateur approuve après authentification, contrôle visuel « le code correspond à l'écran » et second facteur frais. Les garanties :
+  - durée de vie de 10 min ;
+  - usage unique : une fois approuvée ou refusée, la demande est introuvable ;
+  - consultation limitée à 20 par minute ;
+  - stocké haché (HMAC), jamais en clair ;
+  - effacé de la barre d'adresse et de l'entrée d'historique dès qu'il a servi ;
+  - jamais transmis à un tiers : les pages d'appairage sont servies avec `Referrer-Policy: same-origin` (en-tête au chargement direct, balise `meta` quand on y arrive depuis l'application) : rien n'est envoyé à un autre site, pas même l'origine. Pas `no-referrer` : Sanctum reconnaît la session par cookie du SPA au Referer de ses propres appels API, et une page `no-referrer` déconnecterait l'opérateur (constaté en recette). Aucun script tiers ;
+  - l'application ne journalise pas les URL de requête.
+  - Réserve acceptée pour DEV (ChatGPT) : le journal d'accès du serveur web enregistre le chemin, comme il enregistrait la requête avant. Le risque est borné par l'expiration, l'usage unique et le second facteur.
+  - **Prérequis obligatoire avant toute mise en PRODUCTION** : masquer le code d'appairage (`/devices/pair/<code>` et l'ancien `?code=`) dans les journaux HTTP du serveur web, du reverse proxy et des outils de monitoring. Pas de lot LC-1.4 pour ce sujet ; il fait partie de la préparation PROD.
+  - Aucun jeton d'accès ou de rafraîchissement n'apparaît jamais dans une URL.
+- **Changement d'application sans réappairage.** `PUT /devices/{id}/capabilities` accepte `application_key`, avec les mêmes règles qu'une approbation :
+  - l'application doit exister et fonctionner sur les appareils Platform ;
+  - l'opérateur n'attribue que ce qu'il détient, et le responsable doit le couvrir ;
+  - second facteur frais, `manage_devices` requis, appareil révoqué refusé.
+  - Identifiants et mode d'authentification restent inchangés. `config_version` augmente ; le shell (routage générique LC-1.2) relit son application et bascule seul vers sa page.
+  - L'audit enregistre un événement distinct, `device.application_changed` (avant/après, warning).
+- **Configuration demandée ou confirmée.** La fiche montre `config_version` (demandée) et `applied_config_version` (confirmée par l'appareil). Une modification faite pendant que l'appareil est hors ligne s'affiche « en attente d'application ».
+  - Après avoir appliqué une nouvelle version, l'écran la confirme en 2 s.
+  - Le heartbeat enregistre une version nouvellement confirmée même s'il est limité, sans réécrire la présence.
+- **Aperçu.** Le **véritable composant** de l'écran, déclaré par le module dans `device-display.js` (`preview`, `previewPermission`, `previewModule`), est alimenté par l'API Platform avec les droits de l'**opérateur** et le contenu attribué à l'appareil.
+  - Les indicateurs que l'opérateur ne peut pas voir sont absents et comptés.
+  - L'aperçu est présenté comme tel, jamais comme une retransmission.
+  - L'API Platform des indicateurs répond désormais dans l'ordre du registre, comme l'écran.
+
+**Conséquences.**
+- Un écran déjà installé (affichage générique) devient un écran Live Cockpit depuis sa fiche, sans être touché.
+- Le Device Manager reste réutilisable pour les usages Company, les pointeuses et les ESP32. Un appareil d'une autre application apparaît dans le même parc ; sa fiche affiche son contenu, mais pas d'aperçu s'il n'a pas de vue.
+
+**Tests.**
+- `Adr9679LiveCockpitSpaceTest` (7 tests) :
+  - entrée unique et repli selon les modules ;
+  - droits partiels ;
+  - écran générique devenu Live Cockpit avec les mêmes jetons ;
+  - règles du changement d'application ;
+  - configuration en attente puis confirmée ;
+  - adresse canonique propre et redirections ;
+  - code d'appairage : haché, usage unique, expirant, limité en tentatives.
+- Contrats mis à jour : `Adr9675DeviceScreensTest`, `PageModuleAlignmentTest`, `NavEndpointTest` (règle des entrées de repli).
+- Recette réelle `tests/e2e/adr9679-live-cockpit-space.spec.js`, 7/7 (dont : chargement direct de chaque URL canonique, précédent/suivant, redirection sans boucle, ancien QR `?code=` → `/pair/:code`, permission par route), sur clone marqué, opérateurs non super_admin aux droits partiels, desktop et mobile. Captures dans `docs/bmad/device-manager-live-cockpit/e2e-lc13/`.
+- Recettes appareils rejouées sur l'état rebasé (`af759d71`) : DM-3 10/10, LC-1.2 7/7, LC-1.3 7/7, multi-onglets 5/5, LC-1 4/4, silence réel 1/1 (alerte levée 667 s après la coupure).
+  - Multi-onglets M4 : l'attente est faite en deux temps (première tentative de rotation, puis la nouvelle tentative). La première peut arriver jusqu'à une durée de vie d'accès après M3 ; une seule fenêtre de 60 s pour les deux dépendait de la cadence du battement. Aucun changement de comportement de l'écran.
+  - Silence réel : la boucle de supervision doit tourner depuis au moins `alert_after` (10 min) avant la recette. Le premier passage après une pause ouvre une grâce pendant laquelle la présence est « inconnue » (ADR-967.4).
+

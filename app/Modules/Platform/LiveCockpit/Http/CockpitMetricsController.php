@@ -36,10 +36,13 @@ class CockpitMetricsController
             $keys = array_slice($keys, 0, CockpitMetricRegistry::MAX_KEYS_PER_CALL);
         }
 
+        // registry order, whatever the request order : a screen and its preview list the same metrics the same way
+        // (LC-1.3) ; unknown or not permitted keys are silently absent (no oracle on what exists)
+        $wanted = array_flip($keys);
         $out = [];
-        foreach (array_unique($keys) as $key) {
-            if (isset($allowed[$key])) { // unknown or not permitted : silently absent (no oracle on what exists)
-                $out[] = $cache->read($allowed[$key]);
+        foreach ($allowed as $key => $metric) {
+            if (isset($wanted[$key])) {
+                $out[] = $cache->read($metric);
             }
         }
 

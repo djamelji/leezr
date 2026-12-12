@@ -84,30 +84,48 @@ final class DeviceLifecycle
      *
      * @param  list<string>  $requested
      */
+    /**
+     * ADR-967.8 / LC-1.3 — what a device shows, changed WITHOUT re-pairing : its capabilities and, optionally, its
+     * application ($applicationKey, e.g. a generic screen becoming a Live Cockpit screen). Same rules as an approval :
+     * the application must run on Platform devices, the operator grants only what he holds, the responsible covers it.
+     * Credentials and authentication mode are untouched ; config_version moves so the device picks it up at its
+     * next heartbeat. An application change is a distinct, audited event.
+     */
     public function changeCapabilities(Device $device, array $requested, DeviceActor $actor, DeviceCapabilities $capabilities,
-        DeviceApplicationRegistry $applications, callable $operatorHolds, callable $responsibleHolds): Device
+        DeviceApplicationRegistry $applications, callable $operatorHolds, callable $responsibleHolds, ?string $applicationKey = null): Device
     {
-        [$before, $after] = DB::transaction(function () use ($device, $requested, $capabilities, $applications, $operatorHolds, $responsibleHolds) {
+        [$before, $after] = DB::transaction(function () use ($device, $requested, $capabilities, $applications, $operatorHolds, $responsibleHolds, $applicationKey) {
             $locked = Device::query()->whereKey($device->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->status === DeviceStatus::REVOKED) {
                 throw new \DomainException('A revoked device can not be given capabilities.');
             }
-            $granted = $capabilities->grant($applications->get((string) $locked->application_key), $requested, $operatorHolds);
-            if (($missing = $capabilities->uncoveredGrant($locked->application_key, $granted, $responsibleHolds)) !== []) {
+            $key = $applicationKey ?? (string) $locked->application_key;
+            $application = $applications->get($key);
+            if (! in_array(DeviceOwnerScope::PLATFORM, $application->ownerScopes(), true)) {
+                throw new \DomainException("Application « $key » does not run on Platform devices.");
+            }
+            $granted = $capabilities->grant($application, $requested, $operatorHolds);
+            if (($missing = $capabilities->uncoveredGrant($key, $granted, $responsibleHolds)) !== []) {
                 throw new \DomainException('The responsible operator does not cover : '.implode(', ', $missing));
             }
-            $before = $locked->capabilities ?? [];
-            if ($before === $granted) {
-                return [$before, $granted];
+            $before = ['application' => $locked->application_key, 'capabilities' => $locked->capabilities ?? []];
+            $after = ['application' => $key, 'capabilities' => $granted];
+            if ($before === $after) {
+                return [$before, $after];
             }
-            $locked->forceFill(['capabilities' => $granted, 'config_version' => (int) $locked->config_version + 1])->save();
+            $locked->forceFill(['application_key' => $key, 'capabilities' => $granted, 'config_version' => (int) $locked->config_version + 1])->save();
             $device->setRawAttributes($locked->getAttributes(), true);
 
-            return [$before, $granted];
+            return [$before, $after];
         });
-        if ($before !== $after) {
+        if ($before['application'] !== $after['application']) {
+            $this->audit->logPlatform(AuditAction::DEVICE_APPLICATION_CHANGED, 'device', $device->public_id, [
+                ...$actor->auditOptions(), 'diffBefore' => $before, 'diffAfter' => $after, 'severity' => 'warning',
+            ]);
+        }
+        elseif ($before !== $after) {
             $this->audit->logPlatform(AuditAction::DEVICE_CAPABILITIES_CHANGED, 'device', $device->public_id, [
-                ...$actor->auditOptions(), 'diffBefore' => ['capabilities' => $before], 'diffAfter' => ['capabilities' => $after],
+                ...$actor->auditOptions(), 'diffBefore' => ['capabilities' => $before['capabilities']], 'diffAfter' => ['capabilities' => $after['capabilities']],
                 'severity' => 'warning',
             ]);
         }

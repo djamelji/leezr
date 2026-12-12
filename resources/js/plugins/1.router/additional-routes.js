@@ -5,6 +5,14 @@ const keepPeopleFilters = query => Object.fromEntries(
   PEOPLE_FILTERS.filter(k => query[k] != null && query[k] !== '').map(k => [k, query[k]]),
 )
 
+// LC-1.3 (ADR-967.9) — a pairing code (user code, never an authentication secret) as a path segment
+// (Vue Router carries the old query over unless told otherwise : `clean` drops it — no « ?code= » left behind)
+const clean = path => ({ path, query: {}, hash: '' })
+
+const pairPath = code => clean((typeof code === 'string' && /^[\w-]{1,20}$/.test(code))
+  ? `/platform/live-cockpit/devices/pair/${encodeURIComponent(code)}`
+  : '/platform/live-cockpit/devices/pair')
+
 // 👉 Redirects
 export const redirects = [
   { path: '/platform/users', redirect: '/platform/access/users' },
@@ -19,6 +27,14 @@ export const redirects = [
   { path: '/platform/settings/billing', redirect: '/platform/billing/settings' }, // ADR-962.46 : billing settings moved to Facturation › Configuration
   { path: '/platform/markets', redirect: '/platform/settings/markets' }, // ADR-962.63 : Markets back in Paramètres (the ADR-962.62 address kept)
   { path: '/platform/messaging/notifications', redirect: '/platform/account/inbox' }, // ADR-962.61 : « Mes notifications » in Mon compte
+
+  // LC-1.3 (ADR-967.9) — Devices joined the single Platform › Live Cockpit space : the old addresses (bookmarks, alert
+  // links, QR codes already printed with `?code=`) land in ONE hop on the canonical CLEAN page (owner's requirement :
+  // no query string to structure the navigation — the pairing code becomes a path segment).
+  { path: '/platform/devices', redirect: () => clean('/platform/live-cockpit/devices') },
+  { path: '/platform/devices/pair', redirect: to => pairPath(to.query.code) },
+  { path: '/platform/devices/:id', redirect: to => clean(`/platform/live-cockpit/devices/${encodeURIComponent(to.params.id)}`) },
+  { path: '/platform/live-cockpit', redirect: () => clean('/platform/live-cockpit/overview') }, // one page, one canonical URL
 
   // ADR-770 (M7 LOT 4) — chemins « nus » des espaces à onglets : sans onglet, ils tombaient sur la
   // page 404. Ils mènent à l'onglet par défaut (la page décide ensuite selon les capacités).

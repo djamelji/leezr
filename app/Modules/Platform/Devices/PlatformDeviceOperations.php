@@ -90,13 +90,13 @@ final class PlatformDeviceOperations
     }
 
     /** ADR-967.8 — what the device may do, changed without re-pairing (operator AND responsible must cover the new set). */
-    public function changeCapabilities(PlatformUser $operator, Device $device, array $capabilities): Device
+    public function changeCapabilities(PlatformUser $operator, Device $device, array $capabilities, ?string $applicationKey = null): Device
     {
         $responsible = PlatformUser::query()->find($device->responsible_user_id);
 
         return $this->lifecycle->changeCapabilities($device, $capabilities, DeviceActor::operator($operator->id), $this->capabilities,
             app(\App\Core\Devices\DeviceApplicationRegistry::class), fn (string $p) => $operator->hasPermission($p),
-            fn (string $p) => $responsible !== null && $responsible->hasPermission($p));
+            fn (string $p) => $responsible !== null && $responsible->hasPermission($p), $applicationKey);
     }
 
     public function transfer(PlatformUser $operator, Device $device, PlatformUser $newResponsible): Device

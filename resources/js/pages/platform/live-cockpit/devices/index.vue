@@ -11,6 +11,7 @@ import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatStrip from '@/components/app/AppStatStrip.vue'
 import AppStatusText from '@/components/app/AppStatusText.vue'
+import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
 
 definePage({
   meta: {
@@ -133,6 +134,7 @@ const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-c
 <template>
   <section>
     <AppPageHeader
+      :eyebrow="t('liveCockpit.title')"
       :title="t('devices.title')"
       :description="t('devices.subtitle')"
     >
@@ -141,12 +143,13 @@ const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-c
           v-if="canManage"
           prepend-icon="tabler-plus"
           data-test="devices-pair"
-          :to="{ name: 'platform-devices-pair' }"
+          :to="{ name: 'platform-live-cockpit-devices-pair' }"
         >
           {{ t('devices.pairAction') }}
         </VBtn>
       </template>
     </AppPageHeader>
+    <LiveCockpitNav />
 
     <AppStatStrip
       :items="stripItems"
@@ -231,7 +234,7 @@ const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-c
             </VAvatar>
             <div class="d-flex flex-column">
               <RouterLink
-                :to="{ name: 'platform-devices-id', params: { id: item.id } }"
+                :to="{ name: 'platform-live-cockpit-devices-id', params: { id: item.id } }"
                 class="font-weight-medium text-link"
               >
                 {{ item.name }}
@@ -269,7 +272,7 @@ const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-c
           <IconBtn
             v-tooltip="t('devices.open')"
             :aria-label="t('devices.open')"
-            @click="router.push({ name: 'platform-devices-id', params: { id: item.id } })"
+            @click="router.push({ name: 'platform-live-cockpit-devices-id', params: { id: item.id } })"
           >
             <VIcon icon="tabler-eye" />
           </IconBtn>

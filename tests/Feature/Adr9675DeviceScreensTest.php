@@ -104,9 +104,10 @@ class Adr9675DeviceScreensTest extends TestCase
     public function test_navigation_entry_and_route_names(): void
     {
         $caps = DevicesModule::manifest()->capabilities;
-        $this->assertSame(['view_devices', 'manage_devices'], $caps->navItems[0]['anyPermission']);
-        $this->assertSame(['platform-devices', 'platform-devices-id', 'platform-devices-pair'], $caps->routeNames);
-        foreach (['platform/devices/index.vue', 'platform/devices/[id].vue', 'platform/devices/pair.vue', 'display.vue'] as $page) {
+        // LC-1.3 (ADR-967.9) : the Device Manager offers the single Platform › Live Cockpit entry
+        $this->assertSame(['view_devices', 'manage_devices', 'view_live_cockpit'], $caps->navItems[0]['anyPermission']);
+        $this->assertSame(['platform-live-cockpit-overview', 'platform-live-cockpit-devices', 'platform-live-cockpit-devices-id', 'platform-live-cockpit-devices-id-content', 'platform-live-cockpit-devices-pair'], $caps->routeNames);
+        foreach (['platform/live-cockpit/overview.vue', 'platform/live-cockpit/devices/index.vue', 'platform/live-cockpit/devices/[id]/index.vue', 'platform/live-cockpit/devices/[id]/content.vue', 'platform/live-cockpit/devices/pair.vue', 'display.vue'] as $page) {
             $this->assertFileExists(resource_path('js/pages/'.$page));
         }
         $display = file_get_contents(resource_path('js/pages/display.vue'));

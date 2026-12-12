@@ -174,7 +174,8 @@
       "messaging-notifications": "Notifications",
       "workforceReferentials": "Conventions collectives",
       "devices": "Appareils",
-      "liveCockpit": "Live Cockpit"
+      "liveCockpit": "Live Cockpit",
+      "liveCockpitMetrics": "Live Cockpit"
     },
     "company": {
       "dashboard": "Accueil",
@@ -7082,7 +7083,8 @@
         "responsibility_transferred": "Responsable de l'appareil transféré",
         "coverage_lost": "Appareil suspendu : droits du responsable retirés",
         "refresh_reuse_detected": "Appareil suspendu : réutilisation de jeton détectée",
-        "capabilities_changed": "Contenu de l'appareil modifié"
+        "capabilities_changed": "Contenu de l'appareil modifié",
+        "application_changed": "Application de l'appareil modifiée"
       }
     },
     "actionCode": "Code technique"
@@ -7342,7 +7344,7 @@
         },
         "queue_pending": {
           "label": "Tâches en attente (toutes les files)",
-          "definition": "Tâches en file d'attente pour toutes les files de Leezr (default, ai, billing, billing-slow). Mesurable seulement quand les files sont stockées en base."
+          "definition": "Tâches en file d'attente, toutes files déclarées de Leezr confondues (facturation comprise). Mesurable seulement quand les files sont stockées en base."
         }
       },
       "devices": {
@@ -7379,6 +7381,40 @@
       "queue_driver_not_measurable": "Non mesuré : les files ne sont pas stockées en base sur cet environnement ; leur longueur n'est pas lisible.",
       "no_measurable_population": "Non mesuré : aucune population mesurable sur la période (aucune entreprise payante ou aucun essai décidé).",
       "lifecycle_history_partial": "Couverture partielle : le journal des cycles de vie d'abonnement a démarré pendant la période ; le ratio est exact sur ce qu'il couvre, les événements antérieurs ne sont pas connus."
+    },
+    "space": {
+      "navLabel": "Sections du Live Cockpit",
+      "sections": {
+        "overview": "Vue d'ensemble",
+        "devices": "Appareils",
+        "metrics": "Indicateurs"
+      },
+      "overview": {
+        "description": "Associez un écran, choisissez ce qu'il affiche et gérez-le à distance, depuis un seul endroit.",
+        "devices": "Appareils",
+        "screens": "Mes écrans",
+        "allDevices": "Tous les appareils",
+        "noScreen": "Aucun appareil actif. Associez un écran pour commencer.",
+        "alerts": "Alertes de disponibilité",
+        "noAlert": "Aucun appareil injoignable",
+        "offlineSince": "Injoignable depuis le {at}",
+        "moreAlerts": "et {n} autre(s)",
+        "metricsHint": "Définitions, sources, qualité et fraîcheur des indicateurs que les écrans peuvent afficher.",
+        "openMetrics": "Voir les indicateurs"
+      },
+      "config": {
+        "pending": "Configuration en attente d'application",
+        "applied": "Configuration appliquée par l'appareil",
+        "versions": "version demandée {desired} · version confirmée {applied}",
+        "pendingHint": "L'appareil appliquera ce contenu à sa prochaine connexion, sans qu'il soit nécessaire de le toucher."
+      },
+      "preview": {
+        "title": "Aperçu",
+        "subtitle": "Ce que l'écran doit afficher, calculé avec vos droits — ce n'est pas une retransmission de l'écran.",
+        "hidden": "Aucun indicateur masqué | {n} indicateur attribué à l'écran n'apparaît pas ici : vous n'avez pas le droit de le voir. | {n} indicateurs attribués à l'écran n'apparaissent pas ici : vous n'avez pas le droit de les voir.",
+        "forbidden": "Aperçu indisponible : vous n'avez pas accès au contenu de cet écran."
+      },
+      "applicationChange": "L'application de l'écran va changer : il basculera de lui-même au prochain signal, sans réappairage. Ses identifiants ne changent pas."
     }
   },
   "devices": {
