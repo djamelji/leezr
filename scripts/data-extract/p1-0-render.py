@@ -123,7 +123,7 @@ C=collections.Counter
 nat=C(x['nature'] for x in ten); cov=C(x['cov'] for x in ten)
 L=[]
 L+=["# P1-0 — Cartographie des données tenant et couverture de l'export (lecture seule)","",
-"> 2026-12-12 · DEV local (`leezr`, migrations à jour) · **aucun code, aucun changement du contenu exporté**. Mesure reproductible : `information_schema` (colonnes, clés étrangères en chaîne), modèles Eloquent (`getTable()`, `morphTo`, `BelongsToCompany`) et lecture des colonnes des tables sans clé étrangère. Classification **proposée** pour revue (ChatGPT, puis propriétaire pour la politique des données sensibles).","",
+"> 2026-12-12 · DEV local (`leezr`, migrations à jour) · **aucun code, aucun changement du contenu exporté**. Mesure reproductible (`scripts/data-extract/p1-0-facts.php` puis `p1-0-render.py`) : `information_schema` (colonnes, clés étrangères en chaîne), modèles Eloquent (`getTable()`, `morphTo`, `BelongsToCompany`) et lecture des colonnes des tables sans clé étrangère. Classification **proposée** pour revue (ChatGPT, puis propriétaire pour la politique des données sensibles).","",
 "## 1. Méthode et périmètre","",
 f"- {len(d)} tables. **{sum(1 for r in d.values() if r['tenant'])} rattachées à une entreprise** : 175 par `company_id`, 14 par clé étrangère en chaîne, et {len(EXTRA_TENANT)} **hors clé étrangère** trouvées à la lecture des colonnes (`companies` = racine ; `users`, `sessions`, jetons et préférences = le **membre** ; `email_attachments` via `email_log_id` sans contrainte).",
 "- 34 tables ont des relations **polymorphes** (`*_type` / `*_id`) : elles sont listées par table (colonne Relations) ; un fournisseur doit résoudre la cible et ne jamais exporter une cible d'une autre entreprise.",
