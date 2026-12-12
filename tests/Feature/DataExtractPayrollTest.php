@@ -127,6 +127,8 @@ class DataExtractPayrollTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -149,7 +151,7 @@ class DataExtractPayrollTest extends TestCase
         }
         $manifest = json_decode($f['manifest.json'], true);
         foreach (['workforce_payroll:payroll', 'workforce_payroll:dsn', 'core.documents:payslip_imports'] as $key) {
-            $this->assertContains(['what' => "dataset $key (confidential)", 'reason' => 'locked_by_policy : not opened by the owner\'s exposure policy'], $manifest['exclusions']);
+            \Tests\Support\ExtractContract::assertExcluded($manifest, 'dataset_locked_by_policy', $key, 'confidential', 'locked_by_policy');
         }
         $this->assertSame('complete', $manifest['outcome'], 'withheld by policy : declared, not a failure');
     }
@@ -186,9 +188,9 @@ class DataExtractPayrollTest extends TestCase
         $this->assertSame('[{"file":"x.pdf"}]', $this->rows($f['documents/payslip_imports/batches.csv'])[0]['Erreurs (JSON, sans détail technique)']);
 
         $manifest = json_decode($f['manifest.json'], true);
-        $this->assertContains('payroll_runs.anomalies : keys not yet classified : *.secret_new_key', array_column($manifest['exclusions'], 'what'));
-        $this->assertContains('payroll_rule_overrides.value : keys not yet classified : internal', array_column($manifest['exclusions'], 'what'));
-        $this->assertContains('1 payroll rule override value(s) that are not a rule object', array_column($manifest['exclusions'], 'what'));
+        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'payroll_runs.anomalies', '*.secret_new_key');
+        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'payroll_rule_overrides.value', 'internal');
+        \Tests\Support\ExtractContract::assertExcluded($manifest, 'payroll_override_scalars', '1 ');
         $this->assertContains(['part' => 'dsn', 'reason' => 'foreign_reference', 'count' => 1], $manifest['missing']);
 
         $all = \Tests\Support\ArchiveText::of($f);
@@ -211,7 +213,7 @@ class DataExtractPayrollTest extends TestCase
         $this->assertStringNotContainsString('199482', \Tests\Support\ArchiveText::of($f));
         $exclusions = json_decode($f['manifest.json'], true)['exclusions'];
         foreach (['workforce_payroll:payroll', 'core.documents:payslip_imports'] as $key) {
-            $this->assertContains(['what' => "dataset $key (confidential)", 'reason' => 'permission_denied : the recipient does not hold the required permission'], $exclusions);
+            \Tests\Support\ExtractContract::assertExcluded(['exclusions' => $exclusions], 'dataset_permission_denied', $key, 'confidential', 'permission_denied');
         }
     }
 }

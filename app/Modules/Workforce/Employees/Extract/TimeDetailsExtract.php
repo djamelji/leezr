@@ -41,6 +41,25 @@ final class TimeDetailsExtract
             columns: array_values(array_unique(array_merge(...array_map(fn ($p) => $p->columns(), array_values($projections))))),
             sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('time'),
             tables: $tables,
+            // P1c-3 (ADR-966.27) — schema 2 : policies.acts_tracking is yes / no (it was the raw 0 / 1). Instants as recorded (UTC) ; an
+            // incident's expected start / end is the wall clock of its « timezone » (snapshot of the shift)
+            schemaVersion: 2,
+            columnTypes: ['period_id,declaration_id,policy_id,assignment_id,regularisation_id,review_id,incident_id,event_id' => 'integer', 'regularisations.csv#period_id' => 'integer?',
+                'day_declarations.csv#policy_id' => 'integer?', 'scope_id,shift_id,time_entry_id,leave_request_id,payroll_run_id' => 'integer?',
+                'employee' => 'identifier', 'period_start,period_end,date,effective_from,local_date,booked_on,review_date' => 'date', 'effective_to,period_from,period_to' => 'date?',
+                'status,kind,mode,validation,geolocation,scope,workload,type,severity,event,actor_kind' => 'code', 'counting,substitution,scope_key,qualification,justification_kind' => 'code?',
+                'from_status,to_status,from_type,to_type' => 'code?', 'name,reason' => 'text', 'policy_assignments.csv#reason' => 'text?',
+                'total_worked_minutes,total_break_minutes,total_overtime_minutes,total_planned_minutes' => 'minutes', 'regularisations.csv#minutes' => 'minutes', 'minutes' => 'minutes?',
+                'break_minutes,worked_minutes' => 'minutes?', 'total_worked_days' => 'decimal?', 'total_leave_days_hundredths' => 'hundredths', 'anomaly_count,geo_radius_m' => 'integer',
+                'correction_delay_days' => 'integer?', 'start_time,end_time' => 'time?', 'timezone' => 'timezone?',
+                'submitted_by,approved_by,rejected_by,locked_by,declared_by,decided_by,created_by,processed_by,reviewer,responsible,justified_by,actor' => 'text?',
+                'approval_note,rejection_reason,note,decision_reason,geo_justification,processing_note,notes,actions' => 'text?',
+                'rules_applied,metadata,channels,presence_rules,payload' => 'json?', 'is_default,half_day_allowed,acts_tracking,rest_respected,balance_ok,fact_active,blocks_timesheet' => 'boolean',
+                'expected_start,expected_end' => 'datetime_zoned?', 'from_at,to_at,proposed_clock_in,proposed_clock_out' => 'datetime_utc?', 'detected_at' => 'datetime_utc',
+                'submitted_at,approved_at,rejected_at,locked_at,decided_at,processed_at,expected_at,observed_at,last_evaluated_at,resolved_at,justified_at' => 'datetime_utc?',
+                'employee_reminded_at,manager_alerted_at,absence_alerted_at,escalated_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['employee' => 'workforce/employees.csv#employee_number', 'policy_id' => 'workforce/time/details/policies.csv#policy_id',
+                'regularisations.csv#period_id' => 'workforce/time/details/periods.csv#period_id', 'incident_events.csv#incident_id' => 'workforce/time/details/incidents.csv#incident_id'],
             sourceColumns: array_combine($tables, array_map(fn ($p) => $p->sources(), array_values($projections))),
             excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t] ?? self::TENANT, $tables)),
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
@@ -49,7 +68,7 @@ final class TimeDetailsExtract
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
         $json = new JsonProjection;
@@ -59,7 +78,7 @@ final class TimeDetailsExtract
         $withheld = DB::table('workforce_presence_incidents')->where('company_id', $id)
             ->where(fn ($q) => $q->whereNotNull('justification')->orWhereNotNull('justification_document'))->count();
         if ($withheld) {
-            $sink->exclude("$withheld presence incident justification(s)", 'may reveal health : pending the owner\'s policy on sensitive data');
+            $sink->exclude(':count presence incident justification(s)', 'may reveal health : pending the owner\'s policy on sensitive data', 'presence_justifications', ['count' => $withheld]);
         }
         $json->declareDropped($sink);
     }
@@ -84,7 +103,7 @@ final class TimeDetailsExtract
                 'start_time' => 'start_time', 'end_time' => 'end_time', 'break_minutes' => 'break_minutes', 'worked_minutes' => 'worked_minutes', 'counting' => 'counting', 'note' => 'note',
                 'status' => 'status', 'policy_id' => 'policy_id', 'declared_by' => ['declared_by', $user], 'decided_by' => ['decided_by', $user], 'decided_at' => 'decided_at',
                 'decision_reason' => 'decision_reason', 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['date', 'id']),
-            'policies' => $t('workforce_time_policies', ['policy_id' => 'id', 'name' => 'name', 'is_default' => ['is_default', $yes], 'mode' => 'mode', 'acts_tracking' => 'acts_tracking',
+            'policies' => $t('workforce_time_policies', ['policy_id' => 'id', 'name' => 'name', 'is_default' => ['is_default', $yes], 'mode' => 'mode', 'acts_tracking' => ['acts_tracking', $yes], // P1c-3 : yes / no like every boolean (was 0 / 1)
                 'substitution' => 'substitution', 'half_day_allowed' => ['half_day_allowed', $yes], 'validation' => 'validation', 'channels' => 'channels', 'geolocation' => 'geolocation',
                 'geo_justification' => 'geo_justification', 'geo_radius_m' => 'geo_radius_m', 'correction_delay_days' => 'correction_delay_days', 'presence_rules' => 'presence_rules',
                 'created_at' => 'created_at', 'updated_at' => 'updated_at']),

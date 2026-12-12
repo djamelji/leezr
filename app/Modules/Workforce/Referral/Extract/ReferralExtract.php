@@ -27,13 +27,20 @@ final class ReferralExtract implements DataExtractProvider
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: ['workforce_referrals' => self::TENANT + ['token_hash' => 'secret : the candidate\'s link (never exported)'], 'workforce_referral_settings' => self::TENANT],
+            // P1c-3 bis (ADR-966.27)
+            columnTypes: ['referral_id,settings_id,retention_days,link_days' => 'integer', 'referrer_employee' => 'identifier?', 'referrer' => 'text?', 'job_role_id,invitation_id' => 'integer?',
+                'channel,status,mode' => 'code', 'consent_version' => 'code?', 'first_name,last_name,referred_name,referrer_note,candidate_message,review_note,info_request' => 'text?',
+                'reward_note,reviewed_by,updated_by' => 'text?', 'email' => 'email?', 'phone' => 'identifier?', 'job_role_ids' => 'json?', 'notify_reviewers' => 'boolean',
+                'consent_at,link_expires_at,reviewed_at,purge_after,anonymized_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['referrer_employee' => 'workforce/employees.csv#employee_number', 'job_role_id' => 'workforce/organisation/job_roles.csv#job_role_id',
+                'invitation_id' => 'workforce/hr/onboarding_invitations.csv#invitation_id'],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
         $json = new JsonProjection;

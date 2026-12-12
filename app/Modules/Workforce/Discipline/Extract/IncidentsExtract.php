@@ -34,6 +34,13 @@ final class IncidentsExtract implements DataExtractProvider
             permission: 'workforce_incidents.view|workforce_incidents.review', withFiles: true, selfScope: fn (Company $c, int $holder) => DisciplineExtractSupport::selfEmployees($c, $holder),
             tables: array_map(fn ($x) => $x->table, array_values($p)),
             sourceColumns: array_combine(array_map(fn ($x) => $x->table, array_values($p)), array_map(fn ($x) => $x->sources(), array_values($p))),
+            // P1c-3 bis (ADR-966.27) — schema 2 : documents.communicable is yes / no (it was the raw 0 / 1)
+            schemaVersion: 2,
+            columnTypes: ['incident_id,document_id,size' => 'integer', 'employee' => 'identifier', 'category,status,event,actor_kind,side' => 'code', 'occurred_on,known_on' => 'date',
+                'title,description,employee_summary,name' => 'text', 'declared_by,qualified_by,qualification_reason,actor,uploaded_by' => 'text?', 'witnesses,payload' => 'json?',
+                'communicable' => 'boolean', 'mime' => 'mime?', 'scan_engine,file_status' => 'code?', 'file' => 'identifier?', 'events.csv#created_at' => 'datetime_utc',
+                'qualified_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['employee' => 'workforce/employees.csv#employee_number', 'events.csv#incident_id,documents.csv#incident_id' => 'workforce/incidents/incidents.csv#incident_id'],
             excludedColumns: [
                 'workforce_work_incidents' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter'],
                 'workforce_work_incident_documents' => self::TENANT,
@@ -58,7 +65,7 @@ final class IncidentsExtract implements DataExtractProvider
         foreach (self::projections($json, $employee, $user, DisciplineExtractSupport::shipper($files, 'workforce/incidents/files')) as $file => $x) {
             $sink->csv("workforce/incidents/$file.csv", "incidents_$file", $x->columns(), $x->rows($id, $where[$file]));
         }
-        $sink->exclude('professional incidents about the person receiving the archive', DisciplineExtractSupport::SELF_RULE);
+        $sink->exclude('professional incidents about the person receiving the archive', DisciplineExtractSupport::SELF_RULE, 'incidents_self');
         $files->declare('incident_files', 'incident document', 'workforce/incidents/documents.csv');
         $json->declareDropped($sink);
     }
@@ -78,7 +85,7 @@ final class IncidentsExtract implements DataExtractProvider
                 'actor' => ['actor_user_id', $user], 'payload' => ['payload', fn ($v) => $json->keep($v, self::EVENT_KEYS, 'work_incident_events.payload')],
                 'created_at' => 'created_at'], ['incident_id', 'id']),
             'documents' => new TableProjection('workforce_work_incident_documents', ['document_id' => 'id', 'incident_id' => 'incident_id', 'side' => 'side',
-                'communicable' => 'communicable', 'name' => 'name', 'mime' => 'mime', 'size' => 'size', 'scan_engine' => 'scan_engine',
+                'communicable' => ['communicable', fn ($v) => $v ? 'yes' : 'no'], 'name' => 'name', 'mime' => 'mime', 'size' => 'size', 'scan_engine' => 'scan_engine',
                 'uploaded_by' => ['uploaded_by_user_id', $user], 'file' => $file(0), 'file_status' => $file(1), 'created_at' => 'created_at', 'updated_at' => 'updated_at'],
                 ['incident_id', 'id']),
         ];

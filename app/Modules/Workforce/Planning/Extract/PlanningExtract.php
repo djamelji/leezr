@@ -30,7 +30,7 @@ final class PlanningExtract implements DataExtractProvider
 
     public function datasets(): array
     {
-        $projections = self::projections(new JsonProjection, fn () => '', fn () => '', fn () => '');
+        $projections = self::projections(new JsonProjection, fn () => '', fn () => '', fn () => '', fn () => '');
         $excluded = [
             'workforce_work_locations' => self::TENANT + ['qr_secret' => 'secret : signs the clock-in QR code (never exported)'],
             'workforce_shift_swaps' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter'],
@@ -41,6 +41,25 @@ final class PlanningExtract implements DataExtractProvider
             columns: array_values(array_unique(array_merge(...array_map(fn ($p) => $p->columns(), array_values($projections))))),
             sensitivity: 'personal', permission: 'workforce.planning_view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('planning'),
             tables: array_map(fn ($p) => $p->table, array_values($projections)),
+            // P1c-3 (ADR-966.27) — schema 2 : an activity's start / end is the wall clock of its shift, whose time zone is now
+            // exported on the row (« timezone » : the activity was unreadable without the shift, which is not in this dataset)
+            schemaVersion: 2,
+            columnTypes: ['location_id,category_id,requirement_id,template_id,preset_id,week_template_id,line_id,activity_id,swap_id,shift_id,shift_version,sort_order' => 'integer',
+                'establishment_id,day_of_week,duration_minutes,headcount,target_shift_id,target_shift_version,geo_radius_m' => 'integer?',
+                'week_template_lines.csv#location_id,week_template_lines.csv#category_id' => 'integer?', 'day_index,schema_version' => 'integer',
+                'coverage_requirements.csv#location_id,coverage_requirements.csv#category_id,shift_templates.csv#location_id,shift_templates.csv#category_id' => 'integer?',
+                'activity_presets.csv#location_id,activity_presets.csv#category_id,week_templates.csv#location_id,activities.csv#location_id,activities.csv#category_id,activities.csv#template_id' => 'integer?',
+                'week_template_lines.csv#template_id' => 'integer', 'name' => 'text', 'coverage_requirements.csv#name,activities.csv#name' => 'text?',
+                'type,priority,source,status,strategy,scope,kind' => 'code', 'code,resource_type,activity_type,icon' => 'code?', 'coverage_categories.csv#code' => 'code',
+                'client_name,client_reference,address,description,notes,message,decision_reason,department,decided_by' => 'text?', 'employee,requester,target' => 'identifier?',
+                'timezone' => 'timezone?', 'latitude,longitude' => 'decimal?', 'enabled,non_exclusive' => 'boolean', 'color' => 'color?', 'conditions,metadata' => 'json?',
+                'date' => 'date?', 'start_time,end_time' => 'time?', 'shift_templates.csv#start_time,shift_templates.csv#end_time' => 'time', 'break_minutes' => 'minutes',
+                'start_at,end_at' => 'datetime_zoned', 'activities.csv#timezone' => 'timezone', 'subject' => 'identifier?', 'accepted_at,decided_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['employee,requester,target' => 'workforce/employees.csv#employee_number', 'department' => 'workforce/organisation/departments.csv#name',
+                // soft references (ADR-710 : no foreign key by design, a deleted target leaves the line « invalid »)
+                'location_id' => 'workforce/planning/work_locations.csv#location_id~', 'category_id' => 'workforce/planning/coverage_categories.csv#category_id~',
+                'template_id' => 'workforce/planning/shift_templates.csv#template_id~', 'week_template_id' => 'workforce/planning/week_templates.csv#week_template_id',
+                'shift_id,target_shift_id' => 'internal:workforce_shifts'],
             sourceColumns: array_combine(array_map(fn ($p) => $p->table, array_values($projections)), array_map(fn ($p) => $p->sources(), array_values($projections))),
             excludedColumns: array_combine(array_map(fn ($p) => $p->table, array_values($projections)),
                 array_map(fn ($p) => $excluded[$p->table] ?? self::TENANT, array_values($projections))),
@@ -50,19 +69,20 @@ final class PlanningExtract implements DataExtractProvider
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
         $departments = DB::table('workforce_departments')->where('company_id', $id)->pluck('name', 'id');
+        $zones = DB::table('workforce_shifts')->where('company_id', $id)->pluck('timezone', 'id'); // an activity is read in its shift's time zone
         $json = new JsonProjection;
-        foreach (self::projections($json, fn ($v) => $employees[$v] ?? '', fn ($v) => $names[$v] ?? '', fn ($v) => $departments[$v] ?? '') as $file => $p) {
+        foreach (self::projections($json, fn ($v) => $employees[$v] ?? '', fn ($v) => $names[$v] ?? '', fn ($v) => $departments[$v] ?? '', fn ($v) => $zones[$v] ?? '') as $file => $p) {
             $sink->csv("workforce/planning/$file.csv", "planning_$file", $p->columns(), $p->rows($id));
         }
         $json->declareDropped($sink);
     }
 
     /** @return array<string, TableProjection> */
-    private static function projections(JsonProjection $json, callable $employee, callable $user, callable $department): array
+    private static function projections(JsonProjection $json, callable $employee, callable $user, callable $department, callable $shiftZone): array
     {
         $yes = fn ($v) => $v === null ? '' : ($v ? 'yes' : 'no');
         $meta = fn (string $table, array $keys = self::PROVENANCE) => ['metadata', fn ($v) => $json->keep($v, $keys, "$table.metadata")];
@@ -96,7 +116,7 @@ final class PlanningExtract implements DataExtractProvider
                 'metadata' => $meta('workforce_week_template_lines', []), 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['week_template_id', 'day_index', 'id']),
             'activities' => $t('workforce_scheduled_activities', ['activity_id' => 'id', 'shift_id' => 'shift_id', 'employee' => ['employee_id', $employee], 'template_id' => 'schedule_template_id',
                 'location_id' => 'work_location_id', 'activity_type' => 'activity_type', 'category_id' => 'coverage_category_id', 'name' => 'label', 'start_at' => 'start_at', 'end_at' => 'end_at',
-                'status' => 'status', 'priority' => 'priority', 'source' => 'source', 'notes' => 'notes', 'subject' => ['subject_type', fn ($v, $r) => $v ? "$v#$r->subject_id" : '', ['subject_id']], 'metadata' => $meta('workforce_scheduled_activities', []), 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['start_at', 'id']),
+                'timezone' => ['shift_id', $shiftZone], 'status' => 'status', 'priority' => 'priority', 'source' => 'source', 'notes' => 'notes', 'subject' => ['subject_type', fn ($v, $r) => $v ? "$v#$r->subject_id" : '', ['subject_id']], 'metadata' => $meta('workforce_scheduled_activities', []), 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['start_at', 'id']),
             'swaps' => $t('workforce_shift_swaps', ['swap_id' => 'id', 'type' => 'type', 'shift_id' => 'shift_id', 'shift_version' => 'shift_version',
                 'requester' => ['requester_employee_id', $employee], 'target' => ['target_employee_id', $employee], 'target_shift_id' => 'target_shift_id',
                 'target_shift_version' => 'target_shift_version', 'status' => 'status', 'message' => 'message', 'decision_reason' => 'decision_reason', 'decided_by' => ['decided_by', $user],

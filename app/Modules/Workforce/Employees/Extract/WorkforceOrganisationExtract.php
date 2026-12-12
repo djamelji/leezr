@@ -22,7 +22,7 @@ final class WorkforceOrganisationExtract
         'establishments' => ['name', 'legal_identifier', 'subdivision_key', 'timezone', 'convention_idcc', 'convention_name', 'convention_scope', 'convention_justification',
             'activity_label', 'address', 'is_primary', 'archived_at', 'created_at', 'updated_at'],
         'departments' => ['name', 'parent', 'manager_employee_number', 'sort_order', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
-        'job_roles' => ['title', 'department', 'level', 'description', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
+        'job_roles' => ['title', 'department', 'level', 'description', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at', 'job_role_id'],
         'functions' => ['employee_number', 'job_role', 'status', 'starts_on', 'ends_on', 'permanent', 'reason', 'history', 'created_by', 'created_at', 'updated_at'],
     ];
 
@@ -36,18 +36,27 @@ final class WorkforceOrganisationExtract
             paths: array_map(fn ($f) => "workforce/organisation/$f.csv", array_keys(self::FILES)), columns: array_values(array_unique(array_merge(...array_values(self::FILES)))),
             sensitivity: 'personal', permission: 'workforce.manage', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
             tables: ['workforce_establishments', 'workforce_departments', 'workforce_job_roles', 'workforce_employee_functions', 'convention_collectives'],
+            // P1c-3 (ADR-966.27) — departments are referenced by their name ; schema 2 : job_role_id appended to job_roles.csv (last
+            // column), the key other datasets (referrals, onboarding invitations) refer to
+            schemaVersion: 2,
+            columnTypes: ['name,title' => 'text', 'legal_identifier,convention_idcc,manager_employee_number' => 'identifier?', 'employee_number' => 'identifier',
+                'subdivision_key,convention_scope,source,preset_item_key,level' => 'code?', 'timezone' => 'timezone?', 'convention_name,convention_justification,activity_label' => 'text?',
+                'address,parent,department,description,job_role,reason,created_by' => 'text?', 'is_primary,permanent' => 'boolean', 'sort_order,job_role_id' => 'integer',
+                'metadata,history' => 'json?', 'status' => 'code', 'starts_on' => 'date', 'ends_on' => 'date?', 'archived_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['parent,job_roles.csv#department' => 'workforce/organisation/departments.csv#name', 'functions.csv#job_role' => 'workforce/organisation/job_roles.csv#title',
+                'manager_employee_number,employee_number' => 'workforce/employees.csv#employee_number'],
             sourceColumns: [
                 'workforce_establishments' => ['name', 'legal_identifier', 'subdivision_key', 'timezone', 'convention_collective_id', 'convention_scope', 'convention_justification',
                     'activity_label', 'address', 'is_primary', 'archived_at', 'created_at', 'updated_at'],
                 'workforce_departments' => ['id', 'name', 'parent_id', 'manager_id', 'sort_order', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
-                'workforce_job_roles' => ['title', 'department_id', 'level', 'description', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
+                'workforce_job_roles' => ['id', 'title', 'department_id', 'level', 'description', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
                 'workforce_employee_functions' => ['employee_id', 'job_role_id', 'status', 'starts_on', 'ends_on', 'permanent', 'reason', 'history', 'created_by', 'created_at', 'updated_at'],
                 'convention_collectives' => ['idcc', 'short_name'],
             ],
             excludedColumns: [
                 'workforce_establishments' => self::TENANT + ['id' => 'technical id'],
                 'workforce_departments' => self::TENANT,
-                'workforce_job_roles' => self::TENANT + ['id' => 'technical id', 'default_hourly_rate_cents' => self::PAY],
+                'workforce_job_roles' => self::TENANT + ['default_hourly_rate_cents' => self::PAY],
                 'workforce_employee_functions' => self::TENANT + ['id' => 'technical id', 'allowance_cents' => self::PAY, 'currency' => self::PAY,
                     'amendment_id' => 'link to the contract amendment (exported with the amendments, P1b-5)', 'document_id' => 'link to the document (exported with the documents, P1b-4)',
                     'lock_version' => 'technical : optimistic lock'],
@@ -60,7 +69,7 @@ final class WorkforceOrganisationExtract
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $numbers = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $numbers = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $departments = DB::table('workforce_departments')->where('company_id', $id)->pluck('name', 'id');
         $roles = DB::table('workforce_job_roles')->where('company_id', $id)->pluck('title', 'id');
         $rows = [
@@ -81,9 +90,9 @@ final class WorkforceOrganisationExtract
                 }
             },
             'job_roles' => function () use ($id, $departments) {
-                foreach (DB::table('workforce_job_roles')->where('company_id', $id)->orderBy('title')->cursor() as $r) {
+                foreach (DB::table('workforce_job_roles')->where('company_id', $id)->orderBy('title')->orderBy('id')->cursor() as $r) {
                     yield ['title' => $r->title, 'department' => $departments[$r->department_id] ?? '', 'level' => $r->level, 'description' => $r->description, 'source' => $r->source,
-                        'preset_item_key' => $r->preset_item_key, 'metadata' => $r->metadata, 'created_at' => $r->created_at, 'updated_at' => $r->updated_at];
+                        'preset_item_key' => $r->preset_item_key, 'metadata' => $r->metadata, 'created_at' => $r->created_at, 'updated_at' => $r->updated_at, 'job_role_id' => $r->id];
                 }
             },
             'functions' => function () use ($id, $numbers, $roles) {
@@ -101,6 +110,6 @@ final class WorkforceOrganisationExtract
         foreach (self::FILES as $file => $columns) {
             $sink->csv("workforce/organisation/$file.csv", "organisation_$file", $columns, $rows[$file]());
         }
-        $sink->exclude('pay elements of the organisation : function allowances, job role default hourly rates', 'pending_policy — confidential (pay), provisionally not exported until the access policy is decided');
+        $sink->exclude('pay elements of the organisation : function allowances, job role default hourly rates', 'pending_policy — confidential (pay), provisionally not exported until the access policy is decided', 'organisation_pay');
     }
 }

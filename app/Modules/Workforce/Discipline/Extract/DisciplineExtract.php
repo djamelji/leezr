@@ -43,6 +43,24 @@ final class DisciplineExtract implements DataExtractProvider
             permission: 'workforce_discipline.view|workforce_discipline.facts_review', withFiles: true, selfScope: fn (Company $c, int $holder) => DisciplineExtractSupport::selfEmployees($c, $holder),
             tables: array_map(fn ($x) => $x->table, array_values($p)),
             sourceColumns: array_combine(array_map(fn ($x) => $x->table, array_values($p)), array_map(fn ($x) => $x->sources(), array_values($p))),
+            // P1c-3 bis (ADR-966.27) — schema 2 : rules.active and the settings switches are yes / no (they were the raw 0 / 1). A fact's
+            // source is « source_type » + « source_id » (polymorphic, internal)
+            schemaVersion: 2,
+            columnTypes: ['fact_id,case_id,document_id,sanction_id,rule_id,decision_version,threshold,window_days,version,size' => 'integer', 'facts.csv#case_id,facts.csv#sanction_id' => 'integer?',
+                'source_id' => 'integer', 'auto_rule_id,auto_rule_version,approved_version,generated_document_id,template_version,scale_catalog_version_id' => 'integer?',
+                'case_documents.csv#decision_version' => 'integer?', 'employee' => 'identifier', 'source_type,nature,known_on_origin,state,contest_status,event,status,origin,procedure_path,kind,code' => 'code',
+                'planned_sanction,convocation_mode,decision_sanction,purpose,template_code,scan_engine,file_status,notification_mode,cancel_category' => 'code?',
+                'occurred_on,known_on,pronounced_on,effective_from' => 'date', 'convocation_sent_on,interview_on,interview_held_on,notified_on,received_on' => 'date?',
+                'summary,label,decision_text' => 'text', 'cases.csv#decision_text' => 'text?', 'name' => 'text',
+                'state_reason,contest_reason,contest_resolution,interview_report,close_reason,cancel_reason' => 'text?',
+                'known_on_confirmed_by,state_changed_by,contested_by,contest_resolved_by,actor,decided_by,approved_by,opened_by,closed_by,uploaded_by,pronounced_by,notified_by,cancelled_by,updated_by,scale_confirmed_by' => 'text?',
+                'payload,regulatory,natures,scale' => 'json?', 'mime' => 'mime?', 'sha256' => 'sha256', 'file' => 'identifier?', 'active,four_eyes,automation_enabled,automation_draft_warning' => 'boolean',
+                'fact_events.csv#created_at' => 'datetime_utc',
+                'known_on_confirmed_at,state_changed_at,contested_at,contest_resolved_at,decided_at,approved_at,closed_at,cancelled_at,scale_confirmed_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['employee' => 'workforce/employees.csv#employee_number', 'facts.csv#case_id,case_events.csv#case_id,case_documents.csv#case_id,sanctions.csv#case_id' => 'workforce/discipline/cases.csv#case_id',
+                'fact_events.csv#fact_id' => 'workforce/discipline/facts.csv#fact_id', 'facts.csv#sanction_id' => 'workforce/discipline/sanctions.csv#sanction_id',
+                'auto_rule_id' => 'workforce/discipline/rules.csv#rule_id', 'source_id' => 'internal:discipline_fact_source', 'scale_catalog_version_id' => 'internal:sanction_scale_catalog',
+                'generated_document_id' => 'documents/details/metadata.csv#id[kind=generated_document]!'],
             excludedColumns: [
                 'workforce_discipline_cases' => self::TENANT + self::LOCK,
                 'workforce_discipline_case_documents' => self::TENANT,
@@ -78,7 +96,7 @@ final class DisciplineExtract implements DataExtractProvider
         foreach (self::projections($json, $employee, $user, $ship) as $file => $x) {
             $sink->csv("workforce/discipline/$file.csv", "discipline_$file", $x->columns(), $x->rows($id, $where[$file] ?? null));
         }
-        $sink->exclude('disciplinary records about the person receiving the archive', DisciplineExtractSupport::SELF_RULE);
+        $sink->exclude('disciplinary records about the person receiving the archive', DisciplineExtractSupport::SELF_RULE, 'discipline_self');
         $files->declare('discipline_files', 'disciplinary document', 'workforce/discipline/case_documents.csv');
         $json->declareDropped($sink);
     }
@@ -129,11 +147,12 @@ final class DisciplineExtract implements DataExtractProvider
                 'cancelled_at' => 'cancelled_at', 'cancelled_by' => ['cancelled_by', $user], 'cancel_category' => 'cancel_category', 'cancel_reason' => 'cancel_reason',
                 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['pronounced_on', 'id']),
             'rules' => new TableProjection('workforce_discipline_rules', ['rule_id' => 'id', 'natures' => ['natures', fn ($v) => $json->keep($v, ['*'], 'discipline_rules.natures')],
-                'threshold' => 'threshold', 'window_days' => 'window_days', 'effective_from' => 'effective_from', 'active' => 'active', 'version' => 'version',
+                'threshold' => 'threshold', 'window_days' => 'window_days', 'effective_from' => 'effective_from', 'active' => ['active', fn ($v) => $v ? 'yes' : 'no'], 'version' => 'version',
                 'updated_by' => ['updated_by', $user], 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['effective_from', 'id']),
             'settings' => new TableProjection('workforce_discipline_settings', ['scale' => ['scale', fn ($v) => $json->keep($v, ['*.code', '*.label', '*.enabled'], 'discipline_settings.scale')],
                 'scale_catalog_version_id' => 'scale_catalog_version_id', 'scale_confirmed_at' => 'scale_confirmed_at', 'scale_confirmed_by' => ['scale_confirmed_by', $user],
-                'four_eyes' => 'four_eyes', 'automation_enabled' => 'automation_enabled', 'automation_draft_warning' => 'automation_draft_warning',
+                'four_eyes' => ['four_eyes', fn ($v) => $v ? 'yes' : 'no'], 'automation_enabled' => ['automation_enabled', fn ($v) => $v ? 'yes' : 'no'],
+                'automation_draft_warning' => ['automation_draft_warning', fn ($v) => $v ? 'yes' : 'no'],
                 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['id']),
         ];
     }

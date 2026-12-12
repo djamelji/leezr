@@ -27,6 +27,10 @@ final class ConventionsActsExtract
             columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'standard', permission: 'workforce.view',
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: array_fill_keys($tables, self::TENANT),
+            // P1c-3 bis (ADR-966.27) — IDCC are 4-digit convention identifiers ; declared_idcc / head_office_idcc are JSON lists of them
+            columnTypes: ['evidence_id,impact_id,change_id,act_type_id' => 'integer', 'source,item,treatment,status,key' => 'code', 'identifier' => 'identifier',
+                'declared_idcc' => 'json', 'head_office_idcc,detail' => 'json?', 'activity_code,jobdomain_key' => 'code?', 'fetched_at' => 'datetime_utc', 'effective_from' => 'date?',
+                'decided_by,unit,description' => 'text?', 'name' => 'text', 'is_active' => 'boolean', 'decided_at,created_at,updated_at' => 'datetime_utc?'],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 

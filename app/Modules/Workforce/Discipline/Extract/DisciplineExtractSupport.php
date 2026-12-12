@@ -26,7 +26,7 @@ final class DisciplineExtractSupport
     /** @return array{0: callable, 1: callable} employee number, user name */
     public static function resolvers(int $id): array
     {
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
 

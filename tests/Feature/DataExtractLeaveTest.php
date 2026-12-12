@@ -95,6 +95,8 @@ class DataExtractLeaveTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -146,9 +148,9 @@ class DataExtractLeaveTest extends TestCase
         foreach (['Arrêt maladie confidentiel', 'stoppage-EXP', 'justif-EXP', 'accrual:', '99999', 'TWIN', 'Motif jumelle', 'loi-TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
         }
-        $exclusions = json_decode($files['manifest.json'], true)['exclusions'];
-        $this->assertContains('absence requests : reason, sick-leave stoppage, metadata', array_column($exclusions, 'what'), 'the provisional exclusion is declared in the manifest');
-        $this->assertContains('leave ledger metadata keys not yet classified : future_diagnosis', array_column($exclusions, 'what'), 'an unknown JSON key is dropped AND declared');
+        $m = json_decode($files['manifest.json'], true);
+        \Tests\Support\ExtractContract::assertExcluded($m, 'absence_details_elsewhere', 'workforce_leave:absence_files'); // the provisional exclusion is declared in the manifest
+        \Tests\Support\ExtractContract::assertExcluded($m, 'leave_metadata_unclassified', 'future_diagnosis'); // an unknown JSON key is dropped AND declared
         $this->assertStringNotContainsString('secret-EXP', $all);
         $this->assertStringContainsString('reduced_days', $files['workforce/leave/ledger.csv'], 'classified keys kept');
     }

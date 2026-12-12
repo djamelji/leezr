@@ -110,6 +110,8 @@ class DataExtractSensitiveRecordsTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -146,15 +148,15 @@ class DataExtractSensitiveRecordsTest extends TestCase
         $doc = $this->rows($f['workforce/leave/absence_documents.csv'])[0];
         $this->assertSame(['accepted', 'Commentaire EXP', 'included'], [$doc["État de l'examen"], $doc['Commentaire'], $doc['État du fichier']]);
         $this->assertSame('ARRET-EXP', $f[$doc[__('companyExport.columns.file')]]);
-        $this->assertSame('0', $this->rows($f['workforce/leave/absence_events.csv'])[0]['Visible du salarié']);
+        $this->assertSame('no', $this->rows($f['workforce/leave/absence_events.csv'])[0]['Visible du salarié']);
         $this->assertSame(['1234', 'dgfip'], array_values(array_intersect_key($this->rows($f['workforce/payroll/tax_profiles.csv'])[0], array_flip(['Taux PAS (points de base)', 'Source du taux']))));
         $pos = $this->rows($f['workforce/time/positions.csv'])[0];
         $this->assertSame(['MAT-EXP', 'in_zone', '12'], [$pos['Salarié (matricule)'], $pos['Verdict de zone'], $pos['Précision (m)']]);
         $this->assertStringStartsWith('48.856', $pos[__('companyExport.columns.latitude')]);
 
-        $what = array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what');
-        $this->assertContains('leave_requests.stoppage : keys not yet classified : diagnosis', $what);
-        $this->assertContains('tax_profiles.metadata : keys not yet classified : dgfip_ref', $what);
+        $m = json_decode($f['manifest.json'], true);
+        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'leave_requests.stoppage', 'diagnosis');
+        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'tax_profiles.metadata', 'dgfip_ref');
         $all = \Tests\Support\ArchiveText::of($f);
         foreach (['DIAG-', 'DGFIP-', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");

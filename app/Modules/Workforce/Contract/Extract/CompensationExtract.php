@@ -30,6 +30,13 @@ final class CompensationExtract
             columns: array_values(array_unique([...$p->columns(), ...self::PAY_CHANGES])), sensitivity: 'confidential', permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
             tables: ['workforce_compensation_plans'], sourceColumns: ['workforce_compensation_plans' => $p->sources()],
             excludedColumns: ['workforce_compensation_plans' => ['company_id' => 'tenant key (implicit : the archive is one company)']],
+            // P1c-3 bis (ADR-966.27) — amounts in cents of the plan's currency ; an amendment's before / after is the raw value of its field
+            columnTypes: ['plan_id,contract_id,amendment_id' => 'integer', 'employee' => 'identifier', 'compensation_type,pay_frequency,status' => 'code',
+                'base_salary_cents,hourly_rate_cents,daily_rate_cents' => 'amount_cents?', 'currency' => 'currency', 'overtime_rate_bps' => 'basis_points',
+                'effective_from,effective_date' => 'date', 'effective_until' => 'date?', 'metadata,benefits' => 'json?', 'created_at,updated_at' => 'datetime_utc?',
+                'field' => 'enum:'.implode('|', \App\Core\Workforce\EmploymentContractAmendment::COMPENSATION_FIELDS), 'before,after' => 'identifier?'],
+            references: ['employee' => 'workforce/employees.csv#employee_number', 'contract_id' => 'workforce/contracts.csv#contract_id',
+                'amendment_id' => 'workforce/contracts/amendments.csv#amendment_id'],
             documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(\App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['contract', 'contract_amendment']), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce_contract:compensation'), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::memberDocumentsOfType($c, ['work_contract'])), // ADR-966.19 / 966.22 : the contract / amendment PDF writes the pay
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
@@ -37,7 +44,7 @@ final class CompensationExtract
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $contracts = DB::table('workforce_employment_contracts')->where('company_id', $id)->pluck('employee_id', 'id');
         $json = new JsonProjection;
         $p = self::plans($json, fn ($v) => $employees[$contracts[$v] ?? 0] ?? '');

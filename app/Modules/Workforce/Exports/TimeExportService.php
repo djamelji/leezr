@@ -59,7 +59,11 @@ class TimeExportService
      * @param  array{from: string, to: string, employee_ids?: int[], work_location_id?: ?int}  $filters
      * @param  array<string, ?int[]>  $scopes  dataset domain → visible employee ids (null = everyone)
      */
-    public function __construct(private readonly Company $company, private readonly array $filters, private readonly array $scopes) {}
+    /**
+     * @param  bool  $codes  P1c-3 (ADR-966.27) — the company data extraction asks for stable CODES (« on_break », « yes ») : an
+     *                       archive never depends on the language it was generated in. The interface export keeps its labels.
+     */
+    public function __construct(private readonly Company $company, private readonly array $filters, private readonly array $scopes, private readonly bool $codes = false) {}
 
     public function timezone(): string
     {
@@ -187,7 +191,11 @@ class TimeExportService
         $tz = $this->timezone();
         $local = fn (?Carbon $at, ?string $zone = null) => $at ? $at->copy()->setTimezone($zone ?: $tz)->format('Y-m-d H:i') : '';
         $person = function ($employee) {
-            return [$employee?->employee_number ?? '', $employee?->last_name ?? '', $employee?->first_name ?? ''];
+            // the extraction (codes) keys an employee without number « #id » (P1c-3 bis) ; a break row carries employee_id
+            $number = $this->codes && $employee ? \App\Modules\Workforce\Employees\Extract\EmployeeKey::of($employee->employee_number, $employee->employee_id ?? $employee->id)
+                : ($employee?->employee_number ?? '');
+
+            return [$number, $employee?->last_name ?? '', $employee?->first_name ?? ''];
         };
 
         return match ($dataset) {
@@ -230,6 +238,9 @@ class TimeExportService
     {
         if ($code === null || $code === '') {
             return '';
+        }
+        if ($this->codes) {
+            return $code;
         }
         $key = "workforceExport.values.$group.$code";
 

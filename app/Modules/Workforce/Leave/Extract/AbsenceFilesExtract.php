@@ -35,6 +35,12 @@ final class AbsenceFilesExtract
             columns: array_values(array_unique(array_merge(self::DETAILS, ...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'sensitive',
             permission: 'workforce.leave_manage', perimeter: WorkforceAccess::perimeter('leave'), withFiles: true,
             tables: array_map(fn ($x) => $x->table, array_values($p)),
+            // P1c-3 (ADR-966.27) — schema 2 : events.visible_to_employee is yes / no (it was the raw 0 / 1)
+            schemaVersion: 2,
+            columnTypes: ['request_id,document_id' => 'integer', 'employee' => 'identifier', 'reason' => 'text?', 'stoppage,metadata,payload' => 'json?', 'kind,event' => 'code', 'actor_kind' => 'code?',
+                'name,reviewed_by,uploaded_by,comment,actor,review_reason' => 'text?', 'mime' => 'mime?', 'size' => 'bytes?', 'scan_engine,review_status,file_status' => 'code?',
+                'file' => 'identifier?', 'visible_to_employee' => 'boolean', 'reviewed_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['employee' => 'workforce/employees.csv#employee_number', 'request_id' => 'workforce/leave/requests.csv#request_id'],
             sourceColumns: array_combine(array_map(fn ($x) => $x->table, array_values($p)), array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: ['workforce_absence_documents' => self::TENANT, 'workforce_absence_events' => self::TENANT + ['id' => 'technical id']],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
@@ -43,7 +49,7 @@ final class AbsenceFilesExtract
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
         $employee = fn ($v) => $employees[$v] ?? '';
@@ -89,7 +95,7 @@ final class AbsenceFilesExtract
                 'reviewed_by' => ['reviewed_by', $user], 'reviewed_at' => 'reviewed_at', 'uploaded_by' => ['uploaded_by', $user], 'comment' => 'comment',
                 'file' => $file(0), 'file_status' => $file(1), 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['leave_request_id', 'id']),
             'events' => new TableProjection('workforce_absence_events', ['request_id' => 'leave_request_id', 'event' => 'event', 'actor' => ['actor_id', $user], 'actor_kind' => 'actor_kind',
-                'payload' => ['payload', fn ($v) => $json->keep($v, self::EVENT_KEYS, 'absence_events.payload')], 'visible_to_employee' => 'visible_to_employee',
+                'payload' => ['payload', fn ($v) => $json->keep($v, self::EVENT_KEYS, 'absence_events.payload')], 'visible_to_employee' => ['visible_to_employee', fn ($v) => $v ? 'yes' : 'no'], // P1c-3 : yes / no (was 0 / 1)
                 'created_at' => 'created_at'], ['leave_request_id', 'id']),
         ];
     }

@@ -102,6 +102,8 @@ class DataExtractHrDetailsTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -135,11 +137,9 @@ class DataExtractHrDetailsTest extends TestCase
 
         $manifest = json_decode($f['manifest.json'], true);
         $this->assertContains(['part' => 'expense_receipts', 'reason' => 'excluded_by_policy', 'count' => 1], $manifest['missing']);
-        $what = array_column($manifest['exclusions'], 'what');
-        foreach (['1 onboarding answer(s) to sensitive, encrypted or role-restricted fields', '1 exit document(s) : corrections and payment confirmation',
-            'onboarding_invitations.snapshot : keys not yet classified : items.*.internal'] as $declared) {
-            $this->assertContains($declared, $what);
-        }
+        \Tests\Support\ExtractContract::assertExcluded($manifest, 'onboarding_answers_classified', '1 ');
+        \Tests\Support\ExtractContract::assertExcluded($manifest, 'exit_pay_elsewhere', '1 ', 'workforce:exit_pay');
+        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'onboarding_invitations.snapshot', 'items.*.internal');
     }
 
     public function test_never_a_secret_an_unscanned_file_a_sensitive_answer_pay_or_the_twin(): void

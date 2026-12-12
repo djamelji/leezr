@@ -102,6 +102,8 @@ class DataExtractActsPayTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -147,9 +149,9 @@ class DataExtractActsPayTest extends TestCase
         $this->assertSame('{"net_paid":{"value":141421,"reason":"Écart EXP","at":"2026-03-12","history":[]}}', $doc['Corrections (JSON)']);
         $this->assertSame('{"reference":"VIR-EXP","debited_on":"2026-03-31","at":"2026-03-31"}', $doc['Confirmation de paiement (JSON)']);
 
-        $what = array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what');
-        $this->assertContains('exit_settlement_items.justification : keys not yet classified : brand_new_key', $what);
-        $this->assertContains('compensation_plans.benefits : keys not yet classified : *.hidden_key', $what);
+        $m = json_decode($f['manifest.json'], true);
+        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'exit_settlement_items.justification', 'brand_new_key');
+        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'compensation_plans.benefits', '*.hidden_key');
         $all = \Tests\Support\ArchiveText::of($f);
         foreach (['UNCLASSIFIED', 'BENEFIT-HIDDEN', 'FP-EXP', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
@@ -189,9 +191,7 @@ class DataExtractActsPayTest extends TestCase
         foreach (['workforce/contracts/amendments.csv', 'workforce/acts/records.csv', 'workforce/contracts/compensation_plans.csv'] as $never) {
             $this->assertArrayNotHasKey($never, $f);
         }
-        $exclusions = json_decode($f['manifest.json'], true)['exclusions'];
-        $this->assertContains(['what' => 'dataset workforce_contract:compensation (confidential)', 'reason' => 'perimeter_denied : the recipient does not see the whole company in this domain'],
-            array_map(fn ($e) => array_intersect_key($e, array_flip(['what', 'reason'])), $exclusions));
+        \Tests\Support\ExtractContract::assertExcluded(json_decode($f['manifest.json'], true), 'dataset_perimeter_denied', 'workforce_contract:compensation', 'confidential', 'perimeter_denied');
         $this->assertStringNotContainsString('314159', \Tests\Support\ArchiveText::of($f));
     }
 

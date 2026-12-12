@@ -47,12 +47,25 @@ final class ActsExitPayExtract
                 columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($acts))))), sensitivity: 'confidential', permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
                 tables: $actTables, sourceColumns: $actSources,
                 excludedColumns: ['workforce_act_rates' => self::TENANT, 'workforce_act_records' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter']],
+                // P1c-3 bis (ADR-966.27) — amounts in cents of their currency ; a rate's scope_id is the record its scope names (internal)
+                columnTypes: ['act_type_id,act_id' => 'integer', 'scope,status' => 'code', 'scope_id,records.csv#rate_id' => 'integer?', 'rates.csv#rate_id' => 'integer',
+                    'amount_cents' => 'amount_cents', 'unit_amount_cents,total_cents' => 'amount_cents?', 'currency' => 'currency', 'records.csv#currency' => 'currency?',
+                    'effective_from,date' => 'date', 'effective_to' => 'date?', 'reason,created_by,reference,note,declared_by,decided_by,decision_reason' => 'text?',
+                    'employee' => 'identifier', 'quantity' => 'decimal', 'corrects_id' => 'integer?', 'decided_at,created_at,updated_at' => 'datetime_utc?'],
+                references: ['act_type_id' => 'workforce/organisation/act_types.csv#act_type_id', 'records.csv#rate_id' => 'workforce/acts/rates.csv#rate_id',
+                    'corrects_id' => 'workforce/acts/records.csv#act_id', 'scope_id' => 'internal:act_rate_scope', 'employee' => 'workforce/employees.csv#employee_number'],
                 produce: fn (Company $c, ExtractSink $sink) => self::produceActs($c, $sink)),
             new DatasetDefinition(key: 'workforce:exit_pay', scope: 'business_perimeter', order: 450, format: 'csv',
                 paths: [...array_map(fn ($f) => "workforce/departures/$f.csv", array_keys($pay)), 'workforce/departures/exit_document_pay.csv'],
                 columns: array_values(array_unique(array_merge(self::EXIT_DOC_PAY, ...array_map(fn ($x) => $x->columns(), array_values($pay))))), sensitivity: 'confidential',
                 permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), tables: $payTables, sourceColumns: $paySources,
                 excludedColumns: ['workforce_exit_settlements' => self::TENANT + ['inputs_fingerprint' => 'technical fingerprint of the inputs'], 'workforce_exit_settlement_items' => self::TENANT + ['inputs_fingerprint' => 'technical fingerprint of the inputs', 'id' => 'technical id']],
+                // P1c-3 bis (ADR-966.27) — gross amounts in cents ; inputs, origin, justification and history are JSON documented key by key
+                columnTypes: ['settlement_id,exit_document_id' => 'integer', 'employee' => 'identifier', 'termination_date' => 'date', 'end_kind,item_key,state,kind,status' => 'code',
+                    'inputs,origin,justification,missing,history,corrections,payment_confirmation' => 'json?', 'computed_by,validated_by,transmitted_by' => 'text?',
+                    'gross_cents' => 'amount_cents?', 'payroll_run_id' => 'integer?', 'computed_at,validated_at,transmitted_at,exported_at,created_at,updated_at' => 'datetime_utc?'],
+                references: ['employee' => 'workforce/employees.csv#employee_number', 'settlement_items.csv#settlement_id' => 'workforce/departures/settlements.csv#settlement_id',
+                    'exit_document_id' => 'workforce/hr/exit_documents.csv#exit_document_id', 'payroll_run_id' => 'workforce/payroll/runs.csv#run_id'],
                 documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(self::exitPayClaims($c), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce:exit_pay'), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::memberDocumentsOfType($c, ['france_travail_certificate'])), // ADR-966.19 / 966.22 : the exit documents that write the pay
                 produce: fn (Company $c, ExtractSink $sink) => self::produceExitPay($c, $sink)),
         ];
@@ -61,7 +74,7 @@ final class ActsExitPayExtract
     /** @return array{0: callable, 1: callable} */
     private static function resolvers(int $id): array
     {
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
 

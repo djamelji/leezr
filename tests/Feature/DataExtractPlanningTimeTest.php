@@ -104,6 +104,8 @@ class DataExtractPlanningTimeTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -142,10 +144,10 @@ class DataExtractPlanningTimeTest extends TestCase
         $this->assertSame(['late', '25', 'other', 'Retard accepté EXP'], [$incident['Type'], $incident['Minutes'], $incident['Nature de la justification'], $incident['Motif de décision']]);
         $this->assertSame('{"kind":"other","document":true}', $this->rows($f['workforce/time/details/incident_events.csv'])[0]['Détail (JSON)']);
 
-        $what = array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what');
-        $this->assertContains('1 presence incident justification(s)', $what);
-        $this->assertContains('workforce_coverage_categories.metadata : keys not yet classified : future_key', $what);
-        $this->assertContains('workforce_presence_incident_events.payload : keys not yet classified : secret_future', $what);
+        $m = json_decode($f['manifest.json'], true);
+        \Tests\Support\ExtractContract::assertExcluded($m, 'presence_justifications', '1 ');
+        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'workforce_coverage_categories.metadata', 'future_key');
+        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'workforce_presence_incident_events.payload', 'secret_future');
     }
 
     public function test_never_a_qr_secret_a_justification_an_unclassified_key_or_the_twin(): void

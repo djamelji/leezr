@@ -55,6 +55,21 @@ final class SignatureExtract implements DataExtractProvider
             paths: [...array_map(fn ($f) => "signature/$f.csv", array_keys(self::FILES)), 'signature/files/*'],
             columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'workforce_signature.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), withFiles: true,
             tables: ['workforce_signature_requests', 'workforce_signature_signers', 'workforce_signature_events', 'workforce_signature_certificates', 'workforce_signature_enrollments', 'workforce_signature_settings'],
+            // P1c-3 bis (ADR-966.27) — instants as recorded (UTC) ; keys, certificates and signatures are exported as produced (PEM / base64)
+            columnTypes: ['request_id' => 'integer', 'events.csv#request_id' => 'integer', 'signer_id' => 'integer', 'events.csv#signer_id,certificates.csv#signer_id' => 'integer?',
+                'certificates.csv#request_id' => 'integer?', 'document_id' => 'integer', 'subject,party' => 'identifier?', 'document_sha256' => 'sha256', 'events.csv#document_sha256' => 'sha256?',
+                'document_version,validity_days,reminder_days' => 'integer?', 'settings.csv#validity_days,order,reenrollment_count' => 'integer', 'initiator,actor,name' => 'text?', 'signers.csv#name' => 'text',
+                'provider' => 'code', 'settings.csv#provider' => 'code?', 'signature_level,signing_order,status,role,type,actor_type,identity_assurance,assurance,reason,default_level,default_order' => 'code',
+                'identity_verification' => 'code', 'required_auth_method,auth_method,verification_result,default_format,personal_signature_alg,signed_file_status' => 'code?',
+                'provider_reference,evidence_reference,serial,certificate_serial,signed_file' => 'identifier?', 'certificates.csv#serial' => 'identifier', 'email' => 'email',
+                'cancelled_reason,decline_reason,revoked_reason,certificate_issuer' => 'text?', 'subject_cn,issuer_dn' => 'text', 'signed_document_sha256,personal_signed_sha256' => 'sha256?',
+                'fingerprint_sha256' => 'sha256', 'certificate_fingerprint' => 'sha256?', 'public_key_spki,personal_signature,certificate_pem' => 'text?', 'certificates.csv#certificate_pem' => 'text',
+                'metadata,payload' => 'json?', 'notify_enabled,send_signed_copy_to_employee' => 'boolean', 'not_before,not_after,occurred_at' => 'datetime_utc',
+                'sent_at,completed_at,expires_at,cancelled_at,invited_at,acted_at,revoked_at,certificate_not_before,certificate_not_after,certificate_revoked_at' => 'datetime_utc?',
+                'created_at,updated_at' => 'datetime_utc?'],
+            // subject / party : an employee number, or « type#id » for another kind of party (polymorphic : no single target)
+            references: ['signers.csv#request_id,events.csv#request_id,certificates.csv#request_id' => 'signature/requests.csv#request_id',
+                'events.csv#signer_id,certificates.csv#signer_id,enrollments.csv#signer_id' => 'signature/signers.csv#signer_id', 'document_id' => 'documents/details/metadata.csv#id[kind=generated_document]!'],
             sourceColumns: [
                 'workforce_signature_requests' => ['id', 'generated_document_id', 'subject_type', 'subject_id', 'document_sha256', 'document_version', 'initiator_id', 'provider', 'signature_level',
                     'signing_order', 'status', 'provider_reference', 'sent_at', 'completed_at', 'expires_at', 'cancelled_at', 'cancelled_reason', 'signed_document_path', 'signed_document_sha256',
@@ -88,7 +103,7 @@ final class SignatureExtract implements DataExtractProvider
     {
         $id = $company->id;
         $json = new JsonProjection;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
         $party = fn (?string $type, $pid) => match ($type) {

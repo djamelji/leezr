@@ -58,6 +58,22 @@ final class PayrollExtract implements DataExtractProvider
                 columns: array_values(array_unique(array_merge(...array_map(fn ($x) => $x->columns(), array_values($p))))), sensitivity: 'confidential',
                 permission: 'workforce.compensation_read', tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
                 excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t], $tables)),
+                // P1c-3 bis (ADR-966.27) — every amount in cents of the run's currency ; minutes and hundredths of a day as integers
+                columnTypes: ['run_id,line_id,employee_count,anomaly_count,override_id' => 'integer', 'timesheet_period_id' => 'integer?', 'period_start,period_end,effective_from' => 'date',
+                    'effective_until' => 'date?', 'pay_frequency_scope,export_format,resolver_version' => 'code?', 'status,currency,domain,rule_type,rule_key,override_mode' => 'code',
+                    'rule_version,snapshot_version,calc_rule_version,source' => 'identifier', 'reference,justification' => 'text?', 'employee' => 'identifier',
+                    'total_gross_cents,base_salary_cents,gross_basis_cents,plafond_ss_monthly_cents,gross_total_cents,contributions_employee_cents,contributions_employer_cents' => 'amount_cents',
+                    'total_cost_employer_cents,taxable_income_cents,tax_cents,net_before_tax_cents,net_payable_cents,benefits_cents,deductions_cents' => 'amount_cents', 'net_social_cents' => 'amount_cents?',
+                    'ytd_gross_total_cents,ytd_gross_basis_cents,ytd_contributions_employee_cents,ytd_contributions_employer_cents,ytd_total_cost_employer_cents,ytd_plafond_ss_cents' => 'amount_cents',
+                    'ytd_base_plafonnee_cents,ytd_base_tranche2_cents,ytd_taxable_income_cents,ytd_tax_cents,ytd_net_before_tax_cents,ytd_net_payable_cents,ytd_benefits_cents,ytd_deductions_cents' => 'amount_cents',
+                    'total_worked_minutes,total_overtime_minutes,worked_minutes,break_minutes,daily_overtime_minutes,weekly_overtime_minutes,planned_minutes,leave_minutes' => 'minutes',
+                    'total_leave_days_hundredths,leave_days_hundredths,paid_leave_days_hundredths,unpaid_leave_days_hundredths' => 'hundredths', 'overtime_rate_bps' => 'basis_points',
+                    'anomalies,metadata,gross_breakdown,contribution_lines,tax_breakdown,benefit_lines,deduction_lines,relief_lines,blocking_anomalies' => 'json?',
+                    'ytd_contribution_lines,months_included,rule_versions_used,value' => 'json?', 'fiscal_year,period_month' => 'integer', 'calculation_line_id' => 'integer?',
+                    'computed_by,validated_by,exported_by,calculated_by,approved_by,validation_note' => 'text?', 'calculated_at' => 'datetime_utc',
+                    'computed_at,validated_at,exported_at,created_at,updated_at' => 'datetime_utc?'],
+                references: ['employee' => 'workforce/employees.csv#employee_number', 'lines.csv#run_id' => 'workforce/payroll/runs.csv#run_id',
+                    'calculations.csv#line_id,calculation_line_id' => 'workforce/payroll/lines.csv#line_id', 'timesheet_period_id' => 'workforce/time/details/periods.csv#period_id'],
                 documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(\App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['payroll_line', 'payroll_run']), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce_payroll:payroll')), // ADR-966.19 / 966.22 : payslip drafts and official payslips
                 produce: fn (Company $c, ExtractSink $sink) => self::producePayroll($c, $sink)),
             new DatasetDefinition(key: 'workforce_payroll:dsn', scope: 'company', order: 410, format: 'csv', paths: ['workforce/payroll/dsn_declarations.csv', 'workforce/payroll/dsn/*'],
@@ -66,6 +82,13 @@ final class PayrollExtract implements DataExtractProvider
                     'validation_errors', 'generated_by', 'generated_at', 'exported_by', 'exported_at', 'submission_reference', 'submitted_by', 'submitted_at', 'gateway_driver',
                     'gateway_environment', 'gateway_status', 'gateway_error_code', 'gateway_error_message', 'technical_receipt_path', 'business_report_path', 'attempt_count',
                     'created_at', 'updated_at']],
+                // P1c-3 bis (ADR-966.27) — files are archive paths of their copies ; validation errors never name a person
+                columnTypes: ['declaration_id,run_id,attempt_count' => 'integer', 'declaration_type,status' => 'code', 'period_month' => 'period', 'payload_hash' => 'sha256?',
+                    'declaration_file,technical_receipt_file,business_report_file,submission_reference' => 'identifier?',
+                    'declaration_file_status,technical_receipt_file_status,business_report_file_status,gateway_driver,gateway_environment,gateway_status,gateway_error_code' => 'code?',
+                    'validation_errors' => 'json?', 'generated_by,exported_by,submitted_by,gateway_error_message' => 'text?',
+                    'generated_at,exported_at,submitted_at,created_at,updated_at' => 'datetime_utc?'],
+                references: ['run_id' => 'workforce/payroll/runs.csv#run_id'],
                 excludedColumns: ['workforce_dsn_declarations' => self::TENANT + ['payload_snapshot' => self::SNAPSHOT,
                     'gateway_metadata' => 'technical transport data (transmitted copy path, raw gateway answer)', 'last_polled_at' => 'technical polling schedule',
                     'next_poll_at' => 'technical polling schedule']],
@@ -77,7 +100,7 @@ final class PayrollExtract implements DataExtractProvider
     /** @return array{0: callable, 1: callable} employee number, member name */
     private static function resolvers(int $id): array
     {
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
 
@@ -94,7 +117,7 @@ final class PayrollExtract implements DataExtractProvider
         $scalars = DB::table('company_payroll_rule_overrides')->where('company_id', $company->id)->pluck('value')
             ->filter(fn ($v) => ! is_array(json_decode((string) $v, true)) && json_decode((string) $v, true) !== null)->count();
         if ($scalars) {
-            $sink->exclude("$scalars payroll rule override value(s) that are not a rule object", 'unclassified scalar — never exported until classified');
+            $sink->exclude(':count payroll rule override value(s) that are not a rule object', 'unclassified scalar — never exported until classified', 'payroll_override_scalars', ['count' => $scalars]);
         }
         $json->declareDropped($sink);
     }

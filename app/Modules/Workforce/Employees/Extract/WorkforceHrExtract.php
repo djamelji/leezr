@@ -59,6 +59,19 @@ final class WorkforceHrExtract
             sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), withFiles: true,
             tables: $tables, sourceColumns: $sources,
             excludedColumns: array_combine($tables, array_map(fn ($t) => $excluded[$t] ?? self::TENANT, $tables)),
+            // P1c-3 (ADR-966.27) — an expense amount is in cents of its currency ; a receipt is the archive path of its copy
+            columnTypes: ['announcement_id,invitation_id,upload_id,exit_document_id,expense_id,snapshot_version,retention_days' => 'integer',
+                'audience_id,job_role_id,member_document_id,official_member_document_id' => 'integer?', 'employee' => 'identifier', 'title' => 'text', 'body,description' => 'text',
+                'audience,status,kind,category,document_code' => 'code', 'purpose' => 'text', 'onboarding_answers.csv#field' => 'code', 'field' => 'code',
+                'legal_basis,notice_version,delivery_status,receipt_status,receipt_file_status' => 'code?', 'ack_required' => 'boolean',
+                'created_by,validated_by,decided_by,notice_text,hr_message,decision_reason,receipt_name' => 'text?', 'candidate_email' => 'email?',
+                'requested_items' => 'json', 'requested_items_history,versions,handover,history' => 'json?', 'value' => 'json?',
+                'termination_date,spent_on' => 'date', 'amount_cents' => 'amount_cents', 'currency' => 'currency', 'receipt_mime' => 'mime?', 'receipt_size' => 'bytes?',
+                'receipt_file' => 'identifier?', 'published_at,read_at,expires_at,revoked_at,expired_at,sent_at,mailed_at,verified_at,started_at,submitted_at' => 'datetime_utc?',
+                'validated_at,purged_at,scanned_at,files_deleted_at,decided_at,receipt_scanned_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['employee' => 'workforce/employees.csv#employee_number', 'announcement_receipts.csv#announcement_id' => 'workforce/hr/announcements.csv#announcement_id',
+                'onboarding_uploads.csv#invitation_id,onboarding_answers.csv#invitation_id' => 'workforce/hr/onboarding_invitations.csv#invitation_id',
+                'field' => 'fields/definitions.csv#code', 'job_role_id' => 'workforce/organisation/job_roles.csv#job_role_id', 'member_document_id,official_member_document_id' => 'documents/details/metadata.csv#id[kind=personal_document]!'],
             documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(\App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['employee']), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce:hr_details'), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::unprovable($c)), // ADR-966.19 / 966.22 : every document generated about a person is HR file content (other domains add theirs)
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
@@ -71,7 +84,7 @@ final class WorkforceHrExtract
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
         $employee = fn ($v) => $employees[$v] ?? '';
@@ -117,11 +130,11 @@ final class WorkforceHrExtract
             }
         })());
         if ($withheld) {
-            $sink->exclude("$withheld onboarding answer(s) to sensitive, encrypted or role-restricted fields", 'pending_policy — same rule as the custom field values');
+            $sink->exclude(':count onboarding answer(s) to sensitive, encrypted or role-restricted fields', 'pending_policy — same rule as the custom field values', 'onboarding_answers_classified', ['count' => $withheld]);
         }
         $exitPay = DB::table('workforce_exit_documents')->where('company_id', $id)->where(fn ($q) => $q->whereNotNull('corrections')->orWhereNotNull('payment_confirmation'))->count();
         if ($exitPay) {
-            $sink->exclude("$exitPay exit document(s) : corrections and payment confirmation", 'pay figures — in workforce:exit_pay (confidential, closed by default)');
+            $sink->exclude(':count exit document(s) : corrections and payment confirmation', 'pay figures — in workforce:exit_pay (confidential, closed by default)', 'exit_pay_elsewhere', ['count' => $exitPay]);
         }
         $json->declareDropped($sink);
     }

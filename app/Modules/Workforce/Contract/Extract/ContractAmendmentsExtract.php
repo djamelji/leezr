@@ -28,13 +28,19 @@ final class ContractAmendmentsExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'workforce_contract:amendments', scope: 'business_perimeter', order: 260, format: 'csv', paths: ['workforce/contracts/amendments.csv'], columns: $p->columns(),
             sensitivity: 'personal', permission: 'workforce.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), tables: ['workforce_contract_amendments'], sourceColumns: ['workforce_contract_amendments' => $p->sources()],
             excludedColumns: ['workforce_contract_amendments' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter']],
+            // P1c-3 bis (ADR-966.27) — pay values are masked here (« masked »), exported by workforce_contract:compensation
+            columnTypes: ['amendment_id,contract_id' => 'integer', 'employee' => 'identifier', 'type,status' => 'code', 'changes' => 'json?', 'effective_date' => 'date',
+                'reason,cancel_reason,created_by,signed_by' => 'text?', 'signature_mode' => 'code?', 'signature_request_id,document_id' => 'integer?',
+                'signed_at,applied_at,cancelled_at,created_at,updated_at' => 'datetime_utc?'],
+            references: ['employee' => 'workforce/employees.csv#employee_number', 'contract_id' => 'workforce/contracts.csv#contract_id',
+                'signature_request_id' => 'signature/requests.csv#request_id', 'document_id' => 'documents/details/metadata.csv#id[kind=generated_document]!'],
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...CompensationExtract::datasets()];
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $id = $company->id;
-        $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
+        $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($id);
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
         $json = new JsonProjection;

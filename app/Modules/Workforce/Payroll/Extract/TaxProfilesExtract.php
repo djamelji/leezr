@@ -8,7 +8,6 @@ use App\Core\DataExtract\JsonProjection;
 use App\Core\DataExtract\TableProjection;
 use App\Core\Models\Company;
 use App\Modules\Workforce\Security\WorkforceAccess;
-use Illuminate\Support\Facades\DB;
 
 /**
  * P1b-7d (ADR-966.14) — the withholding-tax profiles (PAS rate, its source, tax domicile, validity), SENSITIVE (tax) :
@@ -26,8 +25,11 @@ final class TaxProfilesExtract
             sensitivity: 'sensitive', permission: 'workforce.compensation_read', perimeter: WorkforceAccess::perimeter('employee'),
             tables: ['workforce_employee_tax_profiles'], sourceColumns: ['workforce_employee_tax_profiles' => $p->sources()],
             excludedColumns: ['workforce_employee_tax_profiles' => ['company_id' => 'tenant key (implicit : the archive is one company)']],
+            columnTypes: ['profile_id' => 'integer', 'employee' => 'identifier', 'tax_rate_bps' => 'basis_points', 'tax_rate_source,tax_domicile' => 'code', 'effective_from' => 'date',
+                'effective_until' => 'date?', 'metadata' => 'json?', 'created_at,updated_at' => 'datetime_utc?'], // P1c-3 bis (ADR-966.27)
+            references: ['employee' => 'workforce/employees.csv#employee_number'],
             produce: function (Company $c, ExtractSink $sink) {
-                $employees = DB::table('workforce_employees')->where('company_id', $c->id)->pluck('employee_number', 'id');
+                $employees = \App\Modules\Workforce\Employees\Extract\EmployeeKey::map($c->id);
                 $json = new JsonProjection;
                 $x = self::projection($json, fn ($v) => $employees[$v] ?? '');
                 $sink->csv('workforce/payroll/tax_profiles.csv', 'payroll_tax_profiles', $x->columns(), $x->rows($c->id));

@@ -26,10 +26,13 @@ final class TimePositionsExtract
         return [new DatasetDefinition(key: 'workforce:time_positions', scope: 'business_perimeter', order: 500, format: 'csv', paths: ['workforce/time/positions.csv'], columns: $p->columns(),
             sensitivity: 'sensitive', permission: 'workforce.time_geo_view', perimeter: WorkforceAccess::perimeter('time'),
             tables: ['workforce_time_entry_positions'], sourceColumns: ['workforce_time_entry_positions' => $p->sources()],
+            columnTypes: ['time_entry_id' => 'integer', 'employee' => 'identifier?', 'event,zone_status' => 'code', 'latitude,longitude' => 'decimal?', 'accuracy_m,work_location_id' => 'integer?',
+                'device_at' => 'datetime_utc?', 'received_at' => 'datetime_utc', 'purge_after' => 'date', 'created_at,updated_at' => 'datetime_utc?'], // P1c-3 (ADR-966.27)
+            references: ['work_location_id' => 'workforce/planning/work_locations.csv#location_id', 'employee' => 'workforce/employees.csv#employee_number'],
             excludedColumns: ['workforce_time_entry_positions' => ['company_id' => 'tenant key (implicit : the archive is one company)', 'id' => 'technical id']],
             produce: function (Company $c, ExtractSink $sink) {
                 $employees = DB::table('workforce_time_entries as t')->join('workforce_employees as e', 'e.id', '=', 't.employee_id')->where('t.company_id', $c->id)
-                    ->pluck('e.employee_number', 't.id');
+                    ->get(['t.id', 'e.id as eid', 'e.employee_number'])->mapWithKeys(fn ($r) => [$r->id => EmployeeKey::of($r->employee_number, $r->eid)]);
                 $x = self::projection(fn ($v) => $employees[$v] ?? '');
                 $n = 0;
                 $sink->csv('workforce/time/positions.csv', 'time_positions', $x->columns(), (function () use ($x, $c, &$n) {

@@ -132,6 +132,8 @@ class DataExtractDisciplineTest extends TestCase
             $out[$zip->getNameIndex($i)] = $zip->getFromIndex($i);
         }
 
+        \Tests\Support\ExtractContract::assertConforms($out); // P1c-3 bis : the contract v2 on every archive built
+
         return $out;
     }
 
@@ -147,8 +149,8 @@ class DataExtractDisciplineTest extends TestCase
     /** @return list<string> the self-rule exclusions, as the recipient reads them */
     private function selfRule(array $f): array
     {
-        return array_values(array_filter(array_map(fn ($e) => $e['what'].' | '.$e['reason'], json_decode($f['manifest.json'], true)['exclusions']),
-            fn ($e) => str_contains($e, 'receiving the archive')));
+        return array_values(array_map(fn ($e) => $e['what'].' | '.$e['reason'], array_filter(json_decode($f['manifest.json'], true)['exclusions'],
+            fn ($e) => in_array($e['code'] ?? '', ['discipline_self', 'incidents_self'], true))));
     }
 
     public function test_closed_by_default(): void
@@ -159,9 +161,9 @@ class DataExtractDisciplineTest extends TestCase
         foreach (['Procédure EXP', 'Compte rendu EXP', 'Décision EXP', 'Client mécontent EXP', 'Témoin EXP', 'LETTRE-EXP', 'PHOTO-EXP'] as $never) {
             $this->assertStringNotContainsString($never, $all, "locked : $never");
         }
-        $what = array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what');
-        $this->assertContains('dataset workforce_discipline:discipline (sensitive)', $what);
-        $this->assertContains('dataset workforce_incidents:incidents (sensitive)', $what);
+        $m = json_decode($f['manifest.json'], true);
+        \Tests\Support\ExtractContract::assertExcluded($m, 'dataset_', 'workforce_discipline:discipline', 'sensitive');
+        \Tests\Support\ExtractContract::assertExcluded($m, 'dataset_', 'workforce_incidents:incidents', 'sensitive');
     }
 
     public function test_opened_really_exported_with_files(): void
@@ -184,7 +186,7 @@ class DataExtractDisciplineTest extends TestCase
         $this->assertSame('PHOTO-EXP', $f[$photo[__('companyExport.columns.file')]]);
         $this->assertSame('["lateness","absence"]', $this->rows($f['workforce/discipline/rules.csv'])[0]['Natures (JSON)']);
 
-        $this->assertContains('discipline_case_events.payload : keys not yet classified : internal_note', array_column(json_decode($f['manifest.json'], true)['exclusions'], 'what'));
+        \Tests\Support\ExtractContract::assertExcluded(json_decode($f['manifest.json'], true), 'unclassified_keys', 'discipline_case_events.payload', 'internal_note');
         $all = \Tests\Support\ArchiveText::of($f);
         foreach (['UNCLASSIFIED', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
@@ -217,8 +219,7 @@ class DataExtractDisciplineTest extends TestCase
 
         $f = $this->archive($this->member('none', ['workforce.view', 'workforce.manage']));
         $this->assertArrayNotHasKey('workforce/discipline/facts.csv', $f);
-        $this->assertContains(['what' => 'dataset workforce_discipline:discipline (sensitive)', 'reason' => 'permission_denied : the recipient does not hold the required permission'],
-            array_map(fn ($e) => array_intersect_key($e, array_flip(['what', 'reason'])), json_decode($f['manifest.json'], true)['exclusions']));
+        \Tests\Support\ExtractContract::assertExcluded(json_decode($f['manifest.json'], true), 'dataset_permission_denied', 'workforce_discipline:discipline', 'sensitive', 'permission_denied');
     }
 
     /** ADR-966.13 (review B) — an employee linked to the recipient AFTER the build : the archive holds his file, it is refused */
