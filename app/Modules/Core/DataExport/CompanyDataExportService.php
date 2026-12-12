@@ -59,7 +59,7 @@ class CompanyDataExportService
             $delivered = CompanyDataExport::whereKey($export->id)->where('status', CompanyDataExport::RUNNING)->update(['status' => $status, 'path' => $result['path'],
                 'size_bytes' => $result['size'], 'manifest' => json_encode($result['manifest'] + ($result['guarded'] ? ['guarded_datasets' => $result['guarded']] : [])
                     + (($result['self_scopes'] ?? []) ? ['self_scopes' => $result['self_scopes']] : [])
-                    + (isset($result['document_provenance']) ? ['document_provenance' => $result['document_provenance']] : [])), 'finished_at' => now(),
+                    + (isset($result['document_provenance']) ? ['document_provenance' => $result['document_provenance'], 'delivered_documents' => $result['delivered_documents'] ?? []] : [])), 'finished_at' => now(),
                 'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days'))]);
             if ($delivered === 0) {
                 Storage::disk($export->disk)->delete($result['path']);

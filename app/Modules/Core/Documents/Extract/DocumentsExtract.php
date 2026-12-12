@@ -34,6 +34,8 @@ final class DocumentsExtract implements DataExtractProvider
         'published_payslips' => ['dir' => 'documents/payslips', 'name' => 'file_name', 'kind' => 'payslip'],
     ];
 
+    public const WITHHELD_GENERIC = 'withheld : their domain is not opened to this recipient, or their origin cannot be proven';
+
     /** what the manifest says of withheld files — never which domain, never which person */
     private const WITHHELD = [
         DocumentGate::UNKNOWN => 'origin_unknown : no module vouches for where these documents come from',
@@ -98,10 +100,10 @@ final class DocumentsExtract implements DataExtractProvider
         }
         $sink->csv('documents/index.csv', 'documents', ['kind', 'id', 'file', 'status'], $index);
         $files->declare('documents', 'document file', 'documents/index.csv');
-        foreach (self::WITHHELD as $reason => $text) { // a decided withholding : a declared exclusion, never « partial »
-            if ($withheld[$reason] ?? 0) {
-                $sink->exclude("{$withheld[$reason]} document file(s) and their metadata", $text);
-            }
+        // a decided withholding : a declared exclusion, never « partial ». ADR-966.25 : one generic line, no count and no
+        // reason — a count per reason could reveal that a confidential file exists (a procedure, a medical certificate)
+        if ($withheld !== []) {
+            $sink->exclude('document files and their metadata', self::WITHHELD_GENERIC);
         }
     }
 }

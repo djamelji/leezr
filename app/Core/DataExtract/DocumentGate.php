@@ -93,6 +93,7 @@ final class DocumentGate
         foreach ($claims as [$key]) {
             $this->sink->inherited[$key] = true; // re-checked at download (CompanyDataExportBuilder → guarded datasets)
         }
+        $this->sink->delivered[$source.'#'.$id] = true;
 
         return null;
     }

@@ -36123,3 +36123,33 @@ Le test de retrait d'un droit (`exposure_withdrawn`) passe désormais sans `bill
 - Un `actorType` explicite reste prioritaire (`candidate`, `signer`, et `device` le jour où une portée Company existera pour les appareils). L'isolation tenant est inchangée.
 
 **Tests.** `Adr96624AuditActorTest` (3 tests). Les suites audit, export, cycle de vie et Platform sont vertes (700 tests).
+
+### ADR-966.25 — Revue complémentaire P1c-1 : provenance revérifiée au téléchargement (2026-12-12)
+
+**Contexte.** Point 6 de l'ordre de consolidation (ChatGPT), réserves A à E sur l'ADR-966.19.
+
+**Décisions.**
+- **A — Provenance au téléchargement.** L'archive enregistre désormais les documents réellement livrés (`delivered_documents`, `source#id`). À chaque téléchargement, chacun repasse la porte documentaire **pour la personne qui télécharge, maintenant**. Sont couverts :
+  - un périmètre ou un rattachement modifié ;
+  - une personne devenue liée au destinataire (« jamais sur le destinataire ») ;
+  - une restriction ou une reclassification ;
+  - une version de modèle qui ne prouve plus l'origine ;
+  - un droit perdu ;
+  - une politique fermée.
+
+  En cas de refus : 403 `exposure_withdrawn`, audit `refused_document`. Cette vérification s'ajoute à celle des jeux gardés (ADR-966.8). `DOCUMENT_PROVENANCE` passe à 2.
+- **B — Anciennes archives.** `ArchiveConformity::provenanceUnproven` refuse :
+  - un manifeste incomplet (sans liste de fichiers) ;
+  - toute archive contenant `documents/` construite avec une version de provenance antérieure. Cela couvre métadonnées, index, copies, signés, bulletins et justificatifs, qui vivent tous sous `documents/`.
+
+  Les autres jeux restent couverts par leur revérification (ADR-966.8 et 966.13). L'archive refusée est conservée intacte, une nouvelle est générée.
+- **C — Liens directs et stockage.** Aucun document n'est servi depuis le disque public. Aucun lien signé temporaire n'existe pour les documents : tous passent par des routes authentifiées qui appliquent `GeneratedDocumentAccess` et les contrôles du coffre. Une archive déjà téléchargée ne peut pas être révoquée chez celui qui la détient (limite physique) : la révocation empêche seulement les téléchargements suivants. L'audit conserve chaque téléchargement.
+- **D — Compteurs de retenue.** Le manifeste déclare une seule ligne générique (`document files and their metadata`, `DocumentsExtract::WITHHELD_GENERIC`), **sans nombre ni motif par domaine** : un compteur pourrait révéler l'existence d'un dossier confidentiel.
+- **E — Chaînes de copies.** Une chaîne circulaire a une origine inconnue et est refusée, jamais un droit élargi. Une référence pendante est impossible : `parent_document_id` est une clé étrangère `nullOnDelete`. Une copie au coffre dont l'original est supprimé reste réclamée par son domaine **selon son type** (`GeneratedDocumentClaims::memberDocumentsOfType` : `work_contract` → rémunération, `france_travail_certificate` → paie de sortie). Elle ne redevient jamais un papier personnel ordinaire.
+
+**Tests.** `DataExtractDocumentProvenanceTest` couvre :
+- la revérification document par document (version de modèle, personne devenue destinataire) ;
+- les manifestes anciens ou incomplets ;
+- les copies circulaires et l'original supprimé.
+
+Les tests Engine et Provenance sont alignés sur la ligne générique.

@@ -273,7 +273,7 @@ class DataExtractEngineTest extends TestCase
         $this->assertStringNotContainsString('payslip;', $files['documents/index.csv']);
         $this->assertStringNotContainsString('bulletin', $files['documents/index.csv'].($files['documents/details/metadata.csv'] ?? ''));
         $manifest = json_decode($files['manifest.json'], true);
-        $this->assertContains(['what' => '2 document file(s) and their metadata', 'reason' => 'locked_by_policy : their domain\'s data is not opened by the owner\'s exposure policy'], $manifest['exclusions']);
+        $this->assertContains(['what' => 'document files and their metadata', 'reason' => \App\Modules\Core\Documents\Extract\DocumentsExtract::WITHHELD_GENERIC], $manifest['exclusions']);
         $this->assertSame('complete', $manifest['outcome'], 'a decided withholding is not a delivery failure');
     }
 }

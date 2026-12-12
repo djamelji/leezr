@@ -69,8 +69,7 @@ class CompanyLifecycleController
         // now — a policy closed or a right lost since the build refuses the download (fail closed if the dataset is gone)
         // P1c-1 (ADR-966.19) : an archive holding documents built before their provenance was enforced cannot be shown to
         // comply with the current rights — never downloaded again (a new archive is generated ; the old one is kept, untouched)
-        $paths = array_column($export->manifest['files'] ?? [], 'path');
-        if (! isset($export->manifest['document_provenance']) && array_filter($paths, fn ($p) => is_string($p) && str_starts_with($p, 'documents/')) !== []) {
+        if (\App\Modules\Core\DataExport\ArchiveConformity::provenanceUnproven($export->manifest ?? [])) { // ADR-966.25 : incomplete manifest too
             app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED, 'company_data_export', (string) $export->id, [
                 'severity' => 'warning', 'metadata' => ['result' => 'refused_provenance'],
             ]);
@@ -89,6 +88,13 @@ class CompanyLifecycleController
 
                 return response()->json(['message' => __('companyExport.exposure_withdrawn'), 'reason' => 'exposure_withdrawn'], 403);
             }
+        }
+        if (\App\Modules\Core\DataExport\ArchiveConformity::documentsWithdrawn($company, $request->user(), $export->manifest ?? [])) { // ADR-966.25
+            app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED, 'company_data_export', (string) $export->id, [
+                'severity' => 'warning', 'metadata' => ['result' => 'refused_document'],
+            ]);
+
+            return response()->json(['message' => __('companyExport.exposure_withdrawn'), 'reason' => 'exposure_withdrawn'], 403);
         }
         $export->increment('download_count');
         $export->update(['downloaded_at' => now()]);

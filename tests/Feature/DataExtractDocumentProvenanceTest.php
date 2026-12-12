@@ -212,8 +212,9 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $manifest = json_decode($files['manifest.json'], true);
         $this->assertSame('complete', $manifest['outcome'], 'decided withholdings are declared exclusions');
         $reasons = array_column($manifest['exclusions'], 'reason', 'what');
-        $this->assertContains('origin_unknown : no module vouches for where these documents come from', $reasons);
-        $this->assertContains('locked_by_policy : their domain\'s data is not opened by the owner\'s exposure policy', $reasons);
+        // ADR-966.25 : one generic line, no count, no reason per domain (a count could reveal a confidential file)
+        $this->assertSame(\App\Modules\Core\Documents\Extract\DocumentsExtract::WITHHELD_GENERIC, $reasons['document files and their metadata'] ?? null);
+        $this->assertSame([], array_filter(array_keys($reasons), fn ($w) => preg_match('/\d+ document/', $w)), 'never a count');
         foreach ($manifest['exclusions'] as $x) {
             if (str_contains($x['what'], 'document file(s)')) {
                 $this->assertDoesNotMatchRegularExpression('/discipline|contract|compensation|exit|medical|PRV/i', $x['what'].' '.$x['reason'], 'the withholding never names the domain nor the person');
@@ -270,12 +271,12 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $as($this->owner)->get("/api/company/data-exports/{$noDocs->id}/download")->assertOk();
 
         $hr = $this->member('hr', ['documents.view', 'workforce.view', 'workforce.manage', 'workforce.compensation_read']);
-        $recent = $mk($docs + ['document_provenance' => 1, 'guarded_datasets' => ['core.documents:documents', 'workforce_contract:compensation']], $hr->id);
+        $recent = $mk($docs + ['document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE, 'guarded_datasets' => ['core.documents:documents', 'workforce_contract:compensation']], $hr->id);
         $as($hr)->get("/api/company/data-exports/{$recent->id}/download")->assertOk();
         CompanyRole::where('key', 'hr')->first()->permissions()->detach(CompanyPermission::where('key', 'workforce.compensation_read')->value('id'));
         $as($hr->fresh())->get("/api/company/data-exports/{$recent->id}/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
 
-        $revoked = $mk($docs + ['document_provenance' => 1], null, CompanyDataExport::REVOKED);
+        $revoked = $mk($docs + ['document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE], null, CompanyDataExport::REVOKED);
         $as($this->owner)->get("/api/company/data-exports/{$revoked->id}/download")->assertStatus(410);
     }
 
@@ -287,7 +288,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         Storage::disk('local')->put('exports/y.zip', 'zip');
         $mk = fn (int $recipient, string $origin) => CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $recipient,
             'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => 'exports/y.zip', 'size_bytes' => 3, 'origin' => $origin, 'expires_at' => now()->addDay(),
-            'manifest' => ['files' => [['path' => 'members.csv']], 'document_provenance' => 1]]);
+            'manifest' => ['files' => [['path' => 'members.csv']], 'document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE]]);
         $reader = $this->member('reader', ['documents.view']); // no billing right
         $exceptional = $mk($reader->id, CompanyDataExport::ORIGIN_EXCEPTIONAL);
         $as($reader)->get("/api/company/data-exports/{$exceptional->id}/download")->assertOk();
@@ -301,5 +302,82 @@ class DataExtractDocumentProvenanceTest extends TestCase
 
         $this->company->memberships()->where('user_id', $reader->id)->update(['suspended_at' => now()]);
         $as($reader->fresh())->get("/api/company/data-exports/{$exceptional->id}/download")->assertForbidden();
+    }
+
+    /** ADR-966.25 — every delivered document passes the gate again at download, with the rights and classification of now */
+    public function test_delivered_documents_are_rechecked_one_by_one_at_download(): void
+    {
+        $this->open(['workforce_contract:compensation']);
+        $hr = $this->member('hr2', ['documents.view', 'workforce.view', 'workforce.manage', 'workforce.compensation_read']);
+        $export = (new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $hr->id]);
+        $r = (new CompanyDataExportBuilder($this->company))->build($export);
+        $this->assertContains('generated_documents#'.$this->doc['contract'], $r['delivered_documents']);
+        $stored = CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $hr->id,
+            'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => $r['path'], 'size_bytes' => $r['size'], 'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL,
+            'expires_at' => now()->addDay(), 'manifest' => $r['manifest'] + ['guarded_datasets' => $r['guarded'], 'self_scopes' => $r['self_scopes'],
+                'document_provenance' => $r['document_provenance'], 'delivered_documents' => $r['delivered_documents']]]);
+        $get = fn () => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($hr->fresh(), 'web')
+            ->withHeaders(['X-Company-Id' => $this->company->id])->get("/api/company/data-exports/{$stored->id}/download");
+        $get()->assertOk();
+
+        // the template version the contract was rendered from is no longer provable : refused, though every right is unchanged
+        $tpl = DB::table('generated_documents')->where('id', $this->doc['contract'])->value('document_template_id');
+        DB::table('document_templates')->where('id', $tpl)->update(['version' => 2]);
+        $get()->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
+        $this->assertTrue(DB::table('company_audit_logs')->where('metadata', 'like', '%refused_document%')->exists());
+        DB::table('document_templates')->where('id', $tpl)->update(['version' => 1]);
+        $get()->assertOk();
+
+        // the recipient has since become the person a delivered disciplinary letter is about : never about the recipient
+        // (a domain that declares it — their own contract stays legitimately theirs)
+        $this->open(['workforce_contract:compensation', 'workforce_discipline:discipline']);
+        $officer = $this->member('officer3', ['documents.view', 'workforce.view', 'workforce.view_all', 'workforce_discipline.view']);
+        $r = (new CompanyDataExportBuilder($this->company))->build((new CompanyDataExport)->forceFill(['disk' => 'local', 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $officer->id]));
+        $this->assertContains('generated_documents#'.$this->doc['letter'], $r['delivered_documents']);
+        $letterExport = CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $officer->id,
+            'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => $r['path'], 'size_bytes' => $r['size'], 'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL,
+            'expires_at' => now()->addDay(), 'manifest' => $r['manifest'] + ['guarded_datasets' => $r['guarded'], 'document_provenance' => $r['document_provenance'],
+                'delivered_documents' => $r['delivered_documents']]]); // no self_scopes fingerprint : the document re-check alone must refuse
+        $fetch = fn () => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($officer->fresh(), 'web')
+            ->withHeaders(['X-Company-Id' => $this->company->id])->get("/api/company/data-exports/{$letterExport->id}/download");
+        $fetch()->assertOk();
+        Employee::whereKey($this->subject)->update(['user_id' => $officer->id]);
+        $fetch()->assertForbidden();
+    }
+
+    /** ADR-966.25 — an incomplete manifest, or documents built with an older provenance version, cannot be shown to comply */
+    public function test_old_or_incomplete_manifests_are_never_downloaded(): void
+    {
+        $as = fn () => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($this->owner, 'web')->withHeaders(['X-Company-Id' => $this->company->id]);
+        Storage::disk('local')->put('exports/z.zip', 'zip');
+        $mk = fn (array $manifest) => CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'status' => CompanyDataExport::READY,
+            'disk' => 'local', 'path' => 'exports/z.zip', 'size_bytes' => 3, 'origin' => 'company', 'expires_at' => now()->addDay(), 'manifest' => $manifest]);
+        foreach ([['guarded_datasets' => []], ['files' => [['path' => 'documents/details/metadata.csv']], 'document_provenance' => 1]] as $manifest) {
+            $as()->get('/api/company/data-exports/'.$mk($manifest)->id.'/download')->assertForbidden()->assertJsonPath('reason', 'regeneration_required');
+        }
+    }
+
+    /** ADR-966.25 — a circular chain of copies proves nothing : unknown origin, never a wider right */
+    public function test_circular_copies_are_of_unknown_origin(): void
+    {
+        $this->open([]);
+        $a = $this->doc['id_card'];
+        $b = DB::table('member_documents')->insertGetId(['company_id' => $this->company->id, 'user_id' => $this->owner->id, 'document_subject_type' => 'user', 'document_subject_id' => $this->owner->id,
+            'document_type_id' => DB::table('document_types')->where('code', 'driving_license')->value('id'), 'file_name' => 'b.pdf', 'mime_type' => 'application/pdf',
+            'file_path' => 'documents/x/b.pdf', 'file_size_bytes' => 1, 'parent_document_id' => $a, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('member_documents')->where('id', $a)->update(['parent_document_id' => $b]);
+        // a dangling reference cannot exist : parent_document_id is a foreign key (the original's deletion is handled by the schema)
+        $sink = new ExtractSink(new ZipArchive);
+        $sink->holderId = $this->owner->id;
+        $gate = DocumentGate::for($this->company, $sink);
+        foreach ([$a, $b] as $id) {
+            $this->assertSame(DocumentGate::UNKNOWN, $gate->refusal('member_documents', $id), "member_documents#$id");
+        }
+
+        // the original of a vault contract disappears : the copy is still the pay's (its type), never an ordinary paper
+        DB::table('generated_documents')->where('id', $this->doc['contract'])->delete();
+        $again = DocumentGate::for($this->company, tap(new ExtractSink(new ZipArchive), fn ($k) => $k->holderId = $this->owner->id));
+        $this->assertContains('workforce_contract:compensation', $again->claimants('member_documents', $this->doc['copy']));
+        $this->assertNotNull($again->refusal('member_documents', $this->doc['copy']), 'the pay stays closed (option A)');
     }
 }

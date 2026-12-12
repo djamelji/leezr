@@ -30,7 +30,7 @@ final class CompensationExtract
             columns: array_values(array_unique([...$p->columns(), ...self::PAY_CHANGES])), sensitivity: 'confidential', permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
             tables: ['workforce_compensation_plans'], sourceColumns: ['workforce_compensation_plans' => $p->sources()],
             excludedColumns: ['workforce_compensation_plans' => ['company_id' => 'tenant key (implicit : the archive is one company)']],
-            documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(\App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['contract', 'contract_amendment']), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce_contract:compensation')), // ADR-966.19 / 966.22 : the contract / amendment PDF writes the pay
+            documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(\App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::bySubject($c, ['contract', 'contract_amendment']), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce_contract:compensation'), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::memberDocumentsOfType($c, ['work_contract'])), // ADR-966.19 / 966.22 : the contract / amendment PDF writes the pay
             produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
     }
 

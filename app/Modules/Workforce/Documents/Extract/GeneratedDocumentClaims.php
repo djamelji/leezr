@@ -22,6 +22,21 @@ final class GeneratedDocumentClaims
         'payroll_line' => 'workforce_payroll_lines',
     ];
 
+    /**
+     * ADR-966.25 — vault documents whose TYPE carries a Workforce domain's data by nature (a signed employment contract
+     * writes the pay, a France Travail certificate the exit pay) : claimed by that domain whatever their links — a deleted
+     * original (parent set to null) never leaves them ordinary personal papers.
+     */
+    public static function memberDocumentsOfType(Company $c, array $typeCodes): \Generator
+    {
+        $types = DB::table('document_types')->whereIn('code', $typeCodes)->pluck('id');
+        $employees = DB::table('workforce_employees')->where('company_id', $c->id)->whereNotNull('user_id')->pluck('id', 'user_id');
+        foreach (DB::table('member_documents')->where('company_id', $c->id)->whereIn('document_type_id', $types)->orderBy('id')->get(['id', 'user_id']) as $m) {
+            $employee = $employees[$m->user_id] ?? null;
+            yield DocumentClaim::of('member_documents', (int) $m->id, $employee === null ? null : (int) $employee);
+        }
+    }
+
     /** the claims of several sources, in order */
     public static function merge(iterable ...$sources): \Generator
     {

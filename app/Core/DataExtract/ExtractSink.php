@@ -30,6 +30,9 @@ final class ExtractSink
     /** P1c-1 (ADR-966.19) — dataset key => true : the datasets whose restrictions a delivered document inherited (DocumentGate), re-checked at download */
     public array $inherited = [];
 
+    /** @var array<string, true> ADR-966.25 : the documents actually delivered (source#id), re-checked one by one at download */
+    public array $delivered = [];
+
     /** P1b-4 bis — verified copies : the archive is fed from them, they live until the sink (and so the archive) is done */
     private array $temps = [];
 

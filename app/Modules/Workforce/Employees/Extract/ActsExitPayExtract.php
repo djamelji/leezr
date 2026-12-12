@@ -53,7 +53,7 @@ final class ActsExitPayExtract
                 columns: array_values(array_unique(array_merge(self::EXIT_DOC_PAY, ...array_map(fn ($x) => $x->columns(), array_values($pay))))), sensitivity: 'confidential',
                 permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'), tables: $payTables, sourceColumns: $paySources,
                 excludedColumns: ['workforce_exit_settlements' => self::TENANT + ['inputs_fingerprint' => 'technical fingerprint of the inputs'], 'workforce_exit_settlement_items' => self::TENANT + ['inputs_fingerprint' => 'technical fingerprint of the inputs', 'id' => 'technical id']],
-                documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(self::exitPayClaims($c), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce:exit_pay')), // ADR-966.19 / 966.22 : the exit documents that write the pay
+                documents: fn (Company $c) => \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::merge(self::exitPayClaims($c), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::byProvenance($c, 'workforce:exit_pay'), \App\Modules\Workforce\Documents\Extract\GeneratedDocumentClaims::memberDocumentsOfType($c, ['france_travail_certificate'])), // ADR-966.19 / 966.22 : the exit documents that write the pay
                 produce: fn (Company $c, ExtractSink $sink) => self::produceExitPay($c, $sink)),
         ];
     }
