@@ -158,7 +158,7 @@ class Adr971DisputeLifecycleTest extends TestCase
         $this->assertSame('succeeded', $this->payment->fresh()->status);
         $this->assertSame('active', $this->subscription->fresh()->status, 'no sanction');
         $this->assertSame('active', $this->company->fresh()->status);
-        $snap = app(ReceivablesReadService::class)->snapshot($this->company->id);
+        $snap = app(ReceivablesReadService::class)->snapshot($this->company->id) + ['disputes' => app(ReceivablesReadService::class)->disputes($this->company->id)];
         $this->assertSame(['open_count' => 0, 'open_contested_cents' => 0, 'lost_recoverable_count' => 1, 'lost_recoverable_cents' => 2900, 'written_off_cents' => 0], $snap['disputes']['EUR']);
         $this->assertSame([], $snap['currencies'], 'a dispute never enters invoice receivables');
     }
@@ -238,7 +238,7 @@ class Adr971DisputeLifecycleTest extends TestCase
         $b = $this->balance();
         $this->assertEqualsWithDelta(0, $b['DISPUTE_RECOVERABLE'], 0.001);
         $this->assertEqualsWithDelta(2900, $b['BAD_DEBT'], 0.001);
-        $this->assertSame(2900, app(ReceivablesReadService::class)->snapshot($this->company->id)['disputes']['EUR']['written_off_cents']);
+        $this->assertSame(2900, app(ReceivablesReadService::class)->disputes($this->company->id)['EUR']['written_off_cents']);
         $this->actingAs($admin, 'platform')->getJson("/api/platform/billing/disputes/{$id}")->assertOk()->assertJsonCount(2, 'dispute.history');
 
         $viewer = PlatformUser::create(['first_name' => 'V', 'last_name' => 'Iewer', 'email' => 'v971@test.com', 'password' => 'P@ssw0rd!Strong']);
@@ -264,7 +264,7 @@ class Adr971DisputeLifecycleTest extends TestCase
         $this->send('charge.dispute.closed', 'lost', [self::withdrawal()]);
         $this->assertSame('void', $this->payment->invoice->fresh()->status);
         $this->assertSame([], app(ReceivablesReadService::class)->snapshot($this->company->id)['currencies']);
-        $this->assertSame(2900, app(ReceivablesReadService::class)->snapshot($this->company->id)['disputes']['EUR']['lost_recoverable_cents']);
+        $this->assertSame(2900, app(ReceivablesReadService::class)->disputes($this->company->id)['EUR']['lost_recoverable_cents']);
     }
 
     public function test_late_win_after_a_human_write_off_recovers_the_loss(): void
@@ -279,7 +279,7 @@ class Adr971DisputeLifecycleTest extends TestCase
         $this->assertEqualsWithDelta(0, $b['BAD_DEBT'], 0.001, 'the written-off loss is recovered');
         $this->assertEqualsWithDelta(0, $b['DISPUTE_RECOVERABLE'], 0.001, 'the claim never goes negative');
         $this->assertEqualsWithDelta(0, $b['DISPUTED_FUNDS'], 0.001);
-        $this->assertSame(0, app(ReceivablesReadService::class)->snapshot($this->company->id)['disputes']['EUR']['written_off_cents']);
+        $this->assertSame(0, app(ReceivablesReadService::class)->disputes($this->company->id)['EUR']['written_off_cents']);
         $this->assertNotNull($d->fresh()->claim_written_off_at, 'the human decision stays in the history');
         $this->assertSame(0, $this->gap());
     }
@@ -303,8 +303,8 @@ class Adr971DisputeLifecycleTest extends TestCase
         $this->otherPayment($other, 'pi_971_o');
         $this->send('charge.dispute.created', 'needs_response', [self::withdrawal(5000, 1500, 'txn_o_w')], 5000, 'dp_971_o', 'pi_971_o');
         $this->assertSame($other->id, BillingDispute::withoutCompanyScope()->sole()->company_id);
-        $this->assertSame([], app(ReceivablesReadService::class)->snapshot($this->company->id)['disputes']);
-        $this->assertSame(1, app(ReceivablesReadService::class)->snapshot($other->id)['disputes']['EUR']['open_count']);
+        $this->assertSame([], app(ReceivablesReadService::class)->disputes($this->company->id));
+        $this->assertSame(1, app(ReceivablesReadService::class)->disputes($other->id)['EUR']['open_count']);
         $this->assertEqualsWithDelta(0, $this->balance()['DISPUTED_FUNDS'], 0.001);
         $this->assertSame(0, $this->gap());
         $this->assertSame(0, $this->gap('EUR', $other->id));
@@ -315,7 +315,7 @@ class Adr971DisputeLifecycleTest extends TestCase
         $this->otherPayment($this->company, 'pi_971_usd', 'USD', 4000);
         $this->send('charge.dispute.closed', 'lost', [self::withdrawal(4000, 1500, 'txn_usd_w', 'usd')], 4000, 'dp_971_usd', 'pi_971_usd', 'usd');
         $this->send('charge.dispute.created', 'needs_response', [self::withdrawal()]);
-        $snap = app(ReceivablesReadService::class)->snapshot($this->company->id)['disputes'];
+        $snap = app(ReceivablesReadService::class)->disputes($this->company->id);
         $this->assertSame(4000, $snap['USD']['lost_recoverable_cents']);
         $this->assertSame(0, $snap['EUR']['lost_recoverable_cents']);
         $this->assertSame(['open_count' => 1, 'open_contested_cents' => 2900], array_slice($snap['EUR'], 0, 2, true));
@@ -379,7 +379,7 @@ class Adr971DisputeLifecycleTest extends TestCase
         $this->assertSame(['USD'], $b, 'the settlement currency, never a converted amount');
         $this->assertSame(0, $this->gap('USD'));
         $this->assertSame(0, $this->gap('EUR'));
-        $this->assertSame(3200, app(ReceivablesReadService::class)->snapshot($this->company->id)['disputes']['USD']['lost_recoverable_cents']);
+        $this->assertSame(3200, app(ReceivablesReadService::class)->disputes($this->company->id)['USD']['lost_recoverable_cents']);
         $d = BillingDispute::withoutCompanyScope()->sole();
         $this->expectException(\DomainException::class);
         app(DisputeClaimWriteOff::class)->execute($d, 1, 'Revue devise');

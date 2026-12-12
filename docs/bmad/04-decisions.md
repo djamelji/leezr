@@ -37099,7 +37099,7 @@ La recette navigateur rapproche les impayés de la source canonique.
 
    Le passage en perte de la créance litige est une **décision humaine explicite** (Platform, droit de gestion de la facturation, motif obligatoire) : Dr BAD_DEBT / Cr DISPUTE_RECOVERABLE. Il n'est jamais déduit du statut « perdu ».
 4. **Lectures.**
-   - `ReceivablesReadService::snapshot` ajoute un bloc `disputes[devise]`, additif : litiges ouverts et montant contesté, créances de litiges perdus non passées en perte.
+   - `ReceivablesReadService::disputes()` (lecture **séparée** de `snapshot()`, pour que l'encours et chaque widget du tableau de bord gardent leur budget de requêtes, cf. ADR-971.14) donne `disputes[devise]` : litiges ouverts et montant contesté, créances de litiges perdus non passées en perte.
    - Les factures, l'encours et les relances sont inchangés : un litige ne relance pas une facture.
    - La réconciliation attend un CASH égal aux paiements, moins les remboursements, moins les retraits de litige, plus les restitutions. Elle contrôle aussi que `DISPUTED_FUNDS` et `DISPUTE_RECOVERABLE` correspondent aux mouvements canoniques.
 5. **Accès Company.** Aucune suspension, aucune relance et aucun prélèvement ne découlent d'un litige, qu'il soit ouvert ou perdu. Les règles existantes sont intactes.
@@ -37140,6 +37140,7 @@ La recette navigateur rapproche les impayés de la source canonique.
     - Preuve : `Adr971WriteOffRaceTest`. Facture de 50 € (25 € dus, 30 € payés puis perdus en litige). Dans les deux ordres séquentiels, une seule décision passe. Sur MySQL, une **vraie course** entre deux processus (`pcntl`) sur la base éphémère laisse passer une seule décision : 25 € ou 30 € de perte, jamais 55 €.
     - Contre-épreuve : sans les verrous (fenêtre élargie à dessein), les deux passent et le test échoue.
     - Les preuves de change sont conservées sur chaque mouvement (`exchange_rate` de Stripe, devise de règlement, montant, identifiant de balance transaction, date). Elles ne servent jamais à convertir (point 10).
+14. **Budget de requêtes du tableau de bord (preuve sur checkout propre).** Le bloc `disputes` placé dans `snapshot()` ajoutait 2 requêtes à chaque widget de créances. `PlatformBillingDashboardBatchTest` l'a détecté : 16 requêtes pour un budget de 15. Les litiges sont désormais lus par `ReceivablesReadService::disputes()`, appelée seulement par les consommateurs qui les affichent. `snapshot()` retrouve exactement son contrat et son coût d'avant l'ADR-971.
 
 ### ADR-972 — Scheduler jamais démarré = inactif ; historique des alertes de sécurité ; registre des données DEV (2026-12-12)
 

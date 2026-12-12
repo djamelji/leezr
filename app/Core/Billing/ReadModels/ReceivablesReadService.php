@@ -85,11 +85,13 @@ final class ReceivablesReadService
             $out[$cur]['past_due_companies'] = count($c['past_due_companies']);
         }
 
-        return ['as_of' => $asOf->toIso8601String(), 'currencies' => $out, 'disputes' => $this->disputes($companyId)];
+        return ['as_of' => $asOf->toIso8601String(), 'currencies' => $out];
     }
 
     /**
-     * ADR-971 — payment disputes, per currency, NEVER mixed into the invoice receivables (a dispute does not revive an
+     * ADR-971 — payment disputes, per currency, NEVER mixed into the invoice receivables. A separate read (not inside
+     * snapshot()) : the invoice receivables and every dashboard widget keep their query budget ; a consumer that shows
+     * disputes asks for them (a dispute does not revive an
      * invoice, nor trigger dunning) :
      *  - open           : disputes not closed, and their contested amount ;
      *  - lost_recoverable : the claim on the customer left by lost disputes (DISPUTE_RECOVERABLE), not written off by a person ;
