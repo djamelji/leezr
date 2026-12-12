@@ -127,4 +127,12 @@
 - **Le worker IA change de ligne de commande** (même unité `leezr-queue-ai-<env>`) : `queue:work database-long --queue=ai,long --timeout=300`, avec `TimeoutStopSec=330`. Il traite désormais aussi les tâches planifiées lancées à la demande (file `long`).
 - **Arrêt gracieux** : les workers IA/long et exports redémarrent en `--no-block`. Un job en cours se termine ; le déploiement ne l'attend pas.
 - **Variables d'environnement facultatives** : `DB_QUEUE_LONG_RETRY_AFTER` (420 par défaut) et `DB_QUEUE_EXPORTS_RETRY_AFTER` (2100 par défaut). Ne pas les abaisser sous le timeout du profil plus 15 s : `Adr973QueueTopologyTest` le refuse avec la configuration effective.
-- **Jobs déjà en file au moment du déploiement** : ils gardent leur file d'origine. Un `ProcessDocumentAiJob` ancien est déjà sur `ai`. Un ancien `RunScheduledTaskJob` sur `default` ou un ancien `BuildCompanyDataExportJob` sur `default` sont encore traités par le worker default, avec l'ancien risque, une dernière fois. Il est conseillé de déployer quand aucune extraction n'est en cours.
+- **Jobs déjà en file : contrôle bloquant avant la bascule.**
+  - Dans `deploy_release.sh` [8/9], `php artisan queue:topology --pre-deploy` refuse la bascule tant qu'un job attend encore sur une file vers laquelle sa classe n'est plus routée (export ou tâche lancée à la main sur `default`, issu de la release précédente), ou sur une file non déclarée. La release courante et les unités ne sont pas touchées.
+  - Procédure : laisser le worker `default` courant les traiter (`php artisan queue:topology --pre-deploy` pour suivre), puis relancer le déploiement. Ne jamais purger la file ni réécrire un payload.
+  - Les unités de worker ne sont installées qu'après la bascule [9.5/9].
+- **Retour arrière vers une release antérieure à l'ADR-973.**
+  - `rollback.sh` remet l'unité IA à sa commande d'avant l'ADR-973. Il signale les jobs `exports` et `long` en attente, puis arrête et désactive le worker exports.
+  - Ces jobs restent dans la table et repartent au redéploiement de l'ADR-973 ; c'est la voie recommandée.
+  - Pour les traiter sans redéployer : depuis la release la plus récente (qui connaît ces connexions), `php artisan queue:work database-exports --queue=exports --stop-when-empty --timeout=1800`, puis `php artisan queue:work database-long --queue=long --stop-when-empty --timeout=300`. Ces commandes sont lancées à la main, une seule à la fois, par l'exploitant.
+- **Diagnostic** : `php artisan queue:topology [--json]` affiche la topologie effective (lecture seule).

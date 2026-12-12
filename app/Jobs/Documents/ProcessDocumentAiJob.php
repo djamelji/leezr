@@ -70,10 +70,28 @@ class ProcessDocumentAiJob implements ShouldQueue
             return;
         }
         try {
+            // ADR-973 — the SAME operation replayed (the worker stopped after the result was saved, before the job was
+            // deleted : the queue hands that job again) is recognised by the job's own uuid and not run twice. A voluntary
+            // re-analysis or a retry of an incomplete run is another job / a run that never completed : it runs.
+            $operation = $this->job?->uuid();
+            if ($operation && \Illuminate\Support\Facades\Cache::has(self::doneKey($operation))) {
+                Log::info('ProcessDocumentAiJob: this analysis already completed, replayed delivery skipped', ['class' => $this->documentClass, 'id' => $this->documentId, 'operation' => $operation]);
+
+                return;
+            }
             $this->analyse($service);
+            if ($operation) {
+                // kept well beyond any redelivery window (retry_after of the long profile, three times)
+                \Illuminate\Support\Facades\Cache::put(self::doneKey($operation), true, now()->addSeconds(3 * (int) config('queue.connections.database-long.retry_after', 420)));
+            }
         } finally {
             $lock->release();
         }
+    }
+
+    public static function doneKey(string $operation): string
+    {
+        return 'ai-document-analysis-done:'.$operation;
     }
 
     public static function lockKey(string $documentClass, int $documentId): string

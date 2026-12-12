@@ -144,6 +144,9 @@ final class QueueTopologyInspector
         $workers = [];
         foreach ($files as $file) {
             foreach (file($file) as $i => $line) {
+                if (preg_match('~^\s*(#|//|\*)~', $line)) {
+                    continue; // a comment describes a worker, it does not start one
+                }
                 if (! preg_match('/queue:work(?:\s+([a-z][a-z0-9_-]*))?((?:\s+--[^\s\'"]+)*)/', $line, $m)) {
                     continue;
                 }

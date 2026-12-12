@@ -150,6 +150,49 @@ class Adr973QueueTopologyTest extends TestCase
         $this->assertNull(RunScheduledTaskJob::scheduledEvent('no:such-command'));
     }
 
+    public function test_the_pre_deploy_check_blocks_the_switch_while_a_legacy_job_waits_on_its_old_queue(): void
+    {
+        $row = fn (string $queue, string $class, ?int $reserved = null, int $delay = 0) => \DB::table('jobs')->insert(['queue' => $queue,
+            'payload' => json_encode(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'displayName' => $class, 'data' => ['command' => 'x']]), 'attempts' => 0,
+            'reserved_at' => $reserved, 'available_at' => now()->timestamp + $delay, 'created_at' => now()->timestamp]);
+
+        $this->artisan('queue:topology', ['--pre-deploy' => true])->assertSuccessful();
+        $row('ai', ProcessDocumentAiJob::class);           // already on its queue : fine
+        $row('exports', \App\Modules\Core\DataExport\Jobs\BuildCompanyDataExportJob::class, null, 600); // delayed, right queue
+        $this->artisan('queue:topology', ['--pre-deploy' => true])->assertSuccessful();
+
+        // the previous release dispatched an export and a manual task on `default` ; one is even running
+        $row('default', \App\Modules\Core\DataExport\Jobs\BuildCompanyDataExportJob::class, now()->timestamp);
+        $row('default', RunScheduledTaskJob::class);
+        $row('legacy-queue', ProcessDocumentAiJob::class);
+        $this->artisan('queue:topology', ['--pre-deploy' => true])
+            ->expectsOutputToContain('BuildCompanyDataExportJob still on « default » (now routed to « exports »)')
+            ->expectsOutputToContain('RunScheduledTaskJob still on « default » (now routed to « long »)')
+            ->expectsOutputToContain('on undeclared queue « legacy-queue »')
+            ->assertFailed();
+        $this->assertSame(5, \DB::table('jobs')->count(), 'read only : nothing purged');
+
+        // rollback report : counts, never a failure
+        $this->artisan('queue:topology', ['--pending' => 'exports,long'])
+            ->expectsOutputToContain('queue « exports » : 0 pending, 0 reserved, 1 delayed')
+            ->assertSuccessful();
+    }
+
+    public function test_the_deploy_installs_worker_units_only_after_the_switch_and_gates_it_on_the_pre_deploy_check(): void
+    {
+        $sh = file_get_contents($this->root().'/deploy/deploy_release.sh');
+        $switch = strpos($sh, 'mv -Tf "${CURRENT_LINK}.tmp" "$CURRENT_LINK"');
+        $gate = strpos($sh, 'artisan queue:topology --pre-deploy');
+        $install = strpos($sh, 'sudo cp "/tmp/${unit}.service" "/etc/systemd/system/${unit}.service"');
+        $this->assertNotFalse($switch);
+        $this->assertTrue($gate !== false && $gate < $switch, 'the pre-deploy check runs before the switch');
+        $this->assertTrue($install !== false && $install > $switch, 'units installed after the switch');
+        $this->assertSame(0, preg_match_all('#sudo cp /tmp/\$\{QUEUE#', substr($sh, 0, $switch)), 'no worker unit installed before the switch (a new command against the old release)');
+        $this->assertLessThan(strpos($sh, 'restart --no-block "$QUEUE_SERVICE"'), $install, 'installed before the workers restart');
+        $rb = file_get_contents($this->root().'/deploy/rollback.sh');
+        $this->assertLessThan(strpos($rb, 'ln -sfn'), strpos($rb, 'TOOLING_DIR="$(cd "$(dirname "$0")" && pwd -P)"'), 'rollback resolves its tooling before moving current');
+    }
+
     public function test_every_declared_queue_is_supervised(): void
     {
         $declared = array_values(array_diff(array_keys(QueueTopology::QUEUES), QueueTopology::PROOF_QUEUES));
@@ -199,6 +242,49 @@ class Adr973QueueTopologyTest extends TestCase
             $lock->release();
         }
         $this->assertTrue(Cache::lock(ProcessDocumentAiJob::lockKey(\App\Core\Documents\MemberDocument::class, 4242), 1)->get(), 'the skipped duplicate never holds nor steals the lock');
+    }
+
+    public function test_the_same_ai_job_redelivered_after_success_is_recognised_while_a_new_analysis_still_runs(): void
+    {
+        config(['queue.default' => 'database']);
+        Log::spy();
+        $replayed = fn () => Log::shouldHaveReceived('info')->withArgs(fn ($m) => str_contains($m, 'replayed delivery skipped'));
+        $work = fn () => $this->artisan('queue:work', ['connection' => 'database-long', '--queue' => 'ai', '--once' => true, '--sleep' => 0])->assertSuccessful();
+
+        ProcessDocumentAiJob::dispatch(\App\Core\Documents\MemberDocument::class, 999999, 1); // missing document : completes at once
+        $payload = \DB::table('jobs')->where('queue', 'ai')->sole()->payload;
+        $work();
+        $this->assertSame(0, \DB::table('jobs')->count(), 'done and deleted');
+        $uuid = json_decode($payload, true)['uuid'];
+        $this->assertTrue(\Illuminate\Support\Facades\Cache::has(ProcessDocumentAiJob::doneKey($uuid)));
+
+        // the worker stopped after the result, before the delete : the queue hands the SAME job again
+        \DB::table('jobs')->insert(['queue' => 'ai', 'payload' => $payload, 'attempts' => 1, 'reserved_at' => null, 'available_at' => now()->timestamp, 'created_at' => now()->timestamp]);
+        $work();
+        $replayed()->once();
+
+        // a voluntary re-analysis is a new operation : it runs (not « replayed »)
+        ProcessDocumentAiJob::dispatch(\App\Core\Documents\MemberDocument::class, 999999, 1);
+        $work();
+        $replayed()->once();
+        $this->assertSame(0, \DB::table('jobs')->count());
+    }
+
+    public function test_a_run_that_did_not_complete_leaves_no_done_mark_so_its_retry_runs(): void
+    {
+        config(['queue.default' => 'database']);
+        ProcessDocumentAiJob::dispatch(\App\Core\Documents\MemberDocument::class, 1, 1);
+        $uuid = json_decode(\DB::table('jobs')->sole()->payload, true)['uuid'];
+        \Illuminate\Support\Facades\Schema::rename('member_documents', 'member_documents_away'); // the run fails mid-way
+        try {
+            $this->artisan('queue:work', ['connection' => 'database-long', '--queue' => 'ai', '--once' => true, '--sleep' => 0]);
+        } finally {
+            \Illuminate\Support\Facades\Schema::rename('member_documents_away', 'member_documents');
+        }
+        $this->assertNotEmpty($uuid);
+        $this->assertFalse(\Illuminate\Support\Facades\Cache::has(ProcessDocumentAiJob::doneKey($uuid)), 'no completion recorded : the retry runs');
+        $this->assertSame(1, (int) \DB::table('jobs')->where('queue', 'ai')->value('attempts'), 'released for its retry (backoff), not lost');
+        $this->assertTrue(Cache::lock(ProcessDocumentAiJob::lockKey(\App\Core\Documents\MemberDocument::class, 1), 1)->get(), 'and the lock was released');
     }
 
     public function test_the_lock_is_released_after_a_run_even_when_it_throws_so_a_retry_runs(): void

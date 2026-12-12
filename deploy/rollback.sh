@@ -24,6 +24,9 @@ SHARED_DIR="$APP_PATH/shared"
 LOG_FILE="$SHARED_DIR/storage/logs/deploy.log"
 
 PHP_BIN="${PHP_BIN:-php}"
+# ADR-973 — the tooling being run, resolved NOW (physically) : once `current` moves back, a path through it would point
+# at the older release, which may not have the queue topology helpers.
+TOOLING_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG_FILE"; }
 
@@ -115,11 +118,15 @@ fi
 ENV_TAG=$(basename "$APP_PATH")
 # ADR-973 — rolling back to a release older than the queue topology : units must match it (no crash loop, nothing purged).
 # The helper comes from THIS rollback script's directory (the tooling being run), never from the older release.
-COMPAT="$(cd "$(dirname "$0")" && pwd)/queue-units-compat.sh"
+COMPAT="$TOOLING_DIR/queue-units-compat.sh"
 if [ -x "$COMPAT" ] && command -v systemctl &> /dev/null; then
   while read -r action unit; do
     case "$action" in
-      stop-and-disable) sudo systemctl stop --no-block "$unit" 2>/dev/null; sudo systemctl disable "$unit" 2>/dev/null; log "  $unit stopped (target release predates ADR-973 ; exports jobs kept in the table)" ;;
+      stop-and-disable)
+        # jobs still waiting for these profiles are reported (kept, never purged) : deployment file §10 gives the drain
+        [ -f "$TOOLING_DIR/../artisan" ] && (cd "$TOOLING_DIR/.." && $PHP_BIN artisan queue:topology --pending=exports,long 2>&1 | tee -a "$LOG_FILE") || true
+        sudo systemctl stop --no-block "$unit" 2>/dev/null; sudo systemctl disable "$unit" 2>/dev/null
+        log "  $unit stopped (target release predates ADR-973 ; its jobs stay in the table — see deployment §10 to drain them)" ;;
       rewritten) log "  $unit back to its pre-ADR-973 command" ;;
     esac
   done < <(sudo "$COMPAT" "$ROLLBACK_DIR" /etc/systemd/system "$ENV_TAG")

@@ -296,6 +296,11 @@ if [ -d "$SEED_DIR" ]; then
   log "  Fixed seed document permissions"
 fi
 
+# ADR-973 — worker units are PREPARED here (in /tmp) and INSTALLED only after the symlink switch : a unit whose command
+# needs the new code (e.g. `queue:work database-long`) must never be (re)started by systemd against the old release —
+# neither during the deploy (Restart=always, --max-time) nor after an abort before the switch.
+QUEUE_UNITS=()
+
 # ─── [6/9] Setup AI queue worker (systemd) — ADR-416 / ADR-738 ───
 # P0 ISOLATION (ADR-738): systemd units are namespaced PER ENVIRONMENT
 # (web2=prod, web3=dev) so a deploy to one env NEVER clobbers the
@@ -344,10 +349,8 @@ StandardError=append:$SHARED_DIR/storage/logs/queue-ai.log
 WantedBy=multi-user.target
 QEOF
 
-sudo cp /tmp/${QUEUE_SERVICE}.service /etc/systemd/system/${QUEUE_SERVICE}.service
-sudo systemctl daemon-reload
-sudo systemctl enable "$QUEUE_SERVICE" 2>/dev/null || true
-log "  Queue worker service configured ($QUEUE_SERVICE)"
+QUEUE_UNITS+=("$QUEUE_SERVICE") # ADR-973 : installed AFTER the switch (see [9.5/9])
+log "  Queue worker service prepared ($QUEUE_SERVICE)"
 
 # ─── [6.5/9] Setup default queue worker (systemd) — ADR-431b/738 ─
 log "→ [6.5/9] Setup default queue worker (systemd)"
@@ -373,10 +376,8 @@ StandardError=append:$SHARED_DIR/storage/logs/queue-default.log
 WantedBy=multi-user.target
 QDEOF
 
-sudo cp /tmp/${QUEUE_DEFAULT_SERVICE}.service /etc/systemd/system/${QUEUE_DEFAULT_SERVICE}.service
-sudo systemctl daemon-reload
-sudo systemctl enable "$QUEUE_DEFAULT_SERVICE" 2>/dev/null || true
-log "  Default queue worker service configured ($QUEUE_DEFAULT_SERVICE)"
+QUEUE_UNITS+=("$QUEUE_DEFAULT_SERVICE") # ADR-973 : installed AFTER the switch (see [9.5/9])
+log "  Default queue worker service prepared ($QUEUE_DEFAULT_SERVICE)"
 
 # ─── [6.6/9] Setup exports queue worker (systemd) — ADR-973 ─────
 # Company data extraction (up to 30 min) on its own connection (`database-exports`, retry_after 2100 > 1800 + margin)
@@ -405,10 +406,8 @@ StandardError=append:$SHARED_DIR/storage/logs/queue-exports.log
 WantedBy=multi-user.target
 QXEOF
 
-sudo cp /tmp/${QUEUE_EXPORTS_SERVICE}.service /etc/systemd/system/${QUEUE_EXPORTS_SERVICE}.service
-sudo systemctl daemon-reload
-sudo systemctl enable "$QUEUE_EXPORTS_SERVICE" 2>/dev/null || true
-log "  Exports queue worker service configured ($QUEUE_EXPORTS_SERVICE)"
+QUEUE_UNITS+=("$QUEUE_EXPORTS_SERVICE") # ADR-973 : installed AFTER the switch (see [9.5/9])
+log "  Exports queue worker service prepared ($QUEUE_EXPORTS_SERVICE)"
 
 # ─── [6.7/9] Remove redundant systemd scheduler — ADR-739 ───────
 # schedule:run is driven by the per-site ISPConfig cron (one per env,
@@ -484,6 +483,12 @@ fi
 log "→ [8/9] Health check"
 $PHP_BIN artisan route:list    > /dev/null
 $PHP_BIN artisan migrate:status > /dev/null
+# ADR-973 — no job left on a queue the new topology no longer routes it to (e.g. an old export on `default`), no job on an
+# undeclared queue : the switch waits until they are drained (nothing is purged, no payload rewritten). See deployment §10.
+if ! $PHP_BIN artisan queue:topology --pre-deploy 2>&1 | tee -a "$LOG_FILE"; then
+  log "ABORT: queue topology pre-deploy check failed — current release and worker units untouched"
+  exit 1
+fi
 log "  Health check passed"
 
 # ─── [9/9] Atomic symlink switch ────────────────────────────────
@@ -519,6 +524,16 @@ if command -v systemctl &> /dev/null; then
     log "  WARN: Could not detect PHP version from $PHP_BIN"
   fi
 fi
+
+# ─── [9.5/9] Install queue worker units (ADR-973 : only now that current is the new release) ───
+for unit in "${QUEUE_UNITS[@]}"; do
+  sudo cp "/tmp/${unit}.service" "/etc/systemd/system/${unit}.service"
+done
+sudo systemctl daemon-reload
+for unit in "${QUEUE_UNITS[@]}"; do
+  sudo systemctl enable "$unit" 2>/dev/null || true
+  log "  queue worker unit installed ($unit)"
+done
 
 # Restart queue workers to pick up new code (ADR-416, ADR-431b)
 if sudo systemctl is-enabled "$QUEUE_SERVICE" &>/dev/null 2>&1; then
