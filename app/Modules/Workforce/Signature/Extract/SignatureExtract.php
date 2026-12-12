@@ -97,7 +97,7 @@ final class SignatureExtract implements DataExtractProvider
             default => "$type#$pid",
         };
         $yes = fn ($v) => $v === null ? '' : ($v ? 'yes' : 'no');
-        $files = new FileInclusion($sink, $id, config('documents.generated_disk', 'local'));
+        $files = new FileInclusion($sink, $id, ['documents/signed/{company}/'], config('documents.generated_disk', 'local'));
         $rows = [
             'requests' => function () use ($id, $party, $names, $json, $files) {
                 foreach (DB::table('workforce_signature_requests')->where('company_id', $id)->orderBy('created_at')->orderBy('id')->cursor() as $r) {

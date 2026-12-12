@@ -12,9 +12,13 @@ use Illuminate\Support\Facades\Storage;
  * bytes are the recorded ones (verified on the copy the archive takes). Every other outcome is a distinct status, counted
  * and declared in the manifest — an archive missing files is never presented as complete.
  *
- * Proof of ownership : the file registry (stored_files) first ; a file it does not know must carry the company id as one of
- * the first three segments of its path (the convention of every tenant producer : documents/{company}/…,
- * documents/generated/{company}/…, documents/signed/{company}/…, payslip-imports/{company}/…). Otherwise it is not shipped.
+ * Proof of ownership (P1b-4 ter) :
+ *  - the path must be canonical (relative, no empty / « . » / « .. » segment, no backslash nor control character) and
+ *    resolve to itself inside the disk root — no symbolic link, no way out of the storage : otherwise `unsafe_path` ;
+ *  - the provider DECLARES the exact path conventions of its producers, the tenant at a fixed position (« expenses/{company}/ »,
+ *    Core knows none) : a path following one of them for ANOTHER company is `foreign_reference`, whatever the registry says ;
+ *  - the registry (stored_files) naming another company is `foreign_reference` ;
+ *  - registered to this company, or following a convention for this company : proven. Neither : `unproven_ownership`.
  */
 final class FileInclusion
 {
@@ -28,6 +32,8 @@ final class FileInclusion
 
     public const UNPROVEN = 'unproven_ownership';
 
+    public const UNSAFE = 'unsafe_path';
+
     public const OVER_BUDGET = 'over_size_budget';
 
     public const DENIED = 'permission_denied';
@@ -39,7 +45,8 @@ final class FileInclusion
 
     private readonly int $budget;
 
-    public function __construct(private readonly ExtractSink $sink, private readonly int $companyId, private readonly string $disk = 'local')
+    /** @param  list<string>  $conventions  exact path conventions of the provider's producers, « {company} » = the tenant segment */
+    public function __construct(private readonly ExtractSink $sink, private readonly int $companyId, private readonly array $conventions, private readonly string $disk = 'local')
     {
         $this->budget = (int) config('company_lifecycle.export.max_document_bytes');
     }
@@ -48,14 +55,25 @@ final class FileInclusion
     public function include(string $path, ?string $sha256, string $target): string
     {
         $disk = Storage::disk($this->disk);
-        if (in_array('..', explode('/', $path), true) || ! $disk->exists($path)) {
-            return $this->count(self::MISSING);
+        if (! self::canonical($path)) {
+            return $this->count(self::UNSAFE);
         }
-        $owner = DB::table('stored_files')->where('path_hash', StoredFile::hashOf($this->disk, $path))->value('company_id');
+        if (! $disk->exists($path) || ! is_file($disk->path($path))) {
+            return $this->count(self::MISSING); // nothing, or not a regular file (a directory…)
+        }
+        $root = realpath($disk->path(''));
+        if ($root === false || realpath($disk->path($path)) !== $root.'/'.$path) {
+            return $this->count(self::UNSAFE); // a symbolic link somewhere, or a way out of the storage root
+        }
+        $tenant = $this->conventionTenant($path);
+        if ($tenant !== null && $tenant !== $this->companyId) {
+            return $this->count(self::FOREIGN); // the path itself names another company : no registry entry can override it
+        }
+        $owner = DB::table('stored_files')->where('disk', $this->disk)->where('path_hash', StoredFile::hashOf($this->disk, $path))->value('company_id');
         if ($owner !== null && (int) $owner !== $this->companyId) {
             return $this->count(self::FOREIGN);
         }
-        if ($owner === null && ! in_array((string) $this->companyId, array_slice(explode('/', ltrim($path, '/')), 0, 3), true)) {
+        if ($owner === null && $tenant === null) {
             return $this->count(self::UNPROVEN);
         }
         if ($this->sink->fileBytes + $disk->size($path) > $this->budget) {
@@ -82,11 +100,50 @@ final class FileInclusion
         if ($n = $this->counts[self::OVER_BUDGET] ?? 0) {
             $this->sink->exclude("$n $label(s)", "beyond the size budget of one archive — listed in $index, ask support for a complement");
         }
-        foreach ([self::OVER_BUDGET, self::MISSING, self::ALTERED, self::FOREIGN, self::UNPROVEN, self::DENIED, self::POLICY] as $status) {
+        foreach ([self::OVER_BUDGET, self::MISSING, self::ALTERED, self::FOREIGN, self::UNPROVEN, self::UNSAFE, self::DENIED, self::POLICY] as $status) {
             if ($n = $this->counts[$status] ?? 0) {
                 $this->sink->missing($part, $status, $n);
             }
         }
+    }
+
+    private static function canonical(string $path): bool
+    {
+        if ($path === '' || str_starts_with($path, '/') || str_contains($path, '\\') || preg_match('/[\x00-\x1F\x7F]/', $path)) {
+            return false;
+        }
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** The company a declared convention assigns the path to (tenant segment at its fixed position, digits only), or null. */
+    private function conventionTenant(string $path): ?int
+    {
+        $segments = explode('/', $path);
+        foreach ($this->conventions as $convention) {
+            $pattern = explode('/', trim($convention, '/'));
+            if (count($segments) <= count($pattern)) {
+                continue; // the file itself must lie below the convention
+            }
+            $tenant = null;
+            foreach ($pattern as $i => $part) {
+                if ($part === '{company}' && preg_match('/^[1-9][0-9]*$/', $segments[$i])) {
+                    $tenant = (int) $segments[$i];
+                } elseif ($part !== $segments[$i]) {
+                    continue 2;
+                }
+            }
+            if ($tenant !== null) {
+                return $tenant;
+            }
+        }
+
+        return null;
     }
 
     private function count(string $status): string

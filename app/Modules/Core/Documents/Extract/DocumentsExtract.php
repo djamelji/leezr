@@ -13,6 +13,9 @@ use Illuminate\Support\Str;
 /** P1a — current version of every stored document of the company, within the size budget ; the rest is listed, never dropped silently. */
 final class DocumentsExtract implements DataExtractProvider
 {
+    /** where the document producers write (tenant segment at a fixed position) — the proof of ownership of an unregistered file */
+    private const CONVENTIONS = ['documents/{company}/', 'documents/generated/{company}/', 'payslip-imports/{company}/', 'payslips/{company}/'];
+
     private const SOURCES = [
         'member_documents' => ['dir' => 'documents/personnel', 'name' => 'file_name', 'kind' => 'personal_document'],
         'company_documents' => ['dir' => 'documents/company', 'name' => 'file_name', 'kind' => 'company_document'],
@@ -31,7 +34,7 @@ final class DocumentsExtract implements DataExtractProvider
     private static function produce(Company $company, ExtractSink $sink): void
     {
         $index = [];
-        $files = new FileInclusion($sink, $company->id);
+        $files = new FileInclusion($sink, $company->id, self::CONVENTIONS);
         foreach (self::SOURCES as $table => $src) {
             $q = DB::table($table)->where('company_id', $company->id)->whereNotNull('file_path');
             if ($table === 'published_payslips') {

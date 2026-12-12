@@ -80,7 +80,7 @@ final class WorkforceHrExtract
             $sink->csv("workforce/hr/$file.csv", "hr_$file", $p->columns(), $p->rows($id));
         }
 
-        $files = new FileInclusion($sink, $id);
+        $files = new FileInclusion($sink, $id, ['expenses/{company}/']);
         $sink->csv('workforce/hr/expenses.csv', 'hr_expenses', self::EXPENSE_COLUMNS, (function () use ($id, $employee, $user, $files) {
             foreach (DB::table('workforce_expenses')->where('company_id', $id)->orderBy('spent_on')->orderBy('id')->cursor() as $x) {
                 [$file, $state] = ['', ''];

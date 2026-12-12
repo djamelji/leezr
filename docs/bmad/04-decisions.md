@@ -35605,3 +35605,41 @@ Statuts réservés aux retenues décidées par le fournisseur : `permission_deni
 - seule la réponse au champ ordinaire est exportée ;
 - une clé imbriquée inconnue est déclarée ;
 - 14 valeurs interdites sont absentes de toute l'archive : fichier non analysé, moteur, jeton, code, erreur d'envoi, clé interne, NIR, fichier du candidat, montant de sortie, référence de paiement, jeton de cooptation, salaire de l'avenant, jumelle…
+
+### ADR-966.4 ter — Preuve d'appartenance d'un fichier : conventions déclarées, chemin canonique, registre non souverain (2026-12-12)
+
+**Contexte.** Revue de ChatGPT, fondée : la règle « identifiant de l'entreprise parmi les 3 premiers segments » était trop lâche. Exemples :
+- `archive/1/…` passait pour l'entreprise 1 ;
+- aucun contrôle des liens symboliques ;
+- un registre contredisant le chemin l'emportait.
+
+**Décision** (`FileInclusion`) :
+1. **Chemin canonique exigé** : relatif, sans segment vide, `.` ou `..`, sans antislash ni caractère de contrôle. Une fois résolu, le chemin réel doit être **exactement** lui-même sous la racine du disque : aucun lien symbolique, aucune sortie du stockage. Sinon : `unsafe_path`.
+2. **Fichier régulier exigé** : un répertoire est `missing_file`. Défaut trouvé par le test.
+3. **Conventions déclarées par le fournisseur**, le tenant à une position fixe (le Core n'en connaît aucune) :
+   - Documents : `documents/{company}/`, `documents/generated/{company}/`, `payslip-imports/{company}/`, `payslips/{company}/` ;
+   - Signatures : `documents/signed/{company}/` ;
+   - Notes de frais : `expenses/{company}/`.
+   - Segment tenant : chiffres seuls, comparaison exacte (1 ≠ 10).
+4. **Le chemin prime sur le registre.** Un chemin dont la convention désigne une autre entreprise est `foreign_reference`, même si `stored_files` le rattache à l'entreprise exportée.
+5. **Registre.** Une entrée d'une autre entreprise est `foreign_reference`. Une entrée de l'entreprise, ou une convention pour l'entreprise, vaut preuve. Ni l'un ni l'autre : `unproven_ownership`.
+
+**Preuve** (`DataExtractFileInclusionTest`) : 16 références adverses, chacune avec son statut. Seuls les 2 fichiers légitimes sont dans l'archive ; les décomptes du manifeste sont exacts. Cas couverts :
+- identifiants proches ;
+- identifiant hors position ;
+- `..`, `//`, `/` initial, `.`, octet nul ;
+- lien symbolique vers l'extérieur ;
+- registre absent, contradictoire, étranger ;
+- octets altérés ;
+- fichier absent, répertoire.
+
+**PROD — condition de déploiement (décision du propriétaire).** Aucun repli silencieux. Séquence :
+1. sauvegarde vérifiée ;
+2. `storage:reconcile` en lecture seule ;
+3. rapport (rattachements prouvés, ambigus, étrangers, orphelins, altérés) ;
+4. autorisation du propriétaire ;
+5. `--apply` ;
+6. vérification et idempotence ;
+7. recette des exports.
+
+Aucune suppression de fichier.
