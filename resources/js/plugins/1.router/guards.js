@@ -5,6 +5,7 @@ import { useAuthStore } from '@/core/stores/auth'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { useModuleStore } from '@/core/stores/module'
 import { useWorldStore } from '@/core/stores/world'
+import { refusalFor, takeRestored } from '@/utils/postLoginLanding'
 
 // ADR-847 : route names (and their children) open to a suspended company
 const SUSPENDED_ROUTES = ['company-billing', 'company-support', 'company403']
@@ -103,6 +104,10 @@ export const setupGuards = router => {
       return auth.isLoggedIn ? '/home' : undefined // ADR-818 : un seul accueil
     }
 
+    // ADR-966.26 : the destination restored by the login — refused now, it gives way to the home (consumed here, once)
+    const restored = auth.isLoggedIn ? takeRestored() : null
+    const deny = refusal => refusalFor(to.fullPath, refusal, restored)
+
     if (!auth.isLoggedIn) {
       // ADR-357: Clean URLs — sessionStorage instead of ?redirect=
       if (to.fullPath !== '/dashboard' && to.fullPath !== '/home' && to.fullPath !== '/') {
@@ -141,7 +146,7 @@ export const setupGuards = router => {
       }
 
       if (auth.roleLevel === 'operational') {
-        return { name: 'company403' }
+        return deny({ name: 'company403' })
       }
     }
 
@@ -153,19 +158,20 @@ export const setupGuards = router => {
       // ADR-839 (Leezr 4.2 M3, UXC-02) — never a silent redirect : an explicit page says whether the module is
       // not activated, not in the plan or not available, and offers only the actions the user may take.
       if (!moduleStore.isActive(to.meta.module))
-        return { name: 'company-module-unavailable', query: { module: to.meta.module, from: to.fullPath } }
+        return deny({ name: 'company-module-unavailable', query: { module: to.meta.module, from: to.fullPath } })
     }
 
     // Permission guard — ADR-418: router = autorité centrale RBAC
     // ADR-840 (M3.1) : a right awaiting an administrator's confirmation gets its own explanation (still refused).
     if (to.meta.permission && !auth.hasPermission(to.meta.permission)) {
-      return auth.isPermissionPending(to.meta.permission) ? { name: 'company403', query: { reason: 'pending', from: to.fullPath } } : { name: 'company403' }
+      return deny(auth.isPermissionPending(to.meta.permission) ? { name: 'company403', query: { reason: 'pending', from: to.fullPath } } : { name: 'company403' })
     }
+
     // E2 (ADR-690): anyPermission — accessible if the user holds AT LEAST ONE key.
     // Lets an activity space open for any of its capabilities (e.g. Temps de travail
     // for planning_view OR timesheet_view). Tabs inside self-gate per fine permission.
     if (Array.isArray(to.meta.anyPermission) && !to.meta.anyPermission.some(p => auth.hasPermission(p))) {
-      return to.meta.anyPermission.some(p => auth.isPermissionPending(p)) ? { name: 'company403', query: { reason: 'pending', from: to.fullPath } } : { name: 'company403' }
+      return deny(to.meta.anyPermission.some(p => auth.isPermissionPending(p)) ? { name: 'company403', query: { reason: 'pending', from: to.fullPath } } : { name: 'company403' })
     }
   })
 

@@ -36153,3 +36153,26 @@ Le test de retrait d'un droit (`exposure_withdrawn`) passe désormais sans `bill
 - les copies circulaires et l'original supprimé.
 
 Les tests Engine et Provenance sont alignés sur la ligne générique.
+
+### ADR-966.26 — Après connexion, on arrive là où l'on peut travailler, jamais sur un refus (2026-12-12)
+
+**Contexte.** Pendant la recette P1c, un membre à droits limités (RH consultation) est arrivé sur `/company/403` juste après s'être connecté. ChatGPT a qualifié ce constat de bloquant. Il demande de traiter la cause universelle, sans exception par profil.
+
+**Cause.** `resolvePostLoginRedirect` rejoue la destination mémorisée en session (`auth_redirect`). Elle est enregistrée par le garde du routeur ou par l'intercepteur API quand une session se termine (ADR-357, ADR-830), et `safeRedirect` vérifie seulement qu'elle reste sur le même site. Or `sessionStorage` est lié à l'onglet, pas au compte : la page du compte précédent (ici la Clôture, réservée à la facturation) est rejouée pour le compte suivant, et le garde la refuse par une 403. `/home` est accessible à ce compte, et à tout membre (ADR-818).
+
+**Décision.**
+- `utils/postLoginLanding.js` : la destination restaurée est marquée une seule fois. Si l'un des gardes Company la refuse (surface structure, module indisponible, permission, permission en attente, droit parmi plusieurs), la personne arrive sur l'accueil commun `/home` au lieu de la page de refus.
+- Une navigation ordinaire vers une page interdite garde sa page de refus explicite.
+- Sans boucle : `/home` n'est jamais redirigé vers lui-même. Le marqueur est consommé à la première navigation gardée.
+- Aucun deuxième moteur de permissions : les gardes existants restent l'unique décision. Le backend n'est pas modifié et continue de refuser les requêtes directes.
+- Platform était déjà conforme : la connexion passe toujours par le répartiteur `/platform`, qui choisit la première entrée accessible (ADR-801).
+- Une personne sans aucune entreprise active est déjà envoyée vers `/invitations` (ADR-818).
+
+**Tests.**
+- `tests/js/post-login-landing.test.mjs` (5 tests) : refus de tout garde → accueil ; navigation ordinaire → refus conservé ; pas de boucle ; consommation unique ; stockage indisponible.
+- Recette navigateur sur les comptes fictifs `*@recette-p1c.test` :
+  - le compte RH, avec une destination mémorisée interdite (Clôture), arrive sur l'Accueil ;
+  - sa navigation directe vers la Clôture affiche toujours « Accès refusé » ;
+  - le propriétaire, avec la même destination autorisée, y arrive ; les marqueurs sont consommés.
+
+**Hors périmètre** (audit UX global non démarré) : une 403 renvoyée par une API à l'intérieur d'une page autorisée relève de cette page.

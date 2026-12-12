@@ -1,3 +1,5 @@
+import { markRestored } from './postLoginLanding'
+
 /**
  * Validates that a redirect path is same-origin (relative path only).
  * Prevents open redirect attacks via ?redirect= query parameter.
@@ -37,10 +39,15 @@ export function safeRedirect(redirect, fallback = '/home') {
  */
 export function resolvePostLoginRedirect(workspace = 'dashboard') {
   const savedRedirect = sessionStorage.getItem('auth_redirect')
+
   sessionStorage.removeItem('auth_redirect')
 
   if (savedRedirect) {
-    return safeRedirect(savedRedirect, '/home')
+    const path = safeRedirect(savedRedirect, '/home')
+
+    markRestored(path) // ADR-966.26 : if this destination is refused to the person now signed in, they land on /home
+
+    return path
   }
 
   // ADR-818 : one home for every workspace (`/dashboard` is only a redirect to it)
