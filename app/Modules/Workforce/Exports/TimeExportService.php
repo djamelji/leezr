@@ -75,7 +75,7 @@ class TimeExportService
     {
         $count = (clone $this->query($dataset))->count();
         $rows = [];
-        foreach ($this->query($dataset)->limit(self::PREVIEW_ROWS)->get() as $model) {
+        foreach ($this->ordered($dataset)->limit(self::PREVIEW_ROWS)->get() as $model) {
             $rows[] = array_combine(self::COLUMNS[$dataset], $this->row($dataset, $model));
         }
         $warnings = [];
@@ -133,14 +133,39 @@ class TimeExportService
         fwrite($out, "\xEF\xBB\xBF"); // UTF-8 BOM (Excel)
         fputcsv($out, $columns, ';');
         $rows = 0;
-        $query->chunk(500, function ($models) use ($out, $dataset, &$rows) {
+        // ADR-974 (P1c-5.3) : keyset pages in the historical business order + a unique tie-break (it paged by OFFSET : quadratic,
+        // and the order was ambiguous between two rows of the same date / time). A limit on $query stays a total cap.
+        foreach (\App\Core\DataExtract\KeysetCursor::batches($query, self::KEYS[$dataset], 500) as $models) {
             foreach ($models as $m) {
                 fputcsv($out, \App\Core\Exports\CsvCell::row($this->row($dataset, $m)), ';'); // ADR-964.5 : CSV formula injection guard
                 $rows++;
             }
-        });
+        }
 
         return $rows;
+    }
+
+    /**
+     * ADR-974 (P1c-5.3) — the order of each dataset : the historical business order, closed by the row's own id (unique per
+     * result row : a break joins exactly one clock-in and one employee).
+     */
+    private const KEYS = [
+        'entries' => [['column' => 'workforce_time_entries.date'], ['column' => 'workforce_time_entries.clock_in'], ['column' => 'workforce_time_entries.id', 'unique' => true]],
+        'breaks' => [['column' => 'te.date', 'field' => 'entry_date'], ['column' => 'workforce_time_entry_breaks.start_at'], ['column' => 'workforce_time_entry_breaks.id', 'unique' => true]],
+        'daily' => [['column' => 'workforce_timesheet_lines.date'], ['column' => 'workforce_timesheet_lines.id', 'unique' => true]],
+        'planning' => [['column' => 'workforce_shifts.date'], ['column' => 'workforce_shifts.start_at'], ['column' => 'workforce_shifts.id', 'unique' => true]],
+        'leaves' => [['column' => 'workforce_leave_requests.date_from'], ['column' => 'workforce_leave_requests.id', 'unique' => true]],
+    ];
+
+    /** The dataset query in its complete order (preview) — the same order the keyset pages follow. */
+    private function ordered(string $dataset): Builder
+    {
+        $q = $this->query($dataset);
+        foreach (self::KEYS[$dataset] as $k) {
+            $q->orderBy($k['column']);
+        }
+
+        return $q;
     }
 
     // ── queries ───────────────────────────────────────────────────────────────────────────────────────────
@@ -151,19 +176,18 @@ class TimeExportService
         $to = $this->filters['to'];
         $with = ['employee:id,employee_number,first_name,last_name,department_id', 'employee.department:id,name'];
         $q = match ($dataset) {
-            'entries' => TimeEntry::query()->with($with)->whereBetween('date', [$from, $to])->orderBy('date')->orderBy('clock_in'),
+            'entries' => TimeEntry::query()->with($with)->whereBetween('date', [$from, $to]),
             'breaks' => TimeEntryBreak::query()->join('workforce_time_entries as te', 'te.id', '=', 'workforce_time_entry_breaks.time_entry_id')
                 ->join('workforce_employees as emp', 'emp.id', '=', 'te.employee_id')
                 ->where('workforce_time_entry_breaks.company_id', $this->company->id)
                 ->where('te.company_id', $this->company->id)
                 ->whereBetween('te.date', [$from, $to])
-                ->select('workforce_time_entry_breaks.*', 'te.date as entry_date', 'te.employee_id', 'emp.employee_number', 'emp.first_name', 'emp.last_name')
-                ->orderBy('te.date')->orderBy('workforce_time_entry_breaks.start_at'),
-            'daily' => TimesheetLine::query()->with(array_merge($with, ['timesheetPeriod:id,status']))->whereBetween('date', [$from, $to])->orderBy('date'),
-            'planning' => Shift::query()->with(array_merge($with, ['workLocation:id,name']))->whereBetween('date', [$from, $to])->orderBy('date')->orderBy('start_at'),
+                ->select('workforce_time_entry_breaks.*', 'te.date as entry_date', 'te.employee_id', 'emp.employee_number', 'emp.first_name', 'emp.last_name'),
+            'daily' => TimesheetLine::query()->with(array_merge($with, ['timesheetPeriod:id,status']))->whereBetween('date', [$from, $to]),
+            'planning' => Shift::query()->with(array_merge($with, ['workLocation:id,name']))->whereBetween('date', [$from, $to]),
             'leaves' => LeaveRequest::query()->with(array_merge($with, ['leaveType:id,name,code']))
                 ->where('status', '!=', LeaveRequest::STATUS_DRAFT)
-                ->where('date_from', '<=', $to)->where('date_to', '>=', $from)->orderBy('date_from'),
+                ->where('date_from', '<=', $to)->where('date_to', '>=', $from),
         };
 
         $employeeColumn = $dataset === 'breaks' ? 'te.employee_id' : 'employee_id';
