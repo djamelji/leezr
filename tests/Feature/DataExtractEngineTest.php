@@ -120,7 +120,7 @@ class DataExtractEngineTest extends TestCase
     }
 
     /** P1b datasets : appended AFTER the historical files, under their own paths — never replacing or altering one. */
-    private const P1B_PATHS = ['workforce/hr/', 'workforce/referral/', 'workforce/contracts/amendments.csv', 'workforce/planning/', 'workforce/time/details/', 'documents/details/', 'signature/', 'workforce/leave/', 'workforce/organisation/', 'organisation/', 'fields/', 'settings/', 'members/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv'];
+    private const P1B_PATHS = ['settings/integrations/', 'settings/modules/', 'settings/workflows.csv', 'support/', 'workforce/organisation/convention_', 'workforce/organisation/act_types.csv', 'workforce/hr/', 'workforce/referral/', 'workforce/contracts/amendments.csv', 'workforce/planning/', 'workforce/time/details/', 'documents/details/', 'signature/', 'workforce/leave/', 'workforce/organisation/', 'organisation/', 'fields/', 'settings/', 'members/', 'billing/invoice_lines.csv', 'billing/credit_notes.csv', 'billing/payments.csv', 'billing/refunds.csv', 'billing/wallet.csv', 'billing/addons.csv', 'billing/payment_methods.csv'];
 
     /**
      * The historical archive is preserved : every historical entry byte for byte, in the same order ; new P1b files only appended

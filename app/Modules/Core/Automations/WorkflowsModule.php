@@ -46,6 +46,7 @@ class WorkflowsModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Automations\Extract\WorkflowsExtract::class], // P1b-6 — Data Extract Engine (ADR-966)
         );
     }
 }

@@ -33,6 +33,7 @@ final class WorkforceExtract implements DataExtractProvider
             ...WorkforceOrganisationExtract::datasets(),
             ...TimeDetailsExtract::datasets(),
             ...WorkforceHrExtract::datasets(),
+            ...ConventionsActsExtract::datasets(),
         ];
     }
 

@@ -35643,3 +35643,46 @@ Statuts réservés aux retenues décidées par le fournisseur : `permission_deni
 7. recette des exports.
 
 Aucune suppression de fichier.
+
+### ADR-966.7 — P1b-6 : autres modules (2026-12-12)
+
+**Fournisseurs** (chacun dans son module propriétaire ; primitives communes `TableProjection` et `JsonProjection`) :
+
+| Fournisseur | Ordre | Contenu |
+|---|---|---|
+| `core.workflows:rules` | 300 | Règles d'automatisation, sans le compteur d'exécutions du jour. |
+| `core.workflows:integrations_ai` | 270 | Les intégrations relèvent de ce module (permission `integrations.manage`). Voir le détail ci-dessous. |
+| `core.modules:decisions` | 280 | Champs associés aux besoins des modules, décisions sur leurs contributions. |
+| `core.support:tickets` | 290 | Tickets et messages visibles par l'entreprise. |
+| `workforce:conventions_acts` | 310 | Preuves de la convention collective, impacts des changements de convention, types d'actes. |
+
+**Détail d'`integrations_ai` :**
+- **Clients API** : sans clé.
+- **Connexions** : jamais les identifiants. Les réglages sont projetés clé par clé ; **aucune clé n'est encore classée**, toute clé est donc écartée et déclarée. Table partielle.
+- **Identifiants externes** : sans empreinte technique.
+- **Webhooks** : jamais le secret. L'**URL est réduite à schéma, hôte, port et chemin** : paramètres de requête, identifiants et fragment peuvent porter un secret.
+- **Assistant** : paramètres et ordres permanents. Le **contenu des brouillons** peut porter des données RH : politique du propriétaire, compté, table partielle (une donnée sensible ne devient pas ordinaire dans l'assistant).
+
+**Détail de `support` :**
+- Les **notes internes de l'opérateur** ne sont jamais exportées.
+- Les agents Platform apparaissent comme « Leezr support », jamais nommés.
+- Les pièces jointes passent par une projection JSON vide : le code n'en écrit pas aujourd'hui, et toute clé future sera déclarée.
+
+**Détail de `conventions_acts` :** le catalogue des conventions est un référentiel Platform. Seuls l'IDCC et la version applicables sont exportés (avec les établissements, P1b-3).
+
+**Reclassements :**
+- `email_threads` : boîte de l'**opérateur** Platform (ADR-848), `company_id` n'étant qu'un classement interne. **Exclusion définitive `platform_internal`.**
+- `module_contributions` : catalogue Platform des contributions. **Exclusion définitive `platform_internal`** ; les décisions de l'entreprise sont exportées.
+- `notification_events` : notifications adressées à un utilisateur, jamais remises automatiquement au propriétaire. **`pending_policy`** : export individuel à décider.
+- `company_payroll_rule_overrides` : dérogations de paie. **`pending_policy`**, P1b-7.
+
+**Vérifié** : `reward_note` (cooptation) est un paramètre unique par entreprise, affiché à tous les salariés. C'est une règle publiée, sans usage individuel.
+
+**Exigence reportée en P1c** (demande de ChatGPT) : nettoyer les copies temporaires après une interruption brutale de la génération du ZIP.
+
+**Preuves** (`DataExtractOtherModulesTest`) :
+- des valeurs de chaque table ;
+- les clés JSON inconnues et le contenu retenu sont déclarés ;
+- 11 valeurs interdites sont absentes de toute l'archive : identifiants, jeton dans les réglages, empreinte de synchronisation, mot de passe et jeton dans l'URL, fragment, secret de webhook, contenu de brouillon, note interne, compteur, jumelle.
+
+**Couverture.** Plus aucune structure « à faire ». Restent les 30 `pending_policy` : P1b-7, décision du propriétaire.

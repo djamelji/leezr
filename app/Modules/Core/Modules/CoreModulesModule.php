@@ -37,6 +37,7 @@ class CoreModulesModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Modules\Extract\ModulesExtract::class], // P1b-6 — Data Extract Engine (ADR-966)
         );
     }
 }

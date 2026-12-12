@@ -47,6 +47,7 @@ class SupportModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'core',
+            dataExtract: [\App\Modules\Core\Support\Extract\SupportExtract::class], // P1b-6 — Data Extract Engine (ADR-966)
         );
     }
 }
