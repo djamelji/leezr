@@ -29,7 +29,7 @@ final class WorkforceHrExtract
 
     private const TECH = 'technical delivery / anti-abuse counter';
 
-    private const PAY = 'pay figures of the departure (corrections, payment) : pending the owner\'s policy on confidential data (P1b-7)';
+    private const PAY = 'pay figures of the departure : in workforce:exit_pay (confidential, closed by default — ADR-966.11)';
 
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
@@ -120,7 +120,7 @@ final class WorkforceHrExtract
         }
         $exitPay = DB::table('workforce_exit_documents')->where('company_id', $id)->where(fn ($q) => $q->whereNotNull('corrections')->orWhereNotNull('payment_confirmation'))->count();
         if ($exitPay) {
-            $sink->exclude("$exitPay exit document(s) : corrections and payment confirmation", 'pay figures — pending the owner\'s policy on confidential data');
+            $sink->exclude("$exitPay exit document(s) : corrections and payment confirmation", 'pay figures — in workforce:exit_pay (confidential, closed by default)');
         }
         $json->declareDropped($sink);
     }

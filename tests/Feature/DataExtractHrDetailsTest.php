@@ -22,7 +22,7 @@ use ZipArchive;
  * P1b-5b (ADR-966) — expense claims and their receipts (shared file rule ; never a receipt the antivirus has not cleared),
  * announcements and read receipts, arrival invitations (answers to ORDINARY fields only ; never a token, a code, a delivery
  * error nor a candidate's unvalidated file), exit documents without pay figures, referrals without the link token,
- * contract amendments without the detail of the changes (may carry pay) — and never a twin's row.
+ * contract amendments with their changes, pay values masked (ADR-966.11) — and never a twin's row.
  */
 class DataExtractHrDetailsTest extends TestCase
 {
@@ -84,7 +84,7 @@ class DataExtractHrDetailsTest extends TestCase
             'token_hash' => "REF-TOKEN-$m", 'consent_at' => now()] + $at);
         $contract = DB::table('workforce_employment_contracts')->insertGetId(['company_id' => $c->id, 'employee_id' => $e->id, 'contract_type' => 'cdi', 'work_model_key' => 'horaire', 'start_date' => '2024-06-01'] + $at);
         DB::table('workforce_contract_amendments')->insert(['company_id' => $c->id, 'contract_id' => $contract, 'employee_id' => $e->id, 'type' => 'salary', 'effective_date' => '2026-04-01',
-            'reason' => "Promotion $m", 'changes' => json_encode([['field' => 'base_salary_cents', 'before' => 380000, 'after' => 987123]])] + $at);
+            'reason' => "Promotion $m", 'changes' => json_encode([['field' => 'base_salary_cents', 'before' => 380000, 'after' => 987123], ['field' => 'job_title', 'before' => 'Agent', 'after' => "Chef $m"]])] + $at);
 
         return $c;
     }
@@ -130,12 +130,14 @@ class DataExtractHrDetailsTest extends TestCase
         $this->assertStringContainsString('Remis EXP', $this->rows($f['workforce/hr/exit_documents.csv'])[0]['Remise (JSON)']);
         $this->assertSame('Zoé Cooptée EXP', $this->rows($f['workforce/referral/referrals.csv'])[0]['Personne cooptée']);
         $this->assertSame(['salary', 'Promotion EXP'], array_values(array_intersect_key($this->rows($f['workforce/contracts/amendments.csv'])[0], array_flip(['Type', 'Motif']))));
+        $this->assertSame('[{"field":"base_salary_cents","before":null,"after":null,"masked":true},{"field":"job_title","before":"Agent","after":"Chef EXP"}]',
+            $this->rows($f['workforce/contracts/amendments.csv'])[0]['Changements (JSON, rémunération masquée)'], 'the application\'s rule without the pay right (ADR-966.11)');
 
         $manifest = json_decode($f['manifest.json'], true);
         $this->assertContains(['part' => 'expense_receipts', 'reason' => 'excluded_by_policy', 'count' => 1], $manifest['missing']);
         $what = array_column($manifest['exclusions'], 'what');
         foreach (['1 onboarding answer(s) to sensitive, encrypted or role-restricted fields', '1 exit document(s) : corrections and payment confirmation',
-            '1 contract amendment(s) : detail of the changes', 'onboarding_invitations.snapshot : keys not yet classified : items.*.internal'] as $declared) {
+            'onboarding_invitations.snapshot : keys not yet classified : items.*.internal'] as $declared) {
             $this->assertContains($declared, $what);
         }
     }

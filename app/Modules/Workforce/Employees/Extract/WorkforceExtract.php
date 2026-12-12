@@ -34,6 +34,7 @@ final class WorkforceExtract implements DataExtractProvider
             ...TimeDetailsExtract::datasets(),
             ...WorkforceHrExtract::datasets(),
             ...ConventionsActsExtract::datasets(),
+            ...ActsExitPayExtract::datasets(),
         ];
     }
 

@@ -5,14 +5,17 @@ namespace App\Modules\Workforce\Contract\Extract;
 use App\Core\DataExtract\DataExtractProvider;
 use App\Core\DataExtract\DatasetDefinition;
 use App\Core\DataExtract\ExtractSink;
+use App\Core\DataExtract\JsonProjection;
 use App\Core\DataExtract\TableProjection;
 use App\Core\Models\Company;
+use App\Core\Workforce\EmploymentContractAmendment;
 use Illuminate\Support\Facades\DB;
 
 /**
- * P1b-5b (ADR-966) — contract amendments : type, effective date, reason, signature and application trail. The detail of
- * the changes may carry pay (base salary…) : pending the owner's policy on confidential data (P1b-7), counted ; the signed
- * amendment itself is a generated document, already in the archive.
+ * P1b-5b (ADR-966) — contract amendments : type, effective date, reason, signature and application trail, and (P1b-7b,
+ * ADR-966.11) the detail of the changes exactly as the application shows it without the pay right : a compensation field
+ * is named but its values are masked. Those values are in workforce_contract:compensation (confidential, closed by
+ * default). The signed amendment itself is a generated document, already in the archive.
  */
 final class ContractAmendmentsExtract implements DataExtractProvider
 {
@@ -24,9 +27,8 @@ final class ContractAmendmentsExtract implements DataExtractProvider
 
         return [new DatasetDefinition(key: 'workforce_contract:amendments', order: 260, format: 'csv', paths: ['workforce/contracts/amendments.csv'], columns: $p->columns(),
             sensitivity: 'personal', permission: 'workforce.view', tables: ['workforce_contract_amendments'], sourceColumns: ['workforce_contract_amendments' => $p->sources()],
-            excludedColumns: ['workforce_contract_amendments' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter',
-                'changes' => 'detail of the changes, may carry pay : pending the owner\'s policy on confidential data (P1b-7)']],
-            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
+            excludedColumns: ['workforce_contract_amendments' => self::TENANT + ['lock_version' => 'technical optimistic-lock counter']],
+            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...CompensationExtract::datasets()];
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
@@ -35,16 +37,30 @@ final class ContractAmendmentsExtract implements DataExtractProvider
         $employees = DB::table('workforce_employees')->where('company_id', $id)->pluck('employee_number', 'id');
         $names = DB::table('memberships as m')->join('users as u', 'u.id', '=', 'm.user_id')->where('m.company_id', $id)
             ->get(['u.id', 'u.first_name', 'u.last_name'])->mapWithKeys(fn ($u) => [$u->id => trim($u->first_name.' '.$u->last_name)]);
-        $p = self::projection(fn ($v) => $employees[$v] ?? '', fn ($v) => $names[$v] ?? '');
+        $json = new JsonProjection;
+        $p = self::projection(fn ($v) => $employees[$v] ?? '', fn ($v) => $names[$v] ?? '', $json);
         $sink->csv('workforce/contracts/amendments.csv', 'contract_amendments', $p->columns(), $p->rows($id));
-        if ($n = DB::table('workforce_contract_amendments')->where('company_id', $id)->count()) {
-            $sink->exclude("$n contract amendment(s) : detail of the changes", 'may carry pay — pending the owner\'s policy on confidential data');
-        }
+        $json->declareDropped($sink);
     }
 
-    private static function projection(callable $employee, callable $user): TableProjection
+    /** a compensation field is named, its values masked — the application's rule without the pay right (AmendmentController) */
+    public static function maskPay(?string $changes): ?string
     {
+        $list = json_decode((string) $changes, true);
+        if (! is_array($list)) {
+            return $changes;
+        }
+
+        return json_encode(array_map(fn ($c) => is_array($c) && in_array($c['field'] ?? null, EmploymentContractAmendment::COMPENSATION_FIELDS, true)
+            ? ['field' => $c['field'], 'before' => null, 'after' => null, 'masked' => true] : $c, $list));
+    }
+
+    private static function projection(callable $employee, callable $user, ?JsonProjection $json = null): TableProjection
+    {
+        $json ??= new JsonProjection;
+
         return new TableProjection('workforce_contract_amendments', ['amendment_id' => 'id', 'contract_id' => 'contract_id', 'employee' => ['employee_id', $employee], 'type' => 'type',
+            'changes' => ['changes', fn ($v) => $json->keep(self::maskPay($v), ['*.field', '*.before', '*.after', '*.masked'], 'contract_amendments.changes')],
             'effective_date' => 'effective_date', 'status' => 'status', 'reason' => 'reason', 'signature_mode' => 'signature_mode', 'signature_request_id' => 'signature_request_id',
             'document_id' => 'document_id', 'created_by' => ['created_by', $user], 'signed_by' => ['signed_by', $user], 'signed_at' => 'signed_at', 'applied_at' => 'applied_at',
             'cancelled_at' => 'cancelled_at', 'cancel_reason' => 'cancel_reason', 'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['effective_date', 'id']);

@@ -35799,3 +35799,24 @@ Les permissions sont celles que l'application exige déjà :
 - **Proposition** : en P1c, découper ce jeu par catégorie (bulletins sous `payslips.download`, documents RH sous `documents.manage`), sans rien retirer au propriétaire. Décision du propriétaire.
 
 **Tests.** Les tests de construction directe demandent désormais l'archive au nom du **propriétaire**. Avant, ils la demandaient pour un utilisateur sans lien avec l'entreprise : c'était un artefact de test.
+
+### ADR-966.11 — P1b-7b : actes, rémunérations et paie de sortie, verrouillés par défaut (2026-12-12)
+
+**Fournisseurs** (`confidential`, donc fermés par défaut ; permissions reprises de l'application) :
+
+| Jeu | Ordre | Permission | Contenu |
+|---|---|---|---|
+| `workforce_contract:compensation` | 430 | `workforce.compensation_read` | Plans de rémunération (type, base, taux horaire et journalier, périodicité, majoration, avantages par clés classées) et valeurs de rémunération des avenants. |
+| `workforce:acts` | 440 | `workforce.view`, celle des écrans des actes et de leur export | Tarifs et actes déclarés (quantité, montant unitaire, total, décision, correction). |
+| `workforce:exit_pay` | 450 | `workforce.compensation_read`, celle du solde et des documents de sortie porteurs de montants | Soldes de tout compte (éléments saisis), éléments (brut, état, origine, justification, éléments manquants, historique), et montants des documents de sortie (corrections, confirmation de paiement). |
+
+**Règles transverses :**
+- **jamais l'identifiant interne de l'auteur** (`by`) ni les empreintes techniques ;
+- les clés de justification sont relevées dans le moteur et dans la vue restreinte de l'application ; toute autre clé est déclarée.
+
+**Avenants : la règle de l'application, à l'identique.** Le jeu ordinaire `workforce_contract:amendments` exporte maintenant le détail des changements. Un champ de rémunération (`EmploymentContractAmendment::COMPENSATION_FIELDS`) y est **nommé, mais ses valeurs sont masquées**, comme dans AmendmentController sans le droit rémunération. Les valeurs sont dans `workforce_contract:compensation`, et la table des avenants n'est plus partielle. La table des documents de sortie ne l'est plus non plus.
+
+**Preuves** (`DataExtractActsPayTest`, et le test des détails RH mis à jour) :
+- fermé par défaut : aucun montant ni référence dans l'archive, alors que les changements ordinaires des avenants restent exportés ;
+- une fois ouvert : valeurs réelles de chaque table ; clés JSON inconnues déclarées ; jamais l'auteur, l'empreinte ni la jumelle ;
+- un lecteur RH (`workforce.view` seul) reçoit les actes, mais ni la rémunération ni les soldes.
