@@ -1,0 +1,150 @@
+{
+    "tier": "l",
+    "params": {
+        "employees": 1000,
+        "time_per_employee": 500,
+        "documents": 4000,
+        "doc_bytes": 100000,
+        "versions": 3,
+        "audit": 100000
+    },
+    "driver": "mysql",
+    "php": "8.3.30",
+    "os": "Darwin",
+    "generation_s": 24.78,
+    "build_s": 417.36,
+    "php_peak_mb": 226.7,
+    "php_peak_total_mb": 323.2,
+    "process_rss_max_mb": 248.8,
+    "process_rss_max_before_build_mb": 120.1,
+    "queries": 6400,
+    "sql_ms": 342057,
+    "tmp_peak_mb": 381.5,
+    "archive_mb": 389.6,
+    "entries": 4109,
+    "source_document_mb": 381.5,
+    "documents_delivered": 4000,
+    "status": "ready",
+    "manifest_column_kb": 940,
+    "integrity_check_s": 1.48,
+    "integrity_entries": 4106,
+    "download_check_s": 0.18,
+    "download_check_queries": 34,
+    "documents_withdrawn": false,
+    "rows_exported": 1121105,
+    "files": 106,
+    "exclusions": 23,
+    "errors": 0,
+    "mysql_version": "9.6.0",
+    "memory_limit": "2048M",
+    "top_datasets": {
+        "workforce:time": {
+            "produce_s": 389.82,
+            "queries": 2015,
+            "sql_ms": 333476,
+            "php_peak_mb": 97.4,
+            "zip_close_s": 0.432,
+            "entries": 4,
+            "rows": 500000
+        },
+        "core.documents:documents": {
+            "produce_s": 4.245,
+            "queries": 4032,
+            "sql_ms": 604,
+            "php_peak_mb": 8.6,
+            "zip_close_s": 4.592,
+            "entries": 4001,
+            "rows": 4000
+        },
+        "workforce:time_details": {
+            "produce_s": 3.241,
+            "queries": 14,
+            "sql_ms": 519,
+            "php_peak_mb": 130.4,
+            "zip_close_s": 0.332,
+            "entries": 11,
+            "rows": 500000
+        },
+        "workforce:time_positions": {
+            "produce_s": 0.728,
+            "queries": 3,
+            "sql_ms": 611,
+            "php_peak_mb": 255.4,
+            "zip_close_s": 0,
+            "entries": 1,
+            "rows": 0
+        },
+        "core.audit:audit": {
+            "produce_s": 0.586,
+            "queries": 1,
+            "sql_ms": 267,
+            "php_peak_mb": 13,
+            "zip_close_s": 0.106,
+            "entries": 1,
+            "rows": 100001
+        },
+        "core.documents:document_details": {
+            "produce_s": 0.155,
+            "queries": 47,
+            "sql_ms": 70,
+            "php_peak_mb": 8.5,
+            "zip_close_s": 0.029,
+            "entries": 10,
+            "rows": 16004
+        },
+        "workforce:employees": {
+            "produce_s": 0.012,
+            "queries": 2,
+            "sql_ms": 6,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0.001,
+            "entries": 1,
+            "rows": 1000
+        },
+        "workforce:organisation": {
+            "produce_s": 0.007,
+            "queries": 7,
+            "sql_ms": 6,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0.001,
+            "entries": 4,
+            "rows": 0
+        },
+        "workforce_payroll:payroll": {
+            "produce_s": 0.006,
+            "queries": 8,
+            "sql_ms": 5,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0,
+            "entries": 5,
+            "rows": 0
+        },
+        "workforce_discipline:discipline": {
+            "produce_s": 0.005,
+            "queries": 13,
+            "sql_ms": 3,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0.001,
+            "entries": 8,
+            "rows": 0
+        },
+        "logistics_shipments:shipments": {
+            "produce_s": 0.005,
+            "queries": 3,
+            "sql_ms": 4,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0,
+            "entries": 1,
+            "rows": 0
+        },
+        "workforce_signature:signatures": {
+            "produce_s": 0.005,
+            "queries": 8,
+            "sql_ms": 3,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0,
+            "entries": 6,
+            "rows": 0
+        }
+    }
+}

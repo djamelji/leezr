@@ -37490,3 +37490,41 @@ Le gabarit billing préparé (300 s) avait le même défaut. La cause est struct
 - Coupure réseau, gel de Reverb, permissions et mouvement réduit.
 - Tests serveur : `Adr96710LiveCockpitRealtimeTest` 10/10 (147 assertions). Tests JS : célébration et resynchronisation.
 
+### ADR-974 — P1c-5 : extractions volumineuses, mesures de référence avant optimisation (2026-12-12)
+
+**Contexte.** Le GO de P1c-5 (revue ChatGPT) exige des mesures reproductibles avant toute optimisation. L'audit 5.1 avait identifié en lecture seule les points chauds : CSV entièrement en mémoire, pagination par décalage, chargements intégraux, absence de reprise et de nettoyage.
+
+**Décision : banc `DataExtractVolumeP1c5Bench`**
+- Hors suite (suffixe `Bench`), un palier par processus, base éphémère `leezr_test_*` uniquement.
+- Générateur déterministe et fictif : graine et horloge fixes. Les documents sont incompressibles (`random_bytes`, comme des scans), avec de vraies empreintes et un enregistrement dans `stored_files` ; aucune donnée métier.
+- Chemin mesuré : le chemin réel du job (`CompanyDataExportService::build`).
+- Mesures :
+  - mémoire PHP ; RSS du processus avant et pendant ;
+  - durée, nombre de requêtes et temps SQL ;
+  - pic d'espace temporaire (échantillonnage SIGALRM) ;
+  - taille de l'archive et nombre d'entrées ;
+  - taille du manifeste en base ;
+  - vérification SHA-256 indépendante en streaming ;
+  - contrôle au téléchargement ;
+  - lignes, fichiers, exclusions ;
+  - un profil par dataset (chaque dataset produit seul, hors du build mesuré, sans instrumentation du moteur).
+- Lancement : `BENCH_TIER=s|m|l BENCH_OUT=… vendor/bin/phpunit tests/Feature/DataExtractVolumeP1c5Bench.php`. Les résultats bruts sont dans `docs/bmad/p1c5-bench/baseline-*.json`.
+
+**Référence** (MySQL 9.6.0 local, PHP 8.3.30, macOS, moteur af759d71 non optimisé, `memory_limit` 2048M non atteint) :
+
+| Palier | Salariés / pointages / documents (taille) / versions / audit | Construction | Requêtes (temps SQL) | Pic PHP | RSS max | Temp max | Archive | Manifeste en base |
+|---|---|---|---|---|---|---|---|---|
+| S | 50 / 10 000 / 200 (50 Ko) / 200 / 2 000 | 1,2 s | 638 (0,3 s) | 10 Mo | 118 Mo | 9,5 Mo | 9,8 Mo, 307 entrées | 296 Ko |
+| M | 300 / 120 000 / 1 500 (100 Ko) / 3 000 / 20 000 | 33 s | 2 380 (19,5 s) | 58 Mo | 178 Mo | 143 Mo | 145 Mo, 1 609 entrées | 518 Ko |
+| L | 1 000 / 500 000 / 4 000 (100 Ko) / 12 000 / 100 000 | **417 s** | 6 400 (**342 s**) | 227 Mo | 249 Mo | 382 Mo | 390 Mo, 4 109 entrées | 940 Ko |
+
+Vérification SHA indépendante : 0,04 s, 0,5 s, 1,5 s. Contrôle au téléchargement : 34 requêtes, 0,18 s en L. Lignes exportées en L : 1 121 105 ; 4 000 documents livrés sur 4 000 à chaque palier.
+
+**Principaux contributeurs, palier L** (profil par dataset) :
+1. **`workforce:time`** : 390 s, dont 333 s de SQL, pour 2 015 requêtes. Le coût est **quadratique** : `TimeExportService::writeCsv` pagine par `chunk(500)`, c'est-à-dire par décalage, et le décalage relit tout ce qui précède. Le tri n'est pas unique (`date`, `clock_in`), d'où un risque de doublons ou de trous entre pages. 19 s en M, 333 s en L pour 4,2 fois plus de lignes.
+2. **`workforce:time_positions`** : **255 Mo de pic pour 0 ligne**. Ce dataset charge la table de correspondance de TOUS les pointages (`->get()->mapWithKeys`, 500 000 entrées) avant de lire les positions.
+3. **`workforce:time_details`** : 130 Mo de pic (chargement intégral).
+4. **`core.documents:documents`** : environ 1 requête par document (N+1 de `FileInclusion`, registre `stored_files`). La fermeture du ZIP prend 4,6 s. Une copie temporaire de chaque document est faite (pic temporaire égal au volume documentaire).
+5. Le manifeste en base croît avec le nombre de fichiers : 940 Ko en L.
+
+**Conséquences.** P1c-5.3 traite ces contributeurs à leur racine. Les mêmes paliers seront relancés après l'optimisation, dans les mêmes conditions, pour comparaison. Un dépassement futur sera consigné comme une mesure, sans relever les limites.
