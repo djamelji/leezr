@@ -35838,3 +35838,34 @@ Les permissions sont celles que l'application exige déjà :
 - un lecteur RH à l'échelle de l'entreprise sans droit rémunération n'obtient aucun montant, actes compris ;
 - un manager d'équipe, même avec le droit rémunération, n'ouvre aucun jeu de l'entreprise (`perimeter_denied` déclaré) ;
 - un RH à l'échelle de l'entreprise avec le droit rémunération obtient tout ce qui est ouvert.
+
+### ADR-966.13 — P1b-7c : discipline et incidents professionnels, jamais au sujet du destinataire (2026-12-12)
+
+**Fournisseurs** (`sensitive`, donc fermés par défaut ; les permissions sont celles de l'application, de forme « l'une ou l'autre ») :
+
+| Jeu | Ordre | Permission | Contenu |
+|---|---|---|---|
+| `workforce_discipline:discipline` | 460 | `workforce_discipline.view\|facts_review` | Registre des faits et son historique, procédures (convocation, entretien, décision) et leur historique, pièces (fichiers livrés), sanctions avec contrôles réglementaires, règles automatiques, paramètres. |
+| `workforce_incidents:incidents` | 470 | `workforce_incidents.view\|review` | Incidents professionnels (description, témoins, version du salarié, qualification), historique, pièces (fichiers livrés, avec l'indicateur « communicable »). |
+
+- La prescription, rangée par numéro de fait, est convertie en liste avant classement des clés.
+- Les tables d'incidents étaient étiquetées « accident du travail (santé) » dans la config. C'était faux : ce sont des incidents professionnels (client, sécurité, matériel, comportement, consigne).
+- **Pas de périmètre** : l'application lit ces registres à l'échelle de l'entreprise (`DisciplineAccess`).
+
+**« Jamais à son propre sujet »** (ADR-962.78 rév. 3 C8), appliqué à la personne qui **reçoit** l'archive (destinataire désigné, sinon demandeur) :
+- tout enregistrement la concernant est retiré, **avec toutes ses relations** : événements, pièces, sanctions, historique des faits, incidents et témoins ;
+- les autres dossiers sont livrés : c'est une exclusion ciblée, pas un refus du jeu ;
+- le manifeste énonce la règle dans **toute** archive, sans compte ni identifiant. L'énoncer seulement quand un tel dossier existe révélerait la procédure (revue ChatGPT, point E).
+
+**Core, sans métier :**
+- `ExtractSink::$holderId` : qui reçoit l'archive, jamais utilisé pour accorder un droit ;
+- `TableProjection::rows($company, $where)` : restriction propre au fournisseur ;
+- `ExposurePolicy::holds` : une permission de jeu « a|b » vaut « l'une des deux ».
+
+**Signalé au propriétaire (non modifié, comportement historique) :** le jeu historique `core.documents:documents` livre **tous** les documents générés, y compris les lettres disciplinaires générées (convocation, notification de sanction), et cela sans la règle « jamais à son propre sujet ». C'est le point B ouvert : découpage du jeu historique par catégorie (P1c). En DEV, aucune lettre disciplinaire générée n'existe aujourd'hui (0).
+
+**Preuves** (`DataExtractDisciplineTest`) :
+- fermé par défaut ;
+- ouvert : contenu réel, fichiers livrés, prescription en liste, clés inconnues déclarées, jamais la jumelle ;
+- le destinataire RH sujet d'une procédure ne reçoit rien de son dossier, mais reçoit les autres ; la mention du manifeste est identique à celle d'un destinataire sans dossier ;
+- `facts_review` seul suffit pour la discipline, comme dans l'application ; sans droit disciplinaire, refus `permission_denied`.

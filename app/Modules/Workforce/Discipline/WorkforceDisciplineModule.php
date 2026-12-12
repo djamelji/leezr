@@ -45,6 +45,7 @@ class WorkforceDisciplineModule implements ModuleDefinition
             scope: 'company',
             type: 'addon',
             requires: ['workforce', 'workforce_incidents'],
+            dataExtract: [\App\Modules\Workforce\Discipline\Extract\DisciplineExtract::class], // P1b-7c — Data Extract Engine (ADR-966.13)
         );
     }
 }

@@ -60,7 +60,7 @@ final class ExposurePolicy
         if ($membership === null || $membership->isSuspended()) {
             return self::DENIED;
         }
-        if ($dataset->permission !== null && ! $holder->hasCompanyPermission($company, $dataset->permission)) {
+        if ($dataset->permission !== null && ! self::holds($holder, $company, $dataset->permission)) {
             return self::DENIED;
         }
         if ($dataset->perimeter !== null && ! ($dataset->perimeter)(fn (string $p) => $holder->hasCompanyPermission($company, $p))) {
@@ -68,6 +68,18 @@ final class ExposurePolicy
         }
 
         return null;
+    }
+
+    /** « a|b » : any of these business permissions (ADR-966.13 — the application's own « any of » rules, e.g. discipline) */
+    public static function holds(User $holder, Company $company, string $permission): bool
+    {
+        foreach (explode('|', $permission) as $p) {
+            if ($holder->hasCompanyPermission($company, trim($p))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** who receives the archive : the designated recipient (exceptional export) or the requester */

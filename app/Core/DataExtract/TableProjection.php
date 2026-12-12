@@ -26,9 +26,13 @@ final class TableProjection
         return array_values(array_unique(array_merge(...array_map(fn ($m) => is_array($m) ? [$m[0], ...($m[2] ?? [])] : [$m], array_values($this->map)))));
     }
 
-    public function rows(int $companyId): \Generator
+    /** @param  ?\Closure(\Illuminate\Database\Query\Builder): void  $where  a provider's own restriction (ADR-966.13 : never about the recipient) */
+    public function rows(int $companyId, ?\Closure $where = null): \Generator
     {
         $q = DB::table($this->table)->where('company_id', $companyId);
+        if ($where) {
+            $where($q);
+        }
         foreach ($this->order as $column) {
             $q->orderBy($column);
         }

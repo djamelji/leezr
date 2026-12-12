@@ -43,6 +43,7 @@ class CompanyDataExportBuilder
             throw new \RuntimeException('archive could not be created');
         }
         $sink = new ExtractSink($zip);
+        $sink->holderId = ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id)?->id;
 
         $guarded = [];
         foreach (DataExtractRegistry::datasets() as $dataset) {

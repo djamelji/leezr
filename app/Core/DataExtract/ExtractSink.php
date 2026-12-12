@@ -21,6 +21,12 @@ final class ExtractSink
     /** P1b-4 — bytes of stored files already copied into the archive : providers with files share ONE size budget. */
     public int $fileBytes = 0;
 
+    /**
+     * ADR-966.13 — who receives the archive (the designated recipient, else the requester) : a provider applies its own
+     * module's « never about oneself » rule with it. Never used to grant anything.
+     */
+    public ?int $holderId = null;
+
     /** P1b-4 bis — verified copies : the archive is fed from them, they live until the sink (and so the archive) is done */
     private array $temps = [];
 
