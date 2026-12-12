@@ -51,17 +51,22 @@ class BillingMetricsExportController extends Controller
             $lines[] = sprintf('billing_invoices_total{status="%s"} %d', $status, $invCounts[$status] ?? 0);
         }
 
-        // Revenue this month (from ledger revenue entries)
-        $monthStart = now()->startOfMonth();
-        $revenueMonth = LedgerEntry::where('account_code', 'revenue')
-            ->where('recorded_at', '>=', $monthStart)
-            ->sum('credit_cents');
+        // Revenue recognised this month (ledger REVENUE account, net of reversals), PER CURRENCY : an amount in cents is only
+        // summable within one currency. LC-1 audit (2026-12-12) : the account code is « REVENUE » and the ledger columns are
+        // credit / debit — the former 'revenue' / credit_cents exported 0 on SQLite and a 500 on MySQL (unknown column).
+        $revenue = LedgerEntry::where('account_code', 'REVENUE')
+            ->where('recorded_at', '>=', now()->startOfMonth())
+            ->selectRaw('currency, sum(credit) - sum(debit) as net')
+            ->groupBy('currency')
+            ->pluck('net', 'currency');
+        foreach ($revenue as $currency => $net) {
+            $lines[] = sprintf('billing_revenue_month_cents{currency="%s"} %d', $currency, $net);
+        }
 
-        $lines[] = sprintf('billing_revenue_month_cents %d', $revenueMonth);
-
-        // Total wallet balance
-        $walletTotal = CompanyWallet::sum('balance');
-        $lines[] = sprintf('billing_wallet_balance_total_cents %d', $walletTotal);
+        // Wallet balances, per currency (CompanyWallet::cached_balance — the former « balance » column does not exist)
+        foreach (CompanyWallet::selectRaw('currency, sum(cached_balance) as total')->groupBy('currency')->pluck('total', 'currency') as $currency => $total) {
+            $lines[] = sprintf('billing_wallet_balance_total_cents{currency="%s"} %d', $currency, $total);
+        }
 
         // Dead letters pending
         $dlqPending = BillingWebhookDeadLetter::where('status', 'pending')->count();

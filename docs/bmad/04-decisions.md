@@ -36396,3 +36396,17 @@ Les tests Engine et Provenance sont alignés sur la ligne générique.
 - Toute nouvelle colonne, et toute exclusion provisoire `pending_policy`, fait échouer `DataExtractCoverageInvariantTest`.
 - Réservé à **P1c-5** : volumes et fichiers des versions antérieures.
 - Réservé à **P1c-6** : classification clé par clé des instantanés de calcul.
+
+### ADR-967 — Lot Billing « définitions LC-1 » : écarts relevés par l'audit du cockpit (2026-12-12)
+
+**Contexte.** L'audit LC-1 de la session cockpit (CC2) relève 9 écarts de définition dans les indicateurs Billing. Selon CC2, le propriétaire a décidé (DM-0 §9.4) qu'ils sont corrigés dans Billing et non par le cockpit, qui les affiche « estimé » ou « indisponible » en attendant.
+
+**ADR-967.1 — Export Prometheus (`/api/platform/billing/metrics-export`).**
+- **Défaut :** l'export lisait un compte `revenue` en minuscules (le vrai est `REVENUE`), une colonne `credit_cents` (la vraie est `credit`) et `company_wallets.balance` (la vraie est `cached_balance`).
+- **Effet :** 0 sur SQLite, où un identifiant inconnu entre guillemets est lu comme un littéral ; erreur 500 sur MySQL.
+- **Décision :**
+  - le chiffre d'affaires du mois est le **net du compte REVENUE** (crédit − débit) ;
+  - ce chiffre et le solde des portefeuilles sont publiés **par devise** (`{currency="EUR"}`), car des centimes ne s'additionnent qu'au sein d'une même devise.
+- **Test :** vert sur les deux moteurs.
+
+Les points 2 à 9 suivront dans ce lot. La définition unique de « Impayé » (point 3) sera d'abord soumise à ChatGPT.
