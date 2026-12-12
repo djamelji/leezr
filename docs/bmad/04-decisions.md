@@ -35283,3 +35283,115 @@ Le repli se fait sur l'anglais (`fallbackLocale: 'en'`) : aucune clé technique 
 **Suite.**
 - P1b, **après revue** : invariant de couverture et liste `NOT_EXPORTED` gouvernée, puis ajout des jeux manquants (P1-0 §8).
 - P1c : manifeste v2 (sha256, états des modules, complétude explicite, volumes), documentation du format, suppression de la référence gelée.
+
+### ADR-966.1 — P1b : invariant de couverture et P1b-1 Congés (2026-12-12)
+
+**Contexte.** ChatGPT a validé P1a (« P1a clos DEV ») et donné le GO pour P1b, par sous-lots. Il a posé quatre exigences :
+- le seul test « une valeur semée est retrouvée dans l'archive » ne suffit pas ;
+- une exclusion provisoire ne doit jamais devenir définitive par facilité ;
+- un jeu de données non accessible ne compte pas comme récupérable ;
+- les fournisseurs confidentiels et sensibles seront développés, mais **pas inclus** dans l'archive avant la décision du propriétaire.
+
+**Décision.**
+- **Classification gouvernée** (`config/data_extract.php`, issue de l'inventaire P1-0). Chaque structure rattachée à une entreprise est :
+  - soit couverte par `DatasetDefinition::tables` ;
+  - soit classée dans `not_exported`, avec un statut, une catégorie, un propriétaire fonctionnel et un motif.
+- **Statuts de `not_exported`** :
+  - `definitive` : réservé aux données techniques, aux secrets et aux données internes à Platform ;
+  - `backlog` : donnée de l'entreprise pas encore exportée, provisoire ;
+  - `pending_policy` : donnée sensible ou confidentielle en attente de la décision du propriétaire.
+- `partial` documente les tables exportées dont certaines colonnes métier manquent encore.
+- **Invariant** (`DataExtractCoverageInvariantTest`) :
+  - il lit le schéma réel produit par toutes les migrations : `company_id`, chaînes de clés étrangères, et rattachements hors clé déclarés ;
+  - il n'utilise **aucun nombre figé** : une nouvelle table d'entreprise non classée fait échouer la suite, quel que soit son module ;
+  - il contrôle la cohérence : pas de table à la fois exportée et exclue, pas d'entrée obsolète, motif et propriétaire obligatoires, statut `definitive` limité aux catégories ci-dessus ;
+  - **couverture au niveau des colonnes** pour tout nouveau jeu de données (`sourceColumns` / `excludedColumns`) : chaque colonne de chaque table couverte est exportée ou exclue avec un motif.
+- **Archive historique préservée** :
+  - chaque fichier historique reste identique octet pour octet ;
+  - les nouveaux fichiers s'ajoutent après les fichiers historiques, sous leurs propres chemins ;
+  - les listes `files` et `exclusions` du manifeste ne font que s'allonger, préfixe historique conservé, et le reste du manifeste est identique.
+- **P1b-1 Congés** : fournisseur `workforce_leave` (`LeaveExtract`), dans `workforce/leave/`.
+
+  | Fichier | Contenu |
+  |---|---|
+  | `types.csv` | règles complètes, JSON inclus |
+  | `ledger.csv` | source de tous les soldes, avec auteur et origine |
+  | `balances.csv` | soldes **recalculés depuis le grand livre** par `LeaveLedger::computeBalance`, jamais depuis le cache |
+  | `regularisations.csv` | décisions de régularisation, personnes exclues par matricule |
+  | `requests.csv` | historique complet des demandes |
+
+  - Les références restent internes à l'archive : matricule, code du type, numéro de demande.
+  - **Données sensibles provisoirement exclues** et déclarées dans le manifeste (`pending_policy`) : le motif, l'arrêt maladie et les métadonnées des demandes.
+
+**Preuves.**
+- Couverture des colonnes contrôlée par l'invariant.
+- `DataExtractLeaveTest` :
+  - plusieurs valeurs représentatives par table, JSON et relations compris (le grand livre pointe vers la demande exportée) ;
+  - solde juste malgré un cache **volontairement corrompu** ;
+  - ni motif, ni arrêt, ni justificatif, ni clé d'idempotence dans l'archive ;
+  - rien de l'entreprise jumelle ;
+  - export maintenu quand le module Congés est désactivé.
+- Une table retirée de la classification fait échouer l'invariant (mutation vérifiée).
+- La non-régression historique est adaptée à l'ajout : historique identique, ajouts seulement.
+
+**Couverture** (sur les 204 structures du périmètre P1-0) :
+
+| Couverture | Avant (P1-0) | Après P1b-1 |
+|---|---|---|
+| Complète | 9 | 13 |
+| Partielle | 12 | 13 |
+| Manquante | 125 | 120 (84 à faire, 29 en attente de politique, 7 référentiels) |
+| Exclue | 58 | 58 |
+
+- La partielle passe de 12 à 13 parce que `company_roles` est désormais classée partielle : le nom du rôle était déjà exporté.
+- Les demandes d'absence restent **partielles** tant que la politique des données sensibles n'est pas décidée.
+
+### ADR-966.2 — P1b-2 : détail de la facturation de l'entreprise (2026-12-12)
+
+**Décision.** Un jeu de données `core.billing:billing_details` (fichier `BillingDetailsExtract`, module `core.billing`) est ajouté **après** les fichiers historiques `invoices.csv` et `subscriptions.csv`, qui restent inchangés. Il produit dans `billing/` :
+
+| Fichier | Contenu |
+|---|---|
+| `invoice_lines.csv` | lignes de facture |
+| `credit_notes.csv` | avoirs, avec les coordonnées de facturation en JSON |
+| `payments.csv` | paiements |
+| `refunds.csv` | remboursements, motif public seulement |
+| `wallet.csv` | mouvements du portefeuille ; le solde est le dernier « solde après », jamais le cache |
+| `addons.csv` | options souscrites |
+| `payment_methods.csv` | moyens de paiement, pour affichage seulement : réseau, 4 derniers chiffres, expiration |
+
+- Les montants sont au même format que les fichiers historiques : décimale à la virgule.
+- Les références restent internes à l'archive : numéros de facture et d'avoir.
+
+**Jamais exporté** : tout ce qui est interne à Platform ou propre au prestataire de paiement, chaque colonne étant exclue avec son motif :
+- motif interne ;
+- contradictions et leur résolution ;
+- erreurs et codes d'échec ;
+- opérateur Platform ;
+- identifiants et jetons du prestataire (`pi_`, `re_`, `pm_`, `cus_`) ;
+- métadonnées techniques ;
+- clés d'idempotence ;
+- intentions de paiement ;
+- cache du solde.
+
+`company_payment_customers` est classée **définitive technique** : c'est l'identifiant client chez le prestataire, plus une copie de l'identité déjà présente dans `company.json`.
+
+**Couvertures partielles résiduelles.** `invoices.csv` et `subscriptions.csv` ont un format historique figé, donc aucune colonne n'y est ajoutée sans versionnement. Les colonnes manquantes seront ajoutées dans le format v2 (P1c) :
+- pour les factures : taux et motif d'exonération de TVA, coupon, crédit de portefeuille appliqué, facture parente, notes ;
+- pour les abonnements : essai, jour d'ancrage, coupon.
+
+**Coordination.** La session Billing / activation (leezr-a4) a été prévenue : toute nouvelle colonne de ces 8 tables doit être classée, sinon l'invariant échoue.
+
+**Preuves** (`DataExtractBillingTest`) :
+- des valeurs de chaque table et du JSON sont retrouvées dans l'archive ;
+- 15 valeurs interdites sont absentes : internes Platform, identifiants prestataire, cache, entreprise jumelle et sa carte ;
+- l'invariant au niveau des colonnes est vert.
+
+**Couverture** (sur 204 structures) :
+
+| Couverture | Avant P1b-2 | Après P1b-2 |
+|---|---|---|
+| Complète | 13 | 21 |
+| Partielle | 13 | 13 |
+| Manquante | 120 | 111 |
+| Exclue | 58 | 59 (`company_payment_customers`) |

@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Modules\Core\Billing\Extract;
+
+use App\Core\DataExtract\DatasetDefinition;
+use App\Core\DataExtract\ExtractSink;
+use App\Core\Models\Company;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * P1b-2 (ADR-966) — the company's billing detail, appended after the historical invoices / subscriptions (unchanged) :
+ * invoice lines, credit notes, payments, refunds, wallet movements, add-on subscriptions, payment methods (display only).
+ * Amounts in cents → decimals with a comma, as the historical billing files. Platform-internal data (internal reasons,
+ * provider contradictions, errors, provider identifiers and metadata, who acted at Platform) is never exported.
+ */
+final class BillingDetailsExtract
+{
+    private const TENANT = ['company_id' => 'tenant key (implicit : the archive is one company)'];
+
+    private const PROVIDER = 'provider-side technical identifier (not a company data ; reconciliation is done by Platform)';
+
+    private const META = 'technical metadata of the billing engine / payment provider (internal) ; business content is in the exported columns';
+
+    private const FILES = [
+        'invoice_lines' => ['invoice_number', 'type', 'module_key', 'description', 'quantity', 'unit_amount', 'amount', 'period_start', 'period_end', 'created_at'],
+        'credit_notes' => ['number', 'invoice_number', 'amount', 'currency', 'reason', 'status', 'issued_at', 'applied_at', 'billing_snapshot', 'created_at'],
+        'payments' => ['invoice_number', 'amount', 'currency', 'status', 'provider', 'created_at', 'updated_at'],
+        'refunds' => ['invoice_number', 'credit_note_number', 'amount', 'currency', 'destination', 'origin', 'status', 'reason', 'processed_at', 'created_at'],
+        'wallet' => ['currency', 'type', 'amount', 'balance_after', 'source_type', 'description', 'created_at'],
+        'addons' => ['module_key', 'interval', 'amount', 'currency', 'activated_at', 'deactivated_at', 'deactivation_reason', 'created_at'],
+        'payment_methods' => ['provider', 'method', 'label', 'brand', 'last4', 'expires', 'is_default', 'preferred_debit_day', 'created_at'],
+    ];
+
+    /** @return list<DatasetDefinition> */
+    public static function datasets(): array
+    {
+        return [new DatasetDefinition(key: 'core.billing:billing_details', order: 150, format: 'csv',
+            paths: array_map(fn ($f) => "billing/$f.csv", array_keys(self::FILES)), columns: array_values(array_unique(array_merge(...array_values(self::FILES)))),
+            sensitivity: 'standard', permission: 'billing.manage', temporal: 'created_at',
+            tables: ['invoice_lines', 'credit_notes', 'payments', 'payment_refunds', 'company_wallets', 'company_wallet_transactions', 'company_addon_subscriptions', 'company_payment_profiles'],
+            sourceColumns: [
+                'invoice_lines' => ['invoice_id', 'type', 'module_key', 'description', 'quantity', 'unit_amount', 'amount', 'period_start', 'period_end', 'created_at'],
+                'credit_notes' => ['number', 'invoice_id', 'amount', 'currency', 'reason', 'status', 'issued_at', 'applied_at', 'billing_snapshot', 'created_at'],
+                'payments' => ['invoice_id', 'amount', 'currency', 'status', 'provider', 'created_at', 'updated_at'],
+                'payment_refunds' => ['invoice_id', 'credit_note_id', 'amount', 'currency', 'destination', 'origin', 'status', 'reason_public', 'processed_at', 'created_at'],
+                'company_wallets' => ['currency'],
+                'company_wallet_transactions' => ['wallet_id', 'type', 'amount', 'balance_after', 'source_type', 'description', 'created_at'],
+                'company_addon_subscriptions' => ['module_key', 'interval', 'amount_cents', 'currency', 'activated_at', 'deactivated_at', 'deactivation_reason', 'created_at'],
+                'company_payment_profiles' => ['provider_key', 'method_key', 'label', 'metadata', 'is_default', 'preferred_debit_day', 'created_at'],
+            ],
+            excludedColumns: [
+                'invoice_lines' => ['id' => 'technical id', 'metadata' => self::META],
+                'credit_notes' => self::TENANT + ['id' => 'technical id', 'wallet_transaction_id' => 'technical link ; the movement is in wallet.csv', 'metadata' => self::META, 'updated_at' => 'technical timestamp'],
+                'payments' => self::TENANT + ['id' => 'technical id', 'subscription_id' => 'technical link ; the invoice carries the subscription period', 'provider_payment_id' => self::PROVIDER, 'metadata' => self::META],
+                'payment_refunds' => self::TENANT + ['id' => 'technical id', 'payment_id' => 'technical link ; the invoice identifies the payment', 'regularizes_refund_id' => 'technical link between refund attempts',
+                    'provider_status' => 'provider-side technical status', 'provider' => 'payment provider (technical)', 'provider_refund_id' => self::PROVIDER, 'idempotency_key' => 'technical duplicate guard',
+                    'reason_internal' => 'Platform internal note', 'failure_code' => 'provider error code (technical)', 'last_error' => 'technical error message', 'requested_by' => 'Platform operator',
+                    'contradiction_at' => 'Platform reconciliation (internal)', 'contradiction' => 'Platform reconciliation (internal)', 'contradiction_resolved_at' => 'Platform reconciliation (internal)',
+                    'contradiction_resolved_by' => 'Platform operator', 'contradiction_note' => 'Platform internal note', 'updated_at' => 'technical timestamp'],
+                'company_wallets' => self::TENANT + ['id' => 'technical id', 'cached_balance' => 'cache : the balance is the last balance_after of wallet.csv', 'created_at' => 'technical timestamp', 'updated_at' => 'technical timestamp'],
+                'company_wallet_transactions' => ['id' => 'technical id', 'source_id' => 'technical link (source_type kept)', 'actor_type' => 'Platform / system actor (internal)', 'actor_id' => 'Platform operator',
+                    'idempotency_key' => 'technical duplicate guard', 'metadata' => self::META],
+                'company_addon_subscriptions' => self::TENANT + ['id' => 'technical id', 'spend_intent_id' => 'Platform payment intent (internal)', 'updated_at' => 'technical timestamp'],
+                'company_payment_profiles' => self::TENANT + ['id' => 'technical id', 'provider_payment_method_id' => self::PROVIDER.' — payment method token, never exported', 'updated_at' => 'technical timestamp'],
+            ],
+            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
+    }
+
+    private static function money($cents): string
+    {
+        return $cents === null ? '' : number_format($cents / 100, 2, ',', '');
+    }
+
+    private static function produce(Company $company, ExtractSink $sink): void
+    {
+        $id = $company->id;
+        $numbers = DB::table('invoices')->where('company_id', $id)->pluck('number', 'id');
+        $notes = DB::table('credit_notes')->where('company_id', $id)->pluck('number', 'id');
+        $rows = [
+            'invoice_lines' => function () use ($id) {
+                $q = DB::table('invoice_lines as l')->join('invoices as i', 'i.id', '=', 'l.invoice_id')->where('i.company_id', $id)
+                    ->select('i.number', 'l.type', 'l.module_key', 'l.description', 'l.quantity', 'l.unit_amount', 'l.amount', 'l.period_start', 'l.period_end', 'l.created_at')->orderBy('l.invoice_id')->orderBy('l.id');
+                foreach ($q->cursor() as $l) {
+                    yield ['invoice_number' => $l->number, 'type' => $l->type, 'module_key' => $l->module_key, 'description' => $l->description, 'quantity' => $l->quantity,
+                        'unit_amount' => self::money($l->unit_amount), 'amount' => self::money($l->amount), 'period_start' => $l->period_start, 'period_end' => $l->period_end, 'created_at' => $l->created_at];
+                }
+            },
+            'credit_notes' => function () use ($id, $numbers) {
+                foreach (DB::table('credit_notes')->where('company_id', $id)->orderBy('issued_at')->orderBy('id')->cursor() as $n) {
+                    yield ['number' => $n->number, 'invoice_number' => $numbers[$n->invoice_id] ?? '', 'amount' => self::money($n->amount), 'currency' => $n->currency, 'reason' => $n->reason,
+                        'status' => $n->status, 'issued_at' => $n->issued_at, 'applied_at' => $n->applied_at, 'billing_snapshot' => $n->billing_snapshot, 'created_at' => $n->created_at];
+                }
+            },
+            'payments' => function () use ($id, $numbers) {
+                foreach (DB::table('payments')->where('company_id', $id)->orderBy('created_at')->orderBy('id')->cursor() as $p) {
+                    yield ['invoice_number' => $numbers[$p->invoice_id] ?? '', 'amount' => self::money($p->amount), 'currency' => $p->currency, 'status' => $p->status,
+                        'provider' => $p->provider, 'created_at' => $p->created_at, 'updated_at' => $p->updated_at];
+                }
+            },
+            'refunds' => function () use ($id, $numbers, $notes) {
+                foreach (DB::table('payment_refunds')->where('company_id', $id)->orderBy('created_at')->orderBy('id')->cursor() as $r) {
+                    yield ['invoice_number' => $numbers[$r->invoice_id] ?? '', 'credit_note_number' => $notes[$r->credit_note_id] ?? '', 'amount' => self::money($r->amount), 'currency' => $r->currency,
+                        'destination' => $r->destination, 'origin' => $r->origin, 'status' => $r->status, 'reason' => $r->reason_public, 'processed_at' => $r->processed_at, 'created_at' => $r->created_at];
+                }
+            },
+            'wallet' => function () use ($id) {
+                $q = DB::table('company_wallet_transactions as t')->join('company_wallets as w', 'w.id', '=', 't.wallet_id')->where('w.company_id', $id)
+                    ->select('w.currency', 't.type', 't.amount', 't.balance_after', 't.source_type', 't.description', 't.created_at')->orderBy('t.created_at')->orderBy('t.id');
+                foreach ($q->cursor() as $t) {
+                    yield ['currency' => $t->currency, 'type' => $t->type, 'amount' => self::money($t->amount), 'balance_after' => self::money($t->balance_after),
+                        'source_type' => $t->source_type, 'description' => $t->description, 'created_at' => $t->created_at];
+                }
+            },
+            'addons' => function () use ($id) {
+                foreach (DB::table('company_addon_subscriptions')->where('company_id', $id)->orderBy('activated_at')->orderBy('id')->cursor() as $a) {
+                    yield ['module_key' => $a->module_key, 'interval' => $a->interval, 'amount' => self::money($a->amount_cents), 'currency' => $a->currency, 'activated_at' => $a->activated_at,
+                        'deactivated_at' => $a->deactivated_at, 'deactivation_reason' => $a->deactivation_reason, 'created_at' => $a->created_at];
+                }
+            },
+            'payment_methods' => function () use ($id) {
+                foreach (DB::table('company_payment_profiles')->where('company_id', $id)->orderBy('created_at')->orderBy('id')->cursor() as $m) {
+                    $card = json_decode($m->metadata ?? '[]', true) ?: [];
+                    yield ['provider' => $m->provider_key, 'method' => $m->method_key, 'label' => $m->label, 'brand' => $card['brand'] ?? '', 'last4' => $card['last4'] ?? '',
+                        'expires' => isset($card['exp_month'], $card['exp_year']) ? sprintf('%02d/%d', $card['exp_month'], $card['exp_year']) : '',
+                        'is_default' => $m->is_default ? 'yes' : 'no', 'preferred_debit_day' => $m->preferred_debit_day, 'created_at' => $m->created_at];
+                }
+            },
+        ];
+        foreach (self::FILES as $file => $columns) {
+            $sink->csv("billing/$file.csv", "billing_$file", $columns, $rows[$file]());
+        }
+    }
+}

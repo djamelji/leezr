@@ -19,7 +19,7 @@ final class BillingExtract implements DataExtractProvider
     {
         return [new DatasetDefinition(key: 'core.billing:billing', order: 70, format: 'csv', paths: ['billing/invoices.csv', 'billing/subscriptions.csv'],
             columns: array_values(array_unique(array_merge(self::INVOICE_COLUMNS, self::SUBSCRIPTION_COLUMNS))), sensitivity: 'standard', tables: ['invoices', 'subscriptions'],
-            temporal: 'issued_at', produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
+            temporal: 'issued_at', produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)), ...BillingDetailsExtract::datasets()];
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
