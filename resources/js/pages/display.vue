@@ -12,14 +12,17 @@
  * It shows only what it can observe (ChatGPT DM-3 arbitration B) : a suspended or revoked device receives the same
  * refusal as an unknown one, so the shell says « re-pairing needed », never « suspended » nor « revoked ».
  * UI : blank layout + VCard (resources/ui/presets/auth : centred card) while pairing or degraded.
- * ADR-967.8 (LC-1.2) : once connected, the shell shows the APPLICATION it was paired for — for the Live Cockpit, the
- * granted metrics (CockpitMetricGrid), read every 30 s while visible (polling until LC-2 : never called « live »).
- * Values live in memory only (no localStorage / IndexedDB / cache). A withdrawn metric, a refused device or a module
- * switched off empties the screen ; a lost connection keeps the last authorised values, marked « not refreshed ».
- * The screen is kept on with the Screen Wake Lock API (useScreenWakeLock) only while the application is shown in the
- * leader tab ; its real state is shown discreetly and reported in the heartbeat telemetry.
+ * ADR-967.8 (LC-1.2) : once connected, the device goes BY ITSELF to the display page of the application it was
+ * paired for (/display/<path>, same component : no reload, no « continue » button, no intermediate screen). The view
+ * is DISCOVERED (@/core/devices/deviceDisplays : each module declares a device-display.js) — the shell never names an
+ * application. A reload of /display/<path> resumes from the cookie ; only a definitively invalid authentication sends
+ * the device back to /display (pairing). A content change made by an operator reaches the view through the config
+ * version of the heartbeat. The view asks `deviceRequest(path)` : bearer, one refresh, re-pairing — all here.
+ * The screen is kept on with the Screen Wake Lock API (useScreenWakeLock) only while a view is shown in the leader
+ * tab ; its real state is shown discreetly and reported in the heartbeat telemetry.
  */
 definePage({
+  path: '/display/:application?',
   meta: {
     layout: 'blank',
     public: true,
@@ -29,12 +32,13 @@ definePage({
 import AppQrCode from '@/core/components/AppQrCode.vue'
 import { usePublicTheme } from '@/composables/usePublicTheme'
 import { useScreenWakeLock } from '@/composables/useScreenWakeLock'
-import { useCockpitFormat } from '@/modules/platform-admin/live-cockpit/useCockpitFormat'
-import CockpitMetricGrid from '@/modules/platform-admin/live-cockpit/CockpitMetricGrid.vue'
+import { displayForApplication } from '@/core/devices/deviceDisplays'
 
 usePublicTheme() // the typography and colours chosen in Platform › Settings
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 
 const SHELL_VERSION = 'display-shell/1.1'
 const LOCK = 'leezr-device-refresh'
@@ -52,17 +56,20 @@ const deviceName = ref('')
 const lastBeatAt = ref(null)
 const now = ref(Date.now())
 
-// ── application content (ADR-967.8) ─────────────────────────────────────
+// ── the application view (ADR-967.8) ────────────────────────────────────
 const application = ref('')
-const metrics = ref([]) // memory only
-const contentState = ref('idle') // idle | loading | ready | empty | unavailable | error
-const contentAt = ref(null)
-let configVersion = null
-let contentTimer = null
-
-const showsApp = computed(() => application.value === 'live_cockpit' && ['connected', 'interrupted'].includes(state.value))
+const configVersion = ref(null)
+const view = computed(() => displayForApplication(application.value))
+const live = computed(() => ['connected', 'interrupted'].includes(state.value))
+const showsApp = computed(() => !!view.value && live.value)
 const wake = useScreenWakeLock(showsApp)
-const { ago } = useCockpitFormat()
+
+// the URL follows the device : its application's page once connected, /display when it must pair again
+watch([view, state], () => {
+  const target = showsApp.value ? view.value.path : ['pairing', 'denied', 'repair'].includes(state.value) ? undefined : route.params.application
+  if ((route.params.application || undefined) !== target)
+    router.replace({ path: target ? `/display/${target}` : '/display' })
+})
 
 let accessToken = null // memory only
 let accessExpiresAt = 0
@@ -147,7 +154,6 @@ const becomeLeader = () => new Promise(resolve => {
 
 const stepDown = () => {
   clearTimeout(timer)
-  clearContent()
   clearInterval(leaseTimer)
   settledAt = 0
   accessToken = null
@@ -170,19 +176,17 @@ const later = (fn, seconds) => {
 // jitter ±10 % : a fleet restarted together must not beat in phase
 const jitter = s => s * (0.9 + Math.random() * 0.2)
 
-const GET_PATHS = ['/me', '/cockpit/metrics']
-
-const call = async (path, { body, bearer = false } = {}) => {
+const call = async (path, { body, bearer = false, method = null } = {}) => {
   const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Leezr-Device': '1' }
   if (bearer && accessToken)
     headers.Authorization = `Bearer ${accessToken}`
 
   const res = await fetch(`/api/device${path}`, {
-    method: body === undefined && GET_PATHS.includes(path) ? 'GET' : 'POST',
+    method: method || (body === undefined && path === '/me' ? 'GET' : 'POST'),
     headers,
     credentials: 'same-origin',
     cache: 'no-store',
-    body: body === undefined || GET_PATHS.includes(path) ? undefined : JSON.stringify(body),
+    body: body === undefined || path === '/me' || method === 'GET' ? undefined : JSON.stringify(body),
   })
 
   let data = {}
@@ -270,7 +274,6 @@ const poll = async () => {
     return startPairing()
   if (r.status === 403)
     return unavailable()
-  clearContent()
   state.value = 'denied' // access_denied, invalid_grant : the operator refused or the request is gone
 }
 
@@ -279,8 +282,8 @@ const telemetry = async () => {
   const out = { app_version: SHELL_VERSION, transport: 'polling', screen: document.visibilityState === 'visible' ? 'on' : 'off' }
   if (showsApp.value)
     out.wake_lock = wake.state.value
-  if (configVersion !== null)
-    out.config_version = configVersion
+  if (configVersion.value !== null)
+    out.config_version = configVersion.value
   try {
     if (navigator.getBattery) {
       const b = await navigator.getBattery()
@@ -299,73 +302,38 @@ const readMe = async () => {
   if (me?.status === 200) {
     deviceName.value = me.data.device?.name || deviceName.value
     application.value = me.data.device?.application || ''
-    configVersion = me.data.device?.config_version ?? null
+    configVersion.value = me.data.device?.config_version ?? null
   }
 }
 
 const connected = async () => {
-  state.value = 'connected'
   backoff = 5
-  await readMe()
+  await readMe() // the application is known BEFORE showing anything : straight to its page, no intermediate screen
+  state.value = 'connected'
   beat()
-  loadContent()
 }
 
-// ── content : the granted metrics, every 30 s while visible ─────────────
-const clearContent = () => {
-  clearTimeout(contentTimer)
-  metrics.value = []
-  contentAt.value = null
-  contentState.value = 'idle'
-}
+/** GET for an application view : bearer, one refresh on 401, re-pairing when definitively refused ; null then. */
+const deviceRequest = async path => {
+  if (!accessToken)
+    return null
+  let r = await call(path, { bearer: true, method: 'GET' })
+  if (r.status === 401) {
+    const rr = await refresh().catch(() => 'unavailable')
+    if (rr === 'invalid') {
+      repair()
 
-const nextContent = () => {
-  clearTimeout(contentTimer)
-  if (!stopped && application.value === 'live_cockpit')
-    contentTimer = setTimeout(loadContent, 30000)
-}
-
-const loadContent = async () => {
-  if (application.value !== 'live_cockpit' || !accessToken)
-    return
-  if (document.visibilityState !== 'visible')
-    return nextContent() // hidden : no request, the screen is off anyway
-  if (!metrics.value.length)
-    contentState.value = 'loading'
-  try {
-    let r = await call('/cockpit/metrics', { bearer: true })
+      return null
+    }
+    r = await call(path, { bearer: true, method: 'GET' })
     if (r.status === 401) {
-      const rr = await refresh()
-      if (rr === 'invalid')
-        return repair()
-      r = await call('/cockpit/metrics', { bearer: true })
-      if (r.status === 401)
-        return repair()
-    }
-    if (r.status === 403 || r.status === 503) { // not this application any more, or the module is off : nothing shown
-      metrics.value = []
-      contentState.value = 'unavailable'
+      repair()
 
-      return nextContent()
+      return null
     }
-    if (r.status !== 200) {
-      contentState.value = metrics.value.length ? 'ready' : 'error'
-
-      return nextContent()
-    }
-    metrics.value = r.data.metrics || []
-    contentAt.value = Date.now()
-    contentState.value = metrics.value.length ? 'ready' : 'empty'
   }
-  catch {
-    // network : keep the last authorised values (shown as not refreshed by the interrupted state)
-  }
-  nextContent()
-}
 
-const onVisible = () => {
-  if (document.visibilityState === 'visible' && showsApp.value && state.value === 'connected')
-    loadContent()
+  return r
 }
 
 const beat = async () => {
@@ -389,18 +357,11 @@ const beat = async () => {
     if (r.status === 403 || r.status >= 500)
       return unavailable()
 
-    const wasInterrupted = state.value === 'interrupted'
-
     state.value = 'connected'
     backoff = 5
     lastBeatAt.value = Date.now()
-    if (r.data.config_version !== undefined && r.data.config_version !== configVersion) { // content changed (ADR-967.8)
+    if (r.data.config_version !== undefined && r.data.config_version !== configVersion.value) // content changed (ADR-967.8)
       await readMe()
-      loadContent()
-    }
-    else if (wasInterrupted) {
-      loadContent()
-    }
     later(beat, jitter(r.data.next_heartbeat_in || 30))
   }
   catch {
@@ -416,14 +377,12 @@ const interrupted = () => {
 }
 
 const unavailable = () => {
-  clearContent()
   state.value = 'unavailable'
   later(boot, 60)
 }
 
 const repair = async () => {
   accessToken = null
-  clearContent()
   state.value = 'repair'
   await call('/token/forget', { body: {} }).catch(() => null)
 }
@@ -460,7 +419,6 @@ const boot = async () => {
 
 onMounted(async () => {
   window.addEventListener('online', onOnline)
-  document.addEventListener('visibilitychange', onVisible)
   window.addEventListener('pagehide', releaseLeadership)
   // restored from the back/forward cache : leadership was released on pagehide, start over cleanly
   window.addEventListener('pageshow', e => { if (e.persisted) location.reload() })
@@ -476,9 +434,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('pagehide', releaseLeadership)
   clearTimeout(timer)
   clearInterval(clock)
-  clearTimeout(contentTimer)
   window.removeEventListener('online', onOnline)
-  document.removeEventListener('visibilitychange', onVisible)
 })
 
 const remaining = computed(() => {
@@ -513,13 +469,18 @@ const stateColor = computed(() => ({ connected: 'success', interrupted: 'warning
         {{ deviceName }}
       </h1>
       <span
-        class="text-body-2 text-medium-emphasis"
+        class="text-body-2 d-inline-flex align-center gap-1"
+        :class="state === 'interrupted' ? 'text-warning' : 'text-success'"
         role="status"
         aria-live="polite"
         data-test="display-state"
         :data-state="state"
       >
-        {{ state === 'interrupted' ? t('devices.display.state.interrupted') : contentAt ? t('devices.display.refreshedAgo', { ago: ago(new Date(contentAt).toISOString(), now) }) : t('devices.display.state.connected') }}
+        <VIcon
+          :icon="state === 'interrupted' ? 'tabler-wifi-off' : 'tabler-circle-check'"
+          size="18"
+        />
+        {{ t(`devices.display.state.${state}`) }}
       </span>
       <span
         v-if="wake.state.value !== 'idle'"
@@ -546,34 +507,13 @@ const stateColor = computed(() => ({ connected: 'success', interrupted: 'warning
       </span>
     </header>
 
-    <VAlert
-      v-if="state === 'interrupted' && metrics.length"
-      type="warning"
-      variant="tonal"
-      density="compact"
-      class="mb-4"
-      data-test="display-stale"
-    >
-      {{ t('devices.display.staleBanner') }}
-    </VAlert>
-
-    <CockpitMetricGrid
-      v-if="metrics.length"
-      :metrics="metrics"
-      :stale="state === 'interrupted'"
+    <component
+      :is="view.component"
+      :request="deviceRequest"
+      :connection="state"
+      :config-version="configVersion"
+      :now="now"
     />
-    <VProgressLinear
-      v-else-if="contentState === 'loading'"
-      indeterminate
-    />
-    <VAlert
-      v-else-if="['empty', 'unavailable', 'error'].includes(contentState)"
-      :type="contentState === 'empty' ? 'info' : 'warning'"
-      variant="tonal"
-      :data-test="`display-content-${contentState}`"
-    >
-      {{ t(`devices.display.content${contentState.charAt(0).toUpperCase()}${contentState.slice(1)}`) }}
-    </VAlert>
   </main>
 
   <div

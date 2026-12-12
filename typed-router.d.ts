@@ -78,7 +78,7 @@ declare module 'vue-router/auto-routes' {
     'company-workforce-settings-tab': RouteRecordInfo<'company-workforce-settings-tab', '/company/workforce/settings/:tab', { tab: ParamValue<true> }, { tab: ParamValue<false> }>,
     'company-workforce-time': RouteRecordInfo<'company-workforce-time', '/company/workforce/time/:tab?', { tab?: ParamValueZeroOrOne<true> }, { tab?: ParamValueZeroOrOne<false> }>,
     'company-workforce-time-id': RouteRecordInfo<'company-workforce-time-id', '/company/workforce/time/:id(\d+)', { id: ParamValue<true> }, { id: ParamValue<false> }>,
-    'display': RouteRecordInfo<'display', '/display', Record<never, never>, Record<never, never>>,
+    'display': RouteRecordInfo<'display', '/display/:application?', Record<never, never>, Record<never, never>>,
     'forgot-password': RouteRecordInfo<'forgot-password', '/forgot-password', Record<never, never>, Record<never, never>>,
     'help-center': RouteRecordInfo<'help-center', '/help-center', Record<never, never>, Record<never, never>>,
     'help-center-topic-slug': RouteRecordInfo<'help-center-topic-slug', '/help-center/:topicSlug', { topicSlug: ParamValue<true> }, { topicSlug: ParamValue<false> }>,

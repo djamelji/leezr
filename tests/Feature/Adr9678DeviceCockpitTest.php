@@ -218,4 +218,20 @@ class Adr9678DeviceCockpitTest extends TestCase
         return ['fr' => json_decode(file_get_contents(resource_path('js/plugins/i18n/locales/fr.json')), true),
             'en' => json_decode(file_get_contents(resource_path('js/plugins/i18n/locales/en.json')), true)];
     }
+
+    /** ADR-967.8 — the device shell routes to the application's page without naming any application (discovered views). */
+    public function test_the_device_shell_routes_generically_to_discovered_application_views(): void
+    {
+        $shell = file_get_contents(resource_path('js/pages/display.vue'));
+        $this->assertStringContainsString("path: '/display/:application?'", $shell, 'one page : entry point and application pages');
+        $this->assertStringContainsString('displayForApplication', $shell);
+        $this->assertDoesNotMatchRegularExpression('/live_cockpit|live-cockpit|cockpit|metric/i', $shell, 'the Device Manager never names an application');
+
+        $registry = file_get_contents(resource_path('js/core/devices/deviceDisplays.js'));
+        $this->assertStringContainsString("import.meta.glob('@/modules/**/device-display.js'", $registry);
+
+        $declared = file_get_contents(resource_path('js/modules/platform-admin/live-cockpit/device-display.js'));
+        $this->assertStringContainsString("application: '".\App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication::KEY."'", $declared, 'the view is declared by its module, keyed by the device application');
+    }
+
 }

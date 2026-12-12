@@ -37004,6 +37004,13 @@ La recette navigateur rapproche les impayés de la source canonique.
   - Un relâchement ou un refus du système (économie d'énergie, politique) est affiché tel quel, avec un nouvel essai calme toutes les 60 s et un bouton « Garder l'écran allumé » (geste utilisateur).
   - Un navigateur sans l'API affiche « ne peut pas garder l'écran allumé ».
   - L'état est remonté dans la télémétrie du heartbeat (`wake_lock`) et visible sur la fiche.
+- **Redirection automatique et routage générique** (exigence du propriétaire, relayée par ChatGPT) : `/display` est le point d'entrée générique, sur une seule page `/display/:application?` (même composant, donc ni rechargement ni nouvelle élection d'onglet leader).
+  - Une fois l'appareil authentifié, le shell lit son application **avant** d'afficher quoi que ce soit, puis passe seul sur `/display/<page de l'application>`. Il n'y a ni bouton « Continuer », ni écran intermédiaire, ni geste sur l'appareil.
+  - Un rechargement, ou un navigateur rouvert sur `/display`, reprend directement la page de l'application à partir du cookie.
+  - Seule une authentification définitivement invalide (réappairage, refus) ramène à `/display`. Une coupure réseau ou un module indisponible n'y ramènent pas.
+  - Les vues sont **découvertes** : chaque module qui affiche quelque chose sur un appareil déclare un fichier `device-display.js` (application, page, composant), lu par `@/core/devices/deviceDisplays` via `import.meta.glob`.
+  - Le shell du Device Manager ne nomme aucune application ; un test de contrat le vérifie. Une application sans vue garde la carte générique « connecté ».
+  - Le shell fournit à la vue `deviceRequest(path)` (porteur, un refresh, réappairage), l'état de connexion et la version de configuration. La vue Live Cockpit (`LiveCockpitDisplay.vue`) gère seule son polling et ses états.
 - Correction LC-1 au passage : les ratios s'affichaient en nombre brut. Le formatage est mutualisé (`useCockpitFormat`) entre Platform › Indicateurs et l'écran.
 
 **Conséquences.**
@@ -37014,4 +37021,4 @@ La recette navigateur rapproche les impayés de la source canonique.
 **Tests.**
 - `Adr9678DeviceCockpitTest` (8 tests) : déclaration, deux écrans différents égaux à Platform, attribution bornée par les droits, modification sans réappairage, couverture du responsable, droit retiré, module coupé, suspension, révocation, autre application.
 - `Adr9675DeviceScreensTest` mis à jour (registre à deux applications, `group`).
-- Recette navigateur `tests/e2e/adr9678-device-cockpit.spec.js`, 7/7, sur le clone marqué, avec un opérateur non super_admin et 2FA, des navigateurs séparés et un écran au format téléphone. Captures dans `docs/bmad/device-manager-live-cockpit/e2e-lc12/`.
+- Recette navigateur `tests/e2e/adr9678-device-cockpit.spec.js`, 7/7 (dont redirection automatique, navigateur rouvert sur `/display`, retour à `/display` sur refus définitif), sur le clone marqué, avec un opérateur non super_admin et 2FA, des navigateurs séparés et un écran au format téléphone. Captures dans `docs/bmad/device-manager-live-cockpit/e2e-lc12/`.

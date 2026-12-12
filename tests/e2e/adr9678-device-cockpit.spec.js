@@ -81,12 +81,15 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => { await browser?.close() })
 
-test('1. approval chooses the metrics ; the screen shows them at once, equal to Platform › Indicators, and stays on', async () => {
+test('1. approval chooses the metrics ; the screen goes BY ITSELF to its page, equal to Platform › Indicators, and stays on', async () => {
   await pair(screenA, 'LC12 Écran direction', ['companies.total', 'billing.mrr', 'billing.collected_month'])
-  await expect(screenA.locator('[data-test="display-app"]')).toBeVisible({ timeout: 60_000 })
+  // no « continue » button, no intermediate screen : the device routes itself to its application's page
+  await expect(screenA).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
+  await expect(screenA.locator('[data-test="display-app"]')).toBeVisible()
+  await expect(screenA.locator('[data-test="display-repair"]')).toHaveCount(0)
   await expect.poll(() => tileKeys(screenA), { timeout: 30_000 }).toEqual(['companies.total', 'billing.mrr', 'billing.collected_month'])
-  await expect(screenA.locator('[data-test="display-state"]')).not.toContainText(/live/i) // polling : never presented as live
-  await expect(screenA.locator('[data-test="display-state"]')).toContainText('toutes les 30 secondes')
+  await expect(screenA.locator('[data-test="display-refresh"]')).not.toContainText(/live/i) // polling : never presented as live
+  await expect(screenA.locator('[data-test="display-refresh"]')).toContainText('toutes les 30 secondes')
 
   const platform = await op.evaluate(async () => (await (await fetch('/api/platform/cockpit/metrics?keys[]=companies.total&keys[]=billing.mrr', { headers: { Accept: 'application/json' }, credentials: 'include' })).json()))
   const total = platform.metrics.find(m => m.key === 'companies.total').value
@@ -100,6 +103,13 @@ test('1. approval chooses the metrics ; the screen shows them at once, equal to 
   const stored = await screenA.evaluate(() => JSON.stringify({ ls: Object.keys(localStorage), ss: Object.keys(sessionStorage) }))
   expect(stored).not.toMatch(/metric|cockpit|mrr/i) // no business value persisted in the browser
   await shot(screenA, '01-screen-direction')
+
+  // the browser is closed and opened again on the entry point : straight back to its page, nothing to touch
+  await screenA.close()
+  screenA = await ctxA.newPage()
+  await screenA.goto('/display', { waitUntil: 'networkidle' })
+  await expect(screenA).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
+  await expect.poll(() => tileKeys(screenA), { timeout: 30_000 }).toEqual(['companies.total', 'billing.mrr', 'billing.collected_month'])
 })
 
 test('2. a second screen (phone size) shows different metrics', async () => {
@@ -143,8 +153,9 @@ test('5. module off : the screen shows nothing ; back on : the metrics come back
   await expect(tiles(screenA)).toHaveCount(0)
   await shot(screenA, '06-screen-module-off')
   php(`\\App\\Core\\Modules\\PlatformModule::where('key', 'platform.live_cockpit')->update(['is_enabled_globally' => true]); echo 1;`)
-  await screenA.reload({ waitUntil: 'networkidle' })
+  await screenA.reload({ waitUntil: 'networkidle' }) // a reload of the application page resumes it
   await expect.poll(() => tileKeys(screenA), { timeout: 60_000 }).toEqual(['companies.total', 'billing.mrr', 'billing.unpaid'])
+  await expect(screenA).toHaveURL(/\/display\/live-cockpit$/)
 })
 
 test('6. a right withdrawn from the responsible operator empties the screen and releases the wake lock', async () => {
@@ -154,6 +165,7 @@ test('6. a right withdrawn from the responsible operator empties the screen and 
     // coverage lost : the device is suspended, the shell drops its credentials and starts a new pairing at once
     await expect.poll(async () => ['repair', 'pairing'].includes(await screenA.locator('[data-test="display-state"]').getAttribute('data-state')), { timeout: 90_000 }).toBe(true)
     await expect(tiles(screenA)).toHaveCount(0)
+    await expect(screenA).toHaveURL(/\/display$/) // authentication definitively refused : back to the entry point
     await expect(screenA.locator('[data-test="display-wake-lock"]')).toHaveCount(0)
     await shot(screenA, '07-screen-right-withdrawn')
     // the phone grants only companies metrics : unaffected
@@ -175,6 +187,7 @@ test('7. revocation : the screen is emptied ; a browser without the Wake Lock AP
   await screenB.reload({ waitUntil: 'networkidle' })
   await expect.poll(async () => ['repair', 'pairing'].includes(await screenB.locator('[data-test="display-state"]').getAttribute('data-state')), { timeout: 90_000 }).toBe(true)
   await expect(tiles(screenB)).toHaveCount(0)
+  await expect(screenB).toHaveURL(/\/display$/)
 
   // incompatible browser : no navigator.wakeLock → « can not keep the screen on », the content still shows
   const ctxC = await newContext(await launch())
