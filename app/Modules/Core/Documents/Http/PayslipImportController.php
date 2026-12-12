@@ -116,7 +116,8 @@ class PayslipImportController extends Controller
 
     public function correctPeriod(Request $request, int $id, int $itemId, PayslipImportService $service): JsonResponse
     {
-        $v = $request->validate(['period' => ['required', 'string', 'max:7']]);
+        // P1c-3 (ADR-966.27) : the same month format as the period read from the payslip (YYYY-MM), never free text
+        $v = $request->validate(['period' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/']]);
         $service->correctPeriod($this->findItem($request, $id, $itemId), $v['period']);
 
         return response()->json(['message' => 'Period corrected.']);

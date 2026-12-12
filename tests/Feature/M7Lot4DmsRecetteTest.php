@@ -42,15 +42,20 @@ use Tests\TestCase;
  */
 class M7Lot4DmsRecetteTest extends TestCase
 {
-    use RefreshDatabase, SetsUpCompanyRbac, ActivatesCompanyModules;
+    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
 
     private const HR_MODULES = ['workforce', 'workforce_documents', 'workforce_signature'];
 
     private Company $company;
+
     private Company $other;
+
     private User $owner;
+
     private User $member;          // plain member, no permission
+
     private $memberMembership;
+
     private User $otherOwner;
 
     protected function setUp(): void
@@ -122,7 +127,7 @@ class M7Lot4DmsRecetteTest extends TestCase
     /** A REAL PDF with a selectable text layer : one page per entry. */
     private function textPdfBytes(array $pages): string
     {
-        $pdf = new Fpdi();
+        $pdf = new Fpdi;
         foreach ($pages as $lines) {
             $pdf->AddPage();
             $pdf->SetFont('Arial', '', 12);
@@ -143,7 +148,7 @@ class M7Lot4DmsRecetteTest extends TestCase
     private function zip(array $entries, string $name = 'lot.zip'): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'lot4zip');
-        $zip = new \ZipArchive();
+        $zip = new \ZipArchive;
         $zip->open($path, \ZipArchive::OVERWRITE);
         foreach ($entries as $entry => $bytes) {
             $zip->addFromString($entry, $bytes);
@@ -504,6 +509,10 @@ class M7Lot4DmsRecetteTest extends TestCase
         $this->assertNotSame($held->id, $orphan->id);
         $this->assertFalse($held->fresh()->isPublishable(), 'a reshaped segment must be confirmed again');
         $this->as($this->owner)->putJson("/api/company/payslip-imports/{$batch->id}/items/{$held->id}/assign", ['employee_id' => $b->id])->assertOk();
+        // P1c-3 (ADR-966.27) : a corrected period is a month YYYY-MM, the format read from the payslip — never free text
+        foreach (['10/2026', '2026-13', '2026-1', 'janvier', '2026-01-15'] as $bad) {
+            $this->as($this->owner)->putJson("/api/company/payslip-imports/{$batch->id}/items/{$orphan->id}/period", ['period' => $bad])->assertStatus(422)->assertJsonValidationErrors('period');
+        }
         $this->as($this->owner)->putJson("/api/company/payslip-imports/{$batch->id}/items/{$orphan->id}/period", ['period' => '2026-01'])->assertSuccessful();
         $this->as($this->owner)->putJson("/api/company/payslip-imports/{$batch->id}/items/{$orphan->id}/assign", ['employee_id' => $d->id])->assertOk();
         // An employee of another company can never be assigned.
@@ -521,7 +530,7 @@ class M7Lot4DmsRecetteTest extends TestCase
         $this->assertStringStartsWith('%PDF', $bytes);
         $tmp = tempnam(sys_get_temp_dir(), 'lot4p');
         file_put_contents($tmp, $bytes);
-        $check = new Fpdi();
+        $check = new Fpdi;
         $this->assertSame(2, $check->setSourceFile($tmp), 'the published file holds the two pages of A100 and nothing else');
         @unlink($tmp);
         // Publishing twice publishes nothing more.
@@ -573,7 +582,7 @@ class M7Lot4DmsRecetteTest extends TestCase
         imagecopyresampled($big, $small, 0, 0, 0, 0, 1800, 300, 360, 60);
         $png = tempnam(sys_get_temp_dir(), 'lot4').'.png';
         imagepng($big, $png);
-        $pdf = new Fpdi();
+        $pdf = new Fpdi;
         $pdf->AddPage();
         $pdf->Image($png, 10, 20, 180);
         @unlink($png);
