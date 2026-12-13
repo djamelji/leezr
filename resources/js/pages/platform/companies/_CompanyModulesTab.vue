@@ -131,14 +131,22 @@ const rows = computed(() => props.modules
           <td style="inline-size: 90px;">
             <VSwitch
               v-if="switchable(mod)"
-              :model-value="mod.is_active"
+              :model-value="!!mod.is_enabled_for_company"
               density="compact"
               hide-details
               :loading="loadingKey === mod.key"
               :aria-label="t('platformCompanyModules.colInService')"
               data-test="module-switch"
-              @update:model-value="emit('toggle', mod)"
+              @click.prevent="emit('toggle', mod)"
             />
+            <!-- a click only opens the dialog (prevented : the box never shows a change not made) -->
+            <!-- the switch is the Platform's decision ; putting it in service stays the company's own setup step -->
+            <div
+              v-if="switchable(mod) && mod.is_enabled_for_company && !mod.is_active"
+              class="text-caption text-medium-emphasis"
+            >
+              {{ t('platformCompanyModules.awaitingSetup') }}
+            </div>
             <!-- not switchable from here : a plain reading, so « on » and « off » are never confused -->
             <VIcon
               v-else

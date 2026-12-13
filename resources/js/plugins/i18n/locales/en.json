@@ -20167,7 +20167,8 @@
       "confirm_activate": "Activate",
       "cancelScheduled": "Cancel scheduling",
       "done": "Change saved."
-    }
+    },
+    "awaitingSetup": "Activated — set-up pending on the company side"
   },
   "nextDue": {
     "title": "Next due date",

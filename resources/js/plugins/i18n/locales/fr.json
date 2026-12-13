@@ -20196,7 +20196,8 @@
       "confirm_activate": "Activer",
       "cancelScheduled": "Annuler la programmation",
       "done": "Modification enregistrée."
-    }
+    },
+    "awaitingSetup": "Activé — mise en service à faire par l'entreprise"
   },
   "nextDue": {
     "title": "Prochaine échéance",

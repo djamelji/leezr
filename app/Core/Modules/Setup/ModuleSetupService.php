@@ -6,6 +6,7 @@ use App\Company\RBAC\CapabilityAccessService;
 use App\Core\Audit\AuditLogger;
 use App\Core\Models\Company;
 use App\Core\Models\User;
+use App\Core\Modules\ModuleDependencyResolver;
 use App\Core\Modules\ModuleGate;
 use App\Core\Modules\ModuleRegistry;
 use App\Core\Presets\PresetService;
@@ -235,9 +236,12 @@ final class ModuleSetupService
         $defs = ModuleRegistry::definitions();
         abort_unless(isset($defs[$moduleKey]), 404);
         $keys = [$moduleKey];
-        for ($i = 0; $i < count($keys); $i++) { // active dependents, transitively
-            foreach ($defs as $k => $m) {
-                if (! in_array($k, $keys, true) && in_array($keys[$i], $m->requires, true) && ModuleGate::isActive($this->company, $k)) {
+        // P3 — the same dependents the deactivation itself refuses without cascade, then turns off with it
+        // (ModuleDependencyResolver::activeDependents : activated for the company, in service or not) : the dialog
+        // never announces « nothing else » for a change the engine then refuses
+        for ($i = 0; $i < count($keys); $i++) { // transitively
+            foreach (ModuleDependencyResolver::activeDependents($this->company, $keys[$i]) as $k) {
+                if (! in_array($k, $keys, true)) {
                     $keys[] = $k;
                 }
             }

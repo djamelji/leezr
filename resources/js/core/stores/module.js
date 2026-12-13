@@ -2,6 +2,10 @@ import { defineStore } from 'pinia'
 import { $api } from '@/utils/api'
 import { cacheRemove } from '@/core/runtime/cache'
 
+// P3 — the menu follows the person's own change at once (the realtime « modules.changed » refresh may come later, or not
+// at all without a live channel). Loaded lazily : the runtime resolves this store itself.
+const refreshNav = () => import('@/core/runtime/runtime').then(m => m.useRuntimeStore()._handleRealtimeInvalidation(['features:nav'])).catch(() => {})
+
 export const useModuleStore = defineStore('module', {
   state: () => ({
     _modules: [],
@@ -89,6 +93,8 @@ export const useModuleStore = defineStore('module', {
       // ADR-341: Refresh addon subscriptions after toggle
       await this.fetchModules()
 
+      refreshNav()
+
       return data.modules
     },
 
@@ -106,6 +112,8 @@ export const useModuleStore = defineStore('module', {
 
       // ADR-341: Refresh addon subscriptions after toggle
       await this.fetchModules()
+
+      refreshNav()
 
       return data // P3-a : the caller reads data.scheduled (a deactivation kept until the end of the paid period)
     },

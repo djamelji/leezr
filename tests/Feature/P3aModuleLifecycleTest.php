@@ -295,4 +295,21 @@ class P3aModuleLifecycleTest extends TestCase
         $this->assertTrue(\App\Core\Audit\PlatformAuditLog::where('action', \App\Core\Audit\AuditAction::MODULE_LIFECYCLE_CANCELLED)->exists());
     }
 
+    /** P3 recipe — a dependent activated but not in service (not on sale) is announced, as the engine counts it */
+    public function test_the_impact_announces_every_dependent_the_engine_counts(): void
+    {
+        $this->active('logistics_shipments');
+        CompanyModule::updateOrCreate(['company_id' => $this->company->id, 'module_key' => 'logistics_tracking'], ['is_enabled_for_company' => true]);
+        $base = "/api/platform/companies/{$this->company->id}/modules";
+
+        $impact = $this->platformAdmin()->getJson("{$base}/logistics_shipments/deactivation-impact")->assertOk()->json();
+        $this->assertContains('logistics_tracking', $impact['dependents']);
+        $this->platformAdmin()->putJson("{$base}/logistics_shipments/disable")->assertStatus(409)->assertJsonPath('reason', 'has_dependents');
+        // confirmed together, as the dialog then asks : scheduled for a date, cancelled, nothing changed
+        $this->platformAdmin()->putJson("{$base}/logistics_shipments/disable", ['cascade' => true, 'effective_at' => now()->addDays(7)->toDateString()])
+            ->assertOk()->assertJsonPath('scheduled.timing', ModuleLifecycleIntent::CHOSEN_DATE);
+        $this->platformAdmin()->postJson("{$base}/logistics_shipments/lifecycle/cancel")->assertOk();
+        $this->assertTrue(CompanyModule::where('company_id', $this->company->id)->where('module_key', 'logistics_tracking')->value('is_enabled_for_company'));
+    }
+
 }
