@@ -14,7 +14,7 @@ import { $api } from '@/utils/api'
 // additive actions (POST /company/data-extracts, …/{id}/revoke) and the existing native download. Who sees what is
 // decided by the server alone (owner, data_extract.request, data_extract.supervise, exceptional recipient) : the page is
 // not guarded by a permission, a person with nothing to see is told so. Nothing here deletes data.
-definePage({ meta: { surface: 'structure', navActiveLink: 'company-data' } })
+definePage({ meta: { surface: 'structure', navActiveLink: 'company-settings' } })
 
 const { t, te, locale } = useI18n()
 const { can } = useCompanyPermissionContext()
@@ -32,8 +32,13 @@ let poll = null
 
 const IN_PROGRESS = ['queued', 'waiting_lock', 'recovery_scheduled', 'generating']
 const TONE = { ready: 'success', partial: 'warning', failed: 'error', rejected: 'error', 'awaiting_approval': 'info', revoked: 'secondary', expired: 'secondary', 'regeneration_required': 'warning' }
-const tone = state => TONE[state] ?? (IN_PROGRESS.includes(state) ? 'info' : 'secondary')
-const stateLabel = state => t(`companyData.states.${IN_PROGRESS.includes(state) ? 'preparing' : state}`)
+
+// what the person can do with it : a prepared archive that is damaged or no longer verifiable is not « ready » (the
+// contract keeps the lifecycle state and says why nothing can be downloaded in reason)
+const UNUSABLE = { 'archive_damaged': 'damaged', 'integrity_unverifiable': 'unverifiable' }
+const shown = item => (UNUSABLE[item.reason] ?? (IN_PROGRESS.includes(item.state) ? 'preparing' : item.state))
+const tone = item => ({ damaged: 'error', unverifiable: 'warning' })[shown(item)] ?? TONE[item.state] ?? (IN_PROGRESS.includes(item.state) ? 'info' : 'secondary')
+const stateLabel = item => t(`companyData.states.${shown(item)}`)
 
 const dateTime = d => (d ? new Date(d).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) : '—')
 const date = d => (d ? new Date(d).toLocaleDateString(locale.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
@@ -236,8 +241,8 @@ async function confirmRevoke() {
           </template>
           <template #item.state="{ item }">
             <AppStatusText
-              :tone="tone(item.state)"
-              :text="stateLabel(item.state)"
+              :tone="tone(item)"
+              :text="stateLabel(item)"
             />
           </template>
           <template #item.expires_at="{ item }">
@@ -417,8 +422,8 @@ async function confirmRevoke() {
         class="pa-6 d-flex flex-column gap-6"
       >
         <AppStatusText
-          :tone="tone(detail.state)"
-          :text="stateLabel(detail.state)"
+          :tone="tone(detail)"
+          :text="stateLabel(detail)"
         />
         <p
           v-if="detail.reason"

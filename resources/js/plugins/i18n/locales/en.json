@@ -20896,7 +20896,9 @@
       "rejected": "Rejected",
       "revoked": "Withdrawn",
       "expired": "Expired",
-      "regeneration_required": "To be redone"
+      "regeneration_required": "To be redone",
+      "damaged": "Damaged",
+      "unverifiable": "Unverifiable"
     },
     "origins": {
       "owner": "Owner's request",

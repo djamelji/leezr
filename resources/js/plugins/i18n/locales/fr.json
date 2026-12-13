@@ -20945,7 +20945,9 @@
       "rejected": "Refusée",
       "revoked": "Retirée",
       "expired": "Expirée",
-      "regeneration_required": "À refaire"
+      "regeneration_required": "À refaire",
+      "damaged": "Endommagée",
+      "unverifiable": "Non vérifiable"
     },
     "origins": {
       "owner": "Demande du propriétaire",
