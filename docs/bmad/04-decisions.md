@@ -38060,3 +38060,31 @@ Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, pr
   - nuit observée, son honnête ;
   - surcharge de rotation conservée après modification du profil ;
   - captures `docs/bmad/device-manager-live-cockpit/e2e-m2/07`–`14` (bureau et mobile).
+
+### ADR-975 — Les trois dates d'une version documentaire (correctif DMS ciblé, 2026-12-13)
+
+**Contexte.**
+- `DocumentVersioningService::snapshotCurrent` passait `created_at => $doc->updated_at`, mais l'attribut n'est pas « fillable ». Laravel l'ignorait en silence : la date d'une version a TOUJOURS été celle de l'archivage.
+- Cette date est exposée comme `archived_at` (historique des versions, ADR-758).
+- `updated_at` du document n'est de toute façon pas la date du dépôt du fichier : il bouge aussi pour une revue ou un changement de statut.
+- Préalable à P1c-5.8 (versions historiques dans l'extraction), validé par ChatGPT.
+
+**Décision.**
+1. Trois dates distinctes :
+   - **dépôt du fichier historique** → `metadata.file_stored_at`, seulement quand elle est démontrée ;
+   - **passage en version** → `created_at` (l'archivage), sens inchangé ;
+   - **enregistrement de la ligne** → identique à l'archivage, la ligne étant immuable.
+2. **Date démontrée** (`DocumentVersioningService::fileStoredAt`) : l'entrée du registre de stockage (ADR-963) de ce chemin et de cette société, créée par un dépôt (`source = upload`). Une entrée reconstituée (`backfill`, `recovered`, `system`), une autre société ou l'absence d'entrée ne donnent rien : la date reste inconnue et n'est **jamais devinée**.
+3. Appliqué aux deux écritures de versions : le remplacement et la fusion de sujets (`PersonDocumentContinuity::foldDocument`). La clé `created_at` inopérante est retirée de `snapshotCurrent`, sans changement de comportement.
+4. **Aucune correction rétroactive** des lignes existantes, et aucune refonte du DMS.
+
+**Remarque, sans changement dans ce lot.** La fusion de sujets fixe explicitement `created_at` du fichier entrant à `updated_at` du document absorbé, et renumérote l'historique par `created_at`. Pour ces versions-là, `created_at` n'est donc pas une date d'archivage. Signalé, à arbitrer si nécessaire.
+
+**Preuves.**
+- `Adr975VersionOriginDateTest` (3 tests) :
+  - date de dépôt conservée, distincte de l'archivage et d'une modification intermédiaire du document ;
+  - sources non probantes, autre société ou absence d'entrée → aucune date ;
+  - ligne historique intacte ;
+  - `archived_at` exposé inchangé.
+- Assertion ajoutée sur la fusion de sujets (`M7Lot4DocumentSubjectCoherenceTest`).
+- 6 mutants, tous tués.

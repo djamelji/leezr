@@ -30,6 +30,10 @@ class DocumentVersioningService
     /**
      * Archive le fichier COURANT de `$doc` comme version conservée (avant remplacement).
      * No-op au tout premier upload (aucun fichier à conserver).
+     *
+     * Dates (ADR-975) : `created_at` est la date d'ENREGISTREMENT de la version, c'est-à-dire de l'archivage (exposée
+     * « archived_at ») — jamais réaffectée. La date de dépôt du fichier historique n'est conservée
+     * (`metadata.file_stored_at`) que si elle est DÉMONTRÉE : voir fileStoredAt(). Jamais inventée.
      */
     public function snapshotCurrent(Model $doc, string $source = DocumentVersion::SOURCE_UPLOAD, ?int $actorId = null): ?DocumentVersion
     {
@@ -58,9 +62,29 @@ class DocumentVersioningService
             'file_sha256' => $doc->file_sha256,
             'source' => $source,
             'uploaded_by' => $doc->uploaded_by ?? $actorId,
-            'metadata' => ['archived_from' => 'replacement'],
-            'created_at' => $doc->updated_at ?? now(),
+            'metadata' => ['archived_from' => 'replacement'] + self::fileStoredAt((int) $doc->company_id, $doc->file_path),
         ]);
+    }
+
+    /**
+     * ADR-975 — la date de dépôt d'un fichier, seulement quand elle est démontrée : l'entrée du registre de stockage
+     * (ADR-963) de CE chemin, de CETTE société, créée par un dépôt (source « upload » : sa date de création est celle du
+     * dépôt). Une entrée reconstituée (backfill, recovered, system), une autre société ou aucune entrée : rien — la date
+     * reste inconnue, jamais devinée (ni updated_at du document, qui change aussi pour une revue ou un statut).
+     *
+     * @return array{file_stored_at?: string}
+     */
+    public static function fileStoredAt(int $companyId, ?string $path, string $disk = 'local'): array
+    {
+        if ($path === null || $path === '') {
+            return [];
+        }
+        $entry = \App\Core\Storage\StoredFile::query()->where('path_hash', \App\Core\Storage\StoredFile::hashOf($disk, $path))
+            ->first(['company_id', 'path', 'source', 'created_at']);
+
+        return $entry && $entry->path === $path && (int) $entry->company_id === $companyId && $entry->source === 'upload' && $entry->created_at
+            ? ['file_stored_at' => $entry->created_at->toIso8601String()]
+            : [];
     }
 
     /** Historique des versions conservées (plus récente d'abord). */

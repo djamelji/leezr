@@ -290,6 +290,10 @@ class M7Lot4DocumentSubjectCoherenceTest extends TestCase
         $versions = DocumentVersion::where('documentable_id', $new->id)->where('documentable_type', $new->getMorphClass())->orderBy('version_no')->get();
         $this->assertEqualsCanonicalizing($oldPaths, $versions->pluck('file_path')->all(), 'every earlier file is a version of the current document');
         $this->assertSame([1, 2], $versions->pluck('version_no')->all());
+        // ADR-975 : the folded file keeps its DEMONSTRATED upload date (its storage registry entry), never invented
+        $folded = $versions->firstWhere('metadata.archived_from', 'subject_transition');
+        $stored = \App\Core\Storage\StoredFile::where('path_hash', \App\Core\Storage\StoredFile::hashOf('local', $folded->file_path))->firstOrFail();
+        $this->assertSame($stored->created_at->toIso8601String(), $folded->metadata['file_stored_at']);
         foreach (array_merge($oldPaths, [$newPath]) as $path) {
             Storage::disk('local')->assertExists($path); // nothing copied, nothing deleted
         }
