@@ -35,7 +35,10 @@ final class DataExtractResource
         $volumes = in_array($e->status, CompanyDataExport::AVAILABLE, true) ? $e->volumes()->get() : collect();
         $state = self::state($e);
         $damaged = $volumes->contains(fn ($v) => $v->integrity_failed_at !== null);
-        [$downloadable, $reason] = $audience === 'company' && $company && $viewer ? self::admission($e, $company, $viewer, $full) : [false, self::reason($e, $state, $damaged)];
+        // physical availability : known for everyone, independent of the person who reads it
+        $available = in_array($state, ['ready', 'partial'], true) && ! $damaged && $volumes->isNotEmpty();
+        $access = $audience === 'company' && $company && $viewer ? self::access($e, $company, $viewer, $full, $available) : null;
+        $offered = in_array($access['result'] ?? null, ['allowed', 'to_confirm'], true);
         $manifest = $e->manifest ?? [];
 
         return [
@@ -73,13 +76,13 @@ final class DataExtractResource
                 'sha256' => $v->sha256, 'integrity' => $v->integrity_failed_at ? 'damaged' : 'published',
             ])->values()->all(),
             'downloads' => ['count' => (int) $e->download_count, 'last_at' => $e->downloaded_at?->toIso8601String()],
-            'available' => $downloadable,
-            'reason' => $reason,
-            'actions' => $downloadable ? ['download'] : [],
-            'requires_step_up' => $downloadable, // every download proves a recent strong authentication (ADR-974.8)
-            // full : every delivered document re-checked for this person now ; summary (a list) : every check but that one,
-            // which the download always runs in full before its first byte
-            'availability_check' => $audience === 'company' && $company && $viewer ? ($full ? 'full' : 'summary') : null,
+            'available' => $available, // the archive exists, is intact and not expired : says nothing of who may receive it
+            'reason' => $available ? null : self::reason($e, $state, $damaged, $volumes->isEmpty()),
+            // this person's access, as known when the resource is read : never a guarantee. The download decides on its own,
+            // at the request (ticket) and again right before its first byte, with every check
+            'access' => $access,
+            'actions' => $offered ? ['download'] : [], // potential : what may be attempted
+            'requires_step_up' => $offered, // every download proves a recent strong authentication (ADR-974.8)
         ];
     }
 
@@ -102,27 +105,34 @@ final class DataExtractResource
     }
 
     /** a stable, non-sensitive reason why nothing can be downloaded (audience without a person : platform) */
-    private static function reason(CompanyDataExport $e, string $state, bool $damaged): ?string
+    private static function reason(CompanyDataExport $e, string $state, bool $damaged, bool $unverifiable = false): ?string
     {
         return match (true) {
             $damaged && in_array($state, ['ready', 'partial'], true) => 'archive_damaged',
+            $unverifiable && in_array($state, ['ready', 'partial'], true) => 'integrity_unverifiable', // published before ADR-974.4
             $state === 'failed' => 'generation_failed',
             in_array($state, ['expired', 'revoked', 'rejected', 'regeneration_required'], true) => $state,
             default => null,
         };
     }
 
-    /** @return array{0: bool, 1: ?string} the very admission of the download, for this person, without the step-up and without audit */
-    private static function admission(CompanyDataExport $e, Company $company, User $viewer, bool $full): array
+    /**
+     * check : full (every delivered document re-checked for this person) | summary (a list : every check but that one).
+     * result : allowed (full check passed) | to_confirm (summary passed : the per-document check is still to run) | refused.
+     * A refusal on the summary is final : the full check only adds checks.
+     *
+     * @return array{check: string, result: string, reason: ?string, decided_at_download: true}
+     */
+    private static function access(CompanyDataExport $e, Company $company, User $viewer, bool $full, bool $available): array
     {
-        if (! in_array($e->status, CompanyDataExport::AVAILABLE, true)) {
-            return [false, self::reason($e, self::state($e), false)];
+        $check = $full ? 'full' : 'summary';
+        if (! $available) {
+            return ['check' => $check, 'result' => 'refused', 'reason' => null, 'decided_at_download' => true]; // see the resource's reason
         }
         $r = DownloadAdmission::check($company, $viewer, $e, null, null, audit: false, stepUp: false, documents: $full);
-        if (isset($r['volume']) || in_array($r['reason'] ?? null, ['volume_required'], true)) {
-            return [true, null]; // a multi-volume archive : every volume is offered
-        }
+        $passed = isset($r['volume']) || ($r['reason'] ?? null) === 'volume_required'; // a multi-volume archive : every volume is offered
 
-        return [false, ($r['reason'] ?? null) === 'expired' ? 'expired' : ($r['reason'] ?? null)];
+        return ['check' => $check, 'result' => $passed ? ($full ? 'allowed' : 'to_confirm') : 'refused',
+            'reason' => $passed ? null : ($r['reason'] ?? 'refused'), 'decided_at_download' => true];
     }
 }

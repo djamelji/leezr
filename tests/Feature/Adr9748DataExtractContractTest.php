@@ -32,7 +32,7 @@ class Adr9748DataExtractContractTest extends TestCase
     use DownloadsCompanyExports, RefreshDatabase;
 
     private const KEYS = ['contract_version', 'id', 'origin', 'state', 'outcome', 'requested_at', 'generated_at', 'expires_at', 'requested_by', 'recipient',
-        'generation', 'datasets', 'size_bytes', 'integrity', 'volumes', 'downloads', 'available', 'reason', 'actions', 'requires_step_up', 'availability_check'];
+        'generation', 'datasets', 'size_bytes', 'integrity', 'volumes', 'downloads', 'available', 'reason', 'access', 'actions', 'requires_step_up'];
 
     private Company $company;
 
@@ -112,6 +112,7 @@ class Adr9748DataExtractContractTest extends TestCase
         $this->assertSame(['count', 'last_at'], array_keys($item['downloads']));
         $this->assertSame(['state' => 'ready', 'outcome' => 'complete', 'integrity' => 'published', 'available' => true, 'reason' => null, 'actions' => ['download'], 'requires_step_up' => true],
             array_intersect_key($item, array_flip(['state', 'outcome', 'integrity', 'available', 'reason', 'actions', 'requires_step_up'])));
+        $this->assertSame(['check' => 'summary', 'result' => 'to_confirm', 'reason' => null, 'decided_at_download' => true], $item['access'], 'a list never says allowed');
         $volume = CompanyDataExportVolume::where('company_data_export_id', $e->id)->sole();
         $this->assertSame([['volume' => 1, 'role' => 'data', 'size_bytes' => (int) $volume->size_bytes, 'sha256' => $volume->sha256, 'integrity' => 'published']], $item['volumes']);
 
@@ -144,6 +145,7 @@ class Adr9748DataExtractContractTest extends TestCase
             $this->assertContains($item['state'], DataExtractResource::STATES);
             $this->assertSame($state === 'ready', $item['available'], $state);
             $this->assertSame($state === 'ready' ? ['download'] : [], $item['actions'], $state);
+            $this->assertSame($state === 'ready' ? 'to_confirm' : 'refused', $item['access']['result'], $state);
         }
         // never an invented progress : the attempt only while in progress or after a recovery, the reason as a stable code
         $this->assertNull($byId[$cases['queued']->id]['generated_at']);
@@ -173,9 +175,23 @@ class Adr9748DataExtractContractTest extends TestCase
         $manifest['delivered_documents'] = [...($manifest['delivered_documents'] ?? []), 'member_documents#999999']; // delivered, gone since
         CompanyDataExport::whereKey($e->id)->update(['manifest' => json_encode($manifest)]);
         $item = $this->list($this->owner)['data'][0];
-        $this->assertSame(['summary', true], [$item['availability_check'], $item['available']], 'a list never re-checks each document (seconds per large archive)');
+        $this->assertSame([true, 'summary', 'to_confirm', ['download']], [$item['available'], $item['access']['check'], $item['access']['result'], $item['actions']],
+            'a list never re-checks each document (seconds per large archive) : it never says allowed');
         $detail = $this->browserOf($this->owner, $this->company->id)->getJson("/api/company/data-extracts/{$e->id}")->assertOk()->json('data');
-        $this->assertSame(['full', false, 'exposure_withdrawn', []], [$detail['availability_check'], $detail['available'], $detail['reason'], $detail['actions']]);
+        $this->assertSame([true, null, ['check' => 'full', 'result' => 'refused', 'reason' => 'exposure_withdrawn', 'decided_at_download' => true], []],
+            [$detail['available'], $detail['reason'], $detail['access'], $detail['actions']], 'physically there, refused to this person');
+        $manifest['delivered_documents'] = array_slice($manifest['delivered_documents'], 0, -1);
+        CompanyDataExport::whereKey($e->id)->update(['manifest' => json_encode($manifest)]);
+        $this->assertSame('allowed', $this->browserOf($this->owner, $this->company->id)->getJson("/api/company/data-extracts/{$e->id}")->json('data.access.result'), 'only a full check says allowed');
+    }
+
+    public function test_an_archive_without_a_published_digest_is_never_said_available(): void
+    {
+        $e = $this->delivered();
+        CompanyDataExportVolume::where('company_data_export_id', $e->id)->delete(); // published before ADR-974.4
+        $item = $this->list($this->owner)['data'][0];
+        $this->assertSame(['unverifiable', false, 'integrity_unverifiable', 'refused', [], false],
+            [$item['integrity'], $item['available'], $item['reason'], $item['access']['result'], $item['actions'], $item['requires_step_up']]);
     }
 
     public function test_an_archive_found_damaged_is_said_so_and_no_longer_offered(): void
@@ -228,7 +244,7 @@ class Adr9748DataExtractContractTest extends TestCase
         $op = $this->operator(['view_companies']);
         $item = $this->actingAs($op, 'platform')->getJson($base)->assertOk()->json('data.0');
         $this->assertSame(self::KEYS, array_keys($item));
-        $this->assertSame([false, [], false], [$item['available'], $item['actions'], $item['requires_step_up']], 'a platform operator never downloads');
+        $this->assertSame([true, null, [], false], [$item['available'], $item['access'], $item['actions'], $item['requires_step_up']], 'physically available ; a platform operator never downloads');
         $detail = $this->actingAs($op, 'platform')->getJson("$base/{$e->id}")->assertOk()->json('data');
         $this->assertSame(['company_export.ready'], array_column($detail['history'], 'action'));
         $this->assertSame(['action', 'actor_type', 'severity', 'at', 'result', 'volume'], array_keys($detail['history'][0]));
