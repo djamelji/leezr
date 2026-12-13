@@ -8,6 +8,9 @@ import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import AppSegmented from '@/components/app/AppSegmented.vue'
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
+import { useModuleHistory } from '@/composables/useModuleHistory'
+
+const { readOnly } = useModuleHistory() // P3-b : an archived module's history is read-only
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -133,7 +136,8 @@ async function submit() {
           </div>
         </template>
         <template #item.actions="{ item }">
-          <template v-if="item.status === 'to_process'">
+          <template v-if="readOnly" />
+          <template v-else-if="item.status === 'to_process'">
             <VBtn
               size="small"
               variant="tonal"

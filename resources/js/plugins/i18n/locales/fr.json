@@ -5081,6 +5081,13 @@
       "cancel_deactivate": "Conserver",
       "cancel_activate": "Annuler l'activation",
       "deactivateConfirmUntil": "{module} reste disponible jusqu'au {date}, puis son accès est retiré. Les données associées sont conservées. Continuer ?"
+    },
+    "history": {
+      "bannerTitle": "Fonctionnalité désactivée — consultation de l'historique",
+      "bannerText": "Vous consultez les données conservées de cette fonctionnalité, en lecture seule. Pour la réutiliser ou extraire ses données, passez par la gestion des fonctionnalités.",
+      "manage": "Gérer les fonctionnalités",
+      "archived": "Désactivée — historique conservé",
+      "consult": "Consulter l'historique"
     }
   },
   "contactSales": {

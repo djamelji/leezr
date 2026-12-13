@@ -176,7 +176,7 @@ function goToDeclaration(id) {
     >
       <template #actions>
         <VBtn
-          v-can="'workforce.payroll_export'"
+          v-can.write="'workforce.payroll_export'"
           color="primary"
           prepend-icon="tabler-file-export"
           @click="isDrawerOpen = true"
@@ -229,7 +229,7 @@ function goToDeclaration(id) {
       class="d-flex justify-end mb-4"
     >
       <VBtn
-        v-can="'workforce.payroll_export'"
+        v-can.write="'workforce.payroll_export'"
         color="primary"
         prepend-icon="tabler-file-export"
         @click="isDrawerOpen = true"
@@ -394,7 +394,7 @@ function goToDeclaration(id) {
               {{ $t('dsn.emptyState.description') }}
             </p>
             <VBtn
-              v-can="'workforce.payroll_export'"
+              v-can.write="'workforce.payroll_export'"
               color="primary"
               prepend-icon="tabler-file-export"
               @click="isDrawerOpen = true"
@@ -450,7 +450,7 @@ function goToDeclaration(id) {
                   {{ $t('common.cancel') }}
                 </VBtn>
                 <VBtn
-                  v-can="'workforce.payroll_export'"
+                  v-can.write="'workforce.payroll_export'"
                   type="submit"
                   color="primary"
                   :loading="exportLoading"

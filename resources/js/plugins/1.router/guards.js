@@ -157,7 +157,8 @@ export const setupGuards = router => {
 
       // ADR-839 (Leezr 4.2 M3, UXC-02) — never a silent redirect : an explicit page says whether the module is
       // not activated, not in the plan or not available, and offers only the actions the user may take.
-      if (!moduleStore.isActive(to.meta.module))
+      // P3-b — an archived module's history stays readable on the pages that declare it (read-only, permission kept)
+      if (!moduleStore.isActive(to.meta.module) && !(to.meta.moduleHistory && moduleStore.isHistoryReadable(to.meta.module)))
         return deny({ name: 'company-module-unavailable', query: { module: to.meta.module, from: to.fullPath } })
     }
 

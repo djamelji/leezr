@@ -5081,6 +5081,13 @@
       "cancel_deactivate": "Keep",
       "cancel_activate": "Cancel activation",
       "deactivateConfirmUntil": "{module} stays available until {date}, then its access is removed. The associated data is kept. Continue?"
+    },
+    "history": {
+      "bannerTitle": "Feature deactivated — viewing its history",
+      "bannerText": "You are viewing this feature's kept data, read-only. To use it again or extract its data, go to feature management.",
+      "manage": "Manage features",
+      "archived": "Deactivated — history kept",
+      "consult": "View history"
     }
   },
   "contactSales": {

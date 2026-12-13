@@ -69,6 +69,34 @@ final class ModuleLifecycle
         return $end && $end->gt(now()) ? [CarbonImmutable::instance($addon->activated_at), CarbonImmutable::instance($end)] : null;
     }
 
+    public const ACTIVE = 'active';
+
+    public const ARCHIVED = 'archived';
+
+    public const NEVER_USED = 'never_used';
+
+    /**
+     * P3-b — the modules this company has used : a configuration row or an activation reason exists (an activation
+     * history). The same definition as the Data Extract selection (ExtractSelection) : one rule, reused.
+     *
+     * @return list<string>
+     */
+    public static function used(Company $company): array
+    {
+        return CompanyModule::where('company_id', $company->id)->pluck('module_key')
+            ->merge(CompanyModuleActivationReason::where('company_id', $company->id)->pluck('module_key'))->unique()->values()->all();
+    }
+
+    /** active (in use today) | archived (deactivated, used before : its data are kept) | never_used */
+    public static function state(Company $company, string $key, ?array $used = null): string
+    {
+        if (ModuleGate::isActive($company, $key)) {
+            return self::ACTIVE;
+        }
+
+        return in_array($key, $used ?? self::used($company), true) ? self::ARCHIVED : self::NEVER_USED;
+    }
+
     public static function pending(Company $company, string $key): ?ModuleLifecycleIntent
     {
         return ModuleLifecycleIntent::withoutGlobalScopes()->where('company_id', $company->id)

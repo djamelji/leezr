@@ -47,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'business.access' => \App\Company\Http\Middleware\EnsureBusinessAccess::class,
             'company.access' => \App\Company\Http\Middleware\EnsureCompanyAccess::class,
             'module.active' => \App\Http\Middleware\EnsureModuleActive::class,
+            'module.history' => \App\Http\Middleware\MarkModuleHistoryRead::class, // P3-b : a declared historical read
 
             'platform.permission' => \App\Platform\Http\Middleware\EnsurePlatformPermission::class,
             'platform.company.scope' => \App\Modules\Platform\Companies\Http\Middleware\EnsureCompanyVisibleToOperator::class, // ADR-834

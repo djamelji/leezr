@@ -1278,19 +1278,20 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
 Route::prefix('workforce/payroll')->middleware('company.access:use-module,workforce_payroll')->group(function () {
     // ANO-014: prepare to read/compute, validate to validate, export to export.
     $perm = fn (string $key) => 'company.access:use-permission,'.$key;
+    $history = 'module.history:workforce_payroll'; // P3-b : readable once the module is archived (reads only, permission kept)
 
     // Payroll Runs
-    Route::get('statistics', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'statistics'])->middleware($perm('workforce.payroll_prepare'));
-    Route::get('/', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'index'])->middleware($perm('workforce.payroll_prepare'));
+    Route::get('statistics', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'statistics'])->middleware([$perm('workforce.payroll_prepare'), $history]);
+    Route::get('/', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'index'])->middleware([$perm('workforce.payroll_prepare'), $history]);
     Route::post('/', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'store'])->middleware($perm('workforce.payroll_prepare'));
     // C3.1 (ADR-907) — corrections after validation : distinct adjustments of a later open period (literal routes first)
     $reg = \App\Modules\Workforce\Payroll\Http\PayrollRegularizationController::class;
-    Route::get('regularizations', [$reg, 'index'])->middleware($perm('workforce.payroll_prepare'));
+    Route::get('regularizations', [$reg, 'index'])->middleware([$perm('workforce.payroll_prepare'), $history]);
     Route::post('regularizations/{id}/include', [$reg, 'include'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::post('regularizations/{id}/dismiss', [$reg, 'dismiss'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
     Route::post('regularizations/{id}/reopen', [$reg, 'reopen'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
-    Route::get('{id}/regularizations', [$reg, 'forRun'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
-    Route::get('{id}', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'show'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::get('{id}/regularizations', [$reg, 'forRun'])->whereNumber('id')->middleware([$perm('workforce.payroll_prepare'), $history]);
+    Route::get('{id}', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'show'])->whereNumber('id')->middleware([$perm('workforce.payroll_prepare'), $history]);
     Route::delete('{id}', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'destroy'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
 
     // Payroll Run Actions
@@ -1299,10 +1300,10 @@ Route::prefix('workforce/payroll')->middleware('company.access:use-module,workfo
     Route::post('{id}/validate', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'validate'])->whereNumber('id')->middleware($perm('workforce.payroll_validate'));
     // C6 (ADR-909) — controlled reopening (validated, not exported, reason) and the decision history
     Route::post('{id}/reopen', [\App\Modules\Workforce\Payroll\Http\PayrollDecisionController::class, 'reopen'])->whereNumber('id')->middleware($perm('workforce.payroll_validate'));
-    Route::get('{id}/history', [\App\Modules\Workforce\Payroll\Http\PayrollDecisionController::class, 'history'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::get('{id}/history', [\App\Modules\Workforce\Payroll\Http\PayrollDecisionController::class, 'history'])->whereNumber('id')->middleware([$perm('workforce.payroll_prepare'), $history]);
     // ADR-910 R0 — expected population, named exclusions, bulk completion of a period (never a note)
     $pop = \App\Modules\Workforce\Payroll\Http\PayrollPopulationController::class;
-    Route::get('{id}/population', [$pop, 'show'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::get('{id}/population', [$pop, 'show'])->whereNumber('id')->middleware([$perm('workforce.payroll_prepare'), $history]);
     Route::post('{id}/exclusions', [$pop, 'exclude'])->whereNumber('id')->middleware($perm('workforce.payroll_validate'));
     Route::post('{id}/exclusions/{employeeId}/approve', [$pop, 'approve'])->whereNumber('id')->whereNumber('employeeId')->middleware($perm('workforce.payroll_validate')); // R1.1 four eyes
     Route::post('{id}/hours-decisions', [$pop, 'decideHours'])->whereNumber('id')->middleware($perm('workforce.payroll_validate')); // R1.1 hours not valued
@@ -1314,26 +1315,27 @@ Route::prefix('workforce/payroll')->middleware('company.access:use-module,workfo
     Route::post('{id}/recompute', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'recompute'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
 
     // Payroll Run Data
-    Route::get('{id}/lines', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'lines'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
-    Route::get('{id}/lines/{lineId}', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'showLine'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
-    Route::get('{id}/calculations', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'calculations'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
-    Route::get('{id}/documents', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'documents'])->whereNumber('id')->middleware($perm('workforce.payroll_prepare'));
+    Route::get('{id}/lines', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'lines'])->whereNumber('id')->middleware([$perm('workforce.payroll_prepare'), $history]);
+    Route::get('{id}/lines/{lineId}', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'showLine'])->whereNumber('id')->middleware([$perm('workforce.payroll_prepare'), $history]);
+    Route::get('{id}/calculations', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'calculations'])->whereNumber('id')->middleware([$perm('workforce.payroll_prepare'), $history]);
+    Route::get('{id}/documents', [\App\Modules\Workforce\Payroll\Http\PayrollRunController::class, 'documents'])->whereNumber('id')->middleware([$perm('workforce.payroll_prepare'), $history]);
 });
 
 // ── Workforce DSN Declarations ────────────────────────────────
 Route::prefix('workforce/dsn')->middleware('company.access:use-module,workforce_payroll')->group(function () {
     // ANO-014: DSN is a social declaration to authorities — gate on payroll_export (its nav gate).
     $perm = fn (string $key) => 'company.access:use-permission,'.$key;
-    Route::get('statistics', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'statistics'])->middleware($perm('workforce.payroll_export'));
+    $history = 'module.history:workforce_payroll'; // P3-b : readable once the module is archived (reads only, permission kept)
+    Route::get('statistics', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'statistics'])->middleware([$perm('workforce.payroll_export'), $history]);
     // Capability is informational (honest gateway mode) — readable by preparers.
-    Route::get('capability', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'capability'])->middleware($perm('workforce.payroll_prepare'));
-    Route::get('/', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'index'])->middleware($perm('workforce.payroll_export'));
+    Route::get('capability', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'capability'])->middleware([$perm('workforce.payroll_prepare'), $history]);
+    Route::get('/', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'index'])->middleware([$perm('workforce.payroll_export'), $history]);
     Route::post('export', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'export'])->middleware($perm('workforce.payroll_export'));
-    Route::get('{id}', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'show'])->middleware($perm('workforce.payroll_export'));
+    Route::get('{id}', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'show'])->middleware([$perm('workforce.payroll_export'), $history]);
     Route::post('{id}/submit', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'submit'])->middleware($perm('workforce.payroll_export'));
     Route::post('{id}/poll', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'poll'])->middleware($perm('workforce.payroll_export'));
-    Route::get('{id}/validation', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'validationErrors'])->middleware($perm('workforce.payroll_export'));
-    Route::get('{id}/history', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'history'])->middleware($perm('workforce.payroll_export'));
+    Route::get('{id}/validation', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'validationErrors'])->middleware([$perm('workforce.payroll_export'), $history]);
+    Route::get('{id}/history', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'history'])->middleware([$perm('workforce.payroll_export'), $history]);
 });
 
 // ── Workforce Documents ───────────────────────────────────────

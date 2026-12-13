@@ -32,7 +32,7 @@ const fixOf = p => {
 const runFix = f => router.push(f.to)
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
-const { can } = useCan()
+const { can, canWrite } = useCan()
 const data = ref(null)
 const busy = ref(false)
 const excl = ref({ open: false, person: null, reason: null, note: '', reference: '' })
@@ -152,7 +152,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
         class="d-flex flex-wrap gap-2 mb-3"
       >
         <VBtn
-          v-if="show('time') && can('workforce.payroll_prepare')"
+          v-if="show('time') && canWrite('workforce.payroll_prepare')"
           size="small"
           variant="tonal"
           :loading="busy"
@@ -165,7 +165,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           />{{ t('payrollPopulation.generate') }}
         </VBtn>
         <VBtn
-          v-if="show('export') && run.status === 'computed' && ready.length && !data.complete && can('workforce.payroll_export')"
+          v-if="show('export') && run.status === 'computed' && ready.length && !data.complete && canWrite('workforce.payroll_export')"
           size="small"
           variant="tonal"
           color="secondary"
@@ -180,7 +180,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           />{{ t('payrollPopulation.partial', { n: ready.length, expected: data.counts.expected }) }}
         </VBtn>
         <VBtn
-          v-if="show('time') && can('workforce.time_approve')"
+          v-if="show('time') && canWrite('workforce.time_approve')"
           size="small"
           variant="tonal"
           :loading="busy"
@@ -267,7 +267,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
               {{ t(`payrollPopulation.fix.${fixOf(p).key}`) }}
             </VBtn>
             <VBtn
-              v-if="open && hasHoursToDecide(p) && can('workforce.payroll_validate')"
+              v-if="open && hasHoursToDecide(p) && canWrite('workforce.payroll_validate')"
               size="small"
               variant="text"
               :data-test="`pop-hours-decide-${p.employee_id}`"
@@ -276,7 +276,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
               {{ t('payrollPopulation.decideHours') }}
             </VBtn>
             <VBtn
-              v-if="open && p.state === 'pending_exclusion' && can('workforce.payroll_validate')"
+              v-if="open && p.state === 'pending_exclusion' && canWrite('workforce.payroll_validate')"
               size="small"
               variant="text"
               color="primary"
@@ -286,7 +286,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
               {{ t('payrollPopulation.approve') }}
             </VBtn>
             <VBtn
-              v-if="open && ['excluded', 'pending_exclusion'].includes(p.state) && p.exclusion.by && can('workforce.payroll_validate')"
+              v-if="open && ['excluded', 'pending_exclusion'].includes(p.state) && p.exclusion.by && canWrite('workforce.payroll_validate')"
               size="small"
               variant="text"
               @click="act(`exclusions/${p.employee_id}`, undefined, 'DELETE')"
@@ -295,7 +295,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
             </VBtn>
             <!-- ADR-912 (U5, UX-05) — excluding is the LAST entry, behind ⋯, and always with evidence (R1.1 unchanged) -->
             <IconBtn
-              v-if="open && p.state === 'missing' && can('workforce.payroll_validate')"
+              v-if="open && p.state === 'missing' && canWrite('workforce.payroll_validate')"
               size="small"
               :aria-label="t('payrollPopulation.moreActions', { name: p.name })"
               :data-test="`pop-more-${p.employee_id}`"

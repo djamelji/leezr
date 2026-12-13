@@ -41,6 +41,11 @@ export const useModuleStore = defineStore('module', {
       return state._modules.some(m => m.key === key && m.is_active)
     },
 
+    /** P3-b — deactivated after being used, its history readable (the server declares historical reads) */
+    isHistoryReadable: state => key => {
+      return state._modules.some(m => m.key === key && !m.is_active && m.history_readable)
+    },
+
     /** ADR-340: Get addon subscription info for deactivation dialog */
     getAddonSub: state => key => {
       return state._addonSubscriptions.find(s => s.module_key === key) ?? null

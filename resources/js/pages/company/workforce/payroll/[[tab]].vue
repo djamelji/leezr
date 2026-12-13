@@ -11,7 +11,7 @@ import PayrollDisclaimer from './_PayrollDisclaimer.vue'
 import DsnPage from './_PayrollDeclarations.vue' // ADR-962.35 : the DSN's one place
 
 // ADR-820 — onglet dans le chemin (/payroll/declarations), nom historique conservé, ancien `?tab=` réécrit.
-definePage({ name: 'company-workforce-payroll', meta: { module: 'workforce_payroll', permission: 'workforce.payroll_prepare' } })
+definePage({ name: 'company-workforce-payroll', meta: { module: 'workforce_payroll', moduleHistory: true, permission: 'workforce.payroll_prepare' } })
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -230,7 +230,7 @@ const goToRun = id => {
     >
       <template #actions>
         <VBtn
-          v-can="'workforce.payroll_prepare'"
+          v-can.write="'workforce.payroll_prepare'"
           color="primary"
           data-test="pr-create-open"
           prepend-icon="tabler-calendar-plus"
@@ -441,7 +441,7 @@ const goToRun = id => {
             </VBtn>
             <VBtn
               v-if="item.status === 'draft'"
-              v-can="'workforce.payroll_prepare'"
+              v-can.write="'workforce.payroll_prepare'"
               icon
               variant="text"
               size="x-small"
@@ -473,7 +473,7 @@ const goToRun = id => {
               {{ $t('payroll.emptyState.description') }}
             </p>
             <VBtn
-              v-can="'workforce.payroll_prepare'"
+              v-can.write="'workforce.payroll_prepare'"
               color="primary"
               prepend-icon="tabler-receipt-2"
               @click="isDrawerOpen = true"

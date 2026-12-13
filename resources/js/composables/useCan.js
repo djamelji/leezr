@@ -1,7 +1,8 @@
 // ADR-433: RBAC frontend composable — wraps auth store permissions
 import { useAuthStore } from '@/core/stores/auth'
 import { useModuleStore } from '@/core/stores/module'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { isHistoryReadOnly } from '@/composables/useModuleHistory'
 
 /**
  * Composable for permission checking in company context.
@@ -17,6 +18,10 @@ export function useCan() {
 
   /** Check a single permission */
   const can = permission => auth.hasPermission(permission)
+
+  /** P3-b — a write : the permission, and not on an archived module's read-only history */
+  const route = useRoute()
+  const canWrite = permission => can(permission) && !isHistoryReadOnly(route)
 
   /** Check ALL permissions are granted */
   const canAll = permissions => permissions.every(p => auth.hasPermission(p))
@@ -48,5 +53,5 @@ export function useCan() {
     return !(meta.surface === 'structure' && auth.roleLevel === 'operational')
   }
 
-  return { can, canAll, canAny, canModule, canOpen, isOwner, isAdmin }
+  return { can, canWrite, canAll, canAny, canModule, canOpen, isOwner, isAdmin }
 }

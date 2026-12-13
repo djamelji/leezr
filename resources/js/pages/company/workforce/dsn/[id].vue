@@ -3,7 +3,7 @@ import { useAppToast } from '@/composables/useAppToast'
 import StatusChip from '@/core/components/StatusChip.vue'
 import { useDsnStore } from '@/modules/company/workforce/dsn.store'
 
-definePage({ meta: { module: 'workforce_payroll', permission: 'workforce.payroll_prepare' } })
+definePage({ meta: { module: 'workforce_payroll', moduleHistory: true, permission: 'workforce.payroll_prepare' } })
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -198,7 +198,7 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
           <div v-if="!isSuperseded" class="d-flex gap-2 flex-wrap">
             <VBtn
               v-if="declaration.status === 'exported'"
-              v-can="'workforce.payroll_export'"
+              v-can.write="'workforce.payroll_export'"
               color="primary" :loading="store.loading" @click="handleSubmit"
             >
               <VIcon start icon="tabler-send" />
@@ -206,7 +206,7 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
             </VBtn>
             <VBtn
               v-if="declaration.status === 'submitted'"
-              v-can="'workforce.payroll_export'"
+              v-can.write="'workforce.payroll_export'"
               color="info" variant="outlined" :loading="store.loading" @click="handlePoll"
             >
               <VIcon start icon="tabler-refresh" />

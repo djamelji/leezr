@@ -1,6 +1,7 @@
 // ADR-433: Global directives registration
 import { useAuthStore } from '@/core/stores/auth'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
+import { isHistoryReadOnly } from '@/composables/useModuleHistory'
 
 /**
  * v-can directive — hides element if user lacks the specified permission.
@@ -11,6 +12,7 @@ import { usePlatformAuthStore } from '@/core/stores/platformAuth'
  *
  * Single string: checks that single permission.
  * Array: checks ANY permission (OR logic).
+ * `v-can.write="…"` : a write control — also hidden on an archived module's read-only history (P3-b).
  */
 export default function registerDirectives(app) {
   app.directive('can', {
@@ -57,6 +59,8 @@ function updateVisibility(el, binding) {
   else if (typeof value === 'string') {
     hasAccess = auth.hasPermission(value)
   }
+  if (hasAccess && binding.modifiers?.write && isHistoryReadOnly(binding.instance?.$route))
+    hasAccess = false
 
   // ADR-786 : `!important`, sinon une classe utilitaire Vuetify (`d-flex`, `d-inline-flex`… déclarées
   // `display: … !important`) l'emporte et l'élément reste visible malgré l'absence de permission.

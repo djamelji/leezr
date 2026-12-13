@@ -13,6 +13,7 @@ import SessionExpiredDialog from './components/SessionExpiredDialog.vue'
 
 // M7 LOT 2 — invitations à rejoindre une entreprise, en attente d'acceptation par l'utilisateur.
 import PendingInvitationsCard from '@/components/PendingInvitationsCard.vue'
+import ModuleHistoryBanner from '@/components/app/ModuleHistoryBanner.vue' // P3-b
 
 const DefaultLayoutWithHorizontalNav = defineAsyncComponent(() => import('./components/DefaultLayoutWithHorizontalNav.vue'))
 const DefaultLayoutWithVerticalNav = defineAsyncComponent(() => import('./components/DefaultLayoutWithVerticalNav.vue'))
@@ -86,6 +87,7 @@ watch([
         tabindex="-1"
       />
       <PendingInvitationsCard />
+      <ModuleHistoryBanner />
       <RouterView v-slot="{ Component }">
         <Suspense
           :timeout="0"

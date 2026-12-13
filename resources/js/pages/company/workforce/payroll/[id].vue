@@ -12,7 +12,7 @@ import EmployeePreparationPanel from './_EmployeePreparationPanel.vue'
 import PayrollDecisions from './_PayrollDecisions.vue'
 import PayrollPopulation from './_PayrollPopulation.vue'
 
-definePage({ path: '/company/workforce/payroll/:id(\\d+)', meta: { module: 'workforce_payroll', permission: 'workforce.payroll_prepare' } }) // ADR-820
+definePage({ path: '/company/workforce/payroll/:id(\\d+)', meta: { module: 'workforce_payroll', moduleHistory: true, permission: 'workforce.payroll_prepare' } }) // ADR-820
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -329,28 +329,28 @@ onBeforeUnmount(() => store.clearCurrentRun())
         <span class="text-body-2 text-medium-emphasis">{{ $t('payroll.employeeCount', { n: run.employee_count }, run.employee_count) }}</span>
       </template>
       <template #actions>
-        <VBtn v-if="run.status === 'draft'" v-can="'workforce.payroll_prepare'" color="info" :loading="store.loading" data-test="pr-compute" @click="handleCompute">
+        <VBtn v-if="run.status === 'draft'" v-can.write="'workforce.payroll_prepare'" color="info" :loading="store.loading" data-test="pr-compute" @click="handleCompute">
           <VIcon start icon="tabler-calculator" />{{ $t('payroll.actions.compute') }}
         </VBtn>
-        <VBtn v-if="run.status === 'computed' && !hasCalculations" v-can="'workforce.payroll_prepare'" color="info" variant="outlined" :loading="store.loading" data-test="pr-compute-calc" @click="handleComputeCalculations">
+        <VBtn v-if="run.status === 'computed' && !hasCalculations" v-can.write="'workforce.payroll_prepare'" color="info" variant="outlined" :loading="store.loading" data-test="pr-compute-calc" @click="handleComputeCalculations">
           <VIcon start icon="tabler-math-function" />{{ $t('payroll.actions.computeCalculations') }}
         </VBtn>
-        <VBtn v-if="run.status === 'computed' && hasCalculations" v-can="'workforce.payroll_validate'" color="success" :loading="store.loading" :disabled="blockingCount > 0 || !populationComplete" data-test="pr-validate-open" @click="showValidateDialog = true">
+        <VBtn v-if="run.status === 'computed' && hasCalculations" v-can.write="'workforce.payroll_validate'" color="success" :loading="store.loading" :disabled="blockingCount > 0 || !populationComplete" data-test="pr-validate-open" @click="showValidateDialog = true">
           <VIcon start icon="tabler-check" />{{ $t('payroll.actions.validate') }}
         </VBtn>
-        <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_prepare'" variant="outlined" :loading="store.loading" @click="handleGenerateDrafts">
+        <VBtn v-if="run.status === 'validated'" v-can.write="'workforce.payroll_prepare'" variant="outlined" :loading="store.loading" @click="handleGenerateDrafts">
           <VIcon start icon="tabler-file-text" />{{ $t('payroll.actions.generateDrafts') }}
         </VBtn>
-        <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_prepare'" color="success" :loading="store.loading" :title="$t('payroll.actions.generateOfficialHint')" @click="handleGenerateOfficial">
+        <VBtn v-if="run.status === 'validated'" v-can.write="'workforce.payroll_prepare'" color="success" :loading="store.loading" :title="$t('payroll.actions.generateOfficialHint')" @click="handleGenerateOfficial">
           <VIcon start icon="tabler-file-certificate" />{{ $t('payroll.actions.generateOfficial') }}
         </VBtn>
-        <VBtn v-if="run.status === 'validated'" v-can="'workforce.payroll_export'" color="primary" :loading="store.loading" data-test="pr-export" :title="$t('payroll.actions.exportHint')" @click="handleExport">
+        <VBtn v-if="run.status === 'validated'" v-can.write="'workforce.payroll_export'" color="primary" :loading="store.loading" data-test="pr-export" :title="$t('payroll.actions.exportHint')" @click="handleExport">
           <VIcon start icon="tabler-download" />{{ $t('payroll.actions.export') }}
         </VBtn>
-        <VBtn v-if="run.status === 'computed'" v-can="'workforce.payroll_prepare'" color="warning" variant="outlined" :loading="store.loading" @click="handleRecompute">
+        <VBtn v-if="run.status === 'computed'" v-can.write="'workforce.payroll_prepare'" color="warning" variant="outlined" :loading="store.loading" @click="handleRecompute">
           <VIcon start icon="tabler-refresh" />{{ $t('payroll.actions.recompute') }}
         </VBtn>
-        <VBtn v-if="run.status === 'draft'" v-can="'workforce.payroll_prepare'" color="error" variant="outlined" :loading="store.loading" @click="showDeleteDialog = true">
+        <VBtn v-if="run.status === 'draft'" v-can.write="'workforce.payroll_prepare'" color="error" variant="outlined" :loading="store.loading" @click="showDeleteDialog = true">
           <VIcon start icon="tabler-trash" />{{ $t('payroll.actions.delete') }}
         </VBtn>
       </template>

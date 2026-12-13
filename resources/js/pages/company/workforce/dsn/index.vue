@@ -4,7 +4,7 @@
 // export only ever saw the gateway banner here — the periods page carries the same one-line payroll warning.
 import { useCan } from '@/composables/useCan'
 
-definePage({ meta: { module: 'workforce_payroll', permission: 'workforce.payroll_prepare' } })
+definePage({ meta: { module: 'workforce_payroll', moduleHistory: true, permission: 'workforce.payroll_prepare' } })
 
 const route = useRoute()
 const router = useRouter()
