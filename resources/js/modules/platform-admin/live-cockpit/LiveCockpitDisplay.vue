@@ -169,6 +169,22 @@ const stageNext = () => {
   celebrationTimer = setTimeout(stageNext, CELEBRATION_MS)
 }
 
+// a fact (or a staged scene) belongs on this screen only while it shows one of the indicators the fact concerns —
+// the server filters the feed the same way ; here it also covers what is ALREADY on screen or waiting
+const shownKeys = computed(() => new Set(metrics.value.map(m => m.key)))
+const allowedHere = e => Array.isArray(e?.metrics) && e.metrics.some(k => shownKeys.value.has(k))
+
+// a permission withdrawn (or an indicator hidden) : the strip forgets the facts it may no longer show, the waiting
+// scenes are purged, and a celebration on screen that concerns them ends at once — not only the next ones
+watch(shownKeys, () => {
+  if (contentState.value === 'loading')
+    return
+  facts.value = facts.value.filter(allowedHere)
+  queue.retain(allowedHere)
+  if (celebration.value && !allowedHere(celebration.value))
+    stageNext()
+})
+
 const endCelebrations = () => {
   clearTimeout(celebrationTimer)
   celebrationTimer = null
@@ -189,7 +205,7 @@ const live = useCockpitLive({
 
     // `celebrate` : a fact that JUST happened, never one caught up. Event animations off (or at night without them) :
     // the fact is listed, not staged — but the chime, if allowed, still says it.
-    const parties = list.filter(e => e.celebrate)
+    const parties = list.filter(e => e.celebrate && (contentState.value === 'loading' || allowedHere(e)))
     if (parties.length) {
       if (animate.value) {
         parties.forEach(e => queue.push(e))
@@ -351,10 +367,12 @@ const lockOrientation = async () => {
     else
       await api.lock(wanted)
   }
-  catch { /* not allowed here (not full screen, iOS, desktop) : the quarter turn below takes over */ }
+  catch { /* not allowed here (not full screen, iOS, desktop) : the quarter turn below, ONLY if explicitly chosen */ }
 }
 
-const turned = computed(() => orientationWanted.value !== 'auto' && (orientationWanted.value === 'portrait') !== devicePortrait.value)
+// the artificial quarter turn is never imposed (it can hurt an iPhone's safe areas and touch) : explicit choice only
+const rotateAllowed = computed(() => !props.preview && settings.value.orientation?.rotate === true)
+const turned = computed(() => rotateAllowed.value && orientationWanted.value !== 'auto' && (orientationWanted.value === 'portrait') !== devicePortrait.value)
 
 watch([orientationWanted, fullscreen], lockOrientation)
 

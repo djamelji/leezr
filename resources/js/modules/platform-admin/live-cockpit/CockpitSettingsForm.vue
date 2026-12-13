@@ -259,6 +259,17 @@ const timezones = (() => {
       <p class="text-body-2 text-medium-emphasis mt-2 mb-0">
         {{ t('liveCockpit.profiles.orientation.hint') }}
       </p>
+      <VSwitch
+        :model-value="settings.orientation.rotate"
+        :label="t('liveCockpit.profiles.orientation.rotate')"
+        :disabled="disabled || settings.orientation.mode === 'auto'"
+        hide-details
+        data-test="settings-orientation-rotate"
+        @update:model-value="v => set('orientation', 'rotate', v)"
+      />
+      <p class="text-body-2 text-medium-emphasis mb-0">
+        {{ t('liveCockpit.profiles.orientation.rotateHint') }}
+      </p>
     </section>
 
     <!-- sounds : off by default ; a screen asks for one tap before any sound (browser autoplay rule) -->

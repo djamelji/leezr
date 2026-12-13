@@ -10,7 +10,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sounds: { enabled: false, volume: 60 },
   night: { enabled: false, start: '22:00', end: '07:00', timezone: 'Europe/Paris', dim: 60, animations: false, sounds: false },
   wake_lock: { enabled: true },
-  orientation: { mode: 'auto' }, // auto | portrait | landscape
+  orientation: { mode: 'auto', rotate: false }, // auto | portrait | landscape ; rotate : quarter turn where no lock (explicit)
 })
 
 export const ORIENTATIONS = ['auto', 'portrait', 'landscape']

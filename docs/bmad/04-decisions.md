@@ -38398,7 +38398,7 @@ Mutants (old identity keys, old contribution key, CTP check skipped, line withou
 - Arbitrage ChatGPT (option A) :
   - les points réels sont conservés, même plats ;
   - libellé factuel « Première valeur positive sur la période : <mois> » quand au moins 3 mois nuls précèdent la première valeur positive (jamais « premier revenu historique ») ;
-  - la scène sort de la rotation seulement si la série n'a aucune valeur positive ;
+  - une série entièrement à zéro reste une série valide : une entreprise sans revenus voit sa courbe à zéro (correction ChatGPT avant DEV) ; la scène ne sort de la rotation que si la série est indisponible ou inexploitable (trou, format invalide) ;
   - une valeur nulle reste distincte d'une donnée indisponible.
 - Tuile MRR : sparkline et variation issues de la même série réelle, quand elle est accordée à l'écran.
 
@@ -38414,7 +38414,11 @@ Mutants (old identity keys, old contribution key, CTP check skipped, line withou
 - Aucun nom d'entreprise ni de personne.
 - Une célébration à la fois (`mode="out-in"`). La rotation attend, puis reprend sur la même vue.
 - Si les animations sont coupées (réglage distant, nuit), la scène en cours s'arrête immédiatement et la file est vidée.
-- Un écran qui perd ses indicateurs de paiement ne reçoit plus les faits de paiement : rien de révoqué dans la file.
+- Retrait d'une permission (ou indicateur masqué) — correction ChatGPT avant DEV : chaque scène garde les indicateurs que ses faits concernent. Au changement des indicateurs affichés :
+  - la célébration visible qui en contient un retiré s'arrête aussitôt (sa sortie seulement), pas à son terme ;
+  - les scènes en attente concernées sont purgées de la file (`retain`) ;
+  - le bandeau oublie les faits concernés.
+  Le serveur filtre déjà le flux de la même façon ; le client couvre ce qui est DÉJÀ à l'écran ou en attente.
 
 **Décision — multiformat, orientation, plein écran.**
 - Le Command Center est un conteneur nommé (`container: cc / inline-size`). Ses descendants se dimensionnent en `cqi` et ses points de rupture sont des `@container`.
@@ -38422,7 +38426,7 @@ Mutants (old identity keys, old contribution key, CTP check skipped, line withou
   - Dans l'éditeur de profil, l'aperçu propose 5 formats (TV 16:9, tablette paysage et portrait, téléphone portrait et paysage) et montre la VRAIE mise en page de chacun.
 - Orientation : nouveau groupe de configuration `orientation.mode` = `auto` | `portrait` | `landscape`, borné, hérité du profil et surchargeable par écran (contrat DM-4 inchangé).
   - Sur l'écran : `screen.orientation.lock()` là où le navigateur l'autorise (plein écran, surtout Android).
-  - Sinon, le Command Center pivote d'un quart de tour (TV fixée à la verticale, iOS, ordinateur). Le conteneur mesure la taille pivotée, donc la mise en page est bien celle demandée.
+  - Le quart de tour artificiel n'est JAMAIS imposé (correction ChatGPT avant DEV : zones sûres et interactions tactiles de l'iPhone). Option explicite `orientation.rotate`, désactivée par défaut, bornée, héritée et surchargeable : seulement alors, là où le verrouillage n'a pas lieu (TV fixée à la verticale), le Command Center pivote d'un quart de tour. Le conteneur mesure la taille pivotée, donc la mise en page est bien celle demandée.
   - Jamais dans l'aperçu : le format y est choisi explicitement.
 - Plein écran : bouton « Plein écran » via la Fullscreen API, avec repli WebKit pour l'iPad.
   - Masqué si l'API est absente (iPhone Safari : l'app installée sur l'écran d'accueil est déjà plein écran) ou si la PWA tourne déjà en plein écran.

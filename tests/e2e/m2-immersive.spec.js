@@ -318,16 +318,24 @@ test('4. a burst : grouped, one scene at a time, bounded, never a duplicate', as
   await closeScreen(tv, '04-burst')
 })
 
-test('5. a permission withdrawn DURING a celebration : the total disappears, the screen goes on cleanly', async () => {
+test('5. a permission withdrawn DURING a celebration : the scene showing it ends at once, the queue and the strip are purged', async () => {
   tv = await openScreen()
   await settle(tv)
   payment(companyId, 4200)
   await expect(party(tv)).toBeVisible({ timeout: 10_000 })
   await expect(party(tv).locator('[data-test="cockpit-celebration-total"]')).toBeVisible()
+  // a second payment waits behind it in the queue
+  payment(companyId, 4300)
+  await tv.waitForTimeout(1500)
   withdraw('billing.collected_month')
   await expect.poll(async () => (await display(tv).getAttribute('data-granted').catch(() => '')) || '', { timeout: 30_000 }).not.toContain('billing.collected_month')
+  // the amount on screen is now data this screen may not show : the scene ends AT ONCE (its exit only), not at its term
+  await expect(party(tv)).toHaveCount(0, { timeout: 2000 })
   await expect(tv.locator('[data-test="cockpit-celebration-total"]')).toHaveCount(0)
-  await expect(party(tv)).toHaveCount(0, { timeout: 15_000 })
+  // … the waiting payment scene was purged, never staged later ; the strip no longer lists the payments
+  await tv.waitForTimeout(8000)
+  await expect(party(tv)).toHaveCount(0)
+  await expect(tv.locator('[data-test="cockpit-fact-payment.succeeded"]')).toHaveCount(0)
   await expect(tv.locator('[data-test="cockpit-tile-billing.collected_month"]')).toHaveCount(0)
   await shot(tv, '05-tv-after-withdrawal')
 
@@ -391,9 +399,16 @@ test('7. every size : TV, desktop, tablet, iPhone portrait and landscape — eac
   await closeScreen(tv, '07-sizes')
 })
 
-test('8. orientation : portrait on a landscape TV, landscape on an upright phone — locked where possible, else a quarter turn', async () => {
+test('8. orientation : locked where possible ; the quarter turn ONLY when explicitly chosen (portrait TV, landscape iPhone)', async () => {
   tv = await openScreen()
+  // portrait wanted, no lock possible here, no explicit choice : never an imposed quarter turn
   present({ orientation: { mode: 'portrait' } })
+  await expect(display(tv)).toHaveAttribute('data-orientation', 'portrait', { timeout: 30_000 })
+  await tv.waitForTimeout(1000)
+  await expect(display(tv)).toHaveAttribute('data-turned', 'false')
+
+  // the operator explicitly chooses the quarter turn (a TV mounted vertically)
+  present({ orientation: { mode: 'portrait', rotate: true } })
   await expect(display(tv)).toHaveAttribute('data-turned', 'true', { timeout: 30_000 })
   await settle(tv)
 
@@ -406,7 +421,7 @@ test('8. orientation : portrait on a landscape TV, landscape on an upright phone
   await shot(tv, '08-tv-turned-portrait')
 
   await tv.setViewportSize({ width: 390, height: 844 })
-  present({ orientation: { mode: 'landscape' } })
+  present({ orientation: { mode: 'landscape', rotate: true } })
   await expect(display(tv)).toHaveAttribute('data-orientation', 'landscape', { timeout: 30_000 })
   await expect(display(tv)).toHaveAttribute('data-turned', 'true')
   await settle(tv)

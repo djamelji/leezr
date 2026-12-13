@@ -72,11 +72,25 @@ test('a burst of celebrations : grouped, bounded, never a duplicate, never two c
   assert.equal(q.next().type, 't.e')
 })
 
-test('a zero is a value : a series with one positive month is a scene, an all-zero series is not', async () => {
+test('a zero is a value : a series with one positive month and an all-zero series are both scenes ; unavailable is not', async () => {
   const { exploitable, firstPositive } = await import('../../resources/js/modules/platform-admin/live-cockpit/cockpitTrend.js')
   const series = s => ({ unit: 'series', value: { labels: s.map((_, i) => `2026-${String(i + 1).padStart(2, '0')}`), series: s, currency: 'EUR' } })
   assert.equal(firstPositive([0, 0, 0, 10800]), 3)
   assert.equal(exploitable(series([0, 0, 0, 10800])), true)
-  assert.equal(exploitable(series([0, 0, 0, 0])), false)
+  assert.equal(exploitable(series([0, 0, 0, 0])), true) // a company without revenue : its curve at zero
+  assert.equal(firstPositive([0, 0, 0, 0]), -1) // … and no « first positive value » said
+  assert.equal(exploitable({ unit: 'series', value: { labels: ['a', 'b'], series: [0, null] } }), false) // a gap is not a zero
   assert.equal(exploitable({ unit: 'series', value: null }), false) // unavailable ≠ zero
+})
+
+test('a permission withdrawn : the waiting scenes it concerns are purged, the others stay', () => {
+  const q = createCelebrationQueue()
+  q.push({ id: 'p1', type: 'payment.succeeded', metrics: ['billing.collected_month'], payload: { amount_cents: 2000, currency: 'EUR' } })
+  q.push({ id: 'c1', type: 'company.created', metrics: ['companies.active'] })
+  q.push({ id: 'p2', type: 'payment.succeeded', metrics: ['billing.collected_month'], payload: { amount_cents: 500, currency: 'EUR' } })
+  const shown = new Set(['companies.active'])
+  assert.equal(q.retain(s => s.metrics.some(k => shown.has(k))), 1) // the grouped payment scene (2 facts) goes
+  assert.equal(q.size, 1)
+  assert.equal(q.next().type, 'company.created')
+  assert.equal(q.next(), null)
 })

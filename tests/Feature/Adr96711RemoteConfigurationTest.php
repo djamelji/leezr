@@ -391,6 +391,9 @@ class Adr96711RemoteConfigurationTest extends TestCase
         $url = "/api/platform/devices/{$device->public_id}/presentation";
 
         $this->assertSame('auto', $this->asDevice($access)->getJson('/api/device/config')->json('config.orientation.mode'));
+        // the artificial quarter turn is never imposed : off by default, an explicit and bounded choice
+        $this->assertFalse($this->asDevice($access)->getJson('/api/device/config')->json('config.orientation.rotate'));
+        $this->as($op)->putJson($url, ['overrides' => ['orientation' => ['rotate' => 'maybe']]])->assertStatus(422);
         $this->as($op)->putJson($url, ['overrides' => ['orientation' => ['mode' => 'upside-down']]])->assertStatus(422);
 
         // inherited from a shared profile…
@@ -400,7 +403,8 @@ class Adr96711RemoteConfigurationTest extends TestCase
         $this->assertSame('portrait', $this->asDevice($access)->getJson('/api/device/config')->json('config.orientation.mode'));
 
         // …and overridden for this screen only
-        $this->as($op)->putJson($url, ['overrides' => ['orientation' => ['mode' => 'landscape']]])->assertOk()->assertJsonPath('effective.orientation.mode', 'landscape');
+        $this->as($op)->putJson($url, ['overrides' => ['orientation' => ['mode' => 'landscape', 'rotate' => true]]])->assertOk()
+            ->assertJsonPath('effective.orientation.mode', 'landscape')->assertJsonPath('effective.orientation.rotate', true);
         $this->as($op)->putJson($url, ['overrides' => ['orientation' => null]])->assertOk()->assertJsonPath('effective.orientation.mode', 'portrait');
     }
 }

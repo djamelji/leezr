@@ -124,9 +124,12 @@ export function firstPositive(values) {
   return Array.isArray(values) ? values.findIndex(v => typeof v === 'number' && v > 0) : -1
 }
 
-/** A series worth a scene : drawable AND at least one value > 0 — otherwise the scene leaves the automatic rotation. */
+/**
+ * A series worth a scene : any usable series — an all-zero one included (a company without revenue sees its curve at
+ * zero ; zero is a value). Only an unavailable or malformed series leaves the automatic rotation (never zero ≠ unknown).
+ */
 export function exploitable(metric) {
-  return drawable(metric) && firstPositive(metric.value.series) >= 0
+  return drawable(metric)
 }
 
 /** A late start (three zero months or more before the first positive one) is said, factually — never as « the first revenue ever ». */

@@ -4,7 +4,9 @@
  *  - no duplicate : a fact id is staged at most once (a fact delivered twice by the socket and the feed is one fact) ;
  *  - bursts are grouped : a fact of the same type as one still WAITING joins it (« +3 clients », the payments of a same
  *    currency summed — never two currencies added together) ;
- *  - bounded : at most MAX scenes wait ; beyond, the oldest waiting ones are dropped (the strip still lists every fact).
+ *  - bounded : at most MAX scenes wait ; beyond, the oldest waiting ones are dropped (the strip still lists every fact) ;
+ *  - purgeable : a scene keeps the indicators its facts concern ; when a permission is withdrawn, `retain` drops every
+ *    waiting scene this screen may no longer show (nothing revoked is ever staged later).
  * Pure state machine (tested in tests/js/cockpit-trend.test.mjs) ; the component drives the timing.
  */
 export const MAX_WAITING = 4
@@ -35,11 +37,22 @@ export function createCelebrationQueue(max = MAX_WAITING) {
 
         return true
       }
-      waiting.push({ type: e.type, count: 1, ids: [e.id], amount, at: e.occurred_at || null })
+      waiting.push({ type: e.type, count: 1, ids: [e.id], amount, at: e.occurred_at || null, metrics: Array.isArray(e.metrics) ? [...e.metrics] : [] })
       while (waiting.length > max)
         waiting.shift()
 
       return true
+    },
+
+    /** Keeps only the waiting scenes `allowed(scene)` accepts ; returns how many were dropped. */
+    retain(allowed) {
+      const before = waiting.length
+      for (let i = waiting.length - 1; i >= 0; i--) {
+        if (!allowed(waiting[i]))
+          waiting.splice(i, 1)
+      }
+
+      return before - waiting.length
     },
 
     /** The next scene to stage, removed from the queue ; null when none waits. */

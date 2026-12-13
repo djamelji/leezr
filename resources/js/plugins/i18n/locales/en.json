@@ -7625,7 +7625,9 @@
         "auto": "Automatic",
         "portrait": "Portrait",
         "landscape": "Landscape",
-        "hint": "Automatic follows the device. In portrait or landscape, the screen locks when the browser allows it (full screen); otherwise the Command Center turns a quarter, e.g. for a TV mounted vertically."
+        "hint": "Automatic follows the device. In portrait or landscape, the screen locks where the browser allows it (full screen, mostly Android).",
+        "rotate": "Turn the display if the screen cannot lock",
+        "rotateHint": "Off by default. Turn it on only for a screen mounted the other way (a vertical TV) : the Command Center then turns a quarter."
       }
     },
     "celebrate": {

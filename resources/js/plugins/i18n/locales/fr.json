@@ -7625,7 +7625,9 @@
         "auto": "Automatique",
         "portrait": "Portrait",
         "landscape": "Paysage",
-        "hint": "Automatique suit l'appareil. En portrait ou paysage, l'écran se verrouille quand le navigateur le permet (plein écran) ; sinon le Command Center pivote d'un quart de tour, par exemple pour une TV fixée à la verticale."
+        "hint": "Automatique suit l'appareil. En portrait ou paysage, l'écran se verrouille quand le navigateur le permet (plein écran, surtout Android).",
+        "rotate": "Faire pivoter l'affichage si l'écran ne peut pas se verrouiller",
+        "rotateHint": "Désactivé par défaut. À activer seulement pour un écran fixé dans l'autre sens (TV à la verticale) : le Command Center pivote alors d'un quart de tour."
       }
     },
     "celebrate": {
