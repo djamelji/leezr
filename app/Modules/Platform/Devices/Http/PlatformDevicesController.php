@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform\Devices\Http;
 
+use App\Core\Auth\RecentStepUp;
 use App\Core\Devices\Models\Device;
 use App\Core\Devices\Models\DevicePairing;
 use App\Modules\Platform\Devices\PlatformDeviceOperations;
@@ -40,15 +41,18 @@ class PlatformDevicesController
         ]);
     }
 
-    public function show(string $publicId): JsonResponse
+    public function show(Request $request, string $publicId): JsonResponse
     {
         $device = Device::query()->where('public_id', $publicId)->firstOrFail();
+        $stepUp = $request->hasSession() && $request->user('platform') ? RecentStepUp::validUntil($request->session(), $request->user('platform'), 'platform') : null;
 
         return response()->json(['device' => self::present($device, \App\Core\Devices\DeviceAvailability::supervisionReliable()),
             'sessions' => $device->sessions()->orderByDesc('started_at')->limit(50)
                 ->get(['started_at', 'last_heartbeat_at', 'ended_at', 'closed_at', 'end_reason', 'ip', 'app_version']),
             'responsible' => $device->responsible_user_id ? PlatformUser::query()->find($device->responsible_user_id, ['id', 'first_name', 'last_name'])?->only(['id', 'display_name']) : null,
-            'audit' => self::auditOf($device)]);
+            'audit' => self::auditOf($device),
+            // Mission 2 : until when a recent strong authentication of THIS operator spares the code of an extension
+            'step_up_until' => $stepUp?->format(DATE_ATOM)]);
     }
 
     /** ADR-967.5 — the closed registry, as the pairing dialog offers it (capabilities with the permission they need). */
@@ -112,6 +116,7 @@ class PlatformDevicesController
         if ($refusal = $this->ops->freshFactorRefusal($operator, $input['code'])) {
             return response()->json(['error' => $refusal], $refusal === PlatformDeviceOperations::REFUSED_FACTOR_LOCKED ? 429 : 422);
         }
+        $this->recordStepUp($request, $operator);
         $repair = isset($input['device_id']) ? Device::query()->where('public_id', $input['device_id'])->firstOrFail() : null;
 
         return $this->attempt(fn () => ['pairing' => ['id' => $this->ops->approve($operator, $pairing, $input, $repair)->id, 'status' => 'approved']]);
@@ -143,6 +148,7 @@ class PlatformDevicesController
         if ($refusal = $this->ops->freshFactorRefusal($operator, (string) $request->input('code'))) {
             return response()->json(['error' => $refusal], $refusal === PlatformDeviceOperations::REFUSED_FACTOR_LOCKED ? 429 : 422);
         }
+        $this->recordStepUp($request, $operator);
         $device = Device::query()->where('public_id', $publicId)->firstOrFail();
 
         return $this->attempt(fn () => ['device' => self::present($this->ops->revoke($operator, $device, (string) $request->input('reason')))]);
@@ -155,6 +161,7 @@ class PlatformDevicesController
         if ($refusal = $this->ops->freshFactorRefusal($operator, (string) $request->input('code'))) {
             return response()->json(['error' => $refusal], $refusal === PlatformDeviceOperations::REFUSED_FACTOR_LOCKED ? 429 : 422);
         }
+        $this->recordStepUp($request, $operator);
         $device = Device::query()->where('public_id', $publicId)->firstOrFail();
         $new = PlatformUser::query()->findOrFail((int) $request->input('operator_id'));
 
@@ -170,11 +177,17 @@ class PlatformDevicesController
         $device = Device::query()->where('public_id', $publicId)->firstOrFail();
         // LC-2/LC-3 (owner) : the second factor is asked ONLY when the change extends access (another application, an added
         // capability) ; a code given is always verified. The lifecycle re-decides on the locked row (FreshFactorRequired).
+        // Mission 2 (owner) : an extension also accepts a RECENT strong authentication of this operator in this session
+        // (RecentStepUp, 15 min, strict). Allowed HERE ONLY : pairing, transfer and revocation always ask for a fresh code.
+        // The operator's CURRENT permissions are re-checked by the lifecycle whatever the proof.
         $verified = false;
         if (filled($request->input('code'))) {
             if ($refusal = $this->ops->freshFactorRefusal($operator, (string) $request->input('code'))) {
                 return response()->json(['error' => $refusal], $refusal === PlatformDeviceOperations::REFUSED_FACTOR_LOCKED ? 429 : 422);
             }
+            $this->recordStepUp($request, $operator);
+            $verified = true;
+        } elseif ($request->hasSession() && RecentStepUp::holds($request->session(), $operator, 'platform')) {
             $verified = true;
         }
 
@@ -190,6 +203,13 @@ class PlatformDevicesController
             return response()->json(['error' => 'fresh_factor_required'], 422);
         } catch (\DomainException $e) {
             return response()->json(['error' => 'refused', 'message' => $e->getMessage()], 422);
+        }
+    }
+
+    private function recordStepUp(Request $request, PlatformUser $operator): void
+    {
+        if ($request->hasSession()) {
+            RecentStepUp::record($request->session(), $operator, 'platform');
         }
     }
 

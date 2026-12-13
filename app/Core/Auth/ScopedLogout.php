@@ -30,6 +30,7 @@ final class ScopedLogout
 
         $session = $request->session();
         $session->forget(self::PENDING_2FA[$guard] ?? []);
+        RecentStepUp::forget($session); // Mission 2 : a recent strong authentication never outlives a logout
 
         $other = Auth::guard($guard === 'platform' ? 'web' : 'platform');
         if ($other instanceof SessionGuard && $session->has($other->getName())) {

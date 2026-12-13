@@ -95,7 +95,7 @@ final class DeviceLifecycle
         DeviceApplicationRegistry $applications, callable $operatorHolds, callable $responsibleHolds, ?string $applicationKey = null,
         bool $factorVerified = false): Device
     {
-        [$before, $after] = DB::transaction(function () use ($device, $requested, $capabilities, $applications, $operatorHolds, $responsibleHolds, $applicationKey, $factorVerified) {
+        [$before, $after] = DB::transaction(function () use ($device, $requested, $actor, $capabilities, $applications, $operatorHolds, $responsibleHolds, $applicationKey, $factorVerified) {
             $locked = Device::query()->whereKey($device->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->status === DeviceStatus::REVOKED) {
                 throw new \DomainException('A revoked device can not be given capabilities.');
@@ -119,7 +119,12 @@ final class DeviceLifecycle
             if ($before === $after) {
                 return [$before, $after];
             }
-            $locked->forceFill(['application_key' => $key, 'capabilities' => $granted, 'config_version' => (int) $locked->config_version + 1])->save();
+            $switched = $key !== $locked->application_key;
+            $locked->forceFill(['application_key' => $key, 'capabilities' => $granted, 'config_version' => (int) $locked->config_version + 1,
+                // ADR-967.11 : another application starts from its own defaults — never the previous application's settings
+                ...($switched ? ['profile_id' => null, 'config_overrides' => null] : []),
+            ])->save();
+            DeviceConfigHistory::record($locked, $actor, $switched ? 'application' : 'capabilities');
             $device->setRawAttributes($locked->getAttributes(), true);
 
             return [$before, $after];

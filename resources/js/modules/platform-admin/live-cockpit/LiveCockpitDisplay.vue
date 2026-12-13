@@ -25,6 +25,9 @@ const props = defineProps({
   request: { type: Function, required: true },
   connection: { type: String, required: true }, // connected | interrupted
   configVersion: { type: Number, default: null },
+
+  // ADR-967.11 (DM-4) : the effective configuration served to the device (in memory) ; the operator preview passes its own
+  config: { type: Object, default: () => ({}) },
   now: { type: Number, required: true },
   deviceName: { type: String, default: '' },
   wake: { type: Object, default: null }, // { state: Ref<string>, request() } — the shell's wake lock

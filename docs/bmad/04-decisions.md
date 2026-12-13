@@ -37680,3 +37680,57 @@ Fournisseurs, palier L :
 - les résultats réels et les réserves.
 
 **Portée historique.** Voir le rapport de requalification (P1c-5.3 et ADR antérieurs) : les preuves concernées sont requalifiées puis consolidées sur un SHA cumulatif propre, sans rouvrir les ADR.
+
+### ADR-967.11 — Mission 2 / DM-4 : configuration distante complète, authentification renforcée récente, écran d'attente
+
+**Contexte.** Mission 2 (mandat : `docs/bmad/device-manager-live-cockpit/M2-mandat.md`, GO ChatGPT 2026-12-13) : ne plus
+jamais toucher physiquement un appareil après son installation. Corrections du propriétaire intégrées sans nouveau lot :
+- réutiliser une 2FA réussie de moins de 15 minutes pour les extensions d'accès ;
+- expliquer pourquoi un code est demandé ;
+- un véritable écran d'attente pour l'affichage générique.
+
+**Décision — configuration (générique, Core).**
+- Contrat `ConfigurableDeviceApplication` (extension de `DeviceApplication`) : `configDefaults`, `baseConfig` (couche héritée, ex. profil), `normalizeConfig` (bornage, restreint aux capacités **actuelles**), `acceptsProfile`, `groupRules`. Le Device Manager ne sait pas ce qu'un réglage signifie.
+- `DeviceConfiguration` : configuration effective = défauts ← base ← surcharges de l'appareil, groupe par groupe, puis normalisée. Une configuration ordonne, masque, temporise ou habille ce qui est attribué ; elle n'attribue jamais rien.
+- `GET /api/device/config` :
+  - ETag comparé **après** `device.auth` (jeton, statut, couverture de chaque capacité revérifiés à chaque requête) ; 304 seulement ensuite ;
+  - l'ETag couvre identité, statut, application, capacités, version et valeurs effectives ;
+  - `no-store` : l'écran garde la configuration **en mémoire** et envoie lui-même `If-None-Match`.
+- Version désirée / appliquée :
+  - la version confirmée au battement est celle **réellement reçue** de `/config` ;
+  - un changement fait hors ligne reste « en attente » sur Platform, puis s'applique au premier battement après la reconnexion.
+- Historique (`platform_device_config_revisions`, additif) :
+  - une ligne par version, et une à chaque appairage : application, capacités, profil, surcharges, auteur explicite (`DeviceActor`), nature du changement ;
+  - 50 dernières par appareil ;
+  - écrit dans la transaction qui incrémente la version.
+- Restauration (`POST …/config/revisions/{id}/restore`, `manage_devices`, sans 2FA) :
+  - réapplique la **présentation** (profil et surcharges) comme nouvelle version, auditée `device.config_restored` ;
+  - ne rétablit jamais une capacité ni une application ; une révision d'une autre application est refusée ;
+  - le résultat est filtré par les capacités du jour.
+- Un changement d'application repart des défauts de la nouvelle application (profil et surcharges remis à zéro).
+
+**Décision — authentification renforcée récente (`App\Core\Auth\RecentStepUp`, transversal).** Aucun mécanisme existant (vérifié avec Claude Code 1).
+- Après une vérification 2FA réussie (appairage, transfert, révocation, extension), la session serveur garde une preuve. Jamais le code.
+- La preuve est liée à :
+  - la garde et l'utilisateur ;
+  - l'identifiant de session (une session régénérée n'a plus de preuve) ;
+  - une empreinte HMAC du facteur actif et du mot de passe (désactivation, réenrôlement ou changement de mot de passe : preuve caduque).
+- Expiration stricte à 15 min (`auth.step_up.window`), sans glissement. Oubliée par `ScopedLogout`.
+- **Consultée uniquement** pour une extension d'accès (`PUT …/capabilities`). Appairage, transfert et révocation exigent toujours un code frais. Les droits **actuels** de l'opérateur sont revérifiés quelle que soit la preuve.
+- La fiche renvoie `step_up_until`. Tant qu'elle est valable, Contenu n'affiche pas le champ de code ; la page dit toujours pourquoi une extension est protégée, et rappelle que retirer, réordonner ou masquer n'en demande jamais.
+
+**Décision — écran d'attente (`/display` sans application).** Appareil appairé et authentifié sans vue d'application :
+- fond sombre épuré ;
+- vrai logo (composant `BrandLogo`, nom et couleur primaire du branding Platform) ;
+- « En attente de contenu » ;
+- état de connexion discret et nom de l'écran ;
+- ni bouton, ni formulaire, ni détail technique ;
+- anti-veille maintenue quand le navigateur le permet.
+
+Il attend seul sa configuration et rejoint l'application attribuée dès sa modification, sans rechargement.
+
+**Conséquences.**
+- La 2FA n'est demandée qu'une fois par séquence d'administration.
+- Les modifications ordinaires n'en demandent aucune.
+- Toute modification d'écran est historisée et réversible, sans jamais rouvrir un droit retiré.
+- Tests : `Adr96711RemoteConfigurationTest`. Recette : `tests/e2e/m2-remote-config.spec.js`, captures `e2e-m2/`.

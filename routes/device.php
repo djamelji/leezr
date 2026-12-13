@@ -15,6 +15,7 @@ Route::middleware(['module.active:platform.devices'])->group(function () {
     Route::post('/token/forget', [DeviceAuthController::class, 'forget'])->middleware('throttle:30,1,devices-token-forget');
 
     Route::get('/me', [DeviceAuthController::class, 'me'])->middleware('device.auth:device.config.read');
+    Route::get('/config', \App\Modules\Platform\Devices\Http\DeviceConfigController::class)->middleware('device.auth:device.config.read'); // ADR-967.11 (DM-4)
     Route::post('/heartbeat', [DeviceAuthController::class, 'heartbeat'])->middleware('device.auth:device.heartbeat');   // ADR-967.3
     // ADR-967.8 (LC-1.2) — the metrics granted to a Live Cockpit screen (aggregates only, same registry and cache as Platform)
     Route::get('/cockpit/metrics', \App\Modules\Platform\LiveCockpit\Http\DeviceCockpitController::class)

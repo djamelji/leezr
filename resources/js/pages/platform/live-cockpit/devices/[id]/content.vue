@@ -59,6 +59,7 @@ onMounted(async () => {
     ])
 
     device.value = d.device
+    stepUpUntil.value = d.step_up_until ? new Date(d.step_up_until) : null
     applications.value = a.applications
     targetApplication.value = d.device.application
     selection.value = (d.device.capabilities || []).filter(c => !INTRINSIC.includes(c))
@@ -129,9 +130,25 @@ const current = computed(() => (device.value?.capabilities || []).filter(c => !I
 const changed = computed(() => applicationChanges.value || selection.value.length !== current.value.length || selection.value.some(c => !current.value.includes(c)))
 
 // a fresh second factor only when access is extended : another application, or a capability not held yet
-const needsFactor = computed(() => applicationChanges.value || selection.value.some(c => !current.value.includes(c)))
+const added = computed(() => selection.value.filter(c => !current.value.includes(c)))
+const needsFactor = computed(() => applicationChanges.value || added.value.length > 0)
+
+// the operator is told WHY a code is asked, and that ordinary arranging never asks for one (owner's feedback on DEV)
+const factorReason = computed(() => applicationChanges.value ? t('liveCockpit.space.factorReasonApplication') : t('liveCockpit.space.factorReasonAdded', { count: added.value.length }))
+
+// Mission 2 (owner) : a strong authentication passed less than 15 min ago in this session spares the code of an
+// extension. The server decides (and re-checks rights) ; the page only stops asking while the proof is valid.
+const stepUpUntil = ref(null)
+const now = ref(Date.now())
+const clock = setInterval(() => { now.value = Date.now() }, 15000)
+
+onBeforeUnmount(() => clearInterval(clock))
+
+const recentProof = computed(() => !!stepUpUntil.value && stepUpUntil.value.getTime() - now.value > 30000)
+const asksCode = computed(() => needsFactor.value && !recentProof.value)
+const recentUntil = computed(() => stepUpUntil.value?.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) || '')
 const codeValid = computed(() => /^(?:\d{6}|[\da-z]{4}-[\da-z]{4})$/i.test(code.value))
-const canSave = computed(() => !acting.value && editable.value && changed.value && (!needsFactor.value || codeValid.value))
+const canSave = computed(() => !acting.value && editable.value && changed.value && (!asksCode.value || codeValid.value))
 
 const save = async () => {
   acting.value = true
@@ -139,13 +156,15 @@ const save = async () => {
   try {
     await $platformApi(`/devices/${device.value.id}/capabilities`, {
       method: 'PUT',
-      body: { capabilities: selection.value, ...(needsFactor.value ? { code: code.value } : {}), ...(applicationChanges.value ? { application_key: targetApplication.value } : {}) },
+      body: { capabilities: selection.value, ...(asksCode.value ? { code: code.value } : {}), ...(applicationChanges.value ? { application_key: targetApplication.value } : {}) },
     })
 
     // back to the sheet ; the confirmation travels in the history state, never in the URL
     await router.push({ ...sheet.value, state: { done: 'capabilities' } })
   }
   catch (e) {
+    if (e?.response?._data?.error === 'fresh_factor_required')
+      stepUpUntil.value = null // the window closed meanwhile : ask for the code now
     error.value = t(errorKey(e))
     code.value = ''
   }
@@ -217,26 +236,46 @@ const save = async () => {
             <VCol
               v-if="needsFactor"
               cols="12"
-              sm="6"
-              md="4"
+              md="8"
+              lg="6"
             >
-              <div
-                id="content-otp-hint"
-                class="text-body-2 mb-2"
+              <VAlert
+                type="info"
+                variant="tonal"
+                density="compact"
+                class="mb-3"
+                data-test="capabilities-factor-reason"
               >
-                {{ auth.twoFactorEnabled ? t('devices.secondFactor.hint') : t('devices.secondFactor.notEnabled') }}
-              </div>
-              <AppTextField
-                v-model="code"
-                :label="t('devices.secondFactor.label')"
-                type="text"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="9"
-                aria-describedby="content-otp-hint"
-                style="letter-spacing: 4px;"
-                data-test="action-otp"
-              />
+                <div>{{ factorReason }}</div>
+                <div
+                  v-if="recentProof"
+                  data-test="capabilities-factor-recent"
+                >
+                  {{ t('liveCockpit.space.factorRecent', { time: recentUntil }) }}
+                </div>
+                <div class="text-medium-emphasis">
+                  {{ t('liveCockpit.space.factorNever') }}
+                </div>
+              </VAlert>
+              <template v-if="asksCode">
+                <div
+                  id="content-otp-hint"
+                  class="text-body-2 mb-2"
+                >
+                  {{ auth.twoFactorEnabled ? t('devices.secondFactor.hint') : t('devices.secondFactor.notEnabled') }}
+                </div>
+                <AppTextField
+                  v-model="code"
+                  :label="t('devices.secondFactor.label')"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  maxlength="9"
+                  aria-describedby="content-otp-hint"
+                  style="letter-spacing: 4px; max-inline-size: 18rem;"
+                  data-test="action-otp"
+                />
+              </template>
             </VCol>
           </VRow>
           <VAlert

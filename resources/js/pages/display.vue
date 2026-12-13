@@ -30,6 +30,7 @@ definePage({
 })
 
 import AppQrCode from '@/core/components/AppQrCode.vue'
+import BrandLogo from '@/components/BrandLogo.vue'
 import { usePublicTheme } from '@/composables/usePublicTheme'
 import { useScreenWakeLock } from '@/composables/useScreenWakeLock'
 import { displayForApplication } from '@/core/devices/deviceDisplays'
@@ -62,7 +63,12 @@ const configVersion = ref(null)
 const view = computed(() => displayForApplication(application.value))
 const live = computed(() => ['connected', 'interrupted'].includes(state.value))
 const showsApp = computed(() => !!view.value && live.value)
-const wake = useScreenWakeLock(showsApp)
+
+// Mission 2 (owner) : paired and authenticated, but no application view assigned (the generic display) — a
+// professional waiting screen : the brand, « waiting for content », a discreet connection state, kept awake. It waits
+// for its configuration by itself and goes to the assigned application as soon as Platform changes it.
+const waiting = computed(() => live.value && !view.value)
+const wake = useScreenWakeLock(computed(() => showsApp.value || waiting.value))
 
 // the URL follows the device : its application's page once connected, /display when it must pair again
 watch([view, state], () => {
@@ -185,8 +191,8 @@ const jitter = s => s * (0.9 + Math.random() * 0.2)
 // stop the heartbeat and the application view for good. Every device request is now bounded ; a timeout is a network error.
 const REQUEST_TIMEOUT_MS = 15000
 
-const call = async (path, { body, bearer = false, method = null } = {}) => {
-  const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Leezr-Device': '1' }
+const call = async (path, { body, bearer = false, method = null, headers: extra = {} } = {}) => {
+  const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Leezr-Device': '1', ...extra }
   if (bearer && accessToken)
     headers.Authorization = `Bearer ${accessToken}`
 
@@ -206,7 +212,7 @@ const call = async (path, { body, bearer = false, method = null } = {}) => {
     try { data = await res.json() }
     catch { /* empty body */ }
 
-    return { status: res.status, data }
+    return { status: res.status, data, etag: res.headers.get('ETag') }
   }
   finally {
     clearTimeout(timeout)
@@ -314,12 +320,34 @@ const telemetry = async () => {
   return out
 }
 
+// ADR-967.11 (DM-4) : the configuration is read from /config with its validator, kept IN MEMORY only (never stored).
+// The version reported to the heartbeat is the one actually RECEIVED : a configuration changed while the screen was
+// offline is still « pending » on Platform, and is fetched at the first heartbeat after the reconnection.
+const deviceConfig = ref({})
+let configEtag = null
+
+const readConfig = async () => {
+  const r = await call('/config', { bearer: true, method: 'GET', headers: configEtag ? { 'If-None-Match': configEtag } : {} }).catch(() => null)
+  if (r?.status === 200) {
+    configEtag = r.etag || null
+    application.value = r.data.application || ''
+    deviceConfig.value = r.data.config || {}
+    configVersion.value = r.data.config_version ?? null
+  }
+
+  return r?.status ?? 0 // 0 : network — the version stays unconfirmed, the next heartbeat retries
+}
+
 const readMe = async () => {
   const me = await call('/me', { bearer: true }).catch(() => null)
   if (me?.status === 200) {
     deviceName.value = me.data.device?.name || deviceName.value
-    application.value = me.data.device?.application || ''
-    configVersion.value = me.data.device?.config_version ?? null
+
+    const status = await readConfig()
+    if (status !== 0 && status !== 200 && status !== 304) { // no configuration served : the application alone
+      application.value = me.data.device?.application || ''
+      configVersion.value = me.data.device?.config_version ?? null
+    }
   }
 }
 
@@ -525,6 +553,7 @@ const stateColor = computed(() => ({ connected: 'success', interrupted: 'warning
       :request="deviceRequest"
       :connection="state"
       :config-version="configVersion"
+      :config="deviceConfig"
       :now="now"
       :device-name="deviceName"
       :wake="wake"
@@ -590,10 +619,57 @@ const stateColor = computed(() => ({ connected: 'success', interrupted: 'warning
       :request="deviceRequest"
       :connection="state"
       :config-version="configVersion"
+      :config="deviceConfig"
       :now="now"
       @config-changed="onConfigSignal"
     />
   </main>
+
+  <VThemeProvider
+    v-else-if="waiting"
+    theme="dark"
+    with-background
+  >
+    <main
+      class="display-shell display-waiting"
+      data-test="display-waiting"
+      :data-state="state"
+    >
+      <div class="display-waiting-center">
+        <BrandLogo
+          size="display"
+          class="display-waiting-logo"
+        />
+        <p
+          class="display-waiting-title"
+          data-test="display-waiting-title"
+        >
+          {{ t('devices.display.waitingTitle') }}
+        </p>
+      </div>
+      <footer class="display-waiting-footer">
+        <span
+          class="display-waiting-status"
+          role="status"
+          aria-live="polite"
+          data-test="display-state"
+          :data-state="state"
+        >
+          <span
+            class="display-waiting-dot"
+            :class="state === 'interrupted' ? 'is-warning' : 'is-ok'"
+            aria-hidden="true"
+          />
+          {{ t(`devices.display.waitingState.${state}`) }}
+        </span>
+        <span
+          v-if="deviceName"
+          class="display-waiting-name"
+          data-test="display-device-name"
+        >{{ deviceName }}</span>
+      </footer>
+    </main>
+  </VThemeProvider>
 
   <div
     v-else
@@ -689,6 +765,73 @@ const stateColor = computed(() => ({ connected: 'success', interrupted: 'warning
 <style scoped>
 .display-shell {
   min-block-size: 100dvh;
+}
+
+/* Mission 2 — the waiting screen of the generic display : dark, centred brand, nothing technical */
+.display-waiting {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: clamp(1.5rem, 4vmin, 3rem);
+  background: radial-gradient(ellipse at 50% 40%, rgba(var(--v-theme-primary), 0.14), transparent 60%), rgb(var(--v-theme-background));
+  color: rgb(var(--v-theme-on-background));
+  cursor: none;
+}
+
+.display-waiting-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 3vmin, 2rem);
+  text-align: center;
+}
+
+.display-waiting-title {
+  margin: 0;
+  font-size: clamp(1rem, 2.6vmin, 1.5rem);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.display-waiting-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  opacity: 0.55;
+}
+
+.display-waiting-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.display-waiting-dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+}
+
+.display-waiting-dot.is-ok {
+  background: rgb(var(--v-theme-success));
+}
+
+.display-waiting-dot.is-warning {
+  background: rgb(var(--v-theme-warning));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .display-waiting-logo {
+    animation: display-waiting-breathe 6s ease-in-out infinite;
+  }
+}
+
+@keyframes display-waiting-breathe {
+  50% { opacity: 0.75; }
 }
 
 .user-code {

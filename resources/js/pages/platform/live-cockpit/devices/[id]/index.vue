@@ -50,6 +50,7 @@ const load = async () => {
     const data = await $platformApi(`/devices/${route.params.id}`)
 
     device.value = data.device
+    loadRevisions()
     sessions.value = data.sessions
     audit.value = data.audit
     responsible.value = data.responsible
@@ -60,6 +61,40 @@ const load = async () => {
   }
   finally {
     loading.value = false
+  }
+}
+
+// ── configuration versions (ADR-967.11, DM-4) ────────────────────────────
+// Every version the screen was given, newest first. Restoring re-applies a previous PRESENTATION as a new version (no
+// second factor : it extends nothing) ; capabilities and application are never restored.
+const revisions = ref([])
+const restoring = ref(null)
+const restoreDone = ref(false)
+const restoreError = ref('')
+
+const loadRevisions = async () => {
+  const cfg = await $platformApi(`/devices/${route.params.id}/config`).catch(() => null)
+  if (cfg)
+    revisions.value = cfg.history || []
+}
+
+const canRestore = r => auth.hasPermission('manage_devices') && device.value?.status !== 'revoked' && r.restorable && r.config_version !== device.value?.config_version
+const changeLabel = r => t(`liveCockpit.space.revisions.change.${r.change}`)
+
+const restore = async r => {
+  restoring.value = r.id
+  restoreDone.value = false
+  restoreError.value = ''
+  try {
+    await $platformApi(`/devices/${device.value.id}/config/revisions/${r.id}/restore`, { method: 'POST' })
+    restoreDone.value = true
+    await load()
+  }
+  catch (e) {
+    restoreError.value = t(errorKey(e))
+  }
+  finally {
+    restoring.value = null
   }
 }
 
@@ -528,6 +563,107 @@ const confirmAction = async () => {
                   class="text-center text-disabled"
                 >
                   {{ t('devices.history.empty') }}
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
+        </VCard>
+
+        <!-- Configuration versions (ADR-967.11) -->
+        <VCard
+          class="mb-6"
+          :title="t('liveCockpit.space.revisions.title')"
+          data-test="device-revisions"
+        >
+          <VCardText class="pt-0 text-body-2 text-medium-emphasis">
+            {{ t('liveCockpit.space.revisions.subtitle') }}
+          </VCardText>
+          <VCardText
+            v-if="restoreDone || restoreError"
+            class="pt-0"
+          >
+            <VAlert
+              :type="restoreError ? 'error' : 'success'"
+              variant="tonal"
+              density="compact"
+              role="status"
+              data-test="revision-restored"
+            >
+              {{ restoreError || t('liveCockpit.space.revisions.restored') }}
+            </VAlert>
+          </VCardText>
+          <VTable density="comfortable">
+            <thead>
+              <tr>
+                <th scope="col">
+                  {{ t('liveCockpit.space.revisions.version') }}
+                </th>
+                <th scope="col">
+                  {{ t('devices.audit.when') }}
+                </th>
+                <th scope="col">
+                  {{ t('liveCockpit.space.revisions.changeTitle') }}
+                </th>
+                <th scope="col">
+                  {{ t('devices.audit.who') }}
+                </th>
+                <th
+                  scope="col"
+                  class="text-end"
+                >
+                  <span class="d-sr-only">{{ t('liveCockpit.space.revisions.restore') }}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="r in revisions"
+                :key="r.id"
+                :data-test="`revision-${r.id}`"
+              >
+                <td class="text-no-wrap">
+                  v{{ r.config_version }}
+                  <VChip
+                    v-if="r.config_version === device.config_version && r === revisions[0]"
+                    size="x-small"
+                    color="primary"
+                    variant="tonal"
+                    class="ms-2"
+                  >
+                    {{ t('liveCockpit.space.revisions.current') }}
+                  </VChip>
+                </td>
+                <td class="text-no-wrap">{{ formatDateTime(r.created_at) }}</td>
+                <td>{{ changeLabel(r) }}</td>
+                <td class="text-no-wrap">{{ auditActor(r) }}</td>
+                <td class="text-end">
+                  <VBtn
+                    v-if="canRestore(r)"
+                    icon
+                    size="small"
+                    variant="tonal"
+                    :loading="restoring === r.id"
+                    :disabled="!!restoring"
+                    :aria-label="t('liveCockpit.space.revisions.restoreVersion', { version: r.config_version })"
+                    :data-test="`revision-restore-${r.id}`"
+                    @click="restore(r)"
+                  >
+                    <VIcon icon="tabler-history" />
+                    <VTooltip
+                      activator="parent"
+                      location="top"
+                    >
+                      {{ t('liveCockpit.space.revisions.restore') }}
+                    </VTooltip>
+                  </VBtn>
+                </td>
+              </tr>
+              <tr v-if="!revisions.length">
+                <td
+                  colspan="5"
+                  class="text-center text-disabled"
+                >
+                  {{ t('liveCockpit.space.revisions.empty') }}
                 </td>
               </tr>
             </tbody>

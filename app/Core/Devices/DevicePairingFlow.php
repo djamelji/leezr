@@ -204,6 +204,8 @@ final class DevicePairingFlow
                 'platform_info' => $pairing->declared_info ?? $device->platform_info,
             ])->save();
             $pairing->forceFill(['status' => DevicePairing::CONSUMED, 'device_id' => $device->id])->save();
+            // ADR-967.11 : the history starts (or resumes, on re-pairing) with what the approver granted
+            DeviceConfigHistory::record($device, $pairing->decided_by ? DeviceActor::operator((int) $pairing->decided_by) : DeviceActor::system(), 'paired');
 
             return ['device' => $device, 'tokens' => $this->tokens->issueNewFamily($device, $ip)];
         });

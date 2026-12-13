@@ -7085,7 +7085,8 @@
         "refresh_reuse_detected": "Device suspended: token reuse detected",
         "capabilities_changed": "Device content changed",
         "application_changed": "Device application changed",
-        "display_changed": "Device display changed"
+        "display_changed": "Device display changed",
+        "config_restored": "Device configuration restored"
       }
     },
     "actionCode": "Technical code"
@@ -7429,7 +7430,30 @@
       "moveDown": "Move {name} down",
       "shown": "Show {name}",
       "layoutSave": "Save display",
-      "layoutSaved": "Display saved. The screen applies it at its next heartbeat."
+      "layoutSaved": "Layout saved. The screen applies it automatically, without reloading.",
+      "factorReasonApplication": "The screen changes application: this extends its access, protected by two-factor authentication.",
+      "factorReasonAdded": "You add {count} indicator(s) the screen could not read yet: this extends its access, protected by two-factor authentication.",
+      "factorNever": "Removing, reordering or hiding an indicator never asks for a code.",
+      "factorRecent": "Recent strong authentication, valid until {time}: no code to type. Your current rights are still checked.",
+      "revisions": {
+        "title": "Configuration versions",
+        "subtitle": "Every version the screen received. Restoring re-applies a previous presentation, never a withdrawn right.",
+        "version": "Version",
+        "changeTitle": "Change",
+        "current": "Current",
+        "restore": "Restore",
+        "restored": "Presentation restored: the screen applies it automatically.",
+        "empty": "No version recorded.",
+        "change": {
+          "paired": "Pairing",
+          "application": "Application change",
+          "capabilities": "Granted indicators",
+          "presentation": "Presentation",
+          "profile": "Display profile",
+          "restore": "Restore"
+        },
+        "restoreVersion": "Restore version {version}"
+      }
     },
     "command": {
       "brand": "Platform Command Center",
@@ -7702,7 +7726,7 @@
       "noOperator": "No other operator can manage devices.",
       "capabilities": "Change content",
       "capabilitiesTitle": "Screen content",
-      "capabilitiesHint": "Choose what « {name} » shows. The change applies without re-pairing, at the screen's next refresh.",
+      "capabilitiesHint": "Choose what « {name} » shows. The change reaches the screen automatically, without re-pairing or reloading.",
       "capabilitiesDone": "Device content changed."
     },
     "display": {
@@ -7744,6 +7768,11 @@
         "unsupported": "This browser can not keep the screen on",
         "idle": "",
         "retry": "Keep the screen on"
+      },
+      "waitingTitle": "Waiting for content",
+      "waitingState": {
+        "connected": "Connected",
+        "interrupted": "Reconnecting…"
       }
     }
   },

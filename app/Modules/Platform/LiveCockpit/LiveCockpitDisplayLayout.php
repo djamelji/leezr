@@ -20,10 +20,14 @@ final class LiveCockpitDisplayLayout
 {
     public function __construct(private readonly AuditLogger $audit) {}
 
-    /** The granted metric keys, in the operator's order, without the hidden ones. $inRegistryOrder : the default order. */
+    /**
+     * The granted metric keys, in the operator's order, without the hidden ones. $inRegistryOrder : the default order.
+     * ADR-967.11 : read from the EFFECTIVE configuration (defaults ← profile ← the device's own layout), normalised to
+     * the grant.
+     */
     public static function displayed(Device $device, array $inRegistryOrder): array
     {
-        $layout = (array) (($device->config_overrides ?? [])['display'] ?? []);
+        $layout = self::effective($device);
         $hidden = array_flip((array) ($layout['hidden'] ?? []));
         $order = array_values(array_intersect((array) ($layout['order'] ?? []), $inRegistryOrder));
         $rest = array_values(array_diff($inRegistryOrder, $order));
@@ -31,6 +35,13 @@ final class LiveCockpitDisplayLayout
         return array_values(array_filter([...$order, ...$rest], fn ($k) => ! isset($hidden[$k])));
     }
 
+    /** @return array{order: list<string>, hidden: list<string>} the layout the device actually applies */
+    public static function effective(Device $device): array
+    {
+        return (array) (app(\App\Core\Devices\DeviceConfiguration::class)->effective($device)['display'] ?? ['order' => [], 'hidden' => []]);
+    }
+
+    /** The device's OWN layout (its override), as the operator set it. */
     public static function of(Device $device): array
     {
         $layout = (array) (($device->config_overrides ?? [])['display'] ?? []);
@@ -40,7 +51,7 @@ final class LiveCockpitDisplayLayout
 
     public function change(PlatformUser $operator, Device $device, array $order, array $hidden): Device
     {
-        [$before, $after] = DB::transaction(function () use ($device, $order, $hidden) {
+        [$before, $after] = DB::transaction(function () use ($operator, $device, $order, $hidden) {
             $locked = Device::query()->whereKey($device->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->status === DeviceStatus::REVOKED) {
                 throw new \DomainException('A revoked device has no display.');
@@ -61,6 +72,7 @@ final class LiveCockpitDisplayLayout
             }
             $overrides['display'] = $after;
             $locked->forceFill(['config_overrides' => $overrides, 'config_version' => (int) $locked->config_version + 1])->save();
+            \App\Core\Devices\DeviceConfigHistory::record($locked, \App\Core\Devices\DeviceActor::operator($operator->id), 'presentation');
             $device->setRawAttributes($locked->getAttributes(), true);
 
             return [$before, $after];

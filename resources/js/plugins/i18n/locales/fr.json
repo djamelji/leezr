@@ -7085,7 +7085,8 @@
         "refresh_reuse_detected": "Appareil suspendu : réutilisation de jeton détectée",
         "capabilities_changed": "Contenu de l'appareil modifié",
         "application_changed": "Application de l'appareil modifiée",
-        "display_changed": "Affichage de l'appareil modifié"
+        "display_changed": "Affichage de l'appareil modifié",
+        "config_restored": "Configuration de l'appareil restaurée"
       }
     },
     "actionCode": "Code technique"
@@ -7429,7 +7430,30 @@
       "moveDown": "Descendre {name}",
       "shown": "Afficher {name}",
       "layoutSave": "Enregistrer l'affichage",
-      "layoutSaved": "Affichage enregistré. L'écran l'applique à son prochain battement."
+      "layoutSaved": "Affichage enregistré. L'écran l'applique automatiquement, sans rechargement.",
+      "factorReasonApplication": "L'écran change d'application : c'est une extension d'accès, protégée par la double authentification.",
+      "factorReasonAdded": "Vous ajoutez {count} indicateur(s) que l'écran ne lisait pas encore : c'est une extension d'accès, protégée par la double authentification.",
+      "factorNever": "Retirer, réordonner ou masquer un indicateur ne demande jamais de code.",
+      "factorRecent": "Authentification renforcée récente, valable jusqu'à {time} : aucun code à saisir. Vos droits actuels restent vérifiés.",
+      "revisions": {
+        "title": "Versions de la configuration",
+        "subtitle": "Chaque version reçue par l'écran. Restaurer réapplique une présentation précédente, sans jamais rétablir un droit retiré.",
+        "version": "Version",
+        "changeTitle": "Changement",
+        "current": "Actuelle",
+        "restore": "Restaurer",
+        "restored": "Présentation restaurée : l'écran l'applique automatiquement.",
+        "empty": "Aucune version enregistrée.",
+        "change": {
+          "paired": "Appairage",
+          "application": "Changement d'application",
+          "capabilities": "Indicateurs autorisés",
+          "presentation": "Présentation",
+          "profile": "Profil d'affichage",
+          "restore": "Restauration"
+        },
+        "restoreVersion": "Restaurer la version {version}"
+      }
     },
     "command": {
       "brand": "Platform Command Center",
@@ -7702,7 +7726,7 @@
       "noOperator": "Aucun autre opérateur ne peut gérer les appareils.",
       "capabilities": "Modifier le contenu",
       "capabilitiesTitle": "Contenu de l'écran",
-      "capabilitiesHint": "Choisissez ce que « {name} » affiche. Le changement s'applique sans réappairage, dès le prochain rafraîchissement de l'écran.",
+      "capabilitiesHint": "Choisissez ce que « {name} » affiche. Le changement s'applique automatiquement sur l'écran, sans réappairage ni rechargement.",
       "capabilitiesDone": "Contenu de l'appareil modifié."
     },
     "display": {
@@ -7744,6 +7768,11 @@
         "unsupported": "Ce navigateur ne peut pas garder l'écran allumé",
         "idle": "",
         "retry": "Garder l'écran allumé"
+      },
+      "waitingTitle": "En attente de contenu",
+      "waitingState": {
+        "connected": "Connecté",
+        "interrupted": "Reconnexion en cours…"
       }
     }
   },
