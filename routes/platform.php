@@ -653,7 +653,12 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::middleware(['platform.permission:view_devices|manage_devices'])->group(function () {
             Route::get('/devices', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'index']);
             Route::get('/devices/{publicId}', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'show'])->whereUlid('publicId');
-            Route::get('/devices/{publicId}/config', [\App\Modules\Platform\Devices\Http\PlatformDeviceConfigController::class, 'show'])->whereUlid('publicId'); // ADR-967.11 // ADR-967.5 : /devices/applications and /devices/operators are not ids
+            Route::get('/devices/{publicId}/config', [\App\Modules\Platform\Devices\Http\PlatformDeviceConfigController::class, 'show'])->whereUlid('publicId'); // ADR-967.11
+            Route::middleware('module.active:platform.live_cockpit')->group(function () { // ADR-967.12 (LC-4)
+                Route::get('/live-cockpit/profiles', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'index']);
+                Route::get('/live-cockpit/profiles/{publicId}', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'show'])->whereUlid('publicId');
+                Route::get('/devices/{publicId}/presentation', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'showPresentation'])->whereUlid('publicId');
+            }); // ADR-967.5 : /devices/applications and /devices/operators are not ids
         });
         Route::middleware(['platform.permission:manage_devices'])->group(function () {
             // ADR-967.5 : what the pairing and transfer dialogs offer (closed registry ; operators able to take a device)
@@ -671,6 +676,13 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
             Route::put('/devices/{publicId}/capabilities', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'capabilities']); // ADR-967.8
             Route::put('/devices/{publicId}/display', \App\Modules\Platform\LiveCockpit\Http\CockpitDeviceLayoutController::class) // LC-2/LC-3 : layout, no second factor
                 ->middleware('module.active:platform.live_cockpit');
+            // ADR-967.12 (LC-4) : shared display profiles and per-screen presentation — presentation only, no second factor
+            Route::middleware('module.active:platform.live_cockpit')->group(function () {
+                Route::post('/live-cockpit/profiles', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'store']);
+                Route::put('/live-cockpit/profiles/{publicId}', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'update'])->whereUlid('publicId');
+                Route::delete('/live-cockpit/profiles/{publicId}', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'destroy'])->whereUlid('publicId');
+                Route::put('/devices/{publicId}/presentation', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'presentation'])->whereUlid('publicId');
+            });
         });
     });
 

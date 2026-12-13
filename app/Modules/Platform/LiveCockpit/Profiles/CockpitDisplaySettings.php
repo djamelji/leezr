@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Modules\Platform\LiveCockpit\Profiles;
+
+/**
+ * ADR-967.12 (Mission 2, LC-4) — the settings of a Command Center screen, as GROUPS (the DM-4 configuration contract) :
+ *   display    : indicator order and hidden indicators (always within the device's grant)
+ *   views      : view order and hidden views (overview, commercial, finance, activity, systems)
+ *   rotation   : automatic rotation on/off, seconds per view
+ *   animations : event animations (counters, celebration) on/off
+ *   sounds     : celebration sounds — OFF by default — and their volume
+ *   night      : a night range with an explicit time zone ; dimmed screen, animations / sounds kept or not
+ *   wake_lock  : keep the screen awake (independent from the night : never released at night without an explicit choice)
+ * Presentation only : nothing here grants a metric. Values are bounded ; anything unknown is dropped.
+ */
+final class CockpitDisplaySettings
+{
+    public const VIEWS = ['overview', 'commercial', 'finance', 'activity', 'systems'];
+
+    public const GROUPS = ['display', 'views', 'rotation', 'animations', 'sounds', 'night', 'wake_lock'];
+
+    public static function defaults(): array
+    {
+        return [
+            'display' => ['order' => [], 'hidden' => []],
+            'views' => ['order' => self::VIEWS, 'hidden' => []],
+            'rotation' => ['enabled' => true, 'seconds' => 20],
+            'animations' => ['enabled' => true],
+            'sounds' => ['enabled' => false, 'volume' => 60],
+            'night' => ['enabled' => false, 'start' => '22:00', 'end' => '07:00', 'timezone' => self::defaultTimezone(), 'dim' => 60, 'animations' => false, 'sounds' => false],
+            'wake_lock' => ['enabled' => true],
+        ];
+    }
+
+    public static function defaultTimezone(): string
+    {
+        $tz = (string) config('app.timezone', 'Europe/Paris');
+
+        return in_array($tz, \DateTimeZone::listIdentifiers(), true) && $tz !== 'UTC' ? $tz : 'Europe/Paris';
+    }
+
+    /**
+     * Every group present, bounded ; metric keys restricted to $metricKeys (the grant of a device, or the registry for a
+     * shared profile). @param list<string> $metricKeys
+     */
+    public static function normalize(array $config, array $metricKeys): array
+    {
+        $d = self::defaults();
+        $g = fn (string $group) => array_replace($d[$group], array_filter((array) ($config[$group] ?? []), fn ($v) => $v !== null));
+        $keys = fn ($list, array $allowed) => array_values(array_unique(array_intersect(array_filter((array) $list, 'is_string'), $allowed)));
+        $bool = fn ($v, bool $default) => is_bool($v) ? $v : (in_array($v, [0, 1, '0', '1'], true) ? (bool) $v : $default);
+        $int = fn ($v, int $min, int $max, int $default) => is_numeric($v) ? max($min, min($max, (int) $v)) : $default;
+        $time = fn ($v, string $default) => is_string($v) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $v) ? $v : $default;
+
+        $display = $g('display');
+        $views = $g('views');
+        $viewOrder = $keys($views['order'], self::VIEWS);
+        $rotation = $g('rotation');
+        $sounds = $g('sounds');
+        $night = $g('night');
+        $tz = is_string($night['timezone']) && in_array($night['timezone'], \DateTimeZone::listIdentifiers(), true) ? $night['timezone'] : $d['night']['timezone'];
+
+        return [
+            'display' => ['order' => $keys($display['order'], $metricKeys), 'hidden' => $keys($display['hidden'], $metricKeys)],
+            // every view keeps a place : the operator's order first, then the others in the default order
+            'views' => ['order' => [...$viewOrder, ...array_values(array_diff(self::VIEWS, $viewOrder))], 'hidden' => $keys($views['hidden'], self::VIEWS)],
+            'rotation' => ['enabled' => $bool($rotation['enabled'], true), 'seconds' => $int($rotation['seconds'], 5, 600, 20)],
+            'animations' => ['enabled' => $bool($g('animations')['enabled'], true)],
+            'sounds' => ['enabled' => $bool($sounds['enabled'], false), 'volume' => $int($sounds['volume'], 0, 100, 60)],
+            'night' => ['enabled' => $bool($night['enabled'], false), 'start' => $time($night['start'], '22:00'), 'end' => $time($night['end'], '07:00'),
+                'timezone' => $tz, 'dim' => $int($night['dim'], 0, 90, 60), 'animations' => $bool($night['animations'], false), 'sounds' => $bool($night['sounds'], false)],
+            'wake_lock' => ['enabled' => $bool($g('wake_lock')['enabled'], true)],
+        ];
+    }
+
+    /** Validation rules of each group (relative keys). */
+    public static function groupRules(): array
+    {
+        return [
+            'display' => ['order' => ['sometimes', 'array', 'max:100'], 'order.*' => ['string', 'max:80'], 'hidden' => ['sometimes', 'array', 'max:100'], 'hidden.*' => ['string', 'max:80']],
+            'views' => ['order' => ['sometimes', 'array', 'max:10'], 'order.*' => ['string', 'in:'.implode(',', self::VIEWS)], 'hidden' => ['sometimes', 'array', 'max:10'], 'hidden.*' => ['string', 'in:'.implode(',', self::VIEWS)]],
+            'rotation' => ['enabled' => ['sometimes', 'boolean'], 'seconds' => ['sometimes', 'integer', 'min:5', 'max:600']],
+            'animations' => ['enabled' => ['sometimes', 'boolean']],
+            'sounds' => ['enabled' => ['sometimes', 'boolean'], 'volume' => ['sometimes', 'integer', 'min:0', 'max:100']],
+            'night' => ['enabled' => ['sometimes', 'boolean'], 'start' => ['sometimes', 'date_format:H:i'], 'end' => ['sometimes', 'date_format:H:i'],
+                'timezone' => ['sometimes', 'timezone:all'], 'dim' => ['sometimes', 'integer', 'min:0', 'max:90'], 'animations' => ['sometimes', 'boolean'], 'sounds' => ['sometimes', 'boolean']],
+            'wake_lock' => ['enabled' => ['sometimes', 'boolean']],
+        ];
+    }
+
+    /** Laravel rules for a full settings map under $prefix (e.g. "settings" or "overrides"). */
+    public static function rules(string $prefix, bool $nullableGroups = false): array
+    {
+        $out = [$prefix => $nullableGroups ? ['sometimes', 'array'] : ['present', 'array']];
+        foreach (self::groupRules() as $group => $rules) {
+            $out["$prefix.$group"] = $nullableGroups ? ['nullable', 'array'] : ['sometimes', 'array'];
+            foreach ($rules as $k => $r) {
+                $out["$prefix.$group.$k"] = $r;
+            }
+        }
+
+        return $out;
+    }
+}

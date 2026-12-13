@@ -50,34 +50,31 @@ final class LiveCockpitDeviceApplication implements ConfigurableDeviceApplicatio
         return [];
     }
 
-    // ── ADR-967.11 (DM-4) : configuration contract ──────────────────────────
+    // ── ADR-967.11 (DM-4) contract ; ADR-967.12 (LC-4) settings and shared profiles ──
     public function configDefaults(): array
     {
-        return ['display' => ['order' => [], 'hidden' => []]];
+        return Profiles\CockpitDisplaySettings::defaults();
     }
 
+    /** The shared profile of the screen, if any (presentation only). */
     public function baseConfig(Device $device): array
     {
-        return [];
+        return $device->profile_id ? (array) (Profiles\CockpitProfile::query()->find($device->profile_id)?->settings ?? []) : [];
     }
 
     public function normalizeConfig(Device $device, array $config): array
     {
-        $granted = self::metricKeys($device->capabilities ?? []);
-        $display = (array) ($config['display'] ?? []);
-        $keys = fn ($list) => array_values(array_unique(array_intersect(array_filter((array) $list, 'is_string'), $granted)));
-
-        return ['display' => ['order' => $keys($display['order'] ?? []), 'hidden' => $keys($display['hidden'] ?? [])]];
+        return Profiles\CockpitDisplaySettings::normalize($config, self::metricKeys($device->capabilities ?? []));
     }
 
     public function acceptsProfile(int $profileId): bool
     {
-        return false;
+        return Profiles\CockpitProfile::query()->whereKey($profileId)->exists();
     }
 
     public function groupRules(): array
     {
-        return ['display' => ['order' => ['present', 'array', 'max:100'], 'order.*' => ['string', 'max:80'], 'hidden' => ['present', 'array', 'max:100'], 'hidden.*' => ['string', 'max:80']]];
+        return Profiles\CockpitDisplaySettings::groupRules();
     }
 
     /** @param  list<string>  $capabilities @return list<string> metric keys granted by these capabilities */

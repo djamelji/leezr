@@ -15,6 +15,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { errorKey } from '@/modules/platform-admin/devices/presentation'
 import CapabilityPicker from '../_CapabilityPicker.vue'
 import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
+import DevicePresentationCard from '@/modules/platform-admin/live-cockpit/DevicePresentationCard.vue'
 
 definePage({
   meta: {
@@ -398,5 +399,12 @@ const save = async () => {
         </div>
       </VCardText>
     </VCard>
+
+    <!-- ADR-967.12 : profile and presentation (no second factor) -->
+    <DevicePresentationCard
+      v-if="!loading && device?.application === 'live_cockpit' && !applicationChanges"
+      :device-id="String(route.params.id)"
+      :editable="editable && auth.hasPermission('manage_devices')"
+    />
   </section>
 </template>

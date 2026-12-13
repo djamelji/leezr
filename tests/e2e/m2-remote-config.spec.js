@@ -26,6 +26,7 @@ if (! ($q()->first()?->enabled)) { app(\App\Core\Auth\TwoFactorService::class)->
 foreach (['platform.devices', 'platform.live_cockpit'] as $m) \App\Core\Modules\PlatformModule::where('key', $m)->update(['is_enabled_globally' => true]);
 foreach (\App\Core\Devices\Models\Device::whereIn('status', ['active', 'suspended'])->get() as $old) app(\App\Core\Devices\DeviceLifecycle::class)->revoke($old, 'recipe replay', \App\Core\Devices\DeviceActor::system());
 \App\Core\Devices\Models\DevicePairing::where('status', 'pending')->update(['status' => 'expired']);
+\App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile::query()->delete(); // replay : the recipe's profiles only exist on this clone
 echo json_encode(['s' => ['id' => $u->id, 'email' => $u->email, 'secret' => $q()->first()->secret]]);
 `).trim().split('\n').pop())
 
@@ -148,4 +149,117 @@ test('2. a change made while the screen is offline is pending, then applied at t
   await expect.poll(() => displayed(tv), { timeout: 90_000 }).toContain('companies.total')
   await op.locator('[data-test="device-revisions"]').scrollIntoViewIfNeeded()
   await shot(op, '06-sheet-history-restored', true)
+})
+
+// a night range around « now » in Paris (the profile's time zone), so the dimming is observable during the recipe
+const parisNow = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(Date.now())
+const shift = (hhmm, min) => { const [h, m] = hhmm.split(':').map(Number); const t = (h * 60 + m + min + 1440) % 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` }
+const slide = async (page, test, presses) => {
+  const thumb = page.locator(`[data-test="${test}"] [role="slider"]`)
+  await thumb.focus()
+  for (let i = 0; i < Math.abs(presses); i++)
+    await thumb.press(presses > 0 ? 'ArrowRight' : 'ArrowLeft')
+}
+
+test('3. one shared display profile drives two screens, each within its own grant ; a screen keeps its own override', async () => {
+  // the phone becomes a Live Cockpit too, with a narrower grant (no finance)
+  const phoneId = deviceId('M2 Téléphone')
+
+  await op.goto(`/platform/live-cockpit/devices/${phoneId}/content`, { waitUntil: 'networkidle' })
+  await op.locator('[data-test="capabilities-application"] .v-field').click()
+  await op.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Live Cockpit' }).first().click()
+  for (const k of ['companies.total', 'companies.active'])
+    await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
+  if (await op.locator('[data-test="action-otp"]').count())
+    await op.locator('[data-test="action-otp"] input').fill(await freshOtp(FIX, 's', op))
+  await op.locator('[data-test="action-confirm"]').click()
+  await expect(phone).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
+
+  // the profile : views (activity hidden), rotation 45 s, sounds on, night range around now (Paris)
+  await op.goto('/platform/live-cockpit/profiles', { waitUntil: 'networkidle' })
+  await expect(op.locator('[data-test="live-cockpit-nav-profiles"]')).toHaveAttribute('aria-current', 'page')
+  await op.locator('[data-test="profiles-new"]').click()
+  await op.locator('[data-test="profile-name"] input').fill('Direction')
+  await op.locator('[data-test="settings-view-shown-activity"] input').uncheck()
+  await op.locator('[data-test="settings-view-up-finance"]').click() // finance before commercial
+  await slide(op, 'settings-rotation-seconds', 5) // 20 → 45 s
+  await op.locator('[data-test="settings-sounds-enabled"] input').check()
+  await op.locator('[data-test="settings-night-enabled"] input').check()
+  await op.locator('[data-test="settings-night-start"] input').fill(shift(parisNow(), -60))
+  await op.locator('[data-test="settings-night-end"] input').fill(shift(parisNow(), 120))
+  await op.locator('[data-test="profile-screen-M2 Mur accueil"] input').check()
+  await op.locator('[data-test="profile-screen-M2 Téléphone"] input').check()
+  await expect(op.locator('[data-test="profile-preview"] [data-test="cockpit-display"]')).toHaveAttribute('data-rotation', '45')
+  await op.waitForTimeout(1200)
+  await shot(op, '07-profile-editor-preview', true)
+  await op.locator('[data-test="profile-save"]').click()
+  await expect(op.locator('[data-test="profile-saved"]')).toContainText('Profil enregistré')
+  await expect(op).toHaveURL(/\/platform\/live-cockpit\/profiles\/[0-9a-z]{26}\?saved=1$/)
+
+  // both screens apply it by themselves ; the profile never gives the phone the finance indicators
+  for (const page of [tv, phone]) {
+    const cc = page.locator('[data-test="cockpit-display"]')
+
+    await expect(cc).toHaveAttribute('data-rotation', '45', { timeout: 90_000 })
+    await expect(cc).toHaveAttribute('data-night', 'on')
+    await expect(page.locator('[data-test="cockpit-night"]')).toBeVisible()
+    expect((await cc.getAttribute('data-views')).split(' ')).not.toContain('activity')
+  }
+  expect(await displayed(phone)).not.toContain('billing.mrr')
+  expect(await displayed(tv)).toContain('billing.mrr')
+  expect((await tv.locator('[data-test="cockpit-display"]').getAttribute('data-views')).split(' ').slice(0, 2)).toEqual(['overview', 'finance'])
+
+  // sounds : on in the profile, but never claimed before the browser allows them (one tap) ; muted at night
+  const tvSound = await tv.locator('[data-test="cockpit-display"]').getAttribute('data-sound')
+
+  expect(['locked', 'ready']).toContain(tvSound)
+  if (tvSound === 'locked')
+    await expect(tv.locator('[data-test="cockpit-sound-unlock"]')).toHaveCount(0) // night : no sound, so no button either
+  await tv.waitForTimeout(800)
+  await shot(tv, '08-tv-profile-night')
+  await shot(phone, '09-phone-profile-night')
+
+  // the phone overrides its rotation (off) ; then the profile changes : the TV follows, the phone keeps its override
+  await op.goto(`/platform/live-cockpit/devices/${phoneId}/content`, { waitUntil: 'networkidle' })
+  const card = op.locator('[data-test="device-presentation"]')
+
+  await expect(card.locator('[data-test="presentation-profile"]')).toContainText('Direction')
+  await card.locator('[data-test="presentation-custom-rotation"] input').check()
+  await card.locator('[data-test="settings-rotation-enabled"] input').uncheck()
+  await card.locator('[data-test="presentation-save"]').click()
+  await expect(card.locator('[data-test="presentation-saved"]')).toContainText('Présentation enregistrée')
+  await expect(phone.locator('[data-test="cockpit-display"]')).toHaveAttribute('data-rotation', 'off', { timeout: 90_000 })
+  await card.scrollIntoViewIfNeeded()
+  await shot(op, '10-device-presentation-override', true)
+
+  await op.goto('/platform/live-cockpit/profiles', { waitUntil: 'networkidle' })
+  await op.locator('[data-test="profile-row-Direction"]').click()
+  await slide(op, 'settings-rotation-seconds', 3) // 45 → 60 s
+  await op.locator('[data-test="settings-night-enabled"] input').uncheck()
+  await op.locator('[data-test="profile-save"]').click()
+  await expect(op.locator('[data-test="profile-saved"]')).toContainText('Profil enregistré')
+  await expect(tv.locator('[data-test="cockpit-display"]')).toHaveAttribute('data-rotation', '60', { timeout: 90_000 })
+  await expect(tv.locator('[data-test="cockpit-display"]')).toHaveAttribute('data-night', 'off')
+  await expect(phone.locator('[data-test="cockpit-display"]')).toHaveAttribute('data-night', 'off', { timeout: 90_000 })
+  await expect(phone.locator('[data-test="cockpit-display"]')).toHaveAttribute('data-rotation', 'off') // its own override, kept
+
+  // daytime now : the sound state is honest — a tap is required unless the browser already allows it
+  const cc = tv.locator('[data-test="cockpit-display"]')
+  if (await cc.getAttribute('data-sound') === 'locked') {
+    await tv.locator('[data-test="cockpit-sound-unlock"]').click()
+    await expect(cc).toHaveAttribute('data-sound', 'ready')
+  }
+  await expect(tv.locator('[data-test="cockpit-sound-on"]')).toBeVisible()
+  await tv.waitForTimeout(800)
+  await shot(tv, '11-tv-profile-day-sound-on')
+
+  await op.goto('/platform/live-cockpit/profiles', { waitUntil: 'networkidle' })
+  await expect(op.locator('[data-test="profile-row-Direction"]')).toContainText('2')
+  await shot(op, '12-profiles-list', true)
+  await op.setViewportSize({ width: 390, height: 844 })
+  await shot(op, '13-profiles-list-mobile', true)
+  await op.locator('[data-test="profile-row-Direction"]').click()
+  await expect(op.locator('[data-test="profile-editor"]')).toBeVisible()
+  await shot(op, '14-profile-editor-mobile', true)
+  await op.setViewportSize({ width: 1440, height: 900 })
 })

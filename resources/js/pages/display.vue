@@ -60,6 +60,7 @@ const now = ref(Date.now())
 // ── the application view (ADR-967.8) ────────────────────────────────────
 const application = ref('')
 const configVersion = ref(null)
+const deviceConfig = ref({}) // ADR-967.11 : the effective configuration, in memory only
 const view = computed(() => displayForApplication(application.value))
 const live = computed(() => ['connected', 'interrupted'].includes(state.value))
 const showsApp = computed(() => !!view.value && live.value)
@@ -68,7 +69,8 @@ const showsApp = computed(() => !!view.value && live.value)
 // professional waiting screen : the brand, « waiting for content », a discreet connection state, kept awake. It waits
 // for its configuration by itself and goes to the assigned application as soon as Platform changes it.
 const waiting = computed(() => live.value && !view.value)
-const wake = useScreenWakeLock(computed(() => showsApp.value || waiting.value))
+// ADR-967.12 : a screen's configuration may turn the wake lock off (`wake_lock.enabled`) — an explicit choice, never the night
+const wake = useScreenWakeLock(computed(() => (showsApp.value || waiting.value) && deviceConfig.value?.wake_lock?.enabled !== false))
 
 // the URL follows the device : its application's page once connected, /display when it must pair again
 watch([view, state], () => {
@@ -323,7 +325,6 @@ const telemetry = async () => {
 // ADR-967.11 (DM-4) : the configuration is read from /config with its validator, kept IN MEMORY only (never stored).
 // The version reported to the heartbeat is the one actually RECEIVED : a configuration changed while the screen was
 // offline is still « pending » on Platform, and is fetched at the first heartbeat after the reconnection.
-const deviceConfig = ref({})
 let configEtag = null
 
 const readConfig = async () => {

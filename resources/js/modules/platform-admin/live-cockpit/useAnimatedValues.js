@@ -26,7 +26,7 @@ const numbersOf = v => {
  * @param {import('vue').Ref<object[]>} metrics  the API value objects
  * @returns {{ shown: import('vue').Ref<Record<string, object>>, moving: import('vue').Ref<Set<string>> }}
  */
-export function useAnimatedValues(metrics) {
+export function useAnimatedValues(metrics, enabled = { value: true }) { // ADR-967.12 : `enabled` false = the screen's animations are off
   const shown = ref({}) // key → value object with tweened numbers
   const moving = ref(new Set()) // keys whose value just changed (for a visual pulse)
   let frame = null
@@ -73,10 +73,10 @@ export function useAnimatedValues(metrics) {
       const from = numbersOf(before)
       const to = numbersOf(m)
       const changed = before && JSON.stringify(from) !== JSON.stringify(to)
-      if (!changed || reduced() || document.visibilityState !== 'visible') {
+      if (!changed || reduced() || !enabled.value || document.visibilityState !== 'visible') {
         tweens.delete(m.key)
         next[m.key] = m
-        if (changed && !reduced())
+        if (changed && !reduced() && enabled.value)
           moving.value.add(m.key)
         continue
       }

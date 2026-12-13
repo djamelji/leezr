@@ -37996,3 +37996,67 @@ Un nettoyage ne doit cependant jamais pouvoir atteindre un document métier, un 
   - un nettoyage tué entre la suppression physique et la comptabilité est rattrapé à la passe suivante, avec une seule décrémentation.
 
 Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, protection des extractions disponibles, `released_at`, âge, validation des références S1, marqueur, dry-run, curseur, délai, signalement, résolution, verrou, S4, santé de la commande, révocation, droits de la racine temporaire, accusé de réception) ; toutes tuées (`scratchpad/mut976.py`).
+
+### ADR-967.12 — Mission 2 / LC-4 : profils d'affichage partagés, sons de célébration, mode nuit
+
+**Contexte.** Mission 2 (mandat `docs/bmad/device-manager-live-cockpit/M2-mandat.md`). Arbitrages ChatGPT :
+- profils partagés avec surcharges par appareil ;
+- sons désactivés par défaut, volume réglable, célébrations uniquement, respect de l'autoplay ;
+- mode nuit avec fuseau explicite, sans prétendre piloter la luminosité matérielle ;
+- objectifs reportés (aucune table `platform_cockpit_goals`).
+
+**Décision — modèle.**
+- `platform_cockpit_profiles` (additive) : `public_id` ULID, nom unique (80), `settings` JSON, auteur de création et de modification.
+- `platform_devices.profile_id` désigne le profil ; `config_overrides` garde les groupes propres à l'écran.
+- Groupes (`CockpitDisplaySettings`, normalisés et bornés côté serveur) :
+  - `display` (ordre et indicateurs masqués) ;
+  - `views` (ordre et vues masquées parmi vue d'ensemble, commercial, finance, activité, systèmes) ;
+  - `rotation` (activée, 5–600 s, 20 par défaut) ;
+  - `animations` ;
+  - `sounds` (désactivés, volume 0–100) ;
+  - `night` (désactivé, début, fin, fuseau IANA validé, assombrissement 0–90 %, animations et sons la nuit) ;
+  - `wake_lock` (activé).
+- Configuration effective = défauts ← profil ← surcharges de l'écran, groupe par groupe (ADR-967.11), puis **restreinte aux indicateurs que l'écran détient aujourd'hui**. Un profil n'attribue jamais rien : un indicateur absent du droit de l'écran est ignoré à l'affichage et refusé (422) dans une surcharge.
+
+**Décision — propagation.**
+- Modifier un profil met à jour, sous verrou et pour chacun, tous les écrans qui l'utilisent : version incrémentée, révision `profile`.
+- Chaque écran l'applique seul (ETag, battement, événement de configuration), sans code ni rechargement, et **garde ses surcharges**.
+- Supprimer un profil ramène ses écrans à leur propre configuration (`profile_id` nul), de la même façon.
+- Choisir un profil ou personnaliser un groupe pour un écran : `PUT /devices/{id}/presentation`.
+  - `null` sur un groupe = revenir à la valeur héritée.
+  - Audit `device.presentation_changed` ; audits `live_cockpit.profile_created|updated|deleted`.
+- C'est de la présentation : `manage_devices`, **aucune 2FA**.
+- La lecture (liste, profil, présentation) est ouverte à `view_devices`.
+
+**Décision — Command Center.**
+- Les vues suivent l'ordre et le masquage ; une vue sans indicateur attribué n'apparaît pas.
+- Rotation désactivable, à la durée choisie.
+- Animations désactivables : compteurs et célébrations ; le fait reste listé.
+- Sons :
+  - un carillon court synthétisé (Web Audio, aucun fichier, aucune boucle), uniquement pour un fait marqué `celebrate` — donc jamais pour un fait rattrapé par une resynchronisation, ni dans l'aperçu ;
+  - l'état dit la vérité (`off` | `locked` | `ready`) ;
+  - tant que le navigateur refuse l'audio, un seul bouton discret « Activer le son » ; jamais « son activé » sans contexte audio réellement actif.
+- Mode nuit :
+  - plage calculée dans **le fuseau du réglage**, et non celui du navigateur ; une plage peut passer minuit ;
+  - voile sombre à l'opacité choisie ; animations et sons coupés sauf choix contraire ;
+  - la luminosité matérielle n'est pas pilotée (le navigateur ne le permet pas), et l'interface le dit ;
+  - l'anti-veille ne dépend **pas** de la nuit : seul `wake_lock.enabled = false`, choix explicite, la libère.
+
+**Décision — interface (Vuexy).**
+- Platform › Live Cockpit › **Profils d'affichage** (onglet du même espace, `module platform.live_cockpit`) : liste (VTable, ligne entière cliquable, état vide AppEmptyState) et éditeur.
+- L'éditeur réunit :
+  - nom ;
+  - `CockpitSettingsForm` ;
+  - **aperçu réel** : le Command Center lui-même, alimenté par l'API Platform avec les droits de l'opérateur, rendu à une taille d'écran 1280 × 720 puis mis à l'échelle de la colonne ;
+  - écrans cochés, avec leur nombre de personnalisations.
+- Contenu d'un écran : carte « Profil et présentation ». Choix du profil, puis groupe par groupe « personnalisé pour cet écran » ou « valeur du profil ». La carte « Affichage de l'écran » (ordre des indicateurs) reste en place.
+
+**Preuves.**
+- `tests/Feature/Adr96711RemoteConfigurationTest.php` (+2 : propagation, surcharges conservées, retour à l'héritage, suppression, jamais au-delà du droit, bornes, permissions, défauts, audit, sans code).
+- `tests/js/cockpit-settings.test.mjs` (nuit dans son fuseau, passage de minuit, défauts).
+- `tests/e2e/m2-remote-config.spec.js` scénario 3, sur un clone marqué, avec un opérateur non super_admin et deux navigateurs séparés (TV 1920 et téléphone 390) :
+  - un profil créé dans l'interface pilote deux écrans ;
+  - le téléphone ne reçoit pas la finance ;
+  - nuit observée, son honnête ;
+  - surcharge de rotation conservée après modification du profil ;
+  - captures `docs/bmad/device-manager-live-cockpit/e2e-m2/07`–`14` (bureau et mobile).

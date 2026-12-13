@@ -16,14 +16,22 @@ const auth = usePlatformAuthStore()
 const SECTIONS = [
   { key: 'overview', route: 'platform-live-cockpit-overview', icon: 'tabler-layout-dashboard', module: 'platform.devices', any: ['view_devices', 'manage_devices', 'view_live_cockpit'] },
   { key: 'devices', route: 'platform-live-cockpit-devices', icon: 'tabler-device-tablet', module: 'platform.devices', any: ['view_devices', 'manage_devices'] },
+  { key: 'profiles', route: 'platform-live-cockpit-profiles', icon: 'tabler-layout-board', module: 'platform.live_cockpit', any: ['view_devices', 'manage_devices'] }, // ADR-967.12
   { key: 'metrics', route: 'platform-live-cockpit-metrics', icon: 'tabler-chart-dots', module: 'platform.live_cockpit', any: ['view_live_cockpit'] },
 ]
 
 const sections = computed(() => SECTIONS.filter(s => !auth.isModuleInactive(s.module) && s.any.some(p => auth.hasPermission(p))))
 
 // the device sheet and the pairing page belong to the « devices » section
-const current = computed(() => String(route.name || '').startsWith('platform-live-cockpit-devices') ? 'devices'
-  : SECTIONS.find(s => s.route === route.name)?.key)
+const current = computed(() => {
+  const name = String(route.name || '')
+  if (name.startsWith('platform-live-cockpit-devices'))
+    return 'devices'
+  if (name.startsWith('platform-live-cockpit-profiles'))
+    return 'profiles'
+
+  return SECTIONS.find(s => s.route === name)?.key
+})
 </script>
 
 <template>

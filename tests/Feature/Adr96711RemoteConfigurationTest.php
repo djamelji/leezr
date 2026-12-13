@@ -304,4 +304,83 @@ class Adr96711RemoteConfigurationTest extends TestCase
         }
         $this->assertSame(\App\Core\Devices\DeviceConfigHistory::KEEP, \App\Core\Devices\Models\DeviceConfigRevision::where('device_id', $device->id)->count());
     }
+
+    // ── ADR-967.12 (LC-4) : shared display profiles ─────────────────────────
+
+    public function test_a_shared_profile_reaches_every_screen_within_its_own_grant_and_propagates_its_changes(): void
+    {
+        $op = $this->operator(['view_live_cockpit', 'manage_devices', 'view_devices', 'view_billing', 'view_companies']);
+        [$wall, $wallAccess] = $this->paired($op, ['companies.total', 'companies.active', 'billing.mrr']);
+        [$phone, $phoneAccess] = $this->paired($op, ['companies.total', 'companies.active']);
+
+        $settings = ['display' => ['order' => ['billing.mrr', 'companies.active'], 'hidden' => []], 'views' => ['order' => ['finance', 'overview'], 'hidden' => ['activity']],
+            'rotation' => ['enabled' => true, 'seconds' => 45], 'sounds' => ['enabled' => true, 'volume' => 30],
+            'night' => ['enabled' => true, 'start' => '21:30', 'end' => '06:45', 'timezone' => 'Europe/Paris', 'dim' => 70, 'animations' => false, 'sounds' => false]];
+        $profile = $this->as($op)->postJson('/api/platform/live-cockpit/profiles', ['name' => 'Direction', 'settings' => $settings])->assertCreated()->json('profile');
+        $this->assertDatabaseHas('platform_audit_logs', ['action' => \App\Core\Audit\AuditAction::COCKPIT_PROFILE_CREATED, 'target_id' => $profile['id']]);
+
+        // assigned to both screens : presentation, no code
+        foreach ([$wall, $phone] as $d) {
+            $this->as($op)->putJson("/api/platform/devices/{$d->public_id}/presentation", ['profile' => $profile['id']])->assertOk()->assertJsonPath('profile.name', 'Direction');
+        }
+        $this->assertSame(2, $this->as($op)->getJson("/api/platform/live-cockpit/profiles/{$profile['id']}")->json('profile.screens') ?? count($this->as($op)->getJson("/api/platform/live-cockpit/profiles/{$profile['id']}")->json('devices')));
+
+        $w = $this->asDevice($wallAccess)->getJson('/api/device/config')->assertOk();
+        $w->assertJsonPath('config.rotation.seconds', 45)->assertJsonPath('config.sounds.enabled', true)->assertJsonPath('config.views.order', ['finance', 'overview', 'commercial', 'activity', 'systems'])
+            ->assertJsonPath('config.display.order', ['billing.mrr', 'companies.active'])->assertJsonPath('config.night.timezone', 'Europe/Paris');
+        // the phone is not granted billing.mrr : the profile never grants it
+        $this->asDevice($phoneAccess)->getJson('/api/device/config')->assertOk()->assertJsonPath('config.display.order', ['companies.active']);
+        $this->asDevice($phoneAccess)->getJson('/api/device/cockpit/metrics')->assertOk()->assertJsonMissing(['key' => 'billing.mrr']);
+
+        // the phone overrides its rotation ; the profile changes : both follow, the override is kept
+        $this->as($op)->putJson("/api/platform/devices/{$phone->public_id}/presentation", ['overrides' => ['rotation' => ['enabled' => false, 'seconds' => 30]]])->assertOk()
+            ->assertJsonPath('overrides', ['rotation']);
+        $vWall = (int) $wall->fresh()->config_version;
+        $vPhone = (int) $phone->fresh()->config_version;
+        $this->as($op)->putJson("/api/platform/live-cockpit/profiles/{$profile['id']}", ['name' => 'Direction', 'settings' => [...$settings, 'rotation' => ['enabled' => true, 'seconds' => 60]]])->assertOk();
+        $this->assertSame($vWall + 1, (int) $wall->fresh()->config_version, 'propagated');
+        $this->assertSame($vPhone + 1, (int) $phone->fresh()->config_version, 'propagated');
+        $this->asDevice($wallAccess)->getJson('/api/device/config')->assertJsonPath('config.rotation.seconds', 60);
+        $this->asDevice($phoneAccess)->getJson('/api/device/config')->assertJsonPath('config.rotation.enabled', false)->assertJsonPath('config.rotation.seconds', 30);
+        $this->assertSame('profile', \App\Core\Devices\Models\DeviceConfigRevision::where('device_id', $wall->id)->latest('id')->value('change'));
+
+        // back to the inherited value
+        $this->as($op)->putJson("/api/platform/devices/{$phone->public_id}/presentation", ['overrides' => ['rotation' => null]])->assertOk()->assertJsonPath('overrides', []);
+        $this->asDevice($phoneAccess)->getJson('/api/device/config')->assertJsonPath('config.rotation.seconds', 60);
+
+        // deleting the profile : both screens fall back to their own configuration, by themselves
+        $this->as($op)->deleteJson("/api/platform/live-cockpit/profiles/{$profile['id']}")->assertOk();
+        $this->assertNull($wall->fresh()->profile_id);
+        $this->asDevice($wallAccess)->getJson('/api/device/config')->assertJsonPath('config.rotation.seconds', 20)->assertJsonPath('config.sounds.enabled', false);
+    }
+
+    public function test_presentation_is_bounded_never_beyond_the_grant_and_reserved_to_managers(): void
+    {
+        $op = $this->operator(['view_live_cockpit', 'manage_devices', 'view_devices', 'view_billing', 'view_companies']);
+        $reader = $this->operator(['view_live_cockpit', 'view_devices']);
+        [$device, $access] = $this->paired($op, ['companies.total', 'companies.active']);
+        $url = "/api/platform/devices/{$device->public_id}/presentation";
+
+        $this->as($op)->putJson($url, ['overrides' => ['display' => ['order' => ['billing.mrr'], 'hidden' => []]]])->assertStatus(422);
+        $this->as($op)->putJson($url, ['overrides' => ['rotation' => ['seconds' => 2]]])->assertStatus(422);
+        $this->as($op)->putJson($url, ['overrides' => ['night' => ['timezone' => 'Mars/Olympus']]])->assertStatus(422);
+        $this->as($op)->putJson($url, ['overrides' => ['sounds' => ['volume' => 400]]])->assertStatus(422);
+        $this->as($op)->putJson($url, ['profile' => '01hzzzzzzzzzzzzzzzzzzzzzzz'])->assertStatus(422);
+        $this->as($reader)->putJson($url, ['overrides' => ['rotation' => ['seconds' => 30]]])->assertForbidden();
+        $this->as($reader)->postJson('/api/platform/live-cockpit/profiles', ['name' => 'X', 'settings' => []])->assertForbidden();
+        $this->as($reader)->getJson('/api/platform/live-cockpit/profiles')->assertOk();
+
+        // sounds are off by default ; the wake lock is never released by the night unless explicitly chosen
+        $cfg = $this->asDevice($access)->getJson('/api/device/config')->json('config');
+        $this->assertFalse($cfg['sounds']['enabled']);
+        $this->assertTrue($cfg['wake_lock']['enabled']);
+        $this->assertFalse($cfg['night']['enabled']);
+
+        // a valid override : audited, versioned, no code
+        $v = (int) $device->fresh()->config_version;
+        $this->as($op)->putJson($url, ['overrides' => ['night' => ['enabled' => true, 'start' => '20:00', 'end' => '08:00', 'timezone' => 'America/Toronto', 'dim' => 50]]])->assertOk()
+            ->assertJsonPath('effective.night.timezone', 'America/Toronto')->assertJsonPath('effective.night.sounds', false);
+        $this->assertSame($v + 1, (int) $device->fresh()->config_version);
+        $this->assertDatabaseHas('platform_audit_logs', ['action' => \App\Core\Audit\AuditAction::DEVICE_PRESENTATION_CHANGED, 'target_id' => $device->public_id]);
+    }
 }

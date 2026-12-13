@@ -20,6 +20,8 @@
 import { latencyStats, useCockpitLive } from './useCockpitLive'
 import { useAnimatedValues } from './useAnimatedValues'
 import { useCockpitFormat } from './useCockpitFormat'
+import { isNight, withDefaults } from './cockpitSettings'
+import { useCelebrationSound } from './useCelebrationSound'
 
 const props = defineProps({
   request: { type: Function, required: true },
@@ -39,7 +41,14 @@ const emit = defineEmits(['configChanged'])
 const { t, te, locale } = useI18n()
 const { formatValue, ago } = useCockpitFormat()
 
-const ROTATE_MS = 20000
+// ── settings (ADR-967.12, LC-4) : the screen's effective configuration — profile ← its own overrides ─────────────
+const settings = computed(() => withDefaults(props.config))
+const night = computed(() => isNight(settings.value.night, props.now))
+const animate = computed(() => settings.value.animations.enabled && !(night.value && !settings.value.night.animations))
+const soundWanted = computed(() => !props.preview && settings.value.sounds.enabled)
+const soundAllowed = computed(() => soundWanted.value && !(night.value && !settings.value.night.sounds))
+const sound = useCelebrationSound(soundWanted)
+const ROTATE_MS = computed(() => settings.value.rotation.seconds * 1000)
 const FAMILY_ICON = { commercial: 'tabler-building-store', finance: 'tabler-currency-euro', activity: 'tabler-users', technical: 'tabler-server' }
 
 // the most telling figures first on the overview (only those granted are shown)
@@ -124,7 +133,7 @@ const loadSoon = () => {
   }
 }
 
-const { shown, moving } = useAnimatedValues(metrics)
+const { shown, moving } = useAnimatedValues(metrics, animate)
 
 // ── realtime ─────────────────────────────────────────────────────────────
 const facts = ref([]) // last facts, newest first
@@ -142,11 +151,15 @@ const live = useCockpitLive({
   onFacts: list => {
     facts.value = [...list.reverse(), ...facts.value].slice(0, 8)
 
-    const party = list.find(e => e.celebrate)
+    const party = list.find(e => e.celebrate) // `celebrate` : a fact that JUST happened, never one caught up
     if (party) {
-      celebration.value = party
-      clearTimeout(celebrationTimer)
-      celebrationTimer = setTimeout(() => { celebration.value = null }, 6000)
+      if (animate.value) { // event animations off (or at night) : the fact is listed, not staged
+        celebration.value = party
+        clearTimeout(celebrationTimer)
+        celebrationTimer = setTimeout(() => { celebration.value = null }, 6000)
+      }
+      if (soundAllowed.value)
+        sound.play(settings.value.sounds.volume)
     }
     loadSoon() // a fact : the values it affects were invalidated server-side, read them again (coalesced)
   },
@@ -165,12 +178,18 @@ const liveStatus = computed(() => {
 
 // ── views and rotation ───────────────────────────────────────────────────
 const shownList = computed(() => metrics.value.map(m => shown.value[m.key] || m))
-const views = computed(() => VIEWS.map(v => ({ ...v, metrics: v.key === 'overview' && ordered.value ? shownList.value.slice(0, 4) : v.pick(shownList.value) })).filter(v => v.metrics.length))
+const views = computed(() => {
+  const { order, hidden } = settings.value.views
+  const rank = k => { const i = order.indexOf(k); return i < 0 ? 99 : i }
+
+  return VIEWS.filter(v => !hidden.includes(v.key)).sort((a, b) => rank(a.key) - rank(b.key))
+    .map(v => ({ ...v, metrics: v.key === 'overview' && ordered.value ? shownList.value.slice(0, 4) : v.pick(shownList.value) })).filter(v => v.metrics.length)
+})
 const viewIndex = ref(0)
 const viewStartedAt = ref(Date.now())
 const current = computed(() => views.value[viewIndex.value % Math.max(1, views.value.length)] || null)
-const rotating = computed(() => views.value.length > 1)
-const progress = computed(() => rotating.value ? Math.min(100, ((props.now - viewStartedAt.value) / ROTATE_MS) * 100) : 0)
+const rotating = computed(() => settings.value.rotation.enabled && views.value.length > 1)
+const progress = computed(() => rotating.value ? Math.min(100, ((props.now - viewStartedAt.value) / ROTATE_MS.value) * 100) : 0)
 
 const paused = ref(false)
 
@@ -182,7 +201,7 @@ watch(() => props.now, n => {
   }
   if (!rotating.value || document.visibilityState !== 'visible')
     return
-  if (n - viewStartedAt.value >= ROTATE_MS) {
+  if (n - viewStartedAt.value >= ROTATE_MS.value) {
     viewIndex.value = (viewIndex.value + 1) % views.value.length
     viewStartedAt.value = n
   }
@@ -294,10 +313,16 @@ onBeforeUnmount(() => {
   >
     <section
       class="command-center"
-      :class="{ 'command-center--framed': preview, 'command-center--stale': stale }"
+      :class="{ 'command-center--framed': preview, 'command-center--stale': stale, 'command-center--night': night, 'command-center--still': !animate }"
+      :style="night ? { '--cc-night-dim': settings.night.dim / 100 } : undefined"
       data-test="cockpit-display"
       :data-live="liveStatus"
       :data-granted="metrics.map(m => m.key).join(' ')"
+      :data-views="views.map(v => v.key).join(' ')"
+      :data-rotation="rotating ? settings.rotation.seconds : 'off'"
+      :data-night="night ? 'on' : 'off'"
+      :data-animations="animate ? 'on' : 'off'"
+      :data-sound="sound.state.value"
     >
       <!-- reference : docs/ui/references/live-cockpit-command-center-reference.png (owner, 2026-12-12) -->
       <header class="cc-top">
@@ -437,7 +462,8 @@ onBeforeUnmount(() => {
           </ol>
         </div>
         <VProgressLinear
-          :model-value="rotating ? progress : 100"
+          v-if="rotating"
+          :model-value="progress"
           color="primary"
           bg-color="surface-variant"
           height="3"
@@ -525,8 +551,38 @@ onBeforeUnmount(() => {
               {{ t('devices.display.wakeLock.retry') }}
             </VBtn>
           </span>
+          <!-- celebration sound : ON in the settings, but the browser needs ONE tap before any sound (autoplay) -->
+          <VBtn
+            v-if="sound.state.value === 'locked' && soundAllowed"
+            size="small"
+            variant="tonal"
+            prepend-icon="tabler-volume"
+            data-test="cockpit-sound-unlock"
+            @click="sound.unlock()"
+          >
+            {{ t('liveCockpit.command.soundUnlock') }}
+          </VBtn>
+          <span
+            v-else-if="sound.state.value === 'ready'"
+            class="cc-wake"
+            data-test="cockpit-sound-on"
+          >
+            <VIcon
+              :icon="soundAllowed ? 'tabler-volume' : 'tabler-volume-off'"
+              size="16"
+            />
+            {{ soundAllowed ? t('liveCockpit.command.soundOn') : t('liveCockpit.command.soundNight') }}
+          </span>
         </nav>
       </footer>
+
+      <!-- night range : the page is dimmed (the browser can not drive the screen's brightness) -->
+      <div
+        v-if="night"
+        class="cc-night"
+        aria-hidden="true"
+        data-test="cockpit-night"
+      />
 
       <!-- a celebration (no company name, no replay) -->
       <Transition name="cc-party">
@@ -554,6 +610,20 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.cc-night {
+  position: absolute;
+  z-index: 3;
+  background: #000;
+  inset: 0;
+  opacity: var(--cc-night-dim, 0.6);
+  pointer-events: none;
+}
+
+.command-center--still :deep(*) {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* the owner's reference : near-black background, slightly lighter cards, spaced uppercase labels, huge figures */
 .command-center {
   --cc-bg: #090c13;

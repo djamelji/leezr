@@ -201,6 +201,10 @@ final class AuditAction
     public const DEVICE_APPLICATION_CHANGED = 'device.application_changed';     // LC-1.3 : application changed without re-pairing
     public const DEVICE_DISPLAY_CHANGED = 'device.display_changed';             // LC-2/LC-3 : order / hidden indicators, within the grant
     public const DEVICE_CONFIG_RESTORED = 'device.config_restored';             // ADR-967.11 (DM-4) : a previous presentation re-applied
+    public const DEVICE_PRESENTATION_CHANGED = 'device.presentation_changed';   // ADR-967.12 (LC-4) : profile / per-screen overrides
+    public const COCKPIT_PROFILE_CREATED = 'live_cockpit.profile_created';      // ADR-967.12 (LC-4) : shared display profiles
+    public const COCKPIT_PROFILE_UPDATED = 'live_cockpit.profile_updated';
+    public const COCKPIT_PROFILE_DELETED = 'live_cockpit.profile_deleted';
     public const DEVICE_COVERAGE_LOST = 'device.coverage_lost';               // system : responsible operator lost a right
     public const DEVICE_REFRESH_REUSE_DETECTED = 'device.refresh_reuse_detected'; // system : compromised refresh chain
 }
