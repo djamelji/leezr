@@ -37642,3 +37642,35 @@ Fournisseurs, palier L :
 - **Déploiement** : les anciens workers ignorent le protocole. Il faut les arrêter (`queue:restart`) **avant** la migration. Les RUNNING historiques sans bail sont réconciliés par leur âge.
 - Pas de reprise automatique, pas de checkpoints de reprise fins, pas de multi-volumes, pas de nettoyage général des orphelins : P1c-5.5 à P1c-5.7.
 
+### ADR-974.3 — Une suite de tests prouve le code de SON checkout, ou ne démarre pas (2026-12-13)
+
+**Constat.**
+- Les worktrees de preuve recevaient `vendor` sous forme de lien symbolique vers le `vendor` de la copie principale.
+- Composer calcule la racine du projet depuis son propre `__DIR__`, que PHP résout vers le chemin réel. Les suites lancées dans un tel worktree chargeaient donc `app/`, `tests/` et les factories **de la copie principale**, y compris les modifications non commitées d'autres sessions, et non le SHA annoncé.
+- Découvert pendant P1c-5.4b : un test qui devait échouer passait.
+- Non concernés : les tests JavaScript (`node --test`) et `vite build`, qui résolvent leurs fichiers relativement aux sources du worktree.
+
+**Décision : contrôle bloquant, sans infrastructure lourde.**
+- `tests/bootstrap.php` charge `tests/Support/CheckoutIsolation.php` par son chemin, jamais par l'autoloader mis en cause, et arrête le processus (code 3) avant le premier test si l'une de ces conditions n'est pas remplie :
+  - les racines PSR-4 et les entrées de classmap des espaces de noms du projet (`App`, `Database\Factories`, `Database\Seeders`, `Tests`) doivent se trouver dans le checkout ;
+  - les classes témoins (`Company`, `UserFactory`, `PlatformSeeder`, `Tests\TestCase`) et toute classe du projet déjà chargée doivent venir du checkout ;
+  - les paquets installés doivent correspondre exactement au `composer.lock` du SHA testé : même version, aucun paquet manquant, aucun paquet en trop. Partager les paquets tiers reste admis, à condition qu'ils soient ceux que ce SHA verrouille.
+- `TestCase` vérifie, une fois par processus, que l'application démarrée a sa base, sa configuration et ses migrations dans le checkout.
+- `scripts/worktree-vendor.sh` prépare le `vendor` d'un worktree :
+  - un lien par paquet tiers, ou une copie complète avec `FULL_COPY=1`, nécessaire sous `open_basedir` (ADR-853) ;
+  - `vendor/composer`, `autoload.php` et `bin` propres au worktree ;
+  - l'autoload régénéré à partir des sources du worktree ;
+  - puis le contrôle d'isolation lui-même.
+
+**Contre-épreuves.**
+- Worktree monté à l'ancienne, avec `vendor` lié par symlink : refusé avant tout test (code 3) ; chaque classe déviée est listée.
+- `composer.lock` altéré (version de `laravel/framework`) : refusé.
+- `tests/Feature/Adr974CheckoutIsolationTest.php` (4 tests) : silence sur un checkout conforme ; refus quand le code chargé vient d'un autre checkout ; écarts de lock ; arrêt réel du processus.
+
+**Discipline des rapports.** Tout rapport de validation sur checkout propre indique :
+- le SHA réellement testé et la racine applicative réellement chargée ;
+- l'isolation Composer vérifiée ;
+- la base de test isolée (`leezr_test_*`) et, si nécessaire, Redis isolé ;
+- les résultats réels et les réserves.
+
+**Portée historique.** Voir le rapport de requalification (P1c-5.3 et ADR antérieurs) : les preuves concernées sont requalifiées puis consolidées sur un SHA cumulatif propre, sans rouvrir les ADR.

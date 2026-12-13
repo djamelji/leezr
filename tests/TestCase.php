@@ -7,6 +7,13 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // ADR-974.3 — the booted application is this checkout's (once per process)
+        \Tests\Support\CheckoutIsolation::enforceApplication(dirname(__DIR__), $this->app->basePath(), $this->app->configPath(), $this->app->databasePath('migrations'));
+    }
+
     /**
      * W-HR-UX-5 (P5) — restaure l'état de mass-assignment après CHAQUE test.
      *

@@ -14,7 +14,11 @@
  * The database is chosen by the caller (in-memory SQLite by default ; scripts/test-mysql.sh creates an ephemeral one).
  */
 
-require __DIR__.'/../vendor/autoload.php';
+$loader = require __DIR__.'/../vendor/autoload.php';
+
+// ADR-974.3 — the run proves THIS checkout's code or stops : loaded by path, never through the autoloader under suspicion
+require_once __DIR__.'/Support/CheckoutIsolation.php';
+Tests\Support\CheckoutIsolation::enforce(dirname(__DIR__), $loader);
 
 // Never a business database : a MySQL run names its ephemeral base explicitly (leezr_test_* / leezr_recette_*), RefreshDatabase
 // would otherwise wipe DEV.
