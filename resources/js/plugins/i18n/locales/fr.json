@@ -15220,7 +15220,16 @@
         "missing_file": "fichier introuvable dans le stockage",
         "integrity_unverifiable": "empreinte historique absente : le fichier ne peut pas être démontré comme l'original",
         "version_numbering_conflict": "deux versions du document portent le même numéro : identité non établie"
-      }
+      },
+      "archiveDamaged": "Cette archive ne correspond plus au fichier publié : elle n'est plus téléchargeable. Préparez un nouvel export.",
+      "tooManyDownloads": "Trop de téléchargements simultanés : réessayez dans un instant.",
+      "downloadStarted": "Le téléchargement démarre dans votre navigateur.",
+      "stepUpTitle": "Confirmer votre identité",
+      "stepUpTextPassword": "L'archive contient des données personnelles. Saisissez votre mot de passe pour la télécharger.",
+      "stepUpTextTotp": "L'archive contient des données personnelles. Saisissez le code de votre application d'authentification pour la télécharger.",
+      "stepUpCode": "Code à 6 chiffres",
+      "stepUpConfirm": "Confirmer et télécharger",
+      "stepUpLocked": "Trop de tentatives : réessayez dans quelques minutes."
     },
     "suspended": "Votre entreprise est suspendue : les fonctionnalités sont fermées. La facturation et la récupération de vos données restent accessibles depuis cette page."
   },

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\DownloadsCompanyExports;
 use Tests\Support\SetsUpCompanyRbac;
 use Tests\TestCase;
 use ZipArchive;
@@ -35,7 +36,7 @@ use ZipArchive;
  */
 class DataExtractExposurePolicyTest extends TestCase
 {
-    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
+    use ActivatesCompanyModules, DownloadsCompanyExports, RefreshDatabase, SetsUpCompanyRbac;
 
     private Company $company;
 
@@ -88,6 +89,7 @@ class DataExtractExposurePolicyTest extends TestCase
 
     private function as(User $u)
     {
+        $this->leaveBrowser();
         $this->app['auth']->forgetGuards();
 
         return $this->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
@@ -202,7 +204,7 @@ class DataExtractExposurePolicyTest extends TestCase
         $this->assertNull($export->path);
         $this->assertSame([], Storage::disk('local')->files("company-exports/{$this->company->id}"), 'the built archive is deleted');
         Notification::assertNothingSent();
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
     }
 
     public function test_revoked_before_a_locked_dataset_stops_the_build(): void
@@ -220,11 +222,11 @@ class DataExtractExposurePolicyTest extends TestCase
     {
         $export = $this->readyExport();
         config(['data_extract.exposure' => []]);
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
         $this->assertSame(0, $export->fresh()->download_count);
         $this->assertTrue(CompanyAuditLog::where('action', 'company_export.downloaded')->where('metadata->result', 'refused_exposure')->exists());
         config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'owner, test']]]);
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertOk();
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertOk();
     }
 
     public function test_an_ordinary_dataset_requiring_a_permission_is_withheld_for_a_member_without_it(): void
@@ -245,7 +247,7 @@ class DataExtractExposurePolicyTest extends TestCase
         app(\App\Modules\Core\DataExport\CompanyDataExportService::class)->revoke($export);
         config(['data_extract.exposure' => []]);
         config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'reopened']]]);
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
         $this->assertSame(CompanyDataExport::REVOKED, $export->fresh()->status);
     }
 

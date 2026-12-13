@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\DownloadsCompanyExports;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -28,7 +29,7 @@ use ZipArchive;
  */
 class DataExtractDisciplineTest extends TestCase
 {
-    use RefreshDatabase;
+    use DownloadsCompanyExports, RefreshDatabase;
 
     private const OPEN = ['core.documents:documents' => ['decision' => 'historical'], 'workforce_discipline:discipline' => ['decision' => 'owner, test'],
         'workforce_incidents:incidents' => ['decision' => 'owner, test']];
@@ -236,13 +237,13 @@ class DataExtractDisciplineTest extends TestCase
         };
         $id = $as()->postJson('/api/company/data-exports', ['password' => 'password'])->assertStatus(202)->json('export.id');
         $this->assertArrayHasKey('workforce_discipline:discipline', CompanyDataExport::findOrFail($id)->manifest['self_scopes']);
-        $as()->get("/api/company/data-exports/$id/download")->assertOk();
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/$id/download")->assertOk();
 
         $subject = Employee::withoutGlobalScopes()->where('company_id', $this->company->id)->where('employee_number', 'MAT-EXP')->firstOrFail();
         $subject->forceFill(['user_id' => $this->owner->id])->save(); // the archive holds this file : it is now about the recipient
-        $as()->get("/api/company/data-exports/$id/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/$id/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
 
         $subject->forceFill(['user_id' => null])->save();
-        $as()->get("/api/company/data-exports/$id/download")->assertOk();
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/$id/download")->assertOk();
     }
 }

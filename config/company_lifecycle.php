@@ -12,6 +12,16 @@
 return [
     'export' => [
         'ttl_days' => (int) env('COMPANY_EXPORT_TTL_DAYS', 7),          // archive kept, then the file is pruned
+        // ADR-974.8 (P1c-5.9) — retrieving an archive : one-time ticket, simultaneous streams (provisional limits, to be
+        // confronted with the PHP-FPM pool : each stream holds a worker for its whole transfer)
+        'download' => [
+            'ticket_ttl' => 60,      // seconds a download ticket stays valid (consumed once)
+            'per_export' => (int) env('COMPANY_EXPORT_STREAMS_PER_EXPORT', 2),
+            'per_company' => (int) env('COMPANY_EXPORT_STREAMS_PER_COMPANY', 4),
+            'global' => (int) env('COMPANY_EXPORT_STREAMS_GLOBAL', 16),
+            'stale_seconds' => 300,  // a stream not refreshed for that long is the trace of a dead process : reclaimed
+            'retry_after' => 30,
+        ],
         'max_document_bytes' => (int) env('COMPANY_EXPORT_MAX_DOCUMENT_BYTES', 500 * 1024 * 1024), // documents beyond → listed as excluded
         'cooldown_minutes' => (int) env('COMPANY_EXPORT_COOLDOWN_MINUTES', 10), // one new request per company per window
         // ADR-974.2 (P1c-5.4b) — possession of a build : lease, renewal cadence (cooperative checkpoints, SQL at most this

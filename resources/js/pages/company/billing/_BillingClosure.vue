@@ -93,40 +93,122 @@ const requestExport = async () => {
   finally { requesting.value = false }
 }
 
-// ADR-974.4 : a multi-volume export is downloaded volume by volume (a number, or 'index')
+// ADR-974.4 : a multi-volume export is downloaded volume by volume (a number, or 'index').
+// ADR-974.8 (P1c-5.9) : the archive never passes through JavaScript memory. A recent strong authentication (the second
+// factor when it is enabled, the password otherwise) lets the page ask for a one-time ticket ; the browser then posts it
+// in a native form (never in a URL) and saves the stream itself. The hidden frame only absorbs a late refusal page.
+const stepUpOpen = ref(false)
+const stepUpFactor = ref('password')
+const stepUpSecret = ref('')
+const stepUpError = ref('')
+const steppingUp = ref(false)
+const downloading = ref(null)
+let pendingDownload = null
+
+const refusal = (status, reason) => {
+  const known = {
+    'regeneration_required': 'regenerationRequired',
+    'exposure_withdrawn': 'exposureWithdrawn',
+    'archive_damaged': 'archiveDamaged',
+    'volume_unavailable': 'archiveDamaged',
+    'integrity_mismatch': 'archiveDamaged',
+    'too_many_downloads': 'tooManyDownloads',
+  }
+
+  message.value = { type: 'error', text: status === 410 ? t('companyClosure.export.expiredLink') : known[reason] ? t(`companyClosure.export.${known[reason]}`) : t('companyClosure.genericError') }
+}
+
+const submitTicket = ticket => {
+  const frameName = 'leezr-export-download'
+  let frame = document.querySelector(`iframe[name="${frameName}"]`)
+  if (!frame) {
+    frame = document.createElement('iframe')
+    frame.name = frameName
+    frame.hidden = true
+    frame.title = t('companyClosure.export.download')
+    document.body.appendChild(frame)
+  }
+
+  const form = document.createElement('form')
+
+  form.method = 'POST'
+  form.action = ticket.action
+  form.target = frameName
+  form.hidden = true
+  for (const [name, value] of [['ticket', ticket.ticket], ['_token', ticket.csrf]]) {
+    const input = document.createElement('input')
+
+    input.type = 'hidden'
+    input.name = name
+    input.value = value
+    form.appendChild(input)
+  }
+  document.body.appendChild(form)
+  form.submit()
+  form.remove()
+}
+
+const openStepUp = async () => {
+  const status = await $api('/company/data-exports/step-up').catch(() => null)
+
+  stepUpFactor.value = status?.factor === 'totp' ? 'totp' : 'password'
+  stepUpSecret.value = ''
+  stepUpError.value = ''
+  stepUpOpen.value = true
+}
+
 const download = async (exp, volume = null) => {
+  downloading.value = `${exp.id}-${volume ?? ''}`
   try {
-    const query = volume === null ? '' : `?volume=${encodeURIComponent(volume)}`
-    const blob = await $api(`/company/data-exports/${exp.id}/download${query}`, { responseType: 'blob', _silent403: true }) // the page states the refusal's reason itself
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
+    const ticket = await $api(`/company/data-exports/${exp.id}/download-ticket`, {
+      method: 'POST',
+      body: volume === null ? {} : { volume: String(volume) },
+      _silent403: true, // the page states the refusal's reason itself
+    })
 
-    a.href = url
-
-    const suffix = volume === null ? '' : volume === 'index' ? '-index' : `-volume-${String(volume).padStart(3, '0')}`
-
-    a.download = `export-leezr-${exp.requested_at?.slice(0, 10) || 'donnees'}${suffix}.zip`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
-    await load()
+    submitTicket(ticket)
+    message.value = { type: 'success', text: t('companyClosure.export.downloadStarted') }
+    setTimeout(load, 4000) // the count follows once the server has sent the whole verified file
   }
   catch (e) {
     const status = e?.status ?? e?.response?.status
-    let reason = e?.data?.reason
+    const reason = e?.data?.reason
 
-    // the refusal comes back as a Blob (responseType blob) : read its JSON reason (P1c-1, ADR-966.19)
-    if (!reason && typeof e?.data?.text === 'function') {
-      try { reason = JSON.parse(await e.data.text())?.reason }
-      catch { reason = null }
+    if (reason === 'step_up_required') {
+      pendingDownload = [exp, volume]
+      await openStepUp()
+
+      return
     }
-
-    const known = { 'regeneration_required': 'regenerationRequired', 'exposure_withdrawn': 'exposureWithdrawn' }
-
-    message.value = { type: 'error', text: status === 410 ? t('companyClosure.export.expiredLink') : known[reason] ? t(`companyClosure.export.${known[reason]}`) : t('companyClosure.genericError') }
+    refusal(status, reason)
     await load()
   }
+  finally { downloading.value = null }
+}
+
+const confirmStepUp = async () => {
+  steppingUp.value = true
+  stepUpError.value = ''
+  try {
+    await $api('/company/data-exports/step-up', {
+      method: 'POST',
+      body: stepUpFactor.value === 'totp' ? { code: stepUpSecret.value } : { password: stepUpSecret.value },
+    })
+    stepUpOpen.value = false
+    stepUpSecret.value = ''
+    if (pendingDownload) {
+      const [exp, volume] = pendingDownload
+
+      pendingDownload = null
+      await download(exp, volume)
+    }
+  }
+  catch (e) {
+    const status = e?.status ?? e?.response?.status
+
+    stepUpError.value = status === 429 ? t('companyClosure.export.stepUpLocked') : (Object.values(e?.data?.errors || {}).flat()[0] || e?.data?.message || t('companyClosure.genericError'))
+  }
+  finally { steppingUp.value = false }
 }
 
 const openCancel = async () => {
@@ -422,6 +504,7 @@ const undoCancel = async () => {
                           size="small"
                           :color="e.status === 'partial' ? 'warning' : 'primary'"
                           prepend-icon="tabler-download"
+                          :loading="downloading === `${e.id}-`"
                           :data-test="`closure-export-download-${e.id}`"
                           @click="download(e)"
                         >
@@ -520,6 +603,49 @@ const undoCancel = async () => {
             @click="requestExport"
           >
             {{ t('companyClosure.export.confirm') }}
+          </VBtn>
+        </VCardActions>
+      </VCard>
+    </VDialog>
+
+    <!-- ADR-974.8 : recent strong authentication before downloading an archive -->
+    <VDialog
+      v-model="stepUpOpen"
+      max-width="480"
+    >
+      <VCard :title="t('companyClosure.export.stepUpTitle')">
+        <VCardText>
+          <p class="text-body-2 mb-4">
+            {{ t(stepUpFactor === 'totp' ? 'companyClosure.export.stepUpTextTotp' : 'companyClosure.export.stepUpTextPassword') }}
+          </p>
+          <AppTextField
+            v-model="stepUpSecret"
+            :type="stepUpFactor === 'totp' ? 'text' : 'password'"
+            :inputmode="stepUpFactor === 'totp' ? 'numeric' : undefined"
+            :autocomplete="stepUpFactor === 'totp' ? 'one-time-code' : 'current-password'"
+            :label="t(stepUpFactor === 'totp' ? 'companyClosure.export.stepUpCode' : 'companyClosure.export.password')"
+            :error-messages="stepUpError"
+            data-test="closure-step-up-secret"
+            @keyup.enter="confirmStepUp"
+          />
+        </VCardText>
+        <VCardActions>
+          <VSpacer />
+          <VBtn
+            variant="tonal"
+            color="secondary"
+            @click="stepUpOpen = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            :loading="steppingUp"
+            :disabled="!stepUpSecret"
+            data-test="closure-step-up-confirm"
+            @click="confirmStepUp"
+          >
+            {{ t('companyClosure.export.stepUpConfirm') }}
           </VBtn>
         </VCardActions>
       </VCard>

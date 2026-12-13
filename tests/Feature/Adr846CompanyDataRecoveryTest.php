@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\DownloadsCompanyExports;
 use Tests\Support\SetsUpCompanyRbac;
 use Tests\TestCase;
 use ZipArchive;
@@ -40,7 +41,7 @@ use ZipArchive;
  */
 class Adr846CompanyDataRecoveryTest extends TestCase
 {
-    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
+    use ActivatesCompanyModules, DownloadsCompanyExports, RefreshDatabase, SetsUpCompanyRbac;
 
     private Company $company;
 
@@ -93,6 +94,7 @@ class Adr846CompanyDataRecoveryTest extends TestCase
 
     private function as(User $u)
     {
+        $this->leaveBrowser();
         $this->app['auth']->forgetGuards();
 
         return $this->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
@@ -149,7 +151,7 @@ class Adr846CompanyDataRecoveryTest extends TestCase
         $this->as($this->owner)->postJson('/api/company/data-exports', ['password' => 'wrong'])->assertUnprocessable();
         $export = $this->readyExport()->fresh();
         $this->assertSame('ready', $export->status);
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertOk();
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertOk();
         // ordinary routes stay closed — business, settings, members, modules
         foreach (['/api/workforce/contracts', '/api/workforce/departments', '/api/company/members', '/api/modules', '/api/shipments', '/api/company/roles'] as $route) {
             $this->assertSame(403, $this->as($this->owner)->getJson($route)->status(), "$route must stay closed while suspended");
@@ -220,7 +222,7 @@ class Adr846CompanyDataRecoveryTest extends TestCase
         $id = $this->as($this->owner)->postJson('/api/company/data-exports', ['password' => 'password'])->assertStatus(202)->json('export.id');
         $this->assertSame('failed', CompanyDataExport::find($id)->status);
         $this->assertFalse(CompanyDataExport::find($id)->isDownloadable());
-        $this->as($this->owner)->get("/api/company/data-exports/$id/download")->assertStatus(410);
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/$id/download")->assertStatus(410);
         $this->assertTrue(CompanyAuditLog::where('action', 'company_export.failed')->exists());
         $this->assertSame('ready', $previous->fresh()->status);
         $this->assertSame(2, Employee::withoutCompanyScope()->count());
@@ -238,12 +240,12 @@ class Adr846CompanyDataRecoveryTest extends TestCase
         $other = Company::where('slug', 'voisine')->first();
         $other->memberships()->create(['user_id' => $stranger->id, 'role' => 'owner']);
         $this->app['auth']->forgetGuards();
-        $this->actingAs($stranger, 'web')->withHeaders(['X-Company-Id' => $other->id])->get("/api/company/data-exports/{$export->id}/download")->assertNotFound();
+        $this->downloader($stranger, $other->id)->get("/api/company/data-exports/{$export->id}/download")->assertNotFound();
         $this->app['auth']->forgetGuards();
-        $this->actingAs($stranger, 'web')->withHeaders(['X-Company-Id' => $this->company->id])->get("/api/company/data-exports/{$export->id}/download")->assertForbidden();
+        $this->downloader($stranger, $this->company->id, false)->get("/api/company/data-exports/{$export->id}/download")->assertForbidden(); // not a member : refused before anything
 
         app(\App\Modules\Core\DataExport\CompanyDataExportService::class)->revoke($export);
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
     }
 
     // 10 — exceptional Platform procedure : permission, justification, recipient, double approval, execution OFF, delivery
@@ -271,9 +273,10 @@ class Adr846CompanyDataRecoveryTest extends TestCase
         config(['company_lifecycle.exceptional_export.enabled' => true]);
         $this->actingAs($b, 'platform')->postJson("$base/$id/approve")->assertOk()->assertJsonPath('export.status', 'ready');
         Notification::assertSentTo($this->admin, \App\Notifications\DataExport\CompanyDataExportReadyNotification::class);
-        $this->as($this->admin)->get("/api/company/data-exports/$id/download")->assertOk();
+        $this->downloader($this->admin, $this->company->id)->get("/api/company/data-exports/$id/download")->assertOk();
         $this->assertSame([$id], collect($this->as($this->admin)->getJson('/api/company/lifecycle')->json('exports'))->pluck('id')->all());
-        $this->as($this->plainMember())->get("/api/company/data-exports/$id/download")->assertForbidden();
+        $this->downloader($this->plainMember(), $this->company->id)->get("/api/company/data-exports/$id/download")->assertForbidden();
+        $this->leaveBrowser(); // the operators below are plain API clients
         // no Platform download route exists
         $this->assertContains($this->actingAs($b, 'platform')->get("$base/$id/download")->status(), [404, 405]);
         $this->assertTrue(CompanyAuditLog::where('action', 'company_export.downloaded')->get()->contains(fn ($l) => ($l->metadata['by_recipient'] ?? false) === true));

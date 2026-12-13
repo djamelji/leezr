@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\DownloadsCompanyExports;
 use Tests\Support\SetsUpCompanyRbac;
 use Tests\TestCase;
 use ZipArchive;
@@ -41,7 +42,7 @@ use ZipArchive;
  */
 class Adr845CompanyLifecycleTest extends TestCase
 {
-    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
+    use ActivatesCompanyModules, DownloadsCompanyExports, RefreshDatabase, SetsUpCompanyRbac;
 
     private Company $company;
 
@@ -96,6 +97,7 @@ class Adr845CompanyLifecycleTest extends TestCase
 
     private function as(User $u)
     {
+        $this->leaveBrowser();
         $this->app['auth']->forgetGuards();
 
         return $this->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
@@ -197,21 +199,22 @@ class Adr845CompanyLifecycleTest extends TestCase
     public function test_download_is_owner_only_temporary_and_scoped(): void
     {
         $export = $this->readyExport()->fresh();
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertOk()->assertHeader('Cache-Control');
+        $r = $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertOk()->assertHeader('Cache-Control');
+        $this->assertSame(0, $export->fresh()->download_count, 'ADR-974.8 : counted once the transfer is complete, not on its headers');
+        $r->streamedContent();
         $this->assertSame(1, $export->fresh()->download_count);
-        $this->assertTrue(CompanyAuditLog::where('action', 'company_export.downloaded')->exists());
-        $this->as($this->admin)->get("/api/company/data-exports/{$export->id}/download")->assertForbidden();
+        $this->assertTrue(CompanyAuditLog::where('action', 'company_export.downloaded')->where('metadata->result', 'completed')->exists());
+        $this->downloader($this->admin, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertForbidden();
 
         // another company's owner cannot reach it
         $stranger = User::factory()->create();
         $other = Company::where('slug', 'voisine')->first();
         $other->memberships()->create(['user_id' => $stranger->id, 'role' => 'owner']);
-        $this->app['auth']->forgetGuards();
-        $this->actingAs($stranger)->withHeaders(['X-Company-Id' => $other->id])->get("/api/company/data-exports/{$export->id}/download")->assertNotFound();
+        $this->downloader($stranger, $other->id)->get("/api/company/data-exports/{$export->id}/download")->assertNotFound();
 
         // expiry : link refused, then the FILE is pruned, the row stays, no company data touched
         Carbon::setTestNow(now()->addDays(8));
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
         $path = $export->path;
         $this->assertSame(1, app(CompanyDataExportService::class)->pruneExpired());
         Storage::disk('local')->assertMissing($path);
@@ -254,7 +257,7 @@ class Adr845CompanyLifecycleTest extends TestCase
         $this->actingAs($reader, 'platform')->postJson("/api/platform/companies/{$this->company->id}/data-exports/{$export->id}/revoke")->assertForbidden();
         $manager = $mk(['view_companies', 'manage_companies']);
         $this->actingAs($manager, 'platform')->postJson("/api/platform/companies/{$this->company->id}/data-exports/{$export->id}/revoke")->assertOk()->assertJsonPath('export.status', 'revoked');
-        $this->as($this->owner)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$export->id}/download")->assertStatus(410);
         $this->assertStringNotContainsString('company-exports/', json_encode($this->as($this->owner)->getJson('/api/company/lifecycle')->json('exports.0')), 'the storage path never leaves the server');
     }
 

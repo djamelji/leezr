@@ -15191,7 +15191,16 @@
         "missing_file": "file not found in storage",
         "integrity_unverifiable": "historical fingerprint absent: the file cannot be shown to be the original",
         "version_numbering_conflict": "two versions of the document share one number: identity not established"
-      }
+      },
+      "archiveDamaged": "This archive no longer matches the published file and can no longer be downloaded. Prepare a new export.",
+      "tooManyDownloads": "Too many simultaneous downloads: try again in a moment.",
+      "downloadStarted": "The download is starting in your browser.",
+      "stepUpTitle": "Confirm your identity",
+      "stepUpTextPassword": "The archive contains personal data. Enter your password to download it.",
+      "stepUpTextTotp": "The archive contains personal data. Enter the code from your authenticator app to download it.",
+      "stepUpCode": "6-digit code",
+      "stepUpConfirm": "Confirm and download",
+      "stepUpLocked": "Too many attempts: try again in a few minutes."
     },
     "suspended": "Your company is suspended: features are closed. Billing and retrieving your data remain available from this page."
   },

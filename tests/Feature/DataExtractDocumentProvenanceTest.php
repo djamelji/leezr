@@ -20,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\DownloadsCompanyExports;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -33,7 +34,7 @@ use ZipArchive;
  */
 class DataExtractDocumentProvenanceTest extends TestCase
 {
-    use RefreshDatabase;
+    use DownloadsCompanyExports, RefreshDatabase;
 
     private Company $company;
 
@@ -258,54 +259,56 @@ class DataExtractDocumentProvenanceTest extends TestCase
     public function test_download_of_old_revoked_or_no_longer_allowed_archives(): void
     {
         $this->open(['workforce_contract:compensation']);
-        $as = fn (User $u) => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
+        $as = fn (User $u) => tap($this->leaveBrowser(), fn () => $this->app['auth']->forgetGuards())->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
         $mk = function (array $manifest, ?int $recipient = null, string $status = CompanyDataExport::READY) {
-            Storage::disk('local')->put('exports/x.zip', 'zip');
+            Storage::disk('local')->put($path = "company-exports/{$this->company->id}/fixture/x.zip", 'zip');
+            $e = CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $recipient, 'status' => $status,
+                'disk' => 'local', 'path' => $path, 'size_bytes' => 3, 'origin' => $recipient ? CompanyDataExport::ORIGIN_EXCEPTIONAL : 'company', 'expires_at' => now()->addDay(), 'manifest' => $manifest]);
+            $this->publishSingleVolume($e); // as the builder publishes it (ADR-974.4, 974.8)
 
-            return CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $recipient, 'status' => $status,
-                'disk' => 'local', 'path' => 'exports/x.zip', 'size_bytes' => 3, 'origin' => $recipient ? CompanyDataExport::ORIGIN_EXCEPTIONAL : 'company', 'expires_at' => now()->addDay(), 'manifest' => $manifest]);
+            return $e;
         };
         $docs = ['files' => [['path' => 'documents/index.csv']]];
 
         $old = $mk($docs + ['guarded_datasets' => ['core.documents:documents']]);
-        $as($this->owner)->get("/api/company/data-exports/{$old->id}/download")->assertForbidden()->assertJsonPath('reason', 'regeneration_required');
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$old->id}/download")->assertForbidden()->assertJsonPath('reason', 'regeneration_required');
         $this->assertTrue(DB::table('company_audit_logs')->where('company_id', $this->company->id)->where('metadata', 'like', '%refused_provenance%')->exists());
         $this->assertSame(CompanyDataExport::READY, $old->fresh()->status, 'kept, never deleted nor altered');
         $noDocs = $mk(['files' => [['path' => 'members.csv']]]);
-        $as($this->owner)->get("/api/company/data-exports/{$noDocs->id}/download")->assertOk();
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$noDocs->id}/download")->assertOk();
 
         $hr = $this->member('hr', ['documents.view', 'workforce.view', 'workforce.manage', 'workforce.compensation_read']);
         $recent = $mk($docs + ['document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE, 'guarded_datasets' => ['core.documents:documents', 'workforce_contract:compensation']], $hr->id);
-        $as($hr)->get("/api/company/data-exports/{$recent->id}/download")->assertOk();
+        $this->downloader($hr, $this->company->id)->get("/api/company/data-exports/{$recent->id}/download")->assertOk();
         CompanyRole::where('key', 'hr')->first()->permissions()->detach(CompanyPermission::where('key', 'workforce.compensation_read')->value('id'));
-        $as($hr->fresh())->get("/api/company/data-exports/{$recent->id}/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
+        $this->downloader($hr->fresh(), $this->company->id)->get("/api/company/data-exports/{$recent->id}/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
 
         $revoked = $mk($docs + ['document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE], null, CompanyDataExport::REVOKED);
-        $as($this->owner)->get("/api/company/data-exports/{$revoked->id}/download")->assertStatus(410);
+        $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$revoked->id}/download")->assertStatus(410);
     }
 
     /** ADR-966.23 — retrieving a delivered archive is not a billing right ; only an exceptional export's active recipient */
     public function test_retrieval_is_not_a_billing_right(): void
     {
         $this->open([]);
-        $as = fn (User $u) => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
-        Storage::disk('local')->put('exports/y.zip', 'zip');
-        $mk = fn (int $recipient, string $origin) => CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $recipient,
-            'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => 'exports/y.zip', 'size_bytes' => 3, 'origin' => $origin, 'expires_at' => now()->addDay(),
-            'manifest' => ['files' => [['path' => 'members.csv']], 'document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE]]);
+        $as = fn (User $u) => tap($this->leaveBrowser(), fn () => $this->app['auth']->forgetGuards())->actingAs($u, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr']);
+        Storage::disk('local')->put($path = "company-exports/{$this->company->id}/fixture/y.zip", 'zip');
+        $mk = fn (int $recipient, string $origin) => tap(CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $recipient,
+            'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => $path, 'size_bytes' => 3, 'origin' => $origin, 'expires_at' => now()->addDay(),
+            'manifest' => ['files' => [['path' => 'members.csv']], 'document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE]]), fn ($e) => $this->publishSingleVolume($e));
         $reader = $this->member('reader', ['documents.view']); // no billing right
         $exceptional = $mk($reader->id, CompanyDataExport::ORIGIN_EXCEPTIONAL);
-        $as($reader)->get("/api/company/data-exports/{$exceptional->id}/download")->assertOk();
+        $this->downloader($reader, $this->company->id)->get("/api/company/data-exports/{$exceptional->id}/download")->assertOk();
         $list = $as($reader)->getJson('/api/company/data-exports')->assertOk()->json();
         $this->assertSame([$exceptional->id], array_column($list['exports'], 'id'));
         $this->assertSame(['exports'], array_keys($list), 'no billing nor lifecycle data');
         $as($reader)->getJson('/api/company/lifecycle')->assertForbidden(); // the commercial state stays a billing right
 
         $notExceptional = $mk($reader->id, 'company');
-        $as($reader)->get("/api/company/data-exports/{$notExceptional->id}/download")->assertForbidden();
+        $this->downloader($reader, $this->company->id)->get("/api/company/data-exports/{$notExceptional->id}/download")->assertForbidden();
 
         $this->company->memberships()->where('user_id', $reader->id)->update(['suspended_at' => now()]);
-        $as($reader->fresh())->get("/api/company/data-exports/{$exceptional->id}/download")->assertForbidden();
+        $this->downloader($reader->fresh(), $this->company->id)->get("/api/company/data-exports/{$exceptional->id}/download")->assertForbidden();
     }
 
     /** ADR-966.25 — every delivered document passes the gate again at download, with the rights and classification of now */
@@ -320,8 +323,8 @@ class DataExtractDocumentProvenanceTest extends TestCase
             'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => $r['path'], 'size_bytes' => $r['size'], 'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL,
             'expires_at' => now()->addDay(), 'manifest' => $r['manifest'] + ['guarded_datasets' => $r['guarded'], 'self_scopes' => $r['self_scopes'],
                 'document_provenance' => $r['document_provenance'], 'delivered_documents' => $r['delivered_documents']]]);
-        $get = fn () => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($hr->fresh(), 'web')
-            ->withHeaders(['X-Company-Id' => $this->company->id])->get("/api/company/data-exports/{$stored->id}/download");
+        $this->publishSingleVolume($stored);
+        $get = fn () => $this->downloader($hr->fresh(), $this->company->id)->get("/api/company/data-exports/{$stored->id}/download");
         $get()->assertOk();
 
         // the template version the contract was rendered from is no longer provable : refused, though every right is unchanged
@@ -342,8 +345,8 @@ class DataExtractDocumentProvenanceTest extends TestCase
             'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => $r['path'], 'size_bytes' => $r['size'], 'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL,
             'expires_at' => now()->addDay(), 'manifest' => $r['manifest'] + ['guarded_datasets' => $r['guarded'], 'document_provenance' => $r['document_provenance'],
                 'delivered_documents' => $r['delivered_documents']]]); // no self_scopes fingerprint : the document re-check alone must refuse
-        $fetch = fn () => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($officer->fresh(), 'web')
-            ->withHeaders(['X-Company-Id' => $this->company->id])->get("/api/company/data-exports/{$letterExport->id}/download");
+        $this->publishSingleVolume($letterExport);
+        $fetch = fn () => $this->downloader($officer->fresh(), $this->company->id)->get("/api/company/data-exports/{$letterExport->id}/download");
         $fetch()->assertOk();
         Employee::whereKey($this->subject)->update(['user_id' => $officer->id]);
         $fetch()->assertForbidden();
@@ -352,12 +355,12 @@ class DataExtractDocumentProvenanceTest extends TestCase
     /** ADR-966.25 — an incomplete manifest, or documents built with an older provenance version, cannot be shown to comply */
     public function test_old_or_incomplete_manifests_are_never_downloaded(): void
     {
-        $as = fn () => tap($this, fn () => $this->app['auth']->forgetGuards())->actingAs($this->owner, 'web')->withHeaders(['X-Company-Id' => $this->company->id]);
+        $as = fn () => tap($this->leaveBrowser(), fn () => $this->app['auth']->forgetGuards())->actingAs($this->owner, 'web')->withHeaders(['X-Company-Id' => $this->company->id]);
         Storage::disk('local')->put('exports/z.zip', 'zip');
         $mk = fn (array $manifest) => CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'status' => CompanyDataExport::READY,
             'disk' => 'local', 'path' => 'exports/z.zip', 'size_bytes' => 3, 'origin' => 'company', 'expires_at' => now()->addDay(), 'manifest' => $manifest]);
         foreach ([['guarded_datasets' => []], ['files' => [['path' => 'documents/details/metadata.csv']], 'document_provenance' => 1]] as $manifest) {
-            $as()->get('/api/company/data-exports/'.$mk($manifest)->id.'/download')->assertForbidden()->assertJsonPath('reason', 'regeneration_required');
+            $this->downloader($this->owner, $this->company->id)->get('/api/company/data-exports/'.$mk($manifest)->id.'/download')->assertForbidden()->assertJsonPath('reason', 'regeneration_required');
         }
         // never offered as available : the list says « to regenerate » (no download button, the closure advises a new export)
         $this->assertSame(['regeneration_required'], array_unique(array_column($as()->getJson('/api/company/data-exports')->json('exports'), 'status')));

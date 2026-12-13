@@ -74,7 +74,7 @@ class CompanyDataExportService
         $claimed = CompanyDataExport::whereKey($export->id)->where('status', CompanyDataExport::PENDING)
             ->when($dispatchToken !== null, fn ($q) => $q->where('dispatch_token', $dispatchToken), fn ($q) => $q->whereNull('dispatch_token'))
             ->update(['status' => CompanyDataExport::RUNNING, 'attempt' => DB::raw('attempt + 1'), 'lease_owner' => $owner,
-                'lease_expires_at' => $at->copy()->addSeconds($lease), 'last_heartbeat_at' => $at, 'started_at' => $at]);
+                'lease_expires_at' => $at->copy()->addSeconds($lease), 'last_heartbeat_at' => $at, 'started_at' => $at, 'lock_deferred_at' => null]);
         if ($claimed !== 1) {
             return null;
         }
@@ -344,7 +344,7 @@ class CompanyDataExportService
         return DB::connection($own)->transaction(function () use ($exportId, $dispatchToken, $next, $job, $delay) {
             $rotated = CompanyDataExport::whereKey($exportId)->where('status', CompanyDataExport::PENDING)
                 ->when($dispatchToken !== null, fn ($q) => $q->where('dispatch_token', $dispatchToken), fn ($q) => $q->whereNull('dispatch_token'))
-                ->update(['dispatch_token' => $next]);
+                ->update(['dispatch_token' => $next, 'lock_deferred_at' => now()]);
             if ($rotated !== 1) {
                 return false;
             }
@@ -442,6 +442,7 @@ class CompanyDataExportService
      */
     public function pruneExpired(): int
     {
+        \App\Modules\Core\DataExport\Download\DownloadTickets::prune(); // ADR-974.8 : expired or consumed download tickets
         $removed = 0;
         CompanyDataExport::whereIn('status', CompanyDataExport::AVAILABLE)->where('expires_at', '<=', now())->each(function (CompanyDataExport $e) use (&$removed) {
             $path = $e->path;

@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Support\DownloadsCompanyExports;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -36,7 +37,7 @@ use ZipArchive;
  */
 class Adr974VolumesTest extends TestCase
 {
-    use RefreshDatabase;
+    use DownloadsCompanyExports, RefreshDatabase;
 
     private Company $company;
 
@@ -542,11 +543,10 @@ class Adr974VolumesTest extends TestCase
 
     // ── download ────────────────────────────────────────────────────────────────────────────────────────────────────
 
+    /** ADR-974.8 : the owner's browser, with a recent strong authentication */
     private function fetch(string $url)
     {
-        $this->app['auth']->forgetGuards();
-
-        return $this->actingAs($this->owner, 'web')->withHeaders(['X-Company-Id' => $this->company->id, 'X-Locale' => 'fr'])->get($url);
+        return $this->downloader($this->owner, $this->company->id)->get($url);
     }
 
     public function test_each_volume_is_downloaded_on_its_own_with_every_check_and_its_own_audit(): void
@@ -569,26 +569,37 @@ class Adr974VolumesTest extends TestCase
         $this->assertSame(hash_file('sha256', Storage::disk('local')->path($data[1]->path)), hash('sha256', $r->streamedContent()));
         $r = $this->fetch($url.'?volume=index')->assertOk();
         $this->assertStringContainsString('-index.zip', $r->headers->get('content-disposition'));
+        $r->streamedContent();
 
+        // ADR-974.8 : one audit per volume and per stage ; counted once the server sent the whole verified file
         $audits = \App\Core\Audit\CompanyAuditLog::where('action', \App\Core\Audit\AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED)->where('target_id', (string) $e->id)->get();
-        $this->assertSame([2, 'index'], $audits->pluck('metadata.volume')->all());
+        $this->assertSame([2, 'index'], $audits->where('metadata.result', 'started')->pluck('metadata.volume')->values()->all());
+        $this->assertSame([2, 'index'], $audits->where('metadata.result', 'completed')->pluck('metadata.volume')->values()->all());
         $this->assertSame(2, $e->fresh()->download_count);
         $e->refresh();
 
         // another export's volume is never reachable through this one
         $other = $this->deliver($this->pending('other'));
-        Storage::disk('local')->put($data[1]->path, 'tampered'); // this export's volume 2 is now recognisable
-        $this->assertSame('tampered', $this->fetch($url.'?volume=2')->assertOk()->streamedContent());
         $theirs = hash('sha256', $this->fetch("/api/company/data-exports/{$other->id}/download?volume=2")->assertOk()->streamedContent());
         $this->assertSame(CompanyDataExportVolume::where('company_data_export_id', $other->id)->where('number', 2)->value('sha256'), $theirs, 'each export serves only its own published files');
-        // a volume row of a NON-published attempt is never served
+        // a volume row of a NON-published attempt is never served : nothing published by THIS attempt can be verified
         CompanyDataExportVolume::where('company_data_export_id', $e->id)->update(['attempt' => 99]);
-        $this->fetch($url.'?volume=2')->assertNotFound(); // nothing published by THIS attempt : no volume to serve
+        $this->fetch($url.'?volume=2')->assertForbidden()->assertJsonPath('reason', 'regeneration_required');
         CompanyDataExportVolume::where('company_data_export_id', $e->id)->update(['attempt' => $e->attempt]);
         // the summary lists the files without any path
         $summary = $e->fresh()->summary();
         $this->assertSame(array_merge(range(1, $data->count()), ['index']), array_column($summary['volumes'], 'volume'));
         $this->assertStringNotContainsString('company-exports', json_encode($summary));
+
+        // ADR-974.8 : a volume whose content is no longer the published one is NEVER served (not one byte), recorded as
+        // damaged (kept, never deleted), and the archive is no longer offered as available
+        Storage::disk('local')->put($data[1]->path, 'tampered');
+        $refused = $this->fetch($url.'?volume=2')->assertStatus(409)->assertJsonPath('reason', 'volume_unavailable');
+        $this->assertStringNotContainsString('tampered', $refused->getContent());
+        $this->assertSame('volume_unavailable', $data[1]->fresh()->integrity_reason, 'another size : not the published file');
+        $this->assertSame('tampered', Storage::disk('local')->get($data[1]->path), 'kept as found');
+        $this->fetch($url.'?volume=1')->assertStatus(409)->assertJsonPath('reason', 'archive_damaged');
+        $this->assertSame(2, $e->fresh()->download_count, 'nothing counted');
         // revoked : no volume any more
         $this->service->revoke($e->fresh());
         $this->fetch($url.'?volume=1')->assertStatus(410);

@@ -49,7 +49,7 @@ class CompanyDataExport extends Model
     protected function casts(): array
     {
         return ['manifest' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'expires_at' => 'datetime', 'downloaded_at' => 'datetime', 'approved_at' => 'datetime',
-            'attempt' => 'integer', 'lease_expires_at' => 'datetime', 'last_heartbeat_at' => 'datetime', 'recoveries' => 'integer', 'abandoned_artifacts' => 'array'];
+            'attempt' => 'integer', 'lease_expires_at' => 'datetime', 'last_heartbeat_at' => 'datetime', 'recoveries' => 'integer', 'abandoned_artifacts' => 'array', 'lock_deferred_at' => 'datetime'];
     }
 
     /** ADR-974.4 — the published files of the attempt that published (data volumes, then the index when multi-volume) */

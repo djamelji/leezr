@@ -206,7 +206,15 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
 // approved exceptional export (active membership), each archive's content re-checked domain by domain at download.
 Route::middleware('throttle:60,1')->group(function () {
     Route::get('/company/data-exports', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'deliveries']);
-    Route::get('/company/data-exports/{id}/download', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'download'])->whereNumber('id')->middleware('throttle:60,1,company-data-export-download');
+    // ADR-974.8 (P1c-5.9) — recent strong authentication, one-time ticket, native download ; the same admission everywhere
+    Route::get('/company/data-exports/{id}/download', [\App\Modules\Core\DataExport\Http\CompanyDataExportDownloadController::class, 'download'])->whereNumber('id')->middleware('throttle:60,1,company-data-export-download');
+    Route::get('/company/data-exports/step-up', [\App\Modules\Core\DataExport\Http\CompanyDataExportDownloadController::class, 'stepUpStatus']);
+    Route::post('/company/data-exports/step-up', [\App\Modules\Core\DataExport\Http\CompanyDataExportDownloadController::class, 'stepUp'])->middleware('throttle:10,1,company-data-export-step-up');
+    Route::post('/company/data-exports/{id}/download-ticket', [\App\Modules\Core\DataExport\Http\CompanyDataExportDownloadController::class, 'ticket'])->whereNumber('id')->middleware('throttle:60,1,company-data-export-download');
+    Route::post('/company/data-exports/download', [\App\Modules\Core\DataExport\Http\CompanyDataExportDownloadController::class, 'consume'])->middleware('throttle:60,1,company-data-export-download');
+    // ADR-974.8 — P2 read contract (version 1)
+    Route::get('/company/data-extracts', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'companyIndex']);
+    Route::get('/company/data-extracts/{id}', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'companyShow'])->whereNumber('id');
 });
 
 // ─── Company settings (module-gated) ─────────────────────

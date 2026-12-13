@@ -38152,3 +38152,76 @@ Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, pr
 - parent d'une autre société ; datasets verrouillés toujours fermés ; taille vérifiée sur la copie (unitaire).
 
 Mutants : 28 mutations, 27 tuées, dont 7 sur la provenance des fusions. La 28ᵉ, l'écrasement en cas de collision de noms, est un mutant équivalent : la branche est inaccessible tant que les numéros en double sont refusés (`scratchpad/mut9747.py`).
+
+### ADR-974.8 — P1c-5.9 : téléchargement sécurisé de l'extraction et contrat P2 (2026-12-13)
+
+**Contexte.**
+- Le téléchargement passait par un Blob JavaScript : toute l'archive en mémoire de la page, sans authentification récente, sans contrôle d'intégrité avant envoi.
+- Le compteur `download_count` augmentait à la première requête, transfert achevé ou non. Un fichier modifié sur le disque était servi tel quel.
+- La 2FA Company est facultative : exiger un TOTP aurait bloqué la portabilité (RGPD) des propriétaires sans second facteur.
+- Cadrage et spécification validés par ChatGPT (« GO IMPLÉMENTATION »). Le facteur mot de passe a été validé par ChatGPT, et la primitive commune revue et approuvée par CC2.
+
+**Décision.**
+
+1. **Authentification récente** (`RecentStepUp`, primitive commune, sans deuxième implémentation) :
+   - la preuve nomme son facteur (`totp` | `password`) ;
+   - les appelants existants (Platform) n'acceptent que `totp` (valeur par défaut), comportement inchangé ;
+   - le téléchargement accepte les deux, mais `password` n'existe que pour un compte **sans** second facteur actif (`recordPassword` lève une exception sinon). Avec une 2FA active, un code frais est exigé, sans repli mot de passe ;
+   - la preuve est liée à l'utilisateur, au guard, à la session et au facteur. Elle porte une empreinte du credential (HMAC du hash du mot de passe, jamais exposé ; pour `totp`, du credential confirmé). Elle meurt avec un nouveau mot de passe, une 2FA activée, un credential remplacé ou une déconnexion ;
+   - fenêtre canonique stricte, jamais prolongée par un téléchargement ; plusieurs volumes dans la même fenêtre ;
+   - échecs bornés par le verrou sensible existant (`sensitiveRetryAfter`).
+2. **Ticket à usage unique** (`DownloadTickets`) :
+   - 64 caractères, seul son SHA-256 est stocké, valable 60 s ;
+   - lié à la personne, à la session, à la société, à l'export, à la tentative publiée et au volume ;
+   - consommé par **un seul UPDATE atomique** portant toutes ces conditions : rejeu, autre session, autre société ou tentative remplacée → `ticket_invalid`, sans jamais brûler le ticket d'autrui ;
+   - le navigateur le poste dans un **formulaire natif** (ticket et CSRF dans le corps, société dans la requête), jamais dans une URL. L'archive ne passe plus par la mémoire JavaScript ; un cadre caché absorbe une éventuelle page de refus tardive.
+3. **Admission unique** (`DownloadAdmission`), la même pour le ticket, la consommation, GET et HEAD. Ordre :
+   - destinataire, disponibilité, archive endommagée, authentification récente, volume demandé ;
+   - provenance, exposition, documents (contrôles de ADR-966) ;
+   - empreinte publiée présente : une archive sans volume enregistré n'est **jamais servie** (`regeneration_required`, `refused_unverifiable`), conservée telle quelle.
+4. **Intégrité avant le premier octet** (`VolumeFile`) :
+   - chaque composant du chemin est contrôlé sans suivre de lien ; `realpath` reste sous `company-exports/{société}/` ;
+   - un seul `fopen`, puis `fstat` comparé à `lstat` (inode, périphérique, taille), puis le SHA-256 complet est calculé **sur ce même descripteur**, rembobiné ensuite. Un chemin échangé après la vérification ne change pas les octets servis ;
+   - un fichier différent du publié (absent, autre taille, autre contenu, lien) donne 409, zéro octet, un audit critique. Le volume est marqué endommagé (`integrity_failed_at`, `integrity_reason`), **jamais supprimé**, et l'archive n'est plus proposée.
+5. **Point d'autorisation final** : après la vérification, l'admission est rejouée sur l'export relu (même volume publié). Une révocation ou un droit perdu pendant le hachage refuse avant le premier octet.
+6. **Flux bornés** (`DownloadSlots`) :
+   - les limites par export, par société et globale sont comptées sous le verrou d'une ligne unique (`company_data_export_stream_gate`), atomiques sur MySQL ;
+   - battement toutes les 10 s ;
+   - un créneau sans battement depuis `stale_seconds` est récupéré : processus mort, aucune intervention manuelle ;
+   - un flux dont le créneau a été récupéré s'arrête : une expiration ne fait jamais dépasser la limite ;
+   - au-delà de la limite : 429 avec `Retry-After`.
+7. **Comptabilité** :
+   - audits `requested`, `started`, puis `completed`, `interrupted` ou `failed`, plus les refus nommés ;
+   - `download_count` et `downloaded_at` n'avancent qu'à `completed`, c'est-à-dire tous les octets envoyés et l'empreinte recalculée pendant l'envoi égale à la publiée ;
+   - une modification du même inode pendant le transfert donne `failed` et marque le volume `modified_during_transfer` ;
+   - HEAD : mêmes contrôles, en-têtes seulement, rien de compté ;
+   - en-têtes `no-store, private`, `Referrer-Policy: no-referrer`, `nosniff`, `Accept-Ranges: none`.
+8. **Contrat P2 v1** (`DataExtractResource`, lecture seule, backend seulement) :
+   - routes : `GET /company/data-extracts[/{id}]` (paginé, plus récents d'abord) et `GET /platform/companies/{id}/data-extracts[/{id}]` (`view_companies`) ;
+   - états dérivés de l'état métier canonique, sans seconde machine à états : `awaiting_approval`, `queued`, `waiting_lock`, `recovery_scheduled`, `generating`, `ready`, `partial`, `failed`, `rejected`, `revoked`, `expired`, `regeneration_required` ;
+   - `waiting_lock` n'apparaît qu'avec sa preuve : `lock_deferred_at`, posé par la rotation fencée d'un report, effacé par la prise du bail ;
+   - `finalizing` n'est **pas** exposé, car la publication est une transaction (ADR-974.2) et n'a pas d'instant observable ;
+   - champs : intégrité observée, volumes avec empreintes, téléchargements, motifs stables, actions permises **à cette personne**. Les actions sont calculées par la même admission que le téléchargement, sans le step-up, qui est annoncé à part ;
+   - jamais de chemin, de disque, de jeton, de bail, d'artefact abandonné ni de message brut ;
+   - un membre ne voit que les extractions exceptionnelles qui lui sont remises, sans droit de facturation ; un identifiant étranger donne 404 ;
+   - la Platform lit les métadonnées et la piste d'audit, **jamais l'archive** (ADR-846 inchangé).
+
+**Limites assumées.**
+- Une archive publiée avant ADR-974.4, donc sans empreinte enregistrée, n'est plus téléchargeable : il faut la régénérer. Elle n'est ni complétée ni supprimée.
+- Pas de reprise de téléchargement (`Accept-Ranges: none`) : un volume interrompu se retélécharge entièrement. Les volumes bornent la taille de chaque transfert.
+- Le délai du serveur web et les en-têtes du proxy (nginx) sont hors lot : aucune modification serveur.
+
+**Preuves** (SQLite et MySQL) :
+- `Adr9748SecureDownloadTest` : chemin natif complet ; liaisons du ticket (personne, autre session de la même personne, société, 60 s, tentative) ; un ticket par volume et une seule preuve pour tous ; step-up requis, fenêtre jamais prolongée ; TOTP obligatoire avec 2FA, échecs verrouillés ; preuve morte à la déconnexion, après activation de la 2FA, après remplacement du credential ; destinataire exceptionnel sans droit de facturation, adhésion suspendue ; fichier manquant, autre taille, même taille autre contenu, lien symbolique ; chemin échangé après vérification ; inode modifié pendant le transfert ; révocation pendant le hachage ; HEAD ; interruption ; limites, processus mort récupéré, créneau récupéré en cours de flux ; archive sans empreinte ; **courses réelles MySQL** (trois processus : un seul consomme le ticket, un seul obtient le dernier créneau).
+- `Adr9748StepUpFactorTest`, avec `Adr96711RemoteConfigurationTest` 7/7 sans régression Platform.
+- `Adr9748DataExtractContractTest` : forme exacte, chaque état un par un, preuve du report, archive endommagée, portée destinataire, pagination, Platform en lecture seule.
+- Tests existants adaptés au nouveau chemin (Adr845, Adr846, Adr974Volumes, DataExtract*) : le test qui servait un fichier altéré est inversé (409, zéro octet).
+
+Mutants (`scratchpad/mut9748.py`): 33 mutations, 31 killed. Three were initially killed only by a downstream layer and are now killed by dedicated tests:
+- ticket presented under another person in the same session;
+- other company: the ticket is not burned;
+- volume outside the company's area: 404 without the file being opened.
+
+Two are equivalent, because two defence layers coincide:
+- a followed link is refused by the `realpath` check, for the same reason;
+- without the inode comparison, the hash computed on the open descriptor still guarantees that the bytes served are the verified ones.
