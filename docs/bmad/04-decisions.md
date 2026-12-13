@@ -38377,3 +38377,82 @@ Two are equivalent, because two defence layers coincide:
 - a counter-test shows the camelCase keys are not the contract.
 
 Mutants (old identity keys, old contribution key, CTP check skipped, line without code ignored): 4/4 killed. The 350 existing DSN tests are green, including the full export → pre-submission check where the CTP check now really runs.
+
+### ADR-967.14 — Mission 2 / refonte immersive du Command Center : scènes, tendances, célébrations, orientation, multiformat
+
+**Contexte.** Mandat ChatGPT (`docs/bmad/device-manager-live-cockpit/M2-refonte-immersive.md`) : reproduire l'expérience de la maquette animée du propriétaire avec des données RÉELLES. Pas de nouveau module, pas de bouton de simulation, architecture inchangée (Device Manager, configuration, profils, permissions, journal, Reverb, polling, PWA). Modern Web Guidance obligatoire. La validation esthétique finale reste réservée au propriétaire.
+
+**Décision — scènes.**
+- Chaque vue est une scène plein écran. Deux calques superposés dans une même cellule de grille se croisent en fondu (opacité et transform uniquement, aucun décalage de mise en page). Pendant la transition, seule la scène entrante porte les marqueurs de test (`unhook` au départ).
+- Les View Transitions ne sont pas retenues : elles figent les animations en cours pendant la capture (Modern Web Guidance). Une `Transition` Vue couvre tous les navigateurs sans repli.
+- Compteurs : à l'entrée de chaque scène, les chiffres montent en 1,6 s (requestAnimationFrame, ease-out) et se posent EXACTEMENT sur l'objet de l'API (`scaleMetric(m, 1) === m`). Chaque devise est mise à l'échelle séparément, jamais additionnée. `data-settled` indique la fin de la montée (recettes).
+- Fond bleu nuit profond (dégradés radiaux), tuiles en verre, chiffres lumineux, tuile principale mise en avant. La grille remplit toute la surface (`grid-auto-rows: minmax(…, 1fr)`).
+
+**Décision — Tendances.**
+- Scène « Tendances » : la série autorisée `billing.mrr_history` (12 points mensuels, jamais convertis en jours).
+  - Courbe monotone (Fritsch–Carlson) qui passe par chaque point réel, sans dépassement.
+  - Aire en dégradé ; tracé progressif (`stroke-dashoffset` sur `pathLength`).
+  - Le SVG prend la taille réelle en pixels du graphique (ResizeObserver) : `vector-effect: non-scaling-stroke` cassait le tracé dans Chrome.
+  - Table de données masquée visuellement, pour l'accessibilité.
+- Une série n'est jamais réduite à une tuile. La variation (« vs mois précédent ») n'apparaît que si le mois précédent est > 0.
+- Arbitrage ChatGPT (option A) :
+  - les points réels sont conservés, même plats ;
+  - libellé factuel « Première valeur positive sur la période : <mois> » quand au moins 3 mois nuls précèdent la première valeur positive (jamais « premier revenu historique ») ;
+  - la scène sort de la rotation seulement si la série n'a aucune valeur positive ;
+  - une valeur nulle reste distincte d'une donnée indisponible.
+- Tuile MRR : sparkline et variation issues de la même série réelle, quand elle est accordée à l'écran.
+
+**Décision — célébrations.**
+- File bornée (4 scènes en attente au plus), dédoublonnée par identifiant de fait (500 identifiants retenus au plus).
+- Une rafale est regroupée par type : « +2 CLIENTS », paiements sommés par devise, jamais deux devises additionnées.
+- Les faits rattrapés après une coupure ou une resynchronisation ne sont jamais célébrés (ADR-967.10).
+- La scène occupe le centre, comme dans la maquette : marque, LIVE, horloge et pied restent visibles. Elle contient :
+  - un médaillon ;
+  - des confettis CSS (transform et opacité seulement) ;
+  - un titre (« +1 CLIENT », montant) ;
+  - le total réel correspondant, seulement si l'écran détient l'indicateur.
+- Aucun nom d'entreprise ni de personne.
+- Une célébration à la fois (`mode="out-in"`). La rotation attend, puis reprend sur la même vue.
+- Si les animations sont coupées (réglage distant, nuit), la scène en cours s'arrête immédiatement et la file est vidée.
+- Un écran qui perd ses indicateurs de paiement ne reçoit plus les faits de paiement : rien de révoqué dans la file.
+
+**Décision — multiformat, orientation, plein écran.**
+- Le Command Center est un conteneur nommé (`container: cc / inline-size`). Ses descendants se dimensionnent en `cqi` et ses points de rupture sont des `@container`.
+  - Sur un écran réel le rendu est identique, puisque le conteneur fait la taille de l'écran.
+  - Dans l'éditeur de profil, l'aperçu propose 5 formats (TV 16:9, tablette paysage et portrait, téléphone portrait et paysage) et montre la VRAIE mise en page de chacun.
+- Orientation : nouveau groupe de configuration `orientation.mode` = `auto` | `portrait` | `landscape`, borné, hérité du profil et surchargeable par écran (contrat DM-4 inchangé).
+  - Sur l'écran : `screen.orientation.lock()` là où le navigateur l'autorise (plein écran, surtout Android).
+  - Sinon, le Command Center pivote d'un quart de tour (TV fixée à la verticale, iOS, ordinateur). Le conteneur mesure la taille pivotée, donc la mise en page est bien celle demandée.
+  - Jamais dans l'aperçu : le format y est choisi explicitement.
+- Plein écran : bouton « Plein écran » via la Fullscreen API, avec repli WebKit pour l'iPad.
+  - Masqué si l'API est absente (iPhone Safari : l'app installée sur l'écran d'accueil est déjà plein écran) ou si la PWA tourne déjà en plein écran.
+  - En standalone iOS, toutes les zones système ne disparaissent pas.
+- Zones sûres : padding `max(…, env(safe-area-inset-*))` (`viewport-fit=cover` existant).
+- Couleurs PWA (manifeste, `theme-color`, page hors ligne) alignées sur le nouveau fond #060914.
+
+**Mouvement et accessibilité.** Animations seulement sous `@media (prefers-reduced-motion: no-preference)`. Avec les animations coupées, la nuit sans animations ou `reduce` : les mêmes scènes, immobiles, et les chiffres affichés aussitôt. Pas de flash (WCAG 2.3.1) ; le bouton Pause existant couvre WCAG 2.2.2.
+
+**Preuves.**
+- `tests/js/cockpit-trend.test.mjs` couvre :
+  - courbe sans dépassement et variation honnête ;
+  - séries exploitables, nulles et indisponibles ;
+  - montée des compteurs qui se pose exactement sur la valeur ;
+  - rafales bornées, dédoublonnées et regroupées par devise.
+- `tests/Feature/Adr96711RemoteConfigurationTest.php` couvre l'orientation : `auto` par défaut, bornée, héritée du profil, surchargée puis rendue.
+- `tests/e2e/m2-immersive.spec.js` : recette vidéo en 11 scénarios, sur des écritures RÉELLES sur le clone de recette, avec Reverb réel.
+  - Une vidéo par scénario dans `docs/bmad/device-manager-live-cockpit/e2e-immersive/videos/` (sauf l'endurance, prouvée par ses mesures).
+  - Captures par scène pour la TV, le desktop, la tablette paysage et portrait, et l'iPhone portrait et paysage.
+  - Scénarios :
+    1. rotation complète ;
+    2. inscription réelle via `/api/register` ;
+    3. paiement test réel ;
+    4. rafale ;
+    5. retrait de permission pendant une célébration : le paiement suivant n'est ni célébré ni listé ;
+    6. coupure des animations à distance pendant une célébration ;
+    7. toutes les tailles ;
+    8. orientation ;
+    9. `prefers-reduced-motion` ;
+    10. retrait de permission pendant un fondu ;
+    11. endurance de 200 rotations, mesurée par CDP (nœuds, écouteurs, mémoire après ramasse-miettes, occupation du thread principal).
+
+**Hors périmètre (ChatGPT).** Nouvelle série « encaissements par jour » (nouveau calcul serveur) ; Reverb distant en DEV (reporté) ; validation esthétique finale (propriétaire).
