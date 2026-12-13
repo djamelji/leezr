@@ -101,9 +101,11 @@ final class DocumentsExtract implements DataExtractProvider
         }
         // ADR-974.7 — a historical version is a copy of its parent ; the people it concerns (its historical subject too,
         // for a folded version) are declared for the « never about the recipient » rule ; an unprovable provenance : unknown
+        // what this run reads (parents, fold histories, subjects' existence, a person's HR records) is reused for this run only
+        $memo = new \ArrayObject;
         foreach (DB::table('document_versions')->where('company_id', $c->id)->orderBy('id')->cursor() as $v) {
             $parent = VersionAccess::PARENTS[$v->documentable_type ?? ''] ?? null;
-            $people = $parent === null ? null : VersionAccess::employees($c, $v);
+            $people = $parent === null ? null : VersionAccess::employees($c, $v, $memo);
             if ($parent === null || $people === null) {
                 yield DocumentClaim::unprovable('document_versions', (int) $v->id);
 

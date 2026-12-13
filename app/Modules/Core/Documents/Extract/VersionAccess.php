@@ -170,17 +170,17 @@ final class VersionAccess
     }
 
     /** the HR records a version concerns (for the gate's « never about the recipient » rule) ; null : unprovable */
-    public static function employees(Company $company, object $version): ?array
+    public static function employees(Company $company, object $version, ?\ArrayObject $memo = null): ?array
     {
         $table = self::PARENTS[$version->documentable_type ?? ''] ?? null;
         if ($table === null) {
             return null;
         }
-        $parent = DB::table($table)->where('id', $version->documentable_id)->where('company_id', $company->id)->first();
+        $parent = self::remember($memo, "p:$table:{$version->documentable_id}", fn () => DB::table($table)->where('id', $version->documentable_id)->where('company_id', $company->id)->first());
         if ($parent === null) {
             return []; // nothing to add : its copy claim already leaves it of unknown origin
         }
-        $subjects = self::subjects($company, $table, $parent, $version);
+        $subjects = self::subjects($company, $table, $parent, $version, $memo);
         if ($subjects === null) {
             return null;
         }
@@ -189,7 +189,7 @@ final class VersionAccess
             if ($s->is(DocumentSubject::TYPE_EMPLOYEE)) {
                 $ids[] = (int) $s->id;
             } elseif ($s->is(DocumentSubject::TYPE_USER)) {
-                $ids = [...$ids, ...DB::table('workforce_employees')->where('company_id', $company->id)->where('user_id', $s->id)->pluck('id')->map(fn ($i) => (int) $i)->all()];
+                $ids = [...$ids, ...self::remember($memo, "u:{$s->id}", fn () => DB::table('workforce_employees')->where('company_id', $company->id)->where('user_id', $s->id)->pluck('id')->map(fn ($i) => (int) $i)->all())];
             }
         }
 

@@ -378,6 +378,29 @@ class Adr9747HistoricalVersionsTest extends TestCase
         $this->assertNull($alone($this->owner, [$diploma, $diploma2, $idCard, $theirs]));
     }
 
+    /** ADR-974.8 — the claims of one run share their reads : the people each version concerns stay exactly its own */
+    public function test_the_people_a_version_concerns_are_the_same_with_a_shared_memo(): void
+    {
+        $other = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $other->id, 'role' => 'user', 'company_role_id' => CompanyRole::where('company_id', $this->company->id)->where('key', 'emp')->value('id')]);
+        $otherEmployee = Employee::create(['company_id' => $this->company->id, 'first_name' => 'Autre', 'last_name' => 'Personne', 'employee_number' => 'MAT-O', 'status' => 'active', 'hire_date' => '2024-06-01', 'user_id' => $other->id])->id;
+        $otherDiploma = DB::table('member_documents')->insertGetId(['company_id' => $this->company->id, 'user_id' => $other->id, 'document_subject_type' => 'user', 'document_subject_id' => $other->id,
+            'document_type_id' => $this->type('diploma'), 'file_name' => 'd2.pdf', 'mime_type' => 'application/pdf', 'created_at' => now(), 'updated_at' => now()]
+            + $this->file("documents/{$this->company->id}/d2.pdf", 'D2'));
+        $ids = [
+            $this->version('member_document', $this->diploma, 1, 'A1'),
+            $this->version('member_document', $otherDiploma, 1, 'B1', ['subject_type' => 'user', 'subject_id' => $other->id]),
+            $this->version('member_document', $this->idCard, 1, 'A2'),
+            $this->version('company_document', $this->kbis, 1, 'K1'),
+        ];
+        $rows = DB::table('document_versions')->whereIn('id', $ids)->orderBy('id')->get();
+        $memo = new \ArrayObject;
+        $shared = $rows->map(fn ($v) => VersionAccess::employees($this->company, $v, $memo))->all();
+        $alone = $rows->map(fn ($v) => VersionAccess::employees($this->company, $v))->all();
+        $this->assertSame($alone, $shared);
+        $this->assertSame([[$this->employee], [$otherEmployee], [$this->employee], []], $shared, 'each version : its own people');
+    }
+
     public function test_a_version_pointing_to_another_companys_document_is_never_receivable(): void
     {
         $other = Company::create(['name' => 'Autre', 'slug' => 'autre-v', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
