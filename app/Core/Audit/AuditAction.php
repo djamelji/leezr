@@ -199,6 +199,7 @@ final class AuditAction
     public const DEVICE_RESPONSIBILITY_TRANSFERRED = 'device.responsibility_transferred';
     public const DEVICE_CAPABILITIES_CHANGED = 'device.capabilities_changed';    // ADR-967.8 : what a screen shows, changed without re-pairing
     public const DEVICE_APPLICATION_CHANGED = 'device.application_changed';     // LC-1.3 : application changed without re-pairing
+    public const DEVICE_DISPLAY_CHANGED = 'device.display_changed';             // LC-2/LC-3 : order / hidden indicators, within the grant
     public const DEVICE_COVERAGE_LOST = 'device.coverage_lost';               // system : responsible operator lost a right
     public const DEVICE_REFRESH_REUSE_DETECTED = 'device.refresh_reuse_detected'; // system : compromised refresh chain
 }

@@ -146,6 +146,10 @@ class AppServiceProvider extends ServiceProvider
         // ADR-868 — living core: bus consumers + module live contracts (domain events for every write path).
         \App\Core\Live\LiveDispatcher::register(\App\Core\Live\BroadcastConsumer::class);
         \App\Core\Live\LiveDispatcher::register(\App\Modules\Integrations\Webhooks\WebhookConsumer::class);
+        // ADR-967.10 (LC-2) — Platform live journal : facts captured by the Live Cockpit module's model hooks, then
+        // invalidation + signal (never a value) by its consumer
+        \App\Modules\Platform\LiveCockpit\Live\CockpitLiveSources::register();
+        \App\Core\Live\Platform\PlatformLiveEvents::consume('live_cockpit', fn ($e) => app(\App\Modules\Platform\LiveCockpit\Live\CockpitLiveDispatch::class)($e));
         \App\Modules\Workforce\Ai\WorkforceAiTools::register(); // ADR-872 — tools declared by the module // ADR-871 — outgoing webhooks on the same bus
         \App\Modules\Workforce\Live\WorkforceLive::boot();
         \App\Modules\Workforce\Absences\AbsenceFileService::boot(); // Finalisation 2 (ADR-908) : every absence opens its file

@@ -18,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class AuthenticateDevice
 {
+    public const PER_DEVICE_PER_MINUTE = 300;
+
     public function __construct(private readonly DeviceBearerAuthenticator $authenticator) {}
 
     public function handle(Request $request, Closure $next, string $capability): Response
@@ -33,8 +35,10 @@ final class AuthenticateDevice
         if (! $device->hasCapability($capability)) {
             return self::deny(403, 'insufficient_capability');
         }
+        // per device (an office NAT must not share an IP quota). LC-2/LC-3 : 300/min — a realtime screen reads its feed
+        // in bursts during a surge of facts (coalesced client-side : ≤ 2.5 feed reads/s + 1 values read/1.5 s + beat)
         $key = 'devices:req:'.$device->id;
-        if (RateLimiter::tooManyAttempts($key, 120)) {
+        if (RateLimiter::tooManyAttempts($key, self::PER_DEVICE_PER_MINUTE)) {
             return self::deny(429, 'too_many_requests')->header('Retry-After', (string) RateLimiter::availableIn($key));
         }
         RateLimiter::hit($key, 60);

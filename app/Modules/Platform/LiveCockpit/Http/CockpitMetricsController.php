@@ -2,6 +2,9 @@
 
 namespace App\Modules\Platform\LiveCockpit\Http;
 
+use App\Core\Live\Platform\PlatformLiveEvent;
+use App\Modules\Platform\LiveCockpit\Live\CockpitEventFeed;
+use App\Modules\Platform\LiveCockpit\Live\CockpitTransport;
 use App\Modules\Platform\LiveCockpit\Metrics\CockpitMetric;
 use App\Modules\Platform\LiveCockpit\Metrics\CockpitMetricCache;
 use App\Modules\Platform\LiveCockpit\Metrics\CockpitMetricRegistry;
@@ -47,5 +50,21 @@ class CockpitMetricsController
         }
 
         return response()->json(['metrics' => $out, 'generated_at' => now()->toIso8601String()])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * LC-2 (ADR-967.10) — GET /api/platform/cockpit/events?since=<opaque cursor>. The facts the operator may read NOW
+     * (each one's permission is checked at read time) ; no cursor = start at the head, nothing replayed.
+     */
+    public function events(Request $request, CockpitEventFeed $feed): JsonResponse
+    {
+        $request->validate(['since' => ['sometimes', 'nullable', 'string', 'max:64']]);
+        $operator = $request->user('platform');
+        $held = [];
+        $page = $feed->read($request->query('since'), function (PlatformLiveEvent $e) use ($operator, &$held) {
+            return $e->required_permission === null || ($held[$e->required_permission] ??= $operator->hasPermission($e->required_permission));
+        });
+
+        return response()->json($page + CockpitTransport::describe())->header('Cache-Control', 'no-store');
     }
 }

@@ -39,7 +39,7 @@ class ModuleAutomationInventoryTest extends TestCase
             'billing:reconcile-spend-intents', 'billing:check-dlq', 'billing:check-expiring-cards', 'billing:check-trial-expiring', 'billing:send-reminders',
             'billing:expire-trials', 'billing:collect-scheduled', 'documents:check-expiration', 'documents:auto-renew', 'documents:auto-remind',
             'workflow:reset-daily-counters', 'alerts:evaluate', 'alerts:escalate', 'usage:collect-snapshots', 'email:fetch-inbox', 'registration:detect-abandoned',
-            'integrations:deliver-webhooks', 'devices:evaluate-presence'],
+            'integrations:deliver-webhooks', 'devices:evaluate-presence', 'cockpit:refresh'],
     ];
 
     public function test_every_scheduled_task_is_classified_and_every_business_one_is_guarded(): void

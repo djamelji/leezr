@@ -92,9 +92,10 @@ final class DeviceLifecycle
      * next heartbeat. An application change is a distinct, audited event.
      */
     public function changeCapabilities(Device $device, array $requested, DeviceActor $actor, DeviceCapabilities $capabilities,
-        DeviceApplicationRegistry $applications, callable $operatorHolds, callable $responsibleHolds, ?string $applicationKey = null): Device
+        DeviceApplicationRegistry $applications, callable $operatorHolds, callable $responsibleHolds, ?string $applicationKey = null,
+        bool $factorVerified = false): Device
     {
-        [$before, $after] = DB::transaction(function () use ($device, $requested, $capabilities, $applications, $operatorHolds, $responsibleHolds, $applicationKey) {
+        [$before, $after] = DB::transaction(function () use ($device, $requested, $capabilities, $applications, $operatorHolds, $responsibleHolds, $applicationKey, $factorVerified) {
             $locked = Device::query()->whereKey($device->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->status === DeviceStatus::REVOKED) {
                 throw new \DomainException('A revoked device can not be given capabilities.');
@@ -110,6 +111,11 @@ final class DeviceLifecycle
             }
             $before = ['application' => $locked->application_key, 'capabilities' => $locked->capabilities ?? []];
             $after = ['application' => $key, 'capabilities' => $granted];
+            // LC-2/LC-3 (owner) : a fresh second factor only for what EXTENDS access — another application, or a capability
+            // the device does not hold yet. Withdrawing is never blocked. Decided on the LOCKED state (no race).
+            if (! $factorVerified && self::extendsAccess($before, $after)) {
+                throw new FreshFactorRequired;
+            }
             if ($before === $after) {
                 return [$before, $after];
             }
@@ -131,6 +137,13 @@ final class DeviceLifecycle
         }
 
         return $device;
+    }
+
+    /** Another application, or one capability more than the device holds : a sensitive change (fresh second factor). */
+    public static function extendsAccess(array $before, array $after): bool
+    {
+        return $before['application'] !== $after['application']
+            || array_diff($after['capabilities'], $before['capabilities']) !== [];
     }
 
     /** Cut every live credential of a (locked) device ; open sessions end with $reason. */

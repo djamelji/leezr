@@ -3,7 +3,7 @@ export const presenceColor = presence => ({ online: 'success', unstable: 'warnin
 export const statusColor = status => ({ active: 'success', suspended: 'warning', revoked: 'error', pending: 'info' }[status] || 'secondary')
 
 // server refusal codes → translation keys (devices.errors.*) ; anything else is a generic failure
-const KNOWN = ['second_factor_required', 'too_many_attempts', 'code_mismatch', 'unknown_or_expired_code', 'refused']
+const KNOWN = ['second_factor_required', 'too_many_attempts', 'code_mismatch', 'unknown_or_expired_code', 'refused', 'fresh_factor_required']
 export const errorKey = e => {
   const code = e?.data?.error
 

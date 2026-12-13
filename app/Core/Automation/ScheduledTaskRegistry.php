@@ -419,6 +419,15 @@ class ScheduledTaskRegistry
             'cron' => '* * * * *',
             'expected_interval_minutes' => 1,
         ],
+        // ADR-967.10 (LC-2) — Live Cockpit beat (every 15 s, synchronous)
+        'cockpit:refresh' => [
+            'command' => 'cockpit:refresh',
+            'description' => 'automations.tasks.cockpitRefresh',
+            'category' => 'system',
+            'frequency' => 'every_fifteen_seconds',
+            'cron' => '* * * * *',
+            'expected_interval_minutes' => 1,
+        ],
         'devices:prune' => [
             'command' => 'devices:prune',
             'description' => 'automations.tasks.devicesPrune',

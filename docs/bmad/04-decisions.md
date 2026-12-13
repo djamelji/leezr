@@ -37360,3 +37360,133 @@ Le gabarit billing préparé (300 s) avait le même défaut. La cause est struct
   - Multi-onglets M4 : l'attente est faite en deux temps (première tentative de rotation, puis la nouvelle tentative). La première peut arriver jusqu'à une durée de vie d'accès après M3 ; une seule fenêtre de 60 s pour les deux dépendait de la cadence du battement. Aucun changement de comportement de l'écran.
   - Silence réel : la boucle de supervision doit tourner depuis au moins `alert_after` (10 min) avant la recette. Le premier passage après une pause ouvre une grâce pendant laquelle la présence est « inconnue » (ADR-967.4).
 
+
+### ADR-967.10 — Live Cockpit LC-2 + LC-3 : temps réel par signal et Platform Command Center
+
+**Date** : 2026-12-12 · **Statut** : implémenté (DEV en attente de la recette commune) · **Cadre** : DM-0 §3.6 et §10 ; `LC-2-audit.md` ; `LC-2-conception-temps-reel.md` (validée par ChatGPT avec corrections) ; mandat `LC-2-3-mandat.md` ; ADR-973 (topologie des files, règles de Claude Code 1).
+
+**Contexte.** Le propriétaire veut le vrai Live Cockpit : un écran sombre, animé, qui réagit à l'instant aux faits commerciaux. Il le juge trop long à venir. LC-2 (temps réel) et LC-3 (Command Center) sont livrés ensemble.
+
+**Décision — LC-2 (temps réel)**
+1. **Journal durable `platform_live_events`** (infrastructure générique `App\Core\Live\Platform`, sans métier) :
+   - écrit **dans la transaction métier**, donc annulé avec elle ;
+   - `dedup_key` unique : un fait n'est journalisé qu'une fois ;
+   - après commit, une courte transaction verrouillée attribue le `seq` global, dans l'ordre d'insertion ; aucun verrou global n'est tenu pendant la transaction métier ;
+   - dispatch immédiat ;
+   - un fait numéroté reste « non dispatché » tant que l'invalidation n'a pas réussi ;
+   - horodatage à la milliseconde, pour la mesure de latence ;
+   - rétention de 7 jours.
+2. **Sources** : des crochets de modèles enregistrés par le module Live Cockpit (`CockpitLiveSources`). Billing, Entreprises et Appareils ne dépendent jamais du cockpit.
+   - Paiements : encaissé (célébration), échoué, remboursé.
+   - Factures : émises, annulées.
+   - Abonnements : activation, conversion d'essai, reprise, impayé, résiliation. Le remplacement d'un plan n'est pas une résiliation.
+   - Entreprises : nouvelle, changement de statut.
+   - Incidents critiques ou avertissements : ouverture et résolution. Le niveau info n'est pas émis.
+   - Appareils : cycle de vie, injoignable, reconnecté.
+   - Aucune donnée personnelle ni aucun nom d'entreprise dans les payloads. Le montant n'apparaît que sur les faits `view_billing`.
+3. **Fait ≠ variation de valeur** :
+   - les faits invalident exactement les indicateurs qu'ils touchent ;
+   - les autres indicateurs (sessions, files, scheduler, présence) sont relus par le **battement** `cockpit:refresh`, toutes les 15 s, en synchrone (pas de job, ADR-973) ;
+   - le battement ne relit que les indicateurs affichés par un écran vu dans les 2 dernières minutes, une seule fois chacun quel que soit le nombre d'écrans, TTL respecté ;
+   - il envoie `metrics.changed` (des clés seulement) si la valeur a bougé ;
+   - le même battement sert de balayeur : numérotation et dispatch des faits restés en attente après un arrêt brutal, et purge.
+4. **Garde contre les courses du cache** : `forget()` incrémente une génération par indicateur. Un calcul commencé avant l'invalidation n'est jamais stocké comme frais, donc une valeur plus ancienne n'écrase jamais l'effet d'un fait plus récent.
+5. **Lecture autorisée** : `GET /api/platform/cockpit/events` et `GET /api/device/cockpit/events`.
+   - Le curseur est opaque.
+   - Sans curseur, rien n'est rejoué : la lecture part de la tête.
+   - Un curseur illisible, futur ou purgé renvoie `resync_required`.
+   - Le curseur avance aussi sur les faits masqués.
+   - Pagination par 100, avec `has_more`.
+   - Le filtre est évalué **à la lecture** :
+     - pour un opérateur, la permission du fait ;
+     - pour un appareil, au moins un indicateur du fait **actuellement** attribué.
+   - Le retrait d'un droit ne dépend donc jamais de la déconnexion du client.
+6. **Reverb = signal sans valeur.**
+   - Signaux : `events.available` (tête et clés), `metrics.changed`, `config.changed` (l'écran relit `/me`).
+   - Canaux privés :
+     - `private-device.{public_id}`, autorisé par `POST /api/device/broadcasting/auth` (device.auth, son propre canal seulement) ;
+     - `private-platform.cockpit.p.{permission}`, autorisé par `POST /api/platform/broadcasting/auth` (garde platform et permission détenue).
+   - L'autorisation `/broadcasting/auth` des entreprises n'est pas touchée.
+   - `ShouldBroadcastNow` ; un envoi en échec est journalisé, l'écran continue en polling.
+7. **Préparé, non câblé** : le temps réel n'est proposé que si `LIVE_COCKPIT_REALTIME=true`, que `BROADCAST_CONNECTION=reverb` et que l'adresse cliente est configurée.
+   - Le point d'accès est servi par l'API, pas figé dans le build : un environnement sans Reverb n'ouvre jamais de socket.
+   - Sinon c'est le polling à 15 s, affiché comme tel.
+   - L'activation sur DEV est coordonnée avec Claude Code 1. Aucune activation en PROD.
+
+**Décision — LC-3 (Command Center)**
+- La vue de l'application `live_cockpit` devient **immersive** (`immersive: true` dans `device-display.js`) : elle occupe tout l'écran, et le shell ne garde que l'authentification, le battement et l'anti-veille.
+- Thème sombre forcé (`VThemeProvider`), distinct de l'administration Vuexy. L'écran est composé uniquement de primitives Vuetify et des formats partagés : aucun composant inventé (voir `06-ui-policy.md`).
+- Contenu :
+  - grands KPI ;
+  - compteurs animés (`useAnimatedValues`), la valeur finale est toujours celle de l'API ;
+  - horloge à la seconde ;
+  - **LIVE** seulement quand le socket est connecté **et** l'abonnement réussi ; sinon « Polling · actualisé il y a … », ou « Hors ligne ».
+- Cinq vues par défaut (vue d'ensemble, commercial, finance, activité, systèmes) :
+  - seules celles qui ont des indicateurs attribués apparaissent ;
+  - rotation toutes les 20 s, avec barre de progression ;
+  - rotation en pause quand la page est masquée.
+- Bandeau des faits récents, et célébration de 6 s pour un fait « célébration » de moins de 15 s, reçu en régime établi, jamais rejouée (dernier `seq` célébré mémorisé localement). Un fait récupéré par une resynchronisation n'est **jamais** célébré, quel que soit son âge (revue ChatGPT).
+- État du transport, latence p50 et p95, anti-veille.
+- `prefers-reduced-motion` : ni animation ni transition, valeurs affichées immédiatement.
+- L'aperçu de la fiche appareil utilise le même composant, encadré, en polling, avec les droits de l'opérateur.
+- Aucune donnée fictive, aucun bouton de simulation, aucun nom d'entreprise.
+
+**Conséquences.**
+- Un paiement validé atteint l'écran sans attendre un cycle de polling, quand Reverb est actif.
+- Sans Reverb, l'écran reste exact et honnête, en polling à 15 s.
+- La charge SQL ne croît pas avec le nombre d'écrans : cache partagé et battement unique.
+- Tests : `Adr96710LiveCockpitRealtimeTest`.
+
+**Alignement sur la référence du propriétaire (2026-12-12).**
+- La capture officielle est conservée dans `docs/ui/references/live-cockpit-command-center-reference.png`.
+- Le Command Center la suit :
+  - marque « leezr. » et « PLATFORM COMMAND CENTER » ;
+  - LIVE en vert et horloge en haut à droite ;
+  - vue d'ensemble en grille 2×2 de grandes cartes : libellé espacé en majuscules, chiffre dimensionné par la carte (requête de conteneur), pied de période ;
+  - « PERFORMANCE GLOBALE · TEMPS RÉEL » et barre de rotation ;
+  - état des systèmes, dérivé uniquement des indicateurs d'alerte attribués ;
+  - compteur de vue « 01 / 04 » ;
+  - boutons Pause et vues.
+- Les boutons « + Client » et « + Paiement » de la maquette ne sont pas repris : ce sont des commandes de simulation (validé par ChatGPT).
+- « Connectés en direct » n'est pas affiché : une session HTTP ou un socket n'est pas une présence humaine. Les indicateurs de session restent dans la vue activité, sous leur libellé exact.
+
+**Corrections du propriétaire intégrées à LC-2/LC-3 (2026-12-13), sans nouveau lot.**
+1. **Double authentification excessive.**
+   - Capacités (ce qu'un écran peut lire) et affichage (comment il le montre) sont séparés.
+   - Une 2FA fraîche n'est exigée que pour ce qui **étend** l'accès : autre application, ou capacité que l'écran ne détient pas encore (un échange retrait + ajout compte comme une extension). Appairage, transfert et révocation gardent la leur.
+   - Un retrait ne demande rien. Un code fourni est toujours vérifié.
+   - La règle est décidée côté serveur, **sur la ligne verrouillée** (`DeviceLifecycle::extendsAccess`, exception `FreshFactorRequired`, drapeau `factorVerified` à `false` par défaut).
+   - **Disposition d'affichage** : `PUT /api/platform/devices/{id}/display` (ordre et indicateurs masqués), sans 2FA.
+     - Protections : session, `manage_devices`, CSRF, module actif.
+     - Toujours dans le périmètre attribué : une clé hors attribution est refusée, une capacité retirée sort d'elle-même de la disposition.
+     - Audit `device.display_changed` ; `config_version` incrémentée, donc appliquée par l'écran.
+     - Stockage dans `config_overrides.display`. Les faits d'un indicateur masqué ne sont plus montrés.
+   - Page Contenu : le champ 2FA n'apparaît que lorsque la modification étend l'accès, et une carte « Affichage de l'écran » permet de réordonner et masquer.
+2. **Redirection automatique.**
+   - Cause côté DEV : l'écran iPhone du propriétaire a été approuvé à 17:46 (avant LC-1.3) sur l'application `display_shell`, version de configuration 1 : il n'a aucune page d'application, il reste donc sur `/display`.
+     - La bascule se fait depuis Contenu (changement d'application : 2FA), sans réappairage.
+   - Défaut réel corrigé dans le shell : quand la nouvelle application n'a pas de page, l'URL restait celle de l'ancienne (`/display/live-cockpit`). Une fois connecté, l'URL suit désormais toujours l'application.
+3. **Absence d'actualisation automatique.** Causes réelles :
+   - Une requête prise dans une suspension de page (iPhone verrouillé, onglet en arrière-plan) pouvait ne jamais aboutir : battement et flux, enchaînés, s'arrêtaient jusqu'au rechargement manuel.
+     - Toute requête appareil est désormais bornée à 15 s.
+     - Un chien de garde relance le battement au retour (`visibilitychange`, `focus`, `online`, restauration).
+   - En polling, les valeurs n'étaient relues qu'après un fait. Elles le sont désormais à chaque poll.
+   - Le signal `config.changed` (Reverb) déclenche un battement immédiat : changement de contenu, d'application ou de disposition appliqué tout de suite.
+   - La fiche appareil se relit toutes les 5 s tant qu'une configuration est « en attente ».
+4. **Rafale de faits.**
+   - Le client lisait le flux à chaque signal et relisait les valeurs à chaque fait : 429 sur le quota appareil (120/min), puis rattrapage tardif.
+   - Lectures désormais regroupées : flux au plus toutes les 400 ms, valeurs au plus toutes les 1,5 s, chaque fait toujours lu.
+   - Un 429 n'est plus traité comme une déconnexion.
+   - Quota par appareil porté à 300/min (`AuthenticateDevice::PER_DEVICE_PER_MINUTE`), toujours par appareil et authentifié.
+5. **Vue d'ensemble Platform.**
+   - Les cartes « Mes écrans » et « Alertes de disponibilité » ont la même hauteur (`h-100`, colonne flex) : en-tête avec icône, corps extensible, pied aligné en bas (compteur et action).
+   - États vides soignés ; ligne d'appareil cliquable dans son ensemble.
+
+**Recette commune** (`tests/e2e/adr96710-command-center.spec.js`), 9/9, sur clone marqué, avec un vrai Reverb derrière WSS (`LC-2-3-recette.md`) :
+- Latence sur 200 factures réelles (une transaction validée chacune), validation → écran : TV p50 196 ms, p95 377 ms, p99 398 ms, max 421 ms ; portable p50 205 ms, p95 394 ms, max 419 ms (`e2e-lc23/latency.json`).
+- Concurrence MySQL : 4 écrivains en parallèle et un processus tué en pleine transaction. Séquence contiguë ; aucun fait perdu, fantôme ou en attente ; rien de la transaction tuée.
+- Retrait sans 2FA appliqué sur la TV en 0,4 s ; changement d'application reçu par le téléphone en 0,2 s, sans rechargement.
+- Requête sans réponse : l'écran reprend seul.
+- Coupure réseau, gel de Reverb, permissions et mouvement réduit.
+- Tests serveur : `Adr96710LiveCockpitRealtimeTest` 10/10 (147 assertions). Tests JS : célébration et resynchronisation.
+

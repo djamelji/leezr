@@ -66,7 +66,10 @@ const wake = useScreenWakeLock(showsApp)
 
 // the URL follows the device : its application's page once connected, /display when it must pair again
 watch([view, state], () => {
-  const target = showsApp.value ? view.value.path : ['pairing', 'denied', 'repair'].includes(state.value) ? undefined : route.params.application
+  // connected (or must pair again) : the URL is the application's page, or /display when it has none (another
+  // application without a page — LC-2/LC-3 fix : the old page's URL used to stay). Transitional states keep the URL.
+  const settled = ['connected', 'pairing', 'denied', 'repair'].includes(state.value)
+  const target = showsApp.value ? view.value.path : settled ? undefined : route.params.application
   if ((route.params.application || undefined) !== target)
     router.replace({ path: target ? `/display/${target}` : '/display' })
 })
@@ -125,6 +128,7 @@ const becomeLeader = () => new Promise(resolve => {
     if (current && current.until > Date.now() && current.id !== tabId)
       return setTimeout(attempt, 5000)
     writeLease()
+
     // two tabs may write together : the last write wins, both re-read after a random pause
     setTimeout(() => {
       if (readLease()?.id !== tabId)
@@ -176,24 +180,37 @@ const later = (fn, seconds) => {
 // jitter ±10 % : a fleet restarted together must not beat in phase
 const jitter = s => s * (0.9 + Math.random() * 0.2)
 
+// LC-2/LC-3 (owner : « no manual refresh, ever ») — a request may be caught by a suspension of the page (iPhone screen
+// locked, tab in the background) and never settle : every step waits for the previous one, so ONE hung request used to
+// stop the heartbeat and the application view for good. Every device request is now bounded ; a timeout is a network error.
+const REQUEST_TIMEOUT_MS = 15000
+
 const call = async (path, { body, bearer = false, method = null } = {}) => {
   const headers = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Leezr-Device': '1' }
   if (bearer && accessToken)
     headers.Authorization = `Bearer ${accessToken}`
 
-  const res = await fetch(`/api/device${path}`, {
-    method: method || (body === undefined && path === '/me' ? 'GET' : 'POST'),
-    headers,
-    credentials: 'same-origin',
-    cache: 'no-store',
-    body: body === undefined || path === '/me' || method === 'GET' ? undefined : JSON.stringify(body),
-  })
+  const abort = new AbortController()
+  const timeout = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    const res = await fetch(`/api/device${path}`, {
+      method: method || (body === undefined && path === '/me' ? 'GET' : 'POST'),
+      headers,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: abort.signal,
+      body: body === undefined || path === '/me' || method === 'GET' ? undefined : JSON.stringify(body),
+    })
 
-  let data = {}
-  try { data = await res.json() }
-  catch { /* empty body */ }
+    let data = {}
+    try { data = await res.json() }
+    catch { /* empty body */ }
 
-  return { status: res.status, data }
+    return { status: res.status, data }
+  }
+  finally {
+    clearTimeout(timeout)
+  }
 }
 
 // ── tokens ───────────────────────────────────────────────────────────────
@@ -314,10 +331,11 @@ const connected = async () => {
 }
 
 /** GET for an application view : bearer, one refresh on 401, re-pairing when definitively refused ; null then. */
-const deviceRequest = async path => {
+const deviceRequest = async (path, body) => { // GET, or POST with body (LC-2 : channel authorisation)
   if (!accessToken)
     return null
-  let r = await call(path, { bearer: true, method: 'GET' })
+  const opts = body === undefined ? { bearer: true, method: 'GET' } : { bearer: true, method: 'POST', body }
+  let r = await call(path, opts)
   if (r.status === 401) {
     const rr = await refresh().catch(() => 'unavailable')
     if (rr === 'invalid') {
@@ -325,7 +343,7 @@ const deviceRequest = async path => {
 
       return null
     }
-    r = await call(path, { bearer: true, method: 'GET' })
+    r = await call(path, opts)
     if (r.status === 401) {
       repair()
 
@@ -337,6 +355,8 @@ const deviceRequest = async path => {
 }
 
 const beat = async () => {
+  clearTimeout(timer)
+  beating = true
   try {
     if (!accessToken || Date.now() >= accessExpiresAt) {
       const r = await refresh()
@@ -365,11 +385,21 @@ const beat = async () => {
 
       return later(beat, 2) // confirm the applied version promptly (the sheet says « pending » until then, LC-1.3)
     }
-    later(beat, jitter(r.data.next_heartbeat_in || 30))
+    beatInterval = r.data.next_heartbeat_in || 30
+    later(beat, jitter(beatInterval))
   }
   catch {
     interrupted()
   }
+  finally {
+    beating = false
+  }
+}
+
+// a remote change signalled by the application's realtime channel (content, application, suspension) : apply it now
+const onConfigSignal = () => {
+  if (!beating && ['connected', 'interrupted'].includes(state.value))
+    beat()
 }
 
 // ── degraded states ──────────────────────────────────────────────────────
@@ -393,6 +423,24 @@ const repair = async () => {
 const restartPairing = () => {
   state.value = 'starting'
   startPairing().catch(interrupted)
+}
+
+// ── wake-up watchdog (LC-2/LC-3) ─────────────────────────────────────────
+// Back from a suspension (visible again, restored, focus, network back) : if the heartbeat is late, beat NOW — the
+// configuration (content, application) is re-read at once, never « after the next manual refresh ».
+let beatInterval = 30
+let beating = false
+
+const wakeUp = () => {
+  if (stopped || document.visibilityState !== 'visible')
+    return
+  if (!['connected', 'interrupted'].includes(state.value))
+    return
+  const late = !lastBeatAt.value || Date.now() - lastBeatAt.value > (beatInterval + 5) * 1000
+  if (late && !beating) {
+    backoff = 5
+    beat()
+  }
 }
 
 const onOnline = () => {
@@ -423,6 +471,9 @@ const boot = async () => {
 onMounted(async () => {
   window.addEventListener('online', onOnline)
   window.addEventListener('pagehide', releaseLeadership)
+  document.addEventListener('visibilitychange', wakeUp)
+  window.addEventListener('focus', wakeUp)
+
   // restored from the back/forward cache : leadership was released on pagehide, start over cleanly
   window.addEventListener('pageshow', e => { if (e.persisted) location.reload() })
   clock = setInterval(() => { now.value = Date.now() }, 1000)
@@ -438,6 +489,8 @@ onBeforeUnmount(() => {
   clearTimeout(timer)
   clearInterval(clock)
   window.removeEventListener('online', onOnline)
+  document.removeEventListener('visibilitychange', wakeUp)
+  window.removeEventListener('focus', wakeUp)
 })
 
 const remaining = computed(() => {
@@ -457,9 +510,31 @@ const stateColor = computed(() => ({ connected: 'success', interrupted: 'warning
 </script>
 
 <template>
+  <!--
+    An immersive application (ADR-967.10, LC-3) owns the whole screen : it shows the device name, the connection
+    and the wake lock itself (same data-test hooks)
+  -->
+  <main
+    v-if="showsApp && view.immersive"
+    class="display-shell display-app display-app--immersive"
+    data-test="display-app"
+    :data-state="state"
+  >
+    <component
+      :is="view.component"
+      :request="deviceRequest"
+      :connection="state"
+      :config-version="configVersion"
+      :now="now"
+      :device-name="deviceName"
+      :wake="wake"
+      @config-changed="onConfigSignal"
+    />
+  </main>
+
   <!-- The application the device was paired for (ADR-967.8) -->
   <main
-    v-if="showsApp"
+    v-else-if="showsApp"
     class="pa-4 pa-sm-6 display-shell display-app"
     data-test="display-app"
     :data-state="state"
@@ -516,6 +591,7 @@ const stateColor = computed(() => ({ connected: 'success', interrupted: 'warning
       :connection="state"
       :config-version="configVersion"
       :now="now"
+      @config-changed="onConfigSignal"
     />
   </main>
 

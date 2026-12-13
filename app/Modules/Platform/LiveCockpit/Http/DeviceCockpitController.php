@@ -33,9 +33,12 @@ final class DeviceCockpitController
         // in the registry's order (families, then the declared order) — the stored capability list is sorted alphabetically
         $held = array_flip(LiveCockpitDeviceApplication::metricKeys($device->capabilities ?? []));
         $granted = array_values(array_filter(array_keys($all), fn ($k) => isset($held[$k])));
-        $metrics = array_map(fn ($k) => $cache->read($all[$k]), array_slice($granted, 0, CockpitMetricRegistry::MAX_KEYS_PER_CALL));
+        // LC-2/LC-3 : the operator's layout — order and hidden indicators, ALWAYS within the grant
+        $displayed = \App\Modules\Platform\LiveCockpit\LiveCockpitDisplayLayout::displayed($device, $granted);
+        $metrics = array_map(fn ($k) => $cache->read($all[$k]), array_slice($displayed, 0, CockpitMetricRegistry::MAX_KEYS_PER_CALL));
+        $layout = \App\Modules\Platform\LiveCockpit\LiveCockpitDisplayLayout::of($device);
 
-        return response()->json(['granted' => $granted, 'metrics' => $metrics, 'generated_at' => now()->toIso8601String(),
+        return response()->json(['granted' => $granted, 'metrics' => $metrics, 'ordered' => $layout['order'] !== [], 'generated_at' => now()->toIso8601String(),
             'transport' => 'polling', 'poll_interval_ms' => 30000]);
     }
 }

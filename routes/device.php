@@ -19,4 +19,9 @@ Route::middleware(['module.active:platform.devices'])->group(function () {
     // ADR-967.8 (LC-1.2) — the metrics granted to a Live Cockpit screen (aggregates only, same registry and cache as Platform)
     Route::get('/cockpit/metrics', \App\Modules\Platform\LiveCockpit\Http\DeviceCockpitController::class)
         ->middleware('device.auth:device.config.read'); // per-device limit in device.auth (an office NAT must not share an IP quota)
+    // ADR-967.10 (LC-2) — the facts of the granted metrics (opaque cursor) and the authorisation of the device's OWN channel
+    Route::get('/cockpit/events', \App\Modules\Platform\LiveCockpit\Http\DeviceCockpitEventsController::class)
+        ->middleware('device.auth:device.config.read');
+    Route::post('/broadcasting/auth', [\App\Modules\Platform\LiveCockpit\Http\CockpitBroadcastAuthController::class, 'device'])
+        ->middleware('device.auth:device.config.read');
 });

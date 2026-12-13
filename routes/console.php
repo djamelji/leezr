@@ -229,6 +229,13 @@ Schedule::command('devices:evaluate-presence')->everyMinute()->withoutOverlappin
     ->before(SI::before('devices:evaluate-presence'))
     ->onSuccess(SI::onSuccess('devices:evaluate-presence'))
     ->onFailure(SI::onFailure('devices:evaluate-presence'));
+// ADR-967.10 (LC-2) — Live Cockpit beat : journal recovery, displayed metrics refresh, retention. SYNCHRONOUS (ADR-973 :
+// no job, nothing routed), every 15 s, never two at once.
+Schedule::command('cockpit:refresh')->everyFifteenSeconds()->withoutOverlapping()
+    ->when(SI::enabled('cockpit:refresh'))
+    ->before(SI::before('cockpit:refresh'))
+    ->onSuccess(SI::onSuccess('cockpit:refresh'))
+    ->onFailure(SI::onFailure('cockpit:refresh'));
 Schedule::command('devices:prune')->cron('50 3 * * *')->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/devices-prune.log'))
     ->when(SI::enabled('devices:prune'))

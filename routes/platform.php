@@ -666,6 +666,8 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
             Route::post('/devices/{publicId}/revoke', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'revoke']);
             Route::post('/devices/{publicId}/transfer', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'transfer']);
             Route::put('/devices/{publicId}/capabilities', [\App\Modules\Platform\Devices\Http\PlatformDevicesController::class, 'capabilities']); // ADR-967.8
+            Route::put('/devices/{publicId}/display', \App\Modules\Platform\LiveCockpit\Http\CockpitDeviceLayoutController::class) // LC-2/LC-3 : layout, no second factor
+                ->middleware('module.active:platform.live_cockpit');
         });
     });
 
@@ -673,6 +675,8 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     Route::middleware(['module.active:platform.live_cockpit', 'platform.permission:view_live_cockpit', 'throttle:120,1,platform-cockpit-metrics'])->group(function () {
         Route::get('/cockpit/metrics/catalog', [\App\Modules\Platform\LiveCockpit\Http\CockpitMetricsController::class, 'catalog']);
         Route::get('/cockpit/metrics', [\App\Modules\Platform\LiveCockpit\Http\CockpitMetricsController::class, 'values']);
+        Route::get('/cockpit/events', [\App\Modules\Platform\LiveCockpit\Http\CockpitMetricsController::class, 'events']); // ADR-967.10 (LC-2)
+        Route::post('/broadcasting/auth', [\App\Modules\Platform\LiveCockpit\Http\CockpitBroadcastAuthController::class, 'platform']); // signal channels only
     });
 
     // Notification topic governance

@@ -13,7 +13,10 @@ use Illuminate\Support\Facades\Cache;
  *  - a failing computation is reported as an ERROR (distinct from « unavailable » and from « stale »), never cached,
  *    never turned into a 0 ;
  *  - forget() invalidates one metric at once (LC-2 : a business event refreshes exactly the metrics it affects,
- *    whatever their TTL).
+ *    whatever their TTL) ;
+ *  - LC-2 race guard : forget() bumps a per-metric GENERATION. A computation that started before the forget (it may
+ *    have read the data as it was before the business fact) never stores its result as fresh : the next read
+ *    computes again. An older value can therefore never overwrite the effect of a newer fact.
  */
 final class CockpitMetricCache
 {
@@ -45,9 +48,13 @@ final class CockpitMetricCache
         }
 
         try {
+            $generation = $this->generation($m->key);
             $fresh = $this->compute($m);
             if ($fresh === null) {
                 return $entry !== null ? ['error' => true] + $this->present($m, $entry, 'stale') : $this->error($m);
+            }
+            if ($this->generation($m->key) !== $generation) {
+                $fresh['fresh_until'] = 0; // invalidated while computing : kept as the last value, recomputed at the next read
             }
             Cache::put($key, $fresh, max($m->ttl * 10, 600));
 
@@ -59,7 +66,13 @@ final class CockpitMetricCache
 
     public function forget(string $metricKey): void
     {
+        Cache::forever(self::PREFIX.$metricKey.':gen', $this->generation($metricKey) + 1);
         Cache::forget(self::PREFIX.$metricKey);
+    }
+
+    private function generation(string $metricKey): int
+    {
+        return (int) Cache::get(self::PREFIX.$metricKey.':gen', 0);
     }
 
     /** @return array<string, mixed>|null null when the source failed */

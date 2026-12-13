@@ -1,0 +1,32 @@
+# ADR-967.10 (LC-2) — PREPARED, NOT WIRED. Reverb WebSocket server (Pusher protocol) carrying the Live Cockpit SIGNALS
+# (never a value : the screens read every value through the authorised API). One unit per environment (ENV_TAG = web3
+# DEV ; PROD only on the owner's decision). Not referenced by deploy_release.sh. Activation on DEV is coordinated with
+# Claude Code 1 (deployment owner) :
+#   1. .env of the environment : BROADCAST_CONNECTION=reverb, REVERB_APP_ID / REVERB_APP_KEY / REVERB_APP_SECRET (fresh,
+#      per environment : environments never share an app), REVERB_HOST=127.0.0.1 REVERB_PORT=8080 REVERB_SCHEME=http
+#      (server-side publishing, loopback only), REVERB_SERVER_HOST=127.0.0.1 REVERB_SERVER_PORT=8080,
+#      REVERB_ALLOWED_ORIGINS=<the environment host>, LIVE_COCKPIT_WS_HOST=<the environment host> LIVE_COCKPIT_WS_PORT=443
+#      LIVE_COCKPIT_WS_SCHEME=https, then LIVE_COCKPIT_REALTIME=true LAST ; config:cache ;
+#   2. reverse proxy : WSS only — `location /app/` (and `/apps/` from loopback only) → http://127.0.0.1:8080 with
+#      `Upgrade` / `Connection` headers, proxy_read_timeout 120s ; the socket port is never exposed directly ;
+#   3. install and start this unit ; check `ss -ltnp | grep 8080` listens on 127.0.0.1 only and the log is clean ;
+#   4. rollback = LIVE_COCKPIT_REALTIME=false + config:cache : every screen goes back to polling, said so on screen.
+# Hardening (config/reverb.php) : explicit origins, rate limiting on, max 2000 connections, 50 channels per connection,
+# 10 kB messages. Restart=always : supervision restarts it ; the screens poll while it is down and come back by themselves.
+[Unit]
+Description=Leezr Reverb WebSocket Server (${ENV_TAG})
+After=network.target
+
+[Service]
+User=${VHOST_USER}
+Group=${VHOST_GROUP}
+WorkingDirectory=${CURRENT_LINK}
+ExecStart=${PHP_BIN} ${CURRENT_LINK}/artisan reverb:start --host=127.0.0.1 --port=8080 --no-interaction
+Restart=always
+RestartSec=5
+LimitNOFILE=10000
+StandardOutput=append:${SHARED_DIR}/storage/logs/reverb.log
+StandardError=append:${SHARED_DIR}/storage/logs/reverb.log
+
+[Install]
+WantedBy=multi-user.target
