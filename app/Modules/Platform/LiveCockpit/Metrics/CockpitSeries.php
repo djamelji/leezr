@@ -82,7 +82,7 @@ final class CockpitSeries
         $now = ($now ?? CarbonImmutable::now())->utc();
         $from = $now->startOfHour()->subHours(self::HOURS - 1);
 
-        // index (action, created_at) — ADR migration 2027_01_16_000100 : a platform-wide range read, never a full scan
+        // index (action, created_at) — ADR migration 2027_01_16_000200 : a platform-wide range read, never a full scan
         $counts = DB::table('company_audit_logs')
             ->where('action', AuditAction::LOGIN)
             ->where('created_at', '>=', $from)->where('created_at', '<=', $now)
