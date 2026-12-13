@@ -282,6 +282,17 @@ for (const c of CONFIGS) {
     await expect(op.locator('[data-test="profile-delete"]')).toHaveCount(0)
     await expect(op.locator('[data-test="profile-name"] input')).toBeDisabled()
 
+    // ChatGPT lot 1 : the profile's « Célébrations » section, and a REAL preview of each kind in the stage
+    await expect(op.locator('[data-test="settings-celebrations"]')).toBeVisible()
+    for (const k of ['company_created', 'payment_succeeded', 'subscription_activated'])
+      await expect(op.locator(`[data-test="settings-celebration-${k}"] input`)).toBeChecked()
+    await op.locator('[data-test="profile-preview-celebration-company_created"]').click()
+    await expect(op.locator('.profile-stage [data-test="cockpit-celebration"]')).toBeVisible({ timeout: 10_000 })
+    await op.waitForTimeout(2000)
+    await expect(op.locator('.profile-stage [data-test="cockpit-celebration"]')).toBeVisible()
+    await op.locator('.profile-stage').scrollIntoViewIfNeeded()
+    await op.screenshot({ path: `${OUT}/profil-celebrations-apercu-${c.name}.png` })
+
     // owner on DEV — exactly his TV : connected, a profile, but NO indicator (a profile is not a right). It must say
     // « Contenu : à configurer » and one form must give it a profile AND its indicators, confirmed once, then the
     // screen shows them by itself — no re-pairing, no second path (ChatGPT GO A)

@@ -7729,7 +7729,23 @@
         "activity": "Users and sign-ins",
         "infrastructure": "Devices and systems"
       },
-      "profileChosenWithContent": "The profile is chosen with the indicators, in the form above."
+      "profileChosenWithContent": "The profile is chosen with the indicators, in the form above.",
+      "celebrations": {
+        "title": "Celebrations",
+        "hint": "The events staged on the screen, and for how long. The screen must also be allowed to receive them (Content page). The animation and the sound follow the settings above and below.",
+        "types": {
+          "company_created": "New company (+1 customer)",
+          "payment_succeeded": "Confirmed payment",
+          "subscription_activated": "New paying subscription"
+        },
+        "seconds": "Length of each celebration: {s} s",
+        "preview": {
+          "company_created": "Preview: new company",
+          "payment_succeeded": "Preview: payment",
+          "subscription_activated": "Preview: subscription"
+        },
+        "demoCompany": "Sample company"
+      }
     },
     "celebrate": {
       "companies": "+1 CUSTOMER | +{n} CUSTOMERS",

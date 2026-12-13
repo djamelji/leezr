@@ -11,10 +11,16 @@ export const DEFAULT_SETTINGS = Object.freeze({
   night: { enabled: false, start: '22:00', end: '07:00', timezone: 'Europe/Paris', dim: 60, animations: false, sounds: false },
   wake_lock: { enabled: true },
   orientation: { mode: 'auto', rotate: false }, // auto | portrait | landscape ; rotate : quarter turn where no lock (explicit)
+  celebrations: { types: ['company_created', 'payment_succeeded', 'subscription_activated'], seconds: 6 }, // staged events, s
   currencies: { selected: [] }, // ISO 4217 codes shown — empty : all ; each currency on its own, never summed
 })
 
 export const ORIENTATIONS = ['auto', 'portrait', 'landscape']
+
+export const CELEBRATION_TYPES = ['company_created', 'payment_succeeded', 'subscription_activated']
+
+// the event types each celebration setting stages (as the server names the facts)
+export const CELEBRATION_OF = { 'company.created': 'company_created', 'payment.succeeded': 'payment_succeeded', 'subscription.activated': 'subscription_activated', 'trial.converted': 'subscription_activated' }
 
 export function withDefaults(config = {}) {
   const out = {}

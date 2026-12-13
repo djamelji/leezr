@@ -7729,7 +7729,23 @@
         "activity": "Utilisateurs et connexions",
         "infrastructure": "Appareils et systèmes"
       },
-      "profileChosenWithContent": "Le profil se choisit avec les indicateurs, dans le formulaire ci-dessus."
+      "profileChosenWithContent": "Le profil se choisit avec les indicateurs, dans le formulaire ci-dessus.",
+      "celebrations": {
+        "title": "Célébrations",
+        "hint": "Les événements mis en scène sur l'écran, et combien de temps. L'écran doit aussi avoir le droit de les recevoir (page Contenu). L'animation et le son suivent les réglages ci-dessus et ci-dessous.",
+        "types": {
+          "company_created": "Nouvelle entreprise (+1 client)",
+          "payment_succeeded": "Paiement confirmé",
+          "subscription_activated": "Nouvel abonnement payant"
+        },
+        "seconds": "Durée de chaque célébration : {s} s",
+        "preview": {
+          "company_created": "Aperçu : nouvelle entreprise",
+          "payment_succeeded": "Aperçu : paiement",
+          "subscription_activated": "Aperçu : abonnement"
+        },
+        "demoCompany": "Entreprise exemple"
+      }
     },
     "celebrate": {
       "companies": "+1 CLIENT | +{n} CLIENTS",

@@ -17,7 +17,7 @@ const props = defineProps({
 
 const { t } = useI18n()
 
-const GROUPS = ['views', 'rotation', 'animations', 'wake_lock', 'orientation', 'sounds', 'night']
+const GROUPS = ['views', 'rotation', 'animations', 'wake_lock', 'orientation', 'celebrations', 'sounds', 'night']
 
 const loading = ref(true)
 const unavailable = ref(false)
@@ -158,7 +158,7 @@ const save = async () => {
 
       <CockpitSettingsForm
         v-model="shown"
-        :groups="['views', 'behaviour', 'sounds', 'night']"
+        :groups="['views', 'behaviour', 'celebrations', 'sounds', 'night']"
         :disabled="!editable"
       />
     </VCardText>

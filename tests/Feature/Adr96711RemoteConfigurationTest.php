@@ -427,4 +427,29 @@ class Adr96711RemoteConfigurationTest extends TestCase
         // presentation only : choosing a currency never grants a money indicator
         $this->assertSame(['companies.total'], collect($this->asDevice($access)->getJson('/api/device/cockpit/metrics')->json('metrics'))->pluck('key')->all());
     }
+
+    public function test_the_profile_stages_its_celebrations_for_a_bounded_time_and_never_grants_receiving_them(): void
+    {
+        $op = $this->operator(['view_live_cockpit', 'manage_devices', 'view_devices', 'view_companies']);
+        [$device, $access] = $this->paired($op, ['companies.total']);
+        $url = "/api/platform/devices/{$device->public_id}/presentation";
+
+        // every kind staged by default, 6 s each
+        $this->assertSame(['company_created', 'payment_succeeded', 'subscription_activated'], $this->asDevice($access)->getJson('/api/device/config')->json('config.celebrations.types'));
+        $this->assertSame(6, $this->asDevice($access)->getJson('/api/device/config')->json('config.celebrations.seconds'));
+
+        // bounded : known kinds only, 3–20 s
+        $this->as($op)->postJson('/api/platform/live-cockpit/profiles', ['name' => 'Fête', 'settings' => ['celebrations' => ['types' => ['birthday']]]])->assertStatus(422);
+        $this->as($op)->postJson('/api/platform/live-cockpit/profiles', ['name' => 'Fête', 'settings' => ['celebrations' => ['seconds' => 60]]])->assertStatus(422);
+
+        // a profile staging only new companies, 10 s — inherited, then overridden for this screen (none staged)
+        $profile = $this->as($op)->postJson('/api/platform/live-cockpit/profiles', ['name' => 'Fête', 'settings' => ['celebrations' => ['types' => ['company_created'], 'seconds' => 10]]])
+            ->assertCreated()->json('profile.id');
+        $this->as($op)->putJson($url, ['profile' => $profile])->assertOk()
+            ->assertJsonPath('effective.celebrations.types', ['company_created'])->assertJsonPath('effective.celebrations.seconds', 10);
+        $this->as($op)->putJson($url, ['overrides' => ['celebrations' => ['types' => [], 'seconds' => 10]]])->assertOk()->assertJsonPath('effective.celebrations.types', []);
+
+        // presentation only : staging a celebration never lets the screen RECEIVE it (its own capability)
+        $this->assertSame([], $this->asDevice($access)->getJson('/api/device/cockpit/metrics')->json('celebrations'));
+    }
 }

@@ -6,7 +6,7 @@
  * indicator (the server keeps each screen within its own grant). Vuexy primitives only (VSwitch, VSlider,
  * AppTextField, AppAutocomplete, VList).
  */
-import { ORIENTATIONS, VIEW_KEYS } from './cockpitSettings'
+import { CELEBRATION_TYPES, ORIENTATIONS, VIEW_KEYS } from './cockpitSettings'
 
 const props = defineProps({
   groups: { type: Array, default: () => ['views', 'display', 'behaviour', 'sounds', 'night'] },
@@ -41,6 +41,15 @@ const toggle = (group, key, shown) => {
 
   shown ? hidden.delete(key) : hidden.add(key)
   settings.value = { ...settings.value, [group]: { ...settings.value[group], hidden: [...hidden] } }
+}
+
+const celebrates = type => (settings.value.celebrations?.types || []).includes(type)
+
+const toggleCelebration = (type, on) => {
+  const types = new Set(settings.value.celebrations?.types || [])
+
+  on ? types.add(type) : types.delete(type)
+  set('celebrations', 'types', CELEBRATION_TYPES.filter(k => types.has(k)))
 }
 
 const set = (group, key, value) => {
@@ -307,6 +316,42 @@ const timezones = (() => {
     </section>
 
     <!-- sounds : off by default ; a screen asks for one tap before any sound (browser autoplay rule) -->
+    <!-- celebrations : which events are staged and for how long — the screen must ALSO be allowed to receive them -->
+    <section
+      v-if="has('celebrations')"
+      data-test="settings-celebrations"
+    >
+      <h3 class="text-h6 mb-1">
+        {{ t('liveCockpit.profiles.celebrations.title') }}
+      </h3>
+      <p class="text-body-2 text-medium-emphasis mb-2">
+        {{ t('liveCockpit.profiles.celebrations.hint') }}
+      </p>
+      <VSwitch
+        v-for="c in CELEBRATION_TYPES"
+        :key="c"
+        :model-value="celebrates(c)"
+        :label="t(`liveCockpit.profiles.celebrations.types.${c}`)"
+        :disabled="disabled"
+        hide-details
+        density="compact"
+        :data-test="`settings-celebration-${c}`"
+        @update:model-value="v => toggleCelebration(c, v)"
+      />
+      <VSlider
+        :model-value="settings.celebrations?.seconds ?? 6"
+        :min="3"
+        :max="20"
+        :step="1"
+        :label="t('liveCockpit.profiles.celebrations.seconds', { s: settings.celebrations?.seconds ?? 6 })"
+        :disabled="disabled"
+        thumb-label
+        hide-details
+        class="mt-2"
+        data-test="settings-celebrations-seconds"
+        @update:model-value="v => set('celebrations', 'seconds', v)"
+      />
+    </section>
     <section
       v-if="has('sounds')"
       data-test="settings-sounds"

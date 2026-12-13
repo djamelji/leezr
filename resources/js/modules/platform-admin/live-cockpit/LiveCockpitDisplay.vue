@@ -16,7 +16,7 @@
 import { latencyStats, useCockpitLive } from './useCockpitLive'
 import { useAnimatedValues } from './useAnimatedValues'
 import { useCockpitFormat } from './useCockpitFormat'
-import { isNight, withDefaults } from './cockpitSettings'
+import { CELEBRATION_OF, CELEBRATION_TYPES, isNight, withDefaults } from './cockpitSettings'
 import { useCelebrationSound } from './useCelebrationSound'
 import { createCelebrationQueue } from './celebrationQueue'
 import { drawable, exploitable, lastVariation, scaleMetric, splitCurrencies } from './cockpitTrend'
@@ -102,7 +102,7 @@ const VIEWS = [
   { key: 'systems', pick: list => figures(list).filter(m => m.family === 'technical') },
 ]
 
-const CELEBRATION_MS = 6500
+const CELEBRATION_MS = computed(() => (settings.value.celebrations?.seconds || 6) * 1000) // the profile's duration
 const ENTRY_MS = 1100
 
 // ── values ───────────────────────────────────────────────────────────────
@@ -181,7 +181,7 @@ const stageNext = () => {
     return
   if (soundAllowed.value)
     sound.play(settings.value.sounds.volume)
-  celebrationTimer = setTimeout(stageNext, CELEBRATION_MS)
+  celebrationTimer = setTimeout(stageNext, CELEBRATION_MS.value)
 }
 
 // a fact (or a staged scene) belongs on this screen only while it shows one of the indicators the fact concerns —
@@ -191,7 +191,10 @@ const shownKeys = computed(() => new Set(metrics.value.map(m => m.key)))
 // a celebration this screen may RECEIVE (its own capability) passes whatever the indicators shown (owner / ChatGPT)
 const celebrated = ref(new Set())
 
-const allowedHere = e => (e?.priority === 'celebration' && celebrated.value.has(e.type))
+// a preview's sample scene (fictitious, never a real fact) is not subject to a screen's grant
+const isDemo = e => props.preview && (e?.ids?.[0] ?? e?.id ?? '').startsWith('demo-')
+
+const allowedHere = e => isDemo(e) || (e?.priority === 'celebration' && celebrated.value.has(e.type))
   || (Array.isArray(e?.metrics) && e.metrics.some(k => shownKeys.value.has(k)))
 
 // a permission withdrawn (or an indicator hidden) : the strip forgets the facts it may no longer show, the waiting
@@ -212,6 +215,27 @@ const endCelebrations = () => {
   celebration.value = null
 }
 
+// the profile decides which received events are STAGED (presentation) ; receiving them stays the screen's capability
+const staged = e => {
+  const kind = CELEBRATION_OF[e?.type]
+
+  return !kind || (settings.value.celebrations?.types || CELEBRATION_TYPES).includes(kind)
+}
+
+// previews only (profile editor) : a celebration of this kind with fictitious content, never a real fact
+const demoCelebration = kind => {
+  if (!props.preview)
+    return
+  const type = Object.keys(CELEBRATION_OF).find(k => CELEBRATION_OF[k] === kind)
+
+  queue.push({ id: `demo-${kind}-${Date.now()}`, type, priority: 'celebration', metrics: [], occurred_at: new Date().toISOString(),
+    payload: kind === 'payment_succeeded' ? { amount_cents: 4900, currency: 'EUR' } : {}, details: { company: t('liveCockpit.profiles.celebrations.demoCompany') } })
+  if (!celebration.value)
+    stageNext()
+}
+
+defineExpose({ demoCelebration })
+
 const live = useCockpitLive({
   storageKey: 'leezr-cockpit-celebrated',
   feed: cursor => props.request(`/cockpit/events${cursor ? `?since=${encodeURIComponent(cursor)}` : ''}`),
@@ -225,7 +249,7 @@ const live = useCockpitLive({
 
     // `celebrate` : a fact that JUST happened, never one caught up. Event animations off (or at night without them) :
     // the fact is listed, not staged — but the chime, if allowed, still says it.
-    const parties = list.filter(e => e.celebrate && (contentState.value === 'loading' || allowedHere(e)))
+    const parties = list.filter(e => e.celebrate && staged(e) && (contentState.value === 'loading' || allowedHere(e)))
     if (parties.length) {
       if (animate.value) {
         parties.forEach(e => queue.push(e))

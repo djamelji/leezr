@@ -14,6 +14,9 @@ namespace App\Modules\Platform\LiveCockpit\Profiles;
  *   orientation: auto | portrait | landscape — the screen locks its orientation where the browser allows it (full
  *                screen) ; `rotate` (OFF by default, explicit choice) turns the Command Center a quarter where it cannot
  *                lock (a wall TV mounted vertically) — never imposed (iPhone safe areas, touch)
+ *   celebrations : which events are STAGED (new company, confirmed payment, new paying subscription) and for how long
+ *                (seconds) — presentation only : receiving an event is a capability of the screen, never of a profile ;
+ *                the animation itself and its sound reuse « animations » and « sounds » (no duplicate setting)
  *   currencies : the currencies a money figure / graph is shown in (ISO 4217) — empty = all ; each currency is shown on
  *                its own, never summed nor converted (owner arbitration, multi-currency option A)
  * Presentation only : nothing here grants a metric. Values are bounded ; anything unknown is dropped.
@@ -22,7 +25,10 @@ final class CockpitDisplaySettings
 {
     public const VIEWS = ['overview', 'trends', 'commercial', 'finance', 'activity', 'systems']; // trends : Mission 2 immersive redesign
 
-    public const GROUPS = ['display', 'views', 'rotation', 'animations', 'sounds', 'night', 'wake_lock', 'orientation', 'currencies'];
+    public const GROUPS = ['display', 'views', 'rotation', 'animations', 'sounds', 'night', 'wake_lock', 'orientation', 'celebrations', 'currencies'];
+
+    /** the celebrated events a profile may stage (each needs the screen's own receiving capability) */
+    public const CELEBRATION_TYPES = ['company_created', 'payment_succeeded', 'subscription_activated'];
 
     public const ORIENTATIONS = ['auto', 'portrait', 'landscape']; // Mission 2 : orientation of the screen
 
@@ -37,6 +43,7 @@ final class CockpitDisplaySettings
             'night' => ['enabled' => false, 'start' => '22:00', 'end' => '07:00', 'timezone' => self::defaultTimezone(), 'dim' => 60, 'animations' => false, 'sounds' => false],
             'wake_lock' => ['enabled' => true],
             'orientation' => ['mode' => 'auto', 'rotate' => false],
+            'celebrations' => ['types' => self::CELEBRATION_TYPES, 'seconds' => 6],
             'currencies' => ['selected' => []],
         ];
     }
@@ -81,6 +88,8 @@ final class CockpitDisplaySettings
             'wake_lock' => ['enabled' => $bool($g('wake_lock')['enabled'], true)],
             'orientation' => ['mode' => in_array($g('orientation')['mode'], self::ORIENTATIONS, true) ? $g('orientation')['mode'] : 'auto',
                 'rotate' => $bool($g('orientation')['rotate'], false)],
+            'celebrations' => ['types' => array_values(array_intersect(self::CELEBRATION_TYPES, array_filter((array) $g('celebrations')['types'], 'is_string'))),
+                'seconds' => $int($g('celebrations')['seconds'], 3, 20, 6)],
             'currencies' => ['selected' => array_slice(array_values(array_unique(array_filter(array_map(
                 fn ($c) => is_string($c) ? strtoupper(trim($c)) : '', (array) $g('currencies')['selected']), fn ($c) => preg_match('/^[A-Z]{3}$/', $c) === 1))), 0, 20)],
         ];
@@ -98,6 +107,7 @@ final class CockpitDisplaySettings
             'night' => ['enabled' => ['sometimes', 'boolean'], 'start' => ['sometimes', 'date_format:H:i'], 'end' => ['sometimes', 'date_format:H:i'],
                 'timezone' => ['sometimes', 'timezone:all'], 'dim' => ['sometimes', 'integer', 'min:0', 'max:90'], 'animations' => ['sometimes', 'boolean'], 'sounds' => ['sometimes', 'boolean']],
             'wake_lock' => ['enabled' => ['sometimes', 'boolean']],
+            'celebrations' => ['types' => ['sometimes', 'array', 'max:3'], 'types.*' => ['string', 'in:'.implode(',', self::CELEBRATION_TYPES)], 'seconds' => ['sometimes', 'integer', 'min:3', 'max:20']],
             'orientation' => ['mode' => ['sometimes', 'string', 'in:'.implode(',', self::ORIENTATIONS)], 'rotate' => ['sometimes', 'boolean']],
             'currencies' => ['selected' => ['sometimes', 'array', 'max:20'], 'selected.*' => ['string', 'regex:/^[A-Za-z]{3}$/']],
         ];

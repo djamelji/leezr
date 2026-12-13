@@ -12,13 +12,14 @@ import { errorKey } from '@/modules/platform-admin/devices/presentation'
 import LiveCockpitNav from './LiveCockpitNav.vue'
 import LiveCockpitDisplay from './LiveCockpitDisplay.vue'
 import CockpitSettingsForm from './CockpitSettingsForm.vue'
-import { DEFAULT_SETTINGS, withDefaults } from './cockpitSettings'
+import { CELEBRATION_TYPES, DEFAULT_SETTINGS, withDefaults } from './cockpitSettings'
 
 const props = defineProps({
   id: { type: String, default: null }, // null : a new profile
 })
 
 const { t } = useI18n()
+const previewScreen = ref(null)
 const router = useRouter()
 const route = useRoute()
 const auth = usePlatformAuthStore()
@@ -288,6 +289,7 @@ const remove = async () => {
               <CockpitSettingsForm
                 v-model="settings"
                 :metrics="catalog"
+                :groups="['views', 'display', 'behaviour', 'celebrations', 'sounds', 'night']"
                 :disabled="!canManage"
               />
             </VCardText>
@@ -330,6 +332,22 @@ const remove = async () => {
                     <VIcon :icon="f.icon" />
                   </VBtn>
                 </VBtnToggle>
+                <div
+                  class="d-flex flex-wrap gap-2 mb-4"
+                  data-test="profile-preview-celebrations"
+                >
+                  <VBtn
+                    v-for="c in CELEBRATION_TYPES"
+                    :key="c"
+                    size="small"
+                    variant="tonal"
+                    prepend-icon="tabler-confetti"
+                    :data-test="`profile-preview-celebration-${c}`"
+                    @click="previewScreen?.demoCelebration(c)"
+                  >
+                    {{ t(`liveCockpit.profiles.celebrations.preview.${c}`) }}
+                  </VBtn>
+                </div>
                 <!-- the screen at the chosen format's real size, scaled to the column -->
                 <div
                   ref="stage"
@@ -339,6 +357,7 @@ const remove = async () => {
                 >
                   <div class="profile-stage__screen">
                     <LiveCockpitDisplay
+                      ref="previewScreen"
                       :request="previewRequest"
                       connection="connected"
                       :config-version="previewVersion"
