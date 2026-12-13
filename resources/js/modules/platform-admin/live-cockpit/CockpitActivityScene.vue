@@ -89,6 +89,7 @@ const heroValue = computed(() => {
       <i
         v-for="b in bars"
         :key="b.i"
+        :class="{ 'bar--zero': b.measured && b.v === 0 }"
         :style="{ height: `${b.h}%`, '--i': b.i, visibility: b.measured ? undefined : 'hidden' }"
       />
     </div>

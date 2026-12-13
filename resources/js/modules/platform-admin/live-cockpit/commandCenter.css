@@ -376,3 +376,9 @@
   font-weight: 400;
   letter-spacing: calc(1 * var(--u));
 }
+
+/* a measured zero is a value : a thin bar at the base (an hour not measured has none) */
+.command-center .bars i.bar--zero {
+  min-block-size: calc(2 * var(--u));
+  opacity: 0.45;
+}
