@@ -101,7 +101,21 @@ const historyTo = mod => {
   return entry && canOpen({ name: entry.name }) ? { name: entry.name } : null
 }
 
-const extractTo = mod => ({ path: '/company/data', query: { extract: mod.key } })
+// offered only when this person would receive something from it : the Data Extract selection's own answer (P2 exposure
+// policy — a dataset locked by policy is never opened here)
+const extractable = ref({})
+
+watch(() => (moduleStore.modules || []).some(m => m.lifecycle_state === 'archived'), async any => {
+  if (!any || !canManage.value) return
+  try {
+    const opts = (await $api('/company/data-extracts/options', { _silent403: true }))?.data ?? []
+
+    extractable.value = Object.fromEntries(opts.map(o => [o.key, o.selectable]))
+  }
+  catch { extractable.value = {} }
+}, { immediate: true })
+
+const extractTo = mod => (extractable.value[mod.key] ? { path: '/company/data', query: { extract: mod.key } } : null)
 
 // --- Contact sales dialog state ---
 const showContactDialog = ref(false)
@@ -462,7 +476,7 @@ const activationWhen = ref('now')
 const activationDate = ref('')
 const deactivateWhen = ref('now')
 const deactivateDate = ref('')
-const canChooseDeactivationDate = computed(() => !!deactivatePreview.value && !deactivatePreview.value.has_addon && deactivateTarget.value?.pricing_mode !== 'addon')
+const canChooseDeactivationDate = computed(() => !!deactivatePreview.value && deactivatePreview.value.has_addon === false) // the server : not billed on its own for this company
 
 const confirmActivation = async () => {
   activationDialog.value = false
@@ -932,7 +946,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                 {{ t('companyModules.history.consult') }}
               </VBtn>
               <VBtn
-                v-if="canManage"
+                v-if="canManage && extractTo(mod)"
                 variant="text"
                 size="small"
                 prepend-icon="tabler-file-export"

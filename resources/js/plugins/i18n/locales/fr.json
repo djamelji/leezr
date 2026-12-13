@@ -4979,7 +4979,7 @@
     "activatedSuccess": "{module} activé avec succès.",
     "deactivatedSuccess": "{module} désactivé avec succès.",
     "deactivateConfirmTitle": "Désactiver le module",
-    "deactivateConfirmMessage": "Cela supprimera l'accès à {module}. Les données associées seront conservées. Continuer ?",
+    "deactivateConfirmMessage": "Cela arrêtera l'utilisation de {module}. Ses données sont conservées : leur historique reste consultable en lecture seule et extractible, et une réactivation reprend sans perte. Continuer ?",
     "deactivateWillAffect": "Les modules dépendants suivants seront également affectés : {modules}",
     "reactivateTitle": "Réactiver {module}",
     "reactivateNoCharge": "Cet addon est encore actif jusqu'au {date}. Réactivation sans frais supplémentaires.",

@@ -9,6 +9,7 @@ import { usePayrollStore } from '@/modules/company/workforce/payroll.store'
 import StatusChip from '@/core/components/StatusChip.vue'
 import PayrollDisclaimer from './_PayrollDisclaimer.vue'
 import DsnPage from './_PayrollDeclarations.vue' // ADR-962.35 : the DSN's one place
+import { useModuleHistory } from '@/composables/useModuleHistory'
 
 // ADR-820 — onglet dans le chemin (/payroll/declarations), nom historique conservé, ancien `?tab=` réécrit.
 definePage({ name: 'company-workforce-payroll', meta: { module: 'workforce_payroll', moduleHistory: true, historyEntry: true, permission: 'workforce.payroll_prepare' } })
@@ -65,13 +66,15 @@ const statusOptions = [
   { title: t('payroll.statuses.exported'), value: 'exported' },
 ]
 
+const { readOnly } = useModuleHistory()
+
 const headers = computed(() => [
   { title: t('payroll.columns.period'), key: 'period', sortable: false },
   { title: t('payroll.columns.status'), key: 'status', sortable: false, width: 120 },
   { title: t('payroll.columns.employees'), key: 'employee_count', sortable: false, width: 110 },
   ...(canReadComp.value ? [{ title: t('payroll.columns.grossTotal'), key: 'total_gross_cents', sortable: false, width: 140 }] : []),
   { title: t('payroll.columns.anomalies'), key: 'anomaly_count', sortable: false, width: 110 },
-  { title: t('payroll.columns.nextAction'), key: 'next_action', sortable: false, width: 180 },
+  ...(readOnly.value ? [] : [{ title: t('payroll.columns.nextAction'), key: 'next_action', sortable: false, width: 180 }]), // P3-c : no next step on an archive
   { title: t('payroll.columns.actions'), key: 'actions', sortable: false, width: 90 },
 ])
 

@@ -46,7 +46,8 @@ export function useCan() {
     let meta
     try { meta = router.resolve(to).meta || {} }
     catch { return false }
-    if (meta.module && !auth.isCompanySuspended && !moduleStore.isActive(meta.module)) return false
+    if (meta.module && !auth.isCompanySuspended && !moduleStore.isActive(meta.module)
+      && !(meta.moduleHistory && moduleStore.isHistoryReadable(meta.module))) return false // P3-b : same exception as the router
     if (meta.permission && !auth.hasPermission(meta.permission)) return false
     if (Array.isArray(meta.anyPermission) && !meta.anyPermission.some(p => auth.hasPermission(p))) return false
 

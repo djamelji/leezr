@@ -135,9 +135,12 @@ onMounted(async () => {
   const key = typeof route.query.extract === 'string' ? route.query.extract : ''
   if (!key) return
   await openRequest()
-  if (choices.value.some(m => m.key === key && m.selectable)) {
-    mode.value = 'custom'
-    chosen.value = [key]
+
+  const choice = choices.value.find(m => m.key === key)
+
+  if (choice) {
+    mode.value = 'custom' // shown in the list : chosen if available to this person, otherwise marked unavailable
+    chosen.value = choice.selectable ? [key] : []
   }
 })
 
