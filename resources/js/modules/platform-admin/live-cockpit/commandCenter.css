@@ -40,9 +40,7 @@
   display: flex;
   overflow: hidden;
   flex-direction: column;
-  border: calc(6 * var(--u)) solid #292d36;
-  border-radius: calc(20 * var(--u));
-  background: #080b13;
+  background: #080b13; /* edge to edge : the mock-up's grey frame drew a tablet around it — not part of a real screen */
   block-size: 100%;
   inline-size: 100%;
   padding-block: max(calc(16 * var(--u)), env(safe-area-inset-top, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-bottom, 0px));
@@ -282,15 +280,37 @@
   transform: scaleX(0);
 }
 
+/* the controls : hidden over the bottom of the screen, shown on a touch / mouse move / keyboard, then hidden again ;
+   a KEYBOARD focus inside keeps them shown (not a tap's focus). The scene keeps the whole height. */
 .command-center .controls {
+  position: absolute;
+  z-index: 2;
   display: flex;
-  flex: none;
   flex-wrap: wrap;
+  background: linear-gradient(to top, rgb(8 11 19 / 96%) 55%, rgb(8 11 19 / 0%));
   gap: calc(6 * var(--u));
-  margin-block-start: calc(13 * var(--u));
+  inset-block-end: 0;
+  inset-inline: 0;
+  opacity: 0;
+  padding-block: calc(22 * var(--u)) max(calc(14 * var(--u)), env(safe-area-inset-bottom, 0px));
+  padding-inline: max(calc(16 * var(--u)), env(safe-area-inset-left, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-right, 0px));
+  pointer-events: none;
+  translate: 0 calc(10 * var(--u));
+}
+
+.command-center--controls .controls,
+.command-center .controls:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .command-center .controls { transition: opacity 0.25s ease, translate 0.25s ease; }
 }
 
 .command-center .controls button {
+  min-block-size: max(24px, calc(32 * var(--u)));
   border: max(1px, calc(1 * var(--u))) solid #303a50;
   border-radius: calc(7 * var(--u));
   background: #151c2b;
@@ -393,5 +413,99 @@
 
   .command-center .header > :first-child {
     white-space: nowrap;
+  }
+}
+
+@media (pointer: coarse) {
+  .command-center .controls button { min-block-size: 44px; } /* a fingertip (WCAG 2.5.5) */
+}
+
+.command-center .cc-tap-hint {
+  color: #ffcc70;
+}
+
+/* ── compositions by the number of indicators a page holds (owner, 3rd review : never a giant card around a small
+   figure). The figure's size follows the room AND its length (--chars), so it never overflows. ─────────────────── */
+
+/* 1 : a hero — the label, a monumental figure, its period ; no card */
+.command-center .tiles--1 {
+  grid-template-columns: 1fr;
+}
+
+.command-center .tiles--1 .tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: 0;
+  background: none;
+  padding: 0 calc(4 * var(--u));
+}
+
+.command-center .tiles--1 .cc-label {
+  font-size: calc(12 * var(--u));
+  letter-spacing: calc(1.5 * var(--u));
+}
+
+.command-center .tiles--1 .cc-value:not(.cc-parts) {
+  margin: calc(10 * var(--u)) 0 calc(12 * var(--u));
+  font-size: min(calc(120 * var(--u)), calc(150cqi / max(var(--chars, 4), 4)));
+  letter-spacing: calc(-5 * var(--u));
+}
+
+.command-center .tiles--1 .cc-foot {
+  font-size: calc(12 * var(--u));
+}
+
+/* 2 : two large figures */
+.command-center .tiles--2 .tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(20 * var(--u));
+}
+
+.command-center .tiles--2 .cc-value:not(.cc-parts) {
+  font-size: min(calc(72 * var(--u)), calc(150cqi / max(var(--chars, 4), 4)));
+  letter-spacing: calc(-3 * var(--u));
+}
+
+/* 3 : one large, two beside it */
+.command-center .tiles--3 {
+  grid-template-columns: 1.25fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+
+.command-center .tiles--3 .tile:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  grid-row: span 2;
+  padding: calc(20 * var(--u));
+}
+
+.command-center .tiles--3 .tile:first-child .cc-value:not(.cc-parts) {
+  font-size: min(calc(72 * var(--u)), calc(150cqi / max(var(--chars, 4), 4)));
+  letter-spacing: calc(-3 * var(--u));
+}
+
+.command-center .tiles--2 .tile .cc-value,
+.command-center .tiles--3 .tile .cc-value {
+  white-space: nowrap;
+}
+
+@container cc (orientation: portrait) {
+  .command-center .tiles--2,
+  .command-center .tiles--3 {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+
+  .command-center .tiles--3 .tile:first-child {
+    grid-row: auto;
+  }
+
+  .command-center .tiles--3 {
+    grid-auto-rows: auto;
+    grid-template-rows: 1.4fr 1fr 1fr;
   }
 }

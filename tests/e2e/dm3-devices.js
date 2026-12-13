@@ -137,3 +137,23 @@ export function tokenState(publicId) {
 }
 
 export const deviceIdNamed = name => php(`echo \\App\\Core\\Devices\\Models\\Device::where('name', '${name}')->where('status', 'active')->latest('id')->value('public_id');`)
+
+/**
+ * Mission 2 (owner, 3rd review) : the Command Center's controls are hidden until a touch, a mouse move or the keyboard.
+ * Operates one as a person would : moves the pointer over the screen (it shows them), then presses the control.
+ */
+export async function control(page, test) {
+  const button = page.locator(`[data-test="${test}"]`)
+  await expect(async () => {
+    const box = await page.locator('[data-test="cockpit-display"]').boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
+    await page.mouse.move(box.x + box.width / 2 + 4, box.y + box.height / 3 + 4)
+    await button.click({ timeout: 2500 })
+  }).toPass({ timeout: 30_000 })
+}
+
+/** Waits until the controls hid themselves again (a screen nobody touches) — before a capture. */
+export async function controlsHidden(page) {
+  await expect(page.locator('[data-test="cockpit-display"]')).not.toHaveClass(/command-center--controls/, { timeout: 10_000 })
+  await page.waitForTimeout(400) // their fade
+}

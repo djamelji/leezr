@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { chromium, expect, test } from '@playwright/test'
-import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { control, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-immersive'
@@ -200,7 +200,7 @@ test('1. a full rotation : every scene, crossfading, the real MRR curve, counter
   expect([...seen].sort()).toEqual([...views].sort())
 
   // the Trends scene : the real series, as many points as months, a variation only on a real comparison
-  await tv.locator('[data-test="cockpit-view-trends"]').click()
+  await control(tv, 'cockpit-view-trends')
   await settle(tv)
   await expect(tv.locator('[data-test="cockpit-trend"]')).toHaveAttribute('data-metric', 'billing.mrr_history')
 
@@ -210,11 +210,11 @@ test('1. a full rotation : every scene, crossfading, the real MRR curve, counter
 
   // every other scene, settled : the figure shown is the API value (the count-up ends exactly on it)
   for (const v of views.filter(x => x !== 'trends')) {
-    await tv.locator(`[data-test="cockpit-view-${v}"]`).click()
+    await control(tv, `cockpit-view-${v}`)
     await settle(tv)
     await shot(tv, `01-tv-${v}`)
   }
-  await tv.locator('[data-test="cockpit-view-overview"]').click()
+  await control(tv, 'cockpit-view-overview')
   await tv.waitForTimeout(9000) // a crossfade to the next scene, on video
   await closeScreen(tv, '01-full-rotation')
 })
@@ -258,7 +258,7 @@ test('2. a REAL test sign-up : a new company celebrated full screen, then the ro
 
 test('3. a REAL test payment : amount celebrated, collected total, counters moving', async () => {
   tv = await openScreen()
-  await tv.locator('[data-test="cockpit-view-overview"]').click()
+  await control(tv, 'cockpit-view-overview')
   await settle(tv)
   payment(companyId, 12_345)
 
@@ -383,8 +383,7 @@ test('7. every size : TV, desktop, tablet, iPhone portrait and landscape — eac
   for (const [size, [width, height]] of Object.entries(SIZES)) {
     await tv.setViewportSize({ width, height })
     for (const v of views) {
-      await tv.locator(`[data-test="cockpit-view-${v}"]`).scrollIntoViewIfNeeded()
-      await tv.locator(`[data-test="cockpit-view-${v}"]`).click()
+      await control(tv, `cockpit-view-${v}`)
       await settle(tv)
       await tv.evaluate(() => window.scrollTo(0, 0))
 
@@ -441,9 +440,9 @@ test('8. orientation : locked where possible ; the quarter turn ONLY when explic
 test('9. prefers-reduced-motion : the same scenes, still — figures shown at once, celebration without motion', async () => {
   tv = await openScreen()
   await tv.emulateMedia({ reducedMotion: 'reduce' })
-  await tv.locator('[data-test="cockpit-view-trends"]').click()
+  await control(tv, 'cockpit-view-trends')
   await expect(tv.locator('[data-test="cockpit-grid"]')).toHaveAttribute('data-settled', 'true', { timeout: 1000 })
-  await tv.locator('[data-test="cockpit-view-overview"]').click()
+  await control(tv, 'cockpit-view-overview')
   await expect(tv.locator('[data-test="cockpit-grid"]')).toHaveAttribute('data-settled', 'true', { timeout: 1000 })
   payment(companyId, 300)
   await expect(party(tv)).toBeVisible({ timeout: 10_000 })
@@ -483,7 +482,7 @@ test('12. a view holding many indicators (Finance, 10 on DEV) : pages of four (t
     await expect.poll(async () => (await display(tv).getAttribute('data-granted')) || '', { timeout: 30_000 }).toContain('billing.wallet_total')
     for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
       await tv.setViewportSize(size)
-      await tv.locator('[data-test="cockpit-view-finance"]').click()
+      await control(tv, 'cockpit-view-finance')
 
       // the rotation walks the Finance pages : every one holds at most four cards, all inside the screen
       const pages = new Set()

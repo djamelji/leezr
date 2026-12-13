@@ -379,6 +379,33 @@ watch(animate, on => {
 // home-screen app is full screen there) nor when the installed app already is ──────────────────────────────────
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null
 
+// Mission 2 (owner, 3rd review) : a screen to be watched, not operated — the controls stay hidden and appear on a touch,
+// a mouse move or the keyboard, then hide again by themselves ; a keyboard focus inside keeps them shown (CSS :focus-visible)
+const controlsShown = ref(false)
+let controlsTimer = null
+
+const reveal = () => {
+  if (props.preview)
+    return
+  controlsShown.value = true
+  clearTimeout(controlsTimer)
+  controlsTimer = setTimeout(() => { controlsShown.value = false }, 4000)
+}
+
+onBeforeUnmount(() => clearTimeout(controlsTimer))
+
+// what needs ONE touch is said discreetly in the status line (the sound the browser holds back, the screen's wake lock)
+const tapHint = computed(() => {
+  if (props.preview)
+    return ''
+  if (sound.state.value === 'locked' && soundAllowed.value)
+    return t('liveCockpit.command.tapHint.sound')
+  if (props.wake && ['denied', 'released'].includes(props.wake.state.value))
+    return t('liveCockpit.command.tapHint.wake')
+
+  return ''
+})
+
 const fsAvailable = !props.preview && typeof document !== 'undefined' && Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled)
   && !window.matchMedia?.('(display-mode: fullscreen)').matches
 
@@ -633,7 +660,11 @@ onBeforeUnmount(() => {
     <!-- reference : docs/bmad/device-manager-live-cockpit/reference-maquette/maquette.html (owner, 2026-12-12) -->
     <section
       class="command-center"
-      :class="{ 'command-center--stale': stale, 'command-center--night': night, 'command-center--still': !animate, 'command-center--turned': turned }"
+      :class="{ 'command-center--stale': stale, 'command-center--night': night, 'command-center--still': !animate, 'command-center--turned': turned, 'command-center--controls': controlsShown }"
+      @pointermove="reveal"
+      @pointerdown="reveal"
+      @keydown="reveal"
+      @focusin="reveal"
       :style="{ '--cc-rotate': `${settings.rotation.seconds}s`, ...(night ? { '--cc-night-dim': settings.night.dim / 100 } : {}) }"
       data-test="cockpit-display"
       :data-live="liveStatus"
@@ -738,7 +769,11 @@ onBeforeUnmount(() => {
               :data-scene="current.key"
               :data-settled="entry >= 1 ? 'true' : 'false'"
             >
-              <div class="tiles">
+              <div
+                class="tiles"
+                :class="`tiles--${Math.min(tiles.length, 4)}`"
+                :data-composition="Math.min(tiles.length, 4)"
+              >
                 <article
                   v-for="tl in tiles"
                   :key="tl.key"
@@ -764,6 +799,7 @@ onBeforeUnmount(() => {
                   <div
                     v-else-if="tl.value !== null"
                     class="num cc-value"
+                    :style="{ '--chars': String(tl.value).length }"
                     data-test="cockpit-value"
                   >
                     {{ tl.value }}
@@ -836,6 +872,11 @@ onBeforeUnmount(() => {
               v-else
               data-test="cockpit-transport"
             >{{ t(`liveCockpit.command.transport.${live.state.transport || 'polling'}`) }}</span>
+            <span
+              v-if="tapHint"
+              class="cc-tap-hint"
+              data-test="cockpit-tap-hint"
+            > · {{ tapHint }}</span>
             <span class="sr-only">
               <span
                 v-if="latency"

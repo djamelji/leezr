@@ -5,7 +5,7 @@
 //   AUDIT_PASSWORD_FILE=<recipe secret file> npx playwright test tests/e2e/adr9678-device-cockpit.spec.js
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { extensionProof, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { control, extensionProof, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-lc12'
@@ -105,7 +105,7 @@ test('1. approval chooses the metrics ; the screen goes BY ITSELF to its page, e
   const platform = await op.evaluate(async () => (await (await fetch('/api/platform/cockpit/metrics?keys[]=companies.total&keys[]=billing.mrr', { headers: { Accept: 'application/json' }, credentials: 'include' })).json()))
   const total = platform.metrics.find(m => m.key === 'companies.total').value
 
-  await screenA.locator('[data-test="cockpit-view-overview"]').click() // the overview holds the headline figures (rotation restarts there)
+  await control(screenA, 'cockpit-view-overview') // the overview holds the headline figures (rotation restarts there)
   await expect(screenA.locator('[data-test="cockpit-tile-companies.total"]')).toContainText(new Intl.NumberFormat('fr-FR').format(total))
 
   const mrr = platform.metrics.find(m => m.key === 'billing.mrr').by_currency.EUR

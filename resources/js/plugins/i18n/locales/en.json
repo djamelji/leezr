@@ -7355,11 +7355,11 @@
       },
       "sessions": {
         "company_5m": {
-          "label": "Recent HTTP sessions (companies)",
+          "label": "Recently active company sessions",
           "definition": "Distinct company users with an HTTP session active during the last 5 minutes. This is not human presence: an open screen refreshing by itself keeps the session alive."
         },
         "platform_5m": {
-          "label": "Recent HTTP sessions (Platform)",
+          "label": "Recently active Platform sessions",
           "definition": "Distinct Platform operators with an HTTP session active during the last 5 minutes. This is not human presence."
         }
       },
@@ -7570,6 +7570,10 @@
       "fullscreen": "Full screen",
       "fullscreenExit": "Exit full screen",
       "firstPositive": "First positive value over the period: {month}",
+      "tapHint": {
+        "sound": "tap the screen to turn the sound on",
+        "wake": "tap the screen to keep it on"
+      },
       "overviewTitle": "Overall performance",
       "sceneLabel": "{view} · realtime",
       "axis": {

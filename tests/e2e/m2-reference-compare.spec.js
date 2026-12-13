@@ -8,7 +8,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium, expect, test } from '@playwright/test'
-import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { control, controlsHidden, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/comparaison-maquette'
@@ -254,7 +254,7 @@ for (const f of FORMATS) {
     await expect(screen).toBeVisible({ timeout: 60_000 })
     await expect.poll(() => screen.getAttribute('data-live'), { timeout: 30_000 }).toBe('live')
     await expect(screen).toHaveAttribute('data-rotation', '60', { timeout: 30_000 }).catch(async e => { await page.screenshot({ path: `${OUT}/${f.name}-echec.png` }); throw e })
-    await page.locator('[data-test="cockpit-pause"]').click()
+    await control(page, 'cockpit-pause')
 
     const dir = `${OUT}/${f.name}`
 
@@ -272,21 +272,21 @@ for (const f of FORMATS) {
 
     const take = async (scene, file) => {
       await fit(scene)
-      await page.waitForTimeout(2600)
+      await Promise.all([page.waitForTimeout(2600), controlsHidden(page)]) // a screen nobody touches : no controls
       await page.screenshot({ path: file })
     }
 
     // 01 performance globale
-    await page.locator('[data-test="cockpit-view-overview"]').click()
+    await control(page, 'cockpit-view-overview')
     await take('overview', `${dir}/01-leezr.png`)
 
     // 02 the graph
-    await page.locator('[data-test="cockpit-view-trends"]').click()
+    await control(page, 'cockpit-view-trends')
     await expect(page.locator('[data-test="cockpit-trend"]')).toBeVisible()
     await take('graph', `${dir}/02-leezr.png`)
 
     // 03 the activity
-    await page.locator('[data-test="cockpit-view-activity"]').click()
+    await control(page, 'cockpit-view-activity')
     await expect(page.locator('[data-test="cockpit-activity"]')).toBeVisible()
     await take('activity', `${dir}/03-leezr.png`)
 

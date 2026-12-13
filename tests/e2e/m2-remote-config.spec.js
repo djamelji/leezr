@@ -5,7 +5,7 @@
 //   AUDIT_PASSWORD_FILE=<recipe secret file> npx playwright test tests/e2e/m2-remote-config.spec.js
 import fs from 'node:fs'
 import { chromium, expect, test } from '@playwright/test'
-import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { control, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-m2'
@@ -250,7 +250,7 @@ test('3. one shared display profile drives two screens, each within its own gran
   // daytime now : the sound state is honest — a tap is required unless the browser already allows it
   const cc = tv.locator('[data-test="cockpit-display"]')
   if (await cc.getAttribute('data-sound') === 'locked') {
-    await tv.locator('[data-test="cockpit-sound-unlock"]').click()
+    await control(tv, 'cockpit-sound-unlock')
     await expect(cc).toHaveAttribute('data-sound', 'ready')
   }
   await expect(tv.locator('[data-test="cockpit-sound-on"]')).toBeVisible()

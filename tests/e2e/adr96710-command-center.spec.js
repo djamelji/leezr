@@ -9,7 +9,7 @@
 import fs from 'node:fs'
 import { execSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
-import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { control, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-lc23'
@@ -117,7 +117,7 @@ test('1. a paired screen becomes the Command Center : LIVE on the real transport
   const v1 = await tv.locator('[data-test="cockpit-grid"]').getAttribute('data-view')
 
   await expect.poll(() => tv.locator('[data-test="cockpit-grid"]').getAttribute('data-view'), { timeout: 30_000 }).not.toBe(v1)
-  await tv.locator('[data-test="cockpit-view-overview"]').click()
+  await control(tv, 'cockpit-view-overview')
   await tv.waitForTimeout(900) // the view's entrance animation
   await shot(tv, '01-command-center-tv-live')
   await op.goto('/platform/live-cockpit/overview', { waitUntil: 'networkidle' })
@@ -136,7 +136,7 @@ test('1. a paired screen becomes the Command Center : LIVE on the real transport
 })
 
 test('2. a real payment : signal, refreshed value, celebration — once', async () => {
-  await tv.locator('[data-test="cockpit-view-overview"]').click()
+  await control(tv, 'cockpit-view-overview')
   await expect(tv.locator('[data-test="cockpit-grid"]')).toHaveAttribute('data-settled', 'true', { timeout: 10_000 }) // the entry count-up is over
 
   const before = await tv.locator('[data-test="cockpit-tile-billing.collected_month"] [data-test="cockpit-value"]').innerText()
@@ -149,7 +149,7 @@ test('2. a real payment : signal, refreshed value, celebration — once', async 
   await expect(tv.locator('[data-test="cockpit-celebration"]')).toContainText('123,45')
   await tv.waitForTimeout(500) // the celebration's entrance
   await shot(tv, '02-payment-celebration')
-  await tv.locator('[data-test="cockpit-view-overview"]').click()
+  await control(tv, 'cockpit-view-overview')
   await expect.poll(() => tv.locator('[data-test="cockpit-tile-billing.collected_month"] [data-test="cockpit-value"]').innerText(), { timeout: 10_000 }).not.toBe(before)
   await expect(tv.locator('[data-test="cockpit-fact-payment.succeeded"]')).toHaveCount(1)
   await tv.waitForTimeout(16_000) // a polling reconciliation in between : still one
@@ -257,7 +257,7 @@ test('6. permissions : a phone granted only companies never sees a billing fact 
   await shot(op, '10-display-layout')
   await op.locator('[data-test="layout-save"]').click()
   await expect(op.locator('[data-test="layout-saved"]')).toBeVisible()
-  await tv.locator('[data-test="cockpit-view-overview"]').click()
+  await control(tv, 'cockpit-view-overview')
   await expect.poll(async () => tv.locator('[data-test="cockpit-grid"] [data-test^="cockpit-tile-"]').first().getAttribute('data-test'), { timeout: 15_000, intervals: [250] }).toBe('cockpit-tile-billing.mrr')
   await expect(tv.locator('[data-test="cockpit-tile-devices.online"]')).toHaveCount(0)
   await shot(tv, '11-tv-after-layout')
