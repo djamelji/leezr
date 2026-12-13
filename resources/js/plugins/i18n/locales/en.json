@@ -20940,11 +20940,27 @@
       "scopeOwner": "The archive will hold all the company's data, except what the confidentiality policy keeps protected.",
       "scopeMember": "The archive will hold only the data your permissions let you see. It is reserved to you.",
       "howReady": "Preparing it may take a few minutes; you can leave this page.",
-      "howKept": "The archive stays available for {days} days.",
+      "howKept": "The archive stays available for a limited time: its deadline is shown as soon as it is ready.",
       "howIdentity": "You will confirm your identity before the request and before each download.",
       "confirm": "Request the extraction",
       "recorded": "Your request is recorded. The archive is being prepared.",
-      "tooMany": "Too many requests in a short time. Try again later."
+      "tooMany": "Too many requests in a short time. Try again later.",
+      "modeLabel": "Archive content",
+      "complete": "Complete archive",
+      "custom": "Personalised archive: choose the modules",
+      "groups": {
+        "active": "Modules in use",
+        "inactive": "Deactivated modules (data kept)"
+      },
+      "unavailable": "not accessible with your permissions",
+      "neverUsed": "Never used, nothing to extract: {modules}.",
+      "next": "Continue",
+      "back": "Back",
+      "summaryTitle": "Summary before confirming",
+      "summaryComplete": "You are requesting a complete archive.",
+      "summaryCustom": "You are requesting an archive limited to the modules: {modules}.",
+      "summaryRightsOwner": "Data protected by the confidentiality policy stay excluded.",
+      "summaryRightsMember": "Only the data your permissions let you see will be in it."
     },
     "stepUp": {
       "title": "Confirm your identity",

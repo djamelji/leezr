@@ -4,6 +4,7 @@ import AppDrawer from '@/components/app/AppDrawer.vue'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatusText from '@/components/app/AppStatusText.vue'
+import { useCatalogText } from '@/composables/useCatalogText'
 import { useCompanyPermissionContext } from '@/composables/useCompanyPermissionContext'
 import { useAuthStore } from '@/core/stores/auth'
 import { useExtractDownload } from '@/modules/company/data/useExtractDownload'
@@ -90,16 +91,41 @@ const notify = m => { message.value = m }
 
 const dl = useExtractDownload({ onMessage: notify, onSettled: () => { load(); if (detail.value) openDetail(detail.value) } })
 
-// ── request ──
+// ── request : complete or personalised (P2-c), then a summary, then the identity ──
+const { moduleName } = useCatalogText()
 const requestOpen = ref(false)
 const requesting = ref(false)
 const requestError = ref('')
+const step = ref('choose') // choose | summary
+const mode = ref('complete') // complete | custom
+const choices = ref([]) // GET /company/data-extracts/options
+const choicesLoading = ref(false)
+const chosen = ref([])
+
+const GROUPS = ['active', 'inactive']
+const grouped = computed(() => GROUPS.map(state => ({ state, items: choices.value.filter(m => m.state === state) })).filter(g => g.items.length))
+const notOffered = computed(() => choices.value.filter(m => m.state === 'never_used'))
+const chosenNames = computed(() => chosen.value.map(k => moduleName(k)).sort((a, b) => a.localeCompare(b, locale.value)))
+
+async function openRequest() {
+  requestError.value = ''
+  step.value = 'choose'
+  mode.value = 'complete'
+  chosen.value = []
+  requestOpen.value = true
+  choicesLoading.value = true
+  try { choices.value = (await $api('/company/data-extracts/options'))?.data ?? [] }
+  catch { choices.value = [] }
+  finally { choicesLoading.value = false }
+}
+
+const canContinue = computed(() => mode.value === 'complete' || chosen.value.length > 0)
 
 async function submitRequest() {
   requesting.value = true
   requestError.value = ''
   try {
-    await $api('/company/data-extracts', { method: 'POST', _silent403: true })
+    await $api('/company/data-extracts', { method: 'POST', _silent403: true, body: mode.value === 'custom' ? { modules: chosen.value } : {} })
     requestOpen.value = false
     notify({ type: 'success', text: t('companyData.request.recorded') })
     options.value = { ...options.value, page: 1 }
@@ -172,7 +198,7 @@ async function confirmRevoke() {
           prepend-icon="tabler-database-export"
           data-test="company-data-request"
           :disabled="!!inProgress"
-          @click="requestError = ''; requestOpen = true"
+          @click="openRequest"
         >
           {{ t('companyData.request.action') }}
         </VBtn>
@@ -288,16 +314,90 @@ async function confirmRevoke() {
     <AppDialog
       v-model="requestOpen"
       :title="t('companyData.request.title')"
-      :subtitle="t('companyData.request.subtitle')"
+      :subtitle="t(step === 'choose' ? 'companyData.request.subtitle' : 'companyData.request.summaryTitle')"
     >
-      <p class="text-body-1 mb-3">
-        {{ t(auth.isOwner ? 'companyData.request.scopeOwner' : 'companyData.request.scopeMember') }}
-      </p>
-      <ul class="text-body-2 text-medium-emphasis mb-3 ps-4">
-        <li>{{ t('companyData.request.howReady') }}</li>
-        <li>{{ t('companyData.request.howKept', { days: 7 }) }}</li>
-        <li>{{ t('companyData.request.howIdentity') }}</li>
-      </ul>
+      <template v-if="step === 'choose'">
+        <p class="text-body-1 mb-4">
+          {{ t(auth.isOwner ? 'companyData.request.scopeOwner' : 'companyData.request.scopeMember') }}
+        </p>
+        <VRadioGroup
+          v-model="mode"
+          :aria-label="t('companyData.request.modeLabel')"
+          class="mb-2"
+        >
+          <VRadio
+            value="complete"
+            :label="t('companyData.request.complete')"
+            data-test="company-data-mode-complete"
+          />
+          <VRadio
+            value="custom"
+            :label="t('companyData.request.custom')"
+            data-test="company-data-mode-custom"
+          />
+        </VRadioGroup>
+
+        <div
+          v-if="mode === 'custom'"
+          class="ps-2"
+          data-test="company-data-modules"
+        >
+          <div
+            v-if="choicesLoading"
+            class="text-center py-4"
+          >
+            <VProgressCircular indeterminate />
+          </div>
+          <template v-else>
+            <fieldset
+              v-for="g in grouped"
+              :key="g.state"
+              class="border-0 pa-0 mb-3"
+            >
+              <legend class="text-subtitle-2 mb-1">
+                {{ t(`companyData.request.groups.${g.state}`) }}
+              </legend>
+              <VCheckbox
+                v-for="m in g.items"
+                :key="m.key"
+                v-model="chosen"
+                :value="m.key"
+                :disabled="!m.selectable"
+                density="compact"
+                hide-details
+                :data-test="`company-data-module-${m.key}`"
+              >
+                <template #label>
+                  <span>{{ moduleName(m.key) }}</span>
+                  <span
+                    v-if="!m.selectable"
+                    class="text-caption text-medium-emphasis ms-2"
+                  >{{ t('companyData.request.unavailable') }}</span>
+                </template>
+              </VCheckbox>
+            </fieldset>
+            <p
+              v-if="notOffered.length"
+              class="text-caption text-medium-emphasis mb-0"
+            >
+              {{ t('companyData.request.neverUsed', { modules: notOffered.map(m => moduleName(m.key)).join(', ') }) }}
+            </p>
+          </template>
+        </div>
+      </template>
+
+      <template v-else>
+        <p class="text-body-1 mb-2">
+          {{ mode === 'complete' ? t('companyData.request.summaryComplete') : t('companyData.request.summaryCustom', { modules: chosenNames.join(', ') }) }}
+        </p>
+        <ul class="text-body-2 text-medium-emphasis mb-3 ps-4">
+          <li>{{ t(auth.isOwner ? 'companyData.request.summaryRightsOwner' : 'companyData.request.summaryRightsMember') }}</li>
+          <li>{{ t('companyData.request.howReady') }}</li>
+          <li>{{ t('companyData.request.howKept') }}</li>
+          <li>{{ t('companyData.request.howIdentity') }}</li>
+        </ul>
+      </template>
+
       <VAlert
         v-if="requestError"
         type="error"
@@ -308,6 +408,13 @@ async function confirmRevoke() {
       </VAlert>
       <template #actions>
         <VBtn
+          v-if="step === 'summary'"
+          variant="text"
+          @click="step = 'choose'"
+        >
+          {{ t('companyData.request.back') }}
+        </VBtn>
+        <VBtn
           variant="tonal"
           color="secondary"
           autofocus
@@ -316,6 +423,15 @@ async function confirmRevoke() {
           {{ t('common.cancel') }}
         </VBtn>
         <VBtn
+          v-if="step === 'choose'"
+          :disabled="!canContinue"
+          data-test="company-data-request-next"
+          @click="step = 'summary'"
+        >
+          {{ t('companyData.request.next') }}
+        </VBtn>
+        <VBtn
+          v-else
           :loading="requesting"
           data-test="company-data-request-confirm"
           @click="submitRequest"

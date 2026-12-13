@@ -20989,11 +20989,27 @@
       "scopeOwner": "L'archive contiendra l'ensemble des données de l'entreprise, à l'exception de celles qui restent protégées par la politique de confidentialité.",
       "scopeMember": "L'archive contiendra uniquement les données que vos autorisations vous permettent de consulter. Elle vous est réservée.",
       "howReady": "La préparation peut prendre quelques minutes ; vous pouvez quitter cette page.",
-      "howKept": "L'archive reste disponible {days} jours.",
+      "howKept": "L'archive reste disponible pendant une durée limitée : sa date limite est indiquée dès qu'elle est prête.",
       "howIdentity": "Vous confirmerez votre identité avant la demande et avant chaque téléchargement.",
       "confirm": "Demander l'extraction",
       "recorded": "Votre demande est enregistrée. L'archive est en préparation.",
-      "tooMany": "Trop de demandes rapprochées. Réessayez plus tard."
+      "tooMany": "Trop de demandes rapprochées. Réessayez plus tard.",
+      "modeLabel": "Contenu de l'archive",
+      "complete": "Archive complète",
+      "custom": "Archive personnalisée : choisir les modules",
+      "groups": {
+        "active": "Modules en service",
+        "inactive": "Modules désactivés (données conservées)"
+      },
+      "unavailable": "non accessible avec vos autorisations",
+      "neverUsed": "Jamais utilisés, rien à extraire : {modules}.",
+      "next": "Continuer",
+      "back": "Retour",
+      "summaryTitle": "Récapitulatif avant confirmation",
+      "summaryComplete": "Vous demandez une archive complète.",
+      "summaryCustom": "Vous demandez une archive limitée aux modules : {modules}.",
+      "summaryRightsOwner": "Les données protégées par la politique de confidentialité restent exclues.",
+      "summaryRightsMember": "Seules les données que vos autorisations vous permettent de consulter y figureront."
     },
     "stepUp": {
       "title": "Confirmez votre identité",
