@@ -1,0 +1,144 @@
+# Mission 2 — Rapport consolidé (CC2)
+
+Cadre : mandat d'autonomie du propriétaire, ChatGPT comme architecte. Aucune intervention PROD, aucune donnée métier supprimée, aucun secret touché, pas de Mission 3. **La validation esthétique finale appartient au propriétaire : rien n'est considéré comme accepté.**
+
+# A. Reproduction stricte de la maquette (13 décembre 2026, après la non-validation esthétique)
+
+Directive : `M2-reproduction-stricte.md`. Référence : `reference-maquette/maquette.html`.
+
+## A1. Commits (séparés comme demandé)
+
+| Commit | Contenu |
+|---|---|
+| Reproduction graphique | Valeurs CSS exactes de la maquette (unité `--u` = 1 px de la maquette, mise à l'échelle par container queries), animations lcSlide, lcPop, lcFall, lcBar, lcDraw, lcProgress, lcPulse ; 5 scènes (vue d'ensemble, graphique, activité, célébration client, célébration paiement) ; pages de 4 tuiles ; portrait sur une colonne ; personnalisation, PWA et plein écran conservés |
+| Nouveaux indicateurs | `billing.collected_daily_30d` (encaissements par jour local sur 30 jours, cumul, variation vs les 30 jours précédents, devises jamais mélangées) ; `users.logins_hourly_24h` (« CONNEXIONS / HEURE », jamais des personnes distinctes) ; index `company_audit_logs (action, created_at)` |
+| Confidentialité des célébrations | Nom commercial et plan/périodicité : deux capacités distinctes, désactivées par défaut, étendues seulement avec une authentification forte récente, jamais par un profil ; ajoutés par le serveur **à la lecture**, jamais dans le journal ni dans un signal Reverb ; retrait = scène interrompue, file purgée ; aucune adresse, e-mail ni téléphone ; pas de « Nouveau MRR » |
+| Garde d'isolation | La lecture Platform des détails est revue et ajoutée à la liste autorisée de la garde tenant (ADR-733.2), avec sa justification |
+| Recettes et preuves visuelles | Comparaison avec la maquette, recettes mises à jour, captures |
+
+« Sessions récemment actives » : `last_activity` est aussi alimenté par des requêtes automatiques, donc la scène dit « sessions récemment actives · 5 min », jamais « en ligne ». `users.human_presence` est inchangé.
+
+Calculs financiers : coordonnés avec CC1 (aucun recouvrement : CC1 ne touche ni au grand livre des encaissements ni à `company_audit_logs`).
+
+## A2. Résultats
+
+| Preuve | Résultat |
+|---|---|
+| Suite PHP SQLite | 6441 tests, 0 échec après correction de la garde d'isolation (7 ignorés) |
+| Suite PHP MySQL | 6441 tests, 0 échec (3 ignorés), 40 min |
+| JavaScript | 116/116 |
+| Build | OK |
+| Recette immersive (MySQL, écritures réelles, Reverb réel) | 12/12, endurance 200 rotations comprise |
+| Recette Command Center LC-3 | 8/8 (1 ignorée : coupure Reverb, nécessite un fichier PID) |
+| Recette configuration distante | 4/4 |
+| Recette espace Live Cockpit | 7/7 (attentes mises à jour : section « Profils » de LC-4 ; une extension accepte l'authentification forte récente de Mission 2) |
+| Recette ADR-967.8 (`adr9678`) | Scénario 1 non concluant : il suppose un serveur qui **n'offre pas** Reverb, alors que l'environnement de recette l'offre depuis LC-3 (le transport vient de la configuration serveur). Antérieur au lot, aucun lien avec le rendu. |
+| Comparaison avec la maquette | 4/4 formats |
+
+## A3. Comparaison et vidéos
+
+Méthode, mesures et tableau des écarts : `comparaison-maquette/README.md` (côte à côte, superposition, différence, `mesures.json`). Les fixtures ne vivent que dans le navigateur de test.
+
+Au format de référence (768), part des pixels différents : vue d'ensemble 10,8 %, graphique 8 %, activité 22,5 %, client 7,2 %, paiement 6,1 %. Une partie vient des écarts nécessaires (boutons, transport, libellés) et de l'heure affichée.
+
+Vidéos (hors dépôt, à cause du poids) :
+
+```
+open /Users/djamel/Sites/leezr-live-cockpit/docs/bmad/device-manager-live-cockpit/comparaison-maquette/videos/reference-768.webm
+open /Users/djamel/Sites/leezr-live-cockpit/docs/bmad/device-manager-live-cockpit/comparaison-maquette/videos/tv-1920.webm
+open /Users/djamel/Sites/leezr-live-cockpit/docs/bmad/device-manager-live-cockpit/comparaison-maquette/videos/iphone-portrait.webm
+open /Users/djamel/Sites/leezr-live-cockpit/docs/bmad/device-manager-live-cockpit/comparaison-maquette/videos/tablette-portrait.webm
+open /Users/djamel/Sites/leezr-live-cockpit/docs/bmad/device-manager-live-cockpit/e2e-immersive/videos
+```
+
+Le dernier dossier contient les recettes réelles (inscription et paiement réels, rafales, retrait de permission, tailles, orientation, mouvement réduit, pages Finance).
+
+## A4. Écarts restants
+
+Voir le tableau de `comparaison-maquette/README.md` : 15 écarts, chacun classé (nécessaire, adaptation, fidélité) avec sa justification. Aucun n'est accepté d'office.
+
+# B. Historique : lot immersif précédent (nuit du 13 décembre 2026)
+
+### 1. Ce qui est sur DEV (https://dev.leezr.com)
+
+| Lot | SHA | Contenu |
+|---|---|---|
+| LC-5 | `7907db97` | `/display` installable (manifeste, service worker limité aux ressources statiques, page hors ligne) — ADR-967.13 |
+| Refonte immersive | `62eca7ba` … `64365f3b` | Command Center plein écran : scènes, Tendances, célébrations, multiformat, orientation, plein écran — ADR-967.14 |
+| Correctifs trouvés sur DEV | `48204f74`, `bd7a18d7` (voir § 7 pour le SHA publié) | Une vue à 10 indicateurs tient sur un écran mural, sans rien masquer : libellé, chiffre, variation, période, « Estimé », « Non mesuré » |
+
+Entre-temps, CC1 a publié sa chaîne (`0e3149b9`, puis `3d35ad17`) ; les fenêtres ont été alternées en avance rapide.
+
+URL utiles :
+- Écran : https://dev.leezr.com/display (installable ; sur iPhone : Partager → Sur l'écran d'accueil).
+- Appareils : https://dev.leezr.com/platform/live-cockpit/devices
+- Profils d'affichage (aperçu en 5 formats, orientation) : https://dev.leezr.com/platform/live-cockpit/profiles
+
+### 2. Fonctionnalités disponibles
+
+- **Scènes plein écran** en fondu (opacité et transform seulement). À chaque entrée, les compteurs montent et se posent exactement sur la valeur de l'API, chaque devise à part.
+- **Tendances** : historique réel du MRR sur 12 mois, courbe tracée progressivement, sans aucun point inventé.
+  - Libellé factuel « Première valeur positive sur la période : … ».
+  - Une série entièrement à zéro reste affichée (zéro ≠ indisponible).
+- **Célébrations** au centre, comme dans la maquette : médaillon, confettis, « +1 CLIENT » ou montant, total réel seulement si l'écran y a droit, aucun nom.
+  - Rafales regroupées (paiements sommés par devise) ; une seule scène à la fois ; la rotation attend puis reprend sur la même vue.
+  - Retrait d'une permission : la scène visible concernée s'arrête aussitôt, la file et le bandeau sont purgés.
+  - Animations coupées à distance : arrêt immédiat.
+- **Multiformat** : mise en page par container queries. Aperçu en 5 formats dans l'éditeur de profil : TV, tablette paysage, tablette portrait, téléphone portrait, téléphone paysage.
+- **Orientation** : auto, portrait ou paysage, héritée du profil et surchargeable par écran.
+  - Verrouillage natif là où le navigateur l'autorise.
+  - Quart de tour artificiel **seulement sur choix explicite**, désactivé par défaut.
+- **Plein écran** : bouton dédié (API Fullscreen avec repli WebKit), masqué là où l'API manque. Zones sûres respectées. Couleurs PWA alignées (#060914).
+- **Mouvement réduit** (`prefers-reduced-motion`) : les mêmes scènes, immobiles.
+
+### 3. Résultats des tests (sur les SHA exacts publiés)
+
+| Preuve | Résultat |
+|---|---|
+| Suite PHP (SQLite) | 6410 OK, 7 ignorés (0 échec) |
+| JavaScript | 115/115 |
+| Build | OK |
+| Migrations depuis le dev précédent | OK, 0 en attente |
+| Recette configuration distante (MySQL, Reverb réel) | 4/4 |
+| Recette Command Center LC-3 (MySQL) | 8/8, 1 ignoré (coupure Reverb, nécessite un fichier PID) |
+| Recette immersive (MySQL, écritures réelles) | 11/11 sur `408a4ef6`, endurance comprise ; 11/11 hors endurance sur `48204f74`, scénario 12 (nombreux indicateurs) compris |
+| Endurance : 200 rotations, environ 17 min | nœuds DOM 354 → 474, écouteurs 172 → 174, mémoire 10,9 → 11,8 Mo après GC, thread principal occupé 2,6 % |
+| CI GitHub dev | Build & Deploy OK ; tests CI : voir § 7 |
+
+### 4. Captures et vidéos
+
+- Captures (versionnées) : `docs/bmad/device-manager-live-cockpit/e2e-immersive/*.png`. Chaque scène y figure pour la TV, le desktop, la tablette paysage et portrait, et l'iPhone portrait et paysage, plus l'orientation, le mouvement réduit et les nombreux indicateurs.
+- Vidéos (hors dépôt, à cause du poids), dans `/Users/djamel/Sites/leezr-live-cockpit/docs/bmad/device-manager-live-cockpit/e2e-immersive/videos/` :
+
+| Fichier | Durée | Scène |
+|---|---|---|
+| 00-pairing.webm | 0:17 | appairage de l'écran de recette |
+| 01-full-rotation.webm | 1:05 | rotation complète, fondus, courbe MRR réelle, compteurs |
+| 02-signup-celebration-resume.webm | 0:26 | inscription réelle → « +1 CLIENT », puis reprise de la rotation |
+| 03-payment-celebration-resume.webm | 0:19 | paiement test réel → montant et total encaissé |
+| 04-burst.webm | 0:32 | rafale : +1 client, puis +2 clients, puis 2 paiements sommés |
+| 05-permission-during-celebration.webm | 0:25 | retrait de permission pendant une célébration : arrêt immédiat, purge |
+| 06-remote-change-interrupts.webm | 0:08 | animations coupées à distance pendant une célébration |
+| 07-sizes.webm | 2:20 | toutes les tailles, chaque scène, plus une célébration |
+| 08-orientation.webm | 0:11 | pas de quart de tour sans choix explicite, puis quart de tour choisi |
+| 09-reduced-motion.webm | 0:09 | mouvement réduit |
+| 10-permission-during-crossfade.webm | 0:22 | retrait de permission pendant un fondu |
+| 12-many-indicators.webm | 0:14 | Finance avec 10 indicateurs : tout tient à l'écran |
+
+- Ouvrir le dossier depuis le Mac : `open /Users/djamel/Sites/leezr-live-cockpit/docs/bmad/device-manager-live-cockpit/e2e-immersive/videos`
+- Comparaison avec la maquette : `/Users/djamel/Sites/leezr-live-cockpit/docs/bmad/device-manager-live-cockpit/e2e-immersive/videos/comparaison/maquette-vs-leezr.png`, avec les captures de la maquette `mock-*.png` à côté.
+
+### 5. Écarts avec la maquette
+
+Remplacé par la reproduction stricte : voir la partie A et `comparaison-maquette/README.md`.
+
+### 6. Limites
+- **Données de DEV** : le MRR est nul sur 11 mois. La courbe est donc plate puis monte en décembre 2026, ce qui est conforme aux données réelles.
+- **iOS** : en Safari comme en mode installé, pas d'API plein écran ni de verrouillage d'orientation. Le mode installé est déjà plein écran, mais pas toutes les zones système. Le bouton « Plein écran » est masqué sur iPhone. Le quart de tour reste à activer explicitement si on en a besoin.
+- **Reverb distant (DEV)** : non déployé (reporté par décision). DEV fonctionne en actualisation périodique, signalée comme telle à l'écran (« Actualisation périodique »). Le temps réel est prouvé en local avec un Reverb réel.
+- **Profil « Recette LC-4 »** : laissé en place, car l'iPhone du propriétaire y est rattaché.
+- **Recette sur DEV** : faite en lecture seule (liste des appareils, profils, aperçu en 5 formats). C'est elle qui a révélé le débordement à 10 indicateurs, corrigé depuis. L'iPhone était hors ligne : à vérifier par le propriétaire à son réveil.
+
+### 7. État final de la publication
+
+Complété à la publication du correctif (SHA, CI) — voir la fin de ce fichier.

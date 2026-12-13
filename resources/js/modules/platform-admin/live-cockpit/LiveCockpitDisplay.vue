@@ -632,6 +632,7 @@ onBeforeUnmount(() => {
       :data-granted="metrics.map(m => m.key).join(' ')"
       :data-views="views.map(v => v.key).join(' ')"
       :data-scenes="scenes.length"
+      :data-current-view="current?.view || ''"
       :data-rotation="rotating ? settings.rotation.seconds : 'off'"
       :data-night="night ? 'on' : 'off'"
       :data-animations="animate ? 'on' : 'off'"
@@ -726,6 +727,7 @@ onBeforeUnmount(() => {
               class="scene cc-scene cockpit-grid"
               data-test="cockpit-grid"
               :data-view="current.view"
+              :data-scene="current.key"
               :data-settled="entry >= 1 ? 'true' : 'false'"
             >
               <div class="tiles">

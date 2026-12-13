@@ -127,7 +127,8 @@ async function celebrationHoldsTheRotation(page, type) {
 
   await expect(scene).toBeVisible({ timeout: 10_000 })
 
-  const held = await page.evaluate(() => document.querySelector('[data-test="cockpit-grid"]')?.getAttribute('data-view'))
+  // the celebration takes the scene area : the view it holds is the one the rotation stands on (kept on the screen's root)
+  const held = await display(page).getAttribute('data-current-view')
 
   await page.waitForTimeout(1300) // the medallion, the confetti, the headline
   
@@ -249,7 +250,7 @@ test('2. a REAL test sign-up : a new company celebrated full screen, then the ro
   await expect(tv.locator('body')).not.toContainText(companyName) // never a company name
   await shot(tv, '02-tv-celebration-signup')
   await expect(scene).toHaveCount(0, { timeout: 12_000 })
-  expect(await view(tv), 'the rotation waited for the celebration').toBe(held)
+  expect(await display(tv).getAttribute('data-current-view'), 'the rotation waited for the celebration').toBe(held)
   companyId = php(`echo \\App\\Core\\Models\\Company::where('name', '${companyName}')->value('id');`)
   await tv.waitForTimeout(9000) // the rotation resumes, on video
   await closeScreen(tv, '02-signup-celebration-resume')
@@ -267,7 +268,7 @@ test('3. a REAL test payment : amount celebrated, collected total, counters movi
   await expect(scene.locator('[data-test="cockpit-celebration-total"]')).toContainText('€')
   await shot(tv, '03-tv-celebration-payment')
   await expect(scene).toHaveCount(0, { timeout: 12_000 })
-  expect(await view(tv)).toBe(held)
+  expect(await display(tv).getAttribute('data-current-view')).toBe(held)
   await tv.waitForTimeout(6000)
   await closeScreen(tv, '03-payment-celebration-resume')
 })
@@ -324,14 +325,17 @@ test('5. a permission withdrawn DURING a celebration : the scene showing it ends
   payment(companyId, 4200)
   await expect(party(tv)).toBeVisible({ timeout: 10_000 })
   await expect(party(tv).locator('[data-test="cockpit-celebration-total"]')).toBeVisible()
+
   // a second payment waits behind it in the queue
   payment(companyId, 4300)
   await tv.waitForTimeout(1500)
   withdraw('billing.collected_month')
   await expect.poll(async () => (await display(tv).getAttribute('data-granted').catch(() => '')) || '', { timeout: 30_000 }).not.toContain('billing.collected_month')
+
   // the amount on screen is now data this screen may not show : the scene ends AT ONCE (its exit only), not at its term
   await expect(party(tv)).toHaveCount(0, { timeout: 2000 })
   await expect(tv.locator('[data-test="cockpit-celebration-total"]')).toHaveCount(0)
+
   // … the waiting payment scene was purged, never staged later ; the strip no longer lists the payments
   await tv.waitForTimeout(8000)
   await expect(party(tv)).toHaveCount(0)
@@ -401,6 +405,7 @@ test('7. every size : TV, desktop, tablet, iPhone portrait and landscape — eac
 
 test('8. orientation : locked where possible ; the quarter turn ONLY when explicitly chosen (portrait TV, landscape iPhone)', async () => {
   tv = await openScreen()
+
   // portrait wanted, no lock possible here, no explicit choice : never an imposed quarter turn
   present({ orientation: { mode: 'portrait' } })
   await expect(display(tv)).toHaveAttribute('data-orientation', 'portrait', { timeout: 30_000 })
@@ -457,7 +462,7 @@ test('10. a permission withdrawn during a crossfade : no layer left behind, noth
   tv = await openScreen()
   present({ rotation: { enabled: true, seconds: 5 } })
   await expect(display(tv)).toHaveAttribute('data-rotation', '5', { timeout: 30_000 })
-  await expect.poll(() => tv.evaluate(() => document.querySelectorAll('.cc-scene-leave-active, .cc-scene-enter-active').length), { timeout: 30_000, intervals: [50] }).toBeGreaterThan(0)
+  await expect.poll(() => tv.evaluate(() => document.querySelectorAll('.cc-slide-enter-active').length), { timeout: 30_000, intervals: [50] }).toBeGreaterThan(0)
   withdraw('billing.invoiced_30d')
   await expect.poll(async () => (await display(tv).getAttribute('data-granted')) || '', { timeout: 30_000 }).not.toContain('billing.invoiced_30d')
   await tv.waitForTimeout(2000)
@@ -468,46 +473,64 @@ test('10. a permission withdrawn during a crossfade : no layer left behind, noth
   await closeScreen(tv, '10-permission-during-crossfade')
 })
 
-test('12. a view holding many indicators (Finance, 10 on DEV) fits a wall screen : no card under the footer, nothing to scroll', async () => {
+test('12. a view holding many indicators (Finance, 10 on DEV) : pages of four (the mock-up 2 × 2), each fitting the screen', async () => {
   const MORE = ['billing.arr', 'billing.invoiced_30d', 'billing.collected_30d', 'billing.refunds_30d', 'billing.failed_payments_7d', 'billing.receivables', 'billing.unpaid', 'billing.wallet_total']
+
   MORE.forEach(grantBack)
+  present({ rotation: { enabled: true, seconds: 5 } })
   tv = await openScreen()
   try {
     await expect.poll(async () => (await display(tv).getAttribute('data-granted')) || '', { timeout: 30_000 }).toContain('billing.wallet_total')
     for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
       await tv.setViewportSize(size)
       await tv.locator('[data-test="cockpit-view-finance"]').click()
-      await settle(tv)
-      const tiles = tv.locator('[data-test="cockpit-grid"] [data-test^="cockpit-tile-"]')
-      expect(await tiles.count()).toBeGreaterThanOrEqual(9)
-      const footerTop = (await tv.locator('.cc-bottom').boundingBox()).y
-      const lastBottom = Math.max(...(await tiles.evaluateAll(els => els.map(e => e.getBoundingClientRect().bottom))))
-      expect(lastBottom, `cards end above the footer at ${size.width}×${size.height}`).toBeLessThanOrEqual(footerTop + 1)
-      await shot(tv, `12-finance-many-${size.width}x${size.height}`)
-      const scroll = await tv.evaluate(() => {
-        const cc = document.querySelector('[data-test="cockpit-display"]')
-        return { doc: document.scrollingElement.scrollHeight, vh: innerHeight, cc: cc.scrollHeight, ccH: cc.clientHeight,
-          body: [...cc.children].map(c => `${c.className}:${Math.round(c.getBoundingClientRect().bottom)}`).join(' ') }
-      })
-      console.log(`[M2] ${size.width}x${size.height} ${JSON.stringify(scroll)}`)
-      expect(scroll.doc, 'the wall screen does not scroll').toBeLessThanOrEqual(scroll.vh + 1)
-      // nothing a card says is hidden to make it fit : label, figure and its period / « Estimé » note all visible inside it
-      const hidden = await tiles.evaluateAll(els => els.flatMap(e => {
-        const box = e.getBoundingClientRect()
-        return [...e.querySelectorAll('.cc-label, .cc-value, .cc-foot, .cc-chip')].filter(n => {
-          const r = n.getBoundingClientRect()
-          const cut = n.scrollWidth > n.clientWidth + 1 || getComputedStyle(n).textOverflow === 'ellipsis'
-          return getComputedStyle(n).display === 'none' || r.height < 8 || r.bottom > box.bottom + 1 || r.top < box.top - 1 || cut
-        }).map(n => `${e.dataset.test} ${n.className}`)
-      }))
-      expect(hidden, `nothing hidden or cut at ${size.width}×${size.height}`).toEqual([])
-      // every figure is still readable on one line inside its card
-      expect(await tiles.evaluateAll(els => els.every(e => { const v = e.querySelector('.cc-value'); return !v || v.scrollWidth <= v.clientWidth + 1 }))).toBe(true)
+
+      // the rotation walks the Finance pages : every one holds at most four cards, all inside the screen
+      const pages = new Set()
+      const t0 = Date.now()
+      while (Date.now() - t0 < 60_000) {
+        const key = await tv.locator('[data-test="cockpit-grid"]').getAttribute('data-scene').catch(() => null)
+        if (key?.startsWith('finance:') && !pages.has(key)) {
+          pages.add(key)
+          await settle(tv)
+
+          const tiles = tv.locator('[data-test="cockpit-grid"] [data-test^="cockpit-tile-"]')
+
+          expect(await tiles.count()).toBeLessThanOrEqual(4)
+
+          const footerTop = (await tv.locator('[data-test="cockpit-rotation"]').boundingBox()).y
+          const lastBottom = Math.max(...(await tiles.evaluateAll(els => els.map(e => e.getBoundingClientRect().bottom))))
+
+          expect(lastBottom, `cards end above the footer at ${size.width}×${size.height}`).toBeLessThanOrEqual(footerTop + 1)
+          await shot(tv, `12-${key.replace(':', '-p')}-${size.width}x${size.height}`)
+          expect(await tv.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), 'the wall screen does not scroll').toBe(true)
+
+
+          // nothing a card says is hidden to make it fit : label, figure and its note all visible inside it
+          const hidden = await tiles.evaluateAll(els => els.flatMap(e => {
+            const box = e.getBoundingClientRect()
+            
+            return [...e.querySelectorAll('.cc-label, .cc-value, .cc-foot')].filter(n => {
+              const r = n.getBoundingClientRect()
+              const cut = n.scrollWidth > n.clientWidth + 1 || getComputedStyle(n).textOverflow === 'ellipsis'
+              
+              return getComputedStyle(n).display === 'none' || r.height < 8 || r.bottom > box.bottom + 1 || r.top < box.top - 1 || cut
+            }).map(n => `${e.dataset.test} ${n.className}`)
+          }))
+
+          expect(hidden, `nothing hidden or cut at ${size.width}×${size.height}`).toEqual([])
+        }
+        else if (key && !key.startsWith('finance:') && pages.size)
+          break // the view is over : every page seen
+        await tv.waitForTimeout(250)
+      }
+      expect(pages.size, 'ten indicators : three pages of at most four').toBeGreaterThanOrEqual(3)
     }
   }
   finally {
     await tv.setViewportSize({ width: 1920, height: 1080 })
     MORE.forEach(withdraw)
+    present({ rotation: { enabled: true, seconds: 8 } })
     await closeScreen(tv, '12-many-indicators')
   }
 })

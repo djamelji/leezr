@@ -1,0 +1,102 @@
+[
+  {
+    "format": "reference-768",
+    "scene": "01-overview",
+    "differing": 10.8
+  },
+  {
+    "format": "reference-768",
+    "scene": "02-graph",
+    "differing": 8
+  },
+  {
+    "format": "reference-768",
+    "scene": "03-activity",
+    "differing": 22.5
+  },
+  {
+    "format": "reference-768",
+    "scene": "04-client",
+    "differing": 7.2
+  },
+  {
+    "format": "reference-768",
+    "scene": "05-payment",
+    "differing": 6.1
+  },
+  {
+    "format": "tv-1920",
+    "scene": "01-overview",
+    "differing": 17.1
+  },
+  {
+    "format": "tv-1920",
+    "scene": "02-graph",
+    "differing": 21.3
+  },
+  {
+    "format": "tv-1920",
+    "scene": "03-activity",
+    "differing": 23
+  },
+  {
+    "format": "tv-1920",
+    "scene": "04-client",
+    "differing": 10.3
+  },
+  {
+    "format": "tv-1920",
+    "scene": "05-payment",
+    "differing": 9.9
+  },
+  {
+    "format": "iphone-portrait",
+    "scene": "01-overview",
+    "differing": 17.7
+  },
+  {
+    "format": "iphone-portrait",
+    "scene": "02-graph",
+    "differing": 39.5
+  },
+  {
+    "format": "iphone-portrait",
+    "scene": "03-activity",
+    "differing": 37.1
+  },
+  {
+    "format": "iphone-portrait",
+    "scene": "04-client",
+    "differing": 20.4
+  },
+  {
+    "format": "iphone-portrait",
+    "scene": "05-payment",
+    "differing": 17.8
+  },
+  {
+    "format": "tablette-portrait",
+    "scene": "01-overview",
+    "differing": 19.3
+  },
+  {
+    "format": "tablette-portrait",
+    "scene": "02-graph",
+    "differing": 41.1
+  },
+  {
+    "format": "tablette-portrait",
+    "scene": "03-activity",
+    "differing": 28.2
+  },
+  {
+    "format": "tablette-portrait",
+    "scene": "04-client",
+    "differing": 12.6
+  },
+  {
+    "format": "tablette-portrait",
+    "scene": "05-payment",
+    "differing": 12.3
+  }
+]
