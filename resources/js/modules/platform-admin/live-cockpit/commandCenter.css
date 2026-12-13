@@ -21,7 +21,8 @@
   min-block-size: 100%;
   color: #f5f6ff;
   container: cc / size;
-  font-family: system-ui, sans-serif;
+  /* owner : Leezr's font everywhere (the platform typography, as the boot screen and the console) */
+  font-family: var(--lzr-font-family, "Public Sans"), sans-serif;
   font-variant-numeric: tabular-nums;
   inline-size: 100%;
   line-height: normal;
@@ -72,6 +73,9 @@
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1;
+  text-transform: lowercase;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .command-center .logo .purple { color: #7367f0; }
