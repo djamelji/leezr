@@ -326,7 +326,7 @@ class Adr96711RemoteConfigurationTest extends TestCase
         $this->assertSame(2, $this->as($op)->getJson("/api/platform/live-cockpit/profiles/{$profile['id']}")->json('profile.screens') ?? count($this->as($op)->getJson("/api/platform/live-cockpit/profiles/{$profile['id']}")->json('devices')));
 
         $w = $this->asDevice($wallAccess)->getJson('/api/device/config')->assertOk();
-        $w->assertJsonPath('config.rotation.seconds', 45)->assertJsonPath('config.sounds.enabled', true)->assertJsonPath('config.views.order', ['finance', 'overview', 'commercial', 'activity', 'systems'])
+        $w->assertJsonPath('config.rotation.seconds', 45)->assertJsonPath('config.sounds.enabled', true)->assertJsonPath('config.views.order', ['finance', 'overview', 'trends', 'commercial', 'activity', 'systems'])
             ->assertJsonPath('config.display.order', ['billing.mrr', 'companies.active'])->assertJsonPath('config.night.timezone', 'Europe/Paris');
         // the phone is not granted billing.mrr : the profile never grants it
         $this->asDevice($phoneAccess)->getJson('/api/device/config')->assertOk()->assertJsonPath('config.display.order', ['companies.active']);
@@ -382,5 +382,25 @@ class Adr96711RemoteConfigurationTest extends TestCase
             ->assertJsonPath('effective.night.timezone', 'America/Toronto')->assertJsonPath('effective.night.sounds', false);
         $this->assertSame($v + 1, (int) $device->fresh()->config_version);
         $this->assertDatabaseHas('platform_audit_logs', ['action' => \App\Core\Audit\AuditAction::DEVICE_PRESENTATION_CHANGED, 'target_id' => $device->public_id]);
+    }
+
+    public function test_orientation_follows_the_device_by_default_and_is_bounded_inherited_and_overridable(): void
+    {
+        $op = $this->operator(['view_live_cockpit', 'manage_devices', 'view_devices', 'view_companies']);
+        [$device, $access] = $this->paired($op, ['companies.total']);
+        $url = "/api/platform/devices/{$device->public_id}/presentation";
+
+        $this->assertSame('auto', $this->asDevice($access)->getJson('/api/device/config')->json('config.orientation.mode'));
+        $this->as($op)->putJson($url, ['overrides' => ['orientation' => ['mode' => 'upside-down']]])->assertStatus(422);
+
+        // inherited from a shared profile…
+        $profile = $this->as($op)->postJson('/api/platform/live-cockpit/profiles', ['name' => 'Mur vertical', 'settings' => ['orientation' => ['mode' => 'portrait']]])
+            ->assertCreated()->json('profile.id');
+        $this->as($op)->putJson($url, ['profile' => $profile])->assertOk()->assertJsonPath('effective.orientation.mode', 'portrait');
+        $this->assertSame('portrait', $this->asDevice($access)->getJson('/api/device/config')->json('config.orientation.mode'));
+
+        // …and overridden for this screen only
+        $this->as($op)->putJson($url, ['overrides' => ['orientation' => ['mode' => 'landscape']]])->assertOk()->assertJsonPath('effective.orientation.mode', 'landscape');
+        $this->as($op)->putJson($url, ['overrides' => ['orientation' => null]])->assertOk()->assertJsonPath('effective.orientation.mode', 'portrait');
     }
 }

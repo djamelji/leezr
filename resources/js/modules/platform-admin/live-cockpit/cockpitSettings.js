@@ -1,6 +1,6 @@
 // ADR-967.12 (Mission 2, LC-4) — the Command Center settings as the screen reads them (the server normalises ; this
 // only fills what an older server would not send) and the night range, computed in its OWN time zone.
-export const VIEW_KEYS = ['overview', 'commercial', 'finance', 'activity', 'systems']
+export const VIEW_KEYS = ['overview', 'trends', 'commercial', 'finance', 'activity', 'systems']
 
 export const DEFAULT_SETTINGS = Object.freeze({
   display: { order: [], hidden: [] },
@@ -10,7 +10,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
   sounds: { enabled: false, volume: 60 },
   night: { enabled: false, start: '22:00', end: '07:00', timezone: 'Europe/Paris', dim: 60, animations: false, sounds: false },
   wake_lock: { enabled: true },
+  orientation: { mode: 'auto' }, // auto | portrait | landscape
 })
+
+export const ORIENTATIONS = ['auto', 'portrait', 'landscape']
 
 export function withDefaults(config = {}) {
   const out = {}

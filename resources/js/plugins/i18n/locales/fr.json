@@ -7477,7 +7477,8 @@
         "commercial": "Commercial",
         "finance": "Finance",
         "activity": "Activité",
-        "systems": "Systèmes"
+        "systems": "Systèmes",
+        "trends": "Tendances"
       },
       "rotation": "Progression avant la vue suivante",
       "factsLabel": "Derniers événements",
@@ -7534,7 +7535,11 @@
       },
       "soundUnlock": "Activer le son",
       "soundOn": "Son activé",
-      "soundNight": "Son coupé (nuit)"
+      "soundNight": "Son coupé (nuit)",
+      "vsPrevious": "vs mois précédent",
+      "fullscreen": "Plein écran",
+      "fullscreenExit": "Quitter le plein écran",
+      "firstPositive": "Première valeur positive sur la période : {month}"
     },
     "profiles": {
       "title": "Profils d'affichage",
@@ -7606,6 +7611,41 @@
         "wake_lock": "Anti-veille",
         "views": "Vues",
         "display": "Indicateurs"
+      },
+      "formats": {
+        "label": "Format de l'aperçu",
+        "tv": "Télévision 16:9",
+        "tabletLandscape": "Tablette paysage",
+        "tabletPortrait": "Tablette portrait",
+        "phonePortrait": "Téléphone portrait",
+        "phoneLandscape": "Téléphone paysage"
+      },
+      "orientation": {
+        "label": "Orientation de l'écran",
+        "auto": "Automatique",
+        "portrait": "Portrait",
+        "landscape": "Paysage",
+        "hint": "Automatique suit l'appareil. En portrait ou paysage, l'écran se verrouille quand le navigateur le permet (plein écran) ; sinon le Command Center pivote d'un quart de tour, par exemple pour une TV fixée à la verticale."
+      }
+    },
+    "celebrate": {
+      "companies": "+1 CLIENT | +{n} CLIENTS",
+      "payments": "{n} paiements regroupés",
+      "companiesTotal": "{n} entreprises sur Leezr",
+      "collectedTotal": "Total encaissé ce mois : {amount}",
+      "eyebrow": {
+        "company": {
+          "created": "Nouvelle entreprise"
+        },
+        "payment": {
+          "succeeded": "Paiement confirmé"
+        },
+        "trial": {
+          "converted": "Essai converti"
+        },
+        "subscription": {
+          "activated": "Nouvel abonnement"
+        }
       }
     }
   },

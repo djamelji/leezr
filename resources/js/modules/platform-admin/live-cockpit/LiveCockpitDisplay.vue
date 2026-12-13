@@ -14,6 +14,11 @@
  *  - facts : an event strip, and a short animation for a celebration (a payment collected, a new company…) — never a
  *    company name, never a replay of the past (see useCockpitLive) ;
  *  - clock updated every second, device name, transport and wake lock state, connection state.
+ * Mission 2 (immersive redesign) : full-screen scenes crossfading (two stacked layers, opacity / transform only), a
+ * « Trends » scene drawing the real authorised series, counters rising on each scene's entry and settling EXACTLY on
+ * the API value, and celebrations staged full screen through a bounded, de-duplicated, grouped queue — the rotation
+ * pauses while one plays and resumes after. Animations off, night without animations or prefers-reduced-motion :
+ * the same scenes, still. A remote change that turns animations off ends a staged celebration at once.
  * No fake data, no simulation control. 403 / 503 empty the screen ; a lost connection keeps the last authorised values,
  * dimmed and said « not refreshed » ; unmounting drops them.
  */
@@ -22,6 +27,10 @@ import { useAnimatedValues } from './useAnimatedValues'
 import { useCockpitFormat } from './useCockpitFormat'
 import { isNight, withDefaults } from './cockpitSettings'
 import { useCelebrationSound } from './useCelebrationSound'
+import { createCelebrationQueue } from './celebrationQueue'
+import { drawable, exploitable, lastVariation, scaleMetric, scalePoints, smoothPath } from './cockpitTrend'
+import CockpitTrendScene from './CockpitTrendScene.vue'
+import CockpitCelebrationScene from './CockpitCelebrationScene.vue'
 
 const props = defineProps({
   request: { type: Function, required: true },
@@ -66,13 +75,21 @@ const HEADLINE = ['billing.mrr',
   'devices.online',
   'system.alerts_critical']
 
+// a series (unit `series`) is drawn by the Trends scene, never squeezed into a figure tile
+const isSeries = m => m.unit === 'series'
+const figures = list => list.filter(m => !isSeries(m))
+
 const VIEWS = [
   { key: 'overview', icon: 'tabler-layout-dashboard', pick: list => HEADLINE.map(k => list.find(m => m.key === k)).filter(Boolean).slice(0, 4) },
-  { key: 'commercial', icon: 'tabler-building-store', pick: list => list.filter(m => m.family === 'commercial') },
-  { key: 'finance', icon: 'tabler-currency-euro', pick: list => list.filter(m => m.family === 'finance') },
-  { key: 'activity', icon: 'tabler-users', pick: list => list.filter(m => m.family === 'activity') },
-  { key: 'systems', icon: 'tabler-server', pick: list => list.filter(m => m.family === 'technical') },
+  { key: 'trends', icon: 'tabler-chart-area-line', pick: list => list.filter(m => isSeries(m) && exploitable(m)) },
+  { key: 'commercial', icon: 'tabler-building-store', pick: list => figures(list).filter(m => m.family === 'commercial') },
+  { key: 'finance', icon: 'tabler-currency-euro', pick: list => figures(list).filter(m => m.family === 'finance') },
+  { key: 'activity', icon: 'tabler-users', pick: list => figures(list).filter(m => m.family === 'activity') },
+  { key: 'systems', icon: 'tabler-server', pick: list => figures(list).filter(m => m.family === 'technical') },
 ]
+
+const CELEBRATION_MS = 6500
+const ENTRY_MS = 1600
 
 // ── values ───────────────────────────────────────────────────────────────
 const metrics = ref([])
@@ -137,8 +154,27 @@ const { shown, moving } = useAnimatedValues(metrics, animate)
 
 // ── realtime ─────────────────────────────────────────────────────────────
 const facts = ref([]) // last facts, newest first
-const celebration = ref(null)
+const celebration = ref(null) // the scene staged now : { type, count, ids, amount }
+const queue = createCelebrationQueue()
 let celebrationTimer = null
+
+// one scene at a time ; the next waiting one follows, then the rotation resumes where it was
+const stageNext = () => {
+  clearTimeout(celebrationTimer)
+  celebration.value = animate.value ? queue.next() : null
+  if (!celebration.value)
+    return
+  if (soundAllowed.value)
+    sound.play(settings.value.sounds.volume)
+  celebrationTimer = setTimeout(stageNext, CELEBRATION_MS)
+}
+
+const endCelebrations = () => {
+  clearTimeout(celebrationTimer)
+  celebrationTimer = null
+  while (queue.next());
+  celebration.value = null
+}
 
 const live = useCockpitLive({
   storageKey: 'leezr-cockpit-celebrated',
@@ -151,15 +187,18 @@ const live = useCockpitLive({
   onFacts: list => {
     facts.value = [...list.reverse(), ...facts.value].slice(0, 8)
 
-    const party = list.find(e => e.celebrate) // `celebrate` : a fact that JUST happened, never one caught up
-    if (party) {
-      if (animate.value) { // event animations off (or at night) : the fact is listed, not staged
-        celebration.value = party
-        clearTimeout(celebrationTimer)
-        celebrationTimer = setTimeout(() => { celebration.value = null }, 6000)
+    // `celebrate` : a fact that JUST happened, never one caught up. Event animations off (or at night without them) :
+    // the fact is listed, not staged — but the chime, if allowed, still says it.
+    const parties = list.filter(e => e.celebrate)
+    if (parties.length) {
+      if (animate.value) {
+        parties.forEach(e => queue.push(e))
+        if (!celebration.value)
+          stageNext()
       }
-      if (soundAllowed.value)
+      else if (soundAllowed.value) {
         sound.play(settings.value.sounds.volume)
+      }
     }
     loadSoon() // a fact : the values it affects were invalidated server-side, read them again (coalesced)
   },
@@ -183,7 +222,7 @@ const views = computed(() => {
   const rank = k => { const i = order.indexOf(k); return i < 0 ? 99 : i }
 
   return VIEWS.filter(v => !hidden.includes(v.key)).sort((a, b) => rank(a.key) - rank(b.key))
-    .map(v => ({ ...v, metrics: v.key === 'overview' && ordered.value ? shownList.value.slice(0, 4) : v.pick(shownList.value) })).filter(v => v.metrics.length)
+    .map(v => ({ ...v, metrics: v.key === 'overview' && ordered.value ? figures(shownList.value).slice(0, 4) : v.pick(shownList.value) })).filter(v => v.metrics.length)
 })
 const viewIndex = ref(0)
 const viewStartedAt = ref(Date.now())
@@ -193,7 +232,17 @@ const progress = computed(() => rotating.value ? Math.min(100, ((props.now - vie
 
 const paused = ref(false)
 
+let lastNow = null
+
 watch(() => props.now, n => {
+  const dt = lastNow === null ? 0 : n - lastNow
+
+  lastNow = n
+  if (celebration.value) { // a celebration holds the scene : the rotation waits, then resumes where it was
+    viewStartedAt.value += dt
+
+    return
+  }
   if (paused.value) {
     viewStartedAt.value = n - pausedAt // frozen where it was
     
@@ -224,11 +273,115 @@ const goTo = i => {
   pausedAt = 0
 }
 
+// ── scene entry : the figures rise to their real value (rAF, ease-out) ───────────────────
+const entry = ref(1)
+let entryFrame = null
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+const startEntry = () => {
+  if (entryFrame !== null)
+    cancelAnimationFrame(entryFrame)
+  entryFrame = null
+  if (!animate.value || reducedMotion() || props.preview) {
+    entry.value = 1
+
+    return
+  }
+  const t0 = performance.now()
+
+  const step = t => {
+    const k = Math.min(1, (t - t0) / ENTRY_MS)
+
+    entry.value = k >= 1 ? 1 : 1 - (1 - k) ** 3
+    entryFrame = k < 1 ? requestAnimationFrame(step) : null
+  }
+
+  entry.value = 0
+  entryFrame = requestAnimationFrame(step)
+}
+
+watch(() => current.value?.key, (k, old) => { if (k && k !== old) startEntry() })
+
+// animations turned off remotely (setting, night range) : a staged scene ends at once, the counters settle
+watch(animate, on => {
+  if (!on) {
+    endCelebrations()
+    startEntry()
+  }
+})
+
+// ── full screen : the Fullscreen API where the browser has it (WebKit prefix on iPad) ; none on iPhone Safari (the
+// home-screen app is full screen there) nor when the installed app already is ──────────────────────────────────
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null
+
+const fsAvailable = !props.preview && typeof document !== 'undefined' && Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled)
+  && !window.matchMedia?.('(display-mode: fullscreen)').matches
+
+const fullscreen = ref(false)
+
+const onFullscreen = () => { fullscreen.value = Boolean(fsElement()) }
+
+const toggleFullscreen = async () => {
+  try {
+    if (fsElement())
+      await (document.exitFullscreen || document.webkitExitFullscreen).call(document)
+    else
+      await (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement, { navigationUI: 'hide' })
+  }
+  catch { /* refused by the browser (no user gesture, policy) : the screen stays as it is */ }
+}
+
+// ── orientation (Mission 2) : « auto » follows the device. Portrait / landscape : the screen locks its orientation where
+// the browser allows it (Screen Orientation API, full screen — mostly Android) ; when the device still shows the other
+// orientation (a wall TV mounted vertically, iOS, a desktop browser), the Command Center turns a quarter. The container
+// then measures the turned size, so the layout IS the wanted one. Never in the preview (its format is chosen there).
+const orientationWanted = computed(() => props.preview ? 'auto' : (settings.value.orientation?.mode || 'auto'))
+const portraitQuery = typeof window !== 'undefined' ? window.matchMedia?.('(orientation: portrait)') : null
+const devicePortrait = ref(Boolean(portraitQuery?.matches))
+const onOrientation = () => { devicePortrait.value = Boolean(portraitQuery?.matches) }
+
+const lockOrientation = async () => {
+  const wanted = orientationWanted.value
+  const api = typeof screen !== 'undefined' ? screen.orientation : null
+  if (!api)
+    return
+  try {
+    if (wanted === 'auto')
+      api.unlock?.()
+    else
+      await api.lock(wanted)
+  }
+  catch { /* not allowed here (not full screen, iOS, desktop) : the quarter turn below takes over */ }
+}
+
+const turned = computed(() => orientationWanted.value !== 'auto' && (orientationWanted.value === 'portrait') !== devicePortrait.value)
+
+watch([orientationWanted, fullscreen], lockOrientation)
+
 const counter = computed(() => `${String((viewIndex.value % Math.max(1, views.value.length)) + 1).padStart(2, '0')} / ${String(views.value.length).padStart(2, '0')}`)
 
 // ── presentation ─────────────────────────────────────────────────────────
 const clock = computed(() => new Intl.DateTimeFormat(locale.value, { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(props.now))
 const today = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'long', day: 'numeric', month: 'long' }).format(props.now))
+
+// a tile's trend : only from a REAL authorised series of the same quantity (MRR ↔ MRR history), last month vs the one
+// before, and only when that one is > 0 (cockpitTrend.lastVariation) — never an invented arrow
+const TREND_SOURCE = { 'billing.mrr': 'billing.mrr_history' }
+
+const trendOf = m => {
+  const src = TREND_SOURCE[m.key] && metrics.value.find(x => x.key === TREND_SOURCE[m.key])
+  if (!src || !drawable(src))
+    return null
+  const values = src.value.series
+  const variation = lastVariation(values)
+  const points = scalePoints(values, 240, 60, 0.15)
+
+  return {
+    spark: smoothPath(points),
+    variation,
+    text: variation === null ? '' : `${variation >= 0 ? '↗' : '↘'} ${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1, signDisplay: 'always' }).format(variation)} %`,
+  }
+}
 
 const tile = m => {
   const unavailable = m.quality === 'unavailable'
@@ -238,11 +391,12 @@ const tile = m => {
     key: m.key,
     label: t(`liveCockpit.metrics.${m.key}.label`),
     icon: FAMILY_ICON[m.family] || 'tabler-chart-line',
-    value: unavailable || broken ? null : formatValue(m.unit, m),
+    value: unavailable || broken ? null : formatValue(m.unit, entry.value < 1 ? scaleMetric(m, entry.value) : m),
     hint: unavailable ? (m.reason && te(`liveCockpit.reasons.${m.reason}`) ? t(`liveCockpit.reasons.${m.reason}`) : t('liveCockpit.value.unavailable')) : broken ? t('liveCockpit.value.error') : '',
     estimated: m.quality === 'estimated',
     footer: te(`liveCockpit.period.${m.period}`) ? t(`liveCockpit.period.${m.period}`) : '',
     moving: moving.value.has(m.key),
+    trend: trendOf(m),
   }
 }
 
@@ -268,6 +422,24 @@ const factAmount = e => e.payload?.amount_cents && e.payload?.currency
   ? new Intl.NumberFormat(locale.value, { style: 'currency', currency: e.payload.currency }).format(e.payload.amount_cents / 100)
   : ''
 
+// the real total next to a celebration, when this screen is granted it (never a figure it may not show)
+const CELEBRATION_TOTAL = { 'company.created': 'companies.active', 'trial.converted': 'subscriptions.active', 'subscription.activated': 'subscriptions.active', 'payment.succeeded': 'billing.collected_month' }
+
+const celebrationTotal = computed(() => {
+  const key = celebration.value && CELEBRATION_TOTAL[celebration.value.type]
+  const m = key && metrics.value.find(x => x.key === key)
+  if (!m || m.quality === 'unavailable' || (m.value === null && !m.by_currency))
+    return ''
+
+  return `${t(`liveCockpit.metrics.${m.key}.label`)} · ${formatValue(m.unit, m)}`
+})
+
+// a scene that leaves keeps no test hook : the end-to-end checks read only the scene on screen
+const unhook = el => {
+  el.removeAttribute('data-test')
+  el.querySelectorAll('[data-test]').forEach(n => n.removeAttribute('data-test'))
+}
+
 const FACT_TONE = { celebration: 'success', success: 'success', warning: 'warning', critical: 'error', info: 'info' }
 
 const latency = computed(() => latencyStats(live.state.latencies))
@@ -291,15 +463,24 @@ watch(() => props.connection, (v, old) => { if (v === 'connected' && old === 'in
 
 onMounted(async () => {
   document.addEventListener('visibilitychange', onVisible)
+  document.addEventListener('fullscreenchange', onFullscreen)
+  document.addEventListener('webkitfullscreenchange', onFullscreen)
+  portraitQuery?.addEventListener?.('change', onOrientation)
+  lockOrientation()
   await load()
   live.start()
 })
 onBeforeUnmount(() => {
   gone = true
   live.stop()
-  clearTimeout(celebrationTimer)
+  endCelebrations()
+  if (entryFrame !== null)
+    cancelAnimationFrame(entryFrame)
   clearTimeout(loadTimer)
   document.removeEventListener('visibilitychange', onVisible)
+  document.removeEventListener('fullscreenchange', onFullscreen)
+  document.removeEventListener('webkitfullscreenchange', onFullscreen)
+  portraitQuery?.removeEventListener?.('change', onOrientation)
   metrics.value = []
   if (window.__leezrCockpitLatency)
     delete window.__leezrCockpitLatency
@@ -313,7 +494,7 @@ onBeforeUnmount(() => {
   >
     <section
       class="command-center"
-      :class="{ 'command-center--framed': preview, 'command-center--stale': stale, 'command-center--night': night, 'command-center--still': !animate }"
+      :class="{ 'command-center--framed': preview, 'command-center--stale': stale, 'command-center--night': night, 'command-center--still': !animate, 'command-center--turned': turned }"
       :style="night ? { '--cc-night-dim': settings.night.dim / 100 } : undefined"
       data-test="cockpit-display"
       :data-live="liveStatus"
@@ -323,6 +504,8 @@ onBeforeUnmount(() => {
       :data-night="night ? 'on' : 'off'"
       :data-animations="animate ? 'on' : 'off'"
       :data-sound="sound.state.value"
+      :data-orientation="orientationWanted"
+      :data-turned="turned ? 'true' : 'false'"
     >
       <!-- reference : docs/ui/references/live-cockpit-command-center-reference.png (owner, 2026-12-12) -->
       <header class="cc-top">
@@ -379,51 +562,115 @@ onBeforeUnmount(() => {
         {{ t('devices.display.staleBanner') }}
       </VAlert>
 
-      <!-- figures of the current view -->
-      <main class="cc-body">
+      <!-- the current scene : two stacked layers crossfade (opacity / transform only, no layout shift) -->
+      <main
+        class="cc-body"
+        :class="{ 'cc-body--celebrating': celebration }"
+      >
         <div
-          v-if="tiles.length"
-          :key="current?.key"
-          class="cc-grid cockpit-grid"
-          :class="{ 'cc-grid--overview': current?.key === 'overview' }"
-          data-test="cockpit-grid"
-          :data-view="current?.key"
+          v-if="current"
+          class="cc-stage"
         >
-          <article
-            v-for="tl in tiles"
-            :key="tl.key"
-            class="cc-tile"
-            :class="{ 'cc-tile--moving': tl.moving }"
-            :data-test="`cockpit-tile-${tl.key}`"
-            :aria-label="tl.label"
+          <Transition
+            name="cc-scene"
+            @before-leave="unhook"
           >
-            <span class="cc-label">{{ tl.label }}</span>
-            <span
-              v-if="tl.value !== null"
-              class="cc-value"
-              data-test="cockpit-value"
-            >{{ tl.value }}</span>
-            <span
-              v-else
-              class="cc-value cc-value--none"
-            >—</span>
-            <span
-              v-if="tl.hint"
-              class="cc-foot cc-foot--muted"
-            >{{ tl.hint }}</span>
-            <span
-              v-else
-              class="cc-foot"
-            >{{ tl.estimated ? `${t('liveCockpit.quality.estimated')} · ` : '' }}{{ tl.footer }}</span>
-          </article>
+            <div
+              v-if="current.key === 'trends'"
+              key="trends"
+              class="cc-scene cc-trends"
+              data-test="cockpit-grid"
+              data-view="trends"
+              data-settled="true"
+            >
+              <CockpitTrendScene
+                v-for="m in current.metrics"
+                :key="m.key"
+                :metric="m"
+                :animate="animate"
+              />
+            </div>
+            <div
+              v-else-if="tiles.length"
+              :key="current.key"
+              class="cc-scene cc-grid cockpit-grid"
+              :class="[`cc-grid--n${Math.min(tiles.length, 6)}`, { 'cc-grid--overview': current.key === 'overview' }]"
+              data-test="cockpit-grid"
+              :data-view="current.key"
+              :data-settled="entry >= 1 ? 'true' : 'false'"
+            >
+              <article
+                v-for="(tl, i) in tiles"
+                :key="tl.key"
+                class="cc-tile"
+                :class="{ 'cc-tile--moving': tl.moving, 'cc-tile--lead': current.key === 'overview' && i === 0 }"
+                :style="{ '--i': i }"
+                :data-test="`cockpit-tile-${tl.key}`"
+                :aria-label="tl.label"
+              >
+                <span class="cc-label">{{ tl.label }}</span>
+                <span
+                  v-if="tl.value !== null"
+                  class="cc-value"
+                  data-test="cockpit-value"
+                >{{ tl.value }}</span>
+                <span
+                  v-else
+                  class="cc-value cc-value--none"
+                >—</span>
+                <span
+                  v-if="tl.trend?.text"
+                  class="cc-chip"
+                  :class="tl.trend.variation >= 0 ? 'is-up' : 'is-down'"
+                  data-test="cockpit-tile-trend"
+                >{{ tl.trend.text }} <small>{{ t('liveCockpit.command.vsPrevious') }}</small></span>
+                <span
+                  v-if="tl.hint"
+                  class="cc-foot cc-foot--muted"
+                >{{ tl.hint }}</span>
+                <span
+                  v-else
+                  class="cc-foot"
+                >{{ tl.estimated ? `${t('liveCockpit.quality.estimated')} · ` : '' }}{{ tl.footer }}</span>
+                <svg
+                  v-if="tl.trend"
+                  class="cc-spark"
+                  viewBox="0 0 240 60"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  focusable="false"
+                ><path
+                  :d="tl.trend.spark"
+                  pathLength="1"
+                /></svg>
+              </article>
+            </div>
+          </Transition>
         </div>
+        <!--
+          a celebration takes the whole stage, as in the owner's mock-up : brand, LIVE, clock and footer stay ;
+          no company name, no replay ; the rotation waits for it
+        -->
+        <Transition
+          name="cc-party"
+          mode="out-in"
+          @before-leave="unhook"
+        >
+          <CockpitCelebrationScene
+            v-if="celebration"
+            :key="celebration.ids[0]"
+            :scene="celebration"
+            :total="celebrationTotal"
+            :animate="animate"
+          />
+        </Transition>
         <VProgressLinear
-          v-else-if="contentState === 'loading'"
+          v-if="!current && contentState === 'loading'"
           indeterminate
           color="primary"
         />
         <VAlert
-          v-else-if="['empty', 'unavailable', 'error'].includes(contentState)"
+          v-else-if="!current && ['empty', 'unavailable', 'error'].includes(contentState)"
           :type="contentState === 'empty' ? 'info' : 'warning'"
           variant="tonal"
           :data-test="`display-content-${contentState}`"
@@ -530,6 +777,17 @@ onBeforeUnmount(() => {
           >
             {{ t(`liveCockpit.command.views.${v.key}`) }}
           </VBtn>
+          <VBtn
+            v-if="fsAvailable"
+            variant="outlined"
+            class="cc-btn"
+            :prepend-icon="fullscreen ? 'tabler-minimize' : 'tabler-maximize'"
+            data-test="cockpit-fullscreen"
+            :aria-pressed="fullscreen ? 'true' : 'false'"
+            @click="toggleFullscreen"
+          >
+            {{ fullscreen ? t('liveCockpit.command.fullscreenExit') : t('liveCockpit.command.fullscreen') }}
+          </VBtn>
           <span
             v-if="wake && wake.state.value !== 'idle'"
             class="cc-wake"
@@ -584,27 +842,6 @@ onBeforeUnmount(() => {
         data-test="cockpit-night"
       />
 
-      <!-- a celebration (no company name, no replay) -->
-      <Transition name="cc-party">
-        <div
-          v-if="celebration"
-          class="cc-celebration"
-          role="status"
-          aria-live="assertive"
-          data-test="cockpit-celebration"
-          :data-type="celebration.type"
-        >
-          <VIcon
-            icon="tabler-confetti"
-            size="48"
-          />
-          <span class="cc-celebration-title">{{ factText(celebration) }}</span>
-          <span
-            v-if="factAmount(celebration)"
-            class="cc-celebration-amount"
-          >{{ factAmount(celebration) }}</span>
-        </div>
-      </Transition>
     </section>
   </VThemeProvider>
 </template>
@@ -624,10 +861,10 @@ onBeforeUnmount(() => {
   transition: none !important;
 }
 
-/* the owner's reference : near-black background, slightly lighter cards, spaced uppercase labels, huge figures */
+/* the owner's reference (Mission 2 immersive) : a deep night blue with depth, glass cards, huge figures */
 .command-center {
-  --cc-bg: #090c13;
-  --cc-card: #121725;
+  --cc-bg: #060914;
+  --cc-card: rgba(20, 27, 48, 0.72);
   --cc-line: rgba(255, 255, 255, 0.09);
   --cc-muted: rgba(226, 232, 240, 0.62);
   --cc-green: #4ade80;
@@ -638,11 +875,37 @@ onBeforeUnmount(() => {
   flex-direction: column;
   padding-block: clamp(1rem, 3.5vh, 2.75rem);
   padding-inline: clamp(1rem, 3vw, 2.75rem);
-  background: var(--cc-bg);
+
+  /* edge to edge (viewport-fit=cover) : nothing under a notch or the home indicator */
+  padding-block-end: max(clamp(1rem, 3.5vh, 2.75rem), env(safe-area-inset-bottom, 0px));
+  padding-block-start: max(clamp(1rem, 3.5vh, 2.75rem), env(safe-area-inset-top, 0px));
+  padding-inline-end: max(clamp(1rem, 3vw, 2.75rem), env(safe-area-inset-right, 0px));
+  padding-inline-start: max(clamp(1rem, 3vw, 2.75rem), env(safe-area-inset-left, 0px));
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 55% at 12% -10%, rgba(var(--v-theme-primary), 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 50% at 100% 110%, rgba(56, 189, 248, 0.12), transparent 70%),
+    linear-gradient(180deg, #0a1024 0%, var(--cc-bg) 60%);
   color: #f8fafc;
   font-variant-numeric: tabular-nums;
+  container: cc / inline-size;
+  isolation: isolate;
   gap: clamp(0.75rem, 2.2vh, 1.5rem);
   min-block-size: 100dvh;
+}
+
+/* a quarter turn : the box takes the viewport's swapped size, then turns about its top-left corner to fill it */
+.command-center--turned {
+  position: fixed;
+  z-index: 1;
+  overflow: auto;
+  block-size: 100dvw;
+  inline-size: 100dvh;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  min-block-size: 0;
+  transform: rotate(90deg) translateY(-100%);
+  transform-origin: 0 0;
 }
 
 .command-center--framed {
@@ -660,7 +923,7 @@ onBeforeUnmount(() => {
 
 .cc-wordmark {
   margin: 0;
-  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  font-size: clamp(2rem, 3.6cqi, 3.25rem);
   font-weight: 700;
   letter-spacing: 0.12em;
   line-height: 1;
@@ -673,7 +936,7 @@ onBeforeUnmount(() => {
 .cc-subtitle {
   margin: 0.6rem 0 0;
   color: var(--cc-muted);
-  font-size: clamp(0.75rem, 1.1vw, 1.05rem);
+  font-size: clamp(0.75rem, 1.1cqi, 1.05rem);
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -686,14 +949,14 @@ onBeforeUnmount(() => {
 .cc-status {
   display: flex;
   align-items: center;
-  gap: clamp(0.75rem, 2vw, 2rem);
+  gap: clamp(0.75rem, 2cqi, 2rem);
   padding-block-start: 0.5rem;
 }
 
 .cc-live {
   display: inline-flex;
   align-items: center;
-  font-size: clamp(0.85rem, 1.2vw, 1.15rem);
+  font-size: clamp(0.85rem, 1.2cqi, 1.15rem);
   font-weight: 600;
   gap: 0.5rem;
   letter-spacing: 0.2em;
@@ -719,33 +982,70 @@ onBeforeUnmount(() => {
 }
 
 .cc-time {
-  font-size: clamp(1rem, 1.5vw, 1.4rem);
+  font-size: clamp(1rem, 1.5cqi, 1.4rem);
   letter-spacing: 0.15em;
 }
 
 .cc-body {
+  position: relative;
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
 }
 
+/* the scenes are stacked in one cell : the one leaving fades out while the next fades in — no layout jump */
+.cc-stage {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-block-size: min(60dvh, 30rem); /* a short screen (phone in landscape) scrolls rather than crushing the scene */
+}
+
+.cc-scene {
+  grid-area: 1 / 1;
+  min-block-size: 0;
+}
+
+.cc-trends {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* the grid fills the whole surface : as many rows as needed, each stretched */
 .cc-grid {
   display: grid;
-  animation: cc-enter 0.5s ease-out;
-  gap: clamp(0.75rem, 1.4vw, 1.25rem);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: clamp(0.75rem, 1.4cqi, 1.25rem);
+  grid-auto-rows: minmax(clamp(9rem, 22vh, 16rem), 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
 }
 
 .cc-tile {
+  position: relative;
   display: flex;
-  container-type: inline-size;
+  overflow: hidden;
+  container-type: size;
   flex-direction: column;
   padding-block: clamp(1rem, 2.6vh, 2rem);
-  padding-inline: clamp(1rem, 1.8vw, 1.75rem);
+  padding-inline: clamp(1rem, 1.8cqi, 1.75rem);
   border: 1px solid var(--cc-line);
-  border-radius: 16px;
-  background: var(--cc-card);
-  gap: clamp(0.5rem, 1.6vh, 1.25rem);
-  min-block-size: clamp(9rem, 24vh, 16rem);
+  border-radius: 20px;
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.06), transparent 45%),
+    var(--cc-card);
+  box-shadow: 0 1.5rem 3rem -1.5rem rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  gap: clamp(0.35rem, 1.4vh, 1rem);
   transition: border-color 0.6s, box-shadow 0.6s;
+}
+
+/* the lead figure of the overview glows a little more */
+.cc-tile--lead {
+  border-color: rgba(var(--v-theme-primary), 0.4);
+  background:
+    radial-gradient(ellipse 80% 70% at 0% 0%, rgba(var(--v-theme-primary), 0.22), transparent 70%),
+    var(--cc-card);
 }
 
 .cc-tile--moving {
@@ -753,25 +1053,60 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 2.5rem rgba(var(--v-theme-primary), 0.3);
 }
 
+.cc-chip {
+  align-self: flex-start;
+  padding: 0.2em 0.7em;
+  border-radius: 999px;
+  font-size: clamp(0.8rem, 4.5cqi, 1.15rem);
+  font-weight: 600;
+}
+
+.cc-chip small {
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.cc-chip.is-up { background: rgba(74, 222, 128, 0.14); color: var(--cc-green); }
+.cc-chip.is-down { background: rgba(var(--v-theme-warning), 0.14); color: rgb(var(--v-theme-warning)); }
+
+/* the tile's sparkline : the same real series, drawn at the bottom of the card */
+.cc-spark {
+  position: absolute;
+  z-index: -1;
+  block-size: 38%;
+  inline-size: 100%;
+  inset-block-end: 0;
+  inset-inline: 0;
+  opacity: 0.55;
+}
+
+.cc-spark path {
+  fill: none;
+  stroke: rgb(var(--v-theme-primary));
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
 .cc-label {
   color: var(--cc-muted);
-  font-size: clamp(0.75rem, 1.05vw, 1rem);
+  font-size: clamp(0.75rem, 1.05cqi, 1rem);
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
 .cc-value {
   flex: 1;
-  font-size: clamp(2.5rem, 5.6vw, 5.5rem);
-  font-size: clamp(2.25rem, 15cqi, 6.5rem); /* sized by the card : an amount stays on one line */
+  font-size: clamp(2.5rem, 5.6cqi, 5.5rem);
+  font-size: clamp(2.25rem, min(15cqi, 38cqb), 8rem); /* sized by the card : an amount stays on one line */
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   line-height: 1.05;
   overflow-wrap: anywhere;
+  text-shadow: 0 0 2rem rgba(var(--v-theme-primary), 0.25);
 }
 
 /* the overview, as in the owner's reference : two by two, filling the screen */
-@media (width >= 900px) {
+@container cc (width >= 900px) {
   .cc-grid--overview {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -783,7 +1118,7 @@ onBeforeUnmount(() => {
 
 .cc-foot {
   color: var(--cc-accent);
-  font-size: clamp(0.85rem, 1.25vw, 1.2rem);
+  font-size: clamp(0.85rem, 1.25cqi, 1.2rem);
 }
 
 
@@ -803,7 +1138,7 @@ onBeforeUnmount(() => {
   align-items: baseline;
   justify-content: space-between;
   color: var(--cc-muted);
-  font-size: clamp(0.75rem, 1vw, 0.95rem);
+  font-size: clamp(0.75rem, 1cqi, 0.95rem);
   gap: 0.5rem 1.5rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -826,8 +1161,13 @@ onBeforeUnmount(() => {
 }
 
 .cc-fact:first-child:not(.cc-fact--empty) {
-  animation: cc-enter 0.5s ease-out;
   color: #f8fafc;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cc-fact:first-child:not(.cc-fact--empty) {
+    animation: cc-enter 0.5s ease-out;
+  }
 }
 
 .cc-fact--celebration,
@@ -848,7 +1188,7 @@ onBeforeUnmount(() => {
   display: grid;
   align-items: center;
   color: var(--cc-muted);
-  font-size: clamp(0.75rem, 1vw, 0.95rem);
+  font-size: clamp(0.75rem, 1cqi, 0.95rem);
   gap: 1rem;
   grid-template-columns: 1fr auto 1fr;
 }
@@ -902,50 +1242,57 @@ onBeforeUnmount(() => {
   gap: 0.35rem;
 }
 
-.cc-celebration {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2rem 3rem;
-  border: 1px solid rgba(74, 222, 128, 0.55);
-  border-radius: 24px;
-  background: rgba(18, 23, 37, 0.96);
-  box-shadow: 0 0 4rem rgba(74, 222, 128, 0.35);
-  color: var(--cc-green);
-  gap: 0.5rem;
-  inset-block-start: 50%;
-  inset-inline-start: 50%;
-  text-align: center;
-  transform: translate(-50%, -50%);
-}
-
-.cc-celebration-title {
-  font-size: clamp(1.25rem, 2.6vw, 2.25rem);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.cc-celebration-amount {
-  color: #f8fafc;
-  font-size: clamp(2.25rem, 5.5vw, 4.5rem);
-  font-weight: 700;
-}
 
 .command-center--stale .cc-tile {
   opacity: 0.6;
 }
 
-.cc-party-enter-active,
-.cc-party-leave-active {
-  transition: opacity 0.4s, transform 0.4s;
+/* scenes and celebrations : opacity and transform only, and only when motion is welcome */
+@media (prefers-reduced-motion: no-preference) {
+  .cc-scene-enter-active,
+  .cc-scene-leave-active {
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .cc-scene-enter-from {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.985);
+  }
+
+  .cc-scene-leave-to {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+
+  .cc-scene-enter-active .cc-tile {
+    animation: cc-enter 0.8s calc(var(--i, 0) * 90ms) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .cc-party-enter-active,
+  .cc-party-leave-active {
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .cc-party-enter-from,
+  .cc-party-leave-to {
+    opacity: 0;
+    transform: scale(1.04);
+  }
 }
 
-.cc-party-enter-from,
-.cc-party-leave-to {
+.cc-scene-leave-active {
+  pointer-events: none;
+}
+
+/* while a celebration holds the stage, the scene underneath steps back (opacity only ; faded only when motion is welcome) */
+.cc-body--celebrating .cc-stage {
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.85);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cc-stage {
+    transition: opacity 0.5s;
+  }
 }
 
 @keyframes cc-pulse {
@@ -953,11 +1300,11 @@ onBeforeUnmount(() => {
 }
 
 @keyframes cc-enter {
-  from { opacity: 0; transform: translateY(0.5rem); }
+  from { opacity: 0; transform: translateY(1rem); }
 }
 
 /* phone : one column, the clock under the brand */
-@media (width < 600px) {
+@container cc (width < 600px) {
   .cc-top {
     flex-direction: column;
   }
@@ -974,15 +1321,12 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .cc-live--live .cc-dot,
-  .cc-grid,
   .cc-fact:first-child {
     animation: none;
   }
 
   .cc-progress :deep(.v-progress-linear__determinate),
-  .cc-tile,
-  .cc-party-enter-active,
-  .cc-party-leave-active {
+  .cc-tile {
     transition: none;
   }
 }

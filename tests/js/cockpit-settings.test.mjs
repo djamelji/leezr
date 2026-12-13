@@ -26,5 +26,5 @@ test('defaults : sounds off, wake lock on, rotation 20 s ; given values kept', (
   assert.equal(s.sounds.enabled, false)
   assert.equal(s.wake_lock.enabled, true)
   assert.deepEqual(s.rotation, { enabled: true, seconds: 45 })
-  assert.deepEqual(withDefaults(null).views.order, ['overview', 'commercial', 'finance', 'activity', 'systems'])
+  assert.deepEqual(withDefaults(null).views.order, ['overview', 'trends', 'commercial', 'finance', 'activity', 'systems'])
 })

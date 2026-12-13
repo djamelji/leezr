@@ -101,6 +101,18 @@ const previewRequest = async path => {
   }
 }
 
+// the preview at the real size of a screen format, scaled to the column. The Command Center sizes itself on its own
+// container (container queries), so a phone format shows the REAL phone layout, not a shrunken TV.
+const FORMATS = [
+  { key: 'tv', icon: 'tabler-device-tv', w: 1280, h: 720 },
+  { key: 'tabletLandscape', icon: 'tabler-device-ipad-horizontal', w: 1024, h: 768 },
+  { key: 'tabletPortrait', icon: 'tabler-device-ipad', w: 768, h: 1024 },
+  { key: 'phonePortrait', icon: 'tabler-device-mobile', w: 390, h: 844 },
+  { key: 'phoneLandscape', icon: 'tabler-device-mobile-rotated', w: 844, h: 390 },
+]
+
+const formatKey = ref('tv')
+const format = computed(() => FORMATS.find(f => f.key === formatKey.value) || FORMATS[0])
 const stage = ref(null)
 const stageScale = ref(0.35)
 let stageObserver = null
@@ -109,8 +121,12 @@ watch(stage, el => {
   stageObserver?.disconnect()
   if (!el)
     return
-  stageObserver = new ResizeObserver(([entry]) => { stageScale.value = entry.contentRect.width / 1280 })
+  stageObserver = new ResizeObserver(([entry]) => { stageScale.value = entry.contentRect.width / format.value.w })
   stageObserver.observe(el)
+})
+watch(format, f => {
+  if (stage.value)
+    stageScale.value = stage.value.getBoundingClientRect().width / f.w
 })
 onBeforeUnmount(() => stageObserver?.disconnect())
 
@@ -126,6 +142,7 @@ const save = async () => {
   error.value = ''
   try {
     const body = { name: name.value.trim(), settings: settings.value }
+
     const r = props.id
       ? await $platformApi(`/live-cockpit/profiles/${props.id}`, { method: 'PUT', body })
       : await $platformApi('/live-cockpit/profiles', { method: 'POST', body })
@@ -251,18 +268,40 @@ const remove = async () => {
                 <p class="text-body-2 text-medium-emphasis">
                   {{ t('liveCockpit.profiles.previewHint') }}
                 </p>
-                <!-- the preview is the screen at a TV size (1280 × 720), scaled to the column : what a wall shows -->
+                <VBtnToggle
+                  v-model="formatKey"
+                  mandatory
+                  density="comfortable"
+                  variant="outlined"
+                  divided
+                  class="mb-4 profile-formats"
+                  data-test="profile-preview-formats"
+                  :aria-label="t('liveCockpit.profiles.formats.label')"
+                >
+                  <VBtn
+                    v-for="f in FORMATS"
+                    :key="f.key"
+                    :value="f.key"
+                    :aria-label="t(`liveCockpit.profiles.formats.${f.key}`)"
+                    :title="t(`liveCockpit.profiles.formats.${f.key}`)"
+                    :data-test="`profile-format-${f.key}`"
+                  >
+                    <VIcon :icon="f.icon" />
+                  </VBtn>
+                </VBtnToggle>
+                <!-- the screen at the chosen format's real size, scaled to the column -->
                 <div
                   ref="stage"
                   class="profile-stage"
-                  :style="{ '--stage-scale': stageScale }"
+                  :data-format="formatKey"
+                  :style="{ '--stage-scale': stageScale, '--stage-w': `${format.w}px`, '--stage-h': `${format.h}px`, aspectRatio: `${format.w} / ${format.h}`, maxInlineSize: `calc(30rem * ${format.w} / ${format.h})` }"
                 >
                   <div class="profile-stage__screen">
                     <LiveCockpitDisplay
                       :request="previewRequest"
-                  connection="connected"
-                  :config-version="previewVersion"
-                  :config="settings"
+                      connection="connected"
+                      :config-version="previewVersion"
+                      :config="settings"
                       :now="now"
                       preview
                     />
@@ -374,15 +413,19 @@ const remove = async () => {
 .profile-stage {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 16 / 9;
   border-radius: 0.5rem;
   inline-size: 100%;
+  margin-inline: auto;
+}
+
+.profile-formats {
+  max-inline-size: 100%;
 }
 
 .profile-stage__screen {
   position: absolute;
-  block-size: 720px;
-  inline-size: 1280px;
+  block-size: var(--stage-h);
+  inline-size: var(--stage-w);
   inset-block-start: 0;
   inset-inline-start: 0;
   transform: scale(var(--stage-scale));
@@ -390,7 +433,8 @@ const remove = async () => {
 }
 
 .profile-stage__screen :deep(.command-center) {
-  block-size: 720px;
+  overflow: hidden;
+  block-size: var(--stage-h);
   min-block-size: 0;
 }
 

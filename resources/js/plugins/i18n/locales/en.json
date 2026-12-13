@@ -7477,7 +7477,8 @@
         "commercial": "Commercial",
         "finance": "Finance",
         "activity": "Activity",
-        "systems": "Systems"
+        "systems": "Systems",
+        "trends": "Trends"
       },
       "rotation": "Progress before the next view",
       "factsLabel": "Latest events",
@@ -7534,7 +7535,11 @@
       },
       "soundUnlock": "Enable sound",
       "soundOn": "Sound on",
-      "soundNight": "Sound muted (night)"
+      "soundNight": "Sound muted (night)",
+      "vsPrevious": "vs previous month",
+      "fullscreen": "Full screen",
+      "fullscreenExit": "Exit full screen",
+      "firstPositive": "First positive value over the period: {month}"
     },
     "profiles": {
       "title": "Display profiles",
@@ -7606,6 +7611,41 @@
         "wake_lock": "Wake lock",
         "views": "Views",
         "display": "Indicators"
+      },
+      "formats": {
+        "label": "Preview format",
+        "tv": "TV 16:9",
+        "tabletLandscape": "Tablet landscape",
+        "tabletPortrait": "Tablet portrait",
+        "phonePortrait": "Phone portrait",
+        "phoneLandscape": "Phone landscape"
+      },
+      "orientation": {
+        "label": "Screen orientation",
+        "auto": "Automatic",
+        "portrait": "Portrait",
+        "landscape": "Landscape",
+        "hint": "Automatic follows the device. In portrait or landscape, the screen locks when the browser allows it (full screen); otherwise the Command Center turns a quarter, e.g. for a TV mounted vertically."
+      }
+    },
+    "celebrate": {
+      "companies": "+1 CUSTOMER | +{n} CUSTOMERS",
+      "payments": "{n} payments grouped",
+      "companiesTotal": "{n} companies on Leezr",
+      "collectedTotal": "Collected this month: {amount}",
+      "eyebrow": {
+        "company": {
+          "created": "New company"
+        },
+        "payment": {
+          "succeeded": "Payment confirmed"
+        },
+        "trial": {
+          "converted": "Trial converted"
+        },
+        "subscription": {
+          "activated": "New subscription"
+        }
       }
     }
   },

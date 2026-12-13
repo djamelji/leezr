@@ -11,13 +11,17 @@ namespace App\Modules\Platform\LiveCockpit\Profiles;
  *   sounds     : celebration sounds — OFF by default — and their volume
  *   night      : a night range with an explicit time zone ; dimmed screen, animations / sounds kept or not
  *   wake_lock  : keep the screen awake (independent from the night : never released at night without an explicit choice)
+ *   orientation: auto | portrait | landscape — the screen locks its orientation where the browser allows it (full
+ *                screen), otherwise turns the Command Center a quarter (a wall TV mounted vertically)
  * Presentation only : nothing here grants a metric. Values are bounded ; anything unknown is dropped.
  */
 final class CockpitDisplaySettings
 {
-    public const VIEWS = ['overview', 'commercial', 'finance', 'activity', 'systems'];
+    public const VIEWS = ['overview', 'trends', 'commercial', 'finance', 'activity', 'systems']; // trends : Mission 2 immersive redesign
 
-    public const GROUPS = ['display', 'views', 'rotation', 'animations', 'sounds', 'night', 'wake_lock'];
+    public const GROUPS = ['display', 'views', 'rotation', 'animations', 'sounds', 'night', 'wake_lock', 'orientation'];
+
+    public const ORIENTATIONS = ['auto', 'portrait', 'landscape']; // Mission 2 : orientation of the screen
 
     public static function defaults(): array
     {
@@ -29,6 +33,7 @@ final class CockpitDisplaySettings
             'sounds' => ['enabled' => false, 'volume' => 60],
             'night' => ['enabled' => false, 'start' => '22:00', 'end' => '07:00', 'timezone' => self::defaultTimezone(), 'dim' => 60, 'animations' => false, 'sounds' => false],
             'wake_lock' => ['enabled' => true],
+            'orientation' => ['mode' => 'auto'],
         ];
     }
 
@@ -70,6 +75,7 @@ final class CockpitDisplaySettings
             'night' => ['enabled' => $bool($night['enabled'], false), 'start' => $time($night['start'], '22:00'), 'end' => $time($night['end'], '07:00'),
                 'timezone' => $tz, 'dim' => $int($night['dim'], 0, 90, 60), 'animations' => $bool($night['animations'], false), 'sounds' => $bool($night['sounds'], false)],
             'wake_lock' => ['enabled' => $bool($g('wake_lock')['enabled'], true)],
+            'orientation' => ['mode' => in_array($g('orientation')['mode'], self::ORIENTATIONS, true) ? $g('orientation')['mode'] : 'auto'],
         ];
     }
 
@@ -85,6 +91,7 @@ final class CockpitDisplaySettings
             'night' => ['enabled' => ['sometimes', 'boolean'], 'start' => ['sometimes', 'date_format:H:i'], 'end' => ['sometimes', 'date_format:H:i'],
                 'timezone' => ['sometimes', 'timezone:all'], 'dim' => ['sometimes', 'integer', 'min:0', 'max:90'], 'animations' => ['sometimes', 'boolean'], 'sounds' => ['sometimes', 'boolean']],
             'wake_lock' => ['enabled' => ['sometimes', 'boolean']],
+            'orientation' => ['mode' => ['sometimes', 'string', 'in:'.implode(',', self::ORIENTATIONS)]],
         ];
     }
 

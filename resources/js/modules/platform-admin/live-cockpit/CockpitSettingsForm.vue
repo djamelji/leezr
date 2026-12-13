@@ -6,7 +6,7 @@
  * indicator (the server keeps each screen within its own grant). Vuexy primitives only (VSwitch, VSlider,
  * AppTextField, AppAutocomplete, VList).
  */
-import { VIEW_KEYS } from './cockpitSettings'
+import { ORIENTATIONS, VIEW_KEYS } from './cockpitSettings'
 
 const props = defineProps({
   groups: { type: Array, default: () => ['views', 'display', 'behaviour', 'sounds', 'night'] },
@@ -38,6 +38,7 @@ const move = (group, list, i, delta) => {
 
 const toggle = (group, key, shown) => {
   const hidden = new Set(settings.value[group].hidden)
+
   shown ? hidden.delete(key) : hidden.add(key)
   settings.value = { ...settings.value, [group]: { ...settings.value[group], hidden: [...hidden] } }
 }
@@ -226,6 +227,38 @@ const timezones = (() => {
         data-test="settings-wake-lock-enabled"
         @update:model-value="v => set('wake_lock', 'enabled', v)"
       />
+    </section>
+
+    <!-- orientation : locked where the browser allows it (full screen), otherwise the Command Center turns a quarter -->
+    <section
+      v-if="has('behaviour') || has('orientation')"
+      data-test="settings-orientation"
+    >
+      <p class="text-body-1 mb-1">
+        {{ t('liveCockpit.profiles.orientation.label') }}
+      </p>
+      <VBtnToggle
+        :model-value="settings.orientation.mode"
+        mandatory
+        divided
+        variant="outlined"
+        density="comfortable"
+        :disabled="disabled"
+        data-test="settings-orientation-mode"
+        @update:model-value="v => set('orientation', 'mode', v)"
+      >
+        <VBtn
+          v-for="o in ORIENTATIONS"
+          :key="o"
+          :value="o"
+          :data-test="`settings-orientation-${o}`"
+        >
+          {{ t(`liveCockpit.profiles.orientation.${o}`) }}
+        </VBtn>
+      </VBtnToggle>
+      <p class="text-body-2 text-medium-emphasis mt-2 mb-0">
+        {{ t('liveCockpit.profiles.orientation.hint') }}
+      </p>
     </section>
 
     <!-- sounds : off by default ; a screen asks for one tap before any sound (browser autoplay rule) -->

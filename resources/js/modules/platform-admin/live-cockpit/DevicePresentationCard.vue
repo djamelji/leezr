@@ -17,7 +17,7 @@ const props = defineProps({
 
 const { t } = useI18n()
 
-const GROUPS = ['views', 'rotation', 'animations', 'wake_lock', 'sounds', 'night']
+const GROUPS = ['views', 'rotation', 'animations', 'wake_lock', 'orientation', 'sounds', 'night']
 
 const loading = ref(true)
 const unavailable = ref(false)

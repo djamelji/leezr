@@ -18,7 +18,7 @@
   {{-- ADR-967.13 (LC-5) — the paired screen is its own installable app : scope /display, full screen, dark ;
        its service worker (/display-sw.js, registered by the page) caches static build files only --}}
   <link rel="manifest" href="{{ asset('display.webmanifest') }}" />
-  <meta name="theme-color" content="#090C13" />
+  <meta name="theme-color" content="#060914" />
   <link rel="apple-touch-icon" href="{{ asset('pwa/apple-touch-icon.png') }}" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
