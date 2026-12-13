@@ -38291,3 +38291,46 @@ Two are equivalent, because two defence layers coincide:
   - `access` = {`check`: full|summary, `result`: allowed|to_confirm|refused, `reason`, `decided_at_download`: true}. A list gives `summary`, so its result is `to_confirm` at best. Only a `full` check says `allowed`, and the download always decides on its own.
   - `actions` lists what may be attempted.
   - A page of 20 entries at L costs about 1.6 s and one manifest in memory at a time (≈ 15 MB single-volume).
+
+### ADR-967.13 — Mission 2 / LC-5 : /display installable, service worker limité aux ressources statiques
+
+**Contexte.** Mission 2, arbitrage ChatGPT. Service worker limité à /display et aux ressources statiques. Aucune donnée financière, réponse d'API authentifiée, identité secrète ni jeton en cache. Dernières valeurs en mémoire seulement, avec leur fraîcheur. Après un redémarrage hors ligne : un état indisponible. Mise à jour propre du shell au déploiement. Le mode kiosque n'est pas présenté comme un verrouillage matériel. L'application générale garde son manifeste sans service worker (ADR-897).
+
+**Décision — installation.**
+- `public/display.webmanifest` : « Leezr Display », `id`, `start_url` et `scope` = `/display`, `display: fullscreen` (repli `standalone` via `display_override`), fond et thème #090C13, icônes existantes (dont `maskable`).
+- La mise en page (`application.blade.php`) choisit le manifeste **côté serveur** :
+  - sur `display` et `display/*` : manifeste de l'écran, `theme-color` sombre, méta Apple (`apple-mobile-web-app-capable`, `status-bar-style black-translucent`, titre « Leezr Display ») ;
+  - ailleurs : le manifeste général, inchangé.
+  - Lu dès le premier chargement, y compris par iOS « Sur l'écran d'accueil ».
+- API d'installation programmatique (`navigator.install`) non utilisée : un seul moteur la propose (Modern Web Guidance) ; l'installation passe par le navigateur.
+
+**Décision — service worker (`public/display-sw.js`, portée `/display`).**
+- Enregistré par la page /display seulement, jamais attendu : /display fonctionne sans lui (contexte non sécurisé, navigateur ancien).
+- URL d'enregistrement versionnée par le build (`?v=<hash du script d'entrée>`, `updateViaCache: 'none'`).
+- Met en cache **uniquement** :
+  - les fichiers de build hachés `/build/assets/*`, immuables par leur nom (cache-first, réponse `basic` réussie) ;
+  - la page statique `/display-offline.html` (aucune donnée, aucune identité, aucun jeton).
+- Jamais mis en cache :
+  - l'API (non interceptée) ;
+  - le HTML de /display : une navigation passe toujours par le réseau, et seulement en cas d'échec la page statique est servie.
+- Les dernières valeurs restent dans la mémoire de la page avec leur fraîcheur (ADR-967.10/11) : un redémarrage sans réseau n'affiche jamais d'anciens chiffres.
+- Déploiement :
+  - le nouveau build enregistre un nouveau worker (`skipWaiting`, `clients.claim`) ;
+  - à son activation, il supprime les caches `leezr-display-*` des builds précédents ;
+  - le shell, jamais caché, est toujours celui du déploiement courant.
+- Page hors ligne : « Écran indisponible — Réseau absent — reconnexion automatique », sur fond sombre, avec le mot-symbole Leezr. Elle revient seule à /display au retour du réseau (événement `online`, puis vérification toutes les 20 s).
+- Mode kiosque : plein écran d'application installée et anti-veille du navigateur. Ce n'est pas un verrouillage matériel ; le guidage d'accès du système reste du ressort de l'installateur.
+
+**Preuves.**
+- `tests/js/display-service-worker.test.mjs` :
+  - version tirée du build ;
+  - le worker ne nomme jamais l'API, n'écrit qu'une branche, garde le HTML en réseau seul et purge les anciens caches ;
+  - manifeste de portée /display.
+- `tests/e2e/m2-remote-config.spec.js` scénario 4 :
+  - manifeste et méta propres à /display ; Platform garde le manifeste général et n'a aucun worker ;
+  - portée `/display` ;
+  - contenu exact des caches (build et page hors ligne seulement) ;
+  - nouveau build : nouveau worker et purge des anciens caches ;
+  - redémarrage hors ligne : « indisponible » sans Command Center, puis retour seul (TV et téléphone) ;
+  - captures 15–16.
+- Recette locale : les navigateurs d'écran sont lancés avec `--ignore-certificate-errors`, car Chrome refuse un worker sur le certificat auto-signé de la recette, même avec `ignoreHTTPSErrors`. Le DEV a un vrai certificat.

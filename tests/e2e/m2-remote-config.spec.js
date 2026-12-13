@@ -4,7 +4,7 @@
 //   DB_DATABASE=leezr_recipe_dm3 E2E_BASE_URL=https://localhost:8967 E2E_DB_DATABASE=leezr_recipe_dm3 \
 //   AUDIT_PASSWORD_FILE=<recipe secret file> npx playwright test tests/e2e/m2-remote-config.spec.js
 import fs from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { chromium, expect, test } from '@playwright/test'
 import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
@@ -35,6 +35,10 @@ const deviceId = name => php(`echo \\App\\Core\\Devices\\Models\\Device::where('
 
 let browser, op, tv, phone
 
+// the screens : Chrome refuses to register a service worker on an untrusted certificate, even with ignoreHTTPSErrors —
+// the LOCAL recipe certificate (self-signed, nginx 8967) is accepted by the flag ; DEV has a real certificate
+const launchScreen = () => chromium.launch({ channel: 'chrome', headless: true, args: ['--ignore-certificate-errors'] })
+
 /** Pairs $page with the GENERIC display (no application view) — the owner's iPhone situation on DEV. */
 async function pairGeneric(page, name) {
   await page.goto('/display', { waitUntil: 'networkidle' })
@@ -59,8 +63,8 @@ test.beforeAll(async () => {
   browser = await launch()
   op = await (await newContext(browser, { viewport: { width: 1440, height: 900 } })).newPage()
   await login(op, FIX, 's')
-  tv = await (await newContext(await launch(), { viewport: { width: 1920, height: 1080 } })).newPage()
-  phone = await (await newContext(await launch(), { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage()
+  tv = await (await newContext(await launchScreen(), { viewport: { width: 1920, height: 1080 } })).newPage()
+  phone = await (await newContext(await launchScreen(), { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage()
 })
 
 test('1. the generic display waits professionally, then follows the assigned application by itself — code spared by a recent 2FA', async () => {
@@ -262,4 +266,64 @@ test('3. one shared display profile drives two screens, each within its own gran
   await expect(op.locator('[data-test="profile-editor"]')).toBeVisible()
   await shot(op, '14-profile-editor-mobile', true)
   await op.setViewportSize({ width: 1440, height: 900 })
+})
+
+test('4. /display is an installable app with a service worker limited to static files ; an offline restart says « unavailable »', async () => {
+  // installable : its own manifest, scoped to /display ; Platform keeps the general one and has no worker
+  await tv.goto('/display', { waitUntil: 'networkidle' })
+  await expect(tv).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
+  expect(await tv.locator('link[rel="manifest"]').getAttribute('href')).toMatch(/\/display\.webmanifest$/)
+  expect(await tv.locator('meta[name="apple-mobile-web-app-title"]').getAttribute('content')).toBe('Leezr Display')
+  const manifest = await (await tv.request.get('/display.webmanifest')).json()
+
+  expect(manifest.scope).toBe('/display')
+  const scope = await tv.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(r => r.scope), new Promise(r => setTimeout(() => r('no service worker after 30 s'), 30000))]))
+
+  expect(new URL(scope).pathname).toBe('/display')
+  await op.goto('/platform/live-cockpit/devices', { waitUntil: 'networkidle' })
+  expect(await op.locator('link[rel="manifest"]').getAttribute('href')).toMatch(/\/manifest\.webmanifest$/)
+  expect(await op.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/platform')))).toBe(false)
+
+  // what is cached : hashed build files and the static offline page, nothing else (no API, no HTML with data)
+  await tv.reload({ waitUntil: 'networkidle' })
+  await expect(tv.locator('[data-test="cockpit-display"]')).toBeVisible({ timeout: 60_000 })
+  const cached = await tv.evaluate(async () => {
+    const out = []
+    for (const key of await caches.keys()) {
+      for (const r of await (await caches.open(key)).keys())
+        out.push([key, new URL(r.url).pathname])
+    }
+
+    return out
+  })
+
+  expect(cached.length).toBeGreaterThan(1)
+  for (const [key, path] of cached) {
+    expect(key).toMatch(/^leezr-display-(assets|shell)-/)
+    expect(path === '/display-offline.html' || path.startsWith('/build/assets/'), path).toBe(true)
+  }
+
+  // a deployment (new build version) : the new worker takes over and drops the previous build's caches
+  const before = (await tv.evaluate(async () => caches.keys())).find(k => k.startsWith('leezr-display-assets-'))
+  await tv.evaluate(() => navigator.serviceWorker.register('/display-sw.js?v=recipe-next', { scope: '/display', updateViaCache: 'none' }))
+  await expect.poll(() => tv.evaluate(async () => (await navigator.serviceWorker.getRegistration('/display'))?.active?.scriptURL || ''), { timeout: 30_000 }).toContain('v=recipe-next')
+  await expect.poll(() => tv.evaluate(async () => caches.keys()), { timeout: 30_000 }).not.toContain(before)
+
+  // restart without network : the static « unavailable » page, never old figures ; back by itself with the network
+  await tv.context().setOffline(true)
+  await tv.reload().catch(() => {})
+  await expect(tv.locator('[data-test="display-offline"]')).toBeVisible({ timeout: 30_000 })
+  await expect(tv.locator('[data-test="cockpit-display"]')).toHaveCount(0)
+  await tv.waitForTimeout(600)
+  await shot(tv, '15-tv-offline-restart')
+  await tv.context().setOffline(false)
+  await expect(tv).toHaveURL(/\/display\/live-cockpit$/, { timeout: 90_000 })
+  await expect(tv.locator('[data-test="cockpit-display"]')).toBeVisible({ timeout: 60_000 })
+
+  await phone.context().setOffline(true)
+  await phone.reload().catch(() => {})
+  await expect(phone.locator('[data-test="display-offline"]')).toBeVisible({ timeout: 30_000 })
+  await shot(phone, '16-phone-offline-restart')
+  await phone.context().setOffline(false)
+  await expect(phone).toHaveURL(/\/display\/live-cockpit$/, { timeout: 90_000 })
 })

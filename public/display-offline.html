@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- ADR-967.13 (LC-5) — shown by /display-sw.js ONLY when /display can not be reached at all (restart without network).
+     Static : no data, no identity, no token. It retries by itself and goes back to /display as soon as the network is back. -->
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090C13" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Leezr Display — écran indisponible</title>
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; block-size: 100%; }
+    body {
+      display: grid; place-items: center; min-block-size: 100dvh;
+      background: radial-gradient(ellipse at 50% 35%, #151a2b 0%, #090c13 60%);
+      color: rgba(226, 232, 240, 0.92);
+      font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      text-align: center;
+    }
+    main { display: grid; gap: 1.5rem; justify-items: center; padding: 2rem; }
+    .logo { font-size: clamp(3.5rem, 12vmin, 8rem); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+    .logo span { color: #7367f0; }
+    h1 { margin: 0; font-size: clamp(1.1rem, 3vmin, 1.75rem); font-weight: 500; letter-spacing: 0.04em; }
+    p { margin: 0; color: rgba(226, 232, 240, 0.6); font-size: clamp(0.9rem, 2vmin, 1.1rem); }
+    .state { display: inline-flex; align-items: center; gap: 0.5rem; }
+    .dot { inline-size: 0.6rem; block-size: 0.6rem; border-radius: 50%; background: #ff9f43; }
+    @media (prefers-reduced-motion: no-preference) { .dot { animation: pulse 2s ease-in-out infinite; } }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+  </style>
+</head>
+<body>
+  <main data-test="display-offline">
+    <div class="logo" aria-label="leezr">leezr<span>.</span></div>
+    <h1>Écran indisponible</h1>
+    <p class="state" role="status"><span class="dot" aria-hidden="true"></span>Réseau absent — reconnexion automatique</p>
+  </main>
+  <script>
+    // back to the display as soon as it answers again (online event, then a calm check every 20 s)
+    const back = async () => {
+      try {
+        const r = await fetch('/display', { cache: 'no-store', method: 'HEAD' })
+        if (r.ok) location.replace('/display')
+      }
+      catch { /* still offline */ }
+    }
+    addEventListener('online', back)
+    setInterval(back, 20000)
+  </script>
+</body>
+</html>

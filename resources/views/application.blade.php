@@ -14,6 +14,17 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" href="{{ asset('favicon.ico') }}" />
+  @if (request()->is('display', 'display/*'))
+  {{-- ADR-967.13 (LC-5) — the paired screen is its own installable app : scope /display, full screen, dark ;
+       its service worker (/display-sw.js, registered by the page) caches static build files only --}}
+  <link rel="manifest" href="{{ asset('display.webmanifest') }}" />
+  <meta name="theme-color" content="#090C13" />
+  <link rel="apple-touch-icon" href="{{ asset('pwa/apple-touch-icon.png') }}" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Leezr Display" />
+  @else
   {{-- ADR-897 — installable web app (manifest + icons) ; no service worker : no offline mode, no push --}}
   <link rel="manifest" href="{{ asset('manifest.webmanifest') }}" />
   <meta name="theme-color" content="#5D50E6" />
@@ -21,6 +32,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Leezr" />
+  @endif
   <meta name="robots" content="noindex, nofollow" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{{ ucfirst($appName) }}</title>

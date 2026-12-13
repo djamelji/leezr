@@ -34,6 +34,7 @@ import BrandLogo from '@/components/BrandLogo.vue'
 import { usePublicTheme } from '@/composables/usePublicTheme'
 import { useScreenWakeLock } from '@/composables/useScreenWakeLock'
 import { displayForApplication } from '@/core/devices/deviceDisplays'
+import { registerDisplayServiceWorker } from '@/modules/platform-admin/devices/displayServiceWorker'
 
 usePublicTheme() // the typography and colours chosen in Platform › Settings
 
@@ -69,6 +70,7 @@ const showsApp = computed(() => !!view.value && live.value)
 // professional waiting screen : the brand, « waiting for content », a discreet connection state, kept awake. It waits
 // for its configuration by itself and goes to the assigned application as soon as Platform changes it.
 const waiting = computed(() => live.value && !view.value)
+
 // ADR-967.12 : a screen's configuration may turn the wake lock off (`wake_lock.enabled`) — an explicit choice, never the night
 const wake = useScreenWakeLock(computed(() => (showsApp.value || waiting.value) && deviceConfig.value?.wake_lock?.enabled !== false))
 
@@ -498,6 +500,7 @@ const boot = async () => {
 }
 
 onMounted(async () => {
+  registerDisplayServiceWorker() // ADR-967.13 : static resources only, scope /display (never awaited : /display works without it)
   window.addEventListener('online', onOnline)
   window.addEventListener('pagehide', releaseLeadership)
   document.addEventListener('visibilitychange', wakeUp)
