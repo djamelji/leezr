@@ -23,7 +23,8 @@ class StripeNetworkGuardTest extends TestCase
 
     public function test_a_swallowed_call_still_fails_its_test(): void
     {
-        $run = Process::path(base_path())->env(['APP_KEY' => config('app.key')])->timeout(120)
+        // a run of its own : never this run's id, storage tree or Redis prefix (its exit would delete this run's tree, ADR-966.29)
+        $run = Process::path(base_path())->env(['APP_KEY' => config('app.key'), 'TEST_RUN_ID' => false, 'LARAVEL_STORAGE_PATH' => false, 'REDIS_PREFIX' => false])->timeout(120)
             ->run(['php', 'vendor/bin/phpunit', 'tests/Fixtures/StripeGuard/SwallowedStripeCallProbe.php']);
         $this->assertNotSame(0, $run->exitCode(), $run->output());
         $this->assertStringContainsString('Real Stripe call(s) attempted by this test', $run->output());
