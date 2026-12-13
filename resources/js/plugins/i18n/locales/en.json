@@ -5087,7 +5087,18 @@
       "bannerText": "You are viewing this feature's kept data, read-only. To use it again or extract its data, go to feature management.",
       "manage": "Manage features",
       "archived": "Deactivated — history kept",
-      "consult": "View history"
+      "consult": "View history",
+      "extract": "Extract data"
+    },
+    "when": {
+      "label": "Takes effect",
+      "now_activate": "Now",
+      "now_deactivate": "Now",
+      "onDate": "On a chosen date",
+      "date": "Effective date",
+      "hint_activate": "The activation will be checked on that date (price, dependencies, rights). If conditions changed, nothing is activated or billed and you are told.",
+      "hint_deactivate": "The feature stays usable until that date. If other features depend on it then, the deactivation does not happen.",
+      "activationScheduled": "“{module}” will be activated on {date}."
     }
   },
   "contactSales": {

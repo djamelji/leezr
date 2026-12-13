@@ -10,17 +10,17 @@ import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 
 // ADR-820 — onglet dans le chemin (/referrals/settings), nom historique conservé.
-definePage({ name: 'company-workforce-referrals', meta: { module: 'workforce_referral', permission: 'workforce_referral.review' } })
+definePage({ name: 'company-workforce-referrals', meta: { module: 'workforce_referral', moduleHistory: true, historyEntry: true, permission: 'workforce_referral.review' } })
 
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { can } = useCan()
+const { can, canWrite } = useCan()
 const { toast } = useAppToast()
 
-const tab = ref((route.params.tab || route.query.tab) === 'settings' && can('workforce_referral.manage') ? 'settings' : 'applications')
+const tab = ref((route.params.tab || route.query.tab) === 'settings' && canWrite('workforce_referral.manage') ? 'settings' : 'applications')
 watch(tab, v => router.replace({ name: 'company-workforce-referrals', params: { tab: v === 'settings' ? 'settings' : undefined } }), { immediate: !!route.query.tab })
-watch(() => route.params.tab, v => { tab.value = v === 'settings' && can('workforce_referral.manage') ? 'settings' : 'applications' })
+watch(() => route.params.tab, v => { tab.value = v === 'settings' && canWrite('workforce_referral.manage') ? 'settings' : 'applications' })
 const queue = ref({ items: [], awaiting_consent: 0 })
 const loading = ref(true)
 const filter = ref('open')
@@ -154,7 +154,7 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
           {{ t('referrals.tabs.applications') }}
         </VBtn>
         <VBtn
-          v-else-if="can('workforce_referral.manage')"
+          v-else-if="canWrite('workforce_referral.manage')"
           variant="tonal"
           prepend-icon="tabler-settings"
           :to="{ name: 'company-workforce-referrals', params: { tab: 'settings' } }"
@@ -225,7 +225,7 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
       </VWindowItem>
 
       <VWindowItem
-        v-if="can('workforce_referral.manage')"
+        v-if="canWrite('workforce_referral.manage')"
         value="settings"
       >
         <VCard v-if="settings">
@@ -392,6 +392,7 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
             />
             <div
               v-if="detail.status !== 'accepted'"
+              v-write
               class="d-flex flex-wrap gap-2"
             >
               <VBtn
@@ -420,7 +421,7 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
                 {{ t('referrals.decline') }}
               </VBtn>
             </div>
-            <template v-if="detail.status === 'accepted' && can('workforce.manage')">
+            <template v-if="detail.status === 'accepted' && canWrite('workforce.manage')">
               <AppTextField
                 v-model="hireDate"
                 type="date"

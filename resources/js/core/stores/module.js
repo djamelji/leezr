@@ -92,10 +92,12 @@ export const useModuleStore = defineStore('module', {
       return data.modules
     },
 
-    async disableModule(key, cascade = false) {
+    async disableModule(key, cascade = false, effectiveAt = null) {
+      const body = { ...(cascade ? { cascade: true } : {}), ...(effectiveAt ? { 'effective_at': effectiveAt } : {}) } // ADR-821 cascade ; P3-c chosen date
+
       const data = await $api(`/modules/${key}/disable`, {
         method: 'PUT',
-        body: cascade ? { cascade: true } : undefined, // ADR-821 : désactivation en cascade explicite
+        body: Object.keys(body).length ? body : undefined,
       })
 
       cacheRemove('features:modules') // ADR-804 : le catalogue en cache (SWR 5 min) ne doit pas survivre à un changement d'activation
@@ -106,6 +108,16 @@ export const useModuleStore = defineStore('module', {
       await this.fetchModules()
 
       return data // P3-a : the caller reads data.scheduled (a deactivation kept until the end of the paid period)
+    },
+
+    // P3-c — an activation on a chosen date (the server snapshots the price and re-checks everything then)
+    async scheduleActivation(key, effectiveAt) {
+      const data = await $api(`/modules/${key}/schedule-activation`, { method: 'POST', body: { 'effective_at': effectiveAt } })
+
+      cacheRemove('features:modules')
+      await this.fetchModules()
+
+      return data
     },
 
     // P3-a — cancels the scheduled activation / deactivation of a module (its add-on is renewed again)

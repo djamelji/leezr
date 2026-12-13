@@ -14,13 +14,13 @@ import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDate, formatDateTime } from '@/utils/datetime'
 
-definePage({ name: 'company-workforce-discipline', meta: { module: 'workforce_discipline', permission: 'workforce_discipline.open' } })
+definePage({ name: 'company-workforce-discipline', meta: { module: 'workforce_discipline', moduleHistory: true, historyEntry: true, permission: 'workforce_discipline.open' } })
 
 const { t } = useI18n()
 const route = useRoute()
-const { can } = useCan()
+const { can, canWrite } = useCan()
 const { toast } = useAppToast()
-const tab = computed(() => (route.params.tab === 'settings' && can('workforce_discipline.settings') ? 'settings' : 'cases'))
+const tab = computed(() => (route.params.tab === 'settings' && canWrite('workforce_discipline.settings') ? 'settings' : 'cases'))
 
 // ── cases ──
 const cases = ref([])
@@ -101,7 +101,7 @@ const day = d => formatDate(d, { timeZone: 'UTC' })
     >
       <template #actions>
         <VBtn
-          v-if="tab === 'cases' && can('workforce_discipline.settings')"
+          v-if="tab === 'cases' && canWrite('workforce_discipline.settings')"
           variant="tonal"
           prepend-icon="tabler-settings"
           :to="{ name: 'company-workforce-discipline', params: { tab: 'settings' } }"

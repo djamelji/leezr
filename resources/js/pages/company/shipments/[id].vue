@@ -5,8 +5,9 @@ import { formatDate, formatDateTime, wallOf } from '@/utils/datetime'
 import { $api } from '@/utils/api'
 import { useAuthStore } from '@/core/stores/auth'
 import { useShipmentStore } from '@/modules/logistics-shipments/stores/shipment.store'
+import { useModuleHistory } from '@/composables/useModuleHistory'
 
-definePage({ meta: { module: 'logistics_shipments', surface: 'operations', permission: 'shipments.view' } })
+definePage({ meta: { module: 'logistics_shipments', moduleHistory: true, surface: 'operations', permission: 'shipments.view' } })
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -21,8 +22,9 @@ const selectedUserId = ref(null) // ADR-956 : the chosen PERSON key (« e:<emplo
 const errorMessage = ref('')
 const successMessage = ref('')
 
-const canManage = computed(() => auth.hasPermission('shipments.manage_status'))
-const canAssign = computed(() => auth.hasPermission('shipments.assign'))
+const { readOnly } = useModuleHistory() // P3-c : an archived module's history is read-only
+const canManage = computed(() => auth.hasPermission('shipments.manage_status') && !readOnly.value)
+const canAssign = computed(() => auth.hasPermission('shipments.assign') && !readOnly.value)
 
 // ADR-822 — personnes affectables avec l'identifiant chauffeur lu dans le champ choisi par la société.
 // Une valeur manquante bloque SEULEMENT l'affectation de cette personne (contrôle serveur identique).
@@ -135,7 +137,7 @@ onMounted(async () => {
 })
 
 // ADR-818 (chantier H) — planification après création (date, adresses, notes) tant que l'expédition n'est pas partie.
-const canPlan = computed(() => auth.hasPermission('shipments.create') && ['draft', 'planned'].includes(shipment.value?.status))
+const canPlan = computed(() => auth.hasPermission('shipments.create') && !readOnly.value && ['draft', 'planned'].includes(shipment.value?.status))
 const planOpen = ref(false)
 const planSaving = ref(false)
 const planForm = ref({})

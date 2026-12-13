@@ -82,8 +82,8 @@ class P3bModuleHistoryTest extends TestCase
 
     private function archive(Company $c, string $key = 'workforce_payroll'): void
     {
-        ModuleActivationEngine::disable($c, $key);
-        $this->assertSame(ModuleLifecycle::ARCHIVED, ModuleLifecycle::state($c, $key));
+        $r = ModuleActivationEngine::disable($c, $key);
+        $this->assertSame(ModuleLifecycle::ARCHIVED, ModuleLifecycle::state($c, $key), json_encode($r));
     }
 
     public function test_an_archived_module_is_readable_on_its_declared_routes_and_nothing_else(): void
@@ -116,6 +116,41 @@ class P3bModuleHistoryTest extends TestCase
         $this->as($this->owner, $other)->getJson('/api/workforce/payroll')->assertForbidden();
     }
 
+    /** a configuration row and an activation reason, initialised without any use, are NOT a proof : no activity, no history */
+    public function test_an_automatic_configuration_without_activity_is_never_used(): void
+    {
+        ModuleActivationEngine::disable($this->company, 'workforce_payroll');
+        $this->assertTrue(CompanyModule::where('company_id', $this->company->id)->where('module_key', 'workforce_payroll')->exists());
+
+        $this->assertSame(ModuleLifecycle::NEVER_USED, ModuleLifecycle::state($this->company, 'workforce_payroll'));
+        $this->as($this->owner)->getJson('/api/workforce/payroll')->assertForbidden();
+        $mod = collect(\App\Core\Modules\ModuleCatalogReadModel::forCompany($this->company))->firstWhere('key', 'workforce_payroll');
+        $this->assertSame('never_used', $mod['lifecycle_state']);
+        $this->assertFalse($mod['history_readable']);
+    }
+
+    /** the activity declaration is closed and checkable : tenant tables, each exported by Data Extract */
+    public function test_every_declared_activity_table_is_a_tenant_table_exported_by_data_extract(): void
+    {
+        $exported = [];
+        foreach (\App\Core\DataExtract\DataExtractRegistry::datasets() as $ds) {
+            $exported = array_merge($exported, $ds->tables);
+        }
+        $modules = \App\Core\Modules\ModuleRegistry::definitions();
+        foreach (config('module_history.activity') as $module => $tables) {
+            $this->assertArrayHasKey($module, $modules, "{$module} : a known module");
+            $this->assertNotEmpty($tables);
+            foreach ($tables as $t) {
+                $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn($t, 'company_id'), "{$module} : {$t} is a tenant table");
+                $this->assertContains($t, $exported, "{$module} : {$t} is exported by Data Extract");
+            }
+        }
+        // a module declaring historical routes declares its activity (otherwise it could never be archived)
+        foreach (ModuleHistoryAccess::declaredModules() as $module) {
+            $this->assertNotEmpty(config("module_history.activity.{$module}"), "{$module} declares historical reads : its activity too");
+        }
+    }
+
     public function test_the_route_permission_and_the_company_isolation_still_apply(): void
     {
         $run = $this->payrollRun($this->company);
@@ -132,6 +167,7 @@ class P3bModuleHistoryTest extends TestCase
         $b = $this->company('Other Co');
         $bOwner = User::factory()->create();
         Membership::create(['user_id' => $bOwner->id, 'company_id' => $b->id, 'role' => 'owner']);
+        $this->payrollRun($b, '2026-04-01');
         $this->archive($b);
         $this->as($bOwner, $b)->getJson("/api/workforce/payroll/{$run->id}")->assertNotFound();
         $this->as($bOwner, $b)->getJson('/api/workforce/payroll')->assertOk()->assertJsonMissing(['id' => $run->id]);
@@ -149,6 +185,26 @@ class P3bModuleHistoryTest extends TestCase
         $this->assertTrue($r['success'], json_encode($r['data']));
         $this->as($this->owner)->getJson("/api/workforce/payroll/{$run->id}")->assertOk()->assertHeaderMissing('X-Leezr-Module-State');
         $this->assertSame(ModuleLifecycle::ACTIVE, ModuleLifecycle::state($this->company, 'workforce_payroll'));
+    }
+
+    /** the same policy, another module (P3-c universal coverage) : an archived leave module keeps its requests readable, nothing else */
+    public function test_another_module_uses_the_same_policy(): void
+    {
+        Model::unguard();
+        $emp = \App\Core\Workforce\Employee::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'first_name' => 'Ana', 'last_name' => 'Fictive',
+            'email' => 'ana@p3b.test', 'employee_number' => 'P3B-1', 'hire_date' => '2024-01-01', 'status' => 'active']);
+        $type = \App\Core\Workforce\LeaveType::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'code' => 'CP', 'name' => 'CP', 'accrual_mode' => 'none', 'enabled' => true]);
+        $leave = \App\Core\Workforce\LeaveRequest::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'employee_id' => $emp->id, 'leave_type_id' => $type->id,
+            'date_from' => '2026-03-11', 'date_to' => '2026-03-13', 'days_count_hundredths' => 300, 'status' => 'approved']);
+        Model::reguard();
+        ModuleActivationEngine::disable($this->company, 'workforce_payroll'); // its dependent, deactivated first
+        $this->archive($this->company, 'workforce_leave');
+
+        $this->as($this->owner)->getJson('/api/workforce/leaves')->assertOk()->assertHeader('X-Leezr-Module-State', 'archived');
+        $this->as($this->owner)->getJson("/api/workforce/leaves/{$leave->id}")->assertOk();
+        $this->as($this->owner)->postJson("/api/workforce/leaves/{$leave->id}/cancel")->assertForbidden();
+        $this->as($this->owner)->getJson('/api/workforce/leaves/closing-preview')->assertForbidden(); // a management tool : not declared
+        $this->assertSame('approved', $leave->fresh()->status);
     }
 
     /** the policy is explicit and closed : every declared historical route is a read, carries a permission, names its own module */

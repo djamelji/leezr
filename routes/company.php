@@ -605,13 +605,13 @@ Route::middleware('company.access:use-module,core.audit')->group(function () {
 Route::middleware('company.access:use-module,logistics_shipments')->group(function () {
     // Management routes
     Route::get('/shipments', [ShipmentController::class, 'index'])
-        ->middleware('company.access:use-permission,shipments.view');
+        ->middleware('company.access:use-permission,shipments.view')->middleware('module.history:logistics_shipments');
     Route::post('/shipments', [ShipmentController::class, 'store'])
         ->middleware('company.access:use-permission,shipments.create');
     Route::get('/shipments/assignees', [ShipmentController::class, 'assignees']) // ADR-822
         ->middleware(['company.access:use-permission,shipments.view', 'company.access:use-permission,shipments.assign']);
     Route::get('/shipments/{id}', [ShipmentController::class, 'show'])
-        ->middleware('company.access:use-permission,shipments.view');
+        ->middleware('company.access:use-permission,shipments.view')->middleware('module.history:logistics_shipments');
     // ADR-806/807 — explicit server scopes. COLLECTIVE (any shipment of the company) = shipments.view + the
     // operation permission. OWN (« my deliveries ») = shipments.view_own + the operation, AND the resource
     // rule « assigned to me » checked on the locked row. A permission never replaces the assignment rule.
@@ -625,9 +625,9 @@ Route::middleware('company.access:use-module,logistics_shipments')->group(functi
 
     // Driver routes (strictly separated)
     Route::get('/my-deliveries', [MyDeliveryController::class, 'index'])
-        ->middleware('company.access:use-permission,shipments.view_own');
+        ->middleware('company.access:use-permission,shipments.view_own')->middleware('module.history:logistics_shipments');
     Route::get('/my-deliveries/{id}', [MyDeliveryController::class, 'show'])
-        ->middleware('company.access:use-permission,shipments.view_own');
+        ->middleware('company.access:use-permission,shipments.view_own')->middleware('module.history:logistics_shipments');
     Route::put('/my-deliveries/{id}/status', [MyDeliveryController::class, 'updateStatus'])
         ->middleware(['company.access:use-permission,shipments.view_own', 'company.access:use-permission,shipments.manage_status']);
     Route::post('/my-deliveries/{id}/undo-delivered', [MyDeliveryController::class, 'undoDelivered']) // ADR-962.4 (B5)
@@ -672,13 +672,13 @@ Route::prefix('workforce/referrals')->middleware(['company.access:use-module,wor
     $c = \App\Modules\Workforce\Referral\Http\ReferralController::class;
     $perm = fn (string $p) => 'company.access:use-permission,'.$p;
     // Parrain (salarié)
-    Route::get('mine', [$c, 'overview'])->middleware($perm('workforce_referral.refer'));
+    Route::get('mine', [$c, 'overview'])->middleware($perm('workforce_referral.refer'))->middleware('module.history:workforce_referral');
     Route::post('recommend', [$c, 'recommend'])->middleware([$perm('workforce_referral.refer'), 'throttle:20,1']);
     Route::post('share', [$c, 'share'])->middleware([$perm('workforce_referral.refer'), 'throttle:20,1']);
     Route::post('{id}/withdraw', [$c, 'withdraw'])->whereNumber('id')->middleware($perm('workforce_referral.refer'));
     // RH autorisés
-    Route::get('/', [$c, 'index'])->middleware($perm('workforce_referral.review'));
-    Route::get('{id}', [$c, 'show'])->whereNumber('id')->middleware($perm('workforce_referral.review'));
+    Route::get('/', [$c, 'index'])->middleware($perm('workforce_referral.review'))->middleware('module.history:workforce_referral');
+    Route::get('{id}', [$c, 'show'])->whereNumber('id')->middleware($perm('workforce_referral.review'))->middleware('module.history:workforce_referral');
     Route::post('{id}/decision', [$c, 'decide'])->whereNumber('id')->middleware($perm('workforce_referral.review'));
     Route::post('{id}/convert', [$c, 'convert'])->whereNumber('id')->middleware([$perm('workforce_referral.review'), $perm('workforce.manage')]);
     // Réglages
@@ -796,10 +796,10 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
 // ── ADR-962.79 / 962.80 : Professional incidents (module workforce_incidents) and Discipline (workforce_discipline) ──
 // the perimeter (declarer : his reports / reviewer : company ; never oneself) is applied by the controller (DisciplineAccess)
 Route::prefix('workforce')->middleware('company.access:use-module,workforce_incidents')->group(function () {
-    Route::get('work-incidents', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view');
+    Route::get('work-incidents', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view')->middleware('module.history:workforce_incidents');
     Route::post('work-incidents', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'store'])->middleware(['company.access:use-permission,workforce_incidents.declare', 'throttle:30,1']);
-    Route::get('work-incidents/{id}', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view');
-    Route::get('work-incidents/{id}/documents/{documentId}', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'document'])->whereNumber(['id', 'documentId'])->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view');
+    Route::get('work-incidents/{id}', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view')->middleware('module.history:workforce_incidents');
+    Route::get('work-incidents/{id}/documents/{documentId}', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'document'])->whereNumber(['id', 'documentId'])->middleware('company.access:use-any-permission,workforce_incidents.declare|workforce_incidents.review|workforce_incidents.view')->middleware('module.history:workforce_incidents');
     Route::post('work-incidents/{id}/qualify', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'qualify'])->whereNumber('id')->middleware('company.access:use-permission,workforce_incidents.review');
     Route::post('work-incidents/{id}/cancel', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'cancel'])->whereNumber('id')->middleware('company.access:use-permission,workforce_incidents.review');
 });
@@ -808,9 +808,9 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce_disc
     Route::post('discipline-facts/{id}/confirm-known-on', [\App\Modules\Workforce\Discipline\Http\WorkIncidentController::class, 'factConfirmKnownOn'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.facts_review');
     // ADR-962.81 (D5a) — cases (preparation only) and the module settings
     Route::get('discipline/queue', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'queue'])->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review');
-    Route::get('discipline-cases', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'index'])->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review');
+    Route::get('discipline-cases', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'index'])->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review')->middleware('module.history:workforce_discipline');
     Route::post('discipline-cases', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'store'])->middleware(['company.access:use-permission,workforce_discipline.open', 'throttle:30,1']);
-    Route::get('discipline-cases/{id}', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review');
+    Route::get('discipline-cases/{id}', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review')->middleware('module.history:workforce_discipline');
     Route::post('discipline-cases/{id}/convoke', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'convoke'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.open');
     Route::post('discipline-cases/{id}/interview', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'interview'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.open');
     Route::post('discipline-cases/{id}/abandon', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'abandon'])->whereNumber('id')->middleware('company.access:use-permission,workforce_discipline.open');
@@ -825,7 +825,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce_disc
     Route::post('discipline-cases/{id}/letters', [\App\Modules\Workforce\Discipline\Http\DisciplineSanctionController::class, 'letterPrepare'])->whereNumber('id')->middleware(['company.access:use-any-permission,workforce_discipline.open|workforce_discipline.decide', 'throttle:30,1']);
     Route::post('discipline-cases/{id}/remove-fact', [\App\Modules\Workforce\Discipline\Http\DisciplineCaseController::class, 'removeFact'])->whereNumber('id')->middleware(['company.access:use-permission,workforce_discipline.open', 'throttle:30,1']);
     Route::post('discipline-cases/{id}/cancel-sanction', [\App\Modules\Workforce\Discipline\Http\DisciplineSanctionController::class, 'cancel'])->whereNumber('id')->middleware(['company.access:use-permission,workforce_discipline.decide', 'throttle:30,1']);
-    Route::get('discipline-cases/{id}/documents/{documentId}', [\App\Modules\Workforce\Discipline\Http\DisciplineSanctionController::class, 'document'])->whereNumber(['id', 'documentId'])->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review');
+    Route::get('discipline-cases/{id}/documents/{documentId}', [\App\Modules\Workforce\Discipline\Http\DisciplineSanctionController::class, 'document'])->whereNumber(['id', 'documentId'])->middleware('company.access:use-any-permission,workforce_discipline.open|workforce_discipline.view|workforce_discipline.facts_review')->middleware('module.history:workforce_discipline');
     Route::get('discipline/automation', [\App\Modules\Workforce\Discipline\Http\DisciplineAutomationController::class, 'show'])->middleware('company.access:use-permission,workforce_discipline.settings');
     Route::put('discipline/automation', [\App\Modules\Workforce\Discipline\Http\DisciplineAutomationController::class, 'switches'])->middleware('company.access:use-permission,workforce_discipline.settings');
     Route::post('discipline/automation/rules', [\App\Modules\Workforce\Discipline\Http\DisciplineAutomationController::class, 'saveRule'])->middleware('company.access:use-permission,workforce_discipline.settings');
@@ -1125,7 +1125,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('time-entries/{id}/break/end', [\App\Modules\Workforce\Employees\Http\TimeEntryController::class, 'endBreak'])->middleware($perm('workforce.time_manage'));
 
     // Leave — leave_request to view/create, leave_approve to approve/reject/cancel, leave_manage for types
-    Route::get('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'index'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('leaves/types', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'index'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave')->middleware('module.history:workforce_leave'); // ADR-804
     // ADR-962.73 — changes of the validated Market absence catalog : read (pure) and decided one by one
     Route::get('leaves/reference-review', [\App\Modules\Workforce\Leave\Http\ReferenceReviewController::class, 'index'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
     Route::post('leaves/reference-review/{code}', [\App\Modules\Workforce\Leave\Http\ReferenceReviewController::class, 'decide'])->where('code', '[A-Za-z0-9_\-]{1,50}')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
@@ -1133,7 +1133,7 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('leaves/types/{id}/archive', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'archive'])->whereNumber('id')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     // ADR-965.3 — leave-accrual months missed while the module was off : HR previews then credits or acknowledges them
     $reg = \App\Modules\Workforce\Leave\Http\LeaveAccrualRegularisationController::class;
-    Route::get('leaves/accrual-regularisations', [$reg, 'index'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
+    Route::get('leaves/accrual-regularisations', [$reg, 'index'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave')->middleware('module.history:workforce_leave');
     Route::get('leaves/accrual-regularisations/{period}', [$reg, 'preview'])->where('period', '\d{4}-\d{2}')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
     Route::post('leaves/accrual-regularisations/{period}', [$reg, 'decide'])->where('period', '\d{4}-\d{2}')->middleware($perm('workforce.leave_manage'))->middleware(['company.access:use-module,workforce_leave', 'throttle:20,1']);
     Route::get('leaves/closing-preview', [\App\Modules\Workforce\Leave\LeaveClosingController::class, 'preview'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // C5 (ADR-909) : consequences only, never applied
@@ -1142,19 +1142,19 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('leaves/types/{id}/paid-leave', [\App\Modules\Workforce\Leave\Http\PaidLeaveSetupController::class, 'adopt'])->whereNumber('id')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave');
     Route::put('leaves/types/{id}', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'update'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::delete('leaves/types/{id}', [\App\Modules\Workforce\Employees\Http\LeaveTypeController::class, 'destroy'])->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
-    Route::get('leaves/calendar', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'calendar'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
-    Route::get('leaves/statistics', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'statistics'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
-    Route::get('leaves', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'index'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('leaves/calendar', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'calendar'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave')->middleware('module.history:workforce_leave'); // ADR-804
+    Route::get('leaves/statistics', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'statistics'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave')->middleware('module.history:workforce_leave'); // ADR-804
+    Route::get('leaves', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'index'])->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave')->middleware('module.history:workforce_leave'); // ADR-804
     Route::post('leaves', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'store'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/deduction-preview', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'deductionPreview'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('employees/{employeeId}/leave-adjustments', [\App\Modules\Workforce\Employees\Http\LeaveAdjustmentController::class, 'store'])->whereNumber('employeeId')->middleware($perm('workforce.leave_manage'))->middleware('company.access:use-module,workforce_leave'); // ADR-895 : ajustement de solde audité
-    Route::get('leaves/balances', \App\Modules\Workforce\Employees\Http\LeaveTeamBalanceController::class)->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave'); // ADR-804 // ADR-823 : soldes de l'équipe (périmètre)
-    Route::get('leaves/{id}', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'show'])->whereNumber('id')->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('leaves/balances', \App\Modules\Workforce\Employees\Http\LeaveTeamBalanceController::class)->middleware('company.access:use-any-permission,workforce.leave_request|workforce.leave_view_all|workforce.leave_approve|workforce.leave_manage')->middleware('company.access:use-module,workforce_leave')->middleware('module.history:workforce_leave'); // ADR-804 // ADR-823 : soldes de l'équipe (périmètre)
+    Route::get('leaves/{id}', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'show'])->whereNumber('id')->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave')->middleware('module.history:workforce_leave'); // ADR-804
     Route::get('leaves/{id}/impacted-shifts', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'impactedShifts'])->whereNumber('id')->middleware($perm('workforce.leave_approve'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/{id}/approve', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'approve'])->whereNumber('id')->middleware($perm('workforce.leave_approve'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/{id}/reject', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'reject'])->whereNumber('id')->middleware($perm('workforce.leave_approve'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
     Route::post('leaves/{id}/cancel', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'cancel'])->whereNumber('id')->middleware($perm('workforce.leave_approve'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
-    Route::get('employees/{employeeId}/leave-balances', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'balances'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave'); // ADR-804
+    Route::get('employees/{employeeId}/leave-balances', [\App\Modules\Workforce\Employees\Http\LeaveController::class, 'balances'])->middleware($perm('workforce.leave_request'))->middleware('company.access:use-module,workforce_leave')->middleware('module.history:workforce_leave'); // ADR-804
 });
 
 // ── Workforce Planning ────────────────────────────────────────
@@ -1165,19 +1165,19 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     $planningWriteScope = \App\Modules\Workforce\Security\EnsurePlanningWriteInScope::class;
 
     // Work Locations
-    Route::get('locations', [\App\Modules\Workforce\Planning\Http\WorkLocationController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('locations', [\App\Modules\Workforce\Planning\Http\WorkLocationController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('locations', [\App\Modules\Workforce\Planning\Http\WorkLocationController::class, 'store'])->middleware($perm('workforce.planning_manage'));
     Route::put('locations/{id}', [\App\Modules\Workforce\Planning\Http\WorkLocationController::class, 'update'])->middleware($perm('workforce.planning_manage'));
     Route::delete('locations/{id}', [\App\Modules\Workforce\Planning\Http\WorkLocationController::class, 'destroy'])->middleware($perm('workforce.planning_manage'));
 
     // Coverage categories (catalogue) — Smart Planning Lot A
-    Route::get('coverage-categories', [\App\Modules\Workforce\Planning\Http\CoverageCategoryController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('coverage-categories', [\App\Modules\Workforce\Planning\Http\CoverageCategoryController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('coverage-categories', [\App\Modules\Workforce\Planning\Http\CoverageCategoryController::class, 'store'])->middleware($perm('workforce.coverage_manage'));
     Route::put('coverage-categories/{id}', [\App\Modules\Workforce\Planning\Http\CoverageCategoryController::class, 'update'])->middleware($perm('workforce.coverage_manage'));
     Route::delete('coverage-categories/{id}', [\App\Modules\Workforce\Planning\Http\CoverageCategoryController::class, 'destroy'])->middleware($perm('workforce.coverage_manage'));
 
     // Activity presets (catalogue de tâches types) — Smart Planning M2 (ADR-725). Lecture planning_view, écriture planning_manage.
-    Route::get('activity-presets', [\App\Modules\Workforce\Planning\Http\ActivityPresetController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('activity-presets', [\App\Modules\Workforce\Planning\Http\ActivityPresetController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('activity-presets', [\App\Modules\Workforce\Planning\Http\ActivityPresetController::class, 'store'])->middleware($perm('workforce.planning_manage'));
     Route::put('activity-presets/{id}', [\App\Modules\Workforce\Planning\Http\ActivityPresetController::class, 'update'])->middleware($perm('workforce.planning_manage'));
     Route::delete('activity-presets/{id}', [\App\Modules\Workforce\Planning\Http\ActivityPresetController::class, 'destroy'])->middleware($perm('workforce.planning_manage'));
@@ -1187,11 +1187,11 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::post('presets/import', [\App\Modules\Workforce\Presets\Http\WorkforcePresetController::class, 'import'])->middleware($perm('workforce.planning_manage'));
 
     // Favoris personnels — Smart Planning M5 (ADR-728).
-    Route::get('favorites', [\App\Modules\Workforce\Favorites\Http\WorkforceFavoriteController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('favorites', [\App\Modules\Workforce\Favorites\Http\WorkforceFavoriteController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('favorites/toggle', [\App\Modules\Workforce\Favorites\Http\WorkforceFavoriteController::class, 'toggle'])->middleware($perm('workforce.planning_view'));
 
     // Week templates (semaines types) — Smart Planning M3 (ADR-726). capture AVANT {id}. Lecture planning_view, écriture planning_manage.
-    Route::get('week-templates', [\App\Modules\Workforce\Planning\Http\WeekTemplateController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('week-templates', [\App\Modules\Workforce\Planning\Http\WeekTemplateController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('week-templates', [\App\Modules\Workforce\Planning\Http\WeekTemplateController::class, 'store'])->middleware($perm('workforce.planning_manage'));
     Route::post('week-templates/capture', [\App\Modules\Workforce\Planning\Http\WeekTemplateController::class, 'capture'])->middleware($perm('workforce.planning_manage'));
     Route::post('week-templates/{id}/preview', [\App\Modules\Workforce\Planning\Http\WeekTemplateController::class, 'preview'])->middleware($perm('workforce.planning_view'));
@@ -1202,21 +1202,21 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::delete('week-templates/{id}', [\App\Modules\Workforce\Planning\Http\WeekTemplateController::class, 'destroy'])->middleware($perm('workforce.planning_manage'));
 
     // Coverage requirements (besoins de personnel) — Smart Planning SP1a
-    Route::get('coverage', [\App\Modules\Workforce\Planning\Http\CoverageRequirementController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('coverage', [\App\Modules\Workforce\Planning\Http\CoverageRequirementController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('coverage/replicate', [\App\Modules\Workforce\Planning\Http\CoverageRequirementController::class, 'replicate'])->middleware($perm('workforce.coverage_manage'));
-    Route::get('coverage/summary', [\App\Modules\Workforce\Planning\Http\CoverageRequirementController::class, 'summary'])->middleware($perm('workforce.planning_view'));
+    Route::get('coverage/summary', [\App\Modules\Workforce\Planning\Http\CoverageRequirementController::class, 'summary'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('coverage', [\App\Modules\Workforce\Planning\Http\CoverageRequirementController::class, 'store'])->middleware($perm('workforce.coverage_manage'));
     Route::put('coverage/{id}', [\App\Modules\Workforce\Planning\Http\CoverageRequirementController::class, 'update'])->middleware($perm('workforce.coverage_manage'));
     Route::delete('coverage/{id}', [\App\Modules\Workforce\Planning\Http\CoverageRequirementController::class, 'destroy'])->middleware($perm('workforce.coverage_manage'));
 
     // Schedule Templates
-    Route::get('templates', [\App\Modules\Workforce\Planning\Http\ScheduleTemplateController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('templates', [\App\Modules\Workforce\Planning\Http\ScheduleTemplateController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('templates', [\App\Modules\Workforce\Planning\Http\ScheduleTemplateController::class, 'store'])->middleware($perm('workforce.planning_manage'));
     Route::put('templates/{id}', [\App\Modules\Workforce\Planning\Http\ScheduleTemplateController::class, 'update'])->middleware($perm('workforce.planning_manage'));
     Route::delete('templates/{id}', [\App\Modules\Workforce\Planning\Http\ScheduleTemplateController::class, 'destroy'])->middleware($perm('workforce.planning_manage'));
 
     // Scheduled activities (multi-activités dans un shift) — Smart Planning SP1b
-    Route::get('activities', [\App\Modules\Workforce\Planning\Http\ScheduledActivityController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('activities', [\App\Modules\Workforce\Planning\Http\ScheduledActivityController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('activities', [\App\Modules\Workforce\Planning\Http\ScheduledActivityController::class, 'store'])->middleware($perm('workforce.planning_manage'));
     Route::put('activities/{id}', [\App\Modules\Workforce\Planning\Http\ScheduledActivityController::class, 'update'])->middleware($perm('workforce.planning_manage'));
     Route::post('activities/{id}/cancel', [\App\Modules\Workforce\Planning\Http\ScheduledActivityController::class, 'cancel'])->middleware($perm('workforce.planning_manage'));
@@ -1224,13 +1224,13 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::delete('activities/{id}', [\App\Modules\Workforce\Planning\Http\ScheduledActivityController::class, 'destroy'])->middleware($perm('workforce.planning_manage'));
 
     // Shifts
-    Route::get('shifts/week', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'week'])->middleware($perm('workforce.planning_view'));
-    Route::get('shifts/calendar', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'calendar'])->middleware($perm('workforce.planning_view'));
+    Route::get('shifts/week', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'week'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
+    Route::get('shifts/calendar', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'calendar'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     // W-G4A : tableau Planning (shifts + absences + conflits) + comparaison prévu/réalisé.
-    Route::get('shifts/board', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'board'])->middleware($perm('workforce.planning_view'));
+    Route::get('shifts/board', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'board'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::get('shifts/comparison', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'comparison'])->middleware($perm('workforce.planning_view'));
     Route::get('shifts/availability', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'availability'])->middleware($perm('workforce.planning_manage')); // W-G4B
-    Route::get('shifts/statistics', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'statistics'])->middleware($perm('workforce.planning_view'));
+    Route::get('shifts/statistics', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'statistics'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     // ADR-719 — prévisualisation sureffectif (lecture) avant affectation.
     Route::post('shifts/overstaffing-preview', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'overstaffingPreview'])->middleware($perm('workforce.planning_view'));
     // ADR-720 — application groupée de modèle : prévisualisation (view) + commit atomique (manage).
@@ -1244,20 +1244,20 @@ Route::prefix('workforce/planning')->middleware('company.access:use-module,workf
     Route::post('shifts/copy', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copy'])->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/copy-week/preview', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeekPreview'])->middleware($perm('workforce.planning_view'));
     Route::post('shifts/copy-week/apply', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeekApply'])->middleware($perm('workforce.planning_manage'));
-    Route::get('shifts', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'index'])->middleware($perm('workforce.planning_view'));
+    Route::get('shifts', [\App\Modules\Workforce\Planning\Http\ShiftQueryController::class, 'index'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('shifts', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'store'])->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13
-    Route::get('employees/{employeeId}/functions-held', [\App\Modules\Workforce\Functions\EmployeeFunctionController::class, 'heldAt'])->whereNumber('employeeId')->middleware($perm('workforce.planning_view')); // Lot 2
+    Route::get('employees/{employeeId}/functions-held', [\App\Modules\Workforce\Functions\EmployeeFunctionController::class, 'heldAt'])->whereNumber('employeeId')->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning'); // Lot 2
     Route::post('shifts/publish', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'publish'])->middleware('company.access:use-any-permission,workforce.planning_publish|workforce.planning_publish_team');
     // C2.2 (ADR-907) — prospective compliance : alerts of the planned weeks + preview of a publication (read only)
     Route::post('shifts/publish/preview', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'publishPreview'])->middleware($perm('workforce.planning_view'));
-    Route::get('compliance', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'board'])->middleware($perm('workforce.planning_view'));
+    Route::get('compliance', [\App\Modules\Workforce\Planning\Http\PlanningComplianceController::class, 'board'])->middleware($perm('workforce.planning_view'))->middleware('module.history:workforce_planning');
     Route::post('shifts/bulk', [\App\Modules\Workforce\Planning\Http\ShiftController::class, 'bulkCreate'])->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13
     Route::post('shifts/copy-week', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'copyWeek'])->middleware($perm('workforce.planning_manage'));
     Route::post('shifts/{id}/duplicate', [\App\Modules\Workforce\Planning\Http\ShiftOperationController::class, 'duplicate'])->whereNumber('id')->middleware([$perm('workforce.planning_manage'), $planningWriteScope]); // ADR-962.13 : source too
     // ADR-904 — presence incidents (time perimeter) : list, detail, request a justification, decide
-    Route::get('presence-incidents', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify');
-    Route::get('presence-incidents/{id}', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify');
-    Route::get('presence-incidents/{id}/document', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'document'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify'); // ADR-962.76
+    Route::get('presence-incidents', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'index'])->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify')->middleware('module.history:workforce_planning');
+    Route::get('presence-incidents/{id}', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'show'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify')->middleware('module.history:workforce_planning');
+    Route::get('presence-incidents/{id}/document', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'document'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve|workforce.timesheet_approve_team|workforce.presence_qualify')->middleware('module.history:workforce_planning'); // ADR-962.76
     // decide : time_manage (whole company) or timesheet_approve_team (own team only — the perimeter is applied by the controller)
     Route::post('presence-incidents/{id}/request-justification', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'requestJustification'])->whereNumber('id')->middleware('company.access:use-any-permission,workforce.time_manage|workforce.timesheet_approve_team|workforce.presence_qualify'); // C3.1 : + presence_qualify (perimeter checked by the controller)
     Route::get('presence-detection/health', [\App\Modules\Workforce\Presence\Http\PresenceIncidentController::class, 'detectionHealth'])
@@ -1342,21 +1342,21 @@ Route::prefix('workforce/dsn')->middleware('company.access:use-module,workforce_
 Route::prefix('workforce/documents')->middleware('company.access:use-module,workforce_documents')->group(function () {
     // ANO-014: view to read, generate to produce documents/payslips.
     $perm = fn (string $key) => 'company.access:use-permission,'.$key;
-    Route::get('statistics', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'statistics'])->middleware($perm('workforce_documents.view'));
+    Route::get('statistics', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'statistics'])->middleware($perm('workforce_documents.view'))->middleware('module.history:workforce_documents');
     Route::get('templates', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'templates'])->middleware($perm('workforce_documents.view')); // W-G1 : modèles disponibles pour le sélecteur
-    Route::get('/', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'index'])->middleware($perm('workforce_documents.view'));
+    Route::get('/', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'index'])->middleware($perm('workforce_documents.view'))->middleware('module.history:workforce_documents');
     Route::post('generate', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'generate'])->middleware($perm('workforce_documents.generate'));
     Route::post('payslip-drafts', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'generatePayslipDrafts'])->middleware($perm('workforce_documents.generate'));
     Route::post('payslip-official', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'generateOfficialPayslips'])->middleware($perm('workforce_documents.generate'));
-    Route::get('payroll-run/{runId}', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'forPayrollRun'])->middleware($perm('workforce_documents.view'));
+    Route::get('payroll-run/{runId}', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'forPayrollRun'])->middleware($perm('workforce_documents.view'))->middleware('module.history:workforce_documents');
     // ADR-771 — dossier d'un collaborateur : ses documents générés (contrat compris), par RÉFÉRENCE ;
     // la version signée au même endroit. Périmètre + confidentialité de la rémunération : autorité unique.
     $g = \App\Modules\Workforce\Documents\Http\EmployeeGeneratedDocumentController::class;
     $open = \App\Modules\Workforce\Documents\Security\EnsureCanOpenGeneratedDocument::class;
-    Route::get('by-employee/{employeeId}', [$g, 'byEmployee'])->whereNumber('employeeId')->middleware([$perm('workforce_documents.view'), \App\Modules\Workforce\Security\EnsureEmployeeInScope::class]);
-    Route::get('{id}/signed', [$g, 'signed'])->whereNumber('id')->middleware([$perm('workforce_documents.view'), $open]);
-    Route::get('{id}/download', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'download'])->middleware($perm('workforce_documents.view')); // ADR-634 : téléchargement authentifié
-    Route::get('{id}', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'show'])->middleware($perm('workforce_documents.view'));
+    Route::get('by-employee/{employeeId}', [$g, 'byEmployee'])->whereNumber('employeeId')->middleware([$perm('workforce_documents.view'), \App\Modules\Workforce\Security\EnsureEmployeeInScope::class])->middleware('module.history:workforce_documents');
+    Route::get('{id}/signed', [$g, 'signed'])->whereNumber('id')->middleware([$perm('workforce_documents.view'), $open])->middleware('module.history:workforce_documents');
+    Route::get('{id}/download', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'download'])->middleware($perm('workforce_documents.view'))->middleware('module.history:workforce_documents'); // ADR-634 : téléchargement authentifié
+    Route::get('{id}', [\App\Modules\Workforce\Documents\Http\WorkforceDocumentController::class, 'show'])->middleware($perm('workforce_documents.view'))->middleware('module.history:workforce_documents');
 });
 
 // ── Workforce Contract (ADR-647, W-CONTRACT-1) — module distinct, réutilise les docs horizontaux ──
@@ -1394,20 +1394,20 @@ Route::prefix('workforce/signature')->middleware('company.access:use-module,work
     Route::get('me/{id}/download', [$me, 'download'])->whereNumber('id');
     Route::get('options', [$s, 'options'])->middleware($perm('workforce_signature.view'));
     Route::get('eligible-documents', [$s, 'eligibleDocuments'])->middleware($perm('workforce_signature.request'));
-    Route::get('by-employee/{employeeId}', [$s, 'byEmployee'])->whereNumber('employeeId')->middleware($perm('workforce_signature.view'));
+    Route::get('by-employee/{employeeId}', [$s, 'byEmployee'])->whereNumber('employeeId')->middleware($perm('workforce_signature.view'))->middleware('module.history:workforce_signature');
     Route::get('settings', [$s, 'getSettings'])->middleware($perm('workforce_signature.admin'));
     Route::put('settings', [$s, 'updateSettings'])->middleware($perm('workforce_signature.admin'));
-    Route::get('/', [$s, 'index'])->middleware($perm('workforce_signature.view'));
+    Route::get('/', [$s, 'index'])->middleware($perm('workforce_signature.view'))->middleware('module.history:workforce_signature');
     Route::post('/', [$s, 'store'])->middleware($perm('workforce_signature.request'));
-    Route::get('{id}', [$s, 'show'])->whereNumber('id')->middleware($perm('workforce_signature.view'));
+    Route::get('{id}', [$s, 'show'])->whereNumber('id')->middleware($perm('workforce_signature.view'))->middleware('module.history:workforce_signature');
     // W-SIGNATURE-12 — supervision opérationnelle + registre des certificats (lecture seule, agrégé/non sensible).
     Route::get('supervision', [$s, 'supervision'])->middleware($perm('workforce_signature.view_evidence'));
     Route::get('reconciliation', [$s, 'reconciliation'])->middleware($perm('workforce_signature.view_evidence'));
-    Route::get('certificates', [$s, 'certificates'])->middleware($perm('workforce_signature.view_evidence'));
-    Route::get('{id}/evidence-package', [$s, 'evidencePackage'])->whereNumber('id')->middleware($perm('workforce_signature.view_evidence'));
-    Route::get('{id}/evidence', [$s, 'evidence'])->whereNumber('id')->middleware($perm('workforce_signature.view_evidence'));
-    Route::get('{id}/download', [$s, 'downloadSigned'])->whereNumber('id')->middleware([$perm('workforce_signature.view'), \App\Modules\Workforce\Documents\Security\EnsureCanOpenGeneratedDocument::class.':signature']); // ADR-771
-    Route::get('{id}/verify', [$s, 'verify'])->whereNumber('id')->middleware($perm('workforce_signature.view'));
+    Route::get('certificates', [$s, 'certificates'])->middleware($perm('workforce_signature.view_evidence'))->middleware('module.history:workforce_signature');
+    Route::get('{id}/evidence-package', [$s, 'evidencePackage'])->whereNumber('id')->middleware($perm('workforce_signature.view_evidence'))->middleware('module.history:workforce_signature');
+    Route::get('{id}/evidence', [$s, 'evidence'])->whereNumber('id')->middleware($perm('workforce_signature.view_evidence'))->middleware('module.history:workforce_signature');
+    Route::get('{id}/download', [$s, 'downloadSigned'])->whereNumber('id')->middleware([$perm('workforce_signature.view'), \App\Modules\Workforce\Documents\Security\EnsureCanOpenGeneratedDocument::class.':signature'])->middleware('module.history:workforce_signature'); // ADR-771
+    Route::get('{id}/verify', [$s, 'verify'])->whereNumber('id')->middleware($perm('workforce_signature.view'))->middleware('module.history:workforce_signature');
     Route::post('{id}/cancel', [$s, 'cancel'])->whereNumber('id')->middleware($perm('workforce_signature.manage'));
     Route::post('{id}/remind', [$s, 'remind'])->whereNumber('id')->middleware($perm('workforce_signature.manage'));
     // W-SIGNATURE-9 (§3) — réinitialisation de la clé d'un signataire (révoque + ré-invite). L'émetteur ne signe jamais.

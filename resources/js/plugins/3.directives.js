@@ -45,6 +45,23 @@ export default function registerDirectives(app) {
   }
 
   app.directive('platform-can', { mounted: platformCan, updated: platformCan })
+
+  // P3-c — `v-write` marks a write control (no permission of its own to check) : hidden on an archived module's read-only
+  // history. The server refuses the write anyway (403) : this keeps a reader from meeting a control that cannot work.
+  const write = (el, binding) => {
+    const hide = isHistoryReadOnly(binding.instance?.$route)
+
+    if (hide) {
+      el.dataset.historyHidden = '1'
+      el.style.setProperty('display', 'none', 'important')
+    }
+    else if (el.dataset.historyHidden) { // only undoes its own hiding (never another directive's or v-show's)
+      delete el.dataset.historyHidden
+      el.style.removeProperty('display')
+    }
+  }
+
+  app.directive('write', { mounted: write, updated: write })
 }
 
 function updateVisibility(el, binding) {

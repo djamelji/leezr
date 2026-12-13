@@ -4,7 +4,7 @@ import { formatDateTime } from '@/utils/datetime'
 import { useDeliveryStore } from '@/modules/logistics-shipments/stores/delivery.store'
 import AppDialog from '@/components/app/AppDialog.vue'
 
-definePage({ meta: { module: 'logistics_shipments', surface: 'operations', permission: 'shipments.view_own' } })
+definePage({ meta: { module: 'logistics_shipments', moduleHistory: true, surface: 'operations', permission: 'shipments.view_own' } })
 
 const { t } = useI18n()
 const deliveryStore = useDeliveryStore()
@@ -203,7 +203,7 @@ onMounted(async () => {
       <VBtn
         v-for="tr in availableTransitions"
         :key="tr.status"
-        v-can="'shipments.manage_status'"
+        v-can.write="'shipments.manage_status'"
         :color="tr.color"
         :prepend-icon="tr.icon"
         :loading="isChangingStatus"

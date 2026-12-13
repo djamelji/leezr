@@ -12,6 +12,7 @@ import { $api } from '@/utils/api'
 import { openApiFile } from '@/utils/pdf'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDate, formatDateTime, localIsoDate } from '@/utils/datetime'
+import { useModuleHistory } from '@/composables/useModuleHistory'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -44,9 +45,11 @@ async function load() {
 }
 watch(() => [props.modelValue, props.caseId], ([open]) => { if (open) { action.value = null; errors.value = {}; load() } }, { immediate: true })
 
+const { readOnly } = useModuleHistory() // P3-c : an archived module's history is read-only
+
 const actions = computed(() => {
   const x = c.value
-  if (!x) return []
+  if (!x || readOnly.value) return []
   const out = []
   const letters = (x.letters?.available || []).filter(p => (p === 'convocation' ? can.value.conduct : can.value.decide))
   if (letters.length) out.push('prepareLetter')
@@ -313,7 +316,7 @@ const regulatory = f => (f.regulatory?.status === 'unavailable'
               :label="f.state_label"
             />
             <VBtn
-              v-if="c.status === 'draft' && can.conduct && f.case_id === c.id"
+              v-if="!readOnly && c.status === 'draft' && can.conduct && f.case_id === c.id"
               size="small"
               variant="text"
               color="secondary"

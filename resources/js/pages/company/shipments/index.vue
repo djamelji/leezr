@@ -5,8 +5,9 @@ import { formatDateTime } from '@/utils/datetime'
 import { useAuthStore } from '@/core/stores/auth'
 import { useShipmentStore } from '@/modules/logistics-shipments/stores/shipment.store'
 import { useDisplay } from 'vuetify'
+import { useModuleHistory } from '@/composables/useModuleHistory'
 
-definePage({ meta: { module: 'logistics_shipments', surface: 'operations', permission: 'shipments.view' } })
+definePage({ meta: { module: 'logistics_shipments', moduleHistory: true, historyEntry: true, surface: 'operations', permission: 'shipments.view' } })
 
 const { t } = useI18n()
 const auth = useAuthStore()
@@ -19,7 +20,8 @@ const unassignedOnly = ref(useRoute().query.assignment === 'unassigned') // ADR-
 const statusFilter = ref(typeof useRoute().query.status === 'string' ? useRoute().query.status : '') // ADR-776 : lien filtré depuis l'accueil
 const searchQuery = ref('')
 
-const canManage = computed(() => auth.hasPermission('shipments.create'))
+const { readOnly } = useModuleHistory() // P3-c : an archived module's history is read-only
+const canManage = computed(() => auth.hasPermission('shipments.create') && !readOnly.value)
 const canViewOwnDeliveries = computed(() => auth.hasPermission('shipments.view_own') || auth.isOwner)
 
 const headers = computed(() => [

@@ -5,11 +5,12 @@
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import { useDisplay } from 'vuetify'
+import { useModuleHistory } from '@/composables/useModuleHistory'
 
 // ADR-962.31 (E-004) — a load failure is said (no blank page) ; withdrawing asks first and says what happens (the link
 // stops working at once, what was typed is erased, final) ; dialogs fill the phone screen ; with no programme
 // configured, the positions are not offered.
-definePage({ meta: { module: 'workforce_referral', permission: 'workforce_referral.refer' } })
+definePage({ meta: { module: 'workforce_referral', moduleHistory: true, permission: 'workforce_referral.refer' } })
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
@@ -26,8 +27,9 @@ const load = async () => {
 }
 onMounted(load)
 
-const canRecommend = computed(() => ['recommend', 'both'].includes(data.value?.mode))
-const canShare = computed(() => ['share', 'both'].includes(data.value?.mode))
+const { readOnly } = useModuleHistory() // P3-c : an archived module's history is read-only
+const canRecommend = computed(() => !readOnly.value && ['recommend', 'both'].includes(data.value?.mode))
+const canShare = computed(() => !readOnly.value && ['share', 'both'].includes(data.value?.mode))
 
 // ── Recommander un proche ──
 const recommendOpen = ref(false)
@@ -188,6 +190,7 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
               </VBtn>
               <VBtn
                 v-if="canShare"
+                v-write
                 variant="text"
                 prepend-icon="tabler-share"
                 :data-test="`referral-share-${job.id}`"

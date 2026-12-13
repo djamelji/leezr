@@ -209,7 +209,9 @@ class Adr806ModuleCoherenceShipmentsTest extends TestCase
         $this->assertFalse($item['continues']);
 
         CompanyModuleActivationReason::where('company_id', $this->company->id)->where('module_key', 'logistics_shipments')->delete();
-        $this->as($dispatcher)->getJson('/api/shipments')->assertForbidden();
+        // P3 (D-P3-1) : its history stays readable (archived), nothing new is created
+        $this->as($dispatcher)->getJson('/api/shipments')->assertOk()->assertHeader('X-Leezr-Module-State', 'archived');
+        $this->as($dispatcher)->postJson('/api/shipments', ['destination_address' => 'Quai 5'])->assertForbidden();
         $this->assertSame(2, Shipment::withoutGlobalScopes()->where('company_id', $this->company->id)->count(), 'nothing deleted');
 
         CompanyModuleActivationReason::create(['company_id' => $this->company->id, 'module_key' => 'logistics_shipments', 'reason' => CompanyModuleActivationReason::REASON_DIRECT]);

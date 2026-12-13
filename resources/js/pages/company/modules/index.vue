@@ -6,6 +6,8 @@ definePage({ meta: { surface: 'structure', module: 'core.modules', permission: '
 import { useAuthStore } from '@/core/stores/auth'
 import { useModuleStore } from '@/core/stores/module'
 import { useAppToast } from '@/composables/useAppToast'
+import { useCan } from '@/composables/useCan'
+import ModuleWhen from './_ModuleWhen.vue'
 import { formatMoney } from '@/utils/money'
 import { formatDate } from '@/utils/datetime'
 import { useRouter } from 'vue-router'
@@ -85,6 +87,21 @@ const reactivateModuleName = ref('')
 const reactivateDeactivateDate = ref(null)
 
 const canManage = computed(() => auth.roleLevel === 'management')
+
+// P3-c — an archived module (deactivated after being used, its data kept) : consult its history read-only on its own
+// screens (the page it declares as history entry), extract its data (the P2 personalised request, preselected). Each link
+// is offered only if it would open for this person (canOpen : the router's own rules).
+const { canOpen } = useCan()
+const isArchived = mod => mod.lifecycle_state === 'archived' && !mod.lifecycle
+const historyTo = mod => {
+  if (!mod.history_readable) return null
+
+  const entry = router.getRoutes().find(r => r.meta?.module === mod.key && r.meta?.historyEntry)
+
+  return entry && canOpen({ name: entry.name }) ? { name: entry.name } : null
+}
+
+const extractTo = mod => ({ path: '/company/data', query: { extract: mod.key } })
 
 // --- Contact sales dialog state ---
 const showContactDialog = ref(false)
@@ -428,6 +445,8 @@ const activateModule = async module => {
   // ADR-821 — modules sans achat : aperçu serveur (dépendances ajoutées, blocages commerciaux), puis confirmation.
   activationTarget.value = module
   activationPreview.value = null
+  activationWhen.value = 'now'
+  activationDate.value = ''
   activationDialog.value = true
   try { activationPreview.value = await $api(`/modules/${module.key}/activation-preview`) }
   catch (error) { activationDialog.value = false; errorMessage.value = error?.data?.message || t('companyModules.failedToToggle') }
@@ -437,9 +456,37 @@ const activateModule = async module => {
 const activationDialog = ref(false)
 const activationTarget = ref(null)
 const activationPreview = ref(null)
+
+// P3-c — now or on a chosen date (activation / deactivation of a module not billed on its own : the server decides)
+const activationWhen = ref('now')
+const activationDate = ref('')
+const deactivateWhen = ref('now')
+const deactivateDate = ref('')
+const canChooseDeactivationDate = computed(() => !!deactivatePreview.value && !deactivatePreview.value.has_addon && deactivateTarget.value?.pricing_mode !== 'addon')
+
 const confirmActivation = async () => {
   activationDialog.value = false
-  if (activationTarget.value) await doToggle(activationTarget.value.key, false)
+  if (!activationTarget.value) return
+  if (activationWhen.value === 'date' && activationDate.value) {
+    const mod = activationTarget.value
+
+    togglingKey.value = mod.key
+    errorMessage.value = ''
+    try {
+      const res = await moduleStore.scheduleActivation(mod.key, activationDate.value)
+
+      toast(t('companyModules.when.activationScheduled', { module: modName(mod), date: formatPeriodEnd(res?.scheduled?.effective_at || activationDate.value) }), 'success')
+    }
+    catch (error) {
+      errorMessage.value = error?.data?.message || t('companyModules.failedToToggle')
+    }
+    finally {
+      togglingKey.value = null
+    }
+
+    return
+  }
+  await doToggle(activationTarget.value.key, false)
 }
 const deactivateCascade = ref(false)
 const deactivateDependents = computed(() => deactivatePreview.value?.dependents || [])
@@ -459,6 +506,8 @@ const requestDeactivation = async module => {
   deactivateImpact.value = null
   deactivateDialog.value = true
   deactivateCascade.value = false
+  deactivateWhen.value = 'now'
+  deactivateDate.value = ''
   // ADR-821 : modules actifs qui dépendent de celui-ci (et, pour une option payante, l'aperçu commercial)
   moduleStore.fetchDeactivationPreview(module.key).then(r => { deactivatePreview.value = { ...(deactivatePreview.value || {}), ...r } }).catch(() => {})
   // ADR-805 : processus en cours / documents émis concernés (lecture seule, la désactivation ne change pas)
@@ -483,7 +532,7 @@ const confirmDeactivation = async () => {
   deactivateDialog.value = false
   if (deactivateTarget.value) {
     errorMessage.value = ''
-    await doToggle(deactivateTarget.value.key, true, deactivateCascade.value)
+    await doToggle(deactivateTarget.value.key, true, deactivateCascade.value, deactivateWhen.value === 'date' && canChooseDeactivationDate.value ? deactivateDate.value : null)
     deactivateTarget.value = null
   }
 }
@@ -531,7 +580,7 @@ const cancelLifecycle = async mod => {
   }
 }
 
-const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
+const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = null) => {
   togglingKey.value = key
   errorMessage.value = ''
 
@@ -540,7 +589,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
 
   try {
     if (isCurrentlyEnabled) {
-      const res = await moduleStore.disableModule(key, cascade)
+      const res = await moduleStore.disableModule(key, cascade, effectiveAt)
 
       // P3-a — a paid option stays available until the end of the period paid : the date is said, not « deactivated »
       toast(res?.scheduled
@@ -784,6 +833,18 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             >
               {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: formatPeriodEnd(mod.lifecycle.effective_at) }) }}
             </VChip>
+            <!-- P3-c — deactivated after being used : its data are kept and consultable -->
+            <VChip
+              v-if="isArchived(mod)"
+              color="secondary"
+              size="small"
+              label
+              class="mb-1"
+              prepend-icon="tabler-archive"
+              :data-test="`module-archived-${mod.key}`"
+            >
+              {{ t('companyModules.history.archived') }}
+            </VChip>
             <div
               v-if="!mod.is_active && modulePriceLabel(mod)"
               class="text-body-2 font-weight-medium"
@@ -839,6 +900,28 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             >
               {{ t('companyModules.details') }}
             </VBtn>
+            <template v-if="isArchived(mod)">
+              <VBtn
+                v-if="historyTo(mod)"
+                variant="text"
+                size="small"
+                prepend-icon="tabler-history"
+                :to="historyTo(mod)"
+                :data-test="`module-history-${mod.key}`"
+              >
+                {{ t('companyModules.history.consult') }}
+              </VBtn>
+              <VBtn
+                v-if="canManage"
+                variant="text"
+                size="small"
+                prepend-icon="tabler-file-export"
+                :to="extractTo(mod)"
+                :data-test="`module-extract-${mod.key}`"
+              >
+                {{ t('companyModules.history.extract') }}
+              </VBtn>
+            </template>
             <VSpacer />
             <template v-if="canManage">
               <VBtn
@@ -983,6 +1066,12 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             >
               {{ t(`companyModules.blocked.${b.reason}`, { module: quoteName(b.module) }) }}
             </VAlert>
+            <ModuleWhen
+              v-if="activationPreview.can_activate"
+              v-model:mode="activationWhen"
+              v-model:date="activationDate"
+              action="activate"
+            />
           </template>
         </VCardText>
         <VCardActions>
@@ -996,7 +1085,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
           <VBtn
             color="primary"
             variant="elevated"
-            :disabled="!activationPreview?.can_activate"
+            :disabled="!activationPreview?.can_activate || (activationWhen === 'date' && !activationDate)"
             :loading="togglingKey === activationTarget?.key"
             data-test="activation-confirm"
             @click="confirmActivation"
@@ -1227,6 +1316,12 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
               {{ t('companyModules.impact.nothingDeleted') }}
             </div>
           </VAlert>
+          <ModuleWhen
+            v-if="canChooseDeactivationDate"
+            v-model:mode="deactivateWhen"
+            v-model:date="deactivateDate"
+            action="deactivate"
+          />
         </VCardText>
 
         <VCardActions class="px-6 pb-5">
@@ -1244,7 +1339,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             variant="elevated"
             data-test="module-deactivate-confirm"
             :loading="togglingKey === deactivateTarget?.key"
-            :disabled="deactivateDependents.length > 0 && !deactivateCascade"
+            :disabled="(deactivateDependents.length > 0 && !deactivateCascade) || (deactivateWhen === 'date' && canChooseDeactivationDate && !deactivateDate)"
             @click="confirmDeactivation"
           >
             {{ t('companyModules.deactivate') }}

@@ -5087,7 +5087,18 @@
       "bannerText": "Vous consultez les données conservées de cette fonctionnalité, en lecture seule. Pour la réutiliser ou extraire ses données, passez par la gestion des fonctionnalités.",
       "manage": "Gérer les fonctionnalités",
       "archived": "Désactivée — historique conservé",
-      "consult": "Consulter l'historique"
+      "consult": "Consulter l'historique",
+      "extract": "Extraire les données"
+    },
+    "when": {
+      "label": "Prise d'effet",
+      "now_activate": "Maintenant",
+      "now_deactivate": "Maintenant",
+      "onDate": "À une date choisie",
+      "date": "Date de prise d'effet",
+      "hint_activate": "L'activation sera vérifiée à cette date (prix, dépendances, droits). Si les conditions ont changé, rien n'est activé ni facturé et vous en êtes informé.",
+      "hint_deactivate": "La fonctionnalité reste utilisable jusqu'à cette date. Si d'autres fonctionnalités en dépendent alors, la désactivation n'a pas lieu.",
+      "activationScheduled": "« {module} » sera activée le {date}."
     }
   },
   "contactSales": {

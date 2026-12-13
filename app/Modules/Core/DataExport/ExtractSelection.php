@@ -8,6 +8,8 @@ use App\Core\DataExtract\DatasetDefinition;
 use App\Core\DataExtract\ExposurePolicy;
 use App\Core\Models\Company;
 use App\Core\Models\User;
+use App\Core\Modules\CompanyModule;
+use App\Core\Modules\CompanyModuleActivationReason;
 use App\Core\Modules\ModuleGate;
 use Illuminate\Validation\ValidationException;
 
@@ -37,7 +39,8 @@ final class ExtractSelection
         foreach (DataExtractRegistry::datasets() as $dataset) {
             $byModule[$dataset->module()][] = $dataset;
         }
-        $known = \App\Core\Modules\ModuleLifecycle::used($company); // P3-b : the one definition of « used before »
+        $known = CompanyModule::where('company_id', $company->id)->pluck('module_key')
+            ->merge(CompanyModuleActivationReason::where('company_id', $company->id)->pluck('module_key'))->unique()->all();
 
         $out = [];
         foreach ($byModule as $key => $datasets) {

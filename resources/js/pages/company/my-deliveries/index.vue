@@ -4,8 +4,9 @@ import { formatDateTime } from '@/utils/datetime'
 import { useAuthStore } from '@/core/stores/auth'
 import { useDeliveryStore } from '@/modules/logistics-shipments/stores/delivery.store'
 import AppDialog from '@/components/app/AppDialog.vue'
+import { useModuleHistory } from '@/composables/useModuleHistory'
 
-definePage({ meta: { module: 'logistics_shipments', surface: 'operations', permission: 'shipments.view_own' } })
+definePage({ meta: { module: 'logistics_shipments', moduleHistory: true, surface: 'operations', permission: 'shipments.view_own' } })
 
 const { t } = useI18n()
 const deliveryStore = useDeliveryStore()
@@ -24,7 +25,8 @@ const FILTERS = ['todo', 'in_transit', 'delivered', 'all']
 // longer disappears from the default view
 const FILTER_STATUS = { todo: 'open', in_transit: 'in_transit', delivered: 'delivered', all: undefined }
 const NEXT = { planned: { status: 'in_transit', icon: 'tabler-truck', color: 'warning', key: 'deliveries.startTransit' }, in_transit: { status: 'delivered', icon: 'tabler-check', color: 'success', key: 'deliveries.markDelivered' } }
-const canAct = computed(() => auth.hasPermission('shipments.manage_status'))
+const { readOnly } = useModuleHistory() // P3-c : an archived module's history is read-only
+const canAct = computed(() => auth.hasPermission('shipments.manage_status') && !readOnly.value)
 const STATUS_COLOR = { draft: 'secondary', planned: 'info', in_transit: 'warning', delivered: 'success', canceled: 'error' }
 const STATUS_KEY = { draft: 'statusDraft', planned: 'statusPlanned', in_transit: 'statusInTransit', delivered: 'statusDelivered', canceled: 'statusCanceled' }
 const statusLabel = st => STATUS_KEY[st] ? t(`deliveries.${STATUS_KEY[st]}`) : st
@@ -119,6 +121,7 @@ watch(statusFilter, () => loadDeliveries(1))
         #append
       >
         <VBtn
+          v-write
           size="small"
           variant="text"
           :loading="busy === message.undo"

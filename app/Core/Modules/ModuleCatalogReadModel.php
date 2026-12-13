@@ -44,7 +44,6 @@ class ModuleCatalogReadModel
         $addonSubs = CompanyAddonSubscription::where('company_id', $company->id)->active()->get()->keyBy('module_key');
 
         $lifecycle = ModuleLifecycle::pendingFor($company); // P3-a
-        $used = ModuleLifecycle::used($company); // P3-b
         $historyModules = ModuleHistoryAccess::declaredModules();
 
         // ADR-167a: jobdomain is always present — structural invariant
@@ -63,7 +62,7 @@ class ModuleCatalogReadModel
         return $platformModules
             ->sortBy(fn (PlatformModule $pm) => $pm->sort_order_override ?? $pm->sort_order)
             ->values()
-            ->map(function (PlatformModule $pm) use ($company, $companyModules, $activationReasons, $entitlements, $jobdomain, $companyPlan, $dependentsMap, $addonSubs, $setupSvc, $lifecycle, $used, $historyModules) {
+            ->map(function (PlatformModule $pm) use ($company, $companyModules, $activationReasons, $entitlements, $jobdomain, $companyPlan, $dependentsMap, $addonSubs, $setupSvc, $lifecycle, $historyModules) {
                 $cm = $companyModules->get($pm->key);
                 $capabilities = ModuleRegistry::capabilities($pm->key);
                 $manifest = ModuleRegistry::definitions()[$pm->key] ?? null;
@@ -135,8 +134,8 @@ class ModuleCatalogReadModel
                     'lifecycle' => $lifecycle[$pm->key] ?? null,
                     // P3-b — active | archived (deactivated after being used : its data are kept) | never_used ; and whether
                     // its history can be consulted read-only (the module declares historical reads)
-                    'lifecycle_state' => $isActive ? ModuleLifecycle::ACTIVE : (in_array($pm->key, $used, true) ? ModuleLifecycle::ARCHIVED : ModuleLifecycle::NEVER_USED),
-                    'history_readable' => ! $isActive && in_array($pm->key, $used, true) && in_array($pm->key, $historyModules, true),
+                    'lifecycle_state' => $state = ($isActive ? ModuleLifecycle::ACTIVE : (ModuleLifecycle::retainsData($company, $pm->key) ? ModuleLifecycle::ARCHIVED : ModuleLifecycle::NEVER_USED)),
+                    'history_readable' => $state === ModuleLifecycle::ARCHIVED && in_array($pm->key, $historyModules, true),
                     // G.1 (ADR-909) — three distinct states : REQUESTED (configuration row), ACTIVE (effective activation), and
                     // REGULATORY unavailability (a Workforce module on a Market without validated referentials) — never merged
                     'activation_state' => $isActive ? 'active' : ($displayState === ModuleDisplayState::MARKET_NOT_READY ? 'market_not_ready'

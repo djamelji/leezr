@@ -42,7 +42,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { $api } from '@/utils/api'
 import { useWorldStore } from '@/core/stores/world'
 
-definePage({ meta: { module: 'workforce_planning', permission: 'workforce.planning_view' } })
+definePage({ meta: { module: 'workforce_planning', moduleHistory: true, historyEntry: true, permission: 'workforce.planning_view' } })
 
 // PRODUCT-UX-2 (LOT B1) — `embedded` : masque l'en-tête de page quand monté comme onglet « Planning »
 // de l'espace « Temps de travail » (évite le doublon de titre). Logique 100 % réutilisée.
@@ -55,7 +55,7 @@ const { t, locale } = useI18n()
 const { toast } = useAppToast()
 const store = usePlanningStore()
 const employeesStore = useEmployeesStore()
-const { can } = useCan()
+const { canWrite } = useCan()
 // ADR-893 — zone of a NEW shift : its work location's zone, else the company's market zone (worldStore follows the
 // company market, ADR-435) — never the browser's zone, never a hard-coded country.
 const world = useWorldStore()
@@ -150,8 +150,10 @@ const fmtDateTime = iso => iso ? new Date(iso).toLocaleString(locale.value, { da
 // même préférence (une seule source de vérité, pas de 2ᵉ configuration de calendrier).
 const weekStartDay = ref(null)
 const effectiveFirstDay = computed(() => weekStartDay.value ?? 1)
-const canEditShifts = computed(() => can('workforce.planning_manage'))
-const canManageCoverage = computed(() => can('workforce.coverage_manage')) // ADR-823 : entrée du menu « Plus »
+
+// P3-c — an archived planning is read through the existing viewer mode (no edition, no coverage management)
+const canEditShifts = computed(() => canWrite('workforce.planning_manage'))
+const canManageCoverage = computed(() => canWrite('workforce.coverage_manage')) // ADR-823 : entrée du menu « Plus »
 onMounted(async () => {
   try { weekStartDay.value = (await store.fetchWeekStart()).week_start_day } catch { /* repli locale */ }
 })
@@ -537,7 +539,7 @@ const shiftHasConfirmedAbsence = (employeeId, dayIdx) =>
 // even when no absence was approved (the person simply did not come).
 const presenceIncidentShifts = ref(new Set())
 const fetchPresenceIncidents = async () => {
-  if (!can('workforce.planning_publish') && !can('workforce.planning_publish_team')) return
+  if (!canWrite('workforce.planning_publish') && !canWrite('workforce.planning_publish_team')) return
   try {
     const from = weekDateIso.value
     const d = new Date(currentWeekStart.value); d.setDate(d.getDate() + 6)
@@ -3413,7 +3415,7 @@ provide(PLANNING_CTX, {
             {{ $t('planning.presets.title') }}
           </VBtn>
           <VBtn
-            v-can="'workforce.planning_manage'"
+            v-can.write="'workforce.planning_manage'"
             color="primary"
             prepend-icon="tabler-plus"
             data-test="template-new"
@@ -3441,7 +3443,7 @@ provide(PLANNING_CTX, {
           <template v-if="!smAndDown && activeTab !== 'templates'">
           <VBtn
             v-if="viewMode !== 'templates'"
-            v-can="'workforce.planning_manage'"
+            v-can.write="'workforce.planning_manage'"
             color="primary"
             prepend-icon="tabler-calendar-plus"
             data-test="shift-add"
@@ -3450,7 +3452,7 @@ provide(PLANNING_CTX, {
             {{ $t('planning.newShift') }}
           </VBtn>
           <VBtn
-            v-can="'workforce.planning_manage'"
+            v-can.write="'workforce.planning_manage'"
             variant="tonal"
             color="primary"
             prepend-icon="tabler-wand"

@@ -329,7 +329,9 @@ class Adr805DocumentsContractSignatureSetupTest extends TestCase
 
         // Deactivate : nothing deleted, the request is not cancelled, the signer's public path is not module-gated.
         CompanyModuleActivationReason::where('company_id', $this->company->id)->where('module_key', 'workforce_signature')->delete();
-        $this->as($chef)->getJson('/api/workforce/signature')->assertForbidden();
+        // P3 (D-P3-1) : its history stays readable (archived), any new request is refused
+        $this->as($chef)->getJson('/api/workforce/signature')->assertOk()->assertHeader('X-Leezr-Module-State', 'archived');
+        $this->as($chef)->postJson('/api/workforce/signature', ['generated_document_id' => $doc->id, 'signers' => [['role' => 'employee', 'name' => 'Emp', 'email' => 'emp@x.test', 'order' => 1]]])->assertForbidden();
         $req = SignatureRequest::withoutGlobalScopes()->where('company_id', $this->company->id)->sole();
         $this->assertFalse($req->isTerminal());
         foreach (Route::getRoutes() as $r) {

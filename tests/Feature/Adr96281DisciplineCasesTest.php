@@ -261,9 +261,9 @@ class Adr96281DisciplineCasesTest extends TestCase
         $this->api($this->hr)->getJson("/api/workforce/discipline-cases/{$id}")->assertNotFound();
         DisciplineCase::whereKey($id)->update(['company_id' => $this->co->id]);
 
-        // Discipline off : no case route
+        // Discipline off : its cases stay readable (P3, D-P3-1 : archived history), nothing else — settings included
         \App\Core\Modules\CompanyModuleActivationReason::where('company_id', $this->co->id)->where('module_key', 'workforce_discipline')->delete();
-        $this->api($this->hr)->getJson('/api/workforce/discipline-cases')->assertForbidden();
+        $this->api($this->hr)->getJson('/api/workforce/discipline-cases')->assertOk()->assertHeader('X-Leezr-Module-State', 'archived');
         $this->api($this->hr)->getJson('/api/workforce/discipline/settings')->assertForbidden();
     }
 }

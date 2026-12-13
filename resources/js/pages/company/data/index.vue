@@ -127,6 +127,20 @@ async function openRequest() {
 
 const canContinue = computed(() => mode.value === 'complete' || chosen.value.length > 0)
 
+// P3-c — « Extraire les données » from feature management opens the SAME personalised request, that module chosen
+// (only if it is offered to this person : the exposure policy decides, as always)
+const route = useRoute()
+
+onMounted(async () => {
+  const key = typeof route.query.extract === 'string' ? route.query.extract : ''
+  if (!key) return
+  await openRequest()
+  if (choices.value.some(m => m.key === key && m.selectable)) {
+    mode.value = 'custom'
+    chosen.value = [key]
+  }
+})
+
 async function submitRequest() {
   requesting.value = true
   requestError.value = ''

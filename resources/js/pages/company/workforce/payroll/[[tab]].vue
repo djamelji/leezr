@@ -11,7 +11,7 @@ import PayrollDisclaimer from './_PayrollDisclaimer.vue'
 import DsnPage from './_PayrollDeclarations.vue' // ADR-962.35 : the DSN's one place
 
 // ADR-820 — onglet dans le chemin (/payroll/declarations), nom historique conservé, ancien `?tab=` réécrit.
-definePage({ name: 'company-workforce-payroll', meta: { module: 'workforce_payroll', moduleHistory: true, permission: 'workforce.payroll_prepare' } })
+definePage({ name: 'company-workforce-payroll', meta: { module: 'workforce_payroll', moduleHistory: true, historyEntry: true, permission: 'workforce.payroll_prepare' } })
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()

@@ -25,11 +25,11 @@ import LeaveCalendar from './_LeaveCalendar.vue'
 import LeaveRequestDetailDialog from './_LeaveRequestDetailDialog.vue'
 
 // ADR-820 — onglet dans le chemin (/leave/{calendar|config}), nom historique conservé, ancien `?tab=` réécrit.
-definePage({ name: 'company-workforce-leave', meta: { module: 'workforce_leave', anyPermission: ['workforce.leave_view_all', 'workforce.leave_approve', 'workforce.leave_manage'] } }) // ADR-914 A : the collective handling of absences, whatever the job title
+definePage({ name: 'company-workforce-leave', meta: { module: 'workforce_leave', moduleHistory: true, historyEntry: true, anyPermission: ['workforce.leave_view_all', 'workforce.leave_approve', 'workforce.leave_manage'] } }) // ADR-914 A : the collective handling of absences, whatever the job title
 const { t, locale } = useI18n()
 const { width: viewportWidth } = useDisplay()
 const { toast } = useAppToast()
-const { can } = useCan()
+const { can, canWrite } = useCan()
 const store = useLeavesStore()
 const employeesStore = useEmployeesStore()
 
@@ -349,7 +349,7 @@ const balancesHeaders = computed(() => [
   { title: t('leaves.balances.pending'), key: 'pending', sortable: false, width: 120 },
   { title: t('leaves.balances.adjusted'), key: 'adjusted', sortable: false, width: 120 },
   { title: t('leaves.balances.available'), key: 'available', sortable: false, width: 140 },
-  ...(can('workforce.leave_manage') ? [{ title: '', key: 'adjust', sortable: false, width: 110 }] : []),
+  ...(canWrite('workforce.leave_manage') ? [{ title: '', key: 'adjust', sortable: false, width: 110 }] : []),
 ])
 
 // ADR-895 — HR adjustment of a balance : the SAME ledger (adjustment entry), a reason always, audited server side
@@ -663,8 +663,8 @@ const leaveSections = computed(() => [
 ])
 // ADR-861 (L7.8) — the actions a row offers on a phone (same rules as the desktop buttons : approve/reject need the right)
 const rowActions = item => [
-  item.status === 'pending' && can('workforce.leave_approve') && { key: 'approve', icon: 'tabler-check', color: 'success', label: t('leaves.actions.approve') },
-  item.status === 'pending' && can('workforce.leave_approve') && { key: 'reject', icon: 'tabler-x', color: 'error', label: t('leaves.actions.reject') },
+  item.status === 'pending' && canWrite('workforce.leave_approve') && { key: 'approve', icon: 'tabler-check', color: 'success', label: t('leaves.actions.approve') },
+  item.status === 'pending' && canWrite('workforce.leave_approve') && { key: 'reject', icon: 'tabler-x', color: 'error', label: t('leaves.actions.reject') },
   (item.status === 'pending' || item.status === 'approved') && { key: 'cancel', icon: 'tabler-ban', color: 'secondary', label: t('leaves.actions.cancel') },
 ].filter(Boolean)
 
@@ -675,8 +675,8 @@ const declareAbsenceOpen = ref(false) // Lot 3
 const absenceFileOpen = ref(false) // ADR-910 R3
 // ADR-912 (U4, UX-22) — the choices of the single « Absence » button, by effective permission (never by role name)
 const absenceChoices = computed(() => [
-  can('workforce.leave_approve') ? { key: 'declare', icon: 'tabler-calendar-x', label: t('absenceDialog.title'), test: 'leave-declare-absence', open: () => { declareAbsenceOpen.value = true } } : null,
-  can('workforce.leave_request') ? { key: 'request', icon: 'tabler-calendar-plus', label: t('leaves.newRequest'), test: 'leave-new', open: () => { isDrawerOpen.value = true } } : null,
+  canWrite('workforce.leave_approve') ? { key: 'declare', icon: 'tabler-calendar-x', label: t('absenceDialog.title'), test: 'leave-declare-absence', open: () => { declareAbsenceOpen.value = true } } : null,
+  canWrite('workforce.leave_request') ? { key: 'request', icon: 'tabler-calendar-plus', label: t('leaves.newRequest'), test: 'leave-new', open: () => { isDrawerOpen.value = true } } : null,
 ].filter(Boolean))
 const absenceFileId = ref(null)
 // ADR-912 U0 (UX-08) — « ?file=<id> » (notification, À décider) opens THAT absence file, not just the queue.
@@ -728,7 +728,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
       </VBtn>
       <VBtn
         v-if="activeTab === 'config'"
-        v-can="'workforce.leave_manage'"
+        v-can.write="'workforce.leave_manage'"
         color="primary"
         prepend-icon="tabler-plus"
         @click="openCreateType"
@@ -972,7 +972,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                 </VBtn>
                 <VBtn
                   v-if="item.status === 'pending'"
-                  v-can="'workforce.leave_approve'"
+                  v-can.write="'workforce.leave_approve'"
                   icon
                   variant="text"
                   size="x-small"
@@ -989,7 +989,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                 </VBtn>
                 <VBtn
                   v-if="item.status === 'pending'"
-                  v-can="'workforce.leave_approve'"
+                  v-can.write="'workforce.leave_approve'"
                   icon
                   variant="text"
                   size="x-small"
@@ -1039,7 +1039,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                   {{ $t('workforce.emptyStates.leave.description') }}
                 </p>
                 <VBtn
-                  v-can="'workforce.leave_request'"
+                  v-can.write="'workforce.leave_request'"
                   color="primary"
                   prepend-icon="tabler-calendar-plus"
                   @click="isDrawerOpen = true"
@@ -1143,7 +1143,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
       <!-- TAB: SOLDES                                            -->
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="balances">
-        <LeaveAccrualRegularisations v-if="can('workforce.leave_manage')" />
+        <LeaveAccrualRegularisations v-if="canWrite('workforce.leave_manage')" />
         <VCard>
           <VCardText>
             <VRow>
@@ -1335,7 +1335,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
             </div>
           </template>
         </VCard>
-        <LeaveClosingPreview v-if="can('workforce.leave_manage')" />
+        <LeaveClosingPreview v-if="canWrite('workforce.leave_manage')" />
       </VWindowItem>
 
       <!-- ═══════════════════════════════════════════════════════ -->
@@ -1343,7 +1343,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
       <!-- ═══════════════════════════════════════════════════════ -->
       <VWindowItem value="config">
         <LeaveReferenceReview
-          v-if="can('workforce.leave_manage')"
+          v-if="canWrite('workforce.leave_manage')"
           @decided="store.fetchLeaveTypes({ all: true, force: true })"
         />
         <VAlert
