@@ -215,6 +215,7 @@ async function confirmRevoke() {
         role="region"
         :aria-label="t('companyData.tableLabel')"
         tabindex="0"
+        class="company-data-scroll"
       >
         <VDataTableServer
           v-model:options="options"
@@ -583,3 +584,14 @@ async function confirmRevoke() {
     </AppDrawer>
   </div>
 </template>
+
+<style scoped>
+/* the labelled, focusable region is the one that scrolls on a narrow screen (keyboard users scroll it with the arrows) */
+.company-data-scroll {
+  overflow-x: auto;
+}
+
+.company-data-scroll :deep(.v-table__wrapper) {
+  overflow: visible;
+}
+</style>
