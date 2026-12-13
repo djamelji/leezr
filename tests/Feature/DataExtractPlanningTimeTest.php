@@ -146,8 +146,8 @@ class DataExtractPlanningTimeTest extends TestCase
 
         $m = json_decode($f['manifest.json'], true);
         \Tests\Support\ExtractContract::assertExcluded($m, 'presence_justifications', '1 ');
-        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'workforce_coverage_categories.metadata', 'future_key');
-        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'workforce_presence_incident_events.payload', 'secret_future');
+        \Tests\Support\ExtractContract::assertUnclassified($m, 'workforce_coverage_categories.metadata', 'future_key');
+        \Tests\Support\ExtractContract::assertUnclassified($m, 'workforce_presence_incident_events.payload', 'secret_future');
     }
 
     public function test_never_a_qr_secret_a_justification_an_unclassified_key_or_the_twin(): void

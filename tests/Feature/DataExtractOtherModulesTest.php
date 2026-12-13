@@ -128,7 +128,7 @@ class DataExtractOtherModulesTest extends TestCase
         $this->assertSame('Livraison EXP', $this->rows($f['workforce/organisation/act_types.csv'])[0]['Libellé']);
 
         $m = json_decode($f['manifest.json'], true);
-        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'integration_connections.settings', 'api_token');
+        \Tests\Support\ExtractContract::assertUnclassified($m, 'integration_connections.settings', 'api_token');
         \Tests\Support\ExtractContract::assertExcluded($m, 'assistant_drafts', '1 ');
     }
 

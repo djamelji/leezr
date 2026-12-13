@@ -155,8 +155,8 @@ class DataExtractActsPayTest extends TestCase
         \Tests\Support\ExtractContract::assertSameJson('{"reference":"VIR-EXP","debited_on":"2026-03-31","at":"2026-03-31"}', $doc['Confirmation de paiement (JSON)']);
 
         $m = json_decode($f['manifest.json'], true);
-        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'exit_settlement_items.justification', 'brand_new_key');
-        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'compensation_plans.benefits', '*.hidden_key');
+        \Tests\Support\ExtractContract::assertUnclassified($m, 'exit_settlement_items.justification', 'brand_new_key');
+        \Tests\Support\ExtractContract::assertUnclassified($m, 'compensation_plans.benefits', '*.hidden_key');
         $all = \Tests\Support\ArchiveText::of($f);
         foreach (['UNCLASSIFIED', 'BENEFIT-HIDDEN', 'FP-EXP', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");

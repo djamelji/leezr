@@ -121,6 +121,18 @@ final class ExtractContract
      * P1c-3 bis — an exclusion is identified by its stable code (its texts are in the archive language) : one whose code starts
      * with $code and whose texts mention every value given (the parameters — keys, counts — are never translated).
      */
+    /**
+     * P1c-6 (ADR-980) — a JSON column met unknown keys : the archive says HOW MANY, never their names (a key may itself be
+     * personal) ; the name only reaches the technical log.
+     */
+    public static function assertUnclassified(array $manifest, string $label, string $key): void
+    {
+        $found = array_values(array_filter($manifest['exclusions'], fn ($e) => ($e['code'] ?? '') === 'unclassified_keys' && str_starts_with($e['what'], "$label : ")));
+        Assert::assertCount(1, $found, "unclassified keys of $label declared once");
+        Assert::assertMatchesRegularExpression('/ : [1-9]\d* /', $found[0]['what'], 'a count');
+        Assert::assertStringNotContainsString(substr($key, strrpos('.'.$key, '.')), json_encode($manifest['exclusions'], JSON_UNESCAPED_UNICODE), "never the key's name : $key");
+    }
+
     public static function assertExcluded(array $manifest, string $code, string ...$mentions): void
     {
         $found = array_filter($manifest['exclusions'], fn ($e) => str_starts_with($e['code'] ?? '', $code)

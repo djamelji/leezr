@@ -144,8 +144,12 @@ return [
             'what' => ':count :label(s)',
             'reason' => 'au-delà du volume d\'une archive — listés dans :index, demandez un complément au support',
         ],
+        'unresolved_references' => [
+            'what' => ':label : :count référence(s) qui ne se résolvent plus',
+            'reason' => 'conservée(s) à null, marquée(s) « _unresolved » — jamais l\'identifiant interne',
+        ],
         'unclassified_keys' => [
-            'what' => ':label : clés pas encore classées : :keys',
+            'what' => ':label : :count clé(s) pas encore classée(s)',
             'reason' => 'non classé — jamais exporté avant classement',
         ],
         'field_values_classified' => [

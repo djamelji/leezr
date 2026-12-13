@@ -155,8 +155,8 @@ class DataExtractSensitiveRecordsTest extends TestCase
         $this->assertStringStartsWith('48.856', $pos[__('companyExport.columns.latitude')]);
 
         $m = json_decode($f['manifest.json'], true);
-        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'leave_requests.stoppage', 'diagnosis');
-        \Tests\Support\ExtractContract::assertExcluded($m, 'unclassified_keys', 'tax_profiles.metadata', 'dgfip_ref');
+        \Tests\Support\ExtractContract::assertUnclassified($m, 'leave_requests.stoppage', 'diagnosis');
+        \Tests\Support\ExtractContract::assertUnclassified($m, 'tax_profiles.metadata', 'dgfip_ref');
         $all = \Tests\Support\ArchiveText::of($f);
         foreach (['DIAG-', 'DGFIP-', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");

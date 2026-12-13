@@ -87,25 +87,39 @@ final class ExposurePolicy
     /**
      * « a|b » : any of these business permissions (ADR-966.13 — the application's own « any of » rules, e.g. discipline) ;
      * « a&b » : ALL of them (P1c-6, ADR-980 — the application's cumulative rules, e.g. the declared DSN : export AND pay).
+     * One operator per expression : a mixed « a&b|c » has no precedence here and is REFUSED, like any malformed expression
+     * (empty, empty operand) — refused before any permission is read, so no role (not even the owner's, who holds every
+     * permission) ever makes it hold.
      */
     public static function holds(User $holder, Company $company, string $permission): bool
     {
-        if (str_contains($permission, '&')) {
-            foreach (explode('&', $permission) as $p) {
-                if (! self::holds($holder, $company, trim($p))) {
-                    return false;
-                }
-            }
-
-            return true;
+        $keys = self::operands($permission);
+        if ($keys === null) {
+            return false;
         }
-        foreach (explode('|', $permission) as $p) {
-            if ($holder->hasCompanyPermission($company, trim($p))) {
+        $all = str_contains($permission, '&');
+        foreach ($keys as $p) {
+            $held = $holder->hasCompanyPermission($company, $p);
+            if ($all && ! $held) {
+                return false;
+            }
+            if (! $all && $held) {
                 return true;
             }
         }
 
-        return false;
+        return $all;
+    }
+
+    /** @return ?list<string> the permission keys of a well-formed expression (« a », « a|b… » or « a&b… »), null otherwise */
+    public static function operands(string $permission): ?array
+    {
+        $expr = preg_replace('/\s+/', '', $permission);
+        if (! preg_match('/^[a-z0-9_.]+(?:([&|])[a-z0-9_.]+(?:\1[a-z0-9_.]+)*)?$/', $expr)) {
+            return null;
+        }
+
+        return preg_split('/[&|]/', $expr);
     }
 
     /** ADR-966.13 — fingerprint of what a dataset withholds for this holder (never the ids themselves : the manifest is shown) */

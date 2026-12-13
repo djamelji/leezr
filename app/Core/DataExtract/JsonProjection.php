@@ -11,7 +11,10 @@ namespace App\Core\DataExtract;
  * (every other key of a is unknown), « a.*.b » keeps b in every item of the list a.
  *
  * P1c-6 (ADR-980) — a kept value may be MAPPED (same path syntax) : an internal id becomes its archive reference (employee
- * number, member name…), optionally under another key ; a value that does not resolve becomes '' (never the raw id).
+ * number, member name…), optionally under another key. The reference is the CURRENT archive key of what the id designated
+ * — a resolution aid, not a value the snapshot recorded. Four states stay distinct : key absent (never written), value null
+ * (written null), resolved (the reference), unresolved (null AND « <key>_unresolved »: true — never the raw id, never a
+ * silent '' ; counted in the manifest).
  */
 final class JsonProjection
 {
@@ -20,6 +23,9 @@ final class JsonProjection
 
     /** @var array<string, \Closure|array{0: string, 1: \Closure}> the resolvers of the current keep() */
     private array $map = [];
+
+    /** @var array<string, int> label → references met that did not resolve */
+    private array $unresolved = [];
 
     /**
      * @param  list<string>  $keys  classified key paths, exported
@@ -39,12 +45,20 @@ final class JsonProjection
         return $kept === [] ? '' : json_encode($kept, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
-    /** Declares every unknown key met, once per JSON column. */
+    /**
+     * Declares the unknown keys met, once per JSON column : their COUNT in the archive — never their names (P1c-6, ADR-980 : a
+     * key nobody classified may itself be personal, a name, an identifier) ; the names go to the platform's technical log
+     * only, where they are needed to classify them.
+     */
     public function declareDropped(ExtractSink $sink): void
     {
         foreach ($this->dropped as $label => $keys) {
             ksort($keys);
-            $sink->exclude(':label : keys not yet classified : :keys', 'unclassified — never exported until classified', 'unclassified_keys', ['label' => $label, 'keys' => implode(', ', array_keys($keys))]);
+            $sink->exclude(':label : :count key(s) not yet classified', 'unclassified — never exported until classified', 'unclassified_keys', ['label' => $label, 'count' => count($keys)]);
+            \Illuminate\Support\Facades\Log::notice('data_extract.unclassified_keys', ['label' => $label, 'keys' => array_keys($keys)]);
+        }
+        foreach ($this->unresolved as $label => $count) {
+            $sink->exclude(':label : :count reference(s) that no longer resolve', 'kept as null, marked « _unresolved » — never the internal id', 'unresolved_references', ['label' => $label, 'count' => $count]);
         }
     }
 
@@ -60,7 +74,22 @@ final class JsonProjection
             $rule = $keep[$key] ?? null;
             if ($rule === true && isset($this->map[$prefix.$key])) {
                 [$as, $resolve] = is_array($this->map[$prefix.$key]) ? $this->map[$prefix.$key] : [$key, $this->map[$prefix.$key]];
-                $out[$as] = is_array($value) ? array_map(fn ($v) => (string) ($resolve($v) ?? ''), $value) : ($value === null ? null : (string) ($resolve($value) ?? ''));
+                $missed = 0;
+                $one = function ($v) use ($resolve, &$missed) {
+                    $ref = $v === null ? null : $resolve($v);
+                    if ($v !== null && ($ref === null || $ref === '')) {
+                        $missed++;
+
+                        return null;
+                    }
+
+                    return $ref === null ? null : (string) $ref;
+                };
+                $out[$as] = is_array($value) ? array_map($one, $value) : $one($value);
+                if ($missed > 0) {
+                    $out[$as.'_unresolved'] = true;
+                    $this->unresolved[$label] = ($this->unresolved[$label] ?? 0) + $missed;
+                }
             } elseif ($rule === true) {
                 $out[$key] = $value;
             } elseif (is_array($rule) && is_array($value)) {

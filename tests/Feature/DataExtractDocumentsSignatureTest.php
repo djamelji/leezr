@@ -175,7 +175,7 @@ class DataExtractDocumentsSignatureTest extends TestCase
         foreach (['integrity_mismatch', 'missing_file', 'unproven_ownership', 'foreign_reference'] as $reason) {
             $this->assertContains(['part' => 'signatures', 'reason' => $reason, 'count' => 1], $manifest['missing'], "absent, altered and forbidden files are told apart : $reason");
         }
-        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'document_request_events.metadata', 'future_key'); // unknown JSON key declared
+        \Tests\Support\ExtractContract::assertUnclassified($manifest, 'document_request_events.metadata', 'future_key'); // unknown JSON key declared
         $this->assertStringNotContainsString('performed_by', json_encode($manifest['exclusions']), 'a classified excluded key is not');
     }
 

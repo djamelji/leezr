@@ -190,7 +190,7 @@ class DataExtractDisciplineTest extends TestCase
         $this->assertSame('PHOTO-EXP', $f[$photo[__('companyExport.columns.file')]]);
         $this->assertSame('["lateness","absence"]', $this->rows($f['workforce/discipline/rules.csv'])[0]['Natures (JSON)']);
 
-        \Tests\Support\ExtractContract::assertExcluded(json_decode($f['manifest.json'], true), 'unclassified_keys', 'discipline_case_events.payload', 'internal_note');
+        \Tests\Support\ExtractContract::assertUnclassified(json_decode($f['manifest.json'], true), 'discipline_case_events.payload', 'internal_note');
         $all = \Tests\Support\ArchiveText::of($f);
         foreach (['UNCLASSIFIED', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");

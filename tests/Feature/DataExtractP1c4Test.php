@@ -145,7 +145,7 @@ class DataExtractP1c4Test extends TestCase
         foreach (['987654', '876543', '765432', 'SECRET-EXP', 'letter_notified', 'TWIN'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never : $never");
         }
-        \Tests\Support\ExtractContract::assertExcluded(json_decode($f['manifest.json'], true), 'unclassified_keys', 'workforce_employees.metadata', 'departure.unknown_key');
+        \Tests\Support\ExtractContract::assertUnclassified(json_decode($f['manifest.json'], true), 'workforce_employees.metadata', 'departure.unknown_key');
         // the stable technical key next to the visible number
         $this->assertSame([(string) $this->emile->id], array_values(array_intersect($this->column($f, 'workforce/employees.csv', 'employee_id'), [(string) $this->emile->id])));
     }

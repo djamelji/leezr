@@ -221,8 +221,8 @@ class Adr980SnapshotClassificationTest extends TestCase
             'changed_since' => false], 'employee' => 'MAT-980'], $payload);
 
         $manifest = json_decode($f['manifest.json'], true);
-        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'payroll_runs.exported_snapshot', 'future_key');
-        $this->assertSame(['payroll_runs.exported_snapshot : clés pas encore classées : future_key'], $this->unclassified($manifest, ['payroll_runs.', 'payroll_lines.']),
+        \Tests\Support\ExtractContract::assertUnclassified($manifest, 'payroll_runs.exported_snapshot', 'future_key');
+        $this->assertSame(['payroll_runs.exported_snapshot : 1 clé(s) pas encore classée(s)'], $this->unclassified($manifest, ['payroll_runs.', 'payroll_lines.']),
             'every key the application writes is classified — exported or excluded with a reason — only the planted one is unknown');
         $all = \Tests\Support\ArchiveText::of($f);
         foreach (['UNCLASSIFIED-EXPORT', 'FREE-TEXT', '4242'] as $never) {
@@ -262,7 +262,7 @@ class Adr980SnapshotClassificationTest extends TestCase
         $this->assertArrayNotHasKey('company_id', $snap['company_override']);
         $this->assertArrayNotHasKey('id', $snap['convention_collective']);
         $manifest = json_decode($f['manifest.json'], true);
-        $this->assertSame(['payroll_calculations.calculation_snapshot : clés pas encore classées : convention_collective.rules_applied.*.value.internal'],
+        $this->assertSame(['payroll_calculations.calculation_snapshot : 1 clé(s) pas encore classée(s)'],
             $this->unclassified($manifest, ['payroll_calculations.']), 'only the planted key is unknown');
         $this->assertStringNotContainsString('FREE-TEXT', \Tests\Support\ArchiveText::of($f), 'never a duplicated free text');
         foreach (['relief_summary', 'net_social_cents', 'blocking_anomalies'] as $copy) {
@@ -321,10 +321,67 @@ class Adr980SnapshotClassificationTest extends TestCase
             'shifts' => [['start_at' => '2026-02-02T08:00:00+00:00', 'end_at' => '2026-02-02T16:00:00+00:00', 'planned_minutes' => 420]],
             'leave_requests' => [['type_code' => 'CP', 'days_hundredths' => 50]]], json_decode($line['source_snapshot'], true));
         $this->assertContains((string) $entry, array_column($this->keyed($f, 'workforce/time/details/entries.csv'), 'time_entry_id'), 'the punch it names is in the archive');
-        \Tests\Support\ExtractContract::assertExcluded(json_decode($f['manifest.json'], true), 'unclassified_keys', 'workforce_timesheet_lines.source_snapshot', 'later_key');
+        \Tests\Support\ExtractContract::assertUnclassified(json_decode($f['manifest.json'], true), 'workforce_timesheet_lines.source_snapshot', 'later_key');
         $all = \Tests\Support\ArchiveText::of($f);
         foreach (['31337', '27182', 'FREE-TEXT-TEMPLATE', 'UNCLASSIFIED-DAY'] as $never) {
             $this->assertStringNotContainsString($never, $all, "never in the archive : $never");
+        }
+    }
+
+    public function test_opening_payroll_and_dsn_never_opens_the_snapshot_datasets(): void
+    {
+        config(['data_extract.exposure' => ['workforce_payroll:payroll' => ['decision' => 'owner, test'], 'workforce_payroll:dsn' => ['decision' => 'owner, test']]]);
+        $f = $this->archive();
+        $this->assertArrayHasKey('workforce/payroll/runs.csv', $f);
+        foreach (['calculation_snapshots', 'dsn_snapshots'] as $file) {
+            $this->assertArrayNotHasKey("workforce/payroll/$file.csv", $f, "$file : its own owner decision");
+        }
+        $this->assertStringNotContainsString('calc-snapshot-v3', \Tests\Support\ArchiveText::of($f));
+        $this->assertStringNotContainsString('12345678900011', \Tests\Support\ArchiveText::of($f));
+    }
+
+    public function test_cumulative_permission_expressions_are_strict(): void
+    {
+        $a = 'workforce.payroll_export';
+        $b = 'workforce.compensation_read';
+        $both = "$a&$b";
+        $cases = ['A alone' => [[$a], false], 'B alone' => [[$b], false], 'A and B' => [[$a, $b], true], 'no right' => [[], false]];
+        foreach ($cases as $name => [$perms, $expected]) {
+            $this->assertSame($expected, ExposurePolicy::holds($this->member($perms), $this->company, $both), $name);
+        }
+        $this->assertTrue(ExposurePolicy::holds($this->member([$a, $b]), $this->company, " $a & $b "), 'spaces are not an operand');
+        // OR keeps its historical meaning
+        $this->assertTrue(ExposurePolicy::holds($this->member([$a]), $this->company, "$b|$a"));
+        $this->assertFalse(ExposurePolicy::holds($this->member([]), $this->company, "$b|$a"));
+        // malformed or mixed : refused for every holder, the owner included (who holds every permission)
+        foreach (['', '&', "$a&", "&$b", "$a&&$b", "$a&$b|workforce.view", "$a|$b&workforce.view", "$a,$b", 'Workforce.View'] as $bad) {
+            $this->assertNull(ExposurePolicy::operands($bad), "malformed : « $bad »");
+            $this->assertFalse(ExposurePolicy::holds($this->owner, $this->company, $bad), "never held, even by the owner : « $bad »");
+        }
+        // every expression a dataset declares is well formed and names permissions that exist
+        $known = \App\Company\RBAC\CompanyPermission::pluck('key')->all();
+        foreach (\App\Core\DataExtract\DataExtractRegistry::datasets() as $d) {
+            if ($d->permission !== null) {
+                $keys = ExposurePolicy::operands($d->permission);
+                $this->assertNotNull($keys, "{$d->key} : « {$d->permission} »");
+                $this->assertSame([], array_diff($keys, $known), "{$d->key} : unknown permission");
+            }
+        }
+    }
+
+    public function test_a_right_withdrawn_after_generation_closes_the_dataset_at_download(): void
+    {
+        config(['data_extract.exposure' => self::OPEN]);
+        $dataset = collect(\App\Core\DataExtract\DataExtractRegistry::datasets())->firstWhere('key', 'workforce_payroll:dsn_snapshots');
+        foreach (['workforce.payroll_export', 'workforce.compensation_read'] as $withdrawn) {
+            $u = $this->member(['workforce.payroll_export', 'workforce.compensation_read']);
+            $this->assertArrayHasKey('workforce/payroll/dsn_snapshots.csv', $this->archive($u));
+            $this->assertNull(ExposurePolicy::refusal($dataset, $this->company, $u));
+            $role = CompanyRole::find($u->membershipFor($this->company)->company_role_id);
+            $role->permissions()->detach(CompanyPermission::where('key', $withdrawn)->value('id'));
+            $u->refresh();
+            // the very check DownloadAdmission runs on every dataset of the archive before serving it
+            $this->assertNotNull(ExposurePolicy::refusal($dataset, $this->company, $u), "$withdrawn withdrawn");
         }
     }
 
@@ -333,14 +390,42 @@ class Adr980SnapshotClassificationTest extends TestCase
         $u = $this->member(['workforce.payroll_export']);
         $this->assertTrue(ExposurePolicy::holds($u, $this->company, 'workforce.payroll_export'));
         $this->assertFalse(ExposurePolicy::holds($u, $this->company, 'workforce.payroll_export&workforce.compensation_read'));
-        $this->assertTrue(ExposurePolicy::holds($u, $this->company, 'workforce.compensation_read|workforce.payroll_export'));
-        $this->assertTrue(ExposurePolicy::holds($this->member(['workforce.payroll_export', 'workforce.compensation_read']), $this->company, 'workforce.payroll_export & workforce.compensation_read'));
 
         $j = new JsonProjection;
-        $map = ['a' => ['who', fn ($v) => [7 => 'MAT-7'][$v] ?? null], 'list' => fn ($v) => "R$v"];
-        $this->assertSame('{"who":"MAT-7","list":["R1","R2"]}', $j->keep('{"a":7,"list":[1,2]}', ['a', 'list'], 't', [], $map));
-        $this->assertSame('{"who":""}', $j->keep('{"a":8}', ['a'], 't', [], $map), 'an unresolved id is never the raw id');
-        $this->assertSame('{"who":null}', $j->keep('{"a":null}', ['a'], 't', [], $map), 'null stays null');
-        $this->assertSame('{"b":0}', $j->keep('{"b":0}', ['b'], 't', [], $map), 'a value without a resolver is kept as written');
+        $map = ['a' => ['who', fn ($v) => [7 => 'MAT-7'][$v] ?? ''], 'list' => fn ($v) => $v === 2 ? null : "R$v"];
+        $this->assertSame('{"who":"MAT-7"}', $j->keep('{"a":7}', ['a'], 't', [], $map), 'resolved');
+        $this->assertSame('{"who":null,"who_unresolved":true}', $j->keep('{"a":8}', ['a'], 't', [], $map), 'unresolved : never the raw id, never a silent empty string');
+        $this->assertSame('{"who":null}', $j->keep('{"a":null}', ['a'], 't', [], $map), 'written null stays null, not « unresolved »');
+        $this->assertSame('{"b":0}', $j->keep('{"b":0}', ['a', 'b'], 't', [], $map), 'absent stays absent ; a value without a resolver is kept as written');
+        $this->assertSame('{"list":["R1",null],"list_unresolved":true}', $j->keep('{"list":[1,2]}', ['list'], 'u', [], $map));
+        $sink = new \App\Core\DataExtract\ExtractSink(new ZipArchive);
+        $j->declareDropped($sink);
+        $codes = array_column($sink->exclusions, 'what', 'code');
+        $this->assertStringContainsString('t : 1 ', collect($sink->exclusions)->where('code', 'unresolved_references')->pluck('what')->first(fn ($w) => str_starts_with($w, 't : ')) ?? '');
+        $this->assertArrayHasKey('unresolved_references', $codes);
+    }
+
+    public function test_unknown_key_names_reach_the_technical_log_only(): void
+    {
+        config(['data_extract.exposure' => self::OPEN]);
+        \Illuminate\Support\Facades\Log::spy();
+        $f = $this->archive();
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('notice')->with('data_extract.unclassified_keys', ['label' => 'payroll_runs.exported_snapshot', 'keys' => ['future_key']])->once();
+        $this->assertStringNotContainsString('future_key', \Tests\Support\ArchiveText::of($f));
+    }
+
+    public function test_an_employee_reference_that_no_longer_resolves_is_said_so(): void
+    {
+        config(['data_extract.exposure' => self::OPEN]);
+        $at = ['created_at' => now(), 'updated_at' => now()];
+        $run = DB::table('workforce_payroll_runs')->insertGetId(['company_id' => $this->company->id, 'period_start' => '2026-03-01', 'period_end' => '2026-03-31', 'currency' => 'EUR',
+            'status' => 'validated', 'total_gross_cents' => 1] + $at);
+        $line = DB::table('workforce_payroll_lines')->insertGetId(['company_id' => $this->company->id, 'payroll_run_id' => $run, 'employee_id' => $this->employeeId, 'base_salary_cents' => 1, 'timesheet_period_id' => DB::table('workforce_timesheet_periods')->value('id'),
+            'gross_breakdown' => '{}', 'compensation_snapshot' => '{}', 'timesheet_snapshot' => '{}', 'export_payload' => json_encode(['employee_id' => 999999, 'gross_basis_cents' => 1])] + $at);
+        $f = $this->archive();
+        $payload = json_decode(collect($this->keyed($f, 'workforce/payroll/lines.csv'))->firstWhere('line_id', (string) $line)['export_payload'], true);
+        $this->same(['employee' => null, 'employee_unresolved' => true, 'gross_basis_cents' => 1], $payload);
+        $this->assertStringNotContainsString('999999', \Tests\Support\ArchiveText::of($f));
+        \Tests\Support\ExtractContract::assertExcluded(json_decode($f['manifest.json'], true), 'unresolved_references', 'payroll_lines.export_payload', '1 ');
     }
 }

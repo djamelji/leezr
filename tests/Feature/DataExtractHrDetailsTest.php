@@ -139,7 +139,7 @@ class DataExtractHrDetailsTest extends TestCase
         $this->assertContains(['part' => 'expense_receipts', 'reason' => 'excluded_by_policy', 'count' => 1], $manifest['missing']);
         \Tests\Support\ExtractContract::assertExcluded($manifest, 'onboarding_answers_classified', '1 ');
         \Tests\Support\ExtractContract::assertExcluded($manifest, 'exit_pay_elsewhere', '1 ', 'workforce:exit_pay');
-        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'onboarding_invitations.snapshot', 'items.*.internal');
+        \Tests\Support\ExtractContract::assertUnclassified($manifest, 'onboarding_invitations.snapshot', 'items.*.internal');
     }
 
     public function test_never_a_secret_an_unscanned_file_a_sensitive_answer_pay_or_the_twin(): void

@@ -54,12 +54,46 @@ class Adr980SnapshotProjectionBench extends TestCase
         $this->assertGreaterThan(0, $out['with']['workforce_payroll:payroll']['bytes']);
     }
 
+    /**
+     * Stress before opening : ONE declaration of BENCH_DSN_EMPLOYEES employees (default 10 000) — the snapshot of a declaration
+     * is decoded whole (the CSV rows stream, one JSON value does not) : its size, the incremental and the total process peak.
+     */
+    public function test_dsn_stress(): void
+    {
+        if (! getenv('BENCH_OUT')) {
+            $this->markTestSkipped('Manual benchmark — set BENCH_OUT ; see ADR-980.');
+        }
+        $n = (int) (getenv('BENCH_DSN_EMPLOYEES') ?: 10_000);
+        $this->seed(\Database\Seeders\PlatformSeeder::class);
+        \App\Core\Modules\ModuleRegistry::sync();
+        \App\Core\Markets\MarketRegistry::sync();
+        \App\Core\Plans\PlanRegistry::sync();
+        $c = Company::create(['name' => 'Stress', 'slug' => 'stress980', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        $employees = array_map(fn ($i) => ['employee_id' => $i, 'payroll_line_id' => $i, 'identity' => ['nir' => '185057800608491', 'last_name' => 'NOM', 'first_names' => 'PRENOM'],
+            'contract' => ['start_date' => '2020-01-01', 'status_code' => '01', 'nature_code' => '01', 'idcc' => '0016'],
+            'payment' => ['payment_date' => '2026-12-31', 'net_taxable_cents' => 200000, 'net_payable_cents' => 195000, 'tax_rate_bps' => 450, 'tax_cents' => 9000],
+            'remuneration_lines' => [['period_start' => '2026-12-01', 'period_end' => '2026-12-31', 'type_code' => '001', 'hours' => 151.67, 'amount_cents' => 250000]],
+            'contribution_lines' => array_map(fn ($k) => ['code' => (string) (100 + $k), 'base_cents' => 250000, 'employee_cents' => 1000, 'employer_cents' => 2000], range(1, 15))], range(1, $n));
+        $payload = json_encode(['declaration_type' => 'monthly', 'nature' => '01', 'period_start' => '2026-12-01', 'employees_count' => $n, 'employees' => $employees]);
+        unset($employees);
+        $run = DB::table('workforce_payroll_runs')->insertGetId(['company_id' => $c->id, 'period_start' => '2026-12-01', 'period_end' => '2026-12-31', 'currency' => 'EUR',
+            'status' => 'validated', 'total_gross_cents' => 0, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('workforce_dsn_declarations')->insert(['company_id' => $c->id, 'payroll_run_id' => $run, 'period_month' => '2026-12', 'status' => 'generated', 'payload_snapshot' => $payload,
+            'created_at' => now(), 'updated_at' => now()]);
+        $bytes = strlen($payload);
+        unset($payload);
+        $r = $this->measure($c, ['workforce_payroll:dsn_snapshots']);
+        $out = ['employees' => $n, 'payload_mb' => round($bytes / 1048576, 1)] + $r['workforce_payroll:dsn_snapshots'] + ['process_peak_mb' => round(memory_get_peak_usage(true) / 1048576, 1)];
+        file_put_contents(getenv('BENCH_OUT').'.stress.json', json_encode($out, JSON_PRETTY_PRINT));
+        $this->assertGreaterThan(0, $out['bytes']);
+    }
+
     /** @return array<string, array{seconds: float, peak_mb: float, bytes: int}> */
-    private function measure(Company $c): array
+    private function measure(Company $c, array $only = self::DATASETS): array
     {
         $res = [];
         foreach (DataExtractRegistry::datasets() as $d) {
-            if (! in_array($d->key, self::DATASETS, true)) {
+            if (! in_array($d->key, $only, true)) {
                 continue;
             }
             gc_collect_cycles();

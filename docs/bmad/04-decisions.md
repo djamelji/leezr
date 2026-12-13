@@ -38586,3 +38586,53 @@ Putting `save()` back makes the reproduction fail (mutant killed). 886 timesheet
 | declared DSN | +0.4 s | 23.8 MB | 21.8 MB |
 
 Memory stays bounded: rows are streamed, and the DSN peak is a single declaration decoded at a time, so it grows with the number of employees per declaration.
+
+#### ADR-980.1 — Finalisation after review (2026-12-13)
+
+**Permission expressions.**
+- `ExposurePolicy::operands()` accepts only `a`, `a|b…` or `a&b…`: a single operator, keys `[a-z0-9_.]`.
+- Anything else is refused before any permission is read: empty, an empty operand, mixed `a&b|c` (no precedence is defined), a comma, upper case. So no role makes a malformed expression hold, not even the owner, who holds every permission under the existing RBAC. My change grants the owner nothing new.
+- `a|b` keeps its historical meaning.
+- Every dataset's expression is checked: well formed, and naming permissions that exist.
+- There is one consumer, `refusal()`, used for generation (builder), the document gate and download admission. A right withdrawn after generation therefore closes the dataset at download (tested for each of the two permissions).
+
+**Unknown keys.**
+- The archive gives their number per JSON column, never their names: a key nobody classified may itself be personal.
+- Their names go only to the platform's technical log (`data_extract.unclassified_keys`, notice level), where they are needed to classify them.
+- This changes P1b: the 15 assertions of 10 test files now use `ExtractContract::assertUnclassified`, which requires the count and forbids the name.
+
+**References.**
+- The reference is the current archive key (employee number, member name), the one the other datasets already use. It is a resolution aid, not a value the snapshot recorded.
+- Four states stay distinct: key absent; value written `null`; resolved; unresolved. An unresolved reference is `null` plus `<key>_unresolved: true`, never the internal id and never a silent `''`, and it is counted in the manifest (`unresolved_references`).
+- References into datasets with other rights are not kept at all (excluded by classification).
+- Existing limitation: a member is referenced by first and last name, as in every `*_by` column, so two homonyms are not told apart. No new reference engine is created.
+
+**Scope of the calculation context.** `PayrollRunController::calculations` serves the whole run, with no population or establishment filter. Opening `payroll` and `dsn` does not open the two new datasets (tested): each needs its own owner decision.
+
+**DSN memory (stress before opening).**
+- One declaration of 10,000 employees: payload 16.1 MB, incremental peak 223 MB, process peak 325 MB, 0.3 s. That is about 22 MB per 1,000 employees in one declaration.
+- The CSV rows are streamed, but one snapshot is decoded whole: memory is not constant in the size of a declaration.
+- Existing limits:
+  - the export worker runs with `--memory=1024`, which restarts it after the job;
+  - the hard limit is the server's PHP `memory_limit`, not observable here;
+  - beyond it, the job fails and is retried within `max_attempts`, then the export fails.
+- No streaming decoder for now (arbitrated).
+
+**Tests.** `Adr980SnapshotClassificationTest`: 12 tests.
+
+**Final coverage (canonical inventory, after P1c-6).** Zero data left unclassified is the goal, which does not mean exporting everything.
+
+205 tenant tables, 2,988 columns:
+- 131 tables decided column by column, 0 of them partial;
+- 74 tables decided as a whole: 73 definitive, 1 individual.
+
+| Decision | Columns |
+|---|---|
+| exported (open by default) | 1,348 |
+| conditional (guarded datasets, closed until the owner decides) | 473 |
+| individual | 27 (11 + 16) |
+| definitive (column) | 326 |
+| definitive (whole table) | 814 |
+| pending, undeclared, p1c5, p1c6 | **0** |
+
+This is classified coverage. Technical coverage is the invariant: every column is accounted for. Default coverage is the exported row. What a given recipient actually gets also depends on the exposure policy, the permissions and the perimeter, so not everything classified is delivered.

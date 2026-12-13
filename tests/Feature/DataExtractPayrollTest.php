@@ -234,8 +234,8 @@ class DataExtractPayrollTest extends TestCase
         $this->assertSame('[{"file":"x.pdf"}]', $this->rows($f['documents/payslip_imports/batches.csv'])[0]['Erreurs (JSON, sans détail technique)']);
 
         $manifest = json_decode($f['manifest.json'], true);
-        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'payroll_runs.anomalies', '*.secret_new_key');
-        \Tests\Support\ExtractContract::assertExcluded($manifest, 'unclassified_keys', 'payroll_rule_overrides.value', 'internal');
+        \Tests\Support\ExtractContract::assertUnclassified($manifest, 'payroll_runs.anomalies', '*.secret_new_key');
+        \Tests\Support\ExtractContract::assertUnclassified($manifest, 'payroll_rule_overrides.value', 'internal');
         \Tests\Support\ExtractContract::assertExcluded($manifest, 'payroll_override_scalars', '1 ');
         $this->assertContains(['part' => 'dsn', 'reason' => 'foreign_reference', 'count' => 1], $manifest['missing']);
 
