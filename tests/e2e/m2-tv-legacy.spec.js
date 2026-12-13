@@ -11,7 +11,7 @@
 //   AUDIT_PASSWORD_FILE=<recipe secret file> NODE_EXTRA_CA_CERTS=<recipe cert> npx playwright test tests/e2e/m2-tv-legacy.spec.js
 import fs from 'node:fs'
 import { chromium, expect, test } from '@playwright/test'
-import { controlsHidden, freshOtp, launch, login, newContext, waitState } from './dm3-devices.js'
+import { controlsHidden, freshOtp, launch, login, newContext, waitState, onlyIndicators } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/comparaison-tv'
@@ -65,7 +65,7 @@ function legacyCss(css) {
   }
 
   // declarations using an unknown unit / property
-  out = out.replace(/[\w-]+\s*:[^;{}]*\b\d*\.?\d+(?:cqi|cqb|cqw|cqh|dvh|dvw|svh|lvh)\b[^;{}]*;?/g, '')
+  out = out.replace(/[\w-]+\s*:[^;{}]*\b(?:\d+(?:\.\d+)?|\.\d+)(?:cqi|cqb|cqw|cqh|dvh|dvw|svh|lvh)\b[^;{}]*;?/g, '')
   out = out.replace(/(?:^|[;{\s])(container(?:-type|-name)?\s*:[^;{}]*;?)/g, m => m.replace(/container(?:-type|-name)?\s*:[^;{}]*;?/, ''))
 
   // logical shorthands (Chromium 87) : the owner's webOS TV reports Chrome 79 and lacks them
@@ -104,6 +104,49 @@ test.afterAll(() => {
   expect(errors, 'no JavaScript error on the screen').toEqual([])
 })
 
+// the boot screen of a wall screen, as the owner's TV sees it : full screen, dark, the Leezr logo centred in the spinner
+test('boot screen — full screen, dark and centred without « inset »', async () => {
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-certificate-errors'] })
+  const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL, ignoreHTTPSErrors: true, viewport: { width: 1536, height: 856 }, deviceScaleFactor: 1.25 })
+  const page = await ctx.newPage()
+
+  await page.addInitScript(LEGACY_INIT)
+  await page.route(/\.css(\?.*)?$/, async route => {
+    const res = await route.fetch()
+
+    await route.fulfill({ response: res, body: legacyCss(await res.text()), headers: { ...res.headers(), 'content-type': 'text/css' } })
+  })
+
+  // the application's entry script held back : the boot screen stays up long enough to be measured
+  await page.route(/\/build\/assets\/main-[^/]+\.js$/, async route => {
+    await new Promise(resolve => setTimeout(resolve, 4000))
+    await route.continue()
+  })
+  await page.goto('/display', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#lzr-boot-screen')).toBeVisible()
+
+  const m = await page.evaluate(() => {
+    const box = e => { const r = e.getBoundingClientRect()
+
+      return { x: r.x, y: r.y, w: r.width, h: r.height } }
+
+    const screen = document.querySelector('#lzr-boot-screen')
+
+    return { screen: box(screen), spinner: box(screen.querySelector('.loading')), text: box(screen.querySelector('.loading-brand-text')),
+      bg: getComputedStyle(screen).backgroundColor, vw: innerWidth, vh: innerHeight }
+  })
+
+  await page.screenshot({ path: `${OUT}/demarrage-webos-1536x856.png` })
+  expect(m.screen).toEqual({ x: 0, y: 0, w: m.vw, h: m.vh })
+  expect(m.bg, 'dark from the first frame').toBe('rgb(8, 11, 19)')
+
+  // the spinner in the middle of the screen, the logo in the middle of the spinner
+  expect(Math.abs(m.spinner.x + m.spinner.w / 2 - m.vw / 2)).toBeLessThan(2)
+  expect(Math.abs(m.spinner.y + m.spinner.h / 2 - m.vh / 2)).toBeLessThan(40)
+  expect(Math.abs(m.text.y + m.text.h / 2 - (m.spinner.y + m.spinner.h / 2))).toBeLessThan(4)
+  await browser.close()
+})
+
 for (const c of CONFIGS) {
   test(`${c.name} — a browser without container queries, dvh nor :has()`, async () => {
     const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-certificate-errors'] })
@@ -121,6 +164,7 @@ for (const c of CONFIGS) {
 
     await page.goto('/display', { waitUntil: 'networkidle' })
     await waitState(page, 'pairing')
+
     const code = (await page.locator('[data-test="display-user-code"]').innerText()).trim()
 
     await op.goto('/platform/live-cockpit/devices/pair', { waitUntil: 'networkidle' })
@@ -128,8 +172,10 @@ for (const c of CONFIGS) {
     await op.locator('[data-test="pair-find"]').click()
     await op.locator('[data-test="pair-name"] input').fill(`M2 TV ${c.name}`)
     await expect(op.locator('[data-test="capability-picker"]')).toBeVisible()
+
     // the display profile is chosen at the pairing, Leezr's Standard one preselected (owner : « la TV n'a aucun profil »)
     await expect(op.locator('[data-test="pair-profile"]')).toContainText('Command Center — Standard')
+
     // each Leezr profile says what the screen will show ; « Personnalisé » : the indicators chosen freely
     await op.locator('[data-test="pair-profile"] .v-field').click()
     for (const text of ['Vue globale de la plateforme', 'Revenus, factures et paiements', 'Appareils et systèmes', 'Personnalisé', 'Choisir librement les indicateurs'])
@@ -138,8 +184,11 @@ for (const c of CONFIGS) {
     await op.screenshot({ path: `${OUT}/appairage-profils-${c.name}.png` })
     await op.keyboard.press('Escape')
     await expect(op.locator('[data-test="pair-profile"]')).toContainText('Command Center — Standard')
-    for (const k of c.keys)
-      await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
+
+    // the profile ticked its indicators at once : nothing more to do to show something (owner)
+    await expect(op.locator('[data-test="pair-recommended"]')).toBeVisible()
+    await expect(op.locator('[data-test="capability-picker"] input[type="checkbox"]:checked').first()).toBeChecked()
+    await onlyIndicators(op, c.keys)
     await op.locator('[data-test="pair-acknowledge"] input').check()
     await op.locator('[data-test="pair-code-matches"] input').check()
     await op.locator('[data-test="pair-otp"] input').fill(await freshOtp(FIX, 's', op))
@@ -199,6 +248,7 @@ for (const c of CONFIGS) {
 
     // administration from the device list, without detours : its profile, its configuration, direct shortcuts
     await op.goto('/platform/live-cockpit/devices', { waitUntil: 'networkidle' })
+
     const row = op.locator('tr', { hasText: `M2 TV ${c.name}` }).first()
 
     await expect(row.locator('[data-test^="device-row-profile-"]')).toHaveText('Command Center — Standard')

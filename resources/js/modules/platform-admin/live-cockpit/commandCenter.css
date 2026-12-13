@@ -67,10 +67,14 @@
 }
 
 .command-center .logo {
+  /* the Leezr wordmark as everywhere else (BrandLogo) : weight 700, no letter-spacing, the dot in the brand colour */
   font-size: calc(25 * var(--u));
-  font-weight: 800;
-  letter-spacing: calc(3 * var(--u));
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
 }
+
+.command-center .logo .purple { color: #7367f0; }
 
 .command-center .muted {
   color: #8490a9;

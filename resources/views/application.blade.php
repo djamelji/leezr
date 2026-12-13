@@ -84,7 +84,9 @@
 
   <script>
     // ADR-329: Le préfixe localStorage correspond à namespaceConfig (themeConfig.app.title + '-')
-    const loaderColor = localStorage.getItem('-initial-loader-bg') || '#FFFFFF'
+    // Mission 2 (owner's TV) : a wall screen (/display…) is dark from its very first frame — never a white boot screen
+    const onDisplay = /^\/display(?:\/|$)/.test(location.pathname)
+    const loaderColor = onDisplay ? '#080B13' : (localStorage.getItem('-initial-loader-bg') || '#FFFFFF')
     const primaryColor = localStorage.getItem('-initial-loader-color') || '{{ $primaryColor }}'
 
     if (loaderColor)
@@ -122,7 +124,7 @@
       var overlay = document.createElement('div')
       overlay.id = 'lzr-chunk-error'
       overlay.innerHTML = '<style>@keyframes lzr-bar{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}</style>'
-        + '<div style="position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)">'
+        + '<div style="position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6)">'
         + '<div style="font-family:var(--lzr-font-family,Public Sans,sans-serif);background:var(--initial-loader-bg,#fff);padding:2rem;border-radius:8px;text-align:center;max-width:360px;min-width:300px">'
         + '<h3 style="margin:0 0 .5rem;color:var(--initial-loader-text-color,#2F2B3D)">Application mise \u00e0 jour</h3>'
         + '<div id="lzr-chunk-progress" style="display:none;width:100%;height:3px;background:rgba(128,128,128,.15);border-radius:2px;overflow:hidden;margin:1rem 0"><div style="width:25%;height:100%;background:var(--initial-loader-color,#7367F0);border-radius:2px;animation:lzr-bar 1.2s ease-in-out infinite"></div></div>'

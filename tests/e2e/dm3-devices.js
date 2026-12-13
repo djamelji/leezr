@@ -144,8 +144,10 @@ export const deviceIdNamed = name => php(`echo \\App\\Core\\Devices\\Models\\Dev
  */
 export async function control(page, test) {
   const button = page.locator(`[data-test="${test}"]`)
+
   await expect(async () => {
     const box = await page.locator('[data-test="cockpit-display"]').boundingBox()
+
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3)
     await page.mouse.move(box.x + box.width / 2 + 4, box.y + box.height / 3 + 4)
     await button.click({ timeout: 2500 })
@@ -156,4 +158,15 @@ export async function control(page, test) {
 export async function controlsHidden(page) {
   await expect(page.locator('[data-test="cockpit-display"]')).not.toHaveClass(/command-center--controls/, { timeout: 10_000 })
   await page.waitForTimeout(400) // their fade
+}
+
+// Pairing : the chosen profile (Standard by default) ticks its indicators ; a recipe that needs EXACT indicators
+// unticks them all, then ticks its own (the profile stays the chosen one)
+export async function onlyIndicators(op, keys) {
+  const picker = op.locator('[data-test="capability-picker"]')
+
+  for (const box of await picker.locator('input[type="checkbox"]:checked').all())
+    await box.uncheck()
+  for (const k of keys)
+    await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
 }

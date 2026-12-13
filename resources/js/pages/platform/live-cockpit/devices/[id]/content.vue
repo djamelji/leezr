@@ -65,6 +65,7 @@ onMounted(async () => {
     targetApplication.value = d.device.application
     selection.value = (d.device.capabilities || []).filter(c => !INTRINSIC.includes(c))
     buildLayout(d.device)
+    await proposeFromProfile(d.device)
   }
   catch (e) {
     if (e?.response?.status === 404)
@@ -77,6 +78,34 @@ onMounted(async () => {
   // a shortcut from the device list (#device-content, #device-presentation) : its section once loaded
   scrollToHash(route.hash)
 })
+
+// Owner : a screen that shows nothing yet (no indicator) gets the indicators its profile recommends already ticked —
+// only those this operator may grant ; confirmed, like any change of content, with the fresh second factor
+const proposedFrom = ref('')
+
+async function proposeFromProfile(d) {
+  if (d.application !== 'live_cockpit' || selection.value.length)
+    return
+  try {
+    const [pres, list] = await Promise.all([
+      $platformApi(`/devices/${route.params.id}/presentation`),
+      $platformApi('/live-cockpit/profiles'),
+    ])
+
+    const chosen = (list.profiles || []).find(p => p.id === pres.profile?.id)
+    const app = applications.value.find(a => a.key === 'live_cockpit')
+    const grantable = (app?.capabilities || []).filter(c => auth.hasPermission(c.permission)).map(c => c.key)
+    const proposed = (chosen?.recommended || []).filter(k => grantable.includes(k))
+
+    if (proposed.length) {
+      selection.value = proposed
+      proposedFrom.value = chosen.name
+    }
+  }
+  catch {
+    // nothing proposed : the operator ticks as usual
+  }
+}
 
 // another application : its own closed list (never carry a selection over)
 watch(targetApplication, (to, from) => { if (from && to !== from) selection.value = [] })
@@ -197,6 +226,15 @@ const save = async () => {
       variant="tonal"
     >
       {{ t('devices.notFound') }}
+    </VAlert>
+    <VAlert
+      v-if="proposedFrom"
+      type="info"
+      variant="tonal"
+      class="mb-4"
+      data-test="content-proposed"
+    >
+      {{ t('devices.content.proposed', { profile: proposedFrom }) }}
     </VAlert>
     <VCard
       v-else

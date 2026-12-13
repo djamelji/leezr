@@ -7,7 +7,7 @@
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { chromium, expect, test } from '@playwright/test'
-import { control, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { control, freshOtp, launch, login, newContext, php, waitState, onlyIndicators } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-immersive'
@@ -154,8 +154,7 @@ test.beforeAll(async () => {
   await op.locator('[data-test="pair-find"]').click()
   await op.locator('[data-test="pair-name"] input').fill(NAME)
   await expect(op.locator('[data-test="capability-picker"]')).toBeVisible()
-  for (const k of KEYS)
-    await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
+  await onlyIndicators(op, KEYS)
   await op.locator('[data-test="pair-acknowledge"] input').check()
   await op.locator('[data-test="pair-code-matches"] input').check()
   await op.locator('[data-test="pair-otp"] input').fill(await freshOtp(FIX, 's', op))

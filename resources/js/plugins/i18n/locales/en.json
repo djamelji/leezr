@@ -7803,8 +7803,7 @@
       "profile": "Display profile",
       "profileHint": "The screen starts with this profile at once. It can be changed at any time from its sheet.",
       "profileNone": "Custom",
-      "recommended": "« {profile} » recommends more indicators. A profile grants nothing: tick them yourself.",
-      "tickRecommended": "Tick the {n} recommended indicators",
+      "recommended": "The indicators of « {profile} » are ticked: remove or add some if needed. Everything is confirmed with your code.",
       "application": "Application",
       "capabilities": "Metrics shown by the screen",
       "repair": "Re-pair an existing device (optional)",
@@ -8003,6 +8002,9 @@
       "content": "Edit the content",
       "config": "Configuration state",
       "preview": "Display preview"
+    },
+    "content": {
+      "proposed": "This screen shows nothing yet: the indicators of its profile « {profile} » are ticked. Confirm with your code."
     }
   },
   "documents": {

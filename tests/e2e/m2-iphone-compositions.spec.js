@@ -7,7 +7,7 @@
 //   AUDIT_PASSWORD_FILE=<recipe secret file> NODE_EXTRA_CA_CERTS=<recipe cert> npx playwright test tests/e2e/m2-iphone-compositions.spec.js
 import fs from 'node:fs'
 import { chromium, expect, test } from '@playwright/test'
-import { control, controlsHidden, freshOtp, launch, login, newContext, waitState } from './dm3-devices.js'
+import { control, controlsHidden, freshOtp, launch, login, newContext, waitState, onlyIndicators } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/comparaison-iphone'
@@ -32,21 +32,26 @@ echo json_encode(['s' => ['id' => $u->id, 'email' => $u->email, 'secret' => $q()
 `).trim().split('\n').pop())
 
 const IPHONE = ['devices.online', 'sessions.platform_5m', 'billing.invoiced_30d', 'subscriptions.churn_30d'] // the owner's device, read on DEV
+
 const CONFIGS = [
   { name: 'iphone-exact', keys: IPHONE },
   { name: '1-indicateur', keys: ['devices.online'] },
   { name: '2-indicateurs', keys: ['devices.online', 'sessions.platform_5m'] },
   { name: '3-indicateurs', keys: ['devices.online', 'sessions.platform_5m', 'subscriptions.churn_30d'] },
+
   // multi-currency (owner arbitration, option A) : the clone only has euros, so the money values are ISOLATED TEST
   // FIXTURES injected in this browser only (never written, never served) — one figure and one graph per currency
   { name: 'multi-devises', keys: ['billing.invoiced_30d', 'billing.collected_month', 'billing.collected_daily_30d', 'devices.online'], fixture: true },
 ]
 
 const DAYS = Array.from({ length: 30 }, (_, i) => { const d = new Date()
+
   d.setDate(d.getDate() - (29 - i))
 
   return d.toISOString().slice(0, 10) })
+
 const curve = (base, k) => Array.from({ length: 30 }, (_, i) => Math.round(base * (0.6 + 0.4 * Math.sin((i + k) / 5) ** 2)) * 100)
+
 const MULTI = {
   'billing.invoiced_30d': { by_currency: { EUR: 2485000, USD: 1242000, MAD: 18500000 }, value: null },
   'billing.collected_month': { by_currency: { EUR: 1248000, USD: 640000 }, value: null },
@@ -65,6 +70,7 @@ async function multiCurrency(page) {
     await route.fulfill({ response: res, json: body })
   })
 }
+
 const SIZES = [
   { name: 'portrait', size: { width: 390, height: 844 } },
   { name: 'paysage', size: { width: 844, height: 390 } },
@@ -99,6 +105,7 @@ for (const c of CONFIGS) {
     // pairing, with exactly these capabilities
     await page.goto('/display', { waitUntil: 'networkidle' })
     await waitState(page, 'pairing')
+
     const code = (await page.locator('[data-test="display-user-code"]').innerText()).trim()
 
     await op.goto('/platform/live-cockpit/devices/pair', { waitUntil: 'networkidle' })
@@ -106,8 +113,7 @@ for (const c of CONFIGS) {
     await op.locator('[data-test="pair-find"]').click()
     await op.locator('[data-test="pair-name"] input').fill(`M2 iPhone ${c.name}`)
     await expect(op.locator('[data-test="capability-picker"]')).toBeVisible()
-    for (const k of c.keys)
-      await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
+    await onlyIndicators(op, c.keys)
     await op.locator('[data-test="pair-acknowledge"] input').check()
     await op.locator('[data-test="pair-code-matches"] input').check()
     await op.locator('[data-test="pair-otp"] input').fill(await freshOtp(FIX, 's', op))

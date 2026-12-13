@@ -12,6 +12,10 @@ html {
    Removed by main.js after full boot readiness. */
 #lzr-boot-screen {
   position: fixed;
+  top: 0; /* Chromium < 87 (Smart TVs) ignore « inset » : the boot screen was neither full-screen nor centred */
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   z-index: 99997;
   display: flex;
@@ -62,6 +66,10 @@ html {
 /* Brand logo centered inside the spinner */
 .loading-brand {
   position: absolute;
+  top: 0; /* Chromium < 87 (Smart TVs) ignore « inset » : the boot screen was neither full-screen nor centred */
+  right: 0;
+  bottom: 0;
+  left: 0;
   inset: 0;
   display: flex;
   align-items: center;

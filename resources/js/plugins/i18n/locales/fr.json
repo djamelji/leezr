@@ -7803,8 +7803,7 @@
       "profile": "Profil d'affichage",
       "profileHint": "L'écran démarre directement avec ce profil. Modifiable à tout moment depuis sa fiche.",
       "profileNone": "Personnalisé",
-      "recommended": "« {profile} » recommande d'autres indicateurs. Un profil n'accorde aucun droit : à vous de les cocher.",
-      "tickRecommended": "Cocher les {n} indicateurs recommandés",
+      "recommended": "Les indicateurs de « {profile} » sont cochés : retirez-en ou ajoutez-en si besoin. Tout est confirmé avec votre code.",
       "application": "Application",
       "capabilities": "Indicateurs affichés par l'écran",
       "repair": "Réappairer un appareil existant (facultatif)",
@@ -8003,6 +8002,9 @@
       "content": "Modifier le contenu",
       "config": "État de la configuration",
       "preview": "Aperçu de l'affichage"
+    },
+    "content": {
+      "proposed": "Cet écran n'affiche encore rien : les indicateurs de son profil « {profile} » sont cochés. Confirmez avec votre code."
     }
   },
   "documents": {

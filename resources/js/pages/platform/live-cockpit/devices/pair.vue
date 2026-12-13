@@ -102,6 +102,7 @@ const application = computed(() => applications.value.find(a => a.key === form.v
 // another application : its own closed list (never carry a selection over)
 watch(() => form.value.application_key, () => {
   form.value.capabilities = []
+  ticked = []
   form.value.profile = null
   if (form.value.application_key === 'live_cockpit')
     chooseProfile(profiles.value.find(p => p.native === 'standard')?.id || null)
@@ -117,18 +118,20 @@ const profileItems = computed(() => [
 
 const profile = computed(() => profiles.value.find(p => p.id === form.value.profile) || null)
 
-const chooseProfile = id => { form.value.profile = id }
+// Owner (« un parcours du combattant pour afficher un truc ») : choosing a profile TICKS its indicators in the list
+// below — those this operator may grant — visible, editable, and confirmed with everything else by the single fresh
+// second factor. Switching profile swaps what the previous one had ticked ; what the operator ticked stays.
+let ticked = []
 
-// the indicators a ready-made profile recommends are ticked only on the operator's request (only those they may
-// grant), then shown in the list below with the rest to validate : a profile never grants anything by itself
-const recommendedGrantable = computed(() => {
+const chooseProfile = id => {
+  form.value.profile = id
+
+  const chosen = profiles.value.find(p => p.id === id)
   const grantable = (application.value?.capabilities || []).filter(c => auth.hasPermission(c.permission)).map(c => c.key)
+  const add = (chosen?.recommended || []).filter(k => grantable.includes(k) && !form.value.capabilities.includes(k))
 
-  return (profile.value?.recommended || []).filter(k => grantable.includes(k) && !form.value.capabilities.includes(k))
-})
-
-const tickRecommended = () => {
-  form.value.capabilities = [...new Set([...form.value.capabilities, ...recommendedGrantable.value])]
+  form.value.capabilities = [...form.value.capabilities.filter(k => !ticked.includes(k)), ...add]
+  ticked = add
 }
 
 watch(profiles, list => {
@@ -406,21 +409,13 @@ const restart = () => {
                     <div class="text-body-1 mb-2">
                       {{ t('devices.pair.capabilities') }}
                     </div>
-                    <div
-                      v-if="recommendedGrantable.length"
-                      class="d-flex flex-wrap align-center gap-2 mb-2"
+                    <p
+                      v-if="profile?.recommended?.length"
+                      class="text-body-2 text-medium-emphasis mb-2"
+                      data-test="pair-recommended"
                     >
-                      <span class="text-body-2 text-medium-emphasis">{{ t('devices.pair.recommended', { profile: profile.name }) }}</span>
-                      <VBtn
-                        type="button"
-                        variant="tonal"
-                        size="small"
-                        data-test="pair-recommended"
-                        @click="tickRecommended"
-                      >
-                        {{ t('devices.pair.tickRecommended', { n: recommendedGrantable.length }) }}
-                      </VBtn>
-                    </div>
+                      {{ t('devices.pair.recommended', { profile: profile.name }) }}
+                    </p>
                     <CapabilityPicker
                       v-model="form.capabilities"
                       :capabilities="application.capabilities"

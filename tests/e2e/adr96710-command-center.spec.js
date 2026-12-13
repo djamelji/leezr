@@ -9,7 +9,7 @@
 import fs from 'node:fs'
 import { execSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
-import { control, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { control, freshOtp, launch, login, newContext, php, waitState, onlyIndicators } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-lc23'
@@ -60,8 +60,7 @@ async function pair(page, name, keys) {
   await op.locator('[data-test="pair-find"]').click()
   await op.locator('[data-test="pair-name"] input').fill(name)
   await expect(op.locator('[data-test="capability-picker"]')).toBeVisible()
-  for (const k of keys)
-    await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
+  await onlyIndicators(op, keys)
   await op.locator('[data-test="pair-acknowledge"] input').check()
   await op.locator('[data-test="pair-code-matches"] input').check()
   await op.locator('[data-test="pair-otp"] input').fill(await freshOtp(FIX, 's', op))
@@ -383,6 +382,7 @@ test('9. a request that never answers (iPhone suspension) no longer stops the sc
   await op.goto(`/platform/live-cockpit/devices/${phoneId}/content`, { waitUntil: 'networkidle' })
   await op.locator('[data-test="capabilities-application"] .v-field').click()
   await op.getByRole('option').filter({ hasNotText: 'Live Cockpit' }).first().click()
+
   // sensitive : the second factor is required — its code, unless this session holds a fresh proof (DM-4 recent step-up,
   // 15 min) which the page then states ; either way the server verifies it
   await expect(op.locator('[data-test="capabilities-factor-reason"]')).toBeVisible()
