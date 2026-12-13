@@ -1053,6 +1053,10 @@ onBeforeUnmount(() => {
   position: absolute;
   z-index: 3;
   background: #000;
+  top: 0; /* Chromium < 87 (owner's webOS TV) */
+  right: 0; /* Chromium < 87 (owner's webOS TV) */
+  bottom: 0; /* Chromium < 87 (owner's webOS TV) */
+  left: 0; /* Chromium < 87 (owner's webOS TV) */
   inset: 0;
   opacity: var(--cc-night-dim, 0.6);
   pointer-events: none;

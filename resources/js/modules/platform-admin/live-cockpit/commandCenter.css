@@ -41,7 +41,11 @@
   background: #080b13; /* edge to edge : the mock-up's grey frame drew a tablet around it — not part of a real screen */
   block-size: 100%;
   inline-size: 100%;
+  padding-top: max(calc(16 * var(--u)), env(safe-area-inset-top, 0px)); /* Chromium < 87 (owner's webOS TV) */
+  padding-bottom: max(calc(16 * var(--u)), env(safe-area-inset-bottom, 0px)); /* Chromium < 87 (owner's webOS TV) */
   padding-block: max(calc(16 * var(--u)), env(safe-area-inset-top, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-bottom, 0px));
+  padding-left: max(calc(16 * var(--u)), env(safe-area-inset-left, 0px)); /* Chromium < 87 (owner's webOS TV) */
+  padding-right: max(calc(16 * var(--u)), env(safe-area-inset-right, 0px)); /* Chromium < 87 (owner's webOS TV) */
   padding-inline: max(calc(16 * var(--u)), env(safe-area-inset-left, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-right, 0px));
 }
 
@@ -184,6 +188,10 @@
   display: block;
   block-size: 100%;
   inline-size: 100%;
+  top: 0; /* Chromium < 87 (owner's webOS TV) */
+  right: 0; /* Chromium < 87 (owner's webOS TV) */
+  bottom: 0; /* Chromium < 87 (owner's webOS TV) */
+  left: 0; /* Chromium < 87 (owner's webOS TV) */
   inset: 0;
   overflow: visible;
 }
@@ -249,6 +257,7 @@
   z-index: 2;
   block-size: calc(10 * var(--u));
   inline-size: calc(5 * var(--u));
+  top: calc(-15 * var(--u)); /* Chromium < 87 (owner's webOS TV) */
   inset-block-start: calc(-15 * var(--u));
   opacity: 0;
   pointer-events: none;
@@ -280,10 +289,17 @@
   flex-wrap: wrap;
   background: linear-gradient(to top, rgb(8 11 19 / 96%) 55%, rgb(8 11 19 / 0%));
   gap: calc(6 * var(--u));
+  bottom: 0; /* Chromium < 87 (owner's webOS TV) */
   inset-block-end: 0;
+  left: 0; /* Chromium < 87 (owner's webOS TV) */
+  right: 0; /* Chromium < 87 (owner's webOS TV) */
   inset-inline: 0;
   opacity: 0;
+  padding-top: calc(22 * var(--u)); /* Chromium < 87 (owner's webOS TV) */
+  padding-bottom: max(calc(14 * var(--u)), env(safe-area-inset-bottom, 0px)); /* Chromium < 87 (owner's webOS TV) */
   padding-block: calc(22 * var(--u)) max(calc(14 * var(--u)), env(safe-area-inset-bottom, 0px));
+  padding-left: max(calc(16 * var(--u)), env(safe-area-inset-left, 0px)); /* Chromium < 87 (owner's webOS TV) */
+  padding-right: max(calc(16 * var(--u)), env(safe-area-inset-right, 0px)); /* Chromium < 87 (owner's webOS TV) */
   padding-inline: max(calc(16 * var(--u)), env(safe-area-inset-left, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-right, 0px));
   pointer-events: none;
   transform: translateY(calc(10 * var(--u)));

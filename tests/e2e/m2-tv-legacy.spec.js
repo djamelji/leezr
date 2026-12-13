@@ -36,7 +36,8 @@ echo json_encode(['s' => ['id' => $u->id, 'email' => $u->email, 'secret' => $q()
 `).trim().split('\n').pop())
 
 const CONFIGS = [
-  { name: 'tv-1-indicateur', keys: ['companies.total'], sizes: [{ name: '1920x1080', width: 1920, height: 1080 }, { name: '1280x720', width: 1280, height: 720 }] },
+  // the owner's LG webOS TV, as it reports itself : window 1536×856 at DPR 1.25 (Chrome 79 user agent)
+  { name: 'tv-1-indicateur', keys: ['companies.total'], dpr: 1.25, sizes: [{ name: 'webos-1536x856', width: 1536, height: 856 }, { name: '1920x1080', width: 1920, height: 1080 }, { name: '1280x720', width: 1280, height: 720 }] },
   { name: 'iphone-exact', keys: ['devices.online', 'sessions.platform_5m', 'billing.invoiced_30d', 'subscriptions.churn_30d'], mobile: true,
     sizes: [{ name: 'portrait', width: 390, height: 844 }, { name: 'paysage', width: 844, height: 390 }] },
 ]
@@ -67,6 +68,9 @@ function legacyCss(css) {
   out = out.replace(/[\w-]+\s*:[^;{}]*\b\d*\.?\d+(?:cqi|cqb|cqw|cqh|dvh|dvw|svh|lvh)\b[^;{}]*;?/g, '')
   out = out.replace(/(?:^|[;{\s])(container(?:-type|-name)?\s*:[^;{}]*;?)/g, m => m.replace(/container(?:-type|-name)?\s*:[^;{}]*;?/, ''))
 
+  // logical shorthands (Chromium 87) : the owner's webOS TV reports Chrome 79 and lacks them
+  out = out.replace(/(^|[;{\s])(?:inset|inset-inline|inset-block|inset-inline-start|inset-inline-end|inset-block-start|inset-block-end|padding-inline|padding-block|margin-inline|margin-block)\s*:[^;{}]*;?/g, '$1')
+
   // a rule whose selector list holds :has() is dropped entirely
   out = out.replace(/[^{}]*:has\([^{}]*\{[^{}]*\}/g, '')
 
@@ -78,7 +82,7 @@ const LEGACY_INIT = () => {
 
   CSS.supports = (...a) => {
     const q = a.join(':')
-    if (/cqi|cqb|container|dvh|dvw|:has\(/.test(q))
+    if (/cqi|cqb|container|dvh|dvw|:has\(|inset|padding-inline|padding-block|margin-inline|margin-block/.test(q))
       return false
 
     return native(...a)
@@ -103,7 +107,7 @@ test.afterAll(() => {
 for (const c of CONFIGS) {
   test(`${c.name} — a browser without container queries, dvh nor :has()`, async () => {
     const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-certificate-errors'] })
-    const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL, ignoreHTTPSErrors: true, viewport: c.sizes[0], isMobile: !!c.mobile, hasTouch: !!c.mobile, deviceScaleFactor: 1 })
+    const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL, ignoreHTTPSErrors: true, viewport: c.sizes[0], isMobile: !!c.mobile, hasTouch: !!c.mobile, deviceScaleFactor: c.dpr || 1 })
     const page = await ctx.newPage()
 
     page.on('pageerror', e => errors.push(String(e)))
