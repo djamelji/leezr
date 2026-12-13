@@ -299,7 +299,10 @@ class NavBuilder
         //    [] = no permissions (sees only items without permission requirement)
         if ($permissions !== null) {
             $permissionSet = array_flip($permissions);
-            $items = array_filter($items, function (NavItem $item) use ($permissionSet) {
+            $items = array_filter($items, function (NavItem $item) use ($permissionSet, $facts) {
+                if ($item->orRequires !== null && $facts !== null && ($facts[$item->orRequires] ?? false) === true) {
+                    return true; // ADR-982 (D4) : the person's own fact offers it too
+                }
                 // `permission` is a hard AND requirement (the user MUST hold it).
                 // ADR-690: when BOTH `permission` and `anyPermission` are set they compose —
                 // `permission` (AND) must pass and at least one `anyPermission` key (OR) must pass.

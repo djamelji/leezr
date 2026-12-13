@@ -50,6 +50,12 @@ final class NavItem
          * unreachable when the other is switched off. The Core reads a module key, it knows no business.
          */
         public readonly ?string $unlessModule = null,
+        /**
+         * ADR-982 (D4) — personal FACT that ALSO offers the entry when its permissions do not (e.g. an archive delivered to
+         * the person). Read only when the person is known ; without facts, the permissions alone decide. A convenience :
+         * the routes behind it keep their own checks.
+         */
+        public readonly ?string $orRequires = null,
     ) {}
 
     public static function fromManifestArray(array $data, int $moduleSortOrder = 0): self
@@ -75,6 +81,7 @@ final class NavItem
             allPermissions: $data['allPermissions'] ?? null,
             spaceLabel: $data['spaceLabel'] ?? null,
             unlessModule: $data['unlessModule'] ?? null,
+            orRequires: $data['orRequires'] ?? null,
         );
     }
 

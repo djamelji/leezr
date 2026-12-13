@@ -53,6 +53,13 @@ class PersonalSpaceReadModel
         // (documents, payslips, signatures, employment, exit documents…) ; the profile alone lives in « Mon compte ».
         $capabilities['personal_space'] = collect($capabilities)->except('profile')->contains(true);
 
+        // ADR-982 (D4) — an exceptional archive delivered to them and still downloadable (gone once it expires or is withdrawn) :
+        // « Company data » is offered to them too (the menu is a convenience, never a security : the endpoints decide). Not
+        // part of « Mon espace ».
+        $capabilities['company_data_delivery'] = \App\Core\DataExport\CompanyDataExport::where('company_id', $company->id)
+            ->where('origin', \App\Core\DataExport\CompanyDataExport::ORIGIN_EXCEPTIONAL)->where('recipient_user_id', $user->id)
+            ->whereIn('status', \App\Core\DataExport\CompanyDataExport::AVAILABLE)->where('expires_at', '>', now())->exists();
+
         return [
             'company_id' => $company->id,
             'has_employee' => (bool) $employee,

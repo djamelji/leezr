@@ -240,4 +240,35 @@ class Adr982DataExtractMemberRequestTest extends TestCase
         $this->assertSame(403, $this->browserOf($this->owner, $this->company->id)->getJson('/api/company/members')->status());
         $this->assertSame('suspended', DB::table('companies')->where('id', $this->company->id)->value('status'));
     }
+
+    private function navKeys(User $u): array
+    {
+        return collect($this->browserOf($u, $this->company->id)->getJson('/api/nav')->assertOk()->json('groups'))->flatMap(fn ($g) => collect($g['items'] ?? [])->flatMap(
+            fn ($i) => array_merge([$i['key'] ?? null], array_column($i['children'] ?? [], 'key'))))->filter()->values()->all();
+    }
+
+    /** ADR-982 (D4) — the menu entry follows what the person has there ; a convenience only, the endpoints decide */
+    public function test_the_menu_offers_company_data_to_whoever_has_something_there_and_only_while_it_lasts(): void
+    {
+        $this->assertContains('company-data', $this->navKeys($this->owner));
+        $this->assertContains('company-data', $this->navKeys($this->member(['data_extract.request'])));
+        $this->assertContains('company-data', $this->navKeys($this->member(['data_extract.supervise'])));
+        $plain = $this->member(['roles.view']);
+        $this->assertNotContains('company-data', $this->navKeys($plain));
+
+        // a designated recipient : while an archive delivered to them can be downloaded
+        $e = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => null, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
+            'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL, 'recipient_user_id' => $plain->id, 'dispatch_token' => Str::random(8)]);
+        app(CompanyDataExportService::class)->deliver($e->id, $e->dispatch_token);
+        $this->assertContains('company-data', $this->navKeys($plain), 'an available archive delivered to them');
+        $this->assertNotContains('my-space', array_diff($this->navKeys($plain), $this->navKeys($this->member(['roles.view']))), 'not part of « Mon espace »');
+
+        $e->fresh()->forceFill(['expires_at' => now()->subMinute()])->save();
+        $this->assertNotContains('company-data', $this->navKeys($plain), 'gone once its last archive expired');
+        $e->fresh()->forceFill(['expires_at' => now()->addDay()])->save();
+        app(CompanyDataExportService::class)->revoke($e->fresh());
+        $this->assertNotContains('company-data', $this->navKeys($plain), 'gone once it is withdrawn');
+        // the page itself stays reachable : the server shows them their past deliveries, never a download
+        $this->assertSame([[$e->id, []]], array_map(fn ($i) => [$i['id'], $i['actions']], $this->list($plain)));
+    }
 }
