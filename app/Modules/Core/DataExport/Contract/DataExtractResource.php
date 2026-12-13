@@ -47,6 +47,7 @@ final class DataExtractResource
             'id' => $e->id,
             'origin' => $e->origin ?? CompanyDataExport::ORIGIN_OWNER,
             'state' => $state,
+            'selection' => $e->selection === null ? null : ['modules' => array_values($e->selection['modules'] ?? [])], // ADR-982 : what was asked (null = complete)
             'outcome' => match ($e->status) {
                 CompanyDataExport::READY => 'complete', CompanyDataExport::PARTIAL => 'partial', CompanyDataExport::FAILED => 'failed',
                 CompanyDataExport::REJECTED => 'rejected', default => in_array($e->status, [CompanyDataExport::EXPIRED, CompanyDataExport::REVOKED], true) && $e->finished_at ? 'produced' : null,

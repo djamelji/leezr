@@ -216,6 +216,14 @@ return [
             'what' => 'ensemble :key (:sensitivity)',
             'reason' => 'perimeter_denied : le destinataire ne voit pas toute l\'entreprise dans ce domaine',
         ],
+        'dataset_owner_only' => [ // ADR-982 (P2-a)
+            'what' => 'ensemble :key (:sensitivity)',
+            'reason' => 'owner_only : aucune permission métier ne l\'ouvre, réservé au propriétaire',
+        ],
+        'dataset_not_selected' => [ // ADR-982 (P2-c)
+            'what' => 'ensemble :key (:sensitivity)',
+            'reason' => 'not_selected : ne fait pas partie des modules choisis pour cette archive',
+        ],
         'dataset_scope_undeclared' => [
             'what' => 'ensemble :key (:sensitivity)',
             'reason' => 'scope_undeclared : l\'ensemble ne déclare pas de qui ses données parlent',

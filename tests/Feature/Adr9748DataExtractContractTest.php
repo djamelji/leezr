@@ -31,7 +31,7 @@ class Adr9748DataExtractContractTest extends TestCase
 {
     use DownloadsCompanyExports, RefreshDatabase;
 
-    private const KEYS = ['contract_version', 'id', 'origin', 'state', 'outcome', 'requested_at', 'generated_at', 'expires_at', 'requested_by', 'recipient',
+    private const KEYS = ['contract_version', 'id', 'origin', 'state', 'selection', 'outcome', 'requested_at', 'generated_at', 'expires_at', 'requested_by', 'recipient',
         'generation', 'datasets', 'size_bytes', 'integrity', 'volumes', 'downloads', 'available', 'reason', 'access', 'actions', 'requires_step_up'];
 
     private Company $company;

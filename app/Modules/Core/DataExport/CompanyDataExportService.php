@@ -21,9 +21,10 @@ use Illuminate\Validation\ValidationException;
  */
 class CompanyDataExportService
 {
-    public function request(Company $company, User $user): CompanyDataExport
+    /** @param  array{modules: list<string>}|null  $selection  ADR-982 (P2-c) : what was asked, already validated (ExtractSelection) ; null = complete */
+    public function request(Company $company, User $user, ?array $selection = null): CompanyDataExport
     {
-        $export = DB::transaction(function () use ($company, $user) {
+        $export = DB::transaction(function () use ($company, $user, $selection) {
             Company::whereKey($company->id)->lockForUpdate()->first(); // serialises concurrent requests of one company
             // ADR-974.2 : an abandoned build (lease expired, or a historical RUNNING without lease past the job's lifetime) is
             // reconciled to FAILED first — atomically, on the token observed — so it never blocks a new request
@@ -46,11 +47,11 @@ class CompanyDataExportService
             $origin = $user->isOwnerOf($company) ? CompanyDataExport::ORIGIN_OWNER : CompanyDataExport::ORIGIN_MEMBER;
 
             return CompanyDataExport::create(['company_id' => $company->id, 'requested_by_user_id' => $user->id, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
-                'origin' => $origin, 'dispatch_token' => $token = self::newDispatchToken()]);
+                'origin' => $origin, 'selection' => $selection, 'dispatch_token' => $token = self::newDispatchToken()]);
         });
 
         app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_REQUESTED, 'company_data_export', (string) $export->id, [
-            'severity' => 'warning', 'metadata' => ['result' => 'requested', 'origin' => $export->origin],
+            'severity' => 'warning', 'metadata' => ['result' => 'requested', 'origin' => $export->origin, 'selection' => $export->selection['modules'] ?? 'complete'],
         ]);
         BuildCompanyDataExportJob::dispatch($export->id, $export->dispatch_token);
 

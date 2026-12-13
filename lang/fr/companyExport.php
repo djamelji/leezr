@@ -104,4 +104,6 @@ return [
         'action' => 'Ouvrir la page de téléchargement', 'notYou' => "Si vous n'avez pas demandé cet export, prévenez immédiatement votre administrateur.",
     ],
     'suspended_owner_only' => "Tant que l'entreprise est suspendue, seul le propriétaire peut demander une extraction.",
+    'selection_empty' => "Choisissez au moins un module.",
+    'selection_unavailable' => "Un des modules choisis ne peut pas vous être remis.",
 ];

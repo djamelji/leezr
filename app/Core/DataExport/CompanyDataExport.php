@@ -52,14 +52,14 @@ class CompanyDataExport extends Model
 
     protected $fillable = ['company_id', 'requested_by_user_id', 'status', 'disk', 'path', 'size_bytes', 'manifest', 'error',
         'started_at', 'finished_at', 'expires_at', 'downloaded_at', 'download_count',
-        'origin', 'recipient_user_id', 'requested_by_platform_user_id', 'approved_by_platform_user_id', 'approved_at', 'justification', 'authority_check',
+        'origin', 'selection', 'recipient_user_id', 'requested_by_platform_user_id', 'approved_by_platform_user_id', 'approved_at', 'justification', 'authority_check',
         'dispatch_token', 'attempt', 'lease_owner', 'lease_expires_at', 'last_heartbeat_at', 'recoveries', 'last_error', 'abandoned_artifacts'];
 
     protected $hidden = ['path', 'disk', 'dispatch_token', 'lease_owner', 'abandoned_artifacts']; // the storage location never leaves the server
 
     protected function casts(): array
     {
-        return ['manifest' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'expires_at' => 'datetime', 'downloaded_at' => 'datetime', 'approved_at' => 'datetime',
+        return ['manifest' => 'array', 'selection' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'expires_at' => 'datetime', 'downloaded_at' => 'datetime', 'approved_at' => 'datetime',
             'attempt' => 'integer', 'lease_expires_at' => 'datetime', 'last_heartbeat_at' => 'datetime', 'recoveries' => 'integer', 'abandoned_artifacts' => 'array', 'lock_deferred_at' => 'datetime'];
     }
 

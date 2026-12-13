@@ -101,6 +101,13 @@ class CompanyDataExportBuilder
         $selfScopes = [];
         $delivered = []; // P1c-3 : the datasets produced for this recipient (never a withheld one) — described by the manifest v2
         foreach (DataExtractRegistry::datasets() as $dataset) {
+            // ADR-982 (P2-c) : a personalised archive holds the chosen modules only — the rest is a declared exclusion (the
+            // manifest says it was not asked), never a failure, never « partial »
+            if (! \App\Modules\Core\DataExport\ExtractSelection::includes($export->selection, $dataset)) {
+                $sink->exclude('dataset :key (:sensitivity)', 'not_selected : not part of the modules chosen for this archive', 'dataset_not_selected', ['key' => $dataset->key, 'sensitivity' => $dataset->sensitivity]);
+
+                continue;
+            }
             if (ExposurePolicy::isGuarded($dataset) || $export->origin === CompanyDataExport::ORIGIN_MEMBER) { // P2 : a member's request checks every dataset
                 // P1b-7 (ADR-966.8) : re-read before EACH locked dataset — a revocation or a lost right during the build counts
                 if ($export->exists && $export->refresh()->status !== CompanyDataExport::RUNNING) { // a stored export only (not a direct build)

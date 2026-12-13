@@ -48,6 +48,20 @@ class DataExtractController
         return response()->json(['data' => DataExtractResource::make($e, 'company', $company, $user)], 200, ['Cache-Control' => 'no-store, private']);
     }
 
+    /**
+     * ADR-982 (P2-c) — the modules this person may choose for a personalised archive : state (active / deactivated with
+     * its history / never used) and how many of its datasets they would receive. Counts and module keys only : never a
+     * dataset's name, never a figure about the data itself.
+     */
+    public function companyOptions(Request $request): JsonResponse
+    {
+        $company = $request->attributes->get('company');
+        $user = $request->user();
+        abort_unless($user->hasCompanyPermission($company, CompanyDataExport::PERMISSION_REQUEST), 403, __('access.permission_required'));
+
+        return response()->json(['data' => \App\Modules\Core\DataExport\ExtractSelection::modules($company, $user)], 200, ['Cache-Control' => 'no-store, private']);
+    }
+
     public function companyStore(Request $request, \App\Modules\Core\DataExport\CompanyDataExportService $service): JsonResponse
     {
         $company = $request->attributes->get('company');
@@ -60,7 +74,9 @@ class DataExtractController
         if (! \App\Core\Auth\RecentStepUp::holds($request->session(), $user, $admission::GUARD, $admission::FACTORS)) {
             return response()->json(['message' => __('companyExport.step_up_required_request'), 'reason' => 'step_up_required'], 403);
         }
-        $export = $service->request($company, $user)->load(['requester:id,first_name,last_name', 'recipient:id,first_name,last_name']);
+        $request->validate(['modules' => ['sometimes', 'nullable', 'array', 'max:100'], 'modules.*' => ['string', 'max:64']]);
+        $selection = \App\Modules\Core\DataExport\ExtractSelection::validated($company, $user, $request->has('modules') ? $request->input('modules') : null);
+        $export = $service->request($company, $user, $selection)->load(['requester:id,first_name,last_name', 'recipient:id,first_name,last_name']);
 
         return response()->json(['data' => DataExtractResource::make($export, 'company', $company, $user)], 202);
     }

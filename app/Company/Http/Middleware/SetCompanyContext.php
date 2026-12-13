@@ -152,7 +152,7 @@ class SetCompanyContext
     {
         $path = $request->path();
 
-        return ($request->isMethod('GET') && ($path === 'api/company/data-extracts' || preg_match('#^api/company/data-extracts/\d+$#', $path) === 1))
+        return ($request->isMethod('GET') && ($path === 'api/company/data-extracts' || preg_match('#^api/company/data-extracts/(\d+|options)$#', $path) === 1))
             || ($request->isMethod('POST') && $path === 'api/company/data-extracts');
     }
 
