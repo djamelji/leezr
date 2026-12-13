@@ -22,6 +22,7 @@ import AppStatusText from '@/components/app/AppStatusText.vue'
 import { configState, errorKey, scrollToHash, contentEmpty } from '@/modules/platform-admin/devices/presentation'
 import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
 import { displayForApplication } from '@/core/devices/deviceDisplays'
+import ScreenStage from '@/modules/platform-admin/live-cockpit/ScreenStage.vue'
 
 definePage({
   meta: {
@@ -185,6 +186,13 @@ onBeforeUnmount(() => clearInterval(previewClock))
 const previewRequest = computed(() => canPreview.value && device.value
   ? view.value.preview(device.value, $platformApi, info => { previewHidden.value = info.hidden })
   : null)
+
+// the preview at the device's OWN resolution (its last telemetry : CSS viewport), scaled to the card — automatic (owner)
+const previewSize = computed(() => {
+  const m = /^(\d{3,5})x(\d{3,5})$/.exec(device.value?.telemetry?.client?.viewport || '')
+
+  return m ? { w: Number(m[1]), h: Number(m[2]), known: true } : { w: 1920, h: 1080, known: false }
+})
 
 // What the device was granted, in words (never raw capability codes on screen, ADR-782)
 const granted = computed(() => (device.value?.capabilities || []).filter(c => !INTRINSIC.includes(c)))
@@ -500,15 +508,27 @@ const confirmAction = async () => {
               >
                 {{ t('liveCockpit.space.preview.hidden', { n: previewHidden }, previewHidden) }}
               </VAlert>
-              <component
-                :is="view.component"
-                :key="`${device.id}-${device.config_version}`"
-                :request="previewRequest"
-                connection="connected"
-                :config-version="device.config_version"
-                :now="previewNow"
-                preview
-              />
+              <p
+                class="text-body-2 mb-3"
+                data-test="device-preview-size"
+              >
+                {{ previewSize.known ? t('liveCockpit.space.preview.size', { w: previewSize.w, h: previewSize.h }) : t('liveCockpit.space.preview.sizeUnknown') }}
+              </p>
+              <ScreenStage
+                :width="previewSize.w"
+                :height="previewSize.h"
+                data-test="device-preview-stage"
+              >
+                <component
+                  :is="view.component"
+                  :key="`${device.id}-${device.config_version}`"
+                  :request="previewRequest"
+                  connection="connected"
+                  :config-version="device.config_version"
+                  :now="previewNow"
+                  preview
+                />
+              </ScreenStage>
             </template>
             <p
               v-else

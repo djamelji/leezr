@@ -7490,7 +7490,9 @@
         "title": "Preview",
         "subtitle": "What the screen must show, computed with your rights — not a retransmission of the screen.",
         "hidden": "No hidden metric | {n} metric granted to the screen is not shown here: you are not allowed to see it. | {n} metrics granted to the screen are not shown here: you are not allowed to see them.",
-        "forbidden": "Preview unavailable: you have no access to this screen's content."
+        "forbidden": "Preview unavailable: you have no access to this screen's content.",
+        "size": "Preview at the screen's resolution: {w} × {h}",
+        "sizeUnknown": "Screen resolution not known yet: preview at 1920 × 1080."
       },
       "applicationChange": "The screen's application will change: it switches by itself at its next signal, without re-pairing. Its credentials do not change.",
       "noFactorNeeded": "Withdrawal only: no two-factor code needed.",

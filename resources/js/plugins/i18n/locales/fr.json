@@ -7490,7 +7490,9 @@
         "title": "Aperçu",
         "subtitle": "Ce que l'écran doit afficher, calculé avec vos droits — ce n'est pas une retransmission de l'écran.",
         "hidden": "Aucun indicateur masqué | {n} indicateur attribué à l'écran n'apparaît pas ici : vous n'avez pas le droit de le voir. | {n} indicateurs attribués à l'écran n'apparaissent pas ici : vous n'avez pas le droit de les voir.",
-        "forbidden": "Aperçu indisponible : vous n'avez pas accès au contenu de cet écran."
+        "forbidden": "Aperçu indisponible : vous n'avez pas accès au contenu de cet écran.",
+        "size": "Aperçu à la résolution de l'écran : {w} × {h}",
+        "sizeUnknown": "Résolution de l'écran pas encore connue : aperçu en 1920 × 1080."
       },
       "applicationChange": "L'application de l'écran va changer : il basculera de lui-même au prochain signal, sans réappairage. Ses identifiants ne changent pas.",
       "noFactorNeeded": "Retrait seulement : aucune double authentification nécessaire.",

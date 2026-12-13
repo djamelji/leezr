@@ -259,6 +259,16 @@ for (const c of CONFIGS) {
     await op.locator('.v-overlay--active [data-test="device-shortcut-preview"]').click()
     await expect(op).toHaveURL(/\/devices\/[0-9a-z]{26}#device-preview$/)
     await expect(op.locator('#device-preview')).toBeInViewport({ timeout: 15_000 })
+    // the preview is the screen at ITS resolution (reported by the device), scaled to the card — automatic (owner)
+    const size = (await op.locator('[data-test="device-preview-size"]').innerText()).match(/(\d+) × (\d+)/)
+
+    expect(size, 'the preview says the screen resolution').not.toBeNull()
+    const box = await op.locator('[data-test="device-preview-stage"]').boundingBox()
+
+    expect(Math.abs(box.width / box.height - Number(size[1]) / Number(size[2]))).toBeLessThan(0.02)
+    await op.locator('[data-test="device-preview-stage"]').scrollIntoViewIfNeeded()
+    await op.waitForTimeout(1500)
+    await op.screenshot({ path: `${OUT}/apercu-resolution-${c.name}.png` })
     await op.goBack()
     await op.locator('tr', { hasText: `M2 TV ${c.name}` }).first().locator('[data-test^="device-row-menu-"]').click()
     await op.locator('.v-overlay--active [data-test="device-shortcut-profile"]').click()
