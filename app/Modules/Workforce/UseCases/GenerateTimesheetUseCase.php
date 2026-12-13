@@ -602,7 +602,11 @@ class GenerateTimesheetUseCase
                             'weekly_source' => $overtimeBasis['weekly_source'], 'qualified' => false, // C2.3.1
                         ];
                         $lastDayOfWeek->metadata = $meta;
-                        $lastDayOfWeek->save();
+                        // ADR-979 (anomaly H) — this line was created by THIS generation, in this transaction, for a period
+                        // accepted at the top under its lock : draft, or submitted (ADR-910 R7) ; approved and locked sheets
+                        // never reach here. The line guard (« draft only ») protects lines from every other path ; applied
+                        // here, it made each regeneration of a submitted sheet with weekly overtime fail.
+                        $lastDayOfWeek->saveQuietly();
                     }
                 }
             }

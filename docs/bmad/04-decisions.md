@@ -38530,3 +38530,19 @@ Mutants (old identity keys, old contribution key, CTP check skipped, line withou
 - 654 payroll, DSN, departure, payslip and tenant-scope tests green.
 
 **Found while checking the front end, not fixed here:** the DSN detail screen reads `validation.validation_errors`, but `/validation` returns `entries`, so the card listing the validation errors **never shows**. This is an existing defect, reported for arbitration.
+
+### ADR-979 — Regenerating a submitted timesheet with weekly overtime no longer fails (anomaly H, reproduced, 2026-12-13)
+
+**Reproduced** (`WfR7RegenerateSubmittedOvertimeTest`).
+- Setup: a sheet with 5 × 8 h of punches against a 35 h contract (5 h of weekly overtime), submitted, then regenerated after a new punch (the ADR-910 R7 workflow).
+- Result: `RuntimeException: Cannot update timesheet line: parent period is in status 'submitted'`, and the whole regeneration is rolled back.
+- Cause: the lines are recreated with `create()`, which no guard covers. The weekly overtime is then written on the last line of the week with `save()`, which fires the `TimesheetLine` guard (draft only).
+- Consequence: every regeneration of a submitted sheet whose week goes beyond the contract hours failed.
+
+**Fix (targeted).** That one write uses `saveQuietly()`. The line was created by this same generation, in its transaction, for a period accepted at the top under its lock: draft, or submitted. Approved and locked sheets never reach that point.
+
+**Not weakened (proven):**
+- a line of a submitted sheet is still refused to any other path;
+- an approved sheet is still never regenerated, and its lines are left untouched.
+
+Putting `save()` back makes the reproduction fail (mutant killed). 886 timesheet, presence and time tests green.
