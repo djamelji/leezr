@@ -24,22 +24,23 @@ Calculs financiers : coordonnés avec CC1 (aucun recouvrement : CC1 ne touche ni
 
 | Preuve | Résultat |
 |---|---|
-| Suite PHP SQLite | 6441 tests, 0 échec après correction de la garde d'isolation (7 ignorés) |
-| Suite PHP MySQL | 6441 tests, 0 échec (3 ignorés), 40 min |
+| Suite PHP SQLite (état intégré sur dev e664759c de CC1) | 6465 tests, 0 échec (8 ignorés) |
+| Suite PHP MySQL (état intégré) | 6465 tests, 0 échec (3 ignorés), 35 min |
 | JavaScript | 116/116 |
 | Build | OK |
 | Recette immersive (MySQL, écritures réelles, Reverb réel) | 12/12, endurance 200 rotations comprise |
-| Recette Command Center LC-3 | 8/8 (1 ignorée : coupure Reverb, nécessite un fichier PID) |
+| Recette Command Center LC-3 | 9/9, coupure Reverb comprise (processus gelé puis repris : repli sur l'actualisation périodique annoncé, faits toujours reçus, retour en temps réel) |
 | Recette configuration distante | 4/4 |
 | Recette espace Live Cockpit | 7/7 (attentes mises à jour : section « Profils » de LC-4 ; une extension accepte l'authentification forte récente de Mission 2) |
-| Recette ADR-967.8 (`adr9678`) | Scénario 1 non concluant : il suppose un serveur qui **n'offre pas** Reverb, alors que l'environnement de recette l'offre depuis LC-3 (le transport vient de la configuration serveur). Antérieur au lot, aucun lien avec le rendu. |
+| Recette ADR-967.8 (`adr9678`) | 7/7 sur un serveur de recette qui **n'offre pas** le temps réel (`LIVE_COCKPIT_REALTIME=false` passé par le serveur web) : actualisation périodique annoncée, jamais « LIVE ». Au premier passage, le scénario 6 a échoué une fois : après le retrait d'un droit à l'opérateur de l'écran A, le jeton de rafraîchissement du **téléphone** (non concerné) a été refusé, sans suspension côté serveur. Le passage suivant est vert. Course intermittente dans l'authentification des appareils (Device Manager, hors de ce lot) : signalée, non masquée. |
 | Comparaison avec la maquette | 4/4 formats |
+| Isolation tenant des détails | Chaque fait ne lit que son type d'entité ; l'abonnement d'un paiement n'est lu que s'il appartient à la société du paiement (test dédié) |
 
 ## A3. Comparaison et vidéos
 
 Méthode, mesures et tableau des écarts : `comparaison-maquette/README.md` (côte à côte, superposition, différence, `mesures.json`). Les fixtures ne vivent que dans le navigateur de test.
 
-Au format de référence (768), part des pixels différents : vue d'ensemble 10,8 %, graphique 8 %, activité 22,5 %, client 7,2 %, paiement 6,1 %. Une partie vient des écarts nécessaires (boutons, transport, libellés) et de l'heure affichée.
+Au format de référence (768), part des pixels différents : vue d'ensemble 10,8 %, graphique 8 %, activité 11,6 % (22,5 % avant correction de la hauteur des barres), client 7,2 %, paiement 6 %. Le reste vient des écarts nécessaires (boutons, transport, libellés, données réelles), de l'horloge et de la phase de la barre de progression.
 
 Vidéos (hors dépôt, à cause du poids) :
 
