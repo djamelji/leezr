@@ -7680,6 +7680,17 @@
         "hint": "Automatique suit l'appareil. En portrait ou paysage, l'écran se verrouille quand le navigateur le permet (plein écran, surtout Android).",
         "rotate": "Faire pivoter l'affichage si l'écran ne peut pas se verrouiller",
         "rotateHint": "Désactivé par défaut. À activer seulement pour un écran fixé dans l'autre sens (TV à la verticale) : le Command Center pivote alors d'un quart de tour."
+      },
+      "restore": "Restaurer les paramètres d'origine",
+      "restoreTitle": "Restaurer « {name} » ?",
+      "restoreText": "La présentation revient à celle fournie par Leezr ; les écrans qui l'utilisent l'appliquent d'eux-mêmes. Les indicateurs accordés à chaque écran ne changent pas.",
+      "nativeHint": "Profil fourni par Leezr : son nom est fixe, il ne peut pas être supprimé.",
+      "native": {
+        "standard": "Vue globale de la plateforme",
+        "finance": "Revenus, factures et paiements",
+        "commercial": "Entreprises et abonnements",
+        "activity": "Utilisateurs et connexions",
+        "infrastructure": "Appareils et systèmes"
       }
     },
     "celebrate": {
@@ -7791,7 +7802,7 @@
       "name": "Nom de l'appareil",
       "profile": "Profil d'affichage",
       "profileHint": "L'écran démarre directement avec ce profil. Modifiable à tout moment depuis sa fiche.",
-      "profileNone": "Aucun profil (réglages par défaut)",
+      "profileNone": "Personnalisé",
       "recommended": "« {profile} » recommande d'autres indicateurs. Un profil n'accorde aucun droit : à vous de les cocher.",
       "tickRecommended": "Cocher les {n} indicateurs recommandés",
       "application": "Application",
@@ -7825,7 +7836,8 @@
       "capabilitiesNone": "Tout retirer",
       "capabilitiesOther": "Autres",
       "capabilitiesNoMatch": "Aucun indicateur ne correspond à la recherche.",
-      "capabilityNotGrantable": "Vous n'avez pas le droit de voir cet indicateur : vous ne pouvez pas l'attribuer."
+      "capabilityNotGrantable": "Vous n'avez pas le droit de voir cet indicateur : vous ne pouvez pas l'attribuer.",
+      "profileNoneHint": "Choisir librement les indicateurs"
     },
     "secondFactor": {
       "label": "Code de double authentification",

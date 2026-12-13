@@ -126,6 +126,13 @@ for (const c of CONFIGS) {
     await expect(op.locator('[data-test="capability-picker"]')).toBeVisible()
     // the display profile is chosen at the pairing, Leezr's Standard one preselected (owner : « la TV n'a aucun profil »)
     await expect(op.locator('[data-test="pair-profile"]')).toContainText('Command Center — Standard')
+    // each Leezr profile says what the screen will show ; « Personnalisé » : the indicators chosen freely
+    await op.locator('[data-test="pair-profile"] .v-field').click()
+    for (const text of ['Vue globale de la plateforme', 'Revenus, factures et paiements', 'Appareils et systèmes', 'Personnalisé', 'Choisir librement les indicateurs'])
+      await expect(op.locator('.v-overlay--active').getByText(text, { exact: true })).toBeVisible()
+    await op.screenshot({ path: `${OUT}/appairage-profils-${c.name}.png` })
+    await op.keyboard.press('Escape')
+    await expect(op.locator('[data-test="pair-profile"]')).toContainText('Command Center — Standard')
     for (const k of c.keys)
       await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
     await op.locator('[data-test="pair-acknowledge"] input').check()
@@ -203,5 +210,12 @@ for (const c of CONFIGS) {
     await op.locator('.v-overlay--active [data-test="device-shortcut-profile"]').click()
     await expect(op).toHaveURL(/\/content#device-presentation$/)
     await expect(op.locator('#device-presentation')).toBeInViewport({ timeout: 15_000 })
+
+    // a Leezr profile : fixed name, never deleted, « Restaurer les paramètres d'origine » once modified
+    await op.goto('/platform/live-cockpit/profiles', { waitUntil: 'networkidle' })
+    await op.locator('[data-test="profile-row-Command Center — Finance"]').click()
+    await expect(op.locator('[data-test="profile-restore"]')).toBeVisible()
+    await expect(op.locator('[data-test="profile-delete"]')).toHaveCount(0)
+    await expect(op.locator('[data-test="profile-name"] input')).toBeDisabled()
   })
 }

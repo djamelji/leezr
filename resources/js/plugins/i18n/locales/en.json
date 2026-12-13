@@ -7680,6 +7680,17 @@
         "hint": "Automatic follows the device. In portrait or landscape, the screen locks where the browser allows it (full screen, mostly Android).",
         "rotate": "Turn the display if the screen cannot lock",
         "rotateHint": "Off by default. Turn it on only for a screen mounted the other way (a vertical TV) : the Command Center then turns a quarter."
+      },
+      "restore": "Restore the original settings",
+      "restoreTitle": "Restore « {name} »?",
+      "restoreText": "The presentation goes back to the one Leezr provides; the screens using it apply it by themselves. The indicators granted to each screen do not change.",
+      "nativeHint": "Profile provided by Leezr: its name is fixed and it can not be deleted.",
+      "native": {
+        "standard": "Global view of the platform",
+        "finance": "Revenue, invoices and payments",
+        "commercial": "Companies and subscriptions",
+        "activity": "Users and sign-ins",
+        "infrastructure": "Devices and systems"
       }
     },
     "celebrate": {
@@ -7791,7 +7802,7 @@
       "name": "Device name",
       "profile": "Display profile",
       "profileHint": "The screen starts with this profile at once. It can be changed at any time from its sheet.",
-      "profileNone": "No profile (default settings)",
+      "profileNone": "Custom",
       "recommended": "« {profile} » recommends more indicators. A profile grants nothing: tick them yourself.",
       "tickRecommended": "Tick the {n} recommended indicators",
       "application": "Application",
@@ -7825,7 +7836,8 @@
       "capabilitiesNone": "Clear all",
       "capabilitiesOther": "Other",
       "capabilitiesNoMatch": "No metric matches the search.",
-      "capabilityNotGrantable": "You are not allowed to see this metric: you can not grant it."
+      "capabilityNotGrantable": "You are not allowed to see this metric: you can not grant it.",
+      "profileNoneHint": "Choose the indicators freely"
     },
     "secondFactor": {
       "label": "Two-factor code",

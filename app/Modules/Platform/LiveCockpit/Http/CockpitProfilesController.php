@@ -38,7 +38,7 @@ final class CockpitProfilesController
         $p = CockpitProfile::query()->where('public_id', $publicId)->firstOrFail();
         $devices = Device::query()->where('profile_id', $p->id)->where('status', '!=', DeviceStatus::REVOKED)->orderBy('name')->get(['public_id', 'name', 'status', 'config_overrides']);
 
-        return response()->json(['profile' => self::present($p), 'devices' => $devices->map(fn ($d) => [
+        return response()->json(['profile' => $this->presentWithRecommendation($p), 'devices' => $devices->map(fn ($d) => [
             'id' => $d->public_id, 'name' => $d->name, 'status' => $d->status,
             'overrides' => array_values(array_intersect(CockpitDisplaySettings::GROUPS, array_keys((array) ($d->config_overrides ?? [])))),
         ])->all(), 'defaults' => CockpitDisplaySettings::defaults(), 'views' => CockpitDisplaySettings::VIEWS]);
@@ -60,6 +60,21 @@ final class CockpitProfilesController
         }
 
         return response()->json(['profile' => self::present($this->profiles->update($request->user('platform'), $p, trim($input['name']), (array) $input['settings']))]);
+    }
+
+    /**
+     * Mission 2 : a Leezr profile back to its presentation of origin (its screens apply it by themselves). Presentation
+     * only — it never extends what a screen may show (the indicators stay those granted to each screen).
+     */
+    public function restore(Request $request, string $publicId): JsonResponse
+    {
+        $p = CockpitProfile::query()->where('public_id', $publicId)->firstOrFail();
+        $origin = $this->natives->originSettings($p->native_key);
+        if ($origin === null) {
+            return response()->json(['error' => 'refused', 'message' => 'Only a Leezr profile has settings of origin.'], 422);
+        }
+
+        return response()->json(['profile' => $this->presentWithRecommendation($this->profiles->update($request->user('platform'), $p, $p->name, $origin))]);
     }
 
     public function destroy(Request $request, string $publicId): JsonResponse
@@ -123,6 +138,9 @@ final class CockpitProfilesController
     /** With the capabilities a native profile RECOMMENDS (shown to the operator, ticked only by them — never a grant). */
     private function presentWithRecommendation(CockpitProfile $p): array
     {
-        return [...self::present($p), 'recommended' => array_map(fn ($k) => LiveCockpitDeviceApplication::PREFIX.$k, $this->natives->recommended($p->native_key))];
+        $origin = $this->natives->originSettings($p->native_key);
+
+        return [...self::present($p), 'recommended' => array_map(fn ($k) => LiveCockpitDeviceApplication::PREFIX.$k, $this->natives->recommended($p->native_key)),
+            'modified' => $origin !== null && $origin != $p->settings];
     }
 }

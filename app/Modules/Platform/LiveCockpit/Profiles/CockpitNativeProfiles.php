@@ -33,10 +33,19 @@ final class CockpitNativeProfiles
         return array_keys(self::DEFINITIONS);
     }
 
+    /** A native profile's presentation as Leezr ships it (null : not a native key). */
+    public function originSettings(?string $nativeKey): ?array
+    {
+        $def = self::DEFINITIONS[$nativeKey ?? ''] ?? null;
+
+        return $def === null ? null
+            : CockpitDisplaySettings::normalize(['views' => ['order' => $def[1], 'hidden' => $def[2]]], array_keys($this->registry->all()));
+    }
+
     /** The native profiles, created if missing (a name already taken by an operator's profile gets « (Leezr) »). */
     public function ensure(): void
     {
-        foreach (self::DEFINITIONS as $key => [$name, $order, $hidden]) {
+        foreach (self::DEFINITIONS as $key => [$name]) {
             if (CockpitProfile::query()->where('native_key', $key)->exists()) {
                 continue;
             }
@@ -44,7 +53,7 @@ final class CockpitNativeProfiles
             CockpitProfile::query()->create([
                 'name' => $taken ? "$name (Leezr)" : $name,
                 'native_key' => $key,
-                'settings' => CockpitDisplaySettings::normalize(['views' => ['order' => $order, 'hidden' => $hidden]], array_keys($this->registry->all())),
+                'settings' => $this->originSettings($key),
             ]);
         }
     }

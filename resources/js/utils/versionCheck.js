@@ -45,6 +45,20 @@ function wasAlreadyShown() {
   return sessionStorage.getItem('lzr:update-shown') === 'true'
 }
 
+// Mission 2 (owner's Smart TV) : a paired screen (/display…) has nobody to click « reload » — it takes the new display
+// engine by itself, once per new version (it resumes from its own cookie, never a re-pairing ; HTML is never cached)
+function isUnattendedDisplay() {
+  return typeof location !== 'undefined' && /^\/display(?:\/|$)/.test(location.pathname)
+}
+
+function reloadDisplayOnce(serverVersion) {
+  const key = 'lzr:display-reloaded-for'
+  if (sessionStorage.getItem(key) === String(serverVersion))
+    return // already reloaded for it : the server and the files may still be settling — never a loop
+  sessionStorage.setItem(key, String(serverVersion))
+  location.reload()
+}
+
 function showOverlay() {
   // Already shown this session (survives reloads) — stop everything
   if (wasAlreadyShown()) return
@@ -79,7 +93,10 @@ async function checkVersion() {
     if (clientVersion && clientVersion !== 'dev'
       && data.version && data.version !== 'dev'
       && !sameBuild(data.version, clientVersion)) {
-      showOverlay()
+      if (isUnattendedDisplay())
+        reloadDisplayOnce(data.version)
+      else
+        showOverlay()
     }
   }
   catch {

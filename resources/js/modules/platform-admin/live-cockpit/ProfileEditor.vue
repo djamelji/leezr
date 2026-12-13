@@ -39,6 +39,11 @@ const saved = ref(route.query.saved === '1') // a new profile : its page opens w
 const error = ref('')
 const confirmDelete = ref(false)
 
+// Mission 2 : a Leezr profile (native) keeps its name, is never deleted, and can go back to its settings of origin
+const native = ref(null)
+const modified = ref(false)
+const confirmRestore = ref(false)
+
 const sheet = { name: 'platform-live-cockpit-profiles' }
 
 onMounted(async () => {
@@ -53,6 +58,8 @@ onMounted(async () => {
     screens.value = (devices.devices || []).filter(d => d.application === 'live_cockpit' && d.status !== 'revoked')
     if (profile) {
       name.value = profile.profile.name
+      native.value = profile.profile.native || null
+      modified.value = !!profile.profile.modified
       settings.value = withDefaults(profile.profile.settings)
       assigned.value = new Set(profile.devices.map(d => d.id))
       selected.value = profile.devices.map(d => d.id)
@@ -170,6 +177,26 @@ const save = async () => {
   }
 }
 
+const restore = async () => {
+  saving.value = true
+  saved.value = false
+  error.value = ''
+  try {
+    const r = await $platformApi(`/live-cockpit/profiles/${props.id}/restore`, { method: 'POST' })
+
+    settings.value = withDefaults(r.profile.settings)
+    modified.value = !!r.profile.modified
+    saved.value = true
+  }
+  catch (e) {
+    error.value = t(errorKey(e))
+  }
+  finally {
+    saving.value = false
+    confirmRestore.value = false
+  }
+}
+
 const remove = async () => {
   saving.value = true
   try {
@@ -198,6 +225,18 @@ const remove = async () => {
         #actions
       >
         <VBtn
+          v-if="native"
+          color="secondary"
+          variant="tonal"
+          prepend-icon="tabler-restore"
+          :disabled="!modified"
+          data-test="profile-restore"
+          @click="confirmRestore = true"
+        >
+          {{ t('liveCockpit.profiles.restore') }}
+        </VBtn>
+        <VBtn
+          v-else
           color="error"
           variant="tonal"
           prepend-icon="tabler-trash"
@@ -236,7 +275,9 @@ const remove = async () => {
               <AppTextField
                 v-model="name"
                 :label="t('liveCockpit.profiles.name')"
-                :disabled="!canManage"
+                :disabled="!canManage || !!native"
+                :hint="native ? t('liveCockpit.profiles.nativeHint') : undefined"
+                :persistent-hint="!!native"
                 maxlength="80"
                 data-test="profile-name"
               />
@@ -379,6 +420,33 @@ const remove = async () => {
         </VBtn>
       </div>
     </VForm>
+
+    <VDialog
+      v-model="confirmRestore"
+      :width="$vuetify.display.smAndDown ? 'auto' : 520"
+    >
+      <DialogCloseBtn @click="confirmRestore = false" />
+      <VCard :title="t('liveCockpit.profiles.restoreTitle', { name })">
+        <VCardText>{{ t('liveCockpit.profiles.restoreText') }}</VCardText>
+        <VCardText class="d-flex gap-4 justify-end">
+          <VBtn
+            color="secondary"
+            variant="tonal"
+            @click="confirmRestore = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            color="primary"
+            :loading="saving"
+            data-test="profile-restore-confirm"
+            @click="restore"
+          >
+            {{ t('liveCockpit.profiles.restore') }}
+          </VBtn>
+        </VCardText>
+      </VCard>
+    </VDialog>
 
     <VDialog
       v-model="confirmDelete"

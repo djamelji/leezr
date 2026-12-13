@@ -109,9 +109,10 @@ watch(() => form.value.application_key, () => {
 
 const isCockpit = computed(() => form.value.application_key === 'live_cockpit')
 
+// what each screen will show, said in a few words (Leezr's profiles) ; « Personnalisé » : the indicators chosen freely
 const profileItems = computed(() => [
-  ...profiles.value.map(p => ({ title: p.name, value: p.id })),
-  { title: t('devices.pair.profileNone'), value: null },
+  ...profiles.value.map(p => ({ title: p.name, value: p.id, subtitle: p.native ? t(`liveCockpit.profiles.native.${p.native}`) : '' })),
+  { title: t('devices.pair.profileNone'), value: null, subtitle: t('devices.pair.profileNoneHint') },
 ])
 
 const profile = computed(() => profiles.value.find(p => p.id === form.value.profile) || null)
@@ -391,6 +392,7 @@ const restart = () => {
                       :model-value="form.profile"
                       :label="t('devices.pair.profile')"
                       :items="profileItems"
+                      :item-props="i => ({ subtitle: i.subtitle || undefined })"
                       :hint="t('devices.pair.profileHint')"
                       persistent-hint
                       data-test="pair-profile"

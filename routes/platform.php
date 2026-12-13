@@ -685,6 +685,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
                 Route::post('/live-cockpit/profiles', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'store']);
                 Route::put('/live-cockpit/profiles/{publicId}', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'update'])->whereUlid('publicId');
                 Route::delete('/live-cockpit/profiles/{publicId}', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'destroy'])->whereUlid('publicId');
+                Route::post('/live-cockpit/profiles/{publicId}/restore', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'restore'])->whereUlid('publicId');
                 Route::put('/devices/{publicId}/presentation', [\App\Modules\Platform\LiveCockpit\Http\CockpitProfilesController::class, 'presentation'])->whereUlid('publicId');
             });
         });

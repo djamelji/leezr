@@ -103,6 +103,13 @@ class M2CockpitNativeProfilesTest extends TestCase
         $settings['rotation']['seconds'] = 45;
         $this->actingAs($op, 'platform')->putJson("/api/platform/live-cockpit/profiles/{$finance['id']}", ['name' => $finance['name'], 'settings' => $settings])->assertOk()
             ->assertJsonPath('profile.settings.rotation.seconds', 45);
+
+        // « Restaurer les paramètres d'origine » : Leezr's presentation again ; only for a Leezr profile
+        $this->actingAs($op, 'platform')->getJson("/api/platform/live-cockpit/profiles/{$finance['id']}")->assertJsonPath('profile.modified', true);
+        $this->actingAs($op, 'platform')->postJson("/api/platform/live-cockpit/profiles/{$finance['id']}/restore")->assertOk()
+            ->assertJsonPath('profile.settings.rotation.seconds', $finance['settings']['rotation']['seconds'])->assertJsonPath('profile.modified', false);
+        $own = $this->actingAs($op, 'platform')->postJson('/api/platform/live-cockpit/profiles', ['name' => 'Mon profil', 'settings' => $finance['settings']])->assertCreated()->json('profile.id');
+        $this->actingAs($op, 'platform')->postJson("/api/platform/live-cockpit/profiles/$own/restore")->assertStatus(422);
     }
 
     public function test_the_profile_chosen_at_the_pairing_is_the_screen_s_from_the_start_and_grants_nothing(): void
@@ -127,6 +134,10 @@ class M2CockpitNativeProfilesTest extends TestCase
         app('auth')->forgetGuards();
         $row = collect($this->actingAs($op, 'platform')->getJson('/api/platform/devices')->assertOk()->json('devices'))->firstWhere('id', $device->public_id);
         $this->assertSame(['id' => $finance['id'], 'name' => 'Command Center — Finance'], $row['profile']);
+
+        // restoring the profile's presentation never extends what the screen may show
+        $this->actingAs($op, 'platform')->postJson("/api/platform/live-cockpit/profiles/{$finance['id']}/restore")->assertOk();
+        $this->assertSame(['companies.total'], \App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication::metricKeys($device->fresh()->capabilities));
     }
 
     public function test_an_unknown_profile_or_a_profile_for_another_application_refuses_the_pairing(): void
