@@ -62,7 +62,9 @@ export const useDsnStore = defineStore('workforceDsn', {
       try {
         const data = await $api(`/workforce/dsn/${id}`)
 
-        this._currentDeclaration = data
+        // GET /workforce/dsn/{id} answers { declaration, validation_summary, audit_history } : the page reads the declaration
+        // (same as pollDeclaration) — validation and history have their own calls
+        this._currentDeclaration = data?.declaration ?? null
 
         return data
       } finally {
