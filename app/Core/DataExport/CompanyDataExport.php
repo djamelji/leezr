@@ -91,8 +91,10 @@ class CompanyDataExport extends Model
      */
     public function isDeliveredTo(User $user, Company $company): bool
     {
-        if ($user->isOwnerOf($company)) {
-            return true;
+        // ADR-982 (D2) : an archive is delivered to ONE person — the owner gets the owner's archives, never a member's own
+        // request nor an exceptional archive designated to someone else (they request their own ; supervising is not receiving)
+        if (! in_array($this->origin, [self::ORIGIN_MEMBER, self::ORIGIN_EXCEPTIONAL], true)) {
+            return $user->isOwnerOf($company);
         }
         if ($this->origin === self::ORIGIN_MEMBER) {
             $own = $this->requested_by_user_id !== null && (int) $this->requested_by_user_id === (int) $user->id ? $user->membershipFor($company) : null;

@@ -306,4 +306,27 @@ class Adr982DataExtractMemberRequestTest extends TestCase
         $old->forceFill(['manifest' => $m])->save();
         $this->assertArrayHasKey('volume', $admit($old, $holder), 'a recipient holding every permission : nothing to bypass');
     }
+
+    /** ADR-982 (D2) — an archive is delivered to one person : the owner supervises the others', never downloads them */
+    public function test_the_owner_never_downloads_an_archive_delivered_to_someone_else(): void
+    {
+        $admit = fn (CompanyDataExport $e, User $u) => \App\Modules\Core\DataExport\Download\DownloadAdmission::check($this->company, $u, $e->fresh(), null, null, audit: false, stepUp: false, documents: false);
+        $exceptional = function (User $recipient): CompanyDataExport {
+            $e = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => null, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
+                'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL, 'recipient_user_id' => $recipient->id, 'dispatch_token' => Str::random(8)]);
+            app(CompanyDataExportService::class)->deliver($e->id, $e->dispatch_token);
+
+            return $e->fresh();
+        };
+        $requester = $this->member(['data_extract.request', 'roles.manage']);
+        $mine = $this->requestAndBuild($requester);
+        $this->assertArrayHasKey('volume', $admit($mine, $requester));
+        $this->assertSame('owner_only', $admit($mine, $this->owner)['reason'] ?? null, 'a member\'s own request');
+        $row = collect($this->list($this->owner))->firstWhere('id', $mine->id);
+        $this->assertNotContains('download', $row['actions'], 'supervising is not receiving');
+        $this->assertContains('revoke', $row['actions']);
+        $other = $exceptional($this->member([]));
+        $this->assertSame('owner_only', $admit($other, $this->owner)['reason'] ?? null, 'designated to someone else');
+        $this->assertArrayHasKey('volume', $admit($exceptional($this->owner), $this->owner), 'designated to the owner : theirs');
+    }
 }
