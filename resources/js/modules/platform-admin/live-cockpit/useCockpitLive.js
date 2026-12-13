@@ -265,7 +265,16 @@ export function useCockpitLive(o) {
 
       const channel = pusher.subscribe(name)
 
-      channel.bind('pusher:subscription_succeeded', () => { pendingSubs.delete(name); subscribed = pendingSubs.size === 0; honest(); pull(true) })
+      // subscribe, then resync : what was signalled BEFORE the subscription held (data : the event journal ; a
+      // configuration change : read it again once) is never lost — else the screen waits for its next poll
+      channel.bind('pusher:subscription_succeeded', () => {
+        pendingSubs.delete(name)
+        subscribed = pendingSubs.size === 0
+        honest()
+        pull(true)
+        if (subscribed)
+          o.onConfigChanged?.()
+      })
       channel.bind('pusher:subscription_error', () => { subscribed = false; honest() })
       channel.bind('events.available', () => spacedPull())
       channel.bind('metrics.changed', data => o.onMetricsChanged(Array.isArray(data?.metrics) ? data.metrics : []))
