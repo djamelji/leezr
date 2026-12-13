@@ -443,8 +443,10 @@ const trendOf = m => {
     return null
 
   return {
+    // a change that rounds to 0 % is neither a rise nor a fall (found on DEV : « ↗ 0 % » in green)
+    flat: Math.abs(variation) < 0.05,
     up: variation >= 0,
-    text: `${variation >= 0 ? '↗' : '↘'} ${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(Math.abs(variation))} % ${t('liveCockpit.command.vsPrevious')}`,
+    text: `${Math.abs(variation) < 0.05 ? '→' : variation >= 0 ? '↗' : '↘'} ${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(Math.abs(variation))} % ${t('liveCockpit.command.vsPrevious')}`,
   }
 }
 
@@ -485,7 +487,7 @@ const tile = m => {
       : broken ? t('liveCockpit.value.error')
         : trend ? trend.text
           : [m.quality === 'estimated' ? t('liveCockpit.quality.estimated') : '', m.period !== 'instant' && te(`liveCockpit.period.${m.period}`) ? t(`liveCockpit.period.${m.period}`) : ''].filter(Boolean).join(' · '),
-    tone: unavailable || broken ? 'muted' : trend ? (trend.up ? 'green' : 'red') : 'purple',
+    tone: unavailable || broken ? 'muted' : trend && !trend.flat ? (trend.up ? 'green' : 'red') : 'purple',
     trend: Boolean(trend),
     moving: moving.value.has(m.key),
   }

@@ -382,3 +382,16 @@
   min-block-size: calc(2 * var(--u));
   opacity: 0.45;
 }
+
+/* portrait (no mock-up exists) : the logo block keeps its lines, the status goes under it when the width is short */
+@container cc (orientation: portrait) {
+  .command-center .header {
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: calc(8 * var(--u));
+  }
+
+  .command-center .header > :first-child {
+    white-space: nowrap;
+  }
+}
