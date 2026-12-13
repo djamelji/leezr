@@ -130,6 +130,7 @@ for (const c of CONFIGS) {
     await op.locator('[data-test="pair-profile"] .v-field').click()
     for (const text of ['Vue globale de la plateforme', 'Revenus, factures et paiements', 'Appareils et systèmes', 'Personnalisé', 'Choisir librement les indicateurs'])
       await expect(op.locator('.v-overlay--active').getByText(text, { exact: true })).toBeVisible()
+    await op.waitForTimeout(500) // the menu's opening transition
     await op.screenshot({ path: `${OUT}/appairage-profils-${c.name}.png` })
     await op.keyboard.press('Escape')
     await expect(op.locator('[data-test="pair-profile"]')).toContainText('Command Center — Standard')

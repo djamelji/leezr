@@ -206,5 +206,105 @@
     "figurePx": [
       162
     ]
+  },
+  {
+    "config": "multi-devises",
+    "size": "portrait",
+    "view": "overview",
+    "composition": "4",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      29,
+      29,
+      29,
+      29
+    ],
+    "figurePx": [
+      43,
+      43,
+      43,
+      43
+    ]
+  },
+  {
+    "config": "multi-devises",
+    "size": "portrait",
+    "view": "trends",
+    "composition": null,
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [],
+    "figurePx": []
+  },
+  {
+    "config": "multi-devises",
+    "size": "portrait",
+    "view": "finance",
+    "composition": "4",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      29,
+      29,
+      29,
+      29
+    ],
+    "figurePx": [
+      43,
+      43,
+      43,
+      43
+    ]
+  },
+  {
+    "config": "multi-devises",
+    "size": "paysage",
+    "view": "overview",
+    "composition": "4",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      30,
+      30,
+      30,
+      30
+    ],
+    "figurePx": [
+      34,
+      34,
+      34,
+      34
+    ]
+  },
+  {
+    "config": "multi-devises",
+    "size": "paysage",
+    "view": "trends",
+    "composition": null,
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [],
+    "figurePx": []
+  },
+  {
+    "config": "multi-devises",
+    "size": "paysage",
+    "view": "finance",
+    "composition": "4",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      30,
+      30,
+      30,
+      30
+    ],
+    "figurePx": [
+      34,
+      34,
+      34,
+      34
+    ]
   }
 ]

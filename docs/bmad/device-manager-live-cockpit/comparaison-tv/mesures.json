@@ -1,0 +1,110 @@
+[
+  {
+    "config": "tv-1-indicateur",
+    "size": "1920x1080",
+    "box": [
+      1920,
+      1080
+    ],
+    "viewport": [
+      1920,
+      1080
+    ],
+    "pageBackground": [
+      "rgb(8, 11, 19)",
+      "rgb(8, 11, 19)"
+    ],
+    "composition": "1",
+    "figureHeights": [
+      449
+    ],
+    "figurePx": [
+      449
+    ],
+    "overflowing": [],
+    "pageScrolls": false,
+    "unit": "2.3632px"
+  },
+  {
+    "config": "tv-1-indicateur",
+    "size": "1280x720",
+    "box": [
+      1280,
+      720
+    ],
+    "viewport": [
+      1280,
+      720
+    ],
+    "pageBackground": [
+      "rgb(8, 11, 19)",
+      "rgb(8, 11, 19)"
+    ],
+    "composition": "1",
+    "figureHeights": [
+      299
+    ],
+    "figurePx": [
+      299
+    ],
+    "overflowing": [],
+    "pageScrolls": false,
+    "unit": "1.5755px"
+  },
+  {
+    "config": "iphone-exact",
+    "size": "portrait",
+    "box": [
+      390,
+      844
+    ],
+    "viewport": [
+      390,
+      844
+    ],
+    "pageBackground": [
+      "rgb(8, 11, 19)",
+      "rgb(8, 11, 19)"
+    ],
+    "composition": "3",
+    "figureHeights": [
+      141,
+      51
+    ],
+    "figurePx": [
+      141,
+      43
+    ],
+    "overflowing": [],
+    "pageScrolls": false,
+    "unit": "1.0833px"
+  },
+  {
+    "config": "iphone-exact",
+    "size": "paysage",
+    "box": [
+      844,
+      390
+    ],
+    "viewport": [
+      844,
+      390
+    ],
+    "pageBackground": [
+      "rgb(8, 11, 19)",
+      "rgb(8, 11, 19)"
+    ],
+    "composition": "3",
+    "figureHeights": [
+      111,
+      40
+    ],
+    "figurePx": [
+      111,
+      34
+    ],
+    "overflowing": [],
+    "pageScrolls": false,
+    "unit": "0.8534px"
+  }
+]

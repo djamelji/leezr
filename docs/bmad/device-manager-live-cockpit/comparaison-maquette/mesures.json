@@ -67,12 +67,12 @@
   {
     "format": "iphone-portrait",
     "scene": "04-client",
-    "differing": 24.4
+    "differing": 24.3
   },
   {
     "format": "iphone-portrait",
     "scene": "05-payment",
-    "differing": 22.5
+    "differing": 22.4
   },
   {
     "format": "tablette-portrait",
