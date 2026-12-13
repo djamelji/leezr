@@ -7178,7 +7178,9 @@
       "rolling_7d": "7 derniers jours (glissant)",
       "rolling_30d": "30 derniers jours (glissant)",
       "months_12": "12 derniers mois",
-      "month_to_date": "Depuis le 1er du mois"
+      "month_to_date": "Depuis le 1er du mois",
+      "days_30": "30 derniers jours (calendaires)",
+      "hours_24": "24 dernières heures"
     },
     "detail": {
       "definition": "Définition",
@@ -7308,6 +7310,11 @@
         "wallet_total": {
           "label": "Portefeuilles clients",
           "definition": "Solde total des portefeuilles des entreprises."
+        },
+        "collected_daily_30d": {
+          "label": "Encaissé par jour (30 jours)",
+          "definition": "Paiements reçus (TTC) par jour calendaire, dans le fuseau de reporting Billing, sur les 30 jours se terminant aujourd'hui (aujourd'hui en cours). Une seule devise : plusieurs devises ne sont jamais additionnées. Ce n'est pas le MRR.",
+          "scene": "Revenus encaissés · 30 jours"
         }
       },
       "users": {
@@ -7322,6 +7329,10 @@
         "human_presence": {
           "label": "Présence humaine",
           "definition": "Personnes réellement actives devant Leezr."
+        },
+        "logins_hourly_24h": {
+          "label": "Connexions par heure (24 h)",
+          "definition": "Connexions réussies des utilisateurs d'entreprise, heure par heure, sur les 24 dernières heures. Ce sont des connexions, pas des personnes distinctes : une personne qui se connecte deux fois compte deux fois. Une heure antérieure au premier enregistrement n'est pas mesurée."
         }
       },
       "sessions": {
@@ -7551,7 +7562,7 @@
         "title": "Activité de la plateforme",
         "bars": "Connexions / heure",
         "registered": "Utilisateurs inscrits",
-        "active": "{n} utilisateur actif · 5 min | {n} utilisateurs actifs · 5 min"
+        "active": "{n} session récemment active · 5 min | {n} sessions récemment actives · 5 min"
       }
     },
     "profiles": {

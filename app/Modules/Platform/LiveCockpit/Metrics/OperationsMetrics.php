@@ -46,6 +46,9 @@ final class OperationsMetrics
                 fn () => $sessions('user_id')),
             new CockpitMetric('sessions.platform_5m', 'activity', 'count', 'rolling_5m', 'canonical', 'view_usage_monitoring', 'sessions (distinct platform_user_id, last_activity within 5 min)', 30,
                 fn () => $sessions('platform_user_id')),
+            // Mission 2 — the activity scene : successful company sign-ins per hour (connections, not distinct people)
+            new CockpitMetric('users.logins_hourly_24h', 'activity', 'series', 'hours_24', 'canonical', 'view_usage_monitoring', 'CockpitSeries::loginsHourly24h (company_audit_logs auth.login per hour, counts only)', 60,
+                fn () => CockpitSeries::loginsHourly24h()),
             CockpitMetric::unavailable('users.human_presence', 'activity', 'count', 'instant', 'view_usage_monitoring', 'no_interaction_tracking'),
 
             new CockpitMetric('system.scheduler', 'technical', 'state', 'instant', 'canonical', 'view_system_health', 'ScheduledTaskRegistry::globalHealth', 30,

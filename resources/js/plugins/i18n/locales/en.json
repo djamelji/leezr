@@ -7178,7 +7178,9 @@
       "rolling_7d": "Last 7 days (rolling)",
       "rolling_30d": "Last 30 days (rolling)",
       "months_12": "Last 12 months",
-      "month_to_date": "Since the 1st of the month"
+      "month_to_date": "Since the 1st of the month",
+      "days_30": "Last 30 days (calendar)",
+      "hours_24": "Last 24 hours"
     },
     "detail": {
       "definition": "Definition",
@@ -7308,6 +7310,11 @@
         "wallet_total": {
           "label": "Customer wallets",
           "definition": "Total balance of the companies' wallets."
+        },
+        "collected_daily_30d": {
+          "label": "Collected per day (30 days)",
+          "definition": "Payments received (incl. tax) per calendar day, in the Billing reporting time zone, over the 30 days ending today (today in progress). One currency: several currencies are never added up. This is not the MRR.",
+          "scene": "Revenue collected · 30 days"
         }
       },
       "users": {
@@ -7322,6 +7329,10 @@
         "human_presence": {
           "label": "Human presence",
           "definition": "People actually active in Leezr."
+        },
+        "logins_hourly_24h": {
+          "label": "Sign-ins per hour (24 h)",
+          "definition": "Successful sign-ins of company users, hour by hour, over the last 24 hours. These are sign-ins, not distinct people: someone signing in twice counts twice. An hour before the first record is not measured."
         }
       },
       "sessions": {
@@ -7551,7 +7562,7 @@
         "title": "Platform activity",
         "bars": "Sign-ins / hour",
         "registered": "Registered users",
-        "active": "{n} active user · 5 min | {n} active users · 5 min"
+        "active": "{n} recently active session · 5 min | {n} recently active sessions · 5 min"
       }
     },
     "profiles": {

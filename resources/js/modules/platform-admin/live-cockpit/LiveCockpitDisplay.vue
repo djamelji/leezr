@@ -74,6 +74,10 @@ const figures = list => list.filter(m => !isSeries(m))
 // accounts recently active (never a certain human presence)
 const ACTIVITY = { hourly: 'users.logins_hourly_24h', hero: ['users.company_accounts'], active: ['users.recently_active_accounts_5m', 'sessions.company_5m'] }
 
+// the hourly series : 24 hours, some measured (an hour not covered is null — never drawn as a zero)
+const hourlyUsable = m => Boolean(m) && m.quality !== 'unavailable' && Array.isArray(m.value?.series) && m.value.series.length >= 2
+  && m.value.series.some(v => typeof v === 'number')
+
 const activityPick = list => ({
   hero: ACTIVITY.hero.map(k => list.find(m => m.key === k)).find(Boolean) || null,
   active: ACTIVITY.active.map(k => list.find(m => m.key === k)).find(Boolean) || null,
@@ -81,7 +85,9 @@ const activityPick = list => ({
 
 const VIEWS = [
   { key: 'overview', pick: list => HEADLINE.map(k => list.find(m => m.key === k)).filter(Boolean).slice(0, 4) },
-  { key: 'trends', pick: list => list.filter(m => isSeries(m) && m.key !== ACTIVITY.hourly && exploitable(m)) },
+
+  // the revenue collected first (the mock-up's scene 02), then the other real series
+  { key: 'trends', pick: list => list.filter(m => isSeries(m) && m.key !== ACTIVITY.hourly && exploitable(m)).sort((a, b) => (b.key === 'billing.collected_daily_30d') - (a.key === 'billing.collected_daily_30d')) },
   { key: 'commercial', pick: list => figures(list).filter(m => m.family === 'commercial') },
   { key: 'finance', pick: list => figures(list).filter(m => m.family === 'finance') },
   { key: 'activity', pick: list => figures(list).filter(m => m.family === 'activity') },
@@ -262,7 +268,7 @@ const views = computed(() => {
         const hourly = byKey.value.get(ACTIVITY.hourly)
         const lead = activityPick(shownList.value)
 
-        scenes = hourly && drawable(hourly)
+        scenes = hourlyUsable(hourly)
           ? [
             { key: 'activity:scene', view: 'activity', kind: 'activity', metrics: [hourly, lead.hero, lead.active].filter(Boolean) },
             ...pages('activity', list.filter(m => m !== lead.hero && m !== lead.active)),

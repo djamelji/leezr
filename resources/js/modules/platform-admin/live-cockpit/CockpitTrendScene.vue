@@ -37,7 +37,20 @@ watch(plot, el => {
 const W = computed(() => size.value.w)
 const H = computed(() => size.value.h)
 const k = computed(() => W.value / 340)
-const values = computed(() => props.metric.value?.series || [])
+const raw = computed(() => props.metric.value?.series || [])
+
+// a daily cash series with its window total (billing.collected_daily_30d) is drawn as the mock-up's growth curve : the
+// running total over the 30 days (each point = cash received since day 1), its last point = the window's total
+const cumulative = computed(() => typeof props.metric.value?.total === 'number')
+
+const values = computed(() => {
+  if (!cumulative.value)
+    return raw.value
+  let run = 0
+
+  return raw.value.map(v => (run += v))
+})
+
 const labels = computed(() => props.metric.value?.labels || [])
 const currency = computed(() => props.metric.value?.currency || null)
 const daily = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(String(labels.value[0] || '')))
@@ -62,7 +75,10 @@ const line = computed(() => smoothPath(points.value))
 const area = computed(() => areaPath(points.value, H.value))
 const end = computed(() => points.value[points.value.length - 1] || null)
 const guides = computed(() => [20, 55, 90, 125].map(y => (y / 140) * H.value))
-const variation = computed(() => lastVariation(values.value))
+
+const variation = computed(() => cumulative.value
+  ? (typeof props.metric.value?.variation === 'number' ? props.metric.value.variation : null) // vs the 30 days before (server)
+  : lastVariation(values.value))
 
 const money = cents => currency.value
   ? new Intl.NumberFormat(locale.value, { style: 'currency', currency: currency.value, minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100)
@@ -127,6 +143,8 @@ const ticks = computed(() => {
 
 // a late start is stated as what it is on THIS period (never « the first revenue ever ») — ChatGPT arbitration, option A
 const lateStart = computed(() => {
+  if (cumulative.value)
+    return ''
   const i = firstPositive(values.value)
   if (i < LATE_START_MIN)
     return ''
@@ -245,7 +263,7 @@ const gid = `cc-grad-${Math.random().toString(36).slice(2, 8)}`
           <th scope="row">
             {{ pointLabel(labels[i]) }}
           </th>
-          <td>{{ money(v) }}</td>
+          <td>{{ money(raw[i]) }}</td>
         </tr>
       </tbody>
     </table>
