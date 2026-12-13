@@ -186,7 +186,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $gate = DocumentGate::for($this->company, $sink);
         $d = $this->doc;
         $this->assertSame(['core.documents:documents'], $gate->claimants('company_documents', $d['company']));
-        $this->assertSame(['core.documents:personal_files'], $gate->claimants('member_documents', $d['id_card']));
+        $this->assertSame(['core.documents:identity_files'], $gate->claimants('member_documents', $d['id_card']), 'ADR-982 (O1) : identity / financial, its own rule');
         $this->assertSame(['core.documents:protected_personal_files'], $gate->claimants('member_documents', $d['medical']));
         $this->assertSame([], $gate->claimants('member_documents', $d['untyped']), 'a deposit without a type is claimed by nobody');
         $this->assertSame(['workforce_contract:compensation'], $gate->claimants('generated_documents', $d['contract']));
@@ -240,7 +240,9 @@ class DataExtractDocumentProvenanceTest extends TestCase
 
         // an exceptional recipient without the business permissions : only what its rights open
         $plain = $this->archive($this->member('plain', ['documents.view']));
-        $this->assertStringContainsString('ID-CARD-PRV', \Tests\Support\ArchiveText::of($plain));
+        // ADR-982 (O1) : an identity card needs the application's confidential right, documents.view alone never opens it
+        $this->assertStringNotContainsString('ID-CARD-PRV', \Tests\Support\ArchiveText::of($plain));
+        $this->assertStringContainsString('ID-CARD-PRV', \Tests\Support\ArchiveText::of($this->archive($this->member('confidential', ['documents.view', 'documents.view_confidential']))));
         $this->assertAbsent($plain, ['CONTRACT-SALARY-PRV', 'DISCIPLINE-LETTER-PRV', 'EXIT-RECEIPT-PAY-PRV', 'WORK-CERTIFICATE-PRV'], 'no business permission');
 
         // a team manager with the pay right : the domain needs the whole company

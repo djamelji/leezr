@@ -54,14 +54,13 @@ return [
      * « RÉSERVE » marks a known security reserve, tracked in docs/bmad/data-extract-p1b-consolidated.md.
      */
     'company_scope' => [
-        'core.members:members' => 'historique ADR-846 : membres de l\'entreprise, remis au propriétaire (seul demandeur) — RÉSERVE R1 : un destinataire exceptionnel non propriétaire les reçoit aussi',
-        'workforce:employees' => 'historique ADR-846 (format figé) : remis au propriétaire — RÉSERVE R1 : ni permission ni périmètre métier pour un destinataire exceptionnel',
-        'workforce:contracts' => 'historique ADR-846 (format figé) : remis au propriétaire — RÉSERVE R1',
-        'workforce:time' => 'historique ADR-846 (format figé) : remis au propriétaire — RÉSERVE R1',
-        'core.audit:audit' => 'historique ADR-846 : journal de l\'entreprise remis au propriétaire — RÉSERVE R1',
+        'core.members:members' => 'membres de l\'entreprise : members.view&members.manage (ADR-982 O1 — RÉSERVE R1 levée : un destinataire exceptionnel doit les détenir)',
+        'workforce:time' => 'historique ADR-846 (format figé) : remis au propriétaire — RÉSERVE R1 maintenue : temps, planning et absences mêlés (un type d\'absence peut révéler la santé) ; aucune permission unique ne l\'ouvre sans surexposer (ADR-982 O1) : réservé au propriétaire pour un membre',
+        'core.audit:audit' => 'journal de l\'entreprise : audit.view, l\'écran du journal (ADR-982 O1 — RÉSERVE R1 levée)',
         'core.documents:documents' => 'historique ADR-846 — RÉSERVE BLOQUANTE D2 : tous les documents générés, sans les droits de leur domaine d\'origine (P1c-1)',
         'core.settings:fields_policies' => 'définitions et politiques des champs : réglage de l\'entreprise (settings.manage, sans périmètre dans l\'application)',
         'core.documents:personal_files' => 'P1c-1 (ADR-966.19) : classification des pièces déposées ordinaires — documents.view, le droit de l\'application pour les voir sur toute l\'entreprise (aucun périmètre documentaire n\'existe)',
+        'core.documents:identity_files' => 'ADR-982 (O1) : pièces d\'identité — documents.view_confidential | workforce.sensitive_read | documents.manage, la règle de l\'application pour celles d\'autrui (aucun périmètre documentaire n\'existe)',
         'core.documents:protected_personal_files' => 'P1c-1 (ADR-966.19) : certificat médical, casier judiciaire, RIB, numéro de sécurité sociale — sensibles, fermés par la politique d\'exposition (option A)',
         'core.documents:document_details' => 'documents.manage — RÉSERVE R2 : gestion documentaire ≠ consultation de tous les dossiers, à trancher avec P1c-1',
         'workforce_payroll:payroll' => 'écrans de paie à l\'échelle de l\'entreprise pour compensation_read (aucun filtre par salarié, vérifié ADR-966.12)',

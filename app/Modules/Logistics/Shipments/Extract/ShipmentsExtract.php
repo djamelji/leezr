@@ -19,6 +19,7 @@ final class ShipmentsExtract implements DataExtractProvider
     {
         return [new DatasetDefinition(key: 'logistics_shipments:shipments', scope: 'company', order: 60, format: 'csv', paths: ['logistics/shipments.csv'], columns: self::COLUMNS,
             sensitivity: 'standard', tables: ['shipments'], temporal: 'created_at', schemaVersion: 2,
+            permission: 'shipments.view', // ADR-982 (O1) : the shipments list (shipments.view_own is a self scope : it opens nothing here)
             sourceColumns: ['shipments' => ['id', 'company_id', 'created_by_user_id', 'assigned_to_user_id', 'assigned_employee_id', 'reference', 'status', 'origin_address', 'destination_address',
                 'scheduled_at', 'notes', 'created_at', 'updated_at']],
             excludedColumns: ['shipments' => []],

@@ -19,7 +19,7 @@ final class JobdomainExtract implements DataExtractProvider
     public function datasets(): array
     {
         return [new DatasetDefinition(key: 'core.jobdomain:jobdomain', scope: 'company', order: 170, format: 'csv', paths: ['organisation/jobdomain.csv'], columns: self::COLUMNS,
-            sensitivity: 'standard', tables: ['company_jobdomain', 'jobdomains'],
+            sensitivity: 'standard', tables: ['company_jobdomain', 'jobdomains'], permission: 'jobdomain.view', // ADR-982 (O1) : the industry screen
             columnTypes: ['key' => 'code', 'label' => 'text', 'sector' => 'text?', 'assigned_at' => 'datetime_utc?'], // P1c-3 (ADR-966.27)
             sourceColumns: ['company_jobdomain' => ['jobdomain_id', 'created_at'], 'jobdomains' => ['key', 'label', 'sector']],
             excludedColumns: [

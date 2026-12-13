@@ -32,7 +32,7 @@ final class UsedReferencesExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'core.settings:used_references', scope: 'company', order: 172, format: 'csv',
             paths: ['organisation/references/market.csv', 'organisation/references/legal_status.csv', 'organisation/references/plans.csv'],
             columns: array_values(array_unique([...self::MARKET, ...self::LEGAL, ...self::PLAN])),
-            sensitivity: 'standard', tables: ['markets', 'legal_statuses', 'plans'],
+            sensitivity: 'standard', tables: ['markets', 'legal_statuses', 'plans'], permission: 'billing.manage', // ADR-982 (O1) : mixed : plans with prices and history are billing ; the strictest part decides
             sourceColumns: ['markets' => self::MARKET, 'legal_statuses' => self::LEGAL, 'plans' => self::PLAN],
             excludedColumns: [
                 'markets' => $timestamps + ['id' => 'technical id'] + array_fill_keys(['flag_svg', 'is_active', 'is_default', 'sort_order'], self::CATALOGUE),

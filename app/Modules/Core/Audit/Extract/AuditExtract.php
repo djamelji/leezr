@@ -16,7 +16,7 @@ final class AuditExtract implements DataExtractProvider
     public function datasets(): array
     {
         return [new DatasetDefinition(key: 'core.audit:audit', scope: 'company', order: 80, format: 'csv', paths: ['audit/company_audit_log.csv'], columns: self::COLUMNS,
-            sensitivity: 'personal', tables: ['company_audit_logs'], temporal: 'created_at',
+            sensitivity: 'personal', tables: ['company_audit_logs'], temporal: 'created_at', permission: 'audit.view', // ADR-982 (O1) : the journal screen (the archive is narrower : no IP, agent, diff)
             // P1c-4 (ADR-966.30) — WHO did WHAT, WHEN, on WHICH record is exported ; the free detail of each action is not : every
             // module writes it without classification and it may copy a value of a closed domain (a salary, a health reason)
             sourceColumns: ['company_audit_logs' => ['company_id', 'created_at', 'action', 'actor_type', 'actor_id', 'target_type', 'target_id', 'severity']],

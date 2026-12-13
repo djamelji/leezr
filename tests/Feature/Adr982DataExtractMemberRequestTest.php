@@ -182,16 +182,35 @@ class Adr982DataExtractMemberRequestTest extends TestCase
         $this->assertSame([], $this->list($requester), 'without the right, their past requests are no longer listed to them');
     }
 
-    public function test_the_exceptional_recipient_is_unchanged(): void
+    /**
+     * ADR-982 (O1) — RÉSERVE R1 lifted : the datasets that had no business permission are now guarded by the application's
+     * own one, so a designated recipient receives them only if they hold it (before : on the two operators' approval alone).
+     * Never « owner only » for them : what no permission opens (time) still reaches them, as before.
+     */
+    public function test_the_exceptional_recipient_receives_what_their_permissions_open(): void
     {
-        $recipient = $this->member([]);
-        $e = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => null, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
-            'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL, 'recipient_user_id' => $recipient->id, 'dispatch_token' => Str::random(8)]);
-        app(CompanyDataExportService::class)->deliver($e->id, $e->dispatch_token);
-        $files = collect($e->fresh()->manifest['files'])->pluck('path')->all();
-        $this->assertContains('members.csv', $files, 'approved by two operators : the export right alone, as before');
-        $this->assertSame([], $this->withheld($e->fresh(), 'owner_only'));
-        $this->assertSame([$e->id], array_column($this->list($recipient), 'id'));
+        $deliver = function (User $recipient): CompanyDataExport {
+            $e = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => null, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
+                'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL, 'recipient_user_id' => $recipient->id, 'dispatch_token' => Str::random(8)]);
+            app(CompanyDataExportService::class)->deliver($e->id, $e->dispatch_token);
+
+            return $e->fresh();
+        };
+        $plain = $this->member([]);
+        $e = $deliver($plain);
+        $files = collect($e->manifest['files'])->pluck('path')->all();
+        foreach (['members.csv', 'company.json', 'billing/invoices.csv', 'audit/company_audit_log.csv'] as $guarded) {
+            $this->assertNotContains($guarded, $files, "$guarded : its permission is now required");
+        }
+        $this->assertNotEmpty($this->withheld($e, 'permission_denied'), 'declared, never silent');
+        $this->assertSame([], $this->withheld($e, 'owner_only'), 'owner_only is a member request\'s rule only');
+        $this->assertSame([$e->id], array_column($this->list($plain), 'id'));
+
+        $holder = $this->member(['members.view', 'members.manage', 'settings.view', 'billing.manage', 'audit.view']);
+        $files = collect($deliver($holder)->manifest['files'])->pluck('path')->all();
+        foreach (['members.csv', 'company.json', 'billing/invoices.csv', 'audit/company_audit_log.csv'] as $opened) {
+            $this->assertContains($opened, $files, "$opened : the application's permission opens it");
+        }
     }
 
     public function test_a_suspended_company_recovers_its_data_through_its_owner_or_recipient_only(): void

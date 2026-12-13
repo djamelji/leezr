@@ -19,7 +19,7 @@ final class BillingExtract implements DataExtractProvider
     public function datasets(): array
     {
         return [new DatasetDefinition(key: 'core.billing:billing', scope: 'company', order: 70, format: 'csv', paths: ['billing/invoices.csv', 'billing/subscriptions.csv'],
-            columns: array_values(array_unique(array_merge(self::INVOICE_COLUMNS, self::SUBSCRIPTION_COLUMNS))), sensitivity: 'standard', tables: ['invoices', 'subscriptions'],
+            columns: array_values(array_unique(array_merge(self::INVOICE_COLUMNS, self::SUBSCRIPTION_COLUMNS))), sensitivity: 'standard', tables: ['invoices', 'subscriptions'], permission: 'billing.manage', // ADR-982 (O1) : every billing screen
             temporal: 'issued_at', schemaVersion: 2,
             sourceColumns: [
                 'invoices' => ['id', 'company_id', 'number', 'status', 'issued_at', 'due_at', 'paid_at', 'period_start', 'period_end', 'subtotal', 'tax_amount', 'amount', 'amount_due', 'currency'],

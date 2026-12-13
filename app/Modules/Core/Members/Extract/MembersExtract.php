@@ -16,6 +16,7 @@ final class MembersExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'core.members:members', scope: 'company', order: 20, format: 'csv', paths: ['members.csv'],
             columns: ['last_name', 'first_name', 'email', 'membership', 'role', 'access', 'joined_at'],
             sensitivity: 'personal', tables: ['memberships', 'users', 'company_roles'], temporal: null,
+            permission: 'members.view&members.manage', // ADR-982 (O1) : e-mail and access state are the account facet (members.view alone shows names and roles only) : narrower than the screen, never wider
             // P1c-4 (ADR-966.30) — every column accounted for : members.csv keeps its historical format ; the account of the PERSON
             // (shared by all the person's companies) is individual, its secrets never leave
             sourceColumns: [

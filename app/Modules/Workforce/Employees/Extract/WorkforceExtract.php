@@ -72,8 +72,11 @@ final class WorkforceExtract implements DataExtractProvider
     public function datasets(): array
     {
         return [
-            new DatasetDefinition(key: 'workforce:employees', scope: 'company', order: 30, format: 'csv', paths: ['workforce/employees.csv'], columns: self::EMPLOYEE_COLUMNS,
+            new DatasetDefinition(key: 'workforce:employees', scope: 'business_perimeter', order: 30, format: 'csv', paths: ['workforce/employees.csv'], columns: self::EMPLOYEE_COLUMNS,
                 sensitivity: 'personal', tables: ['workforce_employees', 'workforce_departments', 'workforce_job_roles'], schemaVersion: 2,
+                // ADR-982 (O1) : the employees screen (workforce.view, whole company only : employee perimeter) ; the « member » column is the
+                // login e-mail the screen shows with members.view only — required too : never wider than the application
+                permission: 'workforce.view&members.view', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
                 sourceColumns: self::EMPLOYEE_ACCOUNTING['sources'], excludedColumns: self::EMPLOYEE_ACCOUNTING['excluded'],
                 references: ['manager' => 'workforce/employees.csv#employee_number', 'member' => 'members.csv#email'],
                 // P1c-3 (ADR-966.27) : declared types, checked cell by cell against the archive
@@ -82,8 +85,10 @@ final class WorkforceExtract implements DataExtractProvider
                     'hire_date,termination_date' => 'date?', 'employee_id' => 'integer', 'member' => 'email?', 'worker_status' => 'code?', 'preparatory_at,created_at,updated_at' => 'datetime_utc?',
                     'manager' => 'identifier?', 'metadata' => 'json?'],
                 produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/employees.csv', 'employees', self::EMPLOYEE_COLUMNS, self::employees($c, $sink))),
-            new DatasetDefinition(key: 'workforce:contracts', scope: 'company', order: 40, format: 'csv', paths: ['workforce/contracts.csv'], columns: self::CONTRACT_COLUMNS,
+            new DatasetDefinition(key: 'workforce:contracts', scope: 'business_perimeter', order: 40, format: 'csv', paths: ['workforce/contracts.csv'], columns: self::CONTRACT_COLUMNS,
                 sensitivity: 'personal', tables: ['workforce_employment_contracts'], temporal: 'start_date',
+                // ADR-982 (O1) : the contracts register (workforce.view + workforce.contracts, whole company only) ; no pay (compensation is its own dataset)
+                permission: 'workforce.view&workforce.contracts', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
                 // P1c-3 bis — schema 2 : contract_id appended (last column) : the key amendments and compensation plans refer to.
                 // P1c-4 — schema 3 : the whole contract (agreement, establishment, working-time model, forfait, classification, trial period)
                 schemaVersion: 3,

@@ -339,7 +339,9 @@ class Adr9747HistoricalVersionsTest extends TestCase
         $hr = $this->member(['documents.view']); // ordinary documents ; identity papers need documents.view_confidential
         $files = $this->archive($hr);
 
-        $this->assertStringContainsString('ID-CURRENT', \Tests\Support\ArchiveText::of($files), 'the current identity paper : its domain is opened to them');
+        // ADR-982 (O1) : the current identity paper follows the application's rule too (documents.view_confidential) — it was
+        // delivered on documents.view alone ; now neither it nor its history reaches an ordinary documents right
+        $this->assertStringNotContainsString('ID-CURRENT', \Tests\Support\ArchiveText::of($files), 'the current identity paper : identity / financial, not opened by documents.view');
         $this->assertStringNotContainsString('ID-OLD', \Tests\Support\ArchiveText::of($files), 'its history : OP_VERSIONS is refused for that category');
         $this->assertArrayNotHasKey($id, $this->index($files));
         $this->assertSame('DIPLOMA-OLD', $files[$this->index($files)[$dip]['file']], 'a standard document\'s history : allowed');

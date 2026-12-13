@@ -28,19 +28,28 @@ final class PersonalFilesExtract
 
     public const PROTECTED_TYPES = ['medical_certificate', 'criminal_record', 'rib', 'social_security'];
 
+    /**
+     * ADR-982 (O1) — the identity card : the application shows another person's one only with documents.view_confidential,
+     * workforce.sensitive_read or documents.manage (DocumentAccessPolicy, identity / financial) — it was classified as an
+     * ordinary file (documents.view alone). Its own classification carries the application's rule ; not locked : the owner
+     * keeps receiving it, any other recipient needs that same right.
+     */
+    public const IDENTITY_TYPES = ['id_card'];
+
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
     {
         return [
-            self::classification('core.documents:personal_files', 'personal', fn (?string $code) => $code !== null && ! in_array($code, self::PROTECTED_TYPES, true)),
+            self::classification('core.documents:personal_files', 'personal', fn (?string $code) => $code !== null && ! in_array($code, [...self::PROTECTED_TYPES, ...self::IDENTITY_TYPES], true)),
+            self::classification('core.documents:identity_files', 'personal', fn (?string $code) => in_array($code, self::IDENTITY_TYPES, true), 'documents.view_confidential|workforce.sensitive_read|documents.manage'),
             self::classification('core.documents:protected_personal_files', 'sensitive', fn (?string $code) => in_array($code, self::PROTECTED_TYPES, true)),
         ];
     }
 
-    private static function classification(string $key, string $sensitivity, \Closure $matches): DatasetDefinition
+    private static function classification(string $key, string $sensitivity, \Closure $matches, string $permission = 'documents.view'): DatasetDefinition
     {
         return new DatasetDefinition(key: $key, scope: 'company', order: 91, format: 'files', paths: ['documents/personnel/*'], columns: ['id'], sensitivity: $sensitivity,
-            tables: ['member_documents'], permission: 'documents.view', columnTypes: ['id' => 'integer'], // P1c-3 : classification only, nothing written
+            tables: ['member_documents'], permission: $permission, columnTypes: ['id' => 'integer'], // P1c-3 : classification only, nothing written
             sourceColumns: ['member_documents' => ['id', 'document_type_id']], // read to classify ; nothing of its own is written
             excludedColumns: ['member_documents' => array_fill_keys(self::NOT_READ, 'classification only : the file is delivered by core.documents:documents, its metadata by core.documents:document_details')],
             documents: function (Company $c) use ($matches) {

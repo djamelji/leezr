@@ -16,7 +16,7 @@ final class CompanyProfileExtract implements DataExtractProvider
         return [new DatasetDefinition(key: 'core.settings:company', scope: 'company', order: 10, format: 'json', paths: ['company.json'],
             columns: ['name', 'slug', 'status', 'siret', 'naf_code', 'address', 'market', 'legal_status', 'activity', 'plan', 'average_headcount', 'created_at', 'active_modules',
                 'org_profile', 'week_start_day', 'updated_at'],
-            sensitivity: 'standard', tables: ['companies'],
+            sensitivity: 'standard', tables: ['companies'], permission: 'settings.view', // ADR-982 (O1) : the company profile screen's right
             // P1c-4 (ADR-966.30) — schema 2 : address.insee_code, org_profile, week_start_day and updated_at added ; every column decided.
             // The applicable collective agreement is the Workforce module's (it confirms it) : exported by workforce:conventions_acts
             schemaVersion: 2,
