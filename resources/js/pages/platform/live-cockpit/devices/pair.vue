@@ -43,7 +43,10 @@ const looking = ref(false)
 
 const applications = ref([])
 const repairable = ref([])
-const form = ref({ name: '', application_key: null, capabilities: [], device_id: null, acknowledged: false, codeMatches: false, code: '' })
+const form = ref({ name: '', application_key: null, capabilities: [], profile: null, device_id: null, acknowledged: false, codeMatches: false, code: '' })
+
+// Mission 2 (owner) : the display profile is chosen HERE — the screen starts with it, no second journey afterwards
+const profiles = ref([])
 const submitError = ref('')
 const submitting = ref(false)
 const done = ref(null)
@@ -55,7 +58,9 @@ onMounted(async () => {
   ])
 
   applications.value = apps.applications
+  profiles.value = (await $platformApi('/live-cockpit/profiles').catch(() => ({ profiles: [] }))).profiles || []
   repairable.value = list.devices.filter(d => d.status !== 'revoked')
+
   // one application : nothing to choose ; otherwise the Live Cockpit is what a paired screen is for (ADR-967.8)
   if (applications.value.length === 1)
     form.value.application_key = applications.value[0].key
@@ -95,7 +100,40 @@ const lookup = async () => {
 const application = computed(() => applications.value.find(a => a.key === form.value.application_key))
 
 // another application : its own closed list (never carry a selection over)
-watch(() => form.value.application_key, () => { form.value.capabilities = [] })
+watch(() => form.value.application_key, () => {
+  form.value.capabilities = []
+  form.value.profile = null
+  if (form.value.application_key === 'live_cockpit')
+    chooseProfile(profiles.value.find(p => p.native === 'standard')?.id || null)
+})
+
+const isCockpit = computed(() => form.value.application_key === 'live_cockpit')
+
+const profileItems = computed(() => [
+  ...profiles.value.map(p => ({ title: p.name, value: p.id })),
+  { title: t('devices.pair.profileNone'), value: null },
+])
+
+const profile = computed(() => profiles.value.find(p => p.id === form.value.profile) || null)
+
+const chooseProfile = id => { form.value.profile = id }
+
+// the indicators a ready-made profile recommends are ticked only on the operator's request (only those they may
+// grant), then shown in the list below with the rest to validate : a profile never grants anything by itself
+const recommendedGrantable = computed(() => {
+  const grantable = (application.value?.capabilities || []).filter(c => auth.hasPermission(c.permission)).map(c => c.key)
+
+  return (profile.value?.recommended || []).filter(k => grantable.includes(k) && !form.value.capabilities.includes(k))
+})
+
+const tickRecommended = () => {
+  form.value.capabilities = [...new Set([...form.value.capabilities, ...recommendedGrantable.value])]
+}
+
+watch(profiles, list => {
+  if (isCockpit.value && form.value.profile === null && list.length)
+    chooseProfile(list.find(p => p.native === 'standard')?.id || null)
+})
 
 const applicationItems = computed(() => applications.value.map(a => ({ title: t(a.label), value: a.key })))
 const repairItems = computed(() => repairable.value.map(d => ({ title: `${d.name} (${t(`devices.status.${d.status}`)})`, value: d.id })))
@@ -134,6 +172,7 @@ const approve = async () => {
         name: form.value.name.trim(),
         application_key: form.value.application_key,
         capabilities: form.value.capabilities,
+        profile: isCockpit.value ? form.value.profile || undefined : undefined,
         device_id: form.value.device_id || undefined,
         auth_mode: pairing.value.auth_mode, // explicit acknowledgement (ADR-967.2)
         code_confirmed: form.value.codeMatches, // required by the server (ADR-967.5)
@@ -345,11 +384,40 @@ const restart = () => {
                     />
                   </VCol>
                   <VCol
+                    v-if="isCockpit"
+                    cols="12"
+                  >
+                    <AppSelect
+                      :model-value="form.profile"
+                      :label="t('devices.pair.profile')"
+                      :items="profileItems"
+                      :hint="t('devices.pair.profileHint')"
+                      persistent-hint
+                      data-test="pair-profile"
+                      @update:model-value="chooseProfile"
+                    />
+                  </VCol>
+                  <VCol
                     v-if="application?.capabilities?.length"
                     cols="12"
                   >
                     <div class="text-body-1 mb-2">
                       {{ t('devices.pair.capabilities') }}
+                    </div>
+                    <div
+                      v-if="recommendedGrantable.length"
+                      class="d-flex flex-wrap align-center gap-2 mb-2"
+                    >
+                      <span class="text-body-2 text-medium-emphasis">{{ t('devices.pair.recommended', { profile: profile.name }) }}</span>
+                      <VBtn
+                        type="button"
+                        variant="tonal"
+                        size="small"
+                        data-test="pair-recommended"
+                        @click="tickRecommended"
+                      >
+                        {{ t('devices.pair.tickRecommended', { n: recommendedGrantable.length }) }}
+                      </VBtn>
                     </div>
                     <CapabilityPicker
                       v-model="form.capabilities"

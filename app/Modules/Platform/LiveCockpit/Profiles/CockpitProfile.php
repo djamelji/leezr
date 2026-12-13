@@ -14,7 +14,7 @@ class CockpitProfile extends Model
 
     protected $table = 'platform_cockpit_profiles';
 
-    protected $fillable = ['name', 'settings', 'created_by', 'updated_by'];
+    protected $fillable = ['name', 'native_key', 'settings', 'created_by', 'updated_by'];
 
     protected $casts = ['settings' => 'array'];
 

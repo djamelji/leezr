@@ -124,6 +124,8 @@ for (const c of CONFIGS) {
     await op.locator('[data-test="pair-find"]').click()
     await op.locator('[data-test="pair-name"] input').fill(`M2 TV ${c.name}`)
     await expect(op.locator('[data-test="capability-picker"]')).toBeVisible()
+    // the display profile is chosen at the pairing, Leezr's Standard one preselected (owner : « la TV n'a aucun profil »)
+    await expect(op.locator('[data-test="pair-profile"]')).toContainText('Command Center — Standard')
     for (const k of c.keys)
       await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
     await op.locator('[data-test="pair-acknowledge"] input').check()

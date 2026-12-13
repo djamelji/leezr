@@ -25,10 +25,15 @@ use Illuminate\Support\Facades\DB;
 final class DevicePairingFlow
 {
     public const PENDING = 'authorization_pending';
+
     public const SLOW_DOWN = 'slow_down';
+
     public const DENIED = 'access_denied';
+
     public const EXPIRED = 'expired_token';
+
     public const INVALID = 'invalid_grant';
+
     public const MODE_MISMATCH = 'auth_mode_mismatch';
 
     public function __construct(
@@ -85,7 +90,7 @@ final class DevicePairingFlow
      * $repairDevice : re-pair this existing device (same identity, history, configuration) instead of creating one.
      */
     public function approve(DevicePairing $pairing, DeviceActor $operator, string $applicationKey, string $name, array $capabilities,
-        callable $approverHolds, ?Device $repairDevice = null, ?string $acknowledgedMode = null): DevicePairing
+        callable $approverHolds, ?Device $repairDevice = null, ?string $acknowledgedMode = null, ?int $profileId = null): DevicePairing
     {
         // ADR-967.2 : the approver must see and acknowledge the transport mode they authorise (native = readable refresh token)
         if ($acknowledgedMode !== $pairing->auth_mode) {
@@ -97,11 +102,15 @@ final class DevicePairingFlow
             throw new \DomainException("Application « $applicationKey » does not run on Platform devices.");
         }
         $granted = $this->capabilities->grant($application, $capabilities, $approverHolds);
+        // Mission 2 (owner) : the display profile chosen at the pairing — presentation only, accepted by the application
+        if ($profileId !== null && ! ($application instanceof Contracts\ConfigurableDeviceApplication && $application->acceptsProfile($profileId))) {
+            throw new \DomainException('Unknown display profile.');
+        }
         if ($repairDevice !== null && $repairDevice->status === DeviceStatus::REVOKED) {
             throw new \DomainException('A revoked device can not be re-paired : pair a new device.');
         }
 
-        $updated = DB::transaction(function () use ($pairing, $operator, $applicationKey, $name, $granted, $repairDevice) {
+        $updated = DB::transaction(function () use ($pairing, $operator, $applicationKey, $name, $granted, $repairDevice, $profileId) {
             $locked = DevicePairing::query()->whereKey($pairing->getKey())->lockForUpdate()->firstOrFail();
             if ($locked->status !== DevicePairing::PENDING || $locked->isExpired()) {
                 throw new \DomainException('This pairing request is no longer pending.');
@@ -110,7 +119,8 @@ final class DevicePairingFlow
                 'status' => DevicePairing::APPROVED, 'decided_by' => $operator->operatorId(), 'decided_at' => now(),
                 'device_id' => $repairDevice?->id,
                 'approved_grant' => ['name' => mb_substr($name, 0, 100), 'application_key' => $applicationKey, 'capabilities' => $granted,
-                    'responsible_user_id' => $operator->operatorId(), 'auth_mode' => $locked->auth_mode],
+                    'responsible_user_id' => $operator->operatorId(), 'auth_mode' => $locked->auth_mode,
+                    ...($profileId !== null ? ['profile_id' => $profileId] : [])],
             ])->save();
 
             return $locked;
@@ -118,7 +128,7 @@ final class DevicePairingFlow
 
         $this->audit->logPlatform($repairDevice ? AuditAction::DEVICE_REPAIR_APPROVED : AuditAction::DEVICE_PAIRING_APPROVED, 'device_pairing',
             (string) $updated->id, [...$operator->auditOptions(), 'metadata' => ['application' => $applicationKey, 'capabilities' => $granted, 'auth_mode' => $updated->auth_mode,
-                'device' => $repairDevice?->public_id]]);
+                'device' => $repairDevice?->public_id, 'profile' => $profileId]]);
 
         return $updated;
     }
@@ -202,6 +212,9 @@ final class DevicePairingFlow
                 'responsible_user_id' => $grant['responsible_user_id'], 'last_ip' => $ip,
                 'app_version' => $pairing->declared_info['app_version'] ?? $device->app_version,
                 'platform_info' => $pairing->declared_info ?? $device->platform_info,
+                // the profile chosen at the pairing (if one was) : the screen's first configuration already uses it
+                ...(isset($grant['profile_id']) && $grant['profile_id'] !== $device->profile_id
+                    ? ['profile_id' => $grant['profile_id'], 'config_version' => (int) $device->config_version + 1] : []),
             ])->save();
             $pairing->forceFill(['status' => DevicePairing::CONSUMED, 'device_id' => $device->id])->save();
             // ADR-967.11 : the history starts (or resumes, on re-pairing) with what the approver granted

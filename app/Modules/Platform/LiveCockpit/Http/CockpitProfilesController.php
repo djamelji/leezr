@@ -7,6 +7,7 @@ use App\Core\Devices\DeviceStatus;
 use App\Core\Devices\Models\Device;
 use App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication;
 use App\Modules\Platform\LiveCockpit\Profiles\CockpitDisplaySettings;
+use App\Modules\Platform\LiveCockpit\Profiles\CockpitNativeProfiles;
 use App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile;
 use App\Modules\Platform\LiveCockpit\Profiles\CockpitProfiles;
 use Illuminate\Http\JsonResponse;
@@ -19,13 +20,16 @@ use Illuminate\Validation\Rule;
  */
 final class CockpitProfilesController
 {
-    public function __construct(private readonly CockpitProfiles $profiles) {}
+    public function __construct(private readonly CockpitProfiles $profiles, private readonly CockpitNativeProfiles $natives) {}
 
     public function index(): JsonResponse
     {
-        $profiles = CockpitProfile::query()->orderBy('name')->withCount(['devices' => fn ($q) => $q->where('status', '!=', DeviceStatus::REVOKED)])->get();
+        $this->natives->ensure(); // Leezr's ready-made profiles are always there (Mission 2, owner)
+        $order = array_flip(CockpitNativeProfiles::keys());
+        $profiles = CockpitProfile::query()->orderBy('name')->withCount(['devices' => fn ($q) => $q->where('status', '!=', DeviceStatus::REVOKED)])->get()
+            ->sortBy(fn (CockpitProfile $p) => $p->native_key !== null ? sprintf('0%02d', $order[$p->native_key] ?? 99) : '1'.$p->name)->values();
 
-        return response()->json(['profiles' => $profiles->map(fn (CockpitProfile $p) => self::present($p))->all(), 'defaults' => CockpitDisplaySettings::defaults(),
+        return response()->json(['profiles' => $profiles->map(fn (CockpitProfile $p) => $this->presentWithRecommendation($p))->all(), 'defaults' => CockpitDisplaySettings::defaults(),
             'views' => CockpitDisplaySettings::VIEWS]);
     }
 
@@ -51,13 +55,20 @@ final class CockpitProfilesController
     {
         $p = CockpitProfile::query()->where('public_id', $publicId)->firstOrFail();
         $input = $request->validate(['name' => ['required', 'string', 'max:80', Rule::unique('platform_cockpit_profiles', 'name')->ignore($p->id)], ...CockpitDisplaySettings::rules('settings')]);
+        if ($p->native_key !== null && trim($input['name']) !== $p->name) {
+            return response()->json(['error' => 'refused', 'message' => 'A Leezr profile keeps its name.'], 422);
+        }
 
         return response()->json(['profile' => self::present($this->profiles->update($request->user('platform'), $p, trim($input['name']), (array) $input['settings']))]);
     }
 
     public function destroy(Request $request, string $publicId): JsonResponse
     {
-        $this->profiles->delete($request->user('platform'), CockpitProfile::query()->where('public_id', $publicId)->firstOrFail());
+        $p = CockpitProfile::query()->where('public_id', $publicId)->firstOrFail();
+        if ($p->native_key !== null) {
+            return response()->json(['error' => 'refused', 'message' => 'A Leezr profile can not be deleted.'], 422);
+        }
+        $this->profiles->delete($request->user('platform'), $p);
 
         return response()->json(['deleted' => true]);
     }
@@ -105,7 +116,13 @@ final class CockpitProfilesController
 
     private static function present(CockpitProfile $p): array
     {
-        return ['id' => $p->public_id, 'name' => $p->name, 'settings' => $p->settings, 'screens' => $p->devices_count ?? null,
+        return ['id' => $p->public_id, 'name' => $p->name, 'native' => $p->native_key, 'settings' => $p->settings, 'screens' => $p->devices_count ?? null,
             'updated_at' => $p->updated_at?->toIso8601String()];
+    }
+
+    /** With the capabilities a native profile RECOMMENDS (shown to the operator, ticked only by them — never a grant). */
+    private function presentWithRecommendation(CockpitProfile $p): array
+    {
+        return [...self::present($p), 'recommended' => array_map(fn ($k) => LiveCockpitDeviceApplication::PREFIX.$k, $this->natives->recommended($p->native_key))];
     }
 }

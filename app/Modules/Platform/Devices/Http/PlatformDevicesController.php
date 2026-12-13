@@ -108,6 +108,8 @@ class PlatformDevicesController
             // ADR-967.5 : the operator states that the code matches the screen in front of them — enforced HERE, not only
             // by a disabled button (a QR code or a link can be photographed or forwarded : RFC 8628 §5.4)
             'code_confirmed' => ['accepted'],
+            // Mission 2 (owner) : the display profile chosen at the pairing — the screen starts with it, no second journey
+            'profile' => ['sometimes', 'nullable', 'string', 'max:40'],
         ]);
         $operator = $this->operator($request);
         if (! $this->ops->confirmsPairing($pairing, $input['user_code'])) {
@@ -118,6 +120,14 @@ class PlatformDevicesController
         }
         $this->recordStepUp($request, $operator);
         $repair = isset($input['device_id']) ? Device::query()->where('public_id', $input['device_id'])->firstOrFail() : null;
+        if (! empty($input['profile'])) {
+            // Mission 2 (owner) : the profile chosen at the pairing travels with the approval (presentation only)
+            $input['profile_id'] = $input['application_key'] === \App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication::KEY
+                ? \App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile::query()->where('public_id', $input['profile'])->value('id') : null;
+            if ($input['profile_id'] === null) {
+                return response()->json(['error' => 'refused', 'message' => 'Unknown display profile.'], 422);
+            }
+        }
 
         return $this->attempt(fn () => ['pairing' => ['id' => $this->ops->approve($operator, $pairing, $input, $repair)->id, 'status' => 'approved']]);
     }
