@@ -58,8 +58,8 @@ class Adr9675DeviceScreensTest extends TestCase
         config(['devices.applications' => [DisplayShellApplication::class, \Tests\Fixtures\Devices\ScreenApplication::class]]);
         $this->app->forgetInstance(DeviceApplicationRegistry::class);
         $screen = collect($this->actingAs($manager, 'platform')->getJson('/api/platform/devices/applications')->json('applications'))->firstWhere('key', 'screen');
-        $this->assertSame([['key' => 'screen.finance', 'label' => 'Finance', 'permission' => 'view_billing', 'group' => null],
-            ['key' => 'screen.health', 'label' => 'Health', 'permission' => 'view_system_health', 'group' => null]], $screen['capabilities']); // group : optional (ADR-967.8)
+        $this->assertSame([['key' => 'screen.finance', 'label' => 'Finance', 'permission' => 'view_billing', 'group' => null, 'requires' => []],
+            ['key' => 'screen.health', 'label' => 'Health', 'permission' => 'view_system_health', 'group' => null, 'requires' => []]], $screen['capabilities']); // group : optional (ADR-967.8)
 
         $reader = $this->operator(['view_devices']);
         $this->actingAs($reader, 'platform')->getJson('/api/platform/devices/applications')->assertForbidden();
