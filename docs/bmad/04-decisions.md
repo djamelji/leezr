@@ -38733,3 +38733,52 @@ Until a reliable mechanism lifts this uncertainty (an append-only record of late
   - a real two-process race on MySQL.
 - `Adr981DsnHistoryArchiveTest` (2 tests) covers the archive.
 - The existing tests that asserted deletion or erasure now assert retention.
+
+### ADR-982 — Company data extraction: member requests, supervision, Platform view, module selection (2026-12-13)
+
+**Context.** Until now only the owner could request a data archive, from the Billing closure tab; Platform could prepare an exceptional archive for a designated recipient. ChatGPT (lead architect) ruled D1–D5, owner_only and O1 for lot P2.
+
+**Decision — Company (P2-a).**
+- Two permissions: `data_extract.request` (request one's own archive) and `data_extract.supervise` (see every request, withdraw one). No billing right is needed. A supervisor never downloads someone else's archive.
+- A member's archive holds only what their own permissions open. Datasets no permission opens stay owner-only (`owner_only`), enforced at generation and again at download (`guarded_datasets`). Documents are re-checked file by file.
+- Requests and downloads need a recent strong authentication (step-up).
+- One page « Réglages › Données de l'entreprise »: the table, a detail panel, a native download. There are no extra tabs, no fake progress and no shareable link. Damaged or unverifiable archives are never shown as ready.
+- Suspended company: the owner can still request and download; members cannot. Withdrawing stays closed.
+
+**Decision — Platform (P2-b).**
+- « Sociétés › Extractions »: a cross-company, read-only list with filters (company, state, origin, period). The same component appears as an « Extractions » tab on the company sheet.
+- Platform never downloads.
+- Approve, reject and withdraw follow the operator's permissions. The requester never approves their own request (separation of duties). Exceptional actions appear only when the flag is on (OFF by default).
+- The supervision view never shows the excluded categories, the file names or the archive contents.
+
+**Decision — module selection (P2-c, D1).**
+- The request takes an optional `modules` list, which is backward-compatible. It is stored in `company_data_exports.selection`, separate from the delivered content.
+- Modules are grouped as active or deactivated with history. Never-used modules are shown as text only. Modules with nothing the requester may receive cannot be selected.
+- Datasets that were not selected are declared as excluded (`dataset_not_selected`) in the manifest. Selecting a module never activates it or bills anything, and never opens a locked dataset.
+- The detail panel states the content: complete, or the modules chosen.
+
+**Decision — permissions of the remaining datasets (O1).** Each dataset takes the right that guards the same data in the application, never a general right applied to more sensitive data. Where the archive holds more than the screen shows, the narrower reading wins:
+
+| Dataset | Permission |
+|---|---|
+| core.settings:company | settings.view |
+| core.jobdomain:jobdomain | jobdomain.view |
+| logistics_shipments:shipments | shipments.view |
+| core.billing:billing | billing.manage |
+| core.settings:used_references | billing.manage |
+| core.audit:audit | audit.view |
+| core.members:members | members.view & members.manage |
+| workforce:employees | workforce.view & members.view, whole-company employee perimeter |
+| workforce:contracts | workforce.view & workforce.contracts, whole-company employee perimeter |
+
+`workforce:time` (time, planning and absences mixed) and `core.documents:documents` (the container) stay owner-only for member requests.
+
+**Anomaly fixed.** Identity cards were classified as ordinary personal files (`documents.view`). The application shows someone else's only with `documents.view_confidential`, `workforce.sensitive_read` or `documents.manage`. A new classification, `core.documents:identity_files`, carries that rule. The owner still receives identity cards.
+
+**Consequences.**
+- RÉSERVE R1 is lifted for the mapped datasets: an exceptional recipient now needs the permission. It is kept and stated for time.
+- Archives already produced are not re-checked for the newly guarded datasets. They stay downloadable until they expire (7 days by default). There is no retroactive change.
+
+**Menu (D4).** « Données de l'entreprise » is offered to holders of request or supervise, and to a person with an available exceptional archive delivered to them (`orRequires` personal fact). The entry disappears once that archive expires or is withdrawn. The menu is a convenience; the endpoints decide.
+
+**Tests.** `Adr982DataExtractMemberRequestTest`, `Adr982DataExtractSelectionTest`, `Adr982PlatformDataExtractsTest`, plus the updated provenance and history tests.
