@@ -1,6 +1,32 @@
 [
   {
     "config": "tv-1-indicateur",
+    "size": "webos-1536x856",
+    "box": [
+      1536,
+      856
+    ],
+    "viewport": [
+      1536,
+      856
+    ],
+    "pageBackground": [
+      "rgb(8, 11, 19)",
+      "rgb(8, 11, 19)"
+    ],
+    "composition": "1",
+    "figureHeights": [
+      356
+    ],
+    "figurePx": [
+      356
+    ],
+    "overflowing": [],
+    "pageScrolls": false,
+    "unit": "1.8731px"
+  },
+  {
+    "config": "tv-1-indicateur",
     "size": "1920x1080",
     "box": [
       1920,

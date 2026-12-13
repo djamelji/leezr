@@ -1,22 +1,22 @@
 {
-  "measuredAt": "2026-12-13T18:25:19.314Z",
+  "measuredAt": "2026-12-13T19:46:49.616Z",
   "conditions": "local clone (MySQL), nginx WSS proxy, Reverb on loopback, Valet php-fpm, 200 invoices each committed in its own process, 2 screens LIVE + 1 phone",
   "results": {
     "tv": {
       "n": 200,
-      "p50": 200,
-      "p95": 388,
-      "p99": 405,
-      "max": 411,
+      "p50": 208,
+      "p95": 389,
+      "p99": 404,
+      "max": 421,
       "transport": "reverb",
       "status": "live"
     },
     "laptop": {
       "n": 200,
-      "p50": 200,
+      "p50": 201,
       "p95": 388,
-      "p99": 404,
-      "max": 416,
+      "p99": 402,
+      "max": 420,
       "transport": "reverb",
       "status": "live"
     }
