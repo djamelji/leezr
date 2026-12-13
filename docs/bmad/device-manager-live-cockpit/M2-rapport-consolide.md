@@ -106,6 +106,26 @@ Correctif : la recette ne donne au téléphone que des indicateurs protégés pa
 
 Question produit ouverte (non tranchée) : perdre la couverture d'un seul indicateur refuse l'appareil entier, plutôt que de retirer seulement cet indicateur.
 
+## A8. Multi-devises : proposition (non implémentée, à arbitrer)
+
+Aujourd'hui : un indicateur monétaire en plusieurs devises s'affiche en un seul chiffre joint (« 115 € · 40 $ »). Aucune conversion, aucune addition : c'est juste, mais illisible en grand et cela casse les compositions.
+
+Proposition A (recommandée) — une carte par devise :
+- un indicateur monétaire avec N devises devient N chiffres, libellés « Facturé HT · EUR », « Facturé HT · USD » ;
+- ils entrent dans les compositions 1/2/3/4 comme n'importe quel chiffre ;
+- jamais de total toutes devises, jamais de taux de change ;
+- purement d'affichage, sans nouvelle architecture finance.
+
+Proposition B — une scène par devise :
+- la rotation passe par « EUR », puis « USD », chaque scène regroupant les indicateurs de cette devise ;
+- plus lisible pour un mur avec beaucoup d'indicateurs financiers, mais elle allonge la rotation.
+
+Proposition C — une devise choisie dans le profil d'affichage :
+- l'écran n'affiche que cette devise, et dit explicitement qu'il ignore les autres ;
+- c'est le plus simple, mais l'information est partielle.
+
+Recommandation : A par défaut, et C comme option du profil si le propriétaire veut un écran mono-devise.
+
 # B. Historique : lot immersif précédent (nuit du 13 décembre 2026)
 
 ### 1. Ce qui est sur DEV (https://dev.leezr.com)
