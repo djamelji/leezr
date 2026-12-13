@@ -81,8 +81,10 @@ class DsnPreflightChecker
             $errors[] = 'No employees in payload snapshot.';
         } else {
             foreach ($employees as $i => $empBlock) {
-                $nir = $empBlock['identity']['nir'] ?? null;
-                $name = ($empBlock['identity']['lastName'] ?? '') . ' ' . ($empBlock['identity']['firstName'] ?? '');
+                // the snapshot is DsnEmployeeBlock::toArray() : snake_case, the only shape ever written (ADR-976)
+                $identity = is_array($empBlock['identity'] ?? null) ? $empBlock['identity'] : [];
+                $nir = $identity['nir'] ?? null;
+                $name = trim(($identity['last_name'] ?? '') . ' ' . ($identity['first_name'] ?? '')) ?: '#' . ($i + 1);
 
                 if (empty($nir)) {
                     $errors[] = "Employee {$name}: NIR missing.";
@@ -93,14 +95,20 @@ class DsnPreflightChecker
         }
 
         // 8. CTP mapping completeness from snapshot
-        foreach ($employees as $empBlock) {
-            $contributions = $empBlock['contributionLines'] ?? [];
+        $atDate = isset($snapshot['period_start']) ? (string) $snapshot['period_start'] : null;
+        foreach (is_array($employees) ? $employees : [] as $empBlock) {
+            $contributions = is_array($empBlock['contribution_lines'] ?? null) ? $empBlock['contribution_lines'] : [];
             foreach ($contributions as $line) {
-                $code = $line['code'] ?? '';
-                if (empty($code) || DsnCtpMapping::isCsgCrds($code)) {
+                $code = is_array($line) ? (string) ($line['code'] ?? '') : '';
+                if ($code === '') {
+                    $errors[] = 'Contribution line without a code.';
+
                     continue;
                 }
-                if (DsnCtpMapping::get($code) === null) {
+                if (DsnCtpMapping::isCsgCrds($code, 'FR', $atDate)) {
+                    continue;
+                }
+                if (DsnCtpMapping::get($code, 'FR', $atDate) === null) {
                     $errors[] = "Contribution code '{$code}' has no CTP mapping.";
                 }
             }

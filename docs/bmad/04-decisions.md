@@ -38341,3 +38341,31 @@ Two are equivalent, because two defence layers coincide:
   - redémarrage hors ligne : « indisponible » sans Command Center, puis retour seul (TV et téléphone) ;
   - captures 15–16.
 - Recette locale : les navigateurs d'écran sont lancés avec `--ignore-certificate-errors`, car Chrome refuse un worker sur le certificat auto-signé de la recette, même avec `ignoreHTTPSErrors`. Le DEV a un vrai certificat.
+
+### ADR-976 — The DSN pre-submission check reads the snapshot as the generator writes it (targeted fix, 2026-12-13)
+
+**Finding (while preparing P1c-6, confirmed in the code).** `DsnPreflightChecker` read `identity.lastName` / `identity.firstName` and `contributionLines`. The snapshot is `DsnEmployeeBlock::toArray()` in snake_case: `identity.last_name`, `identity.first_name`, `contribution_lines` (`code`, `base_cents`, `employee_cents`, `employer_cents`). This is the only shape ever written: the git history of `DsnEmployeeBlock` contains no other since 380545ec. The consequences:
+- every employee was nameless in the NIR errors;
+- step 8, the CTP mapping check, never iterated: a contribution code with no CTP passed the check.
+
+**Decision.**
+- Read the snake_case keys, with no compatibility fallback, since no other shape has ever existed.
+- An employee with no name is identified by their position (`#n`), never by a NIR.
+- A malformed `identity` or `contribution_lines` never raises an exception.
+- A contribution line without a code blocks submission: it cannot be declared. This cannot happen from the generator, which ignores such lines.
+- The CTP mapping is looked up at the declared period date (`period_start`) on the FR market, as everywhere else in `DsnCtpMapping`.
+
+**Out of scope.**
+- No retroactive correction of declarations: the check reads them as they are.
+- No external submission, and no redesign of the DSN engine.
+
+**Proofs.** `DsnPreflightSnapshotContractTest` uses fictive data only:
+- the identity is named;
+- a mapped CTP passes;
+- an unknown CTP blocks;
+- several employees and several lines are all checked;
+- a line without a code blocks;
+- an absent or malformed payload is handled;
+- a counter-test shows the camelCase keys are not the contract.
+
+Mutants (old identity keys, old contribution key, CTP check skipped, line without code ignored): 4/4 killed. The 350 existing DSN tests are green, including the full export → pre-submission check where the CTP check now really runs.
