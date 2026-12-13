@@ -210,11 +210,19 @@
 
 .command-center .bars {
   display: flex;
-  flex: 1 1 auto;
   align-items: flex-end;
   gap: calc(5 * var(--u));
-  min-block-size: calc(95 * var(--u));
+  block-size: calc(95 * var(--u)); /* the mock-up's own height : the scene keeps its empty space below, as drawn */
   padding-block-start: calc(8 * var(--u));
+}
+
+/* portrait (no mock-up exists) : the bars take the height the tall screen gives them */
+@container cc (orientation: portrait) {
+  .command-center .bars {
+    flex: 1 1 auto;
+    block-size: auto;
+    min-block-size: calc(95 * var(--u));
+  }
 }
 
 .command-center .bars i {
