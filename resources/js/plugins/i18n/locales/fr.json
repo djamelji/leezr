@@ -21077,8 +21077,8 @@
     },
     "actors": {
       "user": "Membre de l'entreprise",
-      "platform_user": "Opérateur Platform",
-      "system": "Système"
+      "system": "Système",
+      "platform": "Opérateur Platform"
     },
     "approve": {
       "action": "Approuver",

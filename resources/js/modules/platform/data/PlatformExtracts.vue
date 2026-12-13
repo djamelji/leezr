@@ -128,7 +128,8 @@ const historyKey = a => {
 }
 
 const historyLabel = a => (te(`platformExtracts.history.${historyKey(a)}`) ? t(`platformExtracts.history.${historyKey(a)}`) : t('platformExtracts.history.other'))
-const actorLabel = a => t(`platformExtracts.actors.${['user', 'platform_user', 'system'].includes(a.actor_type) ? a.actor_type : 'system'}`)
+const ACTORS = { 'user': 'user', 'platform': 'platform', 'platform_user': 'platform', 'admin': 'platform' } // the company journal's actor types
+const actorLabel = a => t(`platformExtracts.actors.${ACTORS[a.actor_type] ?? 'system'}`)
 
 // ── actions (existing endpoints only) ──
 const busy = ref(null)
