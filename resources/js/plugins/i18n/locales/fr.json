@@ -21069,7 +21069,11 @@
       "exceptional_approved": "Demande exceptionnelle approuvée",
       "exceptional_rejected": "Demande exceptionnelle refusée",
       "exceptional_blocked": "Demande exceptionnelle bloquée",
-      "other": "Autre événement"
+      "other": "Autre événement",
+      "downloadRequested": "Téléchargement demandé",
+      "downloadStarted": "Téléchargement commencé",
+      "downloadCompleted": "Téléchargement terminé",
+      "downloadRefused": "Téléchargement refusé"
     },
     "actors": {
       "user": "Membre de l'entreprise",

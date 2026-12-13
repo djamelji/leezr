@@ -21020,7 +21020,11 @@
       "exceptional_approved": "Exceptional request approved",
       "exceptional_rejected": "Exceptional request rejected",
       "exceptional_blocked": "Exceptional request blocked",
-      "other": "Other event"
+      "other": "Other event",
+      "downloadRequested": "Download asked",
+      "downloadStarted": "Download started",
+      "downloadCompleted": "Download completed",
+      "downloadRefused": "Download refused"
     },
     "actors": {
       "user": "Company member",

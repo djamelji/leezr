@@ -115,7 +115,19 @@ const canDecide = computed(() => !!(life.value?.exceptional?.execution_enabled &
 const ownRequest = computed(() => !!(pendingRow.value && life.value?.exceptional && pendingRow.value.requested_by_platform_user_id === life.value.exceptional.operator_id))
 const canRevoke = computed(() => canManage.value && !!detail.value?.available)
 
-const historyLabel = a => (te(`platformExtracts.history.${a.action.replace('company_export.', '')}`) ? t(`platformExtracts.history.${a.action.replace('company_export.', '')}`) : t('platformExtracts.history.other'))
+// one download leaves several steps (asked, started, completed, or refused) : each one is named, never repeated as « download »
+const refused = a => String(a.result ?? '').startsWith('refused')
+
+const historyKey = a => {
+  const action = a.action.replace('company_export.', '')
+
+  if (action !== 'downloaded')
+    return action
+
+  return refused(a) ? 'downloadRefused' : ({ requested: 'downloadRequested', started: 'downloadStarted', completed: 'downloadCompleted' })[a.result] ?? 'downloaded'
+}
+
+const historyLabel = a => (te(`platformExtracts.history.${historyKey(a)}`) ? t(`platformExtracts.history.${historyKey(a)}`) : t('platformExtracts.history.other'))
 const actorLabel = a => t(`platformExtracts.actors.${['user', 'platform_user', 'system'].includes(a.actor_type) ? a.actor_type : 'system'}`)
 
 // ── actions (existing endpoints only) ──
@@ -457,7 +469,7 @@ async function requestExceptional() {
               v-for="(a, i) in detail.history"
               :key="i"
               size="x-small"
-              :dot-color="a.severity === 'critical' || a.result === 'refused' ? 'error' : 'primary'"
+              :dot-color="a.severity === 'critical' || refused(a) ? 'error' : 'primary'"
             >
               <div class="text-body-2">
                 {{ historyLabel(a) }}
