@@ -111,7 +111,9 @@ class Adr9673DeviceSupervisionTest extends TestCase
         [$device, $access] = $this->device();
         $ua = 'Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36 SmartTV';
         $this->beat($access, ['client' => ['ua' => $ua, 'viewport' => '1920x1080', 'dpr' => 1, 'missing' => ['container-queries', 'dvh', 'has']]])->assertOk();
-        $this->assertSame(['ua' => $ua, 'viewport' => '1920x1080', 'dpr' => 1, 'missing' => ['container-queries', 'dvh', 'has']], $device->fresh()->telemetry['client']);
+        $client = $device->fresh()->telemetry['client'];
+        ksort($client); // a JSON column (MySQL) does not keep the order of the keys
+        $this->assertSame(['dpr' => 1, 'missing' => ['container-queries', 'dvh', 'has'], 'ua' => $ua, 'viewport' => '1920x1080'], $client);
 
         $this->travel(31)->seconds();
         $this->beat($access, ['client' => ['ua' => str_repeat('x', 301)]])->assertStatus(422);
