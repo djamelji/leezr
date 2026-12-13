@@ -69,10 +69,11 @@ class ExportPayrollDsnUseCase
         // ADR-957.1 — a DSN rests only on legally VALIDATED Market references (better refuse than correct a filing)
         \App\Core\Workforce\PayrollReferenceGate::assertOfficial($run, $calculations->values(), 'dsn');
 
-        // Idempotency: check if declaration already exists for this run
+        // Idempotency: the CURRENT declaration of this run (ADR-981 : a replaced one is history, never regenerated)
         $existing = DsnDeclaration::withoutGlobalScopes()
             ->where('company_id', $run->company_id)
             ->where('payroll_run_id', $run->id)
+            ->current()
             ->first();
 
         if ($existing) {
@@ -83,8 +84,8 @@ class ExportPayrollDsnUseCase
                 );
             }
 
-            // Exported — return as-is (idempotent)
-            if ($existing->isExported()) {
+            // Exported — return as-is (idempotent) ; one that shows a past transmission is replaced instead (ADR-981)
+            if ($existing->isExported() && ! $existing->mustBeSuperseded()) {
                 return $existing;
             }
 
@@ -97,13 +98,6 @@ class ExportPayrollDsnUseCase
         $identityIssues = DsnCompanyResolver::identityIssues($companyData);
         if ($identityIssues) {
             throw new \App\Core\Workforce\Dsn\DsnEmployerIdentityException($identityIssues);
-        }
-
-        // Rejected — delete old record so we can create a fresh one
-        // (unique constraint on company_id + payroll_run_id)
-        if ($existing && $existing->status === DsnDeclaration::STATUS_REJECTED) {
-            $existing->delete();
-            $existing = null;
         }
 
         // Resolve employee data (batch — avoids N+1)
@@ -157,12 +151,9 @@ class ExportPayrollDsnUseCase
         // Persist file
         $filePath = $this->persistFile($run->company_id, $periodMonth, $serialized);
 
-        // Create or update DsnDeclaration
-        $declaration = $existing ?? new DsnDeclaration();
-        $replacedFile = $declaration->exists ? $declaration->file_path : null;
-        $declaration->fill([
-            'company_id' => $run->company_id,
-            'payroll_run_id' => $run->id,
+        // ADR-981 — rejected or once transmitted : a NEW declaration linked to it (DsnSupersession), the old one kept whole ;
+        // never transmitted : regenerated in place, as before. Both under the run's lock, the current declaration re-read.
+        $content = [
             'declaration_type' => 'monthly',
             'period_month' => $periodMonth,
             'payload_hash' => $payloadHash,
@@ -171,15 +162,20 @@ class ExportPayrollDsnUseCase
             'payload_snapshot' => $payload->toArray(),
             'generated_by' => $actorId,
             'generated_at' => now(),
-        ]);
-
-        if ($validationResult->valid) {
-            $declaration->status = DsnDeclaration::STATUS_VALIDATED;
-        } else {
-            $declaration->status = DsnDeclaration::STATUS_DRAFT;
+            'status' => $validationResult->valid ? DsnDeclaration::STATUS_VALIDATED : DsnDeclaration::STATUS_DRAFT,
+        ];
+        $replacedFile = null;
+        try {
+            if ($existing && $existing->mustBeSuperseded()) {
+                $declaration = \App\Core\Workforce\Dsn\DsnSupersession::replace($existing, $content, $actorId, 'regeneration');
+            } else {
+                [$declaration, $replacedFile] = $this->saveInPlace($run, $existing, $content);
+            }
+        } catch (\Throwable $e) {
+            // the file written for a declaration that was not recorded : released (kept if anything points to it)
+            app(\App\Core\Storage\TenantStorage::class)->release('local', $filePath);
+            throw $e;
         }
-
-        $declaration->save();
         // ADR-963 : a regenerated declaration replaces the previous file, which is not kept (net growth) — released only
         // once nothing points to it any more (a transmitted declaration keeps its own copy)
         if ($replacedFile && $replacedFile !== $filePath) {
@@ -205,6 +201,7 @@ class ExportPayrollDsnUseCase
                     'validation_warning_count' => count($validationResult->warnings()),
                     'payload_hash' => $payloadHash,
                     'status' => $declaration->status,
+                    'supersedes' => $declaration->supersedes_id, // ADR-981
                 ],
             ],
         );
@@ -221,6 +218,30 @@ class ExportPayrollDsnUseCase
         }
 
         return $declaration;
+    }
+
+    /**
+     * ADR-981 — a first declaration, or one never transmitted regenerated in place : under the run's lock, the current
+     * declaration must still be the one read before the (long) payload build ; otherwise another request won.
+     *
+     * @return array{0: DsnDeclaration, 1: ?string} the declaration and the file it no longer uses
+     */
+    private function saveInPlace(PayrollRun $run, ?DsnDeclaration $existing, array $content): array
+    {
+        return \Illuminate\Support\Facades\DB::transaction(function () use ($run, $existing, $content) {
+            PayrollRun::withoutGlobalScopes()->whereKey($run->id)->lockForUpdate()->firstOrFail();
+            $current = DsnDeclaration::withoutGlobalScopes()->where('company_id', $run->company_id)->where('payroll_run_id', $run->id)
+                ->current()->lockForUpdate()->first();
+            if ($current?->id !== $existing?->id || ($current && (! $current->canRegenerate() || $current->mustBeSuperseded()))) {
+                throw new \DomainException(__('workforce_errors.dsn_regenerated_concurrently'));
+            }
+            $declaration = $current ?? new DsnDeclaration;
+            $replaced = $declaration->exists ? $declaration->file_path : null;
+            $declaration->fill($content + ['company_id' => $run->company_id, 'payroll_run_id' => $run->id]);
+            $declaration->save();
+
+            return [$declaration, $replaced];
+        });
     }
 
     /**
@@ -490,11 +511,12 @@ class ExportPayrollDsnUseCase
      */
     private function persistFile(int $companyId, string $periodMonth, string $content): string
     {
-        $fileName = "dsn_{$companyId}_{$periodMonth}_" . now()->format('Ymd_His') . '.dsn';
+        // ADR-981 — a unique name : a generation never overwrites the file of another declaration (a rejected one kept as
+        // proof, generated in the same second) ; the in-place regeneration still releases the file it replaces (net growth)
+        $fileName = "dsn_{$companyId}_{$periodMonth}_" . now()->format('Ymd_His') . '_' . \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(8)) . '.dsn';
         $filePath = "workforce/dsn/{$companyId}/{$fileName}";
 
-        // ADR-963 — the declaration owed to the administration : counted, never blocked ; two generations in the same
-        // second share the name → replaced in place (net growth), as before but counted
+        // ADR-963 — the declaration owed to the administration : counted, never blocked
         app(\App\Core\Storage\TenantStorage::class)->writeContents(\App\Core\Models\Company::query()->findOrFail($companyId), 'local', $filePath, $content, 'dsn', \App\Core\Storage\StoragePurpose::SystemMandatory);
 
         return $filePath;

@@ -19,6 +19,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * Immutable after submitted — no updates allowed once status >= submitted.
  *
+ * ADR-981 (lot E) — a declaration is never deleted nor erased to be replaced : a new one is linked to it (supersedes_id)
+ * and the old one keeps its business status and every proof, with superseded_at set (DsnSupersession). One current
+ * declaration per company and run (superseded_at NULL), enforced by the database (migration 2027_01_16_000100).
+ *
  * Sprint 6.4 — ADR-522, Sprint 6.5 — ADR-523
  */
 class DsnDeclaration extends Model
@@ -69,7 +73,7 @@ class DsnDeclaration extends Model
      * ADR-978 — the declared DSN (NIR, names, pay and tax of every employee) never leaves in a response : no screen reads
      * it, the official file is its own export (with its own rights). It stays readable by the code (pre-submission check).
      */
-    protected $hidden = ['payload_snapshot'];
+    protected $hidden = ['payload_snapshot', 'current_run_key']; // ADR-981 : the uniqueness key is technical, never served
 
     /** ADR-978 — the validation messages leave without an identifier value (see DsnValidator::withoutIdentifierValues) */
     public function toArray()
@@ -93,6 +97,7 @@ class DsnDeclaration extends Model
         'last_polled_at' => 'datetime',
         'next_poll_at' => 'datetime',
         'attempt_count' => 'integer',
+        'superseded_at' => 'datetime', // ADR-981
     ];
 
     // --- Boot: enforce immutability when submitted/accepted/rejected ---
@@ -161,42 +166,6 @@ class DsnDeclaration extends Model
         });
     }
 
-    /**
-     * Reset a rejected declaration for retry — bypasses boot immutability guard.
-     *
-     * Only allowed on rejected declarations. Uses DB::table to avoid
-     * the Eloquent updating event, then refreshes the model.
-     *
-     * Sprint 7.5 — ADR-533
-     */
-    public function resetForRetry(): void
-    {
-        if ($this->status !== self::STATUS_REJECTED) {
-            throw new \RuntimeException(
-                "Cannot reset: declaration #{$this->id} is not rejected (status: {$this->status})."
-            );
-        }
-
-        \Illuminate\Support\Facades\DB::table('workforce_dsn_declarations')
-            ->where('id', $this->id)
-            ->update([
-                'status' => self::STATUS_EXPORTED,
-                'gateway_status' => null,
-                'gateway_error_code' => null,
-                'gateway_error_message' => null,
-                'gateway_metadata' => null,
-                'submission_reference' => null,
-                'technical_receipt_path' => null,
-                'business_report_path' => null,
-                'last_polled_at' => null,
-                'next_poll_at' => null,
-                'attempt_count' => 0,
-                'updated_at' => now(),
-            ]);
-
-        $this->refresh();
-    }
-
     // --- Relationships ---
 
     public function payrollRun(): BelongsTo
@@ -217,6 +186,18 @@ class DsnDeclaration extends Model
     public function submittedByUser(): BelongsTo
     {
         return $this->belongsTo(\App\Core\Models\User::class, 'submitted_by');
+    }
+
+    /** ADR-981 — the declaration this one replaces */
+    public function predecessor(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'supersedes_id')->withoutGlobalScopes();
+    }
+
+    /** ADR-981 — the declaration that replaced this one (one at most) */
+    public function successor(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(self::class, 'supersedes_id')->withoutGlobalScopes();
     }
 
     // --- State machine ---
@@ -276,12 +257,78 @@ class DsnDeclaration extends Model
      */
     public function canRegenerate(): bool
     {
-        return in_array($this->status, [
+        return ! $this->isSuperseded() && in_array($this->status, [
             self::STATUS_DRAFT,
             self::STATUS_VALIDATED,
             self::STATUS_EXPORTED,
             self::STATUS_REJECTED,
         ], true);
+    }
+
+    // --- ADR-981 : replacement ---
+
+    public function isSuperseded(): bool
+    {
+        return $this->superseded_at !== null;
+    }
+
+    /**
+     * Was this declaration ever handed to a gateway ? Read from what the code records, never assumed from the status alone :
+     * a submission (date, reference), a gateway answer or receipt, a counted attempt, or an audited submission attempt that
+     * reached the gateway (a pre-flight refusal sends nothing). Before ADR-981, dsn:retry-rejected put a rejected declaration
+     * back to « exported » and erased its gateway columns, but never submitted_at : that row still answers true.
+     */
+    public function hasTransmissionTrace(): bool
+    {
+        if ($this->submitted_at !== null || filled($this->submission_reference) || filled($this->gateway_status)
+            || filled($this->technical_receipt_path) || filled($this->business_report_path) || (int) $this->attempt_count > 0) {
+            return true;
+        }
+
+        return $this->exists && \App\Core\Audit\CompanyAuditLog::query()->withoutGlobalScopes()
+            ->where('company_id', $this->company_id)->where('target_type', 'dsn_declaration')->where('target_id', (string) $this->id)
+            ->where('action', 'dsn_declaration.submit_attempt')->get(['metadata'])
+            ->contains(fn ($log) => ($log->metadata['result'] ?? null) !== 'preflight_failed');
+    }
+
+    /**
+     * Regenerating it must create a NEW declaration linked to it (never in place) : it was rejected, or it shows a past
+     * transmission. Draft / validated / exported declarations never transmitted are still regenerated in place.
+     */
+    public function mustBeSuperseded(): bool
+    {
+        return $this->status === self::STATUS_REJECTED || $this->hasTransmissionTrace();
+    }
+
+    /**
+     * ADR-981 — the gateway's answer is UNKNOWN : the polling gave up (72 h, « poll_timeout ») and marked it rejected, while
+     * Net-Entreprises may have accepted it. Also a row reset before ADR-981 whose audited reset recorded that timeout.
+     * While it stands, nothing replaces it and nothing of its run is submitted (a second filing) — no reliable way to lift
+     * it exists yet (backlog, before real transmissions open).
+     */
+    public function hasUncertainOutcome(): bool
+    {
+        if ($this->gateway_status === 'poll_timeout') {
+            return true;
+        }
+
+        return $this->exists && \App\Core\Audit\CompanyAuditLog::query()->withoutGlobalScopes()
+            ->where('company_id', $this->company_id)->where('target_type', 'dsn_declaration')->where('target_id', (string) $this->id)
+            ->where('action', 'dsn_declaration.retry_rejected')->get(['metadata'])
+            ->contains(fn ($log) => ($log->metadata['previous_gateway_status'] ?? null) === 'poll_timeout');
+    }
+
+    /** ADR-981 — is any declaration of this run (current or replaced) of unknown outcome ? */
+    public static function runHasUncertainOutcome(int $companyId, int $payrollRunId): bool
+    {
+        return self::withoutGlobalScopes()->where('company_id', $companyId)->where('payroll_run_id', $payrollRunId)->get()
+            ->contains(fn (self $d) => $d->hasUncertainOutcome());
+    }
+
+    /** ADR-981 — the operational declaration of each run (a replaced one stays readable by its id and in the history) */
+    public function scopeCurrent($query)
+    {
+        return $query->whereNull('superseded_at');
     }
 
     // --- Scopes ---

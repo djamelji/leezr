@@ -38636,3 +38636,100 @@ Memory stays bounded: rows are streamed, and the DSN peak is a single declaratio
 | pending, undeclared, p1c5, p1c6 | **0** |
 
 This is classified coverage. Technical coverage is the invariant: every column is accounted for. Default coverage is the exported row. What a given recipient actually gets also depends on the exposure policy, the permissions and the perimeter, so not everything classified is delivered.
+
+### ADR-981 — Lot E: a rejected DSN declaration is never deleted or erased; it is superseded (2026-12-13)
+
+**What happened before.**
+- Regenerating the DSN of a run whose declaration had been rejected deleted the rejected declaration (`ExportPayrollDsnUseCase`), because of the constraint `dsn_company_run_unique` (one declaration per company and run). The deletion took with it the rejection reason, the gateway codes and messages, the receipts, the business report, the submission reference and the declared snapshot.
+- `dsn:retry-rejected` (`resetForRetry`) erased the same evidence in place: status back to `exported`, gateway columns set to null, through `DB::table`, which bypasses the model guard.
+
+**Decision.** There is a single way to replace a declaration: `DsnSupersession::replace`. It is used both for regeneration from corrected data (case B) and for an identical retry (`RetryRejectedDsnUseCase`, called by `dsn:retry-rejected`, case A). Everything happens in one transaction, under the lock of the payroll run:
+1. re-read and re-check the declaration: still current; neither `submitted` nor `accepted`; to be replaced;
+2. set `superseded_at`, and nothing else;
+3. create the successor with `supersedes_id`;
+4. audit `dsn_declaration.superseded` on the old declaration and `dsn_declaration.supersedes` on the new one.
+
+The business status is never overwritten: a rejected declaration stays `rejected`. Being replaced is a separate fact (`superseded_at`).
+
+**When a regeneration creates a new declaration.** `mustBeSuperseded()` holds when the declaration was rejected, or when it shows a past transmission. A past transmission is one of:
+- `submitted_at` or `submission_reference` is set;
+- there is a gateway status, receipt or report;
+- `attempt_count` is greater than 0;
+- an audited `submit_attempt` reached the gateway. A pre-flight refusal sends nothing.
+
+The status name alone is not enough. Example: a row reset to `exported` by the former command kept its `submitted_at`. That row is now regenerated into a new declaration, and submitting it again is refused: resubmitting would overwrite the proof of its first transmission.
+
+A declaration that was never transmitted (draft, validated, or exported with no trace) is still regenerated in place, as before. That path now also takes the run's lock and re-reads the current declaration.
+
+**Identical retry (case A).**
+- The new declaration takes the same snapshot, the same validation entries and the same file. The file is referenced, not copied: it is counted once, and `StoredFileReferences` protects it while either row points to it.
+- The file is checked first: its SHA-256 must equal the recorded `payload_hash`. Otherwise the retry is refused and corrected data must be regenerated.
+- Nothing from the previous submission is copied: reference, receipts, gateway codes, attempts, submission dates.
+- The new declaration is `exported`. Submitting it runs the pre-flight checks and the hash verification again: a rejected content is never presumed valid.
+- Replaying the command creates nothing more; it names the successor.
+
+**Database guarantees** (migration `2027_01_16_000100`; identical rules on MySQL/MariaDB and SQLite; additive). Two columns are added: `supersedes_id` and `superseded_at`.
+
+| Guarantee | Mechanism |
+|---|---|
+| One current declaration per company and run | Unique index on `(company_id, current_run_key)`. `current_run_key` is a VIRTUAL generated column: `payroll_run_id` while not replaced, NULL once replaced. It replaces `dsn_company_run_unique`. VIRTUAL because MySQL refuses a STORED column whose base column has a cascading foreign key. |
+| At most one successor | `supersedes_id` is unique. |
+| Successor points to a replaced declaration of the same company and run | `BEFORE INSERT` trigger. No self-reference; a declaration is never born replaced. |
+| A link never changes | Trigger. Since a link can only point to an existing, already-replaced row, no cycle can form. |
+| A replaced declaration is frozen | Trigger. |
+| An accepted or rejected declaration keeps its proof columns | Trigger. The former `resetForRetry` is refused. |
+| Replacing changes only `superseded_at` | Trigger. |
+| A submitted or accepted declaration is never replaced | Trigger. |
+| No deletion of a transmitted, replaced or replacing declaration | `BEFORE DELETE` trigger. Deleting a never-transmitted declaration stays possible. |
+| No deletion through a cascade either | A foreign-key cascade fires no trigger on MySQL, so deleting the payroll run or the company would have erased those declarations silently. `BEFORE DELETE` triggers on `workforce_payroll_runs` and `companies` refuse it when they hold such a declaration. Same rule on SQLite. Verified on both engines. A run whose declarations were never transmitted is still deleted, with them. |
+
+`down()` refuses to run while a history exists: restoring "one declaration per run" would delete proofs.
+
+**Late gateway answers.** No gateway answer can reach a replaced declaration:
+- polling only reads `submitted` declarations;
+- `submitted` and `accepted` cannot be replaced;
+- `rejected` is terminal.
+
+The only "late" case is the 72-hour polling timeout. It marks a declaration `rejected` (`poll_timeout`) although Net-Entreprises may have accepted it. The runbook used to suggest accepting it manually "via tinker". The model already refused that, and the database refuses it too now. How to record a genuine late answer (a separate event, the original evidence intact) is still to be decided. The runbook now says: if Net-Entreprises accepted it, do not retry.
+
+Until a reliable mechanism lifts this uncertainty (an append-only record of late answers, required before real transmissions open), an uncertain outcome blocks everything on its run:
+- `hasUncertainOutcome()` holds for a `poll_timeout` declaration, or for a row reset before ADR-981 whose audited reset recorded that timeout;
+- `DsnSupersession` refuses to replace such a declaration, so regeneration, retry and the command are all refused, with no other path;
+- submission is refused for every declaration of a run that has one.
+
+**For P4 (end of contract).** Closing a company account does not mean deleting it physically. Keeping the proofs is separate from commercial access. The retention period will follow the rules of each Market; these triggers imply no unlimited retention, and no destructive workaround is allowed.
+
+**Readers, each with an explicit intent:**
+- **Current declaration** (operational): `forPayrollRun`, which also gets the missing company filter; `latestForPeriod`; `latestByCompanyPeriod`; `failedAndRejected`, since a replaced rejection no longer needs attention; `statistics`, which counts current declarations and reports replaced ones separately; `ExportPayrollDsnUseCase`.
+- **History**: the list, which marks replaced declarations; the chain of a run on the detail page (`chain`, minimal columns: rejection reason and dates, never content); `ReopenPayrollUseCase`, where any declaration beyond draft, replaced or not, keeps the run closed.
+- **By id**: detail, validation and audit. A replaced declaration stays readable.
+- The platform metrics (`DsnMetricsService`, health check) count events, history included, on purpose.
+
+**Files.**
+- A generated DSN file name is now unique (random suffix). A regeneration in the same second used to overwrite a file in place, which would have overwritten the rejected declaration's evidence.
+- A file written for a generation that is then rolled back is released.
+
+**Archive.**
+- `dsn_declarations.csv` contains every declaration, replaced ones included. Each keeps its status, rejection, references and files.
+- Two columns are added at the end: `supersedes_declaration_id` (an archive reference to `declaration_id`) and `superseded_at`. Dataset `schema_version` goes to 2.
+- `current_run_key` is never exported (definitive exclusion).
+- `dsn_snapshots` keeps its double right.
+
+**Screen.** The detail page of a replaced declaration shows a "replaced on … by declaration #N" banner with a link, and no actions. A "Declarations of this payroll" card lists the chain: status, current or replaced, dates, rejection reason. The list marks replaced declarations.
+
+**Tests.**
+- `Adr981DsnSupersessionTest` (21 tests) covers:
+  - rejection then regeneration, and rejection then identical retry;
+  - the corrected snapshot, and an altered file refused;
+  - replaying the command, and rollback on an injected failure;
+  - a chain of three declarations;
+  - uniqueness of the current declaration and of the successor;
+  - foreign, current, own, born-replaced and changed links;
+  - immutability, deletion, submitted and accepted declarations;
+  - late answers, the transmission trace, the reset legacy row;
+  - the uncertain outcome (`poll_timeout`, and the reset legacy timeout);
+  - deleting the parent run or company;
+  - readers and tenant isolation (HTTP), the shared file, the refused rollback;
+  - a real two-process race on MySQL.
+- `Adr981DsnHistoryArchiveTest` (2 tests) covers the archive.
+- The existing tests that asserted deletion or erasure now assert retention.

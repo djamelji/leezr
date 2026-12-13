@@ -39,7 +39,7 @@ final class PayrollExtract implements DataExtractProvider
     private const DSN_COLUMNS = ['declaration_id', 'run_id', 'declaration_type', 'period_month', 'status', 'payload_hash', 'declaration_file', 'declaration_file_status',
         'validation_errors', 'generated_by', 'generated_at', 'exported_by', 'exported_at', 'submission_reference', 'submitted_by', 'submitted_at', 'gateway_driver',
         'gateway_environment', 'gateway_status', 'gateway_error_code', 'gateway_error_message', 'technical_receipt_file', 'technical_receipt_file_status',
-        'business_report_file', 'business_report_file_status', 'attempt_count', 'created_at', 'updated_at'];
+        'business_report_file', 'business_report_file_status', 'attempt_count', 'created_at', 'updated_at', 'supersedes_declaration_id', 'superseded_at'];
 
     /** P1c-6 — the columns the snapshot datasets leave to the dataset that decides them (coverage) */
     private const CALCULATION_COLUMNS = ['id', 'rule_version', 'plafond_ss_monthly_cents', 'gross_total_cents', 'contributions_employee_cents', 'contributions_employer_cents',
@@ -48,7 +48,8 @@ final class PayrollExtract implements DataExtractProvider
 
     private const DSN_SOURCE_COLUMNS = ['payroll_run_id', 'declaration_type', 'period_month', 'status', 'payload_hash', 'file_path', 'validation_errors', 'generated_by', 'generated_at',
         'exported_by', 'exported_at', 'created_at', 'updated_at', 'submission_reference', 'submitted_by', 'submitted_at', 'gateway_driver', 'gateway_environment',
-        'technical_receipt_path', 'business_report_path', 'gateway_status', 'gateway_error_code', 'gateway_error_message', 'gateway_metadata', 'last_polled_at', 'next_poll_at', 'attempt_count'];
+        'technical_receipt_path', 'business_report_path', 'gateway_status', 'gateway_error_code', 'gateway_error_message', 'gateway_metadata', 'last_polled_at', 'next_poll_at', 'attempt_count',
+        'supersedes_id', 'superseded_at', 'current_run_key'];
 
     private const DSN_CONVENTIONS = ['workforce/dsn/{company}/', 'workforce/dsn/returns/{company}/', 'workforce/dsn/transmitted/{company}/'];
 
@@ -95,15 +96,18 @@ final class PayrollExtract implements DataExtractProvider
                 sourceColumns: ['workforce_dsn_declarations' => ['id', 'payroll_run_id', 'declaration_type', 'period_month', 'status', 'payload_hash', 'file_path',
                     'validation_errors', 'generated_by', 'generated_at', 'exported_by', 'exported_at', 'submission_reference', 'submitted_by', 'submitted_at', 'gateway_driver',
                     'gateway_environment', 'gateway_status', 'gateway_error_code', 'gateway_error_message', 'technical_receipt_path', 'business_report_path', 'attempt_count',
-                    'created_at', 'updated_at']],
+                    'created_at', 'updated_at', 'supersedes_id', 'superseded_at']],
+                // ADR-981 (lot E) — every declaration, replaced ones included, with its replacement link : schema 2 (two columns at the end)
+                schemaVersion: 2,
                 // P1c-3 bis (ADR-966.27) — files are archive paths of their copies ; validation errors never name a person
-                columnTypes: ['declaration_id,run_id,attempt_count' => 'integer', 'declaration_type,status' => 'code', 'period_month' => 'period', 'payload_hash' => 'sha256?',
+                columnTypes: ['declaration_id,run_id,attempt_count' => 'integer', 'supersedes_declaration_id' => 'integer?', 'superseded_at' => 'datetime_utc?', 'declaration_type,status' => 'code', 'period_month' => 'period', 'payload_hash' => 'sha256?',
                     'declaration_file,technical_receipt_file,business_report_file,submission_reference' => 'identifier?',
                     'declaration_file_status,technical_receipt_file_status,business_report_file_status,gateway_driver,gateway_environment,gateway_status,gateway_error_code' => 'code?',
                     'validation_errors' => 'json?', 'generated_by,exported_by,submitted_by,gateway_error_message' => 'text?',
                     'generated_at,exported_at,submitted_at,created_at,updated_at' => 'datetime_utc?'],
-                references: ['run_id' => 'workforce/payroll/runs.csv#run_id'],
+                references: ['run_id' => 'workforce/payroll/runs.csv#run_id', 'supersedes_declaration_id' => 'workforce/payroll/dsn_declarations.csv#declaration_id'],
                 excludedColumns: ['workforce_dsn_declarations' => self::TENANT + ['payload_snapshot' => 'decided by workforce_payroll:dsn_snapshots',
+                    'current_run_key' => 'technical uniqueness key of the current declaration (ADR-981), derived from run_id and superseded_at',
                     'gateway_metadata' => 'technical transport data (transmitted copy path, raw gateway answer)', 'last_polled_at' => 'technical polling schedule',
                     'next_poll_at' => 'technical polling schedule']],
                 produce: fn (Company $c, ExtractSink $sink) => self::produceDsn($c, $sink)),
@@ -215,7 +219,8 @@ final class PayrollExtract implements DataExtractProvider
                     'gateway_driver' => $d->gateway_driver, 'gateway_environment' => $d->gateway_environment, 'gateway_status' => $d->gateway_status,
                     'gateway_error_code' => $d->gateway_error_code, 'gateway_error_message' => $d->gateway_error_message,
                     'technical_receipt_file' => $tech, 'technical_receipt_file_status' => $techState, 'business_report_file' => $report, 'business_report_file_status' => $reportState,
-                    'attempt_count' => $d->attempt_count, 'created_at' => $d->created_at, 'updated_at' => $d->updated_at];
+                    'attempt_count' => $d->attempt_count, 'created_at' => $d->created_at, 'updated_at' => $d->updated_at,
+                    'supersedes_declaration_id' => $d->supersedes_id, 'superseded_at' => $d->superseded_at];
             }
         })());
         $files->declare('dsn', 'DSN file', 'workforce/payroll/dsn_declarations.csv');

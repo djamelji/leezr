@@ -47,6 +47,7 @@ class DsnDeclarationController extends Controller
             'declaration' => DsnDeclarationReadModel::detail($declaration->id),
             'validation_summary' => DsnDeclarationReadModel::validationSummary($declaration->id),
             'audit_history' => DsnAuditReadModel::historyForDeclaration($declaration->id),
+            'chain' => DsnDeclarationReadModel::chain($declaration), // ADR-981 : the run's declarations, current and replaced
         ], PayrollConfidentiality::canRead($request)));
     }
 

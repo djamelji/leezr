@@ -27,6 +27,7 @@ class ReopenPayrollUseCase
             throw new \DomainException(__('payroll_period.reopen_not_validated'));
         }
         // a DSN built from this run beyond the draft stage freezes it (correct it by a later regularization)
+        // ADR-981 — HISTORY on purpose : a run that ever produced a declaration beyond draft (current or replaced) stays closed
         if (\App\Core\Workforce\DsnDeclaration::withoutGlobalScopes()->where('company_id', $run->company_id)->where('payroll_run_id', $run->id)
             ->where('status', '!=', \App\Core\Workforce\DsnDeclaration::STATUS_DRAFT)->exists()) {
             throw new \DomainException(__('payroll_period.reopen_dsn'));

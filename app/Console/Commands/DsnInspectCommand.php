@@ -42,6 +42,10 @@ class DsnInspectCommand extends Command
         $this->line("    Period:           {$declaration->period_month}");
         $this->line("    Company ID:       {$declaration->company_id}");
         $this->line("    PayrollRun ID:    {$declaration->payroll_run_id}");
+        // ADR-981 — the replacement chain
+        $successorId = \App\Core\Workforce\DsnDeclaration::withoutGlobalScopes()->where('supersedes_id', $declaration->id)->value('id');
+        $this->line('    Supersedes:       '.($declaration->supersedes_id ? "#{$declaration->supersedes_id}" : '-'));
+        $this->line('    Superseded:       '.($declaration->superseded_at ? "{$declaration->superseded_at} by #{$successorId}" : 'no (current declaration of its run)'));
         $this->newLine();
 
         // ── Integrity ──

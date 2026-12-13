@@ -240,7 +240,7 @@ class DsnProductionHardeningTest extends TestCase
 
     // ─── Retry rejected ───
 
-    public function test_retry_rejected_resets_to_exported(): void
+    public function test_retry_rejected_creates_a_linked_declaration_and_keeps_the_rejected_one(): void
     {
         $declaration = $this->makeDeclaration(DsnDeclaration::STATUS_REJECTED, [
             'submitted_by' => $this->user->id,
@@ -257,13 +257,26 @@ class DsnProductionHardeningTest extends TestCase
             '--force' => true,
         ])->assertSuccessful();
 
+        // ADR-981 — the rejected declaration is kept whole ; a NEW linked declaration carries the same content, ready
+        // to be submitted, without anything of the previous submission
         $declaration->refresh();
-        $this->assertSame(DsnDeclaration::STATUS_EXPORTED, $declaration->status);
-        $this->assertNull($declaration->gateway_status);
-        $this->assertNull($declaration->gateway_error_code);
-        $this->assertNull($declaration->gateway_error_message);
-        $this->assertNull($declaration->submission_reference);
-        $this->assertSame(0, $declaration->attempt_count);
+        $this->assertSame(DsnDeclaration::STATUS_REJECTED, $declaration->status);
+        $this->assertNotNull($declaration->superseded_at);
+        $this->assertSame('ban_rejected', $declaration->gateway_status);
+        $this->assertSame('BAN_FORMAT', $declaration->gateway_error_code);
+        $this->assertSame('Invalid block S21', $declaration->gateway_error_message);
+        $this->assertSame('NE-REJECTED-001', $declaration->submission_reference);
+        $this->assertSame(3, $declaration->attempt_count);
+
+        $retry = DsnDeclaration::withoutGlobalScopes()->where('supersedes_id', $declaration->id)->firstOrFail();
+        $this->assertSame(DsnDeclaration::STATUS_EXPORTED, $retry->status);
+        $this->assertSame($declaration->payload_hash, $retry->payload_hash);
+        $this->assertSame($declaration->file_path, $retry->file_path);
+        $this->assertNull($retry->gateway_status);
+        $this->assertNull($retry->gateway_error_code);
+        $this->assertNull($retry->submission_reference);
+        $this->assertNull($retry->submitted_at);
+        $this->assertSame(0, (int) $retry->attempt_count);
     }
 
     public function test_retry_rejected_fails_on_non_rejected(): void

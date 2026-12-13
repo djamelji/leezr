@@ -2,19 +2,18 @@
 
 namespace App\Console\Commands;
 
-use App\Core\Audit\AuditLogger;
+use App\Core\Workforce\Dsn\DsnAlreadySupersededException;
 use App\Core\Workforce\DsnDeclaration;
+use App\Modules\Workforce\UseCases\RetryRejectedDsnUseCase;
 use Illuminate\Console\Command;
 
 /**
- * Reset a rejected DSN declaration back to exported status
- * so it can be re-submitted through the normal flow.
+ * Retry a rejected DSN declaration with the same content : a NEW declaration linked to the rejected one, ready to be
+ * submitted through the normal flow (pre-flight checks included). The rejected declaration is kept whole.
  *
- * This does NOT re-generate or re-submit — it only resets the
- * gateway tracking fields and moves status back to exported.
- * The operator then uses dsn:regenerate + normal submit flow.
- *
- * Sprint 7.5 — ADR-533
+ * Sprint 7.5 — ADR-533 ; ADR-981 (lot E) : no longer resets the rejected row (which erased its gateway answer, receipts
+ * and reference) — RetryRejectedDsnUseCase. A replay is harmless : an already retried declaration names its successor
+ * and nothing is created. Corrected payroll data : dsn:regenerate (also a new linked declaration).
  */
 class DsnRetryRejectedCommand extends Command
 {
@@ -22,18 +21,25 @@ class DsnRetryRejectedCommand extends Command
         {declaration : The DSN declaration ID}
         {--force : Skip confirmation prompt}';
 
-    protected $description = 'Reset a rejected DSN declaration to exported status for re-submission';
+    protected $description = 'Retry a rejected DSN declaration as a new linked declaration (the rejected one is kept)';
 
-    public function handle(): int
+    public function handle(RetryRejectedDsnUseCase $useCase): int
     {
         $id = (int) $this->argument('declaration');
 
-        $declaration = DsnDeclaration::find($id);
+        $declaration = DsnDeclaration::withoutGlobalScopes()->find($id);
 
         if (! $declaration) {
             $this->error("Declaration #{$id} not found.");
 
             return self::FAILURE;
+        }
+
+        if ($declaration->isSuperseded()) {
+            $successor = (int) DsnDeclaration::withoutGlobalScopes()->where('supersedes_id', $declaration->id)->value('id');
+            $this->info("Declaration #{$id} was already replaced by #{$successor} : nothing to do.");
+
+            return self::SUCCESS;
         }
 
         if ($declaration->status !== DsnDeclaration::STATUS_REJECTED) {
@@ -46,7 +52,6 @@ class DsnRetryRejectedCommand extends Command
             return self::FAILURE;
         }
 
-        // Display current state
         $this->line('<fg=cyan>Declaration to retry</>');
         $this->table(
             ['Field', 'Value'],
@@ -57,45 +62,33 @@ class DsnRetryRejectedCommand extends Command
                 ['Status', $declaration->status],
                 ['Gateway Status', $declaration->gateway_status ?? 'n/a'],
                 ['Error Code', $declaration->gateway_error_code ?? 'n/a'],
-                ['Error Message', $declaration->gateway_error_message ?? 'n/a'],
                 ['Submitted At', $declaration->submitted_at?->format('Y-m-d H:i') ?? 'n/a'],
                 ['Attempt Count', $declaration->attempt_count],
             ],
         );
 
-        if (! $this->option('force') && ! $this->confirm('Reset this declaration to exported status?')) {
+        if (! $this->option('force') && ! $this->confirm('Create a new declaration with the same content, linked to this one?')) {
             $this->info('Cancelled.');
 
             return self::SUCCESS;
         }
 
-        // Capture previous state for audit before reset
-        $previousGatewayStatus = $declaration->gateway_status;
-        $previousErrorCode = $declaration->gateway_error_code;
+        try {
+            $successor = $useCase->execute($declaration, null); // system / CLI
+        } catch (DsnAlreadySupersededException $e) {
+            $this->info("Declaration #{$id} was already replaced by #{$e->successorId} : nothing to do.");
 
-        // Reset gateway tracking fields via DB bypass (boot guard blocks rejected updates)
-        $declaration->resetForRetry();
+            return self::SUCCESS;
+        } catch (\DomainException $e) {
+            $this->error($e->getMessage());
 
-        // Audit the retry
-        app(AuditLogger::class)->logCompany(
-            companyId: $declaration->company_id,
-            action: 'dsn_declaration.retry_rejected',
-            targetType: 'dsn_declaration',
-            targetId: (string) $declaration->id,
-            options: [
-                'actorId' => 0, // system/CLI
-                'metadata' => [
-                    'category' => 'workforce.dsn.ops',
-                    'previous_gateway_status' => $previousGatewayStatus,
-                    'previous_error_code' => $previousErrorCode,
-                ],
-            ],
-        );
+            return self::FAILURE;
+        }
 
         $this->info(sprintf(
-            'Declaration #%d reset to exported. Use dsn:regenerate %d to regenerate, then submit normally.',
+            'Declaration #%d kept as rejected ; new declaration #%d (exported, same content) ready to be submitted.',
             $id,
-            $id,
+            $successor->id,
         ));
 
         return self::SUCCESS;

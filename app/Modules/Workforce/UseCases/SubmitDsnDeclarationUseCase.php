@@ -52,6 +52,19 @@ class SubmitDsnDeclarationUseCase
             return $declaration;
         }
 
+        // --- Guard: ADR-981 — a replaced declaration is history ; one that already holds a submission (a row reset by the
+        // former dsn:retry-rejected keeps its submitted_at) would see that proof overwritten : it is regenerated instead.
+        // A failed attempt that recorded no submission is still retried on the same declaration (the normal retry flow).
+        if ($declaration->isSuperseded()) {
+            throw new \App\Core\Workforce\Dsn\DsnAlreadySupersededException($declaration->id, (int) DsnDeclaration::withoutGlobalScopes()->where('supersedes_id', $declaration->id)->value('id'));
+        }
+        if (DsnDeclaration::runHasUncertainOutcome($declaration->company_id, $declaration->payroll_run_id)) { // a second filing perhaps
+            throw new \DomainException(__('workforce_errors.dsn_run_outcome_uncertain', ['p1' => $declaration->period_month]));
+        }
+        if ($declaration->submitted_at !== null || filled($declaration->submission_reference)) {
+            throw new \DomainException(__('workforce_errors.dsn_transmitted_needs_regeneration', ['p1' => $declaration->id]));
+        }
+
         // --- Guard: must be exported ---
         if ($declaration->status !== DsnDeclaration::STATUS_EXPORTED) {
             throw new \DomainException(__('workforce_errors.cannot_submit_dsndeclaration_status_is_expected_exported', ['p1' => $declaration->status]));

@@ -637,13 +637,20 @@ class DsnPreflightTest extends TestCase
         // 3. canRegenerate should be true
         $this->assertTrue($rejected->canRegenerate());
 
-        // 4. Re-export (old declaration deleted, new one created)
+        // 4. Re-export : a new declaration, linked to the rejected one (ADR-981)
         $newDeclaration = $exportUC->execute($this->payrollRun, $this->user->id);
         $this->assertSame(DsnDeclaration::STATUS_VALIDATED, $newDeclaration->status);
         $this->assertNotEquals($rejected->id, $newDeclaration->id);
+        $this->assertSame($rejected->id, $newDeclaration->supersedes_id);
 
-        // 5. Old declaration should be deleted
-        $this->assertNull(DsnDeclaration::withoutGlobalScopes()->find($rejected->id));
+        // 5. ADR-981 — the rejected declaration is KEPT, still rejected, with its proof ; only superseded_at was set
+        $kept = DsnDeclaration::withoutGlobalScopes()->find($rejected->id);
+        $this->assertNotNull($kept);
+        $this->assertSame(DsnDeclaration::STATUS_REJECTED, $kept->status);
+        $this->assertNotNull($kept->superseded_at);
+        $this->assertSame($rejected->submission_reference, $kept->submission_reference);
+        $this->assertSame($rejected->gateway_error_message, $kept->gateway_error_message);
+        $this->assertSame($rejected->payload_snapshot, $kept->payload_snapshot);
     }
 
     public function test_full_audit_timeline_export_submit_accept(): void

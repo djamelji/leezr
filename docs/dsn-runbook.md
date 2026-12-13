@@ -172,15 +172,17 @@ php artisan dsn:inspect <ID>
 # 2. Analyser l'erreur
 # gateway_error_code + gateway_error_message dans l'output
 
-# 3. Corriger la cause (données payroll, format DSN, etc.)
-
-# 4. Reset pour re-soumission
-php artisan dsn:retry-rejected <ID> --force
-
-# 5. Régénérer le fichier DSN
+# 3a. Cause dans les données de paie : les corriger, puis régénérer.
+#     ADR-981 : crée une NOUVELLE déclaration liée ; la rejetée est conservée telle quelle (motif, accusés, référence).
 php artisan dsn:regenerate <ID>
 
-# 6. Re-soumettre via le flux normal (UI ou CLI)
+# 3b. Cause hors du contenu (incident de dépôt) : relancer à contenu identique.
+#     ADR-981 : nouvelle déclaration liée, même fichier vérifié par son empreinte, rien de l'ancien dépôt recopié.
+#     Rejouer la commande ne crée rien de plus (elle nomme la déclaration qui a déjà remplacé celle-ci).
+php artisan dsn:retry-rejected <ID> --force
+
+# 4. Soumettre la NOUVELLE déclaration via le flux normal (UI ou CLI) : contrôles préalables complets.
+#    La déclaration rejetée n'est plus ni régénérable ni soumissible : elle reste consultable dans l'historique.
 ```
 
 ### Polling timeout (72h sans réponse)
@@ -193,11 +195,12 @@ php artisan dsn:inspect <ID>
 # 2. Vérifier le portail Net-Entreprises manuellement
 # (la déclaration peut être acceptée côté NE mais le polling a échoué)
 
-# 3. Si acceptée côté NE, accepter manuellement via tinker ou future commande
+# 3. Si acceptée côté NE : NE PAS relancer (double dépôt). ADR-981 : une déclaration rejetée est figée par la base
+#    (aucune correction manuelle de son statut, même via tinker ou une requête directe) ; l'enregistrement d'une
+#    réponse tardive se décide à part (aucun mécanisme aujourd'hui).
 
-# 4. Si toujours en cours côté NE, retry
+# 4. Si le dépôt n'a pas abouti côté NE : relance à contenu identique (nouvelle déclaration liée)
 php artisan dsn:retry-rejected <ID> --force
-php artisan dsn:regenerate <ID>
 ```
 
 ### Credentials invalides

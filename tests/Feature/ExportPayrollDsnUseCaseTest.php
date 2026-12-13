@@ -690,9 +690,11 @@ class ExportPayrollDsnUseCaseTest extends TestCase
         $useCase = new ExportPayrollDsnUseCase();
         $useCase->execute($this->run, $this->user->id);
 
-        $declaration = DsnDeclarationReadModel::forPayrollRun($this->run->id);
+        $declaration = DsnDeclarationReadModel::forPayrollRun($this->company->id, $this->run->id);
         $this->assertNotNull($declaration);
         $this->assertSame($this->run->id, $declaration->payroll_run_id);
+        // ADR-981 — another company never reads this run's declaration
+        $this->assertNull(DsnDeclarationReadModel::forPayrollRun($this->company->id + 1000, $this->run->id));
     }
 
     public function test_read_model_latest_for_period(): void
@@ -707,7 +709,7 @@ class ExportPayrollDsnUseCaseTest extends TestCase
 
     public function test_read_model_returns_null_for_unknown(): void
     {
-        $this->assertNull(DsnDeclarationReadModel::forPayrollRun(99999));
+        $this->assertNull(DsnDeclarationReadModel::forPayrollRun($this->company->id, 99999));
         $this->assertNull(DsnDeclarationReadModel::latestForPeriod($this->company->id, '2099-12'));
     }
 

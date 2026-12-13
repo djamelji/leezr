@@ -41,6 +41,13 @@ class DsnRegenerateCommand extends Command
         $this->line("  Payload hash: {$declaration->payload_hash}");
         $this->newLine();
 
+        if ($declaration->isSuperseded()) { // ADR-981 : history is never regenerated ; the run's current declaration is
+            $successor = (int) DsnDeclaration::withoutGlobalScopes()->where('supersedes_id', $declaration->id)->value('id');
+            $this->error("Cannot regenerate: declaration #{$id} was replaced by #{$successor} (regenerate the current one).");
+
+            return self::FAILURE;
+        }
+
         if (! $declaration->canRegenerate()) {
             $this->error("Cannot regenerate: declaration is '{$declaration->status}' (immutable after submission).");
 

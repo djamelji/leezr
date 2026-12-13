@@ -36,6 +36,7 @@ class TenantScopeBypassGuardTest extends TestCase
         // Paie / DSN — PK dérivée d'un parent tenant-résolu (B) ; CLI opérateur (C)
         'app/Core/Workforce/PayrollCalculationEngine.php',
         'app/Console/Commands/DsnRegenerateCommand.php',
+        'app/Console/Commands/DsnRetryRejectedCommand.php',
         'app/Modules/Workforce/ReadModels/DsnDeclarationReadModel.php',
         'app/Modules/Workforce/UseCases/ComputePayrollCalculationsUseCase.php',
         'app/Modules/Workforce/UseCases/ExportPayrollDsnUseCase.php',

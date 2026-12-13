@@ -12,6 +12,10 @@ use Illuminate\Support\Collection;
  * All methods are static, read-only — no mutations.
  *
  * Sprint 6.4 — ADR-522, Sprint 6.7 — ADR-525 (enriched)
+ *
+ * ADR-981 (lot E) — each reader states which declarations it means : the CURRENT one of a run (operational : what to act
+ * on, what needs attention, the per-period overview), the full HISTORY (the list, the chain of a run), or ONE declaration
+ * by its id (detail, validation, audit — a replaced declaration stays readable). Never a global « current » filter.
  */
 class DsnDeclarationReadModel
 {
@@ -21,8 +25,13 @@ class DsnDeclarationReadModel
      */
     public const LIST_COLUMNS = ['id', 'company_id', 'payroll_run_id', 'period_month', 'declaration_type', 'status', 'gateway_status',
         'payload_hash', 'attempt_count', 'generated_at', 'generated_by', 'exported_at', 'exported_by', 'submitted_at', 'submitted_by',
-        'created_at', 'updated_at'];
+        'created_at', 'updated_at', 'supersedes_id', 'superseded_at'];
 
+    /** ADR-981 — what the replacement chain of a run shows of each declaration (no content, no file, no validation message) */
+    public const CHAIN_COLUMNS = ['id', 'status', 'gateway_status', 'gateway_error_code', 'gateway_error_message', 'payload_hash', 'generated_at',
+        'exported_at', 'submitted_at', 'submission_reference', 'supersedes_id', 'superseded_at', 'created_at'];
+
+    /** HISTORY : every declaration, replaced ones included (each says superseded_at) */
     public static function forCompany(int $companyId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $query = DsnDeclaration::withoutGlobalScopes()
@@ -41,19 +50,24 @@ class DsnDeclarationReadModel
         return $query->orderByDesc('generated_at')->paginate($perPage);
     }
 
-    public static function forPayrollRun(int $payrollRunId): ?DsnDeclaration
+    /** CURRENT declaration of a run of THIS company (ADR-981 : the company filter was missing) */
+    public static function forPayrollRun(int $companyId, int $payrollRunId): ?DsnDeclaration
     {
         return DsnDeclaration::withoutGlobalScopes()
+            ->where('company_id', $companyId)
             ->where('payroll_run_id', $payrollRunId)
+            ->current()
             ->with(['generatedByUser:id,name'])
             ->first();
     }
 
+    /** CURRENT declaration of a period (the latest generated when several runs declare it) */
     public static function latestForPeriod(int $companyId, string $periodMonth): ?DsnDeclaration
     {
         return DsnDeclaration::withoutGlobalScopes()
             ->where('company_id', $companyId)
             ->where('period_month', $periodMonth)
+            ->current()
             ->orderByDesc('generated_at')
             ->first();
     }
@@ -65,8 +79,10 @@ class DsnDeclarationReadModel
      */
     public static function failedAndRejected(int $companyId, int $perPage = 15): LengthAwarePaginator
     {
+        // CURRENT only : a rejected declaration already replaced no longer needs attention (its history stays readable)
         return DsnDeclaration::withoutGlobalScopes()
             ->where('company_id', $companyId)
+            ->current()
             ->where(function ($q) {
                 $q->where('status', DsnDeclaration::STATUS_REJECTED)
                     ->orWhere(function ($q2) {
@@ -87,6 +103,7 @@ class DsnDeclarationReadModel
     {
         return DsnDeclaration::withoutGlobalScopes()
             ->where('company_id', $companyId)
+            ->current() // ADR-981 : the operational one of each period
             ->orderByDesc('period_month')
             ->orderByDesc('generated_at')
             ->get()
@@ -147,9 +164,11 @@ class DsnDeclarationReadModel
      */
     public static function statistics(int $companyId): array
     {
-        $declarations = DsnDeclaration::withoutGlobalScopes()
+        // ADR-981 — the counts describe the CURRENT declarations (one per run) ; replaced ones are counted apart
+        $all = DsnDeclaration::withoutGlobalScopes()
             ->where('company_id', $companyId)
-            ->get();
+            ->get(['id', 'status', 'period_month', 'superseded_at']);
+        $declarations = $all->whereNull('superseded_at');
 
         $byStatus = [];
         foreach ($declarations as $d) {
@@ -161,7 +180,29 @@ class DsnDeclarationReadModel
             'by_status' => $byStatus,
             'latest_period' => $declarations->max('period_month'),
             'earliest_period' => $declarations->min('period_month'),
+            'superseded' => $all->count() - $declarations->count(),
         ];
+    }
+
+    /**
+     * ADR-981 — the replacement chain of a declaration's run (HISTORY), oldest first : every declaration of that company and
+     * run, each with the one that replaced it. Minimal columns : the rejection reason and dates, never the content.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function chain(DsnDeclaration $declaration): array
+    {
+        $rows = DsnDeclaration::withoutGlobalScopes()
+            ->where('company_id', $declaration->company_id)
+            ->where('payroll_run_id', $declaration->payroll_run_id)
+            ->orderBy('id')
+            ->get(self::CHAIN_COLUMNS);
+        $successors = $rows->whereNotNull('supersedes_id')->pluck('id', 'supersedes_id');
+
+        return $rows->map(fn (DsnDeclaration $d) => $d->toArray() + [
+            'superseded_by' => $successors[$d->id] ?? null,
+            'is_current' => $d->superseded_at === null,
+        ])->values()->all();
     }
 
     /**
@@ -175,6 +216,7 @@ class DsnDeclarationReadModel
                 'exportedByUser:id,name',
                 'submittedByUser:id,name',
                 'payrollRun:id,period_start,period_end,status,employee_count',
+                'successor:id,supersedes_id,status,generated_at', // ADR-981
             ])
             ->find($declarationId);
     }
