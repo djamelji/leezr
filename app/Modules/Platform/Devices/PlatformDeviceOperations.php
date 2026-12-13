@@ -11,6 +11,7 @@ use App\Core\Devices\Models\Device;
 use App\Core\Devices\Models\DevicePairing;
 use App\Core\Security\SecurityDetector;
 use App\Platform\Models\PlatformUser;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ADR-967.1 — what a Platform operator does on devices. Rights are checked by the routes (view_devices /
@@ -99,6 +100,26 @@ final class PlatformDeviceOperations
         return $this->lifecycle->changeCapabilities($device, $capabilities, DeviceActor::operator($operator->id), $this->capabilities,
             app(\App\Core\Devices\DeviceApplicationRegistry::class), fn (string $p) => $operator->hasPermission($p),
             fn (string $p) => $responsible !== null && $responsible->hasPermission($p), $applicationKey, $factorVerified);
+    }
+
+    /**
+     * Mission 2 (owner, ChatGPT GO A) — the content of a screen and, when asked, its display profile, in ONE operation :
+     * the profile is never recorded if the indicators are refused (and the other way round). The profile itself grants
+     * nothing ; the indicators are those validated here, against the operator's permissions and the second factor.
+     */
+    public function changeContent(PlatformUser $operator, Device $device, array $capabilities, ?string $applicationKey, bool $factorVerified, bool $setProfile, ?string $profilePublicId): Device
+    {
+        $profileId = null;
+        if ($setProfile && filled($profilePublicId)) {
+            $profileId = \App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile::query()->where('public_id', $profilePublicId)->value('id')
+                ?? throw new \DomainException('Unknown display profile.');
+        }
+
+        return DB::transaction(function () use ($operator, $device, $capabilities, $applicationKey, $factorVerified, $setProfile, $profileId) {
+            $changed = $this->changeCapabilities($operator, $device, $capabilities, $applicationKey, $factorVerified);
+
+            return $setProfile ? app(\App\Modules\Platform\LiveCockpit\Profiles\CockpitProfiles::class)->present($operator, $changed, true, $profileId, []) : $changed;
+        });
     }
 
     public function transfer(PlatformUser $operator, Device $device, PlatformUser $newResponsible): Device

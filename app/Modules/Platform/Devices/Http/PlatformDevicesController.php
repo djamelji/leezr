@@ -64,7 +64,7 @@ class PlatformDevicesController
     {
         return response()->json(['applications' => collect($registry->all())->filter(fn ($a) => in_array('platform', $a->ownerScopes(), true))
             ->map(fn ($a) => ['key' => $a->key(), 'label' => $a->label(),
-                'capabilities' => collect($a->capabilities())->map(fn ($c, $k) => ['key' => $k, 'label' => $c['label'], 'permission' => $c['permission'], 'group' => $c['group'] ?? null])->values()])
+                'capabilities' => collect($a->capabilities())->map(fn ($c, $k) => ['key' => $k, 'label' => $c['label'], 'permission' => $c['permission'], 'group' => $c['group'] ?? null, 'requires' => $c['requires'] ?? []])->values()])
             ->values()]);
     }
 
@@ -207,25 +207,9 @@ class PlatformDevicesController
             $verified = true;
         }
 
-        $setProfile = $request->has('profile');
-        $profileId = null;
-        if ($setProfile && filled($request->input('profile'))) {
-            $profileId = \App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile::query()->where('public_id', $request->input('profile'))->value('id');
-            if ($profileId === null) {
-                return response()->json(['error' => 'refused', 'message' => 'Unknown display profile.'], 422);
-            }
-        }
-
-        // atomic : the profile is never recorded if the indicators are refused (and the other way round). The profile
-        // itself grants nothing — the indicators are those validated here, checked against the operator's permissions.
-        return $this->attempt(fn () => ['device' => self::present(\Illuminate\Support\Facades\DB::transaction(function () use ($operator, $device, $request, $verified, $setProfile, $profileId) {
-            $changed = $this->ops->changeCapabilities($operator, $device, (array) $request->input('capabilities', []), $request->input('application_key'), $verified);
-            if ($setProfile) {
-                $changed = app(\App\Modules\Platform\LiveCockpit\Profiles\CockpitProfiles::class)->present($operator, $changed, true, $profileId, []);
-            }
-
-            return $changed;
-        }))]);
+        // atomic (service) : the profile is never recorded if the indicators are refused, and the other way round
+        return $this->attempt(fn () => ['device' => self::present($this->ops->changeContent($operator, $device, (array) $request->input('capabilities', []),
+            $request->input('application_key'), $verified, $request->has('profile'), $request->input('profile')))]);
     }
 
     private function attempt(callable $act): JsonResponse
