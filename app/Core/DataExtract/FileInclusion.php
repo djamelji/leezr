@@ -83,6 +83,7 @@ final class FileInclusion
     /** @return string the status ; the file is in the archive at $target only when it is INCLUDED */
     public function include(string $path, ?string $sha256, string $target): string
     {
+        $this->sink->checkpoint(); // ADR-974.2 : possession checked per document (cheap between renewals)
         $disk = Storage::disk($this->disk);
         if (! self::canonical($path)) {
             return $this->count(self::UNSAFE);

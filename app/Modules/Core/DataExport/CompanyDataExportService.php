@@ -25,6 +25,9 @@ class CompanyDataExportService
     {
         $export = DB::transaction(function () use ($company, $user) {
             Company::whereKey($company->id)->lockForUpdate()->first(); // serialises concurrent requests of one company
+            // ADR-974.2 : an abandoned build (lease expired, or a historical RUNNING without lease past the job's lifetime) is
+            // reconciled to FAILED first — atomically, on the token observed — so it never blocks a new request
+            $this->reconcileAbandoned($company->id);
             // ADR-850 : a preparation older than the job's maximum duration is stale (worker lost) — it never blocks
             $busy = CompanyDataExport::where('company_id', $company->id)->whereIn('status', CompanyDataExport::IN_PROGRESS)
                 ->where('created_at', '>', now()->subSeconds((new BuildCompanyDataExportJob(0))->timeout + 300))->exists();
@@ -37,49 +40,178 @@ class CompanyDataExportService
                 throw ValidationException::withMessages(['export' => __('companyExport.cooldown', ['minutes' => $cooldown])]);
             }
 
-            return CompanyDataExport::create(['company_id' => $company->id, 'requested_by_user_id' => $user->id, 'status' => CompanyDataExport::PENDING, 'disk' => 'local']);
+            return CompanyDataExport::create(['company_id' => $company->id, 'requested_by_user_id' => $user->id, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
+                'dispatch_token' => $token = self::newDispatchToken()]);
         });
 
         app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_REQUESTED, 'company_data_export', (string) $export->id, [
             'severity' => 'warning', 'metadata' => ['result' => 'requested'],
         ]);
-        BuildCompanyDataExportJob::dispatch($export->id);
+        BuildCompanyDataExportJob::dispatch($export->id, $export->dispatch_token);
 
         return $export->fresh();
     }
 
-    /** run by the job ; a crash marks the export failed (never left « running » forever) */
-    public function build(CompanyDataExport $export): void
+    /** ADR-974.2 — the identity of the ONE delivery allowed to claim a request (a superseded or duplicated delivery cannot) */
+    public static function newDispatchToken(): string
     {
-        $export->update(['status' => CompanyDataExport::RUNNING, 'started_at' => now()]);
+        return bin2hex(random_bytes(16));
+    }
+
+    /**
+     * ADR-974.2 (P1c-5.4b) — atomic claim : one UPDATE moves a PENDING request to RUNNING for ONE attempt (attempt + 1 =
+     * fencing token, a unique owner, a lease). Only from PENDING : an expired RUNNING is never taken over (it is
+     * reconciled to FAILED ; a new request regenerates). A delivery carrying a dispatch token claims only the request it
+     * was dispatched for ; a legacy delivery (no token) only a legacy row (no token). Null : not ours to build.
+     */
+    public function claim(CompanyDataExport $export, ?string $dispatchToken = null): ?\App\Core\DataExtract\ExtractLease
+    {
+        $owner = \App\Core\DataExtract\ExtractLease::newOwner();
+        $lease = (int) config('company_lifecycle.export.lease_seconds', 600);
+        $at = now();
+        $claimed = CompanyDataExport::whereKey($export->id)->where('status', CompanyDataExport::PENDING)
+            ->when($dispatchToken !== null, fn ($q) => $q->where('dispatch_token', $dispatchToken), fn ($q) => $q->whereNull('dispatch_token'))
+            ->update(['status' => CompanyDataExport::RUNNING, 'attempt' => DB::raw('attempt + 1'), 'lease_owner' => $owner,
+                'lease_expires_at' => $at->copy()->addSeconds($lease), 'last_heartbeat_at' => $at, 'started_at' => $at]);
+        if ($claimed !== 1) {
+            return null;
+        }
+        // the token is read back ON our own identity : never the token of another attempt
+        $attempt = CompanyDataExport::whereKey($export->id)->where('lease_owner', $owner)->where('status', CompanyDataExport::RUNNING)->value('attempt');
+        if ($attempt === null) {
+            return null;
+        }
+
+        return new \App\Core\DataExtract\ExtractLease($export->id, (int) $attempt, $owner, $lease,
+            (int) config('company_lifecycle.export.lease_renew_seconds', 30), (int) config('company_lifecycle.export.deadline_seconds', 1740));
+    }
+
+    /** ADR-974.2 — the conditions of every write of an attempt : still RUNNING, its exact token and identity, lease not expired */
+    private static function held(\Illuminate\Database\Eloquent\Builder $q, \App\Core\DataExtract\ExtractLease $lease, bool $unexpired = true): \Illuminate\Database\Eloquent\Builder
+    {
+        return $q->whereKey($lease->exportId)->where('status', CompanyDataExport::RUNNING)->where('attempt', $lease->attempt)->where('lease_owner', $lease->owner)
+            ->when($unexpired, fn ($w) => $w->where('lease_expires_at', '>', now()));
+    }
+
+    /**
+     * ADR-974.2 — an abandoned build becomes FAILED, never taken over : a RUNNING whose lease expired (owner dead), or a
+     * historical RUNNING without lease older than the job's lifetime + margin (ADR-973 : 1800 + 15 s). Each transition is
+     * atomic on the token OBSERVED (a new attempt or a publication in between makes it a no-op). Returns the count.
+     */
+    public function reconcileAbandoned(?int $companyId = null): int
+    {
+        $cutoff = now()->subSeconds((new BuildCompanyDataExportJob(0))->timeout + \App\Core\Queue\QueueTopology::MARGIN_SECONDS);
+        $candidates = CompanyDataExport::where('status', CompanyDataExport::RUNNING)->when($companyId, fn ($q) => $q->where('company_id', $companyId))
+            ->where(fn ($q) => $q->where('lease_expires_at', '<', now())->orWhere(fn ($l) => self::historicalStale($l, $cutoff)))
+            ->get(['id', 'company_id', 'attempt', 'lease_expires_at']);
+        $n = 0;
+        foreach ($candidates as $c) {
+            $n += $this->reconcileOne($c->id, (int) $c->attempt, $c->lease_expires_at === null) ? 1 : 0;
+        }
+
+        return $n;
+    }
+
+    /**
+     * ADR-974.2 — ONE abandoned build to FAILED, atomically on what was OBSERVED : its token (a newer attempt in between
+     * makes it a no-op), its expiry re-checked at the UPDATE (a renewal in between makes it a no-op).
+     */
+    public function reconcileOne(int $id, int $observedAttempt, bool $historical): bool
+    {
+        $cutoff = now()->subSeconds((new BuildCompanyDataExportJob(0))->timeout + \App\Core\Queue\QueueTopology::MARGIN_SECONDS);
+        $done = CompanyDataExport::whereKey($id)->where('status', CompanyDataExport::RUNNING)->where('attempt', $observedAttempt)
+            ->where(fn ($q) => $historical ? self::historicalStale($q, $cutoff) : $q->where('lease_expires_at', '<', now()))
+            ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => 'abandoned']);
+        if ($done !== 1) {
+            return false;
+        }
+        $c = CompanyDataExport::find($id);
+        app(AuditLogger::class)->logCompany($c->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $c->id, [
+            'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed', 'reason' => 'abandoned', 'attempt' => $observedAttempt],
+        ]);
+
+        return true;
+    }
+
+    /** a RUNNING row without lease (written before ADR-974.2) older than the job's lifetime : started_at, else created_at */
+    private static function historicalStale($q, $cutoff)
+    {
+        return $q->whereNull('lease_expires_at')->where(fn ($t) => $t->where('started_at', '<', $cutoff)
+            ->orWhere(fn ($c) => $c->whereNull('started_at')->where('created_at', '<', $cutoff)));
+    }
+
+    /**
+     * ADR-974.2 — Laravel's failure of a DELIVERY (failed() on a freshly unserialised job : no token) : it may only close
+     * a request that was never claimed (PENDING, attempt 0) AND that this very delivery was dispatched for. A RUNNING
+     * request is never touched here (its own attempt or the reconciliation decides).
+     */
+    public function failUnclaimedDelivery(int $exportId, ?string $dispatchToken): bool
+    {
+        $failed = CompanyDataExport::whereKey($exportId)->where('status', CompanyDataExport::PENDING)->where('attempt', 0)
+            ->when($dispatchToken !== null, fn ($q) => $q->where('dispatch_token', $dispatchToken), fn ($q) => $q->whereNull('dispatch_token'))
+            ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => 'job_failed']);
+        if ($failed === 1) {
+            $export = CompanyDataExport::find($exportId);
+            app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $export->id, [
+                'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed', 'reason' => 'job_failed'],
+            ]);
+        }
+
+        return $failed === 1;
+    }
+
+    /** run by the job ; a crash marks the export failed (never left « running » forever) */
+    public function build(CompanyDataExport $export, ?string $dispatchToken = null, bool $fromDelivery = false): void
+    {
+        // a queued delivery claims with ITS token (null = a pre-change job : historical rows only) ; a direct build
+        // (console, tests) claims the request as it stands
+        $lease = $this->claim($export, $fromDelivery ? $dispatchToken : ($dispatchToken ?? $export->dispatch_token));
+        if ($lease === null) {
+            return; // ADR-974.2 : a duplicate / superseded delivery, or not PENDING : nothing to do, nothing touched
+        }
+        $export->refresh();
         // P1c-3 bis : the archive is written in its RECIPIENT's language (ADR-813 rule, as every message to a user) — labels,
         // descriptions and LISEZMOI ; keys, codes and values never change. Restored after (the worker serves other jobs).
         $previous = app()->getLocale();
         $recipient = \App\Core\Models\User::find($export->recipient_user_id ?? $export->requested_by_user_id);
         app()->setLocale($recipient ? $recipient->preferredLocale() : \App\Core\Notifications\MailLocale::forCompany($export->company));
         try {
-            $result = app()->make(CompanyDataExportBuilder::class, ['company' => $export->company])->build($export);
+            $result = app()->make(CompanyDataExportBuilder::class, ['company' => $export->company])->build($export, $lease);
             $status = ($result['manifest']['outcome'] ?? 'complete') === 'complete' ? CompanyDataExport::READY : CompanyDataExport::PARTIAL;
-            // P1b-7 (ADR-966.8) : only a still-running export becomes available — a revocation during the build wins
-            $delivered = CompanyDataExport::whereKey($export->id)->where('status', CompanyDataExport::RUNNING)->update(['status' => $status, 'path' => $result['path'],
-                'size_bytes' => $result['size'], 'manifest' => json_encode($result['manifest'] + ($result['guarded'] ? ['guarded_datasets' => $result['guarded']] : [])
-                    + (($result['self_scopes'] ?? []) ? ['self_scopes' => $result['self_scopes']] : [])
-                    + (isset($result['document_provenance']) ? ['document_provenance' => $result['document_provenance'], 'delivered_documents' => $result['delivered_documents'] ?? []] : [])), 'finished_at' => now(),
-                'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days'))]);
-            if ($delivered === 0) {
-                Storage::disk($export->disk)->delete($result['path']);
+            $lease->checkpoint(); // ADR-974.2 : before publication
+            // ADR-974.2 (P1c-5.4b) — ONE transaction, one connection : the fenced transition (still RUNNING, this attempt's
+            // token and identity, lease NOT expired at this very UPDATE — a revocation during the build wins, ADR-966.8),
+            // then — only if it passed — the TenantStorage adoption (registry + counters) and the audit. A refused or failed
+            // publication leaves no READY status, no reference, no registry row, no counted byte ; the attempt then removes
+            // ITS own file. Nothing is adopted before the publication is known to be allowed.
+            $published = DB::transaction(function () use ($export, $lease, $result, $status) {
+                $delivered = self::held(CompanyDataExport::query(), $lease)->update(['status' => $status, 'path' => $result['path'],
+                    'size_bytes' => $result['size'], 'manifest' => json_encode($result['manifest'] + ($result['guarded'] ? ['guarded_datasets' => $result['guarded']] : [])
+                        + (($result['self_scopes'] ?? []) ? ['self_scopes' => $result['self_scopes']] : [])
+                        + (isset($result['document_provenance']) ? ['document_provenance' => $result['document_provenance'], 'delivered_documents' => $result['delivered_documents'] ?? []] : [])), 'finished_at' => now(),
+                    'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days')), 'lease_expires_at' => null]);
+                if ($delivered !== 1) {
+                    return false;
+                }
+                // ADR-963 — an export lives until its TTL then is purged : a TEMPORARY file (registered, physically counted,
+                // outside the commercial quota ; bounded by the TTL and the existing purge)
+                app(\App\Core\Storage\TenantStorage::class)->adopt($export->company_id, $export->disk, $result['path'], 'exports',
+                    \App\Core\Storage\StoragePurpose::Temporary, 'system');
+                app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_READY, 'company_data_export', (string) $export->id, [
+                    'actorType' => 'system', 'actorId' => null,
+                    'metadata' => ['result' => $status, 'missing' => $result['manifest']['missing'], 'files' => count($result['manifest']['files']), 'errors' => count($result['manifest']['errors']), 'size_bytes' => $result['size'], 'attempt' => $lease->attempt],
+                ]);
+
+                return true;
+            });
+            if (! $published) {
+                Storage::disk($export->disk)->delete($result['path']); // this attempt's own, never published file
 
                 return;
             }
             $export->refresh();
-            // ADR-963 — an export lives until its TTL then is purged : a TEMPORARY file (registered, physically counted,
-            // outside the commercial quota ; bounded by the TTL and the existing purge)
-            app(\App\Core\Storage\TenantStorage::class)->adopt($export->company_id, $export->disk, $result['path'], 'exports',
-                \App\Core\Storage\StoragePurpose::Temporary, 'system');
-            app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_READY, 'company_data_export', (string) $export->id, [
-                'actorType' => 'system', 'actorId' => null,
-                'metadata' => ['result' => $status, 'missing' => $result['manifest']['missing'], 'files' => count($result['manifest']['files']), 'errors' => count($result['manifest']['errors']), 'size_bytes' => $result['size']],
-            ]);
+            // after the commit, by the ONE winning transition only : at most once (a stop between the commit and this send
+            // loses the notice — the archive stays visible in the interface ; documented, ADR-974.2)
             try {
                 ($export->recipient ?? $export->requester)?->notify(new CompanyDataExportReadyNotification($export->company->name, $export->expires_at, $status === CompanyDataExport::PARTIAL));
             } catch (\Throwable $e) {
@@ -87,14 +219,22 @@ class CompanyDataExportService
             }
         } catch (ExportWithdrawn) {
             return; // revoked during the build : it stays revoked, nothing was kept
+        } catch (\App\Core\DataExtract\LeaseLost) {
+            return; // ADR-974.2 : no longer ours (reconciled, revoked, expired) : nothing published, nothing touched
         } catch (\Throwable $e) {
+            if (isset($result['path']) && ! ($published ?? false)) {
+                Storage::disk($export->disk)->delete($result['path']); // e.g. a failure inside the publication transaction (rolled back)
+            }
             report($e);
-            if (CompanyDataExport::whereKey($export->id)->where('status', CompanyDataExport::RUNNING)
-                ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => mb_substr($e->getMessage(), 0, 500)]) === 0) {
-                return; // revoked meanwhile : it stays revoked
+            // the attempt declares ITS OWN failure (token + identity ; an expired lease may still be closed by its owner,
+            // never by anyone else) — LeaseDeadline included
+            if (self::held(CompanyDataExport::query(), $lease, false)
+                ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'lease_expires_at' => null,
+                    'error' => $e instanceof \App\Core\DataExtract\LeaseDeadline ? 'deadline' : mb_substr($e->getMessage(), 0, 500)]) === 0) {
+                return; // revoked / reconciled meanwhile : it stays so
             }
             app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $export->id, [
-                'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed'],
+                'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed', 'attempt' => $lease->attempt],
             ]);
         } finally {
             app()->setLocale($previous);
@@ -160,8 +300,9 @@ class CompanyDataExportService
         if (! config('company_lifecycle.exceptional_export.enabled')) {
             return null;
         }
-        $export->update(['status' => CompanyDataExport::PENDING, 'approved_by_platform_user_id' => $operatorId, 'approved_at' => now()]);
-        BuildCompanyDataExportJob::dispatch($export->id);
+        $export->update(['status' => CompanyDataExport::PENDING, 'approved_by_platform_user_id' => $operatorId, 'approved_at' => now(),
+            'dispatch_token' => self::newDispatchToken()]);
+        BuildCompanyDataExportJob::dispatch($export->id, $export->dispatch_token);
 
         return $export->fresh();
     }

@@ -289,10 +289,20 @@ class Adr846CompanyDataRecoveryTest extends TestCase
     {
         \Illuminate\Support\Facades\Bus::fake([\App\Modules\Core\DataExport\Jobs\BuildCompanyDataExportJob::class]);
         $id = $this->as($this->owner)->postJson('/api/company/data-exports', ['password' => 'password'])->assertStatus(202)->json('export.id');
-        CompanyDataExport::whereKey($id)->update(['status' => 'running']);
-        (new \App\Modules\Core\DataExport\Jobs\BuildCompanyDataExportJob($id))->failed(new \RuntimeException('MaxAttemptsExceeded'));
+        $token = CompanyDataExport::find($id)->dispatch_token;
+        // ADR-974.2 : a delivery failed by Laravel BEFORE any claim closes its own request (same dispatch token) …
+        (new \App\Modules\Core\DataExport\Jobs\BuildCompanyDataExportJob($id, $token))->failed(new \RuntimeException('MaxAttemptsExceeded'));
         $this->assertSame('failed', CompanyDataExport::find($id)->status);
         $this->assertTrue(CompanyAuditLog::where('action', 'company_export.failed')->exists());
+        // … but never a RUNNING build (no token in failed()) : the reconciliation closes it once its lease expired
+        $running = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'status' => 'running', 'disk' => 'local',
+            'attempt' => 1, 'lease_owner' => 'gone', 'lease_expires_at' => now()->addMinutes(5), 'started_at' => now()]);
+        (new \App\Modules\Core\DataExport\Jobs\BuildCompanyDataExportJob($running->id))->failed(new \RuntimeException('MaxAttemptsExceeded'));
+        $this->assertSame('running', $running->fresh()->status);
+        $running->forceFill(['lease_expires_at' => now()->subSecond()])->save();
+        $this->assertSame(1, app(\App\Modules\Core\DataExport\CompanyDataExportService::class)->reconcileAbandoned());
+        $this->assertSame('failed', $running->fresh()->status);
+        $this->assertSame('abandoned', $running->fresh()->error);
 
         // a preparation stuck « running » beyond the job's maximum duration no longer blocks a new request
         $stuck = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'status' => 'running', 'disk' => 'local']);

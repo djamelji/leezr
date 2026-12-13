@@ -40,18 +40,40 @@ class CompanyDataExportBuilder
     public function __construct(private readonly Company $company) {}
 
     /** @return array{path: string, size: int, manifest: array, guarded: list<string>} */
-    public function build(CompanyDataExport $export): array
+    public function build(CompanyDataExport $export, ?\App\Core\DataExtract\ExtractLease $lease = null): array
     {
         $disk = Storage::disk($export->disk);
         $startedAt = now()->toIso8601String();
         $extractId = (string) Str::uuid();
-        $relative = 'company-exports/'.$this->company->id.'/'.$extractId.'.zip';
+        // ADR-974.2 (P1c-5.4b) : the artefacts of an attempt are its own — export / attempt / attempt identity ; a direct build
+        // (no lease) keeps the historical location
+        $relative = $lease
+            ? 'company-exports/'.$this->company->id.'/'.$export->id.'/a'.$lease->attempt.'-'.substr(hash('sha256', $lease->owner), 0, 16).'.zip'
+            : 'company-exports/'.$this->company->id.'/'.$extractId.'.zip';
         $disk->makeDirectory(dirname($relative));
         $zip = new ZipArchive;
         if ($zip->open($disk->path($relative), ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             throw new \RuntimeException('archive could not be created');
         }
         $sink = new ExtractSink($zip);
+        $sink->lease = $lease;
+        try {
+            return $this->produce($export, $disk, $relative, $zip, $sink, $extractId, $startedAt);
+        } catch (\App\Core\DataExtract\LeaseLost|\App\Core\DataExtract\LeaseDeadline $e) {
+            // the attempt stops : its OWN unpublished archive is discarded (never another attempt's file)
+            try {
+                $zip->unchangeAll();
+                $zip->close();
+            } catch (\Throwable) {
+                // already closed
+            }
+            $disk->delete($relative);
+            throw $e;
+        }
+    }
+
+    private function produce(CompanyDataExport $export, $disk, string $relative, ZipArchive $zip, ExtractSink $sink, string $extractId, string $startedAt): array
+    {
         $sink->holderId = ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id)?->id;
 
         $guarded = [];
@@ -84,6 +106,7 @@ class CompanyDataExportBuilder
                     $selfScopes[$dataset->key] = $print;
                 }
             }
+            $sink->checkpoint(); // ADR-974.2 : before each dataset
             $sink->dataset = $dataset->key;
             $this->attempt($dataset->part(), fn () => ($dataset->produce)($this->company, $sink));
             $sink->dataset = null;
@@ -147,7 +170,9 @@ class CompanyDataExportBuilder
         $sink->put('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         $sink->put(\App\Core\DataExtract\ExtractManifest::README, \App\Core\DataExtract\ExtractManifest::readme($manifest));
         $zip->addFromString(\App\Core\DataExtract\ExtractManifest::CHECKSUMS, \App\Core\DataExtract\ExtractManifest::checksums($sink->entries));
+        $sink->checkpoint(); // ADR-974.2 : before the (blocking) close
         $zip->close();
+        $sink->checkpoint(); // and after it : an expiry during the close forbids the publication
 
         // guarded : the datasets delivered whose delivery depends on the recipient (confidential / sensitive, or a business permission), kept with the export (not in the archive's manifest,
         // unchanged until v2) and re-checked at download (ADR-966.8, ADR-966.10)
@@ -160,6 +185,8 @@ class CompanyDataExportBuilder
         $this->attempted++;
         try {
             $fn();
+        } catch (\App\Core\DataExtract\LeaseLost|\App\Core\DataExtract\LeaseDeadline $e) {
+            throw $e; // ADR-974.2 : not a dataset failure — the whole attempt stops
         } catch (\Throwable $e) {
             report($e);
             $this->errors[] = ['part' => $part, 'reason' => 'generation_failed']; // the message may hold internals : not exported

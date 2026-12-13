@@ -37573,3 +37573,62 @@ Fournisseurs, palier L :
 - Les tables de noms d'utilisateurs restent chargées en entier, ce qui est borné par l'effectif et non par les lignes : 1,16 Mo mesurés pour 10 000 membres. C'est une optimisation volontairement jugée non nécessaire, validée en revue.
 - La pagination par clé n'est pas un instantané : une ligne ajoutée, supprimée ou dont la clé de tri change pendant le parcours peut être vue ou non. Chaque ligne n'est vue qu'une fois lorsque ses clés sont immuables. Les garanties temporelles restent celles du manifeste.
 - La reprise après crash et le nettoyage des répertoires orphelins relèvent des étapes suivantes : lease, fencing et nettoyage.
+
+### ADR-974.2 — P1c-5.4b : possession d'une extraction (bail, jeton de fencing, publication protégée) (2026-12-13)
+
+**Contexte.** Avant ce lot, `build()` passait la demande en RUNNING sans condition, et `failed()` faisait passer en FAILED toute demande en cours. Une livraison dupliquée, un ancien worker ou un rappel `failed()` tardif pouvaient donc publier, échouer ou adopter à la place d'une autre tentative. Cadrage validé avec ChatGPT (architecte), corrections obligatoires intégrées.
+
+**Décision.**
+- **Colonnes additives** sur `company_data_exports` :
+  - `dispatch_token` : identité de la livraison autorisée à acquérir la demande ;
+  - `attempt` : jeton de fencing monotone ;
+  - `lease_owner` : identité unique de la tentative (hôte, PID et 128 bits aléatoires ; jamais une identité de processus réutilisable) ;
+  - `lease_expires_at` et `last_heartbeat_at`.
+  Rien n'est réécrit dans les lignes historiques.
+- **Acquisition atomique**, en un seul UPDATE, depuis PENDING uniquement :
+  - la livraison doit porter le `dispatch_token` de la demande ; un job sérialisé avant le changement (sans jeton) n'acquiert qu'une ligne historique sans jeton ;
+  - l'UPDATE incrémente `attempt`, pose l'identité de la tentative et le bail (600 s) ;
+  - le jeton est relu sur l'identité de la tentative elle-même ;
+  - **un RUNNING expiré n'est jamais repris** : il est réconcilié en FAILED, et une nouvelle demande régénère l'archive. La reprise contrôlée relève de P1c-5.6.
+- **Heartbeat coopératif** (`ExtractLease::checkpoint()`) :
+  - appelé avant chaque dataset, toutes les 1 000 lignes CSV, à chaque bloc de flux, à chaque document vérifié ou inclus, avant et après la fermeture du ZIP, et avant la publication ;
+  - coût : une comparaison d'horloge monotone (`hrtime`) ; SQL au plus toutes les 30 s ;
+  - le renouvellement exige le statut RUNNING, le jeton exact, l'identité exacte et un bail **non expiré** : un bail expiré n'est jamais ressuscité, et un bail non confirmé localement pendant toute sa durée arrête la tentative (`LeaseLost`) ;
+  - MySQL compte les lignes *modifiées* : un renouvellement dans la même seconde ne modifie rien et renvoie 0. La possession est alors confirmée par une relecture avec les mêmes conditions.
+- **Échéance propre** : 1 740 s sur l'horloge monotone, avant le timeout worker de 1 800 s (`retry_after` de 2 100 s inchangé). La tentative déclare son propre échec avec son jeton (`error = deadline`). L'échéance est coopérative : elle n'interrompt pas un appel bloquant.
+- **Publication** dans **une** transaction, sur une connexion :
+  - UPDATE protégé (RUNNING, jeton, identité, bail non expiré *au moment de l'UPDATE*) vers READY ou PARTIAL, avec le chemin et le manifeste ;
+  - puis, uniquement si cet UPDATE a réussi, adoption TenantStorage (registre et compteurs ; sa transaction imbriquée devient un savepoint) et audit ;
+  - publication refusée ou en échec : aucun statut publié, aucune référence, aucune ligne de registre, aucun octet compté ; la tentative supprime **son** archive ;
+  - la révocation l'emporte (ADR-966.8 inchangé) : le bail n'est pas une autorisation métier.
+- **Notification** après le commit, par la seule transition gagnante : au plus une par publication. Un arrêt entre le commit et l'envoi perd la notification ; l'archive reste visible dans l'interface. C'est accepté et documenté, sans outbox dédiée.
+- **Artefacts par tentative** : `company-exports/{société}/{export}/a{attempt}-{empreinte de l'identité}.zip`. Une tentative arrêtée (`LeaseLost`, échéance, échec) ne supprime que son propre fichier non publié.
+- **`failed()`** : Laravel le rappelle sur une instance du job **reconstruite**, sans jeton de tentative. Il ne fait qu'une chose : passer de PENDING à FAILED une demande jamais acquise (`attempt = 0`) **et** liée au `dispatch_token` de cette livraison. Il ne touche jamais une demande RUNNING ; la tentative s'en charge avec son jeton, sinon la réconciliation.
+- **Réconciliation** (`reconcileAbandoned`, `reconcileOne`), lancée par `request()` et par `company-exports:prune` (quotidien), sans scheduler dédié :
+  - visée : un RUNNING au bail expiré, ou un RUNNING historique sans bail plus vieux que 1 800 + 15 s (`started_at`, à défaut `created_at`) ;
+  - transition atomique sur le jeton observé, avec l'expiration revérifiée au moment de l'UPDATE.
+- **`tries = 1` démontré avec le vrai worker database** : une livraison réservée puis réclamée après `retry_after` n'exécute jamais `handle()`. Laravel appelle seulement `failed()`, qui ne ferme que la demande jamais acquise ; la demande acquise reste RUNNING jusqu'à la réconciliation. `tries` est inchangé.
+
+**Preuves** (`tests/Feature/Adr974LeaseFencingTest.php`, 23 tests, SQLite et MySQL 9.6.0) :
+- acquisition et livraison dupliquée ou obsolète ;
+- heartbeat : 20 000 checkpoints sans aucune requête, renouvellement exact, expiration sans résurrection, heartbeat obsolète après réconciliation ou nouvelle tentative, jeton seul ;
+- expiration locale et échéance ;
+- publications obsolètes : bail expiré, réconciliation, révocation, tentative plus récente ;
+- échec obsolète qui ne condamne pas la tentative suivante ;
+- rollback injecté après l'adoption TenantStorage : ni statut publié, ni registre orphelin, ni double comptage, ni notification, et le fichier est supprimé ;
+- livraison dupliquée : ni double comptage, ni double notification ;
+- `failed()` : livraison sans jeton, dupliquée, après acquisition, après expiration, après publication ;
+- réconciliation atomique sur ce qu'elle a observé ; lignes historiques ;
+- une demande abandonnée ne bloque plus une nouvelle demande ; commande de purge ;
+- vrai worker avec `tries = 1` ;
+- **courses MySQL réelles entre processus indépendants** (fork, connexions distinctes) :
+  - huit livraisons simultanées donnent une seule possession ;
+  - un renouvellement et une réconciliation au bord de l'expiration ne réussissent jamais tous les deux ;
+  - une publication et une révocation donnent soit « publiée et enregistrée », soit « révoquée sans registre ».
+- Contre-épreuves : 17 mutants (gardes d'acquisition, de renouvellement, de publication, de `failed()`, de réconciliation, checkpoint CSV, échec non protégé, expiration locale), **tous tués**.
+
+**Limites et réserves.**
+- Horloge : celle de l'application, en UTC, sur une seule machine. Rien n'est garanti entre machines dont les horloges divergent.
+- Opérations bloquantes (fermeture libzip, copie d'un gros fichier) : le bail ne peut pas être renouvelé pendant l'opération. En revanche, une expiration pendant celle-ci interdit toute publication tardive, puisque le fencing est vérifié dans la transaction de publication.
+- **Déploiement** : les anciens workers ignorent le protocole. Il faut les arrêter (`queue:restart`) **avant** la migration. Les RUNNING historiques sans bail sont réconciliés par leur âge.
+- Pas de reprise automatique, pas de checkpoints de reprise fins, pas de multi-volumes, pas de nettoyage général des orphelins : P1c-5.5 à P1c-5.7.

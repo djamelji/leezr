@@ -14,6 +14,8 @@ class CompanyDataExportsPruneCommand extends Command
 
     public function handle(CompanyDataExportService $service): int
     {
+        // ADR-974.2 : abandoned builds (lease expired / historical RUNNING past the job's lifetime) reconciled to FAILED
+        $this->info('Abandoned builds reconciled: '.$service->reconcileAbandoned());
         $this->info('Expired archives removed: '.$service->pruneExpired());
 
         return self::SUCCESS;

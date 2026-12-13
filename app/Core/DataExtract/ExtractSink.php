@@ -51,7 +51,16 @@ final class ExtractSink
     /** an entry of at most this size is handed to the archive from memory ; above, it is streamed through a private file */
     private const IN_MEMORY_MAX = 262144;
 
+    /** ADR-974.2 (P1c-5.4b) — the possession of the build this sink writes for (null : a direct build, tests) */
+    public ?ExtractLease $lease = null;
+
     public function __construct(private readonly ZipArchive $zip) {}
+
+    /** ADR-974.2 — cooperative possession check (cheap : SQL at most once per renewal interval). @throws LeaseLost|LeaseDeadline */
+    public function checkpoint(): void
+    {
+        $this->lease?->checkpoint();
+    }
 
     /**
      * The files the archive is fed from are deleted only here : libzip reads them when the archive is CLOSED, so they must
@@ -155,6 +164,9 @@ final class ExtractSink
                 foreach ($rows as $row) {
                     fputcsv($buffer, CsvCell::row(array_map(fn ($c) => $row[$c] ?? '', $columns)), ';'); // ADR-964.5 : CSV formula injection guard
                     $n++;
+                    if ($n % 1000 === 0) {
+                        $this->checkpoint(); // ADR-974.2 : possession checked within a long dataset
+                    }
                     if (ftell($buffer) >= 1048576) {
                         $flush();
                     }
@@ -186,6 +198,7 @@ final class ExtractSink
         rewind($stream);
         $this->stream($path, function (\Closure $append) use ($stream) {
             while (! feof($stream) && ($chunk = fread($stream, 1 << 20)) !== false && $chunk !== '') {
+                $this->checkpoint();
                 $append($chunk);
             }
         });
@@ -223,6 +236,7 @@ final class ExtractSink
     public function verifiedFile(string $absolutePath, string $target, ?string $sha256): ?int
     {
         self::assertSafe($target);
+        $this->checkpoint(); // ADR-974.2 : per document copy
         $in = fopen($absolutePath, 'rb');
         if ($in === false) {
             return null;
