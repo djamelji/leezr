@@ -15,9 +15,12 @@ use Illuminate\Support\Facades\DB;
  * (the version is declared a copy of its parent : it already carries every restriction of the domain that produced it).
  * Reuses the document access policy (no new permission model) :
  *  - the recipient must hold OP_VERSIONS on the parent document, for its type, as the document's current subject ;
- *  - a version that came from another subject (a subject fold, ADR-M7) must ALSO be receivable as that historical subject :
- *    the fold re-points its subject to the current one, so the historical subjects are the HR records linked to that
- *    account ; none found → its provenance is insufficient : refused ;
+ *  - a version that came from another subject (a subject fold, ADR-M7) must ALSO be receivable as that historical subject.
+ *    The fold re-points its subject to the current one, so the historical subject is the one the fold recorded
+ *    EXPLICITLY (`metadata.historical_subject`), never inferred from today's account ↔ HR record link (a link can change,
+ *    a record can be replaced). It must still exist in the company (else refused). A document whose history holds a fold
+ *    recorded without that reference (before ADR-974.7) has versions of unprovable origin : those without a reference
+ *    are refused, never reconstructed ;
  *  - a parent that no longer exists, of another company, or of an unknown kind : refused (an authorisation is never
  *    derived from a document that is not there).
  * Evaluated now, at the build AND at every download (ArchiveConformity) : a provenance never freezes an authorisation.
@@ -63,8 +66,8 @@ final class VersionAccess
     }
 
     /**
-     * The subjects a version must be receivable as : the parent's current one, and for a folded version, the HR records
-     * linked to that account (the subject it came from). null : the provenance cannot be established.
+     * The subjects a version must be receivable as : the parent's current one, and for a folded version the historical
+     * subject the fold recorded. null : the provenance cannot be established.
      *
      * @return list<DocumentSubject>|null
      */
@@ -84,16 +87,40 @@ final class VersionAccess
         if (($version->subject_type ?? null) !== null && ($version->subject_type !== $parent->document_subject_type || (int) $version->subject_id !== (int) $parent->document_subject_id)) {
             return null; // the version names another subject than its document : contradictory
         }
-        $meta = is_string($version->metadata ?? null) ? (json_decode($version->metadata, true) ?: []) : (array) ($version->metadata ?? []);
-        if (($meta['archived_from'] ?? null) !== 'subject_transition') {
-            return [$current];
-        }
-        if (! $current->is(DocumentSubject::TYPE_USER)) {
-            return null;
-        }
-        $records = DB::table('workforce_employees')->where('company_id', $company->id)->where('user_id', $current->id)->pluck('id');
+        $meta = self::meta($version->metadata ?? null);
+        if (isset($meta['historical_subject'])) {
+            $h = $meta['historical_subject'];
+            $historical = match ($h['type'] ?? null) {
+                DocumentSubject::TYPE_USER => DocumentSubject::user((int) ($h['id'] ?? 0)),
+                DocumentSubject::TYPE_EMPLOYEE => DocumentSubject::employee((int) ($h['id'] ?? 0)),
+                default => null,
+            };
+            if ($historical === null || ! self::exists($company, $historical)) {
+                return null; // the subject it concerned is gone, or unknown : its provenance can no longer be shown
+            }
 
-        return $records->isEmpty() ? null : [$current, ...$records->map(fn ($id) => DocumentSubject::employee((int) $id))->all()];
+            return $historical->is($current->type) && (int) $historical->id === (int) $current->id ? [$current] : [$current, $historical];
+        }
+        $history = DB::table('document_versions')->where('documentable_type', $version->documentable_type)->where('documentable_id', $version->documentable_id)->pluck('metadata');
+        foreach ($history as $m) {
+            if (\App\Core\Documents\Services\PersonDocumentContinuity::unreferencedFold(self::meta($m))) {
+                return null; // a fold before ADR-974.7 : which subject an unreferenced version concerned is unprovable
+            }
+        }
+
+        return [$current];
+    }
+
+    private static function meta(mixed $metadata): array
+    {
+        return is_string($metadata) ? (json_decode($metadata, true) ?: []) : (array) ($metadata ?? []);
+    }
+
+    private static function exists(Company $company, DocumentSubject $subject): bool
+    {
+        return $subject->is(DocumentSubject::TYPE_EMPLOYEE)
+            ? DB::table('workforce_employees')->where('company_id', $company->id)->where('id', $subject->id)->exists()
+            : DB::table('memberships')->where('company_id', $company->id)->where('user_id', $subject->id)->exists();
     }
 
     /** the HR records a version concerns (for the gate's « never about the recipient » rule) ; null : unprovable */

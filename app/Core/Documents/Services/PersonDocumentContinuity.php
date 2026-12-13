@@ -295,6 +295,19 @@ class PersonDocumentContinuity
     {
         $morph = $current->getMorphClass();
         $subject = DocumentSubject::fromMemberDocument($current);
+        $from = DocumentSubject::fromMemberDocument($incoming);
+
+        // ADR-974.7 — the fold re-points the subject of the versions : the subject each one really concerned is kept
+        // EXPLICITLY (`historical_subject`, set once : successive folds keep the origin). An incoming history that
+        // already holds a fold without that reference (before this ADR) is left unreferenced : its origin is not
+        // provable and is never reconstructed.
+        $moved = DocumentVersion::where('documentable_type', $morph)->where('documentable_id', $incoming->id)->get();
+        if (! $moved->contains(fn ($v) => self::unreferencedFold($v->metadata))) {
+            foreach ($moved as $v) { // `+` never replaces a recorded origin
+                $v->forceFill(['metadata' => ($v->metadata ?? []) + ['historical_subject' => $v->subject_type && $v->subject_id
+                    ? ['type' => (string) $v->subject_type, 'id' => (int) $v->subject_id] : ['type' => $from->type, 'id' => $from->id]]])->save();
+            }
+        }
 
         DocumentVersion::where('documentable_type', $morph)->where('documentable_id', $incoming->id)
             ->update(['documentable_id' => $current->id, 'member_document_id' => $current->id, 'subject_type' => $subject->type, 'subject_id' => $subject->id, 'version_no' => DB::raw('version_no + 1000000')]);
@@ -306,7 +319,8 @@ class PersonDocumentContinuity
                 'version_no' => 2000000, 'file_path' => $incoming->file_path, 'file_name' => $incoming->file_name,
                 'file_size_bytes' => $incoming->file_size_bytes, 'mime_type' => $incoming->mime_type, 'file_sha256' => $incoming->file_sha256,
                 'source' => DocumentVersion::SOURCE_UPLOAD, 'uploaded_by' => $incoming->uploaded_by,
-                'metadata' => ['archived_from' => 'subject_transition', 'folded_member_document_id' => $incoming->id, 'expires_at' => $incoming->expires_at?->toDateString()]
+                'metadata' => ['archived_from' => 'subject_transition', 'folded_member_document_id' => $incoming->id, 'expires_at' => $incoming->expires_at?->toDateString(),
+                    'historical_subject' => ['type' => $from->type, 'id' => $from->id]]
                     + DocumentVersioningService::fileStoredAt((int) $current->company_id, $incoming->file_path), // ADR-975 : démontrée, sinon absente
             ]);
             $version->created_at = $incoming->updated_at ?? now();
@@ -329,6 +343,12 @@ class PersonDocumentContinuity
             'metadata' => ['folded' => $incoming->only(['id', 'user_id', 'document_subject_type', 'document_subject_id', 'document_type_id', 'file_path', 'file_name', 'file_sha256', 'expires_at', 'uploaded_by'])],
         ]);
         $incoming->delete();
+    }
+
+    /** ADR-974.7 — a fold recorded before the explicit historical subject existed */
+    public static function unreferencedFold(?array $metadata): bool
+    {
+        return ($metadata['archived_from'] ?? null) === 'subject_transition' && ! isset($metadata['historical_subject']);
     }
 
     /**

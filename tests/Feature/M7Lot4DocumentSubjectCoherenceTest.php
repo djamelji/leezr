@@ -294,6 +294,9 @@ class M7Lot4DocumentSubjectCoherenceTest extends TestCase
         $folded = $versions->firstWhere('metadata.archived_from', 'subject_transition');
         $stored = \App\Core\Storage\StoredFile::where('path_hash', \App\Core\Storage\StoredFile::hashOf('local', $folded->file_path))->firstOrFail();
         $this->assertSame($stored->created_at->toIso8601String(), $folded->metadata['file_stored_at']);
+        foreach ($versions as $v) { // ADR-974.7 : the subject each version really concerned is recorded, not inferred later
+            $this->assertSame(['type' => 'employee', 'id' => $e->id], $v->metadata['historical_subject']);
+        }
         foreach (array_merge($oldPaths, [$newPath]) as $path) {
             Storage::disk('local')->assertExists($path); // nothing copied, nothing deleted
         }

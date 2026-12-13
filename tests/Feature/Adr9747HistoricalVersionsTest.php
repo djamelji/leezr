@@ -355,24 +355,91 @@ class Adr9747HistoricalVersionsTest extends TestCase
         $this->assertStringNotContainsString('CROSS-TENANT', \Tests\Support\ArchiveText::of($files));
     }
 
-    public function test_a_folded_version_is_receivable_only_as_its_historical_subject_too(): void
+    public function test_a_folded_version_is_receivable_only_as_the_historical_subject_the_fold_recorded(): void
     {
-        $folded = $this->version('member_document', $this->diploma, 1, 'FOLDED-OLD', ['metadata' => json_encode(['archived_from' => 'subject_transition', 'folded_member_document_id' => 99])]);
-        $version = DB::table('document_versions')->where('id', $folded)->first();
-        $parent = DB::table('member_documents')->where('id', $this->diploma)->first();
-        $this->assertEquals([DocumentSubject::user($this->person->id), DocumentSubject::employee($this->employee)], VersionAccess::subjects($this->company, 'member_documents', $parent, $version),
-            'the account AND the HR record it came from');
+        $meta = fn (array $h) => ['metadata' => json_encode(['archived_from' => 'subject_transition', 'folded_member_document_id' => 99, 'historical_subject' => $h])];
+        $folded = $this->version('member_document', $this->diploma, 1, 'FOLDED-OLD', $meta(['type' => 'employee', 'id' => $this->employee]));
+        $subjects = fn () => VersionAccess::subjects($this->company, 'member_documents', DB::table('member_documents')->where('id', $this->diploma)->first(), DB::table('document_versions')->where('id', $folded)->first());
+        $this->assertEquals([DocumentSubject::user($this->person->id), DocumentSubject::employee($this->employee)], $subjects(), 'the account AND the recorded HR record');
         $this->assertSame('FOLDED-OLD', $this->archive()[$this->index($this->archive())[$folded]['file']]);
 
-        // the HR record is no longer linked : the historical subject cannot be established — refused by default
+        // the link changes after the fold, a NEW record is linked to the account : the recorded subject stays, never today's link
         Employee::whereKey($this->employee)->update(['user_id' => null]);
+        $other = Employee::create(['company_id' => $this->company->id, 'first_name' => 'Autre', 'last_name' => 'Fiche', 'employee_number' => 'MAT-W', 'status' => 'active', 'hire_date' => '2025-01-01', 'user_id' => $this->person->id])->id;
+        $this->assertEquals([DocumentSubject::user($this->person->id), DocumentSubject::employee($this->employee)], $subjects());
+        $this->assertNotContains(DocumentSubject::employee($other), $subjects(), 'the record linked today is not its origin');
+        $this->assertSame('FOLDED-OLD', $this->archive()[$this->index($this->archive())[$folded]['file']]);
+
+        // the historical record is deleted : its provenance can no longer be shown — refused, nothing revealed
+        Employee::whereKey($this->employee)->delete();
+        $this->assertNull($subjects());
         $files = $this->archive();
         $this->assertArrayNotHasKey($folded, $this->index($files));
         $this->assertStringNotContainsString('FOLDED-OLD', \Tests\Support\ArchiveText::of($files));
 
+        // a recorded account no longer member of the company, or an unknown kind : refused too
+        $gone = $this->version('member_document', $this->idCard, 1, 'GONE-ACCOUNT', $meta(['type' => 'user', 'id' => User::factory()->create()->id]));
+        $odd = $this->version('member_document', $this->idCard, 2, 'ODD-KIND', $meta(['type' => 'vehicle', 'id' => 1]));
+        config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'owner, test'], 'core.documents:personal_files' => ['decision' => 'owner, test']]]);
+        $index = $this->index($this->archive());
+        $this->assertArrayNotHasKey($gone, $index);
+        $this->assertArrayNotHasKey($odd, $index);
+
         // a version naming another subject than its document, without a fold : contradictory — refused
-        $odd = $this->version('member_document', $this->diploma, 2, 'ODD-SUBJECT', ['subject_type' => 'employee', 'subject_id' => $this->employee]);
-        $this->assertArrayNotHasKey($odd, $this->index($this->archive()));
+        $contra = $this->version('member_document', $this->diploma, 2, 'ODD-SUBJECT', ['subject_type' => 'employee', 'subject_id' => $other]);
+        $this->assertArrayNotHasKey($contra, $this->index($this->archive()));
+    }
+
+    public function test_a_fold_recorded_without_its_historical_subject_refuses_every_unreferenced_version_of_that_document(): void
+    {
+        $legacy = $this->version('member_document', $this->diploma, 1, 'LEGACY-FOLD', ['metadata' => json_encode(['archived_from' => 'subject_transition', 'folded_member_document_id' => 99])]);
+        $plain = $this->version('member_document', $this->diploma, 2, 'PLAIN-BUT-MIXED');
+        $kept = $this->version('member_document', $this->idCard, 1, 'OTHER-DOCUMENT');
+        config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'owner, test'], 'core.documents:personal_files' => ['decision' => 'owner, test']]]);
+        $files = $this->archive();
+        $index = $this->index($files);
+        $this->assertArrayNotHasKey($legacy, $index, 'its origin is not provable : never reconstructed from today\'s link');
+        $this->assertArrayNotHasKey($plain, $index, 'which subject it concerned is no longer provable either');
+        $this->assertSame('OTHER-DOCUMENT', $files[$index[$kept]['file']], 'another document\'s history is untouched');
+        $this->assertStringNotContainsString('LEGACY-FOLD', \Tests\Support\ArchiveText::of($files));
+        $this->assertSame(json_encode(['archived_from' => 'subject_transition', 'folded_member_document_id' => 99]), DB::table('document_versions')->where('id', $legacy)->value('metadata'), 'the historical row is never completed');
+    }
+
+    public function test_successive_folds_keep_the_origin_and_a_legacy_history_stays_unreferenced(): void
+    {
+        $fold = new \ReflectionMethod(\App\Core\Documents\Services\PersonDocumentContinuity::class, 'foldDocument');
+        $c = $this->company->id;
+        $doc = function (string $subjectType, int $subjectId, string $content) use ($c) {
+            return \App\Core\Documents\MemberDocument::create(['company_id' => $c, 'user_id' => $subjectType === 'user' ? $subjectId : null, 'document_subject_type' => $subjectType, 'document_subject_id' => $subjectId,
+                'document_type_id' => $this->type('driving_license'), 'file_name' => "$content.pdf", 'mime_type' => 'application/pdf', 'uploaded_by' => $this->owner->id, 'published_state' => 'published']
+                + $this->file("documents/$c/".Str::random(8).'.pdf', $content));
+        };
+        $e2 = Employee::create(['company_id' => $c, 'first_name' => 'Deux', 'last_name' => 'Fiche', 'employee_number' => 'MAT-2', 'status' => 'active', 'hire_date' => '2025-01-01'])->id;
+
+        // the HR record's document, with a version of its own, folds into the account's ; then the account's into a second record's
+        $a = $doc('employee', $this->employee, 'A-CURRENT');
+        $aOld = $this->version('member_document', $a->id, 1, 'A-OLD', ['subject_type' => 'employee', 'subject_id' => $this->employee]);
+        $b = $doc('user', $this->person->id, 'B-CURRENT');
+        $fold->invoke(null, $a, $b);
+        $c2 = $doc('employee', $e2, 'C-CURRENT');
+        $fold->invoke(null, $b->fresh(), $c2);
+
+        $history = \App\Core\Documents\DocumentVersion::where('documentable_id', $c2->id)->where('documentable_type', $c2->getMorphClass())->get()->keyBy('file_name');
+        $this->assertSame(['type' => 'employee', 'id' => $this->employee], \App\Core\Documents\DocumentVersion::find($aOld)->metadata['historical_subject'], 'the origin survives the second fold');
+        $this->assertSame(['type' => 'employee', 'id' => $this->employee], $history['A-CURRENT.pdf']->metadata['historical_subject']);
+        $this->assertSame(['type' => 'user', 'id' => $this->person->id], $history['B-CURRENT.pdf']->metadata['historical_subject']);
+        $moved = \App\Core\Documents\DocumentVersion::find($aOld);
+        $this->assertSame([$c2->id, 'employee', $e2], [(int) $moved->documentable_id, $moved->subject_type, (int) $moved->subject_id], 'moved twice ; the current subject is the last one');
+
+        // an incoming history holding a fold recorded before ADR-974.7 : nothing is stamped, its origin stays unprovable
+        $d = $doc('user', $this->owner->id, 'D-CURRENT');
+        $dOld = $this->version('member_document', $d->id, 1, 'D-LEGACY', ['subject_type' => 'user', 'subject_id' => $this->owner->id, 'metadata' => json_encode(['archived_from' => 'subject_transition'])]);
+        $dPlain = $this->version('member_document', $d->id, 2, 'D-PLAIN', ['subject_type' => 'user', 'subject_id' => $this->owner->id]);
+        $target = $doc('employee', $this->employee, 'TARGET'); // A was folded away : its slot is free
+        $fold->invoke(null, $d, $target);
+        $this->assertArrayNotHasKey('historical_subject', \App\Core\Documents\DocumentVersion::find($dOld)->metadata ?? []);
+        $this->assertArrayNotHasKey('historical_subject', \App\Core\Documents\DocumentVersion::find($dPlain)->metadata ?? []);
+        $this->assertTrue(\App\Core\Documents\Services\PersonDocumentContinuity::unreferencedFold(\App\Core\Documents\DocumentVersion::find($dOld)->metadata));
     }
 
     public function test_a_delivered_version_is_refused_at_download_once_its_authorisation_is_gone(): void

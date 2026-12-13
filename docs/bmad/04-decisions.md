@@ -38104,7 +38104,9 @@ Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, pr
    - Les personnes qu'elle concerne, y compris le sujet historique d'une version fusionnée, sont déclarées pour la règle « jamais au sujet du destinataire ».
    - Une provenance non établissable rend la version improuvable.
 3. **Règle propre des versions** (`VersionAccess`, réutilise `DocumentAccessPolicy` sans nouveau modèle de permissions) : le destinataire doit détenir `OP_VERSIONS`, pour le type du document, en tant que **chaque** sujet concerné.
-   - Pour une version issue d'une fusion de sujets (`subject_transition`), ce sont le compte ET les fiches RH qui lui sont liées. La fusion ré-attribue le sujet de la version : le sujet historique est donc la fiche RH liée au compte. Aucune fiche trouvée → provenance insuffisante → refus.
+   - Pour une version issue d'une fusion de sujets, ce sont le sujet courant ET le sujet historique. La fusion ré-attribue le sujet de la version ; le sujet qu'elle concernait réellement est désormais **enregistré explicitement par la fusion** (`metadata.historical_subject`), sur la version créée à partir du fichier absorbé et sur chaque version déplacée. Il n'est posé qu'une fois (`+`, jamais remplacé) : des fusions successives conservent l'origine.
+   - Le sujet historique n'est **jamais déduit du rattachement courant** compte ↔ fiche RH : un rattachement peut changer, une autre fiche peut être liée au même compte. Il doit encore exister dans la société (fiche RH, ou adhésion du compte) ; sinon : refus.
+   - Fusion enregistrée avant ADR-974.7 (marqueur `subject_transition` sans référence) : le sujet réel des versions sans référence de ce document n'est plus démontrable. **Refus conservatoire de toutes ses versions sans référence.** Rien n'est reconstruit et la ligne historique n'est jamais complétée. Une fusion dont l'historique entrant contient une telle fusion ne pose aucune référence.
    - Une version qui nomme un autre sujet que son document, hors fusion, est contradictoire : refus.
    - Cette règle s'applique **avant** le portail documentaire : une version refusée n'est jamais inscrite comme livrée, et l'archive reste téléchargeable.
 4. **Intégrité** (`FileInclusion`, protections TOCTOU inchangées) :
@@ -38126,7 +38128,7 @@ Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, pr
 - Les versions anciennes sans SHA-256 enregistré ne sont jamais livrées, et une archive qui en contient est partielle.
 - Le coût par version (parent, type et politique d'accès lus pour chaque version) sera mesuré au bench L ; aucune optimisation prématurée.
 
-**Preuves** (`Adr9747HistoricalVersionsTest`, 14 tests ; SQLite et MySQL) :
+**Preuves** (`Adr9747HistoricalVersionsTest`, 16 tests, et `M7Lot4DocumentSubjectCoherenceTest` ; SQLite et MySQL) :
 - livraison octet pour octet sous son propre chemin, à côté du courant inchangé ;
 - trou de numérotation ; date de dépôt démontrée exportée ;
 - SHA absent : aucun fichier, aucune empreinte calculée, ligne en base intacte, archive partielle ;
@@ -38135,9 +38137,13 @@ Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, pr
 - fichier partagé avec le courant, ou avec la version d'un domaine verrouillé : chaque référence suit ses propres droits ; une seule copie ;
 - parent supprimé : rien de révélé ;
 - `OP_VERSIONS` refusé alors que le document courant est livré ; jamais inscrit comme livré ;
-- version fusionnée : les deux sujets sont évalués ; sans fiche liée → refus ; sujet contradictoire → refus ;
+- version fusionnée : le sujet enregistré est évalué avec le sujet courant ;
+- rattachement modifié après la fusion, nouvelle fiche liée au même compte : sans effet ;
+- fiche historique supprimée, compte qui n'est plus membre, nature inconnue : refus ; sujet contradictoire : refus ;
+- fusion antérieure sans référence : toutes les versions sans référence de ce document sont refusées, celles des autres documents sont intactes, la ligne n'est pas complétée ;
+- fusions successives par le vrai service de fusion : l'origine est conservée ; un historique entrant antérieur n'est pas tamponné ; la fusion réelle (M7Lot4) enregistre la fiche d'origine ;
 - droit perdu après la génération, ou parent supprimé → téléchargement refusé ; ancienne archive sans versions → inchangée ;
 - multi-volumes : versions dans plusieurs volumes, déclarées dans le `SHA256SUMS` global de l'index ;
 - parent d'une autre société ; datasets verrouillés toujours fermés ; taille vérifiée sur la copie (unitaire).
 
-Mutants : 21 mutations, 20 tuées. La 21ᵉ, l'écrasement en cas de collision de noms, est un mutant équivalent : la branche est inaccessible tant que les numéros en double sont refusés (`scratchpad/mut9747.py`).
+Mutants : 28 mutations, 27 tuées, dont 7 sur la provenance des fusions. La 28ᵉ, l'écrasement en cas de collision de noms, est un mutant équivalent : la branche est inaccessible tant que les numéros en double sont refusés (`scratchpad/mut9747.py`).
