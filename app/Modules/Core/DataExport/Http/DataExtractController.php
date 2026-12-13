@@ -77,12 +77,20 @@ class DataExtractController
         $page = (int) ($validated['page'] ?? 1);
         $total = (clone $q)->count();
         $ids = (clone $q)->orderByDesc('id')->forPage($page, $perPage)->pluck('id');
-        $rows = $ids->isEmpty() ? collect() : CompanyDataExport::with(['requester:id,first_name,last_name', 'recipient:id,first_name,last_name'])
-            ->whereKey($ids)->get()->sortByDesc('id')->values();
+        // one row at a time : a large archive's manifest weighs megabytes once decoded (bench L : ~15 MB per entry), so
+        // the page never holds more than one of them
+        $data = [];
+        foreach ($ids as $id) {
+            $row = CompanyDataExport::with(['requester:id,first_name,last_name', 'recipient:id,first_name,last_name'])->find($id);
+            if ($row !== null) {
+                $data[] = $present($row);
+            }
+            unset($row);
+        }
 
         return response()->json([
             'contract_version' => DataExtractResource::VERSION,
-            'data' => $rows->map($present)->all(),
+            'data' => $data,
             'meta' => ['page' => $page, 'per_page' => $perPage, 'total' => $total, 'last_page' => max(1, (int) ceil($total / $perPage))],
         ], 200, ['Cache-Control' => 'no-store, private']);
     }

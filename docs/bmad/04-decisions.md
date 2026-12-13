@@ -38249,3 +38249,24 @@ Two are equivalent, because two defence layers coincide:
   - the contract never exposes the manifest, the list of extracted files or their names. `datasets.missing` gives only the part, the reason and the count ;
   - the audit trail is reduced to action, actor type, severity, time, outcome and volume ;
   - `view_companies` gives no indirect access to HR, medical or disciplinary data.
+
+**Bench L (MySQL, 1,000 employees, 4,000 documents × 3 versions, 100,000 audit rows ; `scratchpad/bench-p59fin*-l.json`)** :
+
+| Measure | Single-volume (878 MB) | Multi-volume, 64 MB target (17 volumes) |
+|---|---|---|
+| Build | 92 s (52 s before 5.8 : the archive went from 390 to 878 MB with the versions) | 92 s |
+| `manifest` column | 2,909 KB (`integrity` 2,217 · `delivered_documents` 387 · `datasets` 221) | 408 KB (`integrity` moves to the index) |
+| Full download admission | **4.0 s, 36,111 queries** (8.6 s and 84,095 before the memo) | 3.9 s |
+| Proof before the first byte (SHA-256 of the volume) | 2.35 s (374 MB/s) | 0.17 s |
+| P2 list entry (summary) / detail (full) | 0.08 s, 67 queries, 14.7 MB / 4.3 s | 0.02 s, 2 MB / 3.9 s |
+
+- Versions: 12,000 candidates ; 10,163 files delivered, 604 deduplicated, 1,233 refused with no recorded SHA (`integrity_unverifiable`) ; rule at 0.43 ms per version.
+- Split CSV: `workforce/time/details/entries.csv` (500,000 rows, 2 parts, same header in each part).
+
+**Decisions drawn from this bench:**
+1. The per-version re-check is done in a single evaluation. Versions are read in batches, and what is read or decided (parent, type, fold history, existence, access per subject and type) is reused **for that evaluation only**: 8.6 s → 4.0 s. The decisions are identical (proven against each version checked on its own). The remaining cost is `DocumentAccessPolicy::canAccess`, a shared component that is not modified in this lot.
+2. Each volume runs the full check twice: once when the ticket is issued and once at the final point before the first byte. The look before the integrity proof is lighter and skips the per-document re-check.
+   - A document withdrawn after the ticket was issued is refused at the final point, with zero bytes sent.
+   - HEAD answers from a full check.
+3. The P2 list announces `availability_check: summary`; the detail and the download run the full check. The list presents its rows one at a time, so memory stays bounded to a single manifest.
+4. No additional compact representation of the manifest: it weighs 2.9 MB when the archive is single-volume, and is read only one row at a time. In multi-volume mode, the per-file integrity data already lives in the index.
