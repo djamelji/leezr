@@ -37559,6 +37559,12 @@ Quatre étapes, un commit chacune :
 
 \* S : deux remesures (1,07 s et 1,06 s). La première passe, à 1,31 s, relevait du bruit d'exécution.
 
+**Remesure isolée, référence officielle (ADR-974.3, 2026-12-13).** Les mesures ci-dessus avaient tourné dans la copie principale, qui contenait les mêmes commits P1c-5.3 ainsi que des modifications non commitées d'autres sessions (catégorie C). Elles ont été rejouées sur le checkout isolé de 48df9a65 : contrôle d'isolation passé, mêmes générateur, MySQL 9.6.0, PHP 8.3.30 et mêmes conditions. Résultats dans `docs/bmad/p1c5-bench/isolated-48df9a65-{s,m,l}.json`.
+- Strictement identiques : requêtes (491, 1 048, 2 958), lignes, documents, fichiers, taille d'archive (9,8, 144,7 et 389,5 Mo), manifeste en base, espace temporaire, zéro erreur.
+- Durée de construction en S, M et L : 1,03 s, 11,8 s et 50,7 s, contre 1,31 s, 12,0 s et 52,3 s. Les écarts restent dans le bruit d'exécution.
+- Seul écart notable : le pic de RSS en L, 162 Mo au lieu de 131 Mo, alors que le pic PHP reste à 44 Mo contre 42. C'est un effet de l'allocateur et de libzip au moment de la fermeture ; il reste sous le niveau d'avant optimisation (249 Mo).
+Les anciennes mesures sont conservées comme résultats intermédiaires.
+
 Ce qui ne change pas : la taille du manifeste en base, la vérification SHA-256 (1,5 s en L), le contrôle au téléchargement (34 requêtes), le nombre de fichiers, zéro erreur.
 
 Fournisseurs, palier L :
