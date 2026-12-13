@@ -25,6 +25,8 @@ return [
         'employee_key' => 'un salarié est désigné par son matricule, ou par « #<identifiant technique> » quand l\'entreprise ne lui en a pas donné (le matricule est facultatif) : la même clé dans workforce/employees.csv et dans tous les fichiers',
         'json' => 'UTF-8, indenté',
         'file_names' => 'chemins stables ; fichiers annuels suffixés _AAAA ; fichiers de documents préfixés par leur identifiant stable',
+        'reconstruction' => 'extraire chaque volume et :index dans le même dossier',
+        'covers_multi' => 'chaque fichier métier de chaque volume, plus manifest.json et :readme de l\'index ; ni :sums lui-même, ni les fichiers de contrôle propres à chaque volume (:dir), que chaque volume vérifie seul',
         'covers' => 'toutes les entrées de l\'archive, manifest.json et :readme compris, sauf :sums lui-même (vérifiez avec « sha256sum -c :sums » ou « shasum -a 256 -c :sums »)',
         'not_a_signature' => 'une empreinte prouve qu\'un fichier n\'a pas été modifié depuis qu\'il a été listé ; elle ne prouve pas qui a produit l\'archive (pas de signature numérique)',
         'relations' => [
@@ -96,6 +98,15 @@ return [
         'integrity_cmd' => '- Vérification : « sha256sum -c :sums » (Linux), « shasum -a 256 -c :sums » (macOS). À lancer dans le dossier où l\'archive a été extraite.',
         'integrity_limit' => '- Une empreinte prouve qu\'un fichier n\'a pas été modifié ; elle ne prouve pas qui a produit l\'archive (pas de signature numérique).',
         'limits' => 'LIMITES',
+        'volumes' => 'VOLUMES (:count archives + :index)',
+        'volumes_how' => '- Cette extraction est composée d\'archives ZIP indépendantes. Extrayez TOUS les volumes et :index dans le MÊME dossier : ensemble, ils reconstituent l\'extraction complète.',
+        'volume_line' => ':entries fichier(s), :bytes octets, SHA-256 :sha',
+        'volumes_check' => '- Chaque volume se vérifie seul, une fois extrait : « shasum -a 256 -c :dir/volume-NNN/SHA256SUMS » (depuis le dossier d\'extraction).',
+        'volumes_parts' => '- Un CSV volumineux est découpé en parties (nom.part-0001.csv…) : chaque partie est un CSV complet avec le même en-tête ; lisez-les dans l\'ordre.',
+    ],
+    'volume' => [
+        'number' => 'Volume :n d\'une extraction en plusieurs volumes (la liste des volumes est dans :index).',
+        'entries' => ':count fichier(s) dans ce volume, listés avec leur SHA-256 dans SHA256SUMS à côté de ce fichier.',
     ],
     'files' => [
         'documents' => 'fichier de document',

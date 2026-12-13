@@ -19,6 +19,19 @@ return [
         'lease_seconds' => (int) env('COMPANY_EXPORT_LEASE_SECONDS', 600),
         'lease_renew_seconds' => (int) env('COMPANY_EXPORT_LEASE_RENEW_SECONDS', 30),
         'deadline_seconds' => (int) env('COMPANY_EXPORT_DEADLINE_SECONDS', 1740),
+        // ADR-974.4 (P1c-5.5) — volumes : a TARGET (uncompressed bytes added per volume ; the L benchmark is 390 MB in one
+        // archive, so a typical company stays single-volume, v2) and ABSOLUTE limits : reaching one fails the build explicitly,
+        // nothing is ever truncated. A new volume needs its target + the margin free on the export disk and the temp directory.
+        'volume_target_bytes' => (int) env('COMPANY_EXPORT_VOLUME_TARGET_BYTES', 1024 ** 3),
+        'max_volumes' => (int) env('COMPANY_EXPORT_MAX_VOLUMES', 100),
+        'max_total_bytes' => (int) env('COMPANY_EXPORT_MAX_TOTAL_BYTES', 100 * 1024 ** 3),
+        'disk_margin_bytes' => (int) env('COMPANY_EXPORT_DISK_MARGIN_BYTES', 2 * 1024 ** 3),
+        // ADR-974.4 — one generation per MACHINE (every environment sharing the disk) : a flock on this file — outside any
+        // release directory, never deleted ; empty = storage/app/locks (shared storage, stable across releases). A delivery
+        // finding it held is replaced by one delayed delivery (retry + jitter seconds), never failed for waiting.
+        'machine_lock' => env('COMPANY_EXPORT_MACHINE_LOCK'),
+        'lock_retry_seconds' => (int) env('COMPANY_EXPORT_LOCK_RETRY_SECONDS', 45),
+        'lock_retry_jitter_seconds' => (int) env('COMPANY_EXPORT_LOCK_RETRY_JITTER_SECONDS', 15),
     ],
     // ADR-846 (M8.1) — exceptional export started from Platform when the owner is unavailable. The request / double
     // approval / audit path exists, but EXECUTION stays OFF until the way a representative's authority is verified

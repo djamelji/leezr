@@ -16,6 +16,15 @@ final class ExtractManifest
 
     public const VERSION = 2;
 
+    /**
+     * ADR-974.4 (P1c-5.5) — a multi-volume extraction : contract v3 = v2 + « volumes » (the independent data volumes, their
+     * size and SHA-256) + parts of large CSV files (files[].part) ; the manifest lives in index.zip. A single-volume
+     * extraction stays v2, unchanged.
+     */
+    public const VERSION_MULTI = 3;
+
+    public const INDEX = 'index.zip';
+
     public const CHECKSUMS = 'SHA256SUMS';
 
     public const README = 'LISEZMOI.txt';
@@ -45,7 +54,7 @@ final class ExtractManifest
             'language' => ['code' => ExtractText::language(), 'source' => ExtractText::SOURCE,
                 'fallback' => ExtractText::t('manifest.language_fallback', 'a text not translated in this language is written in English (the source language)'),
                 'never_translated' => ExtractText::t('manifest.never_translated', 'keys, codes, identifiers, types, file paths and the values of the data')],
-            'contract' => ['name' => self::CONTRACT, 'version' => self::VERSION, 'evolution' => array_combine(array_keys(self::EVOLUTION), array_map(fn ($k, $v) => ExtractText::t("evolution.$k", $v), array_keys(self::EVOLUTION), self::EVOLUTION))],
+            'contract' => ['name' => self::CONTRACT, 'version' => $context['version'] ?? self::VERSION, 'evolution' => array_combine(array_keys(self::EVOLUTION), array_map(fn ($k, $v) => ExtractText::t("evolution.$k", $v), array_keys(self::EVOLUTION), self::EVOLUTION))],
             'software_version' => (string) config('app.version', 'dev'), // Leezr's version, distinct from the format's
             'extraction' => [
                 'id' => $context['id'],
@@ -92,6 +101,7 @@ final class ExtractManifest
                     'status' => in_array($d->part(), $context['failed'], true) ? 'failed' : 'delivered',
                     // each file describes its own columns, in header order (a key may mean another thing in another file)
                     'files' => array_map(fn ($p) => array_filter(['path' => $p, 'rows' => $fileInfo[$p]['rows'] ?? null, 'period' => $fileInfo[$p]['period'] ?? null,
+                        'part' => $fileInfo[$p]['part'] ?? null, // v3 : one part of a CSV cut by size
                         'description' => $fileInfo[$p]['description'] ?? null,
                         'columns' => isset($sink->columnsOf[$p]) ? $d->fileColumnDescriptors($p, $sink->columnsOf[$p], $inArchive) : null], fn ($v) => $v !== null), $listed),
                     'attached_files' => count($paths) - count($listed) ?: null, // stored documents copied, described by their index
@@ -141,6 +151,16 @@ final class ExtractManifest
         foreach ($m['exclusions'] as $e) {
             $l[] = '- '.$e['what'].' : '.$e['reason'];
         }
+        if (isset($m['volumes'])) {
+            $l[] = '';
+            $l[] = $t('volumes', 'VOLUMES (:count archives + :index)', ['count' => count($m['volumes']['data']), 'index' => self::INDEX]);
+            $l[] = $t('volumes_how', '- This extraction is made of independent ZIP archives. Extract EVERY volume and :index into the SAME folder: together they rebuild the whole extraction.', ['index' => self::INDEX]);
+            foreach ($m['volumes']['data'] as $v) {
+                $l[] = '    '.$v['name'].' — '.$t('volume_line', ':entries file(s), :bytes bytes, SHA-256 :sha', ['entries' => $v['entries'], 'bytes' => $v['bytes'], 'sha' => $v['sha256']]);
+            }
+            $l[] = $t('volumes_check', '- Each volume can be checked alone, once extracted: « shasum -a 256 -c :dir/volume-NNN/SHA256SUMS » (from the extraction folder).', ['dir' => ArchiveVolumes::INTEGRITY_DIR]);
+            $l[] = $t('volumes_parts', '- A large CSV is cut into parts (name.part-0001.csv…): each part is a complete CSV with the same header; read them in order.');
+        }
         $l[] = '';
         $l[] = $t('integrity', 'CHECKING INTEGRITY');
         $l[] = $t('integrity_file', '- The file :sums lists the SHA-256 fingerprint of every file of the archive (manifest.json and this file included).', ['sums' => self::CHECKSUMS]);
@@ -152,6 +172,16 @@ final class ExtractManifest
         $l[] = '- '.$m['scope']['coverage'];
 
         return implode("\n", $l)."\n";
+    }
+
+    /** ADR-974.4 — the identification of one data volume (in _integrity/volume-NNN/VOLUME.txt) */
+    public static function volumeText(int $number, int $entries): string
+    {
+        return implode("\n", [
+            self::CONTRACT.' v'.self::VERSION_MULTI,
+            ExtractText::t('volume.number', 'Volume :n of a multi-volume extraction (the list of volumes is in :index).', ['n' => sprintf('%03d', $number), 'index' => self::INDEX]),
+            ExtractText::t('volume.entries', ':count file(s) in this volume, listed with their SHA-256 in SHA256SUMS next to this file.', ['count' => $entries]),
+        ])."\n";
     }
 
     /** « sha256  path » lines, the format read by sha256sum -c */

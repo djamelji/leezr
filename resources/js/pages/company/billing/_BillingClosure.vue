@@ -93,14 +93,19 @@ const requestExport = async () => {
   finally { requesting.value = false }
 }
 
-const download = async exp => {
+// ADR-974.4 : a multi-volume export is downloaded volume by volume (a number, or 'index')
+const download = async (exp, volume = null) => {
   try {
-    const blob = await $api(`/company/data-exports/${exp.id}/download`, { responseType: 'blob', _silent403: true }) // the page states the refusal's reason itself
+    const query = volume === null ? '' : `?volume=${encodeURIComponent(volume)}`
+    const blob = await $api(`/company/data-exports/${exp.id}/download${query}`, { responseType: 'blob', _silent403: true }) // the page states the refusal's reason itself
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
 
     a.href = url
-    a.download = `export-leezr-${exp.requested_at?.slice(0, 10) || 'donnees'}.zip`
+
+    const suffix = volume === null ? '' : volume === 'index' ? '-index' : `-volume-${String(volume).padStart(3, '0')}`
+
+    a.download = `export-leezr-${exp.requested_at?.slice(0, 10) || 'donnees'}${suffix}.zip`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -372,12 +377,41 @@ const undoCancel = async () => {
                         </div>
                       </td>
                       <td class="text-body-2">
-                        {{ e.files.length ? t('companyClosure.export.files', { n: e.files.length }) : '—' }} <span class="text-medium-emphasis">{{ size(e.size_bytes) }}</span>
+                        {{ (e.files_total ?? e.files.length) ? t('companyClosure.export.files', { n: e.files_total ?? e.files.length }) : '—' }} <span class="text-medium-emphasis">{{ size(e.size_bytes) }}</span>
                       </td>
                       <td>{{ AVAILABLE.includes(e.status) ? dateTime(e.expires_at) : '—' }}</td>
                       <td class="text-end">
+                        <VMenu
+                          v-if="AVAILABLE.includes(e.status) && e.volumes?.length"
+                          location="bottom end"
+                        >
+                          <template #activator="{ props: menu }">
+                            <VBtn
+                              v-bind="menu"
+                              size="small"
+                              :color="e.status === 'partial' ? 'warning' : 'primary'"
+                              prepend-icon="tabler-download"
+                              append-icon="tabler-chevron-down"
+                              :data-test="`closure-export-volumes-${e.id}`"
+                            >
+                              {{ t('companyClosure.export.volumes', { n: e.volumes.filter(v => v.role === 'data').length }) }}
+                            </VBtn>
+                          </template>
+                          <VList density="compact">
+                            <VListItem
+                              v-for="v in e.volumes"
+                              :key="v.volume"
+                              :prepend-icon="v.role === 'index' ? 'tabler-list-check' : 'tabler-file-zip'"
+                              :data-test="`closure-export-volume-${e.id}-${v.volume}`"
+                              @click="download(e, v.volume)"
+                            >
+                              <VListItemTitle>{{ v.role === 'index' ? t('companyClosure.export.volumeIndex') : t('companyClosure.export.volumeN', { n: v.volume }) }}</VListItemTitle>
+                              <VListItemSubtitle>{{ size(v.size_bytes) }}</VListItemSubtitle>
+                            </VListItem>
+                          </VList>
+                        </VMenu>
                         <VBtn
-                          v-if="AVAILABLE.includes(e.status)"
+                          v-else-if="AVAILABLE.includes(e.status)"
                           size="small"
                           :color="e.status === 'partial' ? 'warning' : 'primary'"
                           prepend-icon="tabler-download"
@@ -386,6 +420,19 @@ const undoCancel = async () => {
                         >
                           {{ e.status === 'partial' ? t('companyClosure.export.downloadPartial') : t('companyClosure.export.download') }}
                         </VBtn>
+                      </td>
+                    </tr>
+                    <!-- ADR-974.4 : how to use a multi-volume export -->
+                    <tr v-if="AVAILABLE.includes(e.status) && e.volumes?.length">
+                      <td colspan="5">
+                        <VAlert
+                          type="info"
+                          variant="tonal"
+                          density="compact"
+                          :data-test="`closure-export-volumes-hint-${e.id}`"
+                        >
+                          {{ t('companyClosure.export.volumesHint', { n: e.volumes.filter(v => v.role === 'data').length }) }}
+                        </VAlert>
                       </td>
                     </tr>
                     <!-- ADR-846 : what is missing and why, BEFORE any download -->

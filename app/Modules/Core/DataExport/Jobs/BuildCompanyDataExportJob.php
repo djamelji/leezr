@@ -2,7 +2,6 @@
 
 namespace App\Modules\Core\DataExport\Jobs;
 
-use App\Core\DataExport\CompanyDataExport;
 use App\Core\Queue\RoutesQueue;
 use App\Modules\Core\DataExport\CompanyDataExportService;
 use Illuminate\Bus\Queueable;
@@ -42,9 +41,6 @@ class BuildCompanyDataExportJob implements ShouldQueue
 
     public function handle(CompanyDataExportService $service): void
     {
-        $export = CompanyDataExport::with('company.market')->find($this->exportId);
-        if ($export && $export->status === CompanyDataExport::PENDING) {
-            $service->build($export, $this->dispatchToken, true);
-        }
+        $service->deliver($this->exportId, $this->dispatchToken); // ADR-974.4 : machine lock, capacity, then the claim
     }
 }

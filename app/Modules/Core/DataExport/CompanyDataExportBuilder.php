@@ -9,7 +9,6 @@ use App\Core\DataExtract\ExtractSink;
 use App\Core\Models\Company;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use ZipArchive;
 
 /**
  * ADR-845 (Leezr 4.2 M8) — builds the full data archive of ONE company (ZIP on the private disk) : one CSV per dataset
@@ -39,40 +38,43 @@ class CompanyDataExportBuilder
 
     public function __construct(private readonly Company $company) {}
 
-    /** @return array{path: string, size: int, manifest: array, guarded: list<string>} */
+    /**
+     * @return array{path: string, size: int, manifest: array, guarded: list<string>, multi: bool, volumes: list<array>}
+     *                                                                                                                   path : the single archive (v2) or index.zip (v3) ; volumes : every published file of the attempt (data volumes, then the index)
+     */
     public function build(CompanyDataExport $export, ?\App\Core\DataExtract\ExtractLease $lease = null): array
     {
         $disk = Storage::disk($export->disk);
         $startedAt = now()->toIso8601String();
         $extractId = (string) Str::uuid();
-        // ADR-974.2 (P1c-5.4b) : the artefacts of an attempt are its own — export / attempt / attempt identity ; a direct build
-        // (no lease) keeps the historical location
-        $relative = $lease
-            ? 'company-exports/'.$this->company->id.'/'.$export->id.'/a'.$lease->attempt.'-'.substr(hash('sha256', $lease->owner), 0, 16).'.zip'
-            : 'company-exports/'.$this->company->id.'/'.$extractId.'.zip';
-        $disk->makeDirectory(dirname($relative));
-        $zip = new ZipArchive;
-        if ($zip->open($disk->path($relative), ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-            throw new \RuntimeException('archive could not be created');
-        }
-        $sink = new ExtractSink($zip);
+        // ADR-974.2 / 974.4 : the artefacts of an attempt are its own directory — export / attempt / attempt identity ; a
+        // direct build (no lease) gets a directory of its own too
+        $base = $lease
+            ? 'company-exports/'.$this->company->id.'/'.$export->id.'/a'.$lease->attempt.'-'.substr(hash('sha256', $lease->owner), 0, 16)
+            : 'company-exports/'.$this->company->id.'/'.$extractId;
+        $disk->makeDirectory($base);
+        $cfg = config('company_lifecycle.export');
+        $target = (int) ($cfg['volume_target_bytes'] ?? 1 << 30);
+        $sink = null;
+        $volumes = new \App\Core\DataExtract\ArchiveVolumes($disk->path($base), $target, (int) ($cfg['max_volumes'] ?? 100), (int) ($cfg['max_total_bytes'] ?? PHP_INT_MAX),
+            function (int $next, int $need) use (&$sink, $disk, $base) {
+                $sink?->checkpoint(); // ADR-974.2 : possession before each new volume
+                \App\Core\DataExtract\ExtractCapacity::assert($disk->path($base), $need); // ADR-974.4
+            });
+        $sink = new ExtractSink($volumes);
         $sink->lease = $lease;
+        $sink->partBytes = $target;
         try {
-            return $this->produce($export, $disk, $relative, $zip, $sink, $extractId, $startedAt);
-        } catch (\App\Core\DataExtract\LeaseLost|\App\Core\DataExtract\LeaseDeadline $e) {
-            // the attempt stops : its OWN unpublished archive is discarded (never another attempt's file)
-            try {
-                $zip->unchangeAll();
-                $zip->close();
-            } catch (\Throwable) {
-                // already closed
-            }
-            $disk->delete($relative);
+            return $this->produce($export, $volumes, $base, $sink, $extractId, $startedAt);
+        } catch (\Throwable $e) {
+            // the attempt stops (lost possession, deadline, limit, withdrawal, failure) : its OWN unpublished files are removed
+            // — never another attempt's
+            $volumes->abandon();
             throw $e;
         }
     }
 
-    private function produce(CompanyDataExport $export, $disk, string $relative, ZipArchive $zip, ExtractSink $sink, string $extractId, string $startedAt): array
+    private function produce(CompanyDataExport $export, \App\Core\DataExtract\ArchiveVolumes $volumes, string $base, ExtractSink $sink, string $extractId, string $startedAt): array
     {
         $sink->holderId = ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id)?->id;
 
@@ -83,9 +85,7 @@ class CompanyDataExportBuilder
             if (ExposurePolicy::isGuarded($dataset)) {
                 // P1b-7 (ADR-966.8) : re-read before EACH locked dataset — a revocation or a lost right during the build counts
                 if ($export->exists && $export->refresh()->status !== CompanyDataExport::RUNNING) { // a stored export only (not a direct build)
-                    $zip->close();
-                    $disk->delete($relative);
-                    throw new ExportWithdrawn;
+                    throw new ExportWithdrawn; // build() removes the attempt's files
                 }
                 if ($refusal = ExposurePolicy::refusal($dataset, $this->company, ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id))) {
                     // a withholding DECIDED by policy is a declared exclusion (like the historical ones), not a delivery failure :
@@ -127,9 +127,7 @@ class CompanyDataExportBuilder
 
         // ADR-846 : nothing usable produced → total failure (the caller marks the export failed, keeps every other archive)
         if (count($this->errors) === $this->attempted) {
-            $zip->close();
-            $disk->delete($relative);
-            throw new \RuntimeException('every dataset failed');
+            throw new \RuntimeException('every dataset failed'); // build() removes the attempt's files
         }
         $missing = $sink->missing;
         foreach ($this->errors as $e) {
@@ -160,24 +158,56 @@ class CompanyDataExportBuilder
             'retention_policy' => config('company_lifecycle.retention.markets.'.($this->company->market_key ?? ''), null),
         ];
 
-        $manifest += \App\Core\DataExtract\ExtractManifest::sections($delivered, $sink, [
-            'id' => $extractId, 'requested_at' => $export->created_at?->toIso8601String() ?? $startedAt, 'started_at' => $startedAt, 'finished_at' => now()->toIso8601String(),
+        $context = ['id' => $extractId, 'requested_at' => $export->created_at?->toIso8601String() ?? $startedAt, 'started_at' => $startedAt,
             'recipient' => $export->recipient_user_id !== null && $export->recipient_user_id !== $export->requested_by_user_id ? 'designated_recipient' : 'owner',
-            'timezone' => $manifest['timezone'], 'failed' => array_column($this->errors, 'part'),
-        ]);
-        // P1c-3 : manifest and readme are archive entries too — hashed with the rest ; SHA256SUMS covers all but itself
+            'timezone' => $manifest['timezone'], 'failed' => array_column($this->errors, 'part')];
         $sink->dataset = null;
-        $sink->put('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        $sink->put(\App\Core\DataExtract\ExtractManifest::README, \App\Core\DataExtract\ExtractManifest::readme($manifest));
-        $zip->addFromString(\App\Core\DataExtract\ExtractManifest::CHECKSUMS, \App\Core\DataExtract\ExtractManifest::checksums($sink->entries));
-        $sink->checkpoint(); // ADR-974.2 : before the (blocking) close
-        $zip->close();
-        $sink->checkpoint(); // and after it : an expiry during the close forbids the publication
+        $M = \App\Core\DataExtract\ExtractManifest::class;
+        $encode = fn (array $m) => json_encode($m, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        $done = $volumes->finish(
+            // mono : EXACTLY the historical archive (contract v2) — manifest and readme are entries too ; SHA256SUMS covers all but itself
+            function (\App\Core\DataExtract\ArchiveVolumes $v) use (&$manifest, $delivered, $sink, $context, $M, $encode) {
+                $manifest += $M::sections($delivered, $sink, $context + ['finished_at' => now()->toIso8601String()]);
+                $sink->put('manifest.json', $encode($manifest));
+                $sink->put($M::README, $M::readme($manifest));
+                $v->addString($M::CHECKSUMS, $M::checksums($sink->entries));
+                $sink->checkpoint(); // ADR-974.2 : before the (blocking) close
+            },
+            // multi (v3) : every data volume closed and hashed ; the index holds the global manifest, the readme and the global
+            // SHA256SUMS (business files + manifest + readme). index.zip's own fingerprint is recorded outside it (no loop).
+            function (\ZipArchive $index, array $closed) use (&$manifest, $delivered, $sink, $context, $M, $encode) {
+                $sink->checkpoint();
+                $manifest['format_version'] = $M::VERSION_MULTI;
+                $manifest += $M::sections($delivered, $sink, $context + ['finished_at' => now()->toIso8601String(), 'version' => $M::VERSION_MULTI]);
+                $manifest['volumes'] = [
+                    'index' => $M::INDEX,
+                    'data' => array_map(fn ($v) => ['number' => $v['number'], 'name' => $v['name'], 'bytes' => $v['bytes'], 'sha256' => $v['sha256'], 'entries' => $v['entries']], $closed),
+                    'reconstruction' => \App\Core\DataExtract\ExtractText::t('manifest.reconstruction', 'extract every volume and :index into the same folder', ['index' => $M::INDEX]),
+                    'integrity_files' => \App\Core\DataExtract\ArchiveVolumes::INTEGRITY_DIR.'/volume-NNN/{VOLUME.txt,SHA256SUMS}',
+                ];
+                $manifest['integrity']['covers'] = \App\Core\DataExtract\ExtractText::t('manifest.covers_multi', 'every business file of every volume, plus manifest.json and :readme of the index ; not :sums itself nor the per-volume control files (:dir), which each volume checks on its own', ['readme' => $M::README, 'sums' => $M::CHECKSUMS, 'dir' => \App\Core\DataExtract\ArchiveVolumes::INTEGRITY_DIR]);
+                $json = $encode($manifest);
+                $readme = $M::readme($manifest);
+                $index->addFromString('manifest.json', $json);
+                $index->addFromString($M::README, $readme);
+                $all = $sink->entries + ['manifest.json' => ['sha256' => hash('sha256', $json)], $M::README => ['sha256' => hash('sha256', $readme)]];
+                $index->addFromString($M::CHECKSUMS, $M::checksums($all));
+            },
+        );
+        $sink->checkpoint(); // ADR-974.2 : after the last close — an expiry during it forbids the publication
+
+        $files = array_map(fn ($v) => ['role' => 'data', 'number' => $v['number'], 'name' => $v['name'], 'path' => $base.'/'.$v['name'], 'bytes' => $v['bytes'], 'sha256' => $v['sha256'], 'entries' => $v['entries']], $done['volumes']);
+        if ($done['multi']) {
+            $files[] = ['role' => 'index', 'number' => 0, 'name' => $done['index']['name'], 'path' => $base.'/'.$done['index']['name'], 'bytes' => $done['index']['bytes'], 'sha256' => $done['index']['sha256'], 'entries' => 3];
+        }
+        $main = $done['multi'] ? end($files) : $files[0];
 
         // guarded : the datasets delivered whose delivery depends on the recipient (confidential / sensitive, or a business permission), kept with the export (not in the archive's manifest,
         // unchanged until v2) and re-checked at download (ADR-966.8, ADR-966.10)
-        return ['path' => $relative, 'size' => $disk->size($relative), 'manifest' => $manifest, 'guarded' => $guarded, 'self_scopes' => $selfScopes,
-            'document_provenance' => self::DOCUMENT_PROVENANCE, 'delivered_documents' => array_keys($sink->delivered)];
+        return ['path' => $main['path'], 'size' => $main['bytes'], 'manifest' => $manifest, 'guarded' => $guarded, 'self_scopes' => $selfScopes,
+            'document_provenance' => self::DOCUMENT_PROVENANCE, 'delivered_documents' => array_keys($sink->delivered),
+            'multi' => $done['multi'], 'volumes' => $files];
     }
 
     private function attempt(string $part, callable $fn): void
@@ -185,7 +215,7 @@ class CompanyDataExportBuilder
         $this->attempted++;
         try {
             $fn();
-        } catch (\App\Core\DataExtract\LeaseLost|\App\Core\DataExtract\LeaseDeadline $e) {
+        } catch (\App\Core\DataExtract\LeaseLost|\App\Core\DataExtract\LeaseDeadline|\App\Core\DataExtract\ExtractArchiveFailure $e) { // ADR-974.4 : the archive itself failed : fatal
             throw $e; // ADR-974.2 : not a dataset failure — the whole attempt stops
         } catch (\Throwable $e) {
             report($e);

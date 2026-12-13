@@ -85,6 +85,9 @@ class DataExtractVolumeP1c5Bench extends TestCase
             pcntl_alarm(1);
         });
         pcntl_alarm(1);
+        if ($target = getenv('BENCH_VOLUME_TARGET')) { // ADR-974.4 : multi-volume measure at a reduced target
+            config(['company_lifecycle.export.volume_target_bytes' => (int) $target]);
+        }
         $t1 = microtime(true);
         app(CompanyDataExportService::class)->build($export);
         $build = microtime(true) - $t1;
@@ -99,27 +102,42 @@ class DataExtractVolumeP1c5Bench extends TestCase
         $this->assertContains($export->status, [CompanyDataExport::READY, CompanyDataExport::PARTIAL], (string) $export->error);
         $zipPath = Storage::disk('local')->path($export->path);
         $manifestColumn = strlen((string) DB::table('company_data_exports')->where('id', $export->id)->value('manifest'));
+        $volumeRows = \App\Core\DataExport\CompanyDataExportVolume::where('company_data_export_id', $export->id)->orderBy('number')->get();
+        $dataVolumes = $volumeRows->where('role', 'data')->values();
 
-        // ── independent integrity check (streamed hash of every entry against the manifest) ──
+        // ── independent integrity check (streamed hash of every entry against the manifest, every volume) ──
         $t2 = microtime(true);
         $zip = new ZipArchive;
-        $zip->open($zipPath);
+        $zip->open($zipPath); // the single archive, or the index
         $manifest = json_decode($zip->getFromName('manifest.json'), true);
+        $zip->close();
         $declared = collect($manifest['integrity']['files'] ?? [])->keyBy('path');
         $checked = 0;
-        foreach ($declared as $path => $f) {
-            $h = hash_init('sha256');
-            $s = $zip->getStream($path);
-            while (! feof($s)) {
-                hash_update($h, fread($s, 1 << 20));
+        $entries = 0;
+        foreach ($dataVolumes as $v) {
+            $file = Storage::disk('local')->path($v->path);
+            $this->assertSame($v->sha256, hash_file('sha256', $file), "volume {$v->number}");
+            $zip = new ZipArchive;
+            $zip->open($file);
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $path = $zip->getNameIndex($i);
+                if (! $declared->has($path)) {
+                    continue; // root SHA256SUMS (v2) / per-volume control files (v3)
+                }
+                $h = hash_init('sha256');
+                $s = $zip->getStream($path);
+                while (! feof($s)) {
+                    hash_update($h, fread($s, 1 << 20));
+                }
+                fclose($s);
+                $this->assertSame($declared[$path]['sha256'], hash_final($h), "integrity of $path");
+                $checked++;
             }
-            fclose($s);
-            $this->assertSame($f['sha256'], hash_final($h), "integrity of $path");
-            $checked++;
+            $entries += $zip->numFiles;
+            $zip->close();
         }
+        $this->assertSame($declared->count(), $checked, 'every declared entry found in a volume');
         $integrity = microtime(true) - $t2;
-        $entries = $zip->numFiles;
-        $zip->close();
 
         // ── download-time conformity (rebuilds the document gate, as the controller does) ──
         $queries = 0;
@@ -170,7 +188,12 @@ class DataExtractVolumeP1c5Bench extends TestCase
             'generation_s' => round($generation, 2),
             'build_s' => round($build, 2), 'php_peak_mb' => round(($peak - $base) / 1048576, 1), 'php_peak_total_mb' => round($peak / 1048576, 1),
             'process_rss_max_mb' => round($rss / 1048576, 1), 'process_rss_max_before_build_mb' => round($rssBefore / 1048576, 1), 'queries' => $buildQueries, 'sql_ms' => (int) $buildSqlMs,
-            'tmp_peak_mb' => round($tmpPeak / 1048576, 1), 'archive_mb' => round(filesize($zipPath) / 1048576, 1), 'entries' => $entries,
+            'tmp_peak_mb' => round($tmpPeak / 1048576, 1), 'archive_mb' => round($volumeRows->sum('size_bytes') / 1048576, 1), 'entries' => $entries,
+            'volume_target_mb' => round((int) config('company_lifecycle.export.volume_target_bytes') / 1048576, 1), 'volumes' => $dataVolumes->count(),
+            'index' => $volumeRows->contains('role', 'index'), 'format_version' => $manifest['format_version'] ?? null,
+            'largest_volume_mb' => round((int) $dataVolumes->max('size_bytes') / 1048576, 1),
+            'manifest_column_parts_kb' => ['delivered_documents' => round(strlen(json_encode($export->manifest['delivered_documents'] ?? [])) / 1024, 1),
+                'files' => round(strlen(json_encode($export->manifest['files'] ?? [])) / 1024, 1)],
             'source_document_mb' => round($docBytes / 1048576, 1), 'documents_delivered' => $delivered, 'status' => $export->status,
             'manifest_column_kb' => round($manifestColumn / 1024, 1),
             'integrity_check_s' => round($integrity, 2), 'integrity_entries' => $checked,

@@ -145,19 +145,84 @@ class CompanyDataExportService
      * a request that was never claimed (PENDING, attempt 0) AND that this very delivery was dispatched for. A RUNNING
      * request is never touched here (its own attempt or the reconciliation decides).
      */
-    public function failUnclaimedDelivery(int $exportId, ?string $dispatchToken): bool
+    public function failUnclaimedDelivery(int $exportId, ?string $dispatchToken, string $reason = 'job_failed'): bool
     {
         $failed = CompanyDataExport::whereKey($exportId)->where('status', CompanyDataExport::PENDING)->where('attempt', 0)
             ->when($dispatchToken !== null, fn ($q) => $q->where('dispatch_token', $dispatchToken), fn ($q) => $q->whereNull('dispatch_token'))
-            ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => 'job_failed']);
+            ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => $reason]);
         if ($failed === 1) {
             $export = CompanyDataExport::find($exportId);
             app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $export->id, [
-                'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed', 'reason' => 'job_failed'],
+                'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed', 'reason' => $reason],
             ]);
         }
 
         return $failed === 1;
+    }
+
+    /**
+     * ADR-974.4 (P1c-5.5) — a queued delivery : eligibility (still PENDING, dispatched for THIS delivery), then the machine
+     * lock (one generation per machine, every environment), the initial capacity, and only then the claim (lease +
+     * fencing, ADR-974.2 — the lock never replaces them). The lock is held until the attempt ends (published, failed or
+     * cleaned up). A lock held by another generation defers this delivery (no claim, no attempt) ; a lock that cannot be
+     * used fails the delivery explicitly (never continued without protection).
+     */
+    public function deliver(int $exportId, ?string $dispatchToken): void
+    {
+        $export = CompanyDataExport::with('company.market')->find($exportId);
+        if (! $export || $export->status !== CompanyDataExport::PENDING || $export->dispatch_token !== $dispatchToken) {
+            return; // revoked, published, superseded : this delivery has nothing to do
+        }
+        $lock = \App\Core\DataExtract\ExtractMachineLock::tryAcquire(); // ExtractLockUnavailable : the job fails, failed() closes the request
+        if ($lock === null) {
+            $this->deferDelivery($exportId, $dispatchToken);
+
+            return;
+        }
+        try {
+            try {
+                \App\Core\DataExtract\ExtractCapacity::assert(Storage::disk($export->disk)->path('company-exports'), (int) config('company_lifecycle.export.volume_target_bytes'));
+            } catch (\App\Core\DataExtract\ExtractLimitExceeded $e) {
+                $this->failUnclaimedDelivery($exportId, $dispatchToken, $e->limit); // explicit, before any attempt
+
+                return;
+            }
+            $this->build($export, $dispatchToken, true);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * ADR-974.4 — a delivery that waits for the machine lock is REPLACED, not retried (tries=1 : a release() would fail it) :
+     * in one transaction, the request's dispatch_token rotates (only if still PENDING with THIS delivery's token) and ONE
+     * delayed delivery carrying the new token is queued. The old delivery becomes harmless (its token no longer claims nor
+     * fails anything) ; a revoked or published request is never re-queued ; two waiting copies of a delivery cannot both
+     * rotate (one UPDATE wins), so jobs never multiply. The rotation and the queued job commit TOGETHER : the database queue
+     * must live on the request's own connection (refused otherwise — never a rotated token without its delivery).
+     */
+    public function deferDelivery(int $exportId, ?string $dispatchToken): bool
+    {
+        $job = new BuildCompanyDataExportJob($exportId, $next = self::newDispatchToken());
+        $queue = config('queue.connections.'.($job->connection ?? config('queue.default')));
+        $own = (new CompanyDataExport)->getConnectionName() ?? config('database.default');
+        if (($queue['driver'] ?? null) !== 'database' || ($queue['connection'] ?? null ?: config('database.default')) !== $own) {
+            // never a synchronous loop, never a token rotated in one transaction and its delivery queued outside it
+            throw new \LogicException('a deferred delivery needs the database queue on the request\'s connection');
+        }
+        $delay = (int) config('company_lifecycle.export.lock_retry_seconds', 45) + random_int(0, (int) config('company_lifecycle.export.lock_retry_jitter_seconds', 15));
+
+        return DB::connection($own)->transaction(function () use ($exportId, $dispatchToken, $next, $job, $delay) {
+            $rotated = CompanyDataExport::whereKey($exportId)->where('status', CompanyDataExport::PENDING)->where('attempt', 0)
+                ->when($dispatchToken !== null, fn ($q) => $q->where('dispatch_token', $dispatchToken), fn ($q) => $q->whereNull('dispatch_token'))
+                ->update(['dispatch_token' => $next]);
+            if ($rotated !== 1) {
+                return false;
+            }
+            app(\Illuminate\Contracts\Bus\Dispatcher::class)->dispatch($job->delay($delay));
+
+            return true;
+        });
     }
 
     /** run by the job ; a crash marks the export failed (never left « running » forever) */
@@ -186,7 +251,7 @@ class CompanyDataExportService
             // ITS own file. Nothing is adopted before the publication is known to be allowed.
             $published = DB::transaction(function () use ($export, $lease, $result, $status) {
                 $delivered = self::held(CompanyDataExport::query(), $lease)->update(['status' => $status, 'path' => $result['path'],
-                    'size_bytes' => $result['size'], 'manifest' => json_encode($result['manifest'] + ($result['guarded'] ? ['guarded_datasets' => $result['guarded']] : [])
+                    'size_bytes' => array_sum(array_column($result['volumes'] ?? [['bytes' => $result['size']]], 'bytes')), 'manifest' => json_encode(self::storedManifest($result) + ($result['guarded'] ? ['guarded_datasets' => $result['guarded']] : [])
                         + (($result['self_scopes'] ?? []) ? ['self_scopes' => $result['self_scopes']] : [])
                         + (isset($result['document_provenance']) ? ['document_provenance' => $result['document_provenance'], 'delivered_documents' => $result['delivered_documents'] ?? []] : [])), 'finished_at' => now(),
                     'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days')), 'lease_expires_at' => null]);
@@ -195,17 +260,23 @@ class CompanyDataExportService
                 }
                 // ADR-963 — an export lives until its TTL then is purged : a TEMPORARY file (registered, physically counted,
                 // outside the commercial quota ; bounded by the TTL and the existing purge)
-                app(\App\Core\Storage\TenantStorage::class)->adopt($export->company_id, $export->disk, $result['path'], 'exports',
-                    \App\Core\Storage\StoragePurpose::Temporary, 'system');
+                // ADR-974.4 — every published file (data volumes, index) : recorded for THIS attempt and adopted, all or nothing
+                foreach ($result['volumes'] ?? [['role' => 'data', 'number' => 1, 'name' => basename($result['path']), 'path' => $result['path'], 'bytes' => $result['size'], 'sha256' => hash_file('sha256', Storage::disk($export->disk)->path($result['path'])), 'entries' => 0]] as $v) {
+                    \App\Core\DataExport\CompanyDataExportVolume::create(['company_data_export_id' => $export->id, 'attempt' => $lease->attempt,
+                        'role' => $v['role'], 'number' => $v['number'], 'name' => $v['name'], 'disk' => $export->disk, 'path' => $v['path'],
+                        'size_bytes' => $v['bytes'], 'sha256' => $v['sha256'], 'entries' => $v['entries']]);
+                    app(\App\Core\Storage\TenantStorage::class)->adopt($export->company_id, $export->disk, $v['path'], 'exports',
+                        \App\Core\Storage\StoragePurpose::Temporary, 'system');
+                }
                 app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_READY, 'company_data_export', (string) $export->id, [
                     'actorType' => 'system', 'actorId' => null,
-                    'metadata' => ['result' => $status, 'missing' => $result['manifest']['missing'], 'files' => count($result['manifest']['files']), 'errors' => count($result['manifest']['errors']), 'size_bytes' => $result['size'], 'attempt' => $lease->attempt],
+                    'metadata' => ['result' => $status, 'missing' => $result['manifest']['missing'], 'files' => count($result['manifest']['files']), 'errors' => count($result['manifest']['errors']), 'size_bytes' => array_sum(array_column($result['volumes'] ?? [['bytes' => $result['size']]], 'bytes')), 'volumes' => count(array_filter($result['volumes'] ?? [1], fn ($v) => ($v['role'] ?? 'data') === 'data')), 'attempt' => $lease->attempt],
                 ]);
 
                 return true;
             });
             if (! $published) {
-                Storage::disk($export->disk)->delete($result['path']); // this attempt's own, never published file
+                $this->dropAttemptFiles($export->disk, $result); // this attempt's own, never published files
 
                 return;
             }
@@ -223,14 +294,18 @@ class CompanyDataExportService
             return; // ADR-974.2 : no longer ours (reconciled, revoked, expired) : nothing published, nothing touched
         } catch (\Throwable $e) {
             if (isset($result['path']) && ! ($published ?? false)) {
-                Storage::disk($export->disk)->delete($result['path']); // e.g. a failure inside the publication transaction (rolled back)
+                $this->dropAttemptFiles($export->disk, $result); // e.g. a failure inside the publication transaction (rolled back)
             }
             report($e);
             // the attempt declares ITS OWN failure (token + identity ; an expired lease may still be closed by its owner,
             // never by anyone else) — LeaseDeadline included
             if (self::held(CompanyDataExport::query(), $lease, false)
                 ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'lease_expires_at' => null,
-                    'error' => $e instanceof \App\Core\DataExtract\LeaseDeadline ? 'deadline' : mb_substr($e->getMessage(), 0, 500)]) === 0) {
+                    'error' => match (true) {
+                        $e instanceof \App\Core\DataExtract\LeaseDeadline => 'deadline',
+                        $e instanceof \App\Core\DataExtract\ExtractLimitExceeded => $e->limit, // ADR-974.4 : explicit, never truncated
+                        default => mb_substr($e->getMessage(), 0, 500),
+                    }]) === 0) {
                 return; // revoked / reconciled meanwhile : it stays so
             }
             app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $export->id, [
@@ -241,23 +316,31 @@ class CompanyDataExportService
         }
     }
 
-    /** deletes the archive FILES whose link expired ; rows stay (status expired) as a trace. Returns files removed. */
+    /**
+     * deletes the archive FILES whose link expired ; rows stay (status expired) as a trace. Returns exports expired.
+     * ADR-974.4 : the logical transition first (no access from that moment), then the physical release of each file
+     * (idempotent ; a failed deletion stays a registered orphan, never accessible again — its volume row keeps the reference).
+     */
     public function pruneExpired(): int
     {
         $removed = 0;
         CompanyDataExport::whereIn('status', CompanyDataExport::AVAILABLE)->where('expires_at', '<=', now())->each(function (CompanyDataExport $e) use (&$removed) {
-            $this->dropFile($e);
-            $e->update(['status' => CompanyDataExport::EXPIRED, 'path' => null]);
-            $removed++;
+            $path = $e->path;
+            if (CompanyDataExport::whereKey($e->id)->whereIn('status', CompanyDataExport::AVAILABLE)->update(['status' => CompanyDataExport::EXPIRED, 'path' => null]) === 1) {
+                $removed++;
+            }
+            $this->dropFiles($e, $path);
         });
 
         return $removed;
     }
 
+    /** ADR-974.4 : revoked first (access closed at once), files released after — a physical failure never restores access */
     public function revoke(CompanyDataExport $export): void
     {
-        $this->dropFile($export);
+        $path = $export->path;
         $export->update(['status' => CompanyDataExport::REVOKED, 'path' => null, 'expires_at' => now()]);
+        $this->dropFiles($export, $path);
     }
 
     /**
@@ -317,10 +400,54 @@ class CompanyDataExportService
         return $export->fresh();
     }
 
-    private function dropFile(CompanyDataExport $e): void
+    /** ADR-974.4 — every published file of the export (its volume rows ; a historical export : its single path) */
+    private function dropFiles(CompanyDataExport $e, ?string $legacyPath): void
     {
-        if ($e->path && str_starts_with($e->path, 'company-exports/'.$e->company_id.'/')) {
-            app(\App\Core\Storage\TenantStorage::class)->release($e->disk, $e->path); // ADR-963 : deleted, then uncounted
+        $paths = \App\Core\DataExport\CompanyDataExportVolume::where('company_data_export_id', $e->id)->pluck('path')->all();
+        if ($legacyPath) {
+            $paths[] = $legacyPath;
         }
+        foreach (array_unique($paths) as $path) {
+            if (str_starts_with($path, 'company-exports/'.$e->company_id.'/')) {
+                try {
+                    app(\App\Core\Storage\TenantStorage::class)->release($e->disk, $path); // ADR-963 : deleted, then uncounted (idempotent)
+                } catch (\Throwable $x) {
+                    report($x); // an orphan for the secure cleanup (P1c-5.7) : the export is already closed
+                }
+            }
+        }
+    }
+
+    /** an attempt's never-published files : its volumes / index, then its directory */
+    private function dropAttemptFiles(string $disk, array $result): void
+    {
+        $fs = Storage::disk($disk);
+        foreach ($result['volumes'] ?? [['path' => $result['path']]] as $v) {
+            $fs->delete($v['path']);
+        }
+        $dir = dirname($result['path']);
+        if (str_starts_with($dir, 'company-exports/') && $fs->files($dir) === []) {
+            $fs->deleteDirectory($dir);
+        }
+    }
+
+    /**
+     * ADR-974.4 — what the request row keeps of the manifest. Single volume : unchanged (v2). Multi-volume : a synthesis
+     * — the detailed manifest lives in index.zip — keeping what the download checks need (files of documents for
+     * ArchiveConformity, outcome, missing, errors) ; the security proofs (guarded datasets, self scopes, provenance,
+     * delivered documents) are added by the caller as before (they still grow with the documents : measured, P1c-5.9).
+     */
+    private static function storedManifest(array $result): array
+    {
+        $m = $result['manifest'];
+        if (! ($result['multi'] ?? false)) {
+            return $m;
+        }
+
+        return ['format_version' => $m['format_version'], 'company' => $m['company'] ?? null, 'generated_at' => $m['generated_at'] ?? null,
+            'outcome' => $m['outcome'], 'missing' => $m['missing'], 'errors' => $m['errors'], 'exclusions' => $m['exclusions'] ?? [],
+            'files' => array_values(array_map(fn ($f) => ['path' => $f['path']], array_filter($m['files'], fn ($f) => str_starts_with((string) ($f['path'] ?? ''), 'documents/')))),
+            'files_total' => count($m['files']), 'volumes' => array_map(fn ($v) => ['number' => $v['number'], 'bytes' => $v['bytes']], $m['volumes']['data']),
+            'detailed_manifest' => \App\Core\DataExtract\ExtractManifest::INDEX];
     }
 }

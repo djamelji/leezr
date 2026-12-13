@@ -37734,3 +37734,89 @@ Il attend seul sa configuration et rejoint l'application attribuée dès sa modi
 - Les modifications ordinaires n'en demandent aucune.
 - Toute modification d'écran est historisée et réversible, sans jamais rouvrir un droit retiré.
 - Tests : `Adr96711RemoteConfigurationTest`. Recette : `tests/e2e/m2-remote-config.spec.js`, captures `e2e-m2/`.
+
+### ADR-974.4 — P1c-5.5 : extraction en plusieurs volumes, verrou machine, capacité disque (2026-12-13)
+
+**Contexte.** Une extraction est produite en UNE archive ZIP. Au-delà d'une certaine taille, cette archive devient difficile à télécharger, à stocker et à vérifier. Rien ne bornait non plus la place disque consommée par une génération, ni le nombre de générations simultanées sur une machine dont DEV et PROD partagent le disque. Le cadrage architectural a été fait avec ChatGPT ; l'arbitrage « A + B » sur la capacité a été validé.
+
+**Décision.**
+
+1. **Volumes (`ArchiveVolumes`).**
+   - Les entrées sont ajoutées au volume courant.
+   - Une entrée qui ferait dépasser la cible (`export.volume_target_bytes`, 1 Gio par défaut, octets non compressés) ferme d'abord le volume et en ouvre un nouveau.
+   - Aucune entrée n'est jamais coupée : documents binaires et JSON restent indivisibles. Une entrée plus grosse que la cible occupe seule son volume, sous les limites absolues.
+   - Les fichiers qui alimentent un volume sont supprimés dès sa fermeture.
+   - Un même chemin ne peut apparaître qu'une fois dans tout l'ensemble des volumes (invariant, LogicException sinon).
+2. **Mono-volume = v2, inchangé.** Tant qu'aucun volume n'a été fermé, l'archive est exactement la v2 historique : `manifest.json`, `LISEZMOI.txt` et `SHA256SUMS` à la racine, `format_version` 2, manifeste complet en base. La seule différence est l'emplacement de stockage : un répertoire par tentative, avec `volume-001.zip`. L'ancien lien de téléchargement, sans paramètre, fonctionne toujours.
+3. **Multi-volumes = contrat v3.**
+   - `volume-NNN.zip` sont des ZIP standard et indépendants. Chacun contient `_integrity/volume-NNN/VOLUME.txt` et `SHA256SUMS`, avec des chemins relatifs à la racine commune d'extraction : `shasum -a 256 -c _integrity/volume-NNN/SHA256SUMS` vérifie le volume seul.
+   - `index.zip` est écrit après la fermeture et l'empreinte de tous les volumes. Il contient le manifeste v3 (section `volumes`, et `files[].part` pour les CSV découpés), le LISEZMOI multi-volumes et le `SHA256SUMS` global (fichiers métier, manifeste, LISEZMOI).
+   - L'empreinte de `index.zip` n'est enregistrée qu'en base, pour éviter toute référence circulaire.
+4. **CSV découpés.**
+   - Au-delà de la cible : `nom.part-0001.csv`, etc.
+   - Chaque partie est un CSV complet : BOM, même en-tête, lignes entières, garde contre les formules (CsvCell).
+   - Une partie est fermée AVANT la ligne qui la ferait dépasser.
+   - Un CSV qui tient en une partie garde son nom historique.
+5. **Limites absolues** : `max_volumes` (100) et `max_total_bytes` (100 Gio), en plus des limites existantes (documents `max_document_bytes`, échéance de 1740 s).
+   - Les atteindre fait échouer l'extraction explicitement : `error` = `max_volumes`, `max_total_bytes` ou `insufficient_disk`. Rien n'est jamais tronqué.
+   - Une défaillance de l'archive elle-même (`ExtractArchiveFailure` : écriture incomplète, ENOSPC, création ou fermeture d'un ZIP impossible) est fatale pour toute la tentative. Elle n'est jamais rapportée comme l'erreur d'un seul dataset, car l'archive ne serait plus fiable.
+6. **Table `company_data_export_volumes`** : export, attempt, role (`data` ou `index`), number, name, disk, path, size, sha256, entries ; unicité (export, attempt, role, number).
+   - Elle n'est écrite que par la transaction de publication protégée (ADR-974.2) : UPDATE protégé, puis une ligne par fichier et l'adoption TenantStorage de chacun. Un échec annule tout ; la tentative supprime alors ses propres fichiers.
+   - `export.path` désigne l'archive unique ou l'index ; `size_bytes` est la somme des fichiers publiés.
+7. **Manifeste en base.**
+   - Mono : inchangé.
+   - Multi : une synthèse (outcome, missing, errors, exclusions, chemins documentaires pour ArchiveConformity, files_total, tailles des volumes, `detailed_manifest: index.zip`), plus les preuves de sécurité, comme avant.
+   - Limite mesurée : `delivered_documents` grandit encore linéairement avec les documents (4,4 Ko au palier S). Leur consolidation relève de P1c-5.9. Le problème des manifestes volumineux n'est donc pas résolu pour ces structures.
+8. **Téléchargement** : `?volume=N` ou `?volume=index`.
+   - Validation stricte : `^(index|[1-9][0-9]{0,3})$`, sinon 422.
+   - Le fichier est cherché uniquement parmi les fichiers publiés par la tentative qui a publié ; aucun chemin n'est accepté.
+   - Mêmes contrôles qu'avant : destinataire, expiration, provenance, exposition, documents retirés.
+   - Un audit par volume ; nom de fichier `export-<slug>-<date>-volume-00N.zip` ou `-index.zip`.
+   - Un export multi-volumes sans paramètre répond 422 `volume_required`.
+   - Throttle passé de 10 à 60 par minute, pour permettre de télécharger les volumes d'une extraction.
+9. **Révocation et purge** : transition logique d'abord (statut, `path` nul), puis libération idempotente de chaque fichier.
+   - Les lignes de volumes gardent les références nécessaires au nettoyage.
+   - Un échec physique laisse un orphelin enregistré, repris en P1c-5.7, et ne rétablit jamais l'accès.
+10. **Verrou machine (`ExtractMachineLock`)** : `flock` non bloquant sur `export.machine_lock`. Par défaut `storage/app/locks/company-export-generation.lock` : stockage partagé de l'environnement, stable entre releases et rollbacks.
+    - Pour qu'un même verrou couvre DEV et PROD sur un même VPS, les deux environnements doivent pointer vers le même chemin, hors de tout répertoire de release, avec des permissions de groupe adaptées. Voir le runbook ci-dessous. Aucune modification PROD sans accord du propriétaire.
+    - Le fichier n'est jamais supprimé : une suppression suivie d'une recréation laisserait deux processus verrouiller deux inodes différents.
+    - Le descripteur est tenu d'avant le claim jusqu'à la fin de la tentative. Le noyau le libère à la fermeture du descripteur, y compris à la mort du processus.
+    - « Occupé » (null) est distinct de « inutilisable » (`ExtractLockUnavailable`). Dans le second cas, la livraison échoue explicitement (`job_failed`) ; elle ne continue jamais sans protection.
+    - C'est un verrou LOCAL, pas un verrou distribué.
+11. **Ordre** : éligibilité (PENDING et jeton de cette livraison), verrou machine, capacité initiale, claim (bail et fencing, ADR-974.2, toujours obligatoires), génération, publication ou échec, libération du verrou.
+12. **Report d'une livraison bloquée par le verrou.** Avec tries=1, un `release()` ferait échouer la livraison ; elle est donc remplacée, pas réessayée.
+    - Dans UNE transaction, sur la connexion de la demande : le `dispatch_token` change, uniquement si la demande est toujours PENDING avec le jeton de cette livraison et attempt=0. UNE livraison différée (45 s + jitter de 0 à 15 s) portant le nouveau jeton est mise en file.
+    - Le report est refusé si la queue n'est pas la queue `database` de cette même connexion. Il n'y a donc jamais de jeton changé sans sa livraison, ni de boucle synchrone.
+    - L'ancienne livraison devient inoffensive : elle ne peut plus ni réclamer la demande, ni la faire échouer, ni la reporter.
+    - Les livraisons ne se multiplient pas : un seul UPDATE l'emporte. Une demande révoquée ou publiée n'est jamais remise en file. Aucune tentative n'est consommée.
+    - Équité : pas d'ordre FIFO global entre environnements ; une attente prolongée est possible derrière une longue extraction (au plus 1740 s par génération).
+13. **Capacité (`ExtractCapacity`)** : contrôle avant le claim, avant chaque volume, avant une entrée indivisible plus grosse que la cible, et avant l'index.
+    - Besoin estimé : les fichiers de construction (temporaire) et le ZIP écrit à la fermeture (disque des exports) coexistent jusqu'à la fermeture. Ils sont comptés deux fois s'ils sont sur le même système de fichiers, une fois sur chacun sinon. S'y ajoutent +1 % et 64 Kio de surcoût libzip, plus `disk_margin_bytes` (2 Gio).
+    - Un répertoire pas encore créé est mesuré sur son plus proche parent existant. Une capacité inconnue est traitée comme insuffisante.
+    - C'est un contrôle, pas une réservation. La base de données, les logs, les backups et les téléversements peuvent encore remplir le disque ; c'est pourquoi chaque écriture et chaque fermeture de ZIP est vérifiée.
+
+**Runbook (DEV, préparé ; PROD conditionné à l'accord du propriétaire).**
+- Créer un répertoire commun hors des releases : `/var/lib/leezr/locks`, propriétaire de l'utilisateur des workers, groupe commun, mode 2770.
+- Définir `COMPANY_EXPORT_MACHINE_LOCK=/var/lib/leezr/locks/company-export-generation.lock` dans l'environnement de chaque environnement qui partage le disque.
+- Vérifier sur la machine : `flock -n <fichier> true` réussit hors génération et échoue pendant une génération.
+- Ne jamais supprimer ce fichier.
+
+**Preuves.** `tests/Feature/Adr974VolumesTest.php` (20 tests) :
+- mono-volume identique à la v2 ;
+- multi-volumes vérifiables seul à seul, index, sommes globales, absence de collision de chemins, synthèse en base, adoption ;
+- parties CSV complètes ;
+- entrées indivisibles ;
+- limites absolues ;
+- capacité insuffisante avant et pendant la génération (injection contrôlée, aucun disque réellement saturé) ;
+- système de fichiers partagé, capacité inconnue, répertoire absent ;
+- échec de fermeture d'un ZIP ;
+- deux processus PHP indépendants sur le même verrou ;
+- mort brutale du détenteur puis acquisition ;
+- verrou inutilisable ;
+- report sans claim ni tentative, ancienne livraison inoffensive, pas de multiplication, révocation pendant l'attente ;
+- rotation du jeton et mise en file liées par la transaction ;
+- deux environnements simulés ;
+- téléchargement par volume (validation stricte, chaque export ne sert que ses propres fichiers, attempt non publié refusé, audit par volume, nom de fichier, lien historique) ;
+- révocation logique puis libération idempotente, purge.
+
+Benchmark au palier L avec une cible réduite : `docs/bmad/p1c5-bench/`.

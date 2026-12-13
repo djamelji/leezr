@@ -52,6 +52,12 @@ class CompanyDataExport extends Model
             'attempt' => 'integer', 'lease_expires_at' => 'datetime', 'last_heartbeat_at' => 'datetime'];
     }
 
+    /** ADR-974.4 — the published files of the attempt that published (data volumes, then the index when multi-volume) */
+    public function volumes(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(CompanyDataExportVolume::class, 'company_data_export_id')->where('attempt', $this->attempt ?? 0)->orderByRaw("role = 'index'")->orderBy('number');
+    }
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
@@ -109,9 +115,14 @@ class CompanyDataExport extends Model
             'size_bytes' => $this->size_bytes, 'requested_at' => $this->created_at?->toIso8601String(), 'finished_at' => $this->finished_at?->toIso8601String(),
             'expires_at' => $this->expires_at?->toIso8601String(), 'download_count' => $this->download_count,
             'requested_by' => $this->requester ? trim($this->requester->first_name.' '.$this->requester->last_name) : null,
-            'files' => array_values(array_map(fn ($f) => array_intersect_key($f, array_flip(['path', 'format', 'rows', 'description'])), $this->manifest['files'] ?? [])),
+            'files' => isset($this->manifest['detailed_manifest']) ? [] : array_values(array_map(fn ($f) => array_intersect_key($f, array_flip(['path', 'format', 'rows', 'description'])), $this->manifest['files'] ?? [])),
             'exclusions' => $this->manifest['exclusions'] ?? [], 'errors' => $this->manifest['errors'] ?? [], 'error' => $this->status === self::FAILED ? 'generation_failed' : null,
             'recipient' => $this->recipient ? trim($this->recipient->first_name.' '.$this->recipient->last_name) : null,
+            // ADR-974.4 : a multi-volume extraction lists its downloadable files (never a path) ; its detailed file list is in the index
+            'files_total' => $this->manifest['files_total'] ?? count($this->manifest['files'] ?? []),
+            'volumes' => isset($this->manifest['detailed_manifest']) && in_array($this->status, self::AVAILABLE, true)
+                ? $this->volumes()->get()->map(fn ($v) => ['volume' => $v->role === 'index' ? 'index' : $v->number, 'role' => $v->role, 'size_bytes' => $v->size_bytes, 'sha256' => $v->sha256])->values()->all()
+                : [],
         ];
     }
 

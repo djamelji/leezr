@@ -54,7 +54,14 @@ final class ExtractSink
     /** ADR-974.2 (P1c-5.4b) — the possession of the build this sink writes for (null : a direct build, tests) */
     public ?ExtractLease $lease = null;
 
-    public function __construct(private readonly ZipArchive $zip) {}
+    /**
+     * ADR-974.4 (P1c-5.5) — the archive written : one ZipArchive (a direct build, tests : the historical single archive) or
+     * the attempt's ArchiveVolumes (volumes rolled at the target size ; a CSV beyond the target is cut into parts).
+     */
+    public function __construct(private readonly ZipArchive|ArchiveVolumes $zip) {}
+
+    /** ADR-974.4 — a CSV beyond this many bytes is cut into parts (the volume target) ; null : never cut */
+    public ?int $partBytes = null;
 
     /** ADR-974.2 — cooperative possession check (cheap : SQL at most once per renewal interval). @throws LeaseLost|LeaseDeadline */
     public function checkpoint(): void
@@ -68,7 +75,7 @@ final class ExtractSink
      */
     public function __destruct()
     {
-        if ($this->temps !== []) {
+        if ($this->temps !== [] && $this->zip instanceof ZipArchive) {
             // an archive still OPEN when its sink goes is abandoned (an error escaped before the close) : its pending entries are
             // dropped first, so libzip never tries to read the files removed below when the archive object itself goes
             try {
@@ -91,14 +98,14 @@ final class ExtractSink
         if ($this->dir === null) {
             $dir = sys_get_temp_dir().'/leezr-extract-'.bin2hex(random_bytes(12));
             if (! @mkdir($dir, 0700)) {
-                throw new \RuntimeException('extract : private directory could not be created');
+                throw new ExtractArchiveFailure('extract : private directory could not be created');
             }
             chmod($dir, 0700); // whatever the umask
             $this->dir = $dir;
         }
         $file = $this->dir.'/'.bin2hex(random_bytes(12));
         if (@touch($file) === false || ! chmod($file, 0600)) {
-            throw new \RuntimeException('extract : private file could not be created');
+            throw new ExtractArchiveFailure('extract : private file could not be created');
         }
         $this->temps[] = $file;
 
@@ -123,17 +130,26 @@ final class ExtractSink
                 }
                 hash_update($hash, $chunk);
                 if (fwrite($out, $chunk) !== strlen($chunk)) {
-                    throw new \RuntimeException('extract : write failed');
+                    throw new ExtractArchiveFailure('extract : write failed');
                 }
                 $bytes += strlen($chunk);
             });
         } finally {
             fclose($out);
         }
-        if (! $this->zip->addFile($file, $path)) {
-            throw new \RuntimeException("extract : entry could not be added ($path)");
+        $this->addOwned($file, $path, $bytes, hash_final($hash));
+    }
+
+    /** ADR-974.4 — a build file handed to the archive (to the current volume, which deletes it after its close) */
+    private function addOwned(string $file, string $path, int $bytes, string $sha256): void
+    {
+        if ($this->zip instanceof ArchiveVolumes) {
+            $this->zip->addFile($file, $path, $bytes, $sha256, true);
+            $this->temps = array_values(array_diff($this->temps, [$file])); // the volume owns it now
+        } elseif (! $this->zip->addFile($file, $path)) {
+            throw new ExtractArchiveFailure("extract : entry could not be added ($path)");
         }
-        $this->entries[$path] = ['sha256' => hash_final($hash), 'bytes' => $bytes, 'dataset' => $this->dataset];
+        $this->entries[$path] = ['sha256' => $sha256, 'bytes' => $bytes, 'dataset' => $this->dataset];
     }
 
     public function json(string $path, string $key, array $data, int $rows = 1): void
@@ -148,6 +164,11 @@ final class ExtractSink
     /** @param iterable<array> $rows */
     public function csv(string $path, string $key, array $columns, iterable $rows, ?array $period = null): void
     {
+        if ($this->partBytes !== null && $this->zip instanceof ArchiveVolumes) {
+            $this->csvParts($path, $key, $columns, $rows, $period);
+
+            return;
+        }
         $n = 0;
         // ADR-974 (P1c-5.3) : streamed — the CSV is formatted through a small buffer (≤ ~1 MB), never held whole
         $this->stream($path, function (\Closure $append) use ($columns, $rows, &$n) {
@@ -178,6 +199,101 @@ final class ExtractSink
         });
         $this->columnsOf[$path] = array_values($columns);
         $this->files[] = array_filter(['path' => $path, 'format' => 'csv', 'rows' => $n, 'period' => $period, 'description' => __("companyExport.files.$key")], fn ($v) => $v !== null);
+    }
+
+    /**
+     * ADR-974.4 (P1c-5.5) — a CSV that may be cut into parts : each part is a complete CSV (BOM, the same header, whole
+     * rows, CsvCell guard), at most partBytes (a part is closed BEFORE the row that would exceed it ; a single row larger
+     * than the limit is a part of its own). One part : the historical name. Several : name.part-0001.csv…, each described
+     * (of, index, count, rows) ; a part is handed to the volumes as soon as it is complete.
+     */
+    private function csvParts(string $path, string $key, array $columns, iterable $rows, ?array $period): void
+    {
+        $header = "\xEF\xBB\xBF".self::csvLine(array_map(fn ($c) => __("companyExport.columns.$c"), $columns));
+        $description = __("companyExport.files.$key");
+        $done = []; // completed parts : [file, bytes, sha256, rows]
+        $named = []; // parts already handed over (multi-part)
+        $part = null;
+        $open = function () use (&$part, $header) {
+            $file = $this->privateFile();
+            $part = ['file' => $file, 'out' => fopen($file, 'wb'), 'hash' => hash_init('sha256'), 'bytes' => 0, 'rows' => 0];
+            $this->appendPart($part, $header);
+        };
+        $close = function () use (&$part, &$done) {
+            fclose($part['out']);
+            $done[] = ['file' => $part['file'], 'bytes' => $part['bytes'], 'sha256' => hash_final($part['hash']), 'rows' => $part['rows']];
+            $part = null;
+        };
+        $handOver = function (int $index) use (&$done, &$named, $path, $columns) {
+            $p = $done[$index];
+            $name = self::partName($path, $index + 1);
+            $this->addOwned($p['file'], $name, $p['bytes'], $p['sha256']);
+            $this->columnsOf[$name] = array_values($columns);
+            $named[$index] = $name;
+        };
+        $open();
+        $n = 0;
+        foreach ($rows as $row) {
+            $line = self::csvLine(CsvCell::row(array_map(fn ($c) => $row[$c] ?? '', $columns))); // ADR-964.5
+            if ($part['rows'] > 0 && $this->partBytes < $part['bytes'] + strlen($line)) {
+                $close();
+                $handOver(count($done) - 1); // from now on the CSV has parts : each is handed over when complete
+                $open();
+            }
+            $this->appendPart($part, $line);
+            $part['rows']++;
+            $n++;
+            if ($n % 1000 === 0) {
+                $this->checkpoint();
+            }
+        }
+        $close();
+        if (count($done) === 1) {
+            $p = $done[0];
+            $this->addOwned($p['file'], $path, $p['bytes'], $p['sha256']);
+            $this->columnsOf[$path] = array_values($columns);
+            $this->files[] = array_filter(['path' => $path, 'format' => 'csv', 'rows' => $n, 'period' => $period, 'description' => $description], fn ($v) => $v !== null);
+
+            return;
+        }
+        $handOver(count($done) - 1);
+        foreach ($done as $i => $p) {
+            $this->files[] = array_filter(['path' => $named[$i], 'format' => 'csv', 'rows' => $p['rows'], 'period' => $period, 'description' => $description,
+                'part' => ['of' => $path, 'index' => $i + 1, 'count' => count($done), 'total_rows' => $n]], fn ($v) => $v !== null);
+        }
+    }
+
+    private function appendPart(array &$part, string $bytes): void
+    {
+        hash_update($part['hash'], $bytes);
+        if (fwrite($part['out'], $bytes) !== strlen($bytes)) {
+            throw new ExtractArchiveFailure('extract : write failed');
+        }
+        $part['bytes'] += strlen($bytes);
+    }
+
+    /** one CSV line exactly as fputcsv writes it (« ; » separator) */
+    private static function csvLine(array $fields): string
+    {
+        static $buf = null;
+        $buf ??= fopen('php://memory', 'w+');
+        ftruncate($buf, 0);
+        rewind($buf);
+        fputcsv($buf, $fields, ';');
+        rewind($buf);
+
+        return stream_get_contents($buf);
+    }
+
+    /** time.csv → time.part-0001.csv (the directory kept) */
+    public static function partName(string $path, int $index): string
+    {
+        $dot = strrpos($path, '.');
+        $slash = strrpos($path, '/');
+        $stem = ($dot !== false && ($slash === false || $dot > $slash)) ? substr($path, 0, $dot) : $path;
+        $ext = ($dot !== false && ($slash === false || $dot > $slash)) ? substr($path, $dot) : '';
+
+        return sprintf('%s.part-%04d%s', $stem, $index, $ext);
     }
 
     /** A file whose content the provider wrote itself (e.g. a reused module export) ; $entry is its manifest line. */
@@ -212,8 +328,14 @@ final class ExtractSink
     public function file(string $absolutePath, string $target): void
     {
         self::assertSafe($target);
-        $this->zip->addFile($absolutePath, $target);
-        $this->entries[$target] = ['sha256' => hash_file('sha256', $absolutePath), 'bytes' => (int) filesize($absolutePath), 'dataset' => $this->dataset];
+        $sha = hash_file('sha256', $absolutePath);
+        $bytes = (int) filesize($absolutePath);
+        if ($this->zip instanceof ArchiveVolumes) {
+            $this->zip->addFile($absolutePath, $target, $bytes, $sha, false); // a stored file : never deleted
+        } else {
+            $this->zip->addFile($absolutePath, $target);
+        }
+        $this->entries[$target] = ['sha256' => $sha, 'bytes' => $bytes, 'dataset' => $this->dataset];
     }
 
     /** P1c-3 — an entry written from memory, hashed as written */
@@ -224,7 +346,11 @@ final class ExtractSink
 
             return;
         }
-        $this->zip->addFromString($path, $content);
+        if ($this->zip instanceof ArchiveVolumes) {
+            $this->zip->addString($path, $content);
+        } else {
+            $this->zip->addFromString($path, $content);
+        }
         $this->entries[$path] = ['sha256' => hash('sha256', $content), 'bytes' => strlen($content), 'dataset' => $this->dataset];
     }
 
@@ -247,7 +373,11 @@ final class ExtractSink
         $size = 0;
         while (! feof($in) && ($chunk = fread($in, 1 << 20)) !== false && $chunk !== '') {
             hash_update($hash, $chunk);
-            fwrite($out, $chunk);
+            if (fwrite($out, $chunk) !== strlen($chunk)) { // ADR-974.4 : ENOSPC / incomplete write — never a truncated copy
+                fclose($in);
+                fclose($out);
+                throw new ExtractArchiveFailure('extract : write failed');
+            }
             $size += strlen($chunk);
         }
         fclose($in);
@@ -258,8 +388,7 @@ final class ExtractSink
 
             return null;
         }
-        $this->zip->addFile($tmp, $target);
-        $this->entries[$target] = ['sha256' => $digest, 'bytes' => $size, 'dataset' => $this->dataset];
+        $this->addOwned($tmp, $target, $size, $digest);
 
         return $size;
     }

@@ -8,6 +8,8 @@ return [
     'cooldown' => 'Un export vient d’être demandé : vous pourrez en demander un nouveau dans :minutes minutes.',
     'exposure_withdrawn' => 'Cette archive contient des données confidentielles auxquelles vous n’avez plus accès : téléchargement refusé. Demandez un nouvel export.',
     'regeneration_required' => 'Cette archive a été préparée avant le renforcement de la protection des documents : elle ne peut plus être téléchargée. Elle est conservée ; demandez un nouvel export, préparé selon vos droits actuels.',
+    'volume_invalid' => 'Volume demandé invalide.',
+    'volume_required' => 'Cette extraction comporte plusieurs volumes : choisissez le volume à télécharger.',
     'expired' => 'Ce lien de téléchargement a expiré ou a été révoqué : demandez un nouvel export.',
     'no_scheduled_cancellation' => 'Aucune résiliation programmée à annuler.',
     'exceptional' => [

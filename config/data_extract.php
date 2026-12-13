@@ -99,6 +99,7 @@ return [
         'company_dashboard_layouts' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Dashboard/CompanyDashboardLayout.php', 'reason' => 'préférence d\'affichage'],
         'company_dashboard_widget_suggestions' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Dashboard/CompanyDashboardWidgetSuggestion.php', 'reason' => 'suggestion calculée'],
         'company_data_exports' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'les exports eux-mêmes'],
+        'company_data_export_volumes' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'les fichiers publiés des exports eux-mêmes (volumes, index)'],
         'company_event_sequences' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core', 'reason' => 'séquence technique'],
         'company_module_activation_reasons' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Modules', 'reason' => 'raisons d\'activation'],
         'company_module_setups' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Modules', 'reason' => 'état d\'installation'],

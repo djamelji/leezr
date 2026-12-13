@@ -206,7 +206,7 @@ Route::middleware(['company.access:use-module,core.billing', 'company.access:use
 // approved exceptional export (active membership), each archive's content re-checked domain by domain at download.
 Route::middleware('throttle:60,1')->group(function () {
     Route::get('/company/data-exports', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'deliveries']);
-    Route::get('/company/data-exports/{id}/download', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'download'])->whereNumber('id')->middleware('throttle:10,1,company-data-export-download');
+    Route::get('/company/data-exports/{id}/download', [\App\Modules\Core\DataExport\Http\CompanyLifecycleController::class, 'download'])->whereNumber('id')->middleware('throttle:60,1,company-data-export-download');
 });
 
 // ─── Company settings (module-gated) ─────────────────────

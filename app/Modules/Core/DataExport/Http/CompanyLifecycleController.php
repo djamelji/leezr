@@ -64,6 +64,13 @@ class CompanyLifecycleController
         if (! $export->isDownloadable()) {
             return response()->json(['message' => __('companyExport.expired'), 'reason' => 'expired'], 410);
         }
+        // ADR-974.4 (P1c-5.5) — which file : « volume » strictly validated (a number or « index »), looked up ONLY among the
+        // files published by the attempt that published this export ; never a path, never another export's file. A single
+        // volume export needs no parameter (the historical link) ; a multi-volume one requires it.
+        $wanted = $request->query('volume');
+        if ($wanted !== null && (! is_string($wanted) || ! preg_match('/^(index|[1-9][0-9]{0,3})$/', $wanted))) {
+            return response()->json(['message' => __('companyExport.volume_invalid'), 'reason' => 'volume_invalid'], 422);
+        }
         // P1b-7 (ADR-966.8, 966.10) : a guarded dataset delivered in this archive (confidential / sensitive, or requiring a
         // business permission) is re-checked for THIS person,
         // now — a policy closed or a right lost since the build refuses the download (fail closed if the dataset is gone)
@@ -96,13 +103,30 @@ class CompanyLifecycleController
 
             return response()->json(['message' => __('companyExport.exposure_withdrawn'), 'reason' => 'exposure_withdrawn'], 403);
         }
+        // ADR-974.4 — resolved AFTER every check of the export itself (a refusal keeps its own reason)
+        $published = $export->volumes()->get();
+        $file = match (true) {
+            $published->isEmpty() => $wanted === null ? (object) ['path' => $export->path, 'role' => 'data', 'number' => 1, 'size_bytes' => $export->size_bytes] : null, // before ADR-974.4
+            $wanted === null => $published->count() === 1 ? $published->first() : false,
+            $wanted === 'index' => $published->firstWhere('role', 'index'),
+            default => $published->first(fn ($v) => $v->role === 'data' && $v->number === (int) $wanted),
+        };
+        if ($file === false) {
+            return response()->json(['message' => __('companyExport.volume_required'), 'reason' => 'volume_required'], 422);
+        }
+        // a volume row is served only from this company's export area (defence in depth ; the historical path is the builder's own)
+        abort_if($file === null || ($file instanceof \App\Core\DataExport\CompanyDataExportVolume && ! str_starts_with($file->path, 'company-exports/'.$company->id.'/')), 404);
+        $multi = $published->count() > 1;
         $export->increment('download_count');
         $export->update(['downloaded_at' => now()]);
         app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED, 'company_data_export', (string) $export->id, [
-            'severity' => 'warning', 'metadata' => ['result' => 'downloaded', 'size_bytes' => $export->size_bytes, 'status' => $export->status, 'origin' => $export->origin, 'by_recipient' => ! $request->user()->isOwnerOf($company)],
+            'severity' => 'warning', 'metadata' => ['result' => 'downloaded', 'size_bytes' => $file->size_bytes, 'status' => $export->status, 'origin' => $export->origin, 'by_recipient' => ! $request->user()->isOwnerOf($company)]
+                + ($multi ? ['volume' => $file->role === 'index' ? 'index' : $file->number] : []), // ADR-974.4 : one audit per volume
         ]);
+        $name = 'export-'.$company->slug.'-'.$export->created_at->format('Ymd')
+            .($multi ? ($file->role === 'index' ? '-index' : sprintf('-volume-%03d', $file->number)) : '').'.zip';
 
-        return Storage::disk($export->disk)->download($export->path, 'export-'.$company->slug.'-'.$export->created_at->format('Ymd').'.zip', ['Cache-Control' => 'no-store']);
+        return Storage::disk($export->disk)->download($file->path, $name, ['Cache-Control' => 'no-store']);
     }
 
     public function undoCancel(Request $request): JsonResponse
