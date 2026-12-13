@@ -15331,7 +15331,8 @@
       "stepUpTextTotp": "The archive contains personal data. Enter the code from your authenticator app to download it.",
       "stepUpCode": "6-digit code",
       "stepUpConfirm": "Confirm and download",
-      "stepUpLocked": "Too many attempts: try again in a few minutes."
+      "stepUpLocked": "Too many attempts: try again in a few minutes.",
+      "allExtractions": "See every extraction in Company data"
     },
     "suspended": "Your company is suspended: features are closed. Billing and retrieving your data remain available from this page."
   },
@@ -20862,5 +20863,123 @@
     "walletPart": "Taken from your balance",
     "cardPart": "To pay by card",
     "reserved": "The part of your balance is reserved for this payment ; it is given back if the card payment does not go through."
+  },
+  "companyData": {
+    "title": "Company data",
+    "eyebrow": "Settings",
+    "description": "Request an extraction of your data, follow your requests and download the archives delivered to you.",
+    "tableLabel": "Data extractions",
+    "loadError": "The extractions could not be loaded. Try again in a moment.",
+    "genericError": "The operation did not succeed. Try again or contact support.",
+    "inProgress": "An extraction requested on {date} is being prepared. You will be notified when the archive is ready.",
+    "download": "Download",
+    "downloadStarted": "The download is starting in your browser.",
+    "details": "Details",
+    "detailOf": "Details of the extraction of {date}",
+    "units": {
+      "kb": "KB",
+      "mb": "MB"
+    },
+    "columns": {
+      "requestedAt": "Requested on",
+      "requestedBy": "For",
+      "state": "Status",
+      "expiresAt": "Available until",
+      "actions": "Actions"
+    },
+    "states": {
+      "preparing": "Being prepared",
+      "awaiting_approval": "Awaiting approval",
+      "ready": "Ready",
+      "partial": "Ready, incomplete",
+      "failed": "Failed",
+      "rejected": "Rejected",
+      "revoked": "Withdrawn",
+      "expired": "Expired",
+      "regeneration_required": "To be redone"
+    },
+    "origins": {
+      "owner": "Owner's request",
+      "member": "Member's request",
+      "platform_exceptional": "Exceptional delivery"
+    },
+    "reasons": {
+      "archive_damaged": "The archive is damaged: request a new extraction.",
+      "integrity_unverifiable": "This older archive can no longer be verified: request a new extraction.",
+      "generation_failed": "The preparation did not succeed. You can request a new extraction.",
+      "expired": "The availability period is over.",
+      "revoked": "This archive was withdrawn.",
+      "rejected": "This request was rejected.",
+      "regeneration_required": "This archive must be redone before it can be downloaded."
+    },
+    "refusals": {
+      "expired": "This archive is no longer available.",
+      "regenerationRequired": "This archive must be redone: request a new extraction.",
+      "exposureWithdrawn": "Your permissions changed since it was prepared: this archive can no longer be delivered to you.",
+      "notYours": "This archive is not delivered to you.",
+      "archiveDamaged": "The archive is damaged: request a new extraction.",
+      "tooManyDownloads": "Too many downloads in progress. Try again in a moment.",
+      "ticketInvalid": "The download expired. Start it again.",
+      "storageUnavailable": "Storage is temporarily unavailable. Try again later.",
+      "volumeMissing": "Part of the archive cannot be found: request a new extraction.",
+      "volumeUnreadable": "Part of the archive is unreadable: request a new extraction."
+    },
+    "empty": {
+      "title": "No extraction yet",
+      "text": "Request an extraction to get an archive of your data.",
+      "titleNoRight": "No archive delivered to you",
+      "textNoRight": "Archives delivered to you will appear here."
+    },
+    "request": {
+      "action": "New extraction",
+      "title": "Request an extraction",
+      "subtitle": "An archive of your data, prepared in the background.",
+      "scopeOwner": "The archive will hold all the company's data, except what the confidentiality policy keeps protected.",
+      "scopeMember": "The archive will hold only the data your permissions let you see. It is reserved to you.",
+      "howReady": "Preparing it may take a few minutes; you can leave this page.",
+      "howKept": "The archive stays available for {days} days.",
+      "howIdentity": "You will confirm your identity before the request and before each download.",
+      "confirm": "Request the extraction",
+      "recorded": "Your request is recorded. The archive is being prepared.",
+      "tooMany": "Too many requests in a short time. Try again later."
+    },
+    "stepUp": {
+      "title": "Confirm your identity",
+      "password": "Enter your password to continue.",
+      "totp": "Enter the code from your authenticator app.",
+      "passwordLabel": "Password",
+      "codeLabel": "6-digit code",
+      "confirm": "Confirm",
+      "locked": "Too many attempts. Try again in a few minutes."
+    },
+    "revoke": {
+      "action": "Withdraw this archive",
+      "title": "Withdraw this archive?",
+      "subtitle": "It can no longer be downloaded.",
+      "text": "The archive will be deleted and nobody will be able to download it. The request stays visible in the history.",
+      "confirm": "Withdraw",
+      "done": "The archive was withdrawn."
+    },
+    "detail": {
+      "title": "Extraction",
+      "origin": "Origin",
+      "requestedBy": "Requested by",
+      "recipient": "Delivered to",
+      "generatedAt": "Prepared on",
+      "expiresAt": "Available until",
+      "size": "Size",
+      "downloads": "Downloads",
+      "missingTitle": "Missing data",
+      "otherData": "Other data",
+      "restricted": "The content of this archive can only be seen by the person it is delivered to.",
+      "downloadTitle": "Download",
+      "downloadOne": "The archive downloads as a single file.",
+      "downloadMulti": "The archive is split into several parts: download each of them, then the summary to verify the whole.",
+      "downloadNote": "The download runs from your session: it creates no link to share.",
+      "volume": "Part {n} ({size})",
+      "index": "Summary and verification",
+      "technical": "Technical information",
+      "technicalHint": "Fingerprints to check that each downloaded file is intact."
+    }
   }
 }

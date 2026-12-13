@@ -31,6 +31,7 @@ declare module 'vue-router/auto-routes' {
     'company-billing-invoices-id': RouteRecordInfo<'company-billing-invoices-id', '/company/billing/invoices/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,
     'company-billing-pay': RouteRecordInfo<'company-billing-pay', '/company/billing/pay', Record<never, never>, Record<never, never>>,
     'company-catalogs-tab': RouteRecordInfo<'company-catalogs-tab', '/company/catalogs/:tab', { tab: ParamValue<true> }, { tab: ParamValue<false> }>,
+    'company-data': RouteRecordInfo<'company-data', '/company/data', Record<never, never>, Record<never, never>>,
     'company-documents-tab': RouteRecordInfo<'company-documents-tab', '/company/documents/:tab', { tab: ParamValue<true> }, { tab: ParamValue<false> }>,
     'company-integrations': RouteRecordInfo<'company-integrations', '/company/integrations', Record<never, never>, Record<never, never>>,
     'company-members-id': RouteRecordInfo<'company-members-id', '/company/members/:id', { id: ParamValue<true> }, { id: ParamValue<false> }>,

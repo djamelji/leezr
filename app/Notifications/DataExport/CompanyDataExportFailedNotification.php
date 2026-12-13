@@ -24,7 +24,7 @@ class CompanyDataExportFailedNotification extends Notification
             ->subject(__('companyExport.mail.failed_subject', ['company' => $this->companyName]))
             ->greeting(__('companyExport.mail.greeting'))
             ->line(__('companyExport.mail.failed', ['company' => $this->companyName]))
-            ->action(__('companyExport.mail.action'), url('/company/billing/closure'))
+            ->action(__('companyExport.mail.action'), url('/company/data'))
             ->line(__('companyExport.mail.notYou'));
     }
 }

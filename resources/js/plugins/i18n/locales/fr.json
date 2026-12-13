@@ -15360,7 +15360,8 @@
       "stepUpTextTotp": "L'archive contient des données personnelles. Saisissez le code de votre application d'authentification pour la télécharger.",
       "stepUpCode": "Code à 6 chiffres",
       "stepUpConfirm": "Confirmer et télécharger",
-      "stepUpLocked": "Trop de tentatives : réessayez dans quelques minutes."
+      "stepUpLocked": "Trop de tentatives : réessayez dans quelques minutes.",
+      "allExtractions": "Voir toutes les extractions dans Données de l'entreprise"
     },
     "suspended": "Votre entreprise est suspendue : les fonctionnalités sont fermées. La facturation et la récupération de vos données restent accessibles depuis cette page."
   },
@@ -20911,5 +20912,123 @@
     "walletPart": "Déduit de votre solde",
     "cardPart": "À payer par carte",
     "reserved": "La part de votre solde est réservée pour ce paiement ; elle vous est rendue si le paiement par carte n'aboutit pas."
+  },
+  "companyData": {
+    "title": "Données de l'entreprise",
+    "eyebrow": "Réglages",
+    "description": "Demandez une extraction de vos données, suivez vos demandes et téléchargez les archives qui vous sont remises.",
+    "tableLabel": "Extractions de données",
+    "loadError": "Impossible de charger les extractions. Réessayez dans un instant.",
+    "genericError": "L'opération n'a pas abouti. Réessayez ou contactez le support.",
+    "inProgress": "Une extraction demandée le {date} est en préparation. Vous serez prévenu quand l'archive sera prête.",
+    "download": "Télécharger",
+    "downloadStarted": "Le téléchargement démarre dans votre navigateur.",
+    "details": "Détails",
+    "detailOf": "Détails de l'extraction du {date}",
+    "units": {
+      "kb": "Ko",
+      "mb": "Mo"
+    },
+    "columns": {
+      "requestedAt": "Demandée le",
+      "requestedBy": "Pour",
+      "state": "État",
+      "expiresAt": "Disponible jusqu'au",
+      "actions": "Actions"
+    },
+    "states": {
+      "preparing": "En préparation",
+      "awaiting_approval": "En attente d'approbation",
+      "ready": "Prête",
+      "partial": "Prête, incomplète",
+      "failed": "Échec",
+      "rejected": "Refusée",
+      "revoked": "Retirée",
+      "expired": "Expirée",
+      "regeneration_required": "À refaire"
+    },
+    "origins": {
+      "owner": "Demande du propriétaire",
+      "member": "Demande d'un membre",
+      "platform_exceptional": "Remise exceptionnelle"
+    },
+    "reasons": {
+      "archive_damaged": "L'archive est endommagée : demandez une nouvelle extraction.",
+      "integrity_unverifiable": "Cette archive ancienne ne peut plus être vérifiée : demandez une nouvelle extraction.",
+      "generation_failed": "La préparation n'a pas abouti. Vous pouvez demander une nouvelle extraction.",
+      "expired": "La durée de mise à disposition est écoulée.",
+      "revoked": "Cette archive a été retirée.",
+      "rejected": "Cette demande a été refusée.",
+      "regeneration_required": "Cette archive doit être refaite pour être téléchargée."
+    },
+    "refusals": {
+      "expired": "Cette archive n'est plus disponible.",
+      "regenerationRequired": "Cette archive doit être refaite : demandez une nouvelle extraction.",
+      "exposureWithdrawn": "Vos autorisations ont changé depuis la préparation : cette archive ne peut plus vous être remise.",
+      "notYours": "Cette archive n'est pas remise à votre nom.",
+      "archiveDamaged": "L'archive est endommagée : demandez une nouvelle extraction.",
+      "tooManyDownloads": "Trop de téléchargements en cours. Réessayez dans un instant.",
+      "ticketInvalid": "Le téléchargement a expiré. Relancez-le.",
+      "storageUnavailable": "Le stockage est momentanément indisponible. Réessayez plus tard.",
+      "volumeMissing": "Une partie de l'archive est introuvable : demandez une nouvelle extraction.",
+      "volumeUnreadable": "Une partie de l'archive est illisible : demandez une nouvelle extraction."
+    },
+    "empty": {
+      "title": "Aucune extraction pour le moment",
+      "text": "Demandez une extraction pour obtenir une archive de vos données.",
+      "titleNoRight": "Aucune archive à votre nom",
+      "textNoRight": "Les archives qui vous sont remises apparaîtront ici."
+    },
+    "request": {
+      "action": "Nouvelle extraction",
+      "title": "Demander une extraction",
+      "subtitle": "Une archive de vos données, préparée en arrière-plan.",
+      "scopeOwner": "L'archive contiendra l'ensemble des données de l'entreprise, à l'exception de celles qui restent protégées par la politique de confidentialité.",
+      "scopeMember": "L'archive contiendra uniquement les données que vos autorisations vous permettent de consulter. Elle vous est réservée.",
+      "howReady": "La préparation peut prendre quelques minutes ; vous pouvez quitter cette page.",
+      "howKept": "L'archive reste disponible {days} jours.",
+      "howIdentity": "Vous confirmerez votre identité avant la demande et avant chaque téléchargement.",
+      "confirm": "Demander l'extraction",
+      "recorded": "Votre demande est enregistrée. L'archive est en préparation.",
+      "tooMany": "Trop de demandes rapprochées. Réessayez plus tard."
+    },
+    "stepUp": {
+      "title": "Confirmez votre identité",
+      "password": "Saisissez votre mot de passe pour continuer.",
+      "totp": "Saisissez le code de votre application d'authentification.",
+      "passwordLabel": "Mot de passe",
+      "codeLabel": "Code à 6 chiffres",
+      "confirm": "Confirmer",
+      "locked": "Trop d'essais. Réessayez dans quelques minutes."
+    },
+    "revoke": {
+      "action": "Retirer cette archive",
+      "title": "Retirer cette archive ?",
+      "subtitle": "Elle ne pourra plus être téléchargée.",
+      "text": "L'archive sera supprimée et ne pourra plus être téléchargée par personne. La demande reste visible dans l'historique.",
+      "confirm": "Retirer",
+      "done": "L'archive a été retirée."
+    },
+    "detail": {
+      "title": "Extraction",
+      "origin": "Origine",
+      "requestedBy": "Demandée par",
+      "recipient": "Remise à",
+      "generatedAt": "Préparée le",
+      "expiresAt": "Disponible jusqu'au",
+      "size": "Taille",
+      "downloads": "Téléchargements",
+      "missingTitle": "Données manquantes",
+      "otherData": "Autres données",
+      "restricted": "Le contenu de cette archive n'est consultable que par la personne à qui elle est remise.",
+      "downloadTitle": "Téléchargement",
+      "downloadOne": "L'archive se télécharge en un seul fichier.",
+      "downloadMulti": "L'archive est découpée en plusieurs parties : téléchargez chacune d'elles, puis le sommaire pour vérifier l'ensemble.",
+      "downloadNote": "Le téléchargement se fait depuis votre session : il ne génère aucun lien à partager.",
+      "volume": "Partie {n} ({size})",
+      "index": "Sommaire et vérification",
+      "technical": "Informations techniques",
+      "technicalHint": "Empreintes permettant de vérifier que chaque fichier téléchargé est intact."
+    }
   }
 }

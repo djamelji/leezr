@@ -22,7 +22,7 @@ class CompanyDataExportReadyNotification extends Notification
             ->greeting(__('companyExport.mail.greeting'))
             ->line(__($this->partial ? 'companyExport.mail.partial' : 'companyExport.mail.ready', ['company' => $this->companyName]))
             ->line(__('companyExport.mail.expires', ['date' => $this->expiresAt?->format('d/m/Y H:i')]))
-            ->action(__('companyExport.mail.action'), url('/company/billing/closure'))
+            ->action(__('companyExport.mail.action'), url('/company/data'))
             ->line(__('companyExport.mail.notYou'));
     }
 }

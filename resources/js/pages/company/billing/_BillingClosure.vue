@@ -412,6 +412,14 @@ const undoCancel = async () => {
               <VCardSubtitle class="text-wrap">
                 {{ t('companyClosure.export.hint') }}
               </VCardSubtitle>
+              <!-- ADR-982 (P2) : every extraction, its detail and its download live in Settings › Company data -->
+              <RouterLink
+                :to="{ name: 'company-data' }"
+                class="text-body-2"
+                data-test="closure-export-data-link"
+              >
+                {{ t('companyClosure.export.allExtractions') }}
+              </RouterLink>
               <template
                 v-if="life.can_export"
                 #append

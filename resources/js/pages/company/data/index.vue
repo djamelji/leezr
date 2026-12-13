@@ -1,0 +1,578 @@
+<script setup>
+import AppDialog from '@/components/app/AppDialog.vue'
+import AppDrawer from '@/components/app/AppDrawer.vue'
+import AppEmptyState from '@/components/app/AppEmptyState.vue'
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import AppStatusText from '@/components/app/AppStatusText.vue'
+import { useCompanyPermissionContext } from '@/composables/useCompanyPermissionContext'
+import { useAuthStore } from '@/core/stores/auth'
+import { useExtractDownload } from '@/modules/company/data/useExtractDownload'
+import { $api } from '@/utils/api'
+
+// ADR-982 (P2-a) — « Company data » : one page to request an extraction, follow requests, read a request's detail and
+// download an archive delivered to oneself. Server : the P2 contract (GET /company/data-extracts[/{id}], version 1), its
+// additive actions (POST /company/data-extracts, …/{id}/revoke) and the existing native download. Who sees what is
+// decided by the server alone (owner, data_extract.request, data_extract.supervise, exceptional recipient) : the page is
+// not guarded by a permission, a person with nothing to see is told so. Nothing here deletes data.
+definePage({ meta: { surface: 'structure', navActiveLink: 'company-data' } })
+
+const { t, te, locale } = useI18n()
+const { can } = useCompanyPermissionContext()
+const auth = useAuthStore()
+
+const canRequest = computed(() => can('data_extract.request'))
+
+const items = ref([])
+const meta = ref({ 'page': 1, 'per_page': 20, 'total': 0 })
+const options = ref({ page: 1, itemsPerPage: 20 })
+const loading = ref(true)
+const loadError = ref(false)
+const message = ref(null)
+let poll = null
+
+const IN_PROGRESS = ['queued', 'waiting_lock', 'recovery_scheduled', 'generating']
+const TONE = { ready: 'success', partial: 'warning', failed: 'error', rejected: 'error', 'awaiting_approval': 'info', revoked: 'secondary', expired: 'secondary', 'regeneration_required': 'warning' }
+const tone = state => TONE[state] ?? (IN_PROGRESS.includes(state) ? 'info' : 'secondary')
+const stateLabel = state => t(`companyData.states.${IN_PROGRESS.includes(state) ? 'preparing' : state}`)
+
+const dateTime = d => (d ? new Date(d).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) : '—')
+const date = d => (d ? new Date(d).toLocaleDateString(locale.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
+const size = b => (b ? (b > 1048576 ? `${(b / 1048576).toFixed(1)} ${t('companyData.units.mb')}` : `${Math.max(1, Math.round(b / 1024))} ${t('companyData.units.kb')}`) : '—')
+
+const headers = computed(() => [
+  { title: t('companyData.columns.requestedAt'), key: 'requested_at', sortable: false },
+  { title: t('companyData.columns.requestedBy'), key: 'requested_by', sortable: false },
+  { title: t('companyData.columns.state'), key: 'state', sortable: false },
+  { title: t('companyData.columns.expiresAt'), key: 'expires_at', sortable: false },
+  { title: t('companyData.columns.actions'), key: 'actions', sortable: false, align: 'end' },
+])
+
+const inProgress = computed(() => items.value.find(i => IN_PROGRESS.includes(i.state)) ?? null)
+
+const schedule = () => {
+  clearTimeout(poll)
+
+  // a preparation runs in the background : follow it, but never while the page is hidden (caught up on return)
+  if (items.value.some(i => IN_PROGRESS.includes(i.state)) && document.visibilityState === 'visible')
+    poll = setTimeout(load, 5000)
+}
+
+async function load() {
+  try {
+    const res = await $api('/company/data-extracts', { query: { 'page': options.value.page, 'per_page': options.value.itemsPerPage } })
+
+    items.value = res?.data ?? []
+    meta.value = res?.meta ?? meta.value
+    loadError.value = false
+  }
+  catch { loadError.value = true }
+  finally { loading.value = false }
+  schedule()
+}
+
+const onVisibility = () => { if (document.visibilityState === 'visible') load() }
+
+onMounted(() => document.addEventListener('visibilitychange', onVisibility))
+onBeforeUnmount(() => {
+  clearTimeout(poll)
+  document.removeEventListener('visibilitychange', onVisibility)
+})
+watch(options, load, { deep: true, immediate: true })
+
+// ── the one place every outcome is said (announced by role=status / role=alert) ──
+const notify = m => { message.value = m }
+
+const dl = useExtractDownload({ onMessage: notify, onSettled: () => { load(); if (detail.value) openDetail(detail.value) } })
+
+// ── request ──
+const requestOpen = ref(false)
+const requesting = ref(false)
+const requestError = ref('')
+
+async function submitRequest() {
+  requesting.value = true
+  requestError.value = ''
+  try {
+    await $api('/company/data-extracts', { method: 'POST', _silent403: true })
+    requestOpen.value = false
+    notify({ type: 'success', text: t('companyData.request.recorded') })
+    options.value = { ...options.value, page: 1 }
+    await load()
+  }
+  catch (e) {
+    const status = e?.status ?? e?.response?.status
+
+    if (e?.data?.reason === 'step_up_required') {
+      requestOpen.value = false
+      await dl.requireStepUp(submitRequest)
+
+      return
+    }
+    requestError.value = status === 429 ? t('companyData.request.tooMany') : (Object.values(e?.data?.errors || {}).flat()[0] || e?.data?.message || t('companyData.genericError'))
+    requestOpen.value = true
+  }
+  finally { requesting.value = false }
+}
+
+// ── detail ──
+const detailOpen = ref(false)
+const detail = ref(null)
+const detailLoading = ref(false)
+
+async function openDetail(item) {
+  detailOpen.value = true
+  detailLoading.value = !detail.value || detail.value.id !== item.id
+  try { detail.value = (await $api(`/company/data-extracts/${item.id}`))?.data ?? null }
+  catch { detail.value = null; notify({ type: 'error', text: t('companyData.genericError') }) }
+  finally { detailLoading.value = false }
+}
+
+// a business name, never a path : the categories the closure tab already names, a neutral word otherwise
+const missingLabel = m => (te(`companyClosure.export.missing.${m.part}`) ? t(`companyClosure.export.missing.${m.part}`) : t('companyData.detail.otherData'))
+  + (m.count ? ` (${m.count})` : '')
+
+const dataVolumes = computed(() => (detail.value?.volumes ?? []).filter(v => v.role === 'data'))
+const multiVolume = computed(() => (detail.value?.volumes ?? []).length > 1)
+
+// ── withdrawal (owner, supervisor) ──
+const revokeTarget = ref(null)
+const revoking = ref(false)
+
+async function confirmRevoke() {
+  revoking.value = true
+  try {
+    await $api(`/company/data-extracts/${revokeTarget.value.id}/revoke`, { method: 'POST' })
+    notify({ type: 'success', text: t('companyData.revoke.done') })
+    revokeTarget.value = null
+    await load()
+    if (detail.value)
+      await openDetail(detail.value)
+  }
+  catch (e) { notify({ type: 'error', text: e?.data?.message || t('companyData.genericError') }) }
+  finally { revoking.value = false }
+}
+</script>
+
+<template>
+  <div>
+    <AppPageHeader
+      :title="t('companyData.title')"
+      :description="t('companyData.description')"
+      :eyebrow="t('companyData.eyebrow')"
+    >
+      <template #actions>
+        <VBtn
+          v-if="canRequest"
+          prepend-icon="tabler-database-export"
+          data-test="company-data-request"
+          :disabled="!!inProgress"
+          @click="requestError = ''; requestOpen = true"
+        >
+          {{ t('companyData.request.action') }}
+        </VBtn>
+      </template>
+    </AppPageHeader>
+
+    <VAlert
+      v-if="message"
+      :type="message.type"
+      variant="tonal"
+      class="mb-4"
+      closable
+      :role="message.type === 'error' ? 'alert' : 'status'"
+      data-test="company-data-message"
+      @click:close="message = null"
+    >
+      {{ message.text }}
+    </VAlert>
+
+    <VAlert
+      v-if="inProgress"
+      type="info"
+      variant="tonal"
+      class="mb-4"
+      role="status"
+      data-test="company-data-in-progress"
+    >
+      {{ t('companyData.inProgress', { date: dateTime(inProgress.requested_at) }) }}
+    </VAlert>
+
+    <VCard>
+      <AppEmptyState
+        v-if="loadError"
+        icon="tabler-alert-circle"
+        color="error"
+        :title="t('companyData.loadError')"
+        compact
+      />
+      <div
+        v-else
+        role="region"
+        :aria-label="t('companyData.tableLabel')"
+        tabindex="0"
+      >
+        <VDataTableServer
+          v-model:options="options"
+          :headers="headers"
+          :items="items"
+          :items-length="meta.total"
+          :loading="loading"
+          :items-per-page-options="[10, 20, 50]"
+          class="text-no-wrap"
+          data-test="company-data-table"
+          @click:row="(_, { item }) => openDetail(item)"
+        >
+          <template #item.requested_at="{ item }">
+            <span class="font-weight-medium">{{ dateTime(item.requested_at) }}</span>
+            <div
+              v-if="item.origin === 'platform_exceptional'"
+              class="text-caption text-medium-emphasis"
+            >
+              {{ t('companyData.origins.platform_exceptional') }}
+            </div>
+          </template>
+          <template #item.requested_by="{ item }">
+            {{ item.origin === 'platform_exceptional' ? (item.recipient || '—') : (item.requested_by || '—') }}
+          </template>
+          <template #item.state="{ item }">
+            <AppStatusText
+              :tone="tone(item.state)"
+              :text="stateLabel(item.state)"
+            />
+          </template>
+          <template #item.expires_at="{ item }">
+            {{ item.available ? date(item.expires_at) : '—' }}
+          </template>
+          <template #item.actions="{ item }">
+            <div class="d-flex justify-end gap-1">
+              <VBtn
+                v-if="item.actions.includes('download') && item.volumes.length <= 1"
+                size="small"
+                variant="tonal"
+                prepend-icon="tabler-download"
+                :loading="dl.downloading.value === `${item.id}-`"
+                @click.stop="dl.download(item)"
+              >
+                {{ t('companyData.download') }}
+              </VBtn>
+              <VBtn
+                size="small"
+                variant="text"
+                :aria-label="t('companyData.detailOf', { date: dateTime(item.requested_at) })"
+                @click.stop="openDetail(item)"
+              >
+                {{ t('companyData.details') }}
+              </VBtn>
+            </div>
+          </template>
+          <template #no-data>
+            <AppEmptyState
+              icon="tabler-database-export"
+              :title="t(canRequest ? 'companyData.empty.title' : 'companyData.empty.titleNoRight')"
+              :text="t(canRequest ? 'companyData.empty.text' : 'companyData.empty.textNoRight')"
+              compact
+            />
+          </template>
+        </VDataTableServer>
+      </div>
+    </VCard>
+
+    <!-- request -->
+    <AppDialog
+      v-model="requestOpen"
+      :title="t('companyData.request.title')"
+      :subtitle="t('companyData.request.subtitle')"
+    >
+      <p class="text-body-1 mb-3">
+        {{ t(auth.isOwner ? 'companyData.request.scopeOwner' : 'companyData.request.scopeMember') }}
+      </p>
+      <ul class="text-body-2 text-medium-emphasis mb-3 ps-4">
+        <li>{{ t('companyData.request.howReady') }}</li>
+        <li>{{ t('companyData.request.howKept', { days: 7 }) }}</li>
+        <li>{{ t('companyData.request.howIdentity') }}</li>
+      </ul>
+      <VAlert
+        v-if="requestError"
+        type="error"
+        variant="tonal"
+        role="alert"
+      >
+        {{ requestError }}
+      </VAlert>
+      <template #actions>
+        <VBtn
+          variant="tonal"
+          color="secondary"
+          autofocus
+          @click="requestOpen = false"
+        >
+          {{ t('common.cancel') }}
+        </VBtn>
+        <VBtn
+          :loading="requesting"
+          data-test="company-data-request-confirm"
+          @click="submitRequest"
+        >
+          {{ t('companyData.request.confirm') }}
+        </VBtn>
+      </template>
+    </AppDialog>
+
+    <!-- identity confirmation (download, request) -->
+    <AppDialog
+      v-model="dl.stepUpOpen.value"
+      :title="t('companyData.stepUp.title')"
+      :subtitle="t(dl.stepUpFactor.value === 'totp' ? 'companyData.stepUp.totp' : 'companyData.stepUp.password')"
+    >
+      <form
+        id="company-data-step-up"
+        @submit.prevent="dl.confirmStepUp"
+      >
+        <AppTextField
+          v-if="dl.stepUpFactor.value === 'totp'"
+          v-model="dl.stepUpSecret.value"
+          :label="t('companyData.stepUp.codeLabel')"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          autofocus
+          :error-messages="dl.stepUpError.value ? [dl.stepUpError.value] : []"
+        />
+        <AppTextField
+          v-else
+          v-model="dl.stepUpSecret.value"
+          type="password"
+          :label="t('companyData.stepUp.passwordLabel')"
+          autocomplete="current-password"
+          autofocus
+          :error-messages="dl.stepUpError.value ? [dl.stepUpError.value] : []"
+        />
+      </form>
+      <template #actions>
+        <VBtn
+          variant="tonal"
+          color="secondary"
+          @click="dl.stepUpOpen.value = false"
+        >
+          {{ t('common.cancel') }}
+        </VBtn>
+        <VBtn
+          type="submit"
+          form="company-data-step-up"
+          :loading="dl.steppingUp.value"
+          :disabled="!dl.stepUpSecret.value"
+        >
+          {{ t('companyData.stepUp.confirm') }}
+        </VBtn>
+      </template>
+    </AppDialog>
+
+    <!-- withdrawal -->
+    <AppDialog
+      :model-value="!!revokeTarget"
+      :title="t('companyData.revoke.title')"
+      :subtitle="t('companyData.revoke.subtitle')"
+      @update:model-value="v => { if (!v) revokeTarget = null }"
+    >
+      <p class="text-body-1">
+        {{ t('companyData.revoke.text') }}
+      </p>
+      <template #actions>
+        <VBtn
+          variant="tonal"
+          color="secondary"
+          autofocus
+          @click="revokeTarget = null"
+        >
+          {{ t('common.cancel') }}
+        </VBtn>
+        <VBtn
+          color="error"
+          :loading="revoking"
+          data-test="company-data-revoke-confirm"
+          @click="confirmRevoke"
+        >
+          {{ t('companyData.revoke.confirm') }}
+        </VBtn>
+      </template>
+    </AppDialog>
+
+    <!-- detail -->
+    <AppDrawer
+      v-model="detailOpen"
+      :title="t('companyData.detail.title')"
+      :subtitle="detail ? dateTime(detail.requested_at) : ''"
+      :width="480"
+      data-test="company-data-detail"
+    >
+      <div
+        v-if="detailLoading"
+        class="pa-6 text-center"
+      >
+        <VProgressCircular indeterminate />
+      </div>
+      <div
+        v-else-if="detail"
+        class="pa-6 d-flex flex-column gap-6"
+      >
+        <AppStatusText
+          :tone="tone(detail.state)"
+          :text="stateLabel(detail.state)"
+        />
+        <p
+          v-if="detail.reason"
+          class="text-body-2 mb-0"
+        >
+          {{ t(`companyData.reasons.${detail.reason}`) }}
+        </p>
+
+        <VList
+          density="compact"
+          class="py-0"
+        >
+          <VListItem :title="t('companyData.detail.origin')">
+            <template #append>
+              <span class="text-body-2">{{ t(`companyData.origins.${detail.origin}`) }}</span>
+            </template>
+          </VListItem>
+          <VListItem :title="t('companyData.detail.requestedBy')">
+            <template #append>
+              <span class="text-body-2">{{ detail.requested_by || '—' }}</span>
+            </template>
+          </VListItem>
+          <VListItem
+            v-if="detail.recipient"
+            :title="t('companyData.detail.recipient')"
+          >
+            <template #append>
+              <span class="text-body-2">{{ detail.recipient }}</span>
+            </template>
+          </VListItem>
+          <VListItem :title="t('companyData.detail.generatedAt')">
+            <template #append>
+              <span class="text-body-2">{{ dateTime(detail.generated_at) }}</span>
+            </template>
+          </VListItem>
+          <VListItem
+            v-if="detail.available"
+            :title="t('companyData.detail.expiresAt')"
+          >
+            <template #append>
+              <span class="text-body-2">{{ dateTime(detail.expires_at) }}</span>
+            </template>
+          </VListItem>
+          <VListItem :title="t('companyData.detail.size')">
+            <template #append>
+              <span class="text-body-2">{{ size(detail.size_bytes) }}</span>
+            </template>
+          </VListItem>
+          <VListItem :title="t('companyData.detail.downloads')">
+            <template #append>
+              <span class="text-body-2">{{ detail.downloads.count }}</span>
+            </template>
+          </VListItem>
+        </VList>
+
+        <div v-if="!detail.datasets.restricted && detail.datasets.missing.length">
+          <h3 class="text-subtitle-1 mb-2">
+            {{ t('companyData.detail.missingTitle') }}
+          </h3>
+          <ul class="text-body-2 ps-4">
+            <li
+              v-for="m in detail.datasets.missing"
+              :key="m.part"
+            >
+              {{ missingLabel(m) }}
+            </li>
+          </ul>
+        </div>
+        <p
+          v-else-if="detail.datasets.restricted"
+          class="text-body-2 text-medium-emphasis mb-0"
+        >
+          {{ t('companyData.detail.restricted') }}
+        </p>
+
+        <div v-if="detail.actions.includes('download')">
+          <h3 class="text-subtitle-1 mb-2">
+            {{ t('companyData.detail.downloadTitle') }}
+          </h3>
+          <p class="text-body-2 text-medium-emphasis">
+            {{ t(multiVolume ? 'companyData.detail.downloadMulti' : 'companyData.detail.downloadOne') }}
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <template v-if="multiVolume">
+              <VBtn
+                v-for="v in dataVolumes"
+                :key="v.volume"
+                variant="tonal"
+                size="small"
+                prepend-icon="tabler-download"
+                :loading="dl.downloading.value === `${detail.id}-${v.volume}`"
+                @click="dl.download(detail, v.volume)"
+              >
+                {{ t('companyData.detail.volume', { n: v.volume, size: size(v.size_bytes) }) }}
+              </VBtn>
+              <VBtn
+                variant="text"
+                size="small"
+                prepend-icon="tabler-list-check"
+                :loading="dl.downloading.value === `${detail.id}-index`"
+                @click="dl.download(detail, 'index')"
+              >
+                {{ t('companyData.detail.index') }}
+              </VBtn>
+            </template>
+            <VBtn
+              v-else
+              prepend-icon="tabler-download"
+              :loading="dl.downloading.value === `${detail.id}-`"
+              @click="dl.download(detail)"
+            >
+              {{ t('companyData.download') }}
+            </VBtn>
+          </div>
+          <p class="text-caption text-medium-emphasis mt-2 mb-0">
+            {{ t('companyData.detail.downloadNote') }}
+          </p>
+        </div>
+
+        <VBtn
+          v-if="detail.actions.includes('revoke')"
+          variant="outlined"
+          color="error"
+          prepend-icon="tabler-ban"
+          data-test="company-data-revoke"
+          @click="revokeTarget = detail"
+        >
+          {{ t('companyData.revoke.action') }}
+        </VBtn>
+
+        <VExpansionPanels
+          v-if="detail.volumes.length"
+          variant="accordion"
+        >
+          <VExpansionPanel :title="t('companyData.detail.technical')">
+            <VExpansionPanelText>
+              <p class="text-body-2 text-medium-emphasis">
+                {{ t('companyData.detail.technicalHint') }}
+              </p>
+              <dl class="text-caption">
+                <template
+                  v-for="v in detail.volumes"
+                  :key="v.volume"
+                >
+                  <dt class="font-weight-medium">
+                    {{ v.role === 'index' ? t('companyData.detail.index') : t('companyData.detail.volume', { n: v.volume, size: size(v.size_bytes) }) }}
+                  </dt>
+                  <dd class="mb-2 text-break">
+                    SHA-256 {{ v.sha256 }}
+                  </dd>
+                </template>
+              </dl>
+            </VExpansionPanelText>
+          </VExpansionPanel>
+        </VExpansionPanels>
+      </div>
+    </AppDrawer>
+  </div>
+</template>
