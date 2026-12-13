@@ -106,7 +106,7 @@ test('Platform : rôle à clé longue, rôles existants, journal et permissions'
   await c3.close()
 })
 
-// ADR-982 (P2) : the archive is requested, followed and downloaded in Settings › Company data, and followed on Platform in the Extractions tab ; the Billing closure and lifecycle cards only link there. Covered by the P2 browser recipe and Adr982* tests — this step targets the removed cards
+// ADR-982 (P2) : the archive is requested, followed and downloaded in Settings › Company data, and followed on Platform in the Extractions tab ; the Billing closure and lifecycle cards only link there. Its journeys are replayed on the new interfaces by tests/e2e/adr982-p2-recipe.spec.js (and the Adr982* tests) — this step targets the removed cards
 test.skip('Company suspendue : connexion, export, actualisation, reconnexion, rien d’autre', async ({ page, browser }) => {
   test.setTimeout(6 * 60 * 1000)
   page.setDefaultTimeout(20000)

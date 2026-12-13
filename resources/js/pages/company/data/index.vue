@@ -284,6 +284,7 @@ async function confirmRevoke() {
                 variant="tonal"
                 prepend-icon="tabler-download"
                 :loading="dl.downloading.value === `${item.id}-`"
+                :data-test="`company-data-download-${item.id}`"
                 @click.stop="dl.download(item)"
               >
                 {{ t('companyData.download') }}
@@ -403,6 +404,7 @@ async function confirmRevoke() {
         type="error"
         variant="tonal"
         role="alert"
+        data-test="company-data-request-error"
       >
         {{ requestError }}
       </VAlert>
@@ -454,6 +456,7 @@ async function confirmRevoke() {
         <AppTextField
           v-if="dl.stepUpFactor.value === 'totp'"
           v-model="dl.stepUpSecret.value"
+          data-test="company-data-step-up-secret"
           :label="t('companyData.stepUp.codeLabel')"
           inputmode="numeric"
           autocomplete="one-time-code"
@@ -464,6 +467,7 @@ async function confirmRevoke() {
         <AppTextField
           v-else
           v-model="dl.stepUpSecret.value"
+          data-test="company-data-step-up-secret"
           type="password"
           :label="t('companyData.stepUp.passwordLabel')"
           autocomplete="current-password"
@@ -485,6 +489,7 @@ async function confirmRevoke() {
           form="company-data-step-up"
           :loading="dl.steppingUp.value"
           :disabled="!dl.stepUpSecret.value"
+          data-test="company-data-step-up-confirm"
         >
           {{ t('companyData.stepUp.confirm') }}
         </VBtn>
@@ -638,6 +643,7 @@ async function confirmRevoke() {
                 size="small"
                 prepend-icon="tabler-download"
                 :loading="dl.downloading.value === `${detail.id}-${v.volume}`"
+                :data-test="`company-data-volume-${v.volume}`"
                 @click="dl.download(detail, v.volume)"
               >
                 {{ t('companyData.detail.volume', { n: v.volume, size: size(v.size_bytes) }) }}
@@ -647,6 +653,7 @@ async function confirmRevoke() {
                 size="small"
                 prepend-icon="tabler-list-check"
                 :loading="dl.downloading.value === `${detail.id}-index`"
+                data-test="company-data-volume-index"
                 @click="dl.download(detail, 'index')"
               >
                 {{ t('companyData.detail.index') }}
@@ -656,6 +663,7 @@ async function confirmRevoke() {
               v-else
               prepend-icon="tabler-download"
               :loading="dl.downloading.value === `${detail.id}-`"
+              data-test="company-data-detail-download"
               @click="dl.download(detail)"
             >
               {{ t('companyData.download') }}

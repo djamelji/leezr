@@ -159,6 +159,10 @@ const exLife = ref(null)
 const exOpen = ref(false)
 const exForm = ref({ 'recipient_user_id': null, 'justification': '', 'authority_check': '' })
 const exErrors = ref({})
+const EX_FIELDS = ['recipient_user_id', 'justification', 'authority_check']
+
+// an error the fields do not carry (an extraction already in progress…) is stated, never silent
+const exOther = computed(() => Object.entries(exErrors.value).filter(([k]) => !EX_FIELDS.includes(k)).flatMap(([, v]) => v))
 const exBusy = ref(false)
 
 const exAvailable = computed(() => scoped.value && canExceptional.value && !!exLife.value?.exceptional?.execution_enabled)
@@ -525,14 +529,25 @@ async function requestExceptional() {
       :subtitle="t('platformExtracts.exceptional.subtitle')"
     >
       <div class="d-flex flex-column gap-4">
+        <VAlert
+          v-if="exOther.length"
+          type="error"
+          variant="tonal"
+          role="alert"
+          data-test="platform-extracts-exceptional-error"
+        >
+          {{ exOther.join(' ') }}
+        </VAlert>
         <AppSelect
           v-model="exForm.recipient_user_id"
           :items="(exLife?.exceptional?.recipients || []).map(r => ({ value: r.id, title: `${r.name} · ${r.email}${r.owner ? ` (${t('platformExtracts.exceptional.owner')})` : ''}` }))"
           :label="t('platformLifecycle.exceptional.recipient')"
           :error-messages="exErrors.recipient_user_id"
+          data-test="platform-extracts-exceptional-recipient"
         />
         <AppTextarea
           v-model="exForm.justification"
+          data-test="platform-extracts-exceptional-justification"
           :label="t('platformLifecycle.exceptional.justification')"
           :hint="t('platformLifecycle.exceptional.justificationHint', { n: exLife?.exceptional?.min_justification_chars })"
           persistent-hint
@@ -541,6 +556,7 @@ async function requestExceptional() {
         />
         <AppTextarea
           v-model="exForm.authority_check"
+          data-test="platform-extracts-exceptional-authority"
           :label="t('platformLifecycle.exceptional.authority')"
           :hint="t('platformLifecycle.exceptional.authorityHint')"
           persistent-hint
