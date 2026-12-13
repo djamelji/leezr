@@ -171,10 +171,10 @@ final class ModuleLifecycle
     public static function executeDue(?int $companyId = null): array
     {
         $counts = [];
-        $ids = ModuleLifecycleIntent::withoutGlobalScopes()->due()
-            ->when($companyId, fn ($q) => $q->where('company_id', $companyId))->orderBy('effective_at')->pluck('id');
-        foreach ($ids as $id) {
-            $status = self::execute((int) $id);
+        $due = ModuleLifecycleIntent::withoutGlobalScopes()->due()
+            ->when($companyId, fn ($q) => $q->where('company_id', $companyId))->orderBy('effective_at')->get();
+        foreach ($due as $intent) {
+            $status = self::execute($intent);
             $counts[$status] = ($counts[$status] ?? 0) + 1;
         }
 
@@ -182,11 +182,10 @@ final class ModuleLifecycle
     }
 
     /** Executes one due intent, re-checked : idempotent (a state already reached = executed, nothing redone). */
-    public static function execute(int $id): string
+    public static function execute(ModuleLifecycleIntent $intent): string
     {
-        $intent = ModuleLifecycleIntent::withoutGlobalScopes()->find($id);
-        $company = $intent ? Company::find($intent->company_id) : null;
-        if (! $intent || ! $company) {
+        $company = Company::find($intent->company_id); // the intent's own company (scheduler : no tenant context)
+        if (! $company) {
             return 'missing';
         }
 

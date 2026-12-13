@@ -242,6 +242,10 @@ final class ModuleSetupService
                 }
             }
         }
+        // the requested module first, then its dependents in a stable order (the registry's order is not one on every engine)
+        $dependents = array_slice($keys, 1);
+        sort($dependents);
+        $keys = [$moduleKey, ...$dependents];
         $out = [];
         foreach ($keys as $k) {
             $class = self::contract($k)['readiness'] ?? null;

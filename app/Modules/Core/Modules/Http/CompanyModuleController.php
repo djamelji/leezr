@@ -75,7 +75,7 @@ class CompanyModuleController
         // P3-a — a module still active until its scheduled deactivation is kept : the scheduling is cancelled (its add-on
         // is renewed again), nothing is billed anew
         if (\App\Core\Modules\ModuleLifecycle::pending($company, $key)?->action === \App\Core\Modules\ModuleLifecycleIntent::DEACTIVATE) {
-            return $this->cancelLifecycle($request, $key);
+            return app(ModuleLifecycleController::class)->cancel($request, $key);
         }
 
         // ADR-952 : paid activations of one company run one at a time — the gate and the wallet debit at invoicing can
@@ -185,40 +185,6 @@ class CompanyModuleController
 
             // ADR-129: detect abnormal module toggling
             SecurityDetector::check('abnormal.module_toggling', "module:{$key}:company:{$company->id}", $company->id, null, ['company_user_id' => $request->user()->id]); // ADR-969.14 — actor_id is a Platform operator
-        }
-
-        return response()->json($result['data'], $result['status']);
-    }
-
-    /** P3-a — cancels the scheduled activation or deactivation of this module */
-    public function cancelLifecycle(Request $request, string $key): JsonResponse
-    {
-        $company = $request->attributes->get('company');
-        $result = \App\Core\Modules\ModuleLifecycle::cancel($company, $key);
-        if ($result['success']) {
-            $this->publishDomainEvent('modules.changed', $company->id, ['action' => 'module_lifecycle_cancelled', 'module_key' => $key]);
-            app(AuditLogger::class)->logCompany($company->id, AuditAction::MODULE_LIFECYCLE_CANCELLED, 'module', $key,
-                ['metadata' => $result['data']['cancelled']]);
-        }
-
-        return response()->json($result['data'], $result['status']);
-    }
-
-    /** P3-a (D-P3-3) — schedules an activation at a chosen date ; a paid one is a billing act, as an activation now */
-    public function scheduleActivation(Request $request, string $key): JsonResponse
-    {
-        $company = $request->attributes->get('company');
-        $request->validate(['effective_at' => ['required', 'date']]);
-        if (\App\Core\Billing\DeferredPaymentPolicy::moduleActivationExposure($company, $key) > 0
-            && ! $request->user()?->hasCompanyPermission($company, 'billing.manage')) {
-            return response()->json(['message' => __('modules.billing_permission_required'), 'code' => 'billing_permission_required'], 403);
-        }
-        $result = \App\Core\Modules\ModuleLifecycle::scheduleActivation($company, $key,
-            \Carbon\CarbonImmutable::parse($request->input('effective_at')), $request->user()->id);
-        if ($result['success']) {
-            $this->publishDomainEvent('modules.changed', $company->id, ['action' => 'module_lifecycle_scheduled', 'module_key' => $key]);
-            app(AuditLogger::class)->logCompany($company->id, AuditAction::MODULE_LIFECYCLE_SCHEDULED, 'module', $key,
-                ['metadata' => $result['data']['scheduled']]);
         }
 
         return response()->json($result['data'], $result['status']);

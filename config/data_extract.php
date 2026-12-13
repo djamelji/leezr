@@ -139,6 +139,7 @@ return [
         'payslip_quota_usage' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Documents', 'reason' => 'quota commercial'],
         'personal_access_tokens' => ['status' => 'definitive', 'category' => 'secret', 'owner' => 'Core', 'reason' => 'jeton'],
         'plan_change_intents' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Billing', 'reason' => 'intention commerciale'],
+        'module_lifecycle_intents' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Modules', 'reason' => 'P3 : programmation d\'activation / désactivation (état transitoire ; la décision reste dans l\'audit de l\'entreprise)'],
         'platform_alerts' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Alerts', 'reason' => 'alerte Platform'],
         'platform_company_creations' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Platform/Companies', 'reason' => 'trace de création Platform'],
         'preset_applications' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Presets', 'reason' => 'trace d\'application de preset'],
