@@ -178,3 +178,13 @@ Ces corrections priment sur les sections ci-dessus lorsqu'elles s'en écartent.
 | D-P3-4 | Correction dans P3-a. |
 
 **Le GO d'implémentation reste soumis à la décision explicite du propriétaire.**
+
+## 8. Arbitrages définitifs (2026-12-13)
+
+Arbitrages délégués par le propriétaire à ChatGPT et rendus par celui-ci :
+- **D-P3-1 A** : consultation historique sans limite arbitraire, sous réserve des règles de conservation.
+- **D-P3-2 A** : date personnalisée réservée aux modules non facturés individuellement.
+- **D-P3-3 A** : activation programmée incluse, avec revérification à l'échéance.
+- **D-P3-4** : correction de la coupure prématurée dans P3-a.
+
+**GO DEV de P3-a à P3-d**, lot par lot. Sans `main` et sans PROD.
