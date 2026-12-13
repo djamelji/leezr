@@ -139,6 +139,44 @@ class DataExtractVolumeP1c5Bench extends TestCase
         $this->assertSame($declared->count(), $checked, 'every declared entry found in a volume');
         $integrity = microtime(true) - $t2;
 
+        // ADR-974.6 — every CSV cut into parts, checked independently : its parts read from their volumes, the same header
+        // in each, the rows counted by a CSV parser against the declared ones, and the fingerprint of the cumulated content
+        $split = [];
+        foreach (collect($manifest['files'] ?? [])->filter(fn ($f) => isset($f['part']))->groupBy('part.of') as $of => $parts) {
+            $header = null;
+            $sameHeader = true;
+            $counted = 0;
+            $body = hash_init('sha256');
+            $detail = [];
+            foreach ($parts->sortBy('part.index') as $f) {
+                foreach ($dataVolumes as $v) {
+                    $zip = new ZipArchive;
+                    $zip->open(Storage::disk('local')->path($v->path));
+                    if (($s = $zip->getStream($f['path'])) !== false) {
+                        $rows = 0;
+                        $first = fgetcsv($s, null, ';', '"', '');
+                        $header ??= $first;
+                        $sameHeader = $sameHeader && $first === $header;
+                        while (($line = fgetcsv($s, null, ';', '"', '')) !== false) {
+                            if ($line === [null]) {
+                                continue;
+                            }
+                            $rows++;
+                            hash_update($body, json_encode($line)."\n");
+                        }
+                        fclose($s);
+                        $detail[] = ['path' => $f['path'], 'volume' => $v->number, 'rows_declared' => $f['rows'], 'rows_counted' => $rows];
+                        $counted += $rows;
+                    }
+                    $zip->close();
+                }
+            }
+            $split[] = ['of' => $of, 'parts' => $detail, 'total_rows_declared' => $parts->first()['part']['total_rows'], 'rows_counted' => $counted,
+                'same_header' => $sameHeader, 'content_sha256' => hash_final($body)];
+            $this->assertSame($parts->first()['part']['total_rows'], $counted, "$of : every row in its parts");
+            $this->assertTrue($sameHeader, "$of : the same header in each part");
+        }
+
         // ── download-time conformity (rebuilds the document gate, as the controller does) ──
         $queries = 0;
         $t3 = microtime(true);
@@ -199,7 +237,7 @@ class DataExtractVolumeP1c5Bench extends TestCase
             'integrity_check_s' => round($integrity, 2), 'integrity_entries' => $checked,
             'download_check_s' => round($download, 2), 'download_check_queries' => $downloadQueries, 'documents_withdrawn' => $withdrawn,
             'rows_exported' => array_sum(array_column($manifest['files'] ?? [], 'rows')), 'files' => count($manifest['files'] ?? []),
-            'exclusions' => count($manifest['exclusions'] ?? []), 'errors' => count($manifest['errors'] ?? []),
+            'exclusions' => count($manifest['exclusions'] ?? []), 'errors' => count($manifest['errors'] ?? []), 'split_files' => $split,
             'mysql_version' => DB::getDriverName() === 'mysql' ? DB::selectOne('select version() as v')->v : null,
             'memory_limit' => ini_get('memory_limit'),
             'top_datasets' => array_slice($perDataset, 0, 12, true),
