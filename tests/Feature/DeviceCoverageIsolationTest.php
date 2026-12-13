@@ -84,7 +84,7 @@ class DeviceCoverageIsolationTest extends TestCase
         $pairing = $this->actingAs($op, 'platform')->postJson('/api/platform/devices/pairings/lookup', ['user_code' => $started['user_code']])->json('pairing.id');
         $this->actingAs($op, 'platform')->postJson("/api/platform/devices/pairings/$pairing/approve", [
             'user_code' => $started['user_code'], 'code' => $this->otp($op), 'name' => 'Ecran '.Str::random(4), 'application_key' => App::KEY,
-            'capabilities' => array_map(fn ($k) => App::PREFIX.$k, $metrics), 'auth_mode' => $started['auth_mode'], 'code_confirmed' => true,
+            'capabilities' => array_map(fn ($k) => str_starts_with($k, 'cockpit.') ? $k : App::PREFIX.$k, $metrics), 'auth_mode' => $started['auth_mode'], 'code_confirmed' => true,
         ])->assertOk();
         $this->travel(6)->seconds();
         app('auth')->forgetGuards();
@@ -271,5 +271,21 @@ class DeviceCoverageIsolationTest extends TestCase
             $this->assertSame('view_companies', $caps[App::PREFIX.$k]['permission'], $k);
         }
         $this->assertSame('view_billing', $caps[App::PREFIX.'trials.in_progress']['permission']); // the former, dependent grant
+    }
+
+    public function test_a_withdrawn_right_removes_only_the_celebrations_it_covered(): void
+    {
+        $op = $this->operator();
+        $screen = $this->paired($op, ['companies.active', App::CELEBRATE_COMPANY_CREATED, App::CELEBRATION_COMPANY_NAME, App::CELEBRATE_PAYMENT_SUCCEEDED]);
+        $this->assertEqualsCanonicalizing(['company.created', 'payment.succeeded'], $this->metrics($screen['access'])->assertOk()->json('celebrations'));
+
+        $this->withdrawBilling();
+
+        // still authenticated : the new customers are still celebrated (and named), the payments no longer
+        $this->assertSame(['company.created'], $this->metrics($screen['access'])->assertOk()->json('celebrations'));
+        $caps = $screen['device']->fresh()->capabilities;
+        $this->assertContains(App::CELEBRATE_COMPANY_CREATED, $caps);
+        $this->assertContains(App::CELEBRATION_COMPANY_NAME, $caps);
+        $this->assertNotContains(App::CELEBRATE_PAYMENT_SUCCEEDED, $caps);
     }
 }
