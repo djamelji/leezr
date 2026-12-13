@@ -7194,7 +7194,7 @@
       "finance": "Finance",
       "activity": "Activité",
       "technical": "Technique",
-      "celebrations": "Célébrations (informations facultatives)"
+      "celebrations": "Célébrations"
     },
     "quality": {
       "canonical": "Exact",
@@ -7768,8 +7768,11 @@
       }
     },
     "capabilities": {
-      "company_name": "Célébrations : nom commercial du nouveau client",
-      "subscription": "Célébrations : plan et périodicité de l'abonnement"
+      "company_name": "Détail : nom commercial du client dans la célébration",
+      "subscription": "Détail : plan et périodicité dans la célébration",
+      "company_created": "Célébrer chaque nouvelle entreprise (+1 client)",
+      "payment_succeeded": "Célébrer chaque paiement confirmé",
+      "subscription_activated": "Célébrer chaque nouvel abonnement payant"
     }
   },
   "devices": {
@@ -7873,7 +7876,8 @@
       "capabilitiesOther": "Autres",
       "capabilitiesNoMatch": "Aucun indicateur ne correspond à la recherche.",
       "capabilityNotGrantable": "Vous n'avez pas le droit de voir cet indicateur : vous ne pouvez pas l'attribuer.",
-      "profileNoneHint": "Choisir librement les indicateurs"
+      "profileNoneHint": "Choisir librement les indicateurs",
+      "capabilityRequires": "Cochez d'abord une célébration : ce détail s'affiche dans une célébration."
     },
     "secondFactor": {
       "label": "Code de double authentification",

@@ -54,10 +54,15 @@ export function useCockpitLive(o) {
 
   const lastCelebrated = () => Number(localStorage.getItem(o.storageKey) || 0)
 
+  // owner's TV (polling, its own clock) : the age of a fact is measured on the SERVER's clock, and a polling screen —
+  // which reads facts up to one interval late — keeps a window as long as that interval more (it celebrated by luck)
+  let serverOffset = 0
+
   const celebrate = (e, catchup) => {
     if (catchup || e.priority !== 'celebration') // a fact recovered by a resynchronisation is never celebrated
       return false
-    const fresh = Date.now() - Date.parse(e.occurred_at) < CELEBRATION_WINDOW_MS
+    const windowMs = state.status === 'live' ? CELEBRATION_WINDOW_MS : CELEBRATION_WINDOW_MS + fallbackMs
+    const fresh = Date.now() + serverOffset - Date.parse(e.occurred_at) < windowMs
     if (!fresh || e.seq <= lastCelebrated())
       return false
     localStorage.setItem(o.storageKey, String(e.seq))
@@ -155,6 +160,9 @@ export function useCockpitLive(o) {
             return
           }
           const d = r.data
+          const serverNow = Date.parse(d.server_time)
+          if (Number.isFinite(serverNow))
+            serverOffset = serverNow - Date.now()
           if (d.resync_required) {
             cursor = d.cursor
             o.onResync?.()

@@ -87,7 +87,7 @@ class M2CockpitNativeProfilesTest extends TestCase
         $this->assertContains('cockpit.metric.billing.mrr', $finance['recommended']);
         foreach ($list as $p) {
             foreach ($p['recommended'] as $c) {
-                $this->assertStringStartsWith('cockpit.metric.', $c);
+                $this->assertMatchesRegularExpression('/^cockpit\.(metric|celebration)\./', $c); // indicators, and celebrations to receive
             }
         }
         $this->assertSame(['finance', 'trends', 'overview'], array_slice($finance['settings']['views']['order'], 0, 3));

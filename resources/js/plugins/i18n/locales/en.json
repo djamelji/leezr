@@ -7194,7 +7194,7 @@
       "finance": "Finance",
       "activity": "Activity",
       "technical": "Technical",
-      "celebrations": "Celebrations (optional details)"
+      "celebrations": "Celebrations"
     },
     "quality": {
       "canonical": "Exact",
@@ -7768,8 +7768,11 @@
       }
     },
     "capabilities": {
-      "company_name": "Celebrations: the new customer's trade name",
-      "subscription": "Celebrations: plan and billing period"
+      "company_name": "Detail: the customer's trade name in the celebration",
+      "subscription": "Detail: plan and billing period in the celebration",
+      "company_created": "Celebrate each new company (+1 customer)",
+      "payment_succeeded": "Celebrate each confirmed payment",
+      "subscription_activated": "Celebrate each new paying subscription"
     }
   },
   "devices": {
@@ -7873,7 +7876,8 @@
       "capabilitiesOther": "Other",
       "capabilitiesNoMatch": "No metric matches the search.",
       "capabilityNotGrantable": "You are not allowed to see this metric: you can not grant it.",
-      "profileNoneHint": "Choose the indicators freely"
+      "profileNoneHint": "Choose the indicators freely",
+      "capabilityRequires": "Tick a celebration first: this detail is shown in a celebration."
     },
     "secondFactor": {
       "label": "Two-factor code",

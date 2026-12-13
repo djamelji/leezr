@@ -58,6 +58,21 @@ final class CockpitNativeProfiles
         }
     }
 
+    /** owner / ChatGPT : the celebrations each Leezr profile recommends receiving — proposed, never granted by the profile */
+    private const CELEBRATIONS = [
+        'standard' => ['company_created', 'payment_succeeded', 'subscription_activated'],
+        'finance' => ['payment_succeeded', 'subscription_activated'],
+        'commercial' => ['company_created', 'subscription_activated'],
+        'activity' => ['company_created'],
+        'infrastructure' => [],
+    ];
+
+    /** @return list<string> the celebration capabilities a native profile recommends ; [] for any other profile */
+    public function recommendedCelebrations(?string $nativeKey): array
+    {
+        return array_map(fn ($k) => 'cockpit.celebration.'.$k, self::CELEBRATIONS[$nativeKey ?? ''] ?? []);
+    }
+
     /** @return list<string> the metric keys a native profile recommends (existing ones only) ; [] for any other profile */
     public function recommended(?string $nativeKey): array
     {

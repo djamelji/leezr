@@ -36,7 +36,11 @@ final class DeviceCockpitEventsController
         // the facts of the indicators this screen SHOWS (granted, minus those the operator hid — LC-2/LC-3 layout)
         $keys = LiveCockpitDeviceApplication::metricKeys($device->capabilities ?? []);
         $granted = array_flip(\App\Modules\Platform\LiveCockpit\LiveCockpitDisplayLayout::displayed($device, $keys));
-        $page = $feed->read($request->query('since'), function (PlatformLiveEvent $e) use ($granted) {
+        $celebrated = array_flip(LiveCockpitDeviceApplication::celebratedTypes($device->capabilities ?? []));
+        $page = $feed->read($request->query('since'), function (PlatformLiveEvent $e) use ($granted, $celebrated) {
+            if ($e->priority === 'celebration' && isset($celebrated[$e->type])) {
+                return true; // its own capability (owner / ChatGPT) : independent from the indicators shown
+            }
             foreach ($e->metric_keys ?? [] as $key) {
                 if (isset($granted[$key])) {
                     return true;
@@ -46,6 +50,7 @@ final class DeviceCockpitEventsController
             return false;
         }, fn (PlatformLiveEvent $e) => CockpitCelebrationDetails::for($e, $device->capabilities ?? []));
 
-        return response()->json($page + CockpitTransport::describe() + ['channel' => 'private-device.'.$device->public_id]);
+        // the server's clock : a screen measures the age of a fact with it, never with its own (a TV's clock drifts)
+        return response()->json($page + CockpitTransport::describe() + ['channel' => 'private-device.'.$device->public_id, 'server_time' => now()->format('Y-m-d\TH:i:s.vP')]);
     }
 }

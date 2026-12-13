@@ -140,7 +140,8 @@ final class CockpitProfilesController
     {
         $origin = $this->natives->originSettings($p->native_key);
 
-        return [...self::present($p), 'recommended' => array_map(fn ($k) => LiveCockpitDeviceApplication::PREFIX.$k, $this->natives->recommended($p->native_key)),
+        return [...self::present($p), 'recommended' => [...array_map(fn ($k) => LiveCockpitDeviceApplication::PREFIX.$k, $this->natives->recommended($p->native_key)),
+            ...$this->natives->recommendedCelebrations($p->native_key)],
             'modified' => $origin !== null && $origin != $p->settings];
     }
 }

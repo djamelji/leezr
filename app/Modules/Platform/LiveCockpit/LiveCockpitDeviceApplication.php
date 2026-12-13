@@ -27,10 +27,48 @@ final class LiveCockpitDeviceApplication implements ConfigurableDeviceApplicatio
 
     public const CELEBRATION_SUBSCRIPTION = 'cockpit.celebration.subscription';
 
+    /**
+     * Owner on DEV / ChatGPT (GO célébrations indépendantes) — RECEIVING a celebration is its own capability, independent
+     * from the indicators shown : a finance screen may celebrate a new customer. Each is granted like any capability
+     * (fresh second factor), never by a profile ; never given silently to existing screens.
+     */
+    public const CELEBRATE_COMPANY_CREATED = 'cockpit.celebration.company_created';
+
+    public const CELEBRATE_PAYMENT_SUCCEEDED = 'cockpit.celebration.payment_succeeded';
+
+    public const CELEBRATE_SUBSCRIPTION_ACTIVATED = 'cockpit.celebration.subscription_activated';
+
+    /** the celebrated event types each receiving capability lets through */
+    public const CELEBRATED_EVENTS = [
+        self::CELEBRATE_COMPANY_CREATED => ['company.created'],
+        self::CELEBRATE_PAYMENT_SUCCEEDED => ['payment.succeeded'],
+        self::CELEBRATE_SUBSCRIPTION_ACTIVATED => ['subscription.activated', 'trial.converted'],
+    ];
+
+    /** receiving first, then the details — a detail means nothing without a celebration to carry it (owner : « ranger ») */
     public const CELEBRATION_CAPABILITIES = [
+        self::CELEBRATE_COMPANY_CREATED => 'view_companies',
+        self::CELEBRATE_PAYMENT_SUCCEEDED => 'view_billing',
+        self::CELEBRATE_SUBSCRIPTION_ACTIVATED => 'view_billing',
         self::CELEBRATION_COMPANY_NAME => 'view_companies',
         self::CELEBRATION_SUBSCRIPTION => 'view_billing',
     ];
+
+    /** the details : shown only with at least one of these receiving capabilities */
+    public const CELEBRATION_DETAILS = [self::CELEBRATION_COMPANY_NAME, self::CELEBRATION_SUBSCRIPTION];
+
+    /** @param list<string> $capabilities @return list<string> the event types this screen celebrates */
+    public static function celebratedTypes(array $capabilities): array
+    {
+        $types = [];
+        foreach (self::CELEBRATED_EVENTS as $capability => $events) {
+            if (in_array($capability, $capabilities, true)) {
+                array_push($types, ...$events);
+            }
+        }
+
+        return array_values(array_unique($types));
+    }
 
     public function __construct(private readonly CockpitMetricRegistry $registry) {}
 
@@ -56,7 +94,8 @@ final class LiveCockpitDeviceApplication implements ConfigurableDeviceApplicatio
             $out[$m->capability()] = ['label' => "liveCockpit.metrics.$key.label", 'permission' => $m->permission, 'group' => $m->family];
         }
         foreach (self::CELEBRATION_CAPABILITIES as $capability => $permission) {
-            $out[$capability] = ['label' => 'liveCockpit.capabilities.'.substr($capability, strlen('cockpit.celebration.')), 'permission' => $permission, 'group' => 'celebrations'];
+            $out[$capability] = ['label' => 'liveCockpit.capabilities.'.substr($capability, strlen('cockpit.celebration.')), 'permission' => $permission, 'group' => 'celebrations']
+                + (in_array($capability, self::CELEBRATION_DETAILS, true) ? ['requires' => array_keys(self::CELEBRATED_EVENTS)] : []);
         }
 
         return $out;

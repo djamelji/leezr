@@ -17,7 +17,7 @@ const emit = defineEmits(['update:modelValue'])
 const { t, te, locale } = useI18n()
 const query = ref('')
 
-const GROUP_ORDER = ['commercial', 'finance', 'activity', 'technical']
+const GROUP_ORDER = ['commercial', 'finance', 'activity', 'technical', 'celebrations']
 
 const label = c => (te(c.label) ? t(c.label) : c.label)
 const groupLabel = g => (g && te(`liveCockpit.family.${g}`) ? t(`liveCockpit.family.${g}`) : t('devices.pair.capabilitiesOther'))
@@ -44,7 +44,18 @@ const selected = computed({
   set: v => emit('update:modelValue', v),
 })
 
-const grantable = items => items.filter(c => props.canGrant(c.permission)).map(c => c.key)
+// a capability that depends on others (a celebration's detail) : usable only once one of them is ticked (owner :
+// « ne pas activer quelque chose qui dépend d'un autre ») — and dropped when the last of them is unticked
+const unmet = c => (c.requires || []).length > 0 && !c.requires.some(k => props.modelValue.includes(k))
+const usable = c => props.canGrant(c.permission) && !unmet(c)
+
+watch(() => props.modelValue, v => {
+  const drop = props.capabilities.filter(c => unmet(c) && v.includes(c.key)).map(c => c.key)
+  if (drop.length)
+    emit('update:modelValue', v.filter(k => !drop.includes(k)))
+}, { immediate: true })
+
+const grantable = items => items.filter(usable).map(c => c.key)
 const allSelected = items => grantable(items).length > 0 && grantable(items).every(k => selected.value.includes(k))
 
 const toggleGroup = items => {
@@ -105,10 +116,11 @@ const toggleGroup = items => {
             v-model="selected"
             :value="c.key"
             :label="label(c)"
-            :disabled="!canGrant(c.permission)"
-            :title="canGrant(c.permission) ? undefined : t('devices.pair.capabilityNotGrantable')"
+            :disabled="!usable(c)"
+            :title="!canGrant(c.permission) ? t('devices.pair.capabilityNotGrantable') : (unmet(c) ? t('devices.pair.capabilityRequires') : undefined)"
             density="compact"
             hide-details
+            :class="{ 'ms-6': (c.requires || []).length }"
             :data-test="`capability-${c.key}`"
           />
         </VCol>

@@ -328,3 +328,57 @@ echo \App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile::query()->whereKe
     await browser.close()
   })
 }
+
+// owner on DEV : a company created — the TV celebrated it, but « Entreprises actives » stayed at 6 instead of 7 (and the
+// others alike). His TV runs in POLLING (no WebSocket) : the same here, the socket refused.
+test('a new company : celebrated, and its tiles move at once (polling TV)', async () => {
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-certificate-errors'] })
+  const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL, ignoreHTTPSErrors: true, viewport: { width: 1536, height: 856 }, deviceScaleFactor: 1.25 })
+  const page = await ctx.newPage()
+
+  page.on('pageerror', e => errors.push(String(e)))
+  page.setDefaultTimeout(30_000)
+  await page.routeWebSocket(/.*/, ws => ws.close())
+  await page.goto('/display', { waitUntil: 'networkidle' })
+  await waitState(page, 'pairing')
+
+  const code = (await page.locator('[data-test="display-user-code"]').innerText()).trim()
+
+  await op.goto('/platform/live-cockpit/devices/pair', { waitUntil: 'networkidle' })
+  await op.locator('[data-test="pair-user-code"] input').fill(code)
+  await op.locator('[data-test="pair-find"]').click()
+  await op.locator('[data-test="pair-name"] input').fill('M2 TV polling')
+  await expect(op.locator('[data-test="capability-picker"]')).toBeVisible()
+  await onlyIndicators(op, ['companies.active', 'companies.new_7d', 'companies.total'])
+  // a detail stays disabled until a celebration carries it (owner : never enable what depends on something else)
+  await expect(op.locator('[data-test="capability-cockpit.celebration.company_name"] input')).toBeDisabled()
+  await op.locator('[data-test="capability-cockpit.celebration.company_created"] input').check()
+  await expect(op.locator('[data-test="capability-cockpit.celebration.company_name"] input')).toBeEnabled()
+  await op.locator('[data-test="pair-acknowledge"] input').check()
+  await op.locator('[data-test="pair-code-matches"] input').check()
+  await op.locator('[data-test="pair-otp"] input').fill(await freshOtp(FIX, 's', op))
+  await op.locator('[data-test="pair-approve"]').click()
+  await expect(page).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
+  await expect(page.locator('[data-test="cockpit-live"]')).toHaveClass(/live--polling/, { timeout: 60_000 })
+
+  const tile = k => page.locator(`[data-test="cockpit-tile-${k}"] [data-test="cockpit-value"]`).first()
+  const num = async k => Number((await tile(k).innerText()).replace(/\D/g, ''))
+
+  await expect(tile('companies.active')).toBeVisible({ timeout: 60_000 })
+  await page.waitForTimeout(3000)
+  const before = { active: await num('companies.active'), total: await num('companies.total'), new7: await num('companies.new_7d') }
+
+  recipePhp(String.raw`<?php $c = \App\Core\Models\Company::query()->where('status', 'active')->firstOrFail()->replicate(); $c->name = 'M2 Nouvelle entreprise TV'; $c->slug = 'm2-tv-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(6)); $c->status = 'active'; $c->save(); echo 'ok';`)
+
+  // celebrated on the polling TV (read up to one interval late, its clock never trusted)
+  await expect(page.locator('[data-test="cockpit-celebration"]')).toBeVisible({ timeout: 45_000 })
+  await page.screenshot({ path: `${OUT}/tv-polling-celebration.png` })
+  const t0 = Date.now()
+
+  await expect.poll(() => num('companies.active'), { timeout: 45_000, message: 'Entreprises actives +1' }).toBe(before.active + 1)
+  await expect.poll(() => num('companies.total'), { timeout: 10_000 }).toBe(before.total + 1)
+  await expect.poll(() => num('companies.new_7d'), { timeout: 10_000 }).toBe(before.new7 + 1)
+  report.liveValues = { before, seconds: Math.round((Date.now() - t0) / 1000) }
+  await page.screenshot({ path: `${OUT}/tv-polling-apres-nouvelle-entreprise.png` })
+  await browser.close()
+})

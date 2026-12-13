@@ -137,6 +137,38 @@ class M2CelebrationDetailsTest extends TestCase
         $this->assertStringNotContainsString('Nova', json_encode($events));
     }
 
+    public function test_a_celebration_reaches_a_screen_allowed_to_receive_it_whatever_it_shows(): void
+    {
+        // owner on DEV : his TV showed finance charts only — the new company was never celebrated there
+        $op = $this->operator(self::ALL);
+        [, $finance] = $this->screen($op, [App::PREFIX.'billing.mrr', App::CELEBRATE_COMPANY_CREATED]);
+        [, $silent] = $this->screen($op, [App::PREFIX.'billing.mrr']);
+        $a = $this->read($finance);
+        $b = $this->read($silent);
+        $this->pay($this->company(), 4900);
+
+        // the company is celebrated where it is allowed, not elsewhere ; the payment (no indicator, no capability) nowhere
+        $this->assertSame(['company.created'], array_column($this->read($finance, $a['cursor'])['events'], 'type'));
+        $this->assertSame([], $this->read($silent, $b['cursor'])['events']);
+
+        // anonymous unless the name is granted too ; the screen is told what it celebrates
+        $this->assertStringNotContainsString('Nova', json_encode($this->read($finance, $a['cursor'])));
+        app('auth')->forgetGuards();
+        $metrics = $this->withHeaders(['Authorization' => "Bearer $finance"])->getJson('/api/device/cockpit/metrics')->assertOk()->json();
+        $this->assertSame(['company.created'], $metrics['celebrations']);
+    }
+
+    public function test_a_detail_declares_the_celebrations_it_depends_on(): void
+    {
+        $caps = app(App::class)->capabilities();
+        foreach ([App::CELEBRATION_COMPANY_NAME, App::CELEBRATION_SUBSCRIPTION] as $detail) {
+            $this->assertEqualsCanonicalizing(array_keys(App::CELEBRATED_EVENTS), $caps[$detail]['requires']);
+        }
+        $this->assertArrayNotHasKey('requires', $caps[App::CELEBRATE_COMPANY_CREATED]);
+        $this->assertSame(['payment.succeeded'], App::celebratedTypes([App::CELEBRATE_PAYMENT_SUCCEEDED]));
+        $this->assertSame([], App::celebratedTypes([App::CELEBRATION_COMPANY_NAME]), 'a detail never lets an event through');
+    }
+
     public function test_each_capability_adds_only_its_own_details_read_now_never_stored(): void
     {
         $op = $this->operator(self::ALL);

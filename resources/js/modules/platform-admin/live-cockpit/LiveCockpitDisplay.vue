@@ -132,6 +132,7 @@ const load = async () => {
       }
       else {
         metrics.value = r.data.metrics || []
+        celebrated.value = new Set(r.data.celebrations || [])
         ordered.value = !!r.data.ordered
         contentAt.value = Date.now()
         contentState.value = metrics.value.length ? 'ready' : 'empty'
@@ -186,11 +187,15 @@ const stageNext = () => {
 // a fact (or a staged scene) belongs on this screen only while it shows one of the indicators the fact concerns —
 // the server filters the feed the same way ; here it also covers what is ALREADY on screen or waiting
 const shownKeys = computed(() => new Set(metrics.value.map(m => m.key)))
-const allowedHere = e => Array.isArray(e?.metrics) && e.metrics.some(k => shownKeys.value.has(k))
+
+// a celebration this screen may RECEIVE (its own capability) passes whatever the indicators shown (owner / ChatGPT)
+const celebrated = ref(new Set())
+const allowedHere = e => (e?.priority === 'celebration' && celebrated.value.has(e.type))
+  || (Array.isArray(e?.metrics) && e.metrics.some(k => shownKeys.value.has(k)))
 
 // a permission withdrawn (or an indicator hidden) : the strip forgets the facts it may no longer show, the waiting
 // scenes are purged, and a celebration on screen that concerns them ends at once — not only the next ones
-watch(shownKeys, () => {
+watch([shownKeys, celebrated], () => {
   if (contentState.value === 'loading')
     return
   facts.value = facts.value.filter(allowedHere)

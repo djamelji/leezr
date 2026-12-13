@@ -38,7 +38,7 @@ final class DeviceCockpitController
         $metrics = array_map(fn ($k) => $cache->read($all[$k]), array_slice($displayed, 0, CockpitMetricRegistry::MAX_KEYS_PER_CALL));
         $layout = \App\Modules\Platform\LiveCockpit\LiveCockpitDisplayLayout::effective($device);
 
-        return response()->json(['granted' => $granted, 'metrics' => $metrics, 'ordered' => $layout['order'] !== [], 'generated_at' => now()->toIso8601String(),
+        return response()->json(['granted' => $granted, 'metrics' => $metrics, 'celebrations' => LiveCockpitDeviceApplication::celebratedTypes($device->capabilities ?? []), 'ordered' => $layout['order'] !== [], 'generated_at' => now()->toIso8601String(),
             'transport' => 'polling', 'poll_interval_ms' => 30000]);
     }
 }

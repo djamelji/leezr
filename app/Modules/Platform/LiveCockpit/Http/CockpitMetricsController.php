@@ -65,6 +65,6 @@ class CockpitMetricsController
             return $e->required_permission === null || ($held[$e->required_permission] ??= $operator->hasPermission($e->required_permission));
         });
 
-        return response()->json($page + CockpitTransport::describe())->header('Cache-Control', 'no-store');
+        return response()->json($page + CockpitTransport::describe() + ['server_time' => now()->format('Y-m-d\TH:i:s.vP')])->header('Cache-Control', 'no-store');
     }
 }
