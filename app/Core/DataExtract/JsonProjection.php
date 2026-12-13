@@ -9,23 +9,32 @@ namespace App\Core\DataExtract;
  *
  * Keys are paths (P1b-4 bis) : « a » keeps the whole value of a (a classified business map), « a.b » keeps only b inside a
  * (every other key of a is unknown), « a.*.b » keeps b in every item of the list a.
+ *
+ * P1c-6 (ADR-980) — a kept value may be MAPPED (same path syntax) : an internal id becomes its archive reference (employee
+ * number, member name…), optionally under another key ; a value that does not resolve becomes '' (never the raw id).
  */
 final class JsonProjection
 {
     /** @var array<string, array<string, true>> label → unknown key paths met */
     private array $dropped = [];
 
+    /** @var array<string, \Closure|array{0: string, 1: \Closure}> the resolvers of the current keep() */
+    private array $map = [];
+
     /**
      * @param  list<string>  $keys  classified key paths, exported
      * @param  list<string>  $excluded  classified key paths deliberately NOT exported (technical, internal ids, storage paths…) : dropped silently
+     * @param  array<string, \Closure|array{0: string, 1: \Closure}>  $map  kept path → resolver, or [new key, resolver]
      */
-    public function keep(?string $json, array $keys, string $label, array $excluded = []): string
+    public function keep(?string $json, array $keys, string $label, array $excluded = [], array $map = []): string
     {
         $data = $json === null ? null : json_decode($json, true);
         if (! is_array($data) || $data === []) {
             return '';
         }
+        $this->map = $map;
         $kept = $this->project($data, self::tree($keys), self::tree($excluded), '', $label);
+        $this->map = [];
 
         return $kept === [] ? '' : json_encode($kept, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
@@ -49,7 +58,10 @@ final class JsonProjection
         $out = [];
         foreach ($data as $key => $value) {
             $rule = $keep[$key] ?? null;
-            if ($rule === true) {
+            if ($rule === true && isset($this->map[$prefix.$key])) {
+                [$as, $resolve] = is_array($this->map[$prefix.$key]) ? $this->map[$prefix.$key] : [$key, $this->map[$prefix.$key]];
+                $out[$as] = is_array($value) ? array_map(fn ($v) => (string) ($resolve($v) ?? ''), $value) : ($value === null ? null : (string) ($resolve($value) ?? ''));
+            } elseif ($rule === true) {
                 $out[$key] = $value;
             } elseif (is_array($rule) && is_array($value)) {
                 $out[$key] = $this->project($value, $rule, is_array($excluded[$key] ?? null) ? $excluded[$key] : [], $prefix.$key.'.', $label);

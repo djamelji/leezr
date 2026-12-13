@@ -33,7 +33,7 @@ final class TimeDetailsExtract
             'workforce_time_policies' => self::TENANT + self::LOCK,
             'workforce_presence_incidents' => self::TENANT + self::LOCK + ['dedupe_key' => 'technical duplicate guard', 'justification' => self::JUSTIFICATION,
                 'justification_document' => self::JUSTIFICATION],
-            'workforce_timesheet_lines' => self::TENANT + ['source_snapshot' => 'P1c-6 : the inputs a computed day line was built from (references to the punches, shifts and absences of that day) — traceability of historical calculations'],
+            'workforce_timesheet_lines' => self::TENANT,
         ];
         $tables = array_map(fn ($p) => $p->table, array_values($projections));
 
@@ -45,7 +45,8 @@ final class TimeDetailsExtract
             tables: $tables,
             // P1c-3 (ADR-966.27) — schema 2 : policies.acts_tracking is yes / no (it was the raw 0 / 1). Instants as recorded (UTC) ; an
             // incident's expected start / end is the wall clock of its « timezone » (snapshot of the shift)
-            schemaVersion: 2,
+            // P1c-6 (ADR-980) — schema 3 : day_lines.source_snapshot
+            schemaVersion: 3,
             columnTypes: ['period_id,declaration_id,policy_id,assignment_id,regularisation_id,review_id,incident_id,event_id,break_id,line_id' => 'integer', 'regularisations.csv#period_id' => 'integer?',
                 'clock_in' => 'datetime_utc', 'clock_out,start_at,end_at' => 'datetime_utc?', 'source' => 'code?', 'tracking_mode,leave_type' => 'code?', 'day_fraction' => 'decimal?',
                 'overtime_minutes,planned_minutes,leave_minutes,duration_minutes' => 'minutes?', 'is_leave_day,is_rest_day' => 'boolean', 'anomalies' => 'json?',
@@ -58,7 +59,7 @@ final class TimeDetailsExtract
                 'correction_delay_days' => 'integer?', 'start_time,end_time' => 'time?', 'timezone' => 'timezone?',
                 'submitted_by,approved_by,rejected_by,locked_by,declared_by,decided_by,created_by,processed_by,reviewer,responsible,justified_by,actor' => 'text?',
                 'approval_note,rejection_reason,note,decision_reason,geo_justification,processing_note,notes,actions' => 'text?',
-                'rules_applied,metadata,channels,presence_rules,payload' => 'json?', 'is_default,half_day_allowed,acts_tracking,rest_respected,balance_ok,fact_active,blocks_timesheet' => 'boolean',
+                'rules_applied,metadata,channels,presence_rules,payload,source_snapshot' => 'json?', 'is_default,half_day_allowed,acts_tracking,rest_respected,balance_ok,fact_active,blocks_timesheet' => 'boolean',
                 'expected_start,expected_end' => 'datetime_zoned?', 'from_at,to_at,proposed_clock_in,proposed_clock_out' => 'datetime_utc?', 'detected_at' => 'datetime_utc',
                 'submitted_at,approved_at,rejected_at,locked_at,decided_at,processed_at,expected_at,observed_at,last_evaluated_at,resolved_at,justified_at' => 'datetime_utc?',
                 'employee_reminded_at,manager_alerted_at,absence_alerted_at,escalated_at,created_at,updated_at' => 'datetime_utc?'],
@@ -91,6 +92,11 @@ final class TimeDetailsExtract
         'minutes', 'expected_start', 'expected_end', 'timezone', 'expected_at', 'observed_at', 'fact_active', 'blocks_timesheet', 'policy_snapshot', 'detected_at', 'last_evaluated_at', 'resolved_at',
         'responsible_user_id', 'justification_kind', 'justification', 'justification_document', 'proposed_clock_in', 'proposed_clock_out', 'justified_by_user_id', 'justified_at',
         'decision_reason', 'decided_by_user_id', 'decided_at', 'employee_reminded_at', 'manager_alerted_at', 'absence_alerted_at', 'escalated_at', 'lock_version', 'created_at', 'updated_at'];
+
+    public const SOURCE_SNAPSHOT = ['time_entries.*.id', 'time_entries.*.clock_in', 'time_entries.*.clock_out', 'time_entries.*.worked_minutes', 'time_entries.*.break_minutes',
+        'shifts.*.start_at', 'shifts.*.end_at', 'shifts.*.planned_minutes', 'leave_requests.*.type_code', 'leave_requests.*.days_hundredths'];
+
+    public const SOURCE_SNAPSHOT_EXCLUDED = ['shifts.*.id', 'shifts.*.template_name', 'leave_requests.*.id'];
 
     private const JUSTIFICATION_COLUMNS = ['incident_id', 'employee', 'justification', 'document_name', 'document_mime', 'document_size', 'document_file', 'document_file_status'];
 
@@ -194,7 +200,11 @@ final class TimeDetailsExtract
                 'anomalies' => ['anomalies', $keep('workforce_timesheet_lines.anomalies', ['*.type', '*.details', '*.severity'])],
                 'metadata' => ['metadata', $keep('workforce_timesheet_lines.metadata', ['break_paid', 'night_minutes', 'sunday_minutes', 'paid_break_minutes', 'weekly_overtime_minutes',
                     'break_included_in_worktime', 'weekly_overtime_details', 'declaration', 'holiday_name', 'night_window', 'overtime_basis', 'holiday_minutes', 'holiday_calendar'])],
-                'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['date', 'id']),
+                'created_at' => 'created_at', 'updated_at' => 'updated_at',
+                // P1c-6 (ADR-980) — what the day was computed from, as written : the punches by their id in entries.csv (this
+                // dataset) ; the shifts and absences by their quantities and leave code only (the leave code is this line's own
+                // leave_type) — their ids and the template's name belong to datasets with other rights (planning, leave)
+                'source_snapshot' => ['source_snapshot', fn ($v) => $json->keep($v, self::SOURCE_SNAPSHOT, 'workforce_timesheet_lines.source_snapshot', self::SOURCE_SNAPSHOT_EXCLUDED)]], ['date', 'id']),
             'incident_events' => $t('workforce_presence_incident_events', ['event_id' => 'id', 'incident_id' => 'incident_id', 'event' => 'event', 'from_status' => 'from_status',
                 'to_status' => 'to_status', 'from_type' => 'from_type', 'to_type' => 'to_type', 'actor_kind' => 'actor_kind', 'actor' => ['actor_user_id', $user],
                 'payload' => ['payload', $keep('workforce_presence_incident_events.payload', ['minutes', 'rules', 'reason', 'message', 'kind', 'leave_type_id', 'document', 'qualification', 'action', 'time_entry_id', 'leave_request_id'])], 'created_at' => 'created_at'], ['created_at', 'id']),

@@ -84,9 +84,21 @@ final class ExposurePolicy
         return null;
     }
 
-    /** « a|b » : any of these business permissions (ADR-966.13 — the application's own « any of » rules, e.g. discipline) */
+    /**
+     * « a|b » : any of these business permissions (ADR-966.13 — the application's own « any of » rules, e.g. discipline) ;
+     * « a&b » : ALL of them (P1c-6, ADR-980 — the application's cumulative rules, e.g. the declared DSN : export AND pay).
+     */
     public static function holds(User $holder, Company $company, string $permission): bool
     {
+        if (str_contains($permission, '&')) {
+            foreach (explode('&', $permission) as $p) {
+                if (! self::holds($holder, $company, trim($p))) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
         foreach (explode('|', $permission) as $p) {
             if ($holder->hasCompanyPermission($company, trim($p))) {
                 return true;

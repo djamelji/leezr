@@ -66,6 +66,8 @@ return [
         'core.documents:document_details' => 'documents.manage — RÉSERVE R2 : gestion documentaire ≠ consultation de tous les dossiers, à trancher avec P1c-1',
         'workforce_payroll:payroll' => 'écrans de paie à l\'échelle de l\'entreprise pour compensation_read (aucun filtre par salarié, vérifié ADR-966.12)',
         'workforce_payroll:dsn' => 'déclarations de l\'entreprise (payroll_export, sans filtre par salarié dans l\'application)',
+        'workforce_payroll:calculation_snapshots' => 'P1c-6 : calculs de paie de l\'entreprise (écrans payroll_prepare + compensation_read, sans filtre par salarié)',
+        'workforce_payroll:dsn_snapshots' => 'P1c-6 : contenu déclaré de l\'entreprise, sans identité (payroll_export + compensation_read, sans filtre par salarié)',
         'core.documents:payslip_imports' => 'imports de bulletins de l\'entreprise (payslips.review, sans périmètre dans l\'application)',
         'workforce_discipline:discipline' => 'DisciplineAccess lit toute l\'entreprise ; restriction individuelle « jamais à son propre sujet » (selfScope, ADR-966.13)',
         'core.settings:classified_field_values' => 'P1c-4 (ADR-966.30) : valeurs des champs classés — members.sensitive_read, le droit de l\'application pour les lire en clair sur toute l\'entreprise (FieldResolverService, aucun périmètre) ; sensibles, fermées par la politique d\'exposition',

@@ -38546,3 +38546,43 @@ Mutants (old identity keys, old contribution key, CTP check skipped, line withou
 - an approved sheet is still never regenerated, and its lines are left untouched.
 
 Putting `save()` back makes the reproduction fail (mutant killed). 886 timesheet, presence and time tests green.
+
+### ADR-980 — P1c-6: historical calculation snapshots exported key by key (2026-12-13)
+
+**Scope.** The eight snapshot columns deferred to P1c-6 (`CoverageInventory` decision `p1c6`) are now classified, with nothing left deferred (proven):
+- payroll runs: `exported_snapshot`, `policy_snapshot`;
+- payroll lines: `compensation_snapshot`, `timesheet_snapshot`, `export_payload`;
+- calculations: `calculation_snapshot`;
+- DSN: `payload_snapshot`;
+- day lines: `source_snapshot`.
+
+**Rules applied (arbitrated with the lead architect):**
+- **As written, never recomputed or completed.** An absent key stays absent, `null` stays `null`, `0` stays `0`. The current data (contract, employee) never fills a snapshot.
+- **Unknown keys.** Every key the application writes is classified: exported, or excluded with a reason. An unknown key (future code) is never exported; its name only is declared in the manifest (`unclassified_keys`).
+- **Ids become archive references.** `JsonProjection::keep()` gains a `$map`: an employee id becomes the employee number, a member id becomes the member's name. An id that does not resolve becomes `''`, never the raw id.
+- **What is never kept:**
+  - references into datasets with other rights (shift and leave-request ids, a template's name);
+  - technical ids (catalogue, plan, contract, rule, settlement item, company);
+  - free text duplicated from a source with its own rights (override justification and source, convention reason and activity, a validator's reference, a contract category).
+- **Export format.** A format not produced (anymore) is exported as `other`; the stored value is not rewritten.
+- **`policy_snapshot`** never carries `company_id`.
+- **Calculation context.** New dataset `workforce_payroll:calculation_snapshots`, confidential. It requires `compensation_read` AND `payroll_prepare` (the right every calculation screen requires).
+- **Declared DSN.** New dataset `workforce_payroll:dsn_snapshots`, confidential. It requires `payroll_export` AND `compensation_read` (ADR-680 / ADR-978). It never carries `employees.*.identity` (NIR, names, birth date).
+- **Cumulative permissions.** `ExposurePolicy::holds` accepts `a&b` (all required), alongside the existing `a|b` (any).
+- **Schema versions.** `workforce_payroll:payroll` moves to schema 2 and `workforce:time_details` to schema 3. The new columns are added at the end, per the contract evolution rule.
+
+**Proof:**
+- `Adr980SnapshotClassificationTest`, 7 tests, green on SQLite and MySQL.
+- 20/20 mutants killed: permissions, `&`, format, identity, id mapping, each exclusion, and the unresolved-id and `null` rules. Two first survivors (an exclusion made merely "unclassified") were killed by asserting that only the planted keys are unclassified.
+- 152 existing extraction tests green.
+
+**Bench at size L** (`Adr980SnapshotProjectionBench`: 1,000 employees, 12,000 lines and calculations, 12 DSN of 1,000 employees, 250,000 day lines). Cost of the snapshots, measured with them minus without:
+
+| Dataset | Time | Peak memory | Uncompressed size |
+|---|---|---|---|
+| time details | +4.3 s | 5.3 MB | +80 MB |
+| payroll | +0.6 s | 19.9 MB | +10.7 MB |
+| calculation contexts | +2.5 s | 2 MB | 85 MB |
+| declared DSN | +0.4 s | 23.8 MB | 21.8 MB |
+
+Memory stays bounded: rows are streamed, and the DSN peak is a single declaration decoded at a time, so it grows with the number of employees per declaration.
