@@ -39,7 +39,8 @@ class Adr974ExtractSinkStreamingTest extends TestCase
     /** the private directories of live sinks */
     private static function dirs(): array
     {
-        return array_values(array_filter(glob(sys_get_temp_dir().'/leezr-extract-*') ?: [], 'is_dir'));
+        // ADR-974.6 : the private directories live under the engine's own temporary root (no longer the system's)
+        return array_values(array_filter(glob(\App\Core\DataExtract\ExtractTemp::root().'/*') ?: [], 'is_dir'));
     }
 
     public function test_entries_are_streamed_from_private_files_hashed_as_written_and_cleaned_after_the_close(): void
