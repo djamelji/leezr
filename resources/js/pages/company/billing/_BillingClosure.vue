@@ -114,7 +114,9 @@ const refusal = (status, reason) => {
     'integrity_mismatch': 'archiveDamaged',
     'too_many_downloads': 'tooManyDownloads',
     'ticket_invalid': 'ticketInvalid',
-    'volume_missing': 'archiveUnreachable',
+    'storage_unavailable': 'storageUnavailable',
+    'volume_missing': 'volumeMissing',
+    'volume_unreadable': 'volumeUnreadable',
   }
 
   message.value = { type: 'error', text: status === 410 || reason === 'expired' ? t('companyClosure.export.expiredLink') : known[reason] ? t(`companyClosure.export.${known[reason]}`) : t('companyClosure.genericError') }
@@ -485,8 +487,19 @@ const undoCancel = async () => {
                       </td>
                       <td>{{ AVAILABLE.includes(e.status) ? dateTime(e.expires_at) : '—' }}</td>
                       <td class="text-end">
+                        <!-- ADR-974.8 : an archive already known as altered is never offered again (no SHA computed to show it) -->
+                        <div
+                          v-if="AVAILABLE.includes(e.status) && e.integrity === 'damaged'"
+                          class="text-body-2 text-error text-wrap"
+                          role="status"
+                          :data-test="`closure-export-damaged-${e.id}`"
+                        >
+                          {{ t('companyClosure.export.damagedListed') }}<template v-if="life.can_export">
+                            {{ t('companyClosure.export.damagedPrepareNew') }}
+                          </template>
+                        </div>
                         <VMenu
-                          v-if="AVAILABLE.includes(e.status) && e.volumes?.length"
+                          v-else-if="AVAILABLE.includes(e.status) && e.volumes?.length"
                           location="bottom end"
                         >
                           <template #activator="{ props: menu }">
@@ -528,7 +541,7 @@ const undoCancel = async () => {
                       </td>
                     </tr>
                     <!-- ADR-974.4 : how to use a multi-volume export -->
-                    <tr v-if="AVAILABLE.includes(e.status) && e.volumes?.length">
+                    <tr v-if="AVAILABLE.includes(e.status) && e.volumes?.length && e.integrity !== 'damaged'">
                       <td colspan="5">
                         <VAlert
                           type="info"

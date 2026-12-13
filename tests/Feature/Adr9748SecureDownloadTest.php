@@ -321,28 +321,52 @@ class Adr9748SecureDownloadTest extends TestCase
     public function test_an_unreachable_file_is_refused_without_being_recorded_damaged_and_served_once_back(): void
     {
         $e = $this->export();
+        $other = $this->export(); // another extraction, another volume, the same storage
         $v = $this->volume($e);
         $disk = Storage::disk('local');
         $original = $disk->get($v->path);
+        $root = rtrim($disk->path(''), '/');
         $served = 0;
-        foreach (['file gone' => fn () => $disk->delete($v->path), 'area not there' => fn () => rename($disk->path('company-exports'), $disk->path('company-exports.away')),
-            'storage root not mounted' => fn () => rename(rtrim($disk->path(''), '/'), rtrim($disk->path(''), '/').'.away')] as $case => $lose) {
+        $cases = [
+            // [how it is lost, how it comes back, status, reason, Retry-After]
+            'file gone' => [fn () => $disk->delete($v->path), fn () => $disk->put($v->path, $original), 409, 'volume_missing', null],
+            'area not there' => [fn () => rename($disk->path('company-exports'), $disk->path('company-exports.away')), fn () => rename($disk->path('company-exports.away'), $disk->path('company-exports')), 409, 'volume_missing', null],
+            'storage root not mounted' => [fn () => rename($root, $root.'.away'), fn () => rename($root.'.away', $root), 503, 'storage_unavailable', '60'],
+        ];
+        if (function_exists('posix_geteuid') && posix_geteuid() !== 0) { // root reads through any permission
+            $cases['no permission to read'] = [fn () => chmod($disk->path($v->path), 0), fn () => chmod($disk->path($v->path), 0644), 503, 'volume_unreadable', null];
+        }
+        foreach ($cases as $case => [$lose, $back, $status, $reason, $retry]) {
             $lose();
-            $r = $this->consume($this->owner, $this->ticket($this->owner, $e))->assertStatus(503)->assertJsonPath('reason', 'volume_missing')->assertHeader('Retry-After', '60');
-            $this->assertStringNotContainsString(substr($original, 0, 4), (string) $r->getContent());
-            $this->assertNull($v->fresh()->integrity_failed_at, "$case : unreachable is not proven damaged");
-            $this->assertContains('volume_missing', $this->results($e), "$case : audited");
+            foreach ([1, 2, 3] as $click) { // signalled once, not once per click
+                $r = $this->consume($this->owner, $this->ticket($this->owner, $e))->assertStatus($status)->assertJsonPath('reason', $reason);
+                $this->assertSame($retry, $r->headers->get('Retry-After'), $case);
+                $this->assertStringNotContainsString(substr($original, 0, 4), (string) $r->getContent());
+            }
+            if ($reason === 'storage_unavailable') { // the whole storage : one alert, whichever volume is asked for
+                $this->consume($this->owner, $this->ticket($this->owner, $other))->assertStatus(503);
+                $this->assertNull(\App\Core\Alerts\PlatformAlert::where('type', $reason)->sole()->target_id);
+            }
+            $this->assertNull($v->fresh()->integrity_failed_at, "$case : what cannot be read is not proven damaged");
+            $alerts = \App\Core\Alerts\PlatformAlert::where('source', 'data_extract')->where('type', $reason)->get();
+            $this->assertCount(1, $alerts, "$case : one alert, not one per click");
+            $this->assertSame(['critical', 'active'], [$alerts[0]->severity, $alerts[0]->status]);
+            $this->assertStringNotContainsString($v->path, json_encode($alerts[0]->toArray()), 'never a path in the alert');
+            $severities = CompanyAuditLog::where('action', AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED)->where('target_id', (string) $e->id)
+                ->orderBy('created_at')->orderBy('id')->get()->filter(fn ($l) => ($l->metadata['result'] ?? null) === $reason)->pluck('severity')->values()->all();
+            $this->assertSame($case === 'area not there' ? ['critical', 'warning', 'warning', 'warning', 'warning', 'warning'] : ['critical', 'warning', 'warning'], $severities,
+                "$case : every attempt audited, critical only when the alert is raised (the same cause on the same volume is already open)");
             $this->assertSame($served, count(array_keys($this->results($e), 'started')), "$case : not one stream started");
-            // back : served, whole, exactly the published file
-            match ($case) {
-                'file gone' => $disk->put($v->path, $original),
-                'area not there' => rename($disk->path('company-exports.away'), $disk->path('company-exports')),
-                default => rename(rtrim($disk->path(''), '/').'.away', rtrim($disk->path(''), '/')),
-            };
-            $this->assertSame(hash('sha256', $original), hash('sha256', $this->consume($this->owner, $this->ticket($this->owner, $e))->assertOk()->streamedContent()), $case);
+            $back();
+            $this->assertSame(hash('sha256', $original), hash('sha256', $this->consume($this->owner, $this->ticket($this->owner, $e))->assertOk()->streamedContent()), "$case : back, served whole");
             $served++;
         }
-        $this->assertSame(3, $e->fresh()->download_count, 'only the served ones are counted');
+        // closed by an operator then lost again : reopened, critical again
+        \App\Core\Alerts\PlatformAlert::where('type', 'volume_missing')->update(['status' => 'resolved', 'resolved_at' => now()]);
+        $disk->delete($v->path);
+        $this->consume($this->owner, $this->ticket($this->owner, $e))->assertStatus(409);
+        $this->assertSame('active', \App\Core\Alerts\PlatformAlert::where('type', 'volume_missing')->sole()->status);
+        $this->assertSame($served, $e->fresh()->download_count, 'only the served ones are counted');
     }
 
     public function test_a_file_not_exactly_the_published_one_is_never_sent_and_is_recorded_not_deleted(): void
@@ -369,6 +393,8 @@ class Adr9748SecureDownloadTest extends TestCase
             $this->assertNotContains('started', $this->results($e), $case);
             $this->assertContains($reason, $this->results($e), "$case : audited");
             $this->assertSame('archive_damaged', $this->downloader($this->owner, $this->company->id)->postJson("/api/company/data-exports/{$e->id}/download-ticket")->assertStatus(409)->json('reason'), "$case : no longer offered");
+            $listed = collect($this->getJson('/api/company/lifecycle')->assertOk()->json('exports'))->firstWhere('id', $e->id);
+            $this->assertSame('damaged', $listed['integrity'], "$case : the closure screen knows it, without reading the file");
             if ($case !== 'missing') {
                 $this->assertTrue($disk->exists($v->path), "$case : kept as found");
             }

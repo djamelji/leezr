@@ -38294,10 +38294,18 @@ Two are equivalent, because two defence layers coincide:
 
 **Browser recipe of P1c-5.9 (isolated environment, fictive data): two corrections.**
 1. *A refusal at consumption must be visible.* The ticket is issued without the SHA proof, which happens at consumption. A refusal at that point (altered archive, expired or already-used ticket) used to land in the hidden frame, while the page said "the download is starting". The frame now reads that refusal (same origin, JSON; a file sent as an attachment never loads a document there) and the page shows its translated reason (`role="alert"`).
-2. *Unreachable is not damaged.* Any failure to open a volume used to record it as damaged, permanently, including a missing file. The recipe showed the consequence: a server whose storage root was misconfigured condemned intact archives for good. Now:
-   - **nothing at the published path, or no storage root** gives `volume_missing`: 503 with `Retry-After: 60`, audited as critical, **never recorded as damaged**. The archive is served again as soon as the file is back.
-   - **a file that is there but differs** (size, content, link, inode) gives a permanent record, as before.
-   - An archive that has been deleted for good stays refused at every attempt and audited, and its expiry closes it.
+2. *Unreachable is not damaged (ChatGPT review: validated, then refined).* Any failure to open a volume used to record it as damaged, permanently, including a missing file. The recipe showed the consequence: a server whose storage root was misconfigured condemned intact archives for good. Now:
+
+| Observed | Response | Recorded as damaged |
+|---|---|---|
+| Storage root absent (unmounted, misconfigured) | 503 `storage_unavailable` + `Retry-After: 60` | no |
+| Storage present, nothing at the published path | 409 `volume_missing` (no promise that waiting helps) | no |
+| File present but unreadable (permissions, I/O, read cut short) | 503 `volume_unreadable` (no Retry-After: often a configuration problem) | no |
+| File present and different: size, bytes, link, inode | 409 `integrity_mismatch` / `volume_unavailable` | **yes** (as before) |
+
+   - **Signalled once, not once per click.** A `PlatformAlert` `data_extract` (critical) is raised per cause and volume, or once for the whole storage when its root is absent. It is deduplicated by its unique fingerprint (simultaneous clicks included) and reopened if it had been closed. The alert carries the extraction and the volume, never a path, a file name or a person. Each attempt stays in the audit trail: `critical` when it raises the alert, `warning` while the alert is open.
+   - In every case: not a single byte sent, nothing counted, nothing deleted, the published SHA untouched. The next attempt runs every check in full.
+3. *An archive known to be altered is no longer offered on the closure screen.* `CompanyDataExport::integrityState()` is the single derivation, shared by the P2 contract and the screen's summary: damaged, unverifiable or published, known without reading any file. The screen then shows "Altered archive: it can no longer be downloaded" instead of the button, plus "Prepare a new export" only for someone who is allowed to. No new page, and the admission policy is not duplicated: the download still decides on its own.
 
 ### ADR-967.13 — Mission 2 / LC-5 : /display installable, service worker limité aux ressources statiques
 

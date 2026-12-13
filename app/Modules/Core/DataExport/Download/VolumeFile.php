@@ -28,9 +28,21 @@ final class VolumeFile
     /** @param resource $handle */
     private function __construct(public readonly mixed $handle, public readonly int $size, public readonly float $hashSeconds) {}
 
-    /** nothing at the published path (or no storage root) : unreachable, possibly for a while (storage not mounted, wrong
-     * configuration) — refused, never recorded as damaged : that is proven only by a file that is THERE and differs */
+    /*
+     * What CANNOT be read is never taken for what was proven altered (ADR-974.8, browser recipe) : refused, signalled,
+     * never recorded as damaged — every check runs again in full at the next attempt. Damage is proven only by a file
+     * that is THERE and differs (size, bytes, a link, another inode).
+     */
+    /** the storage root itself is not there (not mounted, wrong configuration) */
+    public const STORAGE_UNAVAILABLE = 'storage_unavailable';
+
+    /** the storage is there, nothing at the published path */
     public const MISSING = 'volume_missing';
+
+    /** the file is there but cannot be read through (permissions, an input/output error, a read cut short) */
+    public const UNREADABLE = 'volume_unreadable';
+
+    public const UNREACHABLE = [self::STORAGE_UNAVAILABLE, self::MISSING, self::UNREADABLE];
 
     /** @return self|string the verified file, or the refusal reason */
     public static function open(CompanyDataExportVolume $volume, int $companyId): self|string
@@ -42,7 +54,7 @@ final class VolumeFile
             return 'volume_unavailable';
         }
         if ($root === false) {
-            return self::MISSING;
+            return self::STORAGE_UNAVAILABLE;
         }
         $current = $root;
         $segments = explode('/', $volume->path);
@@ -65,12 +77,17 @@ final class VolumeFile
         }
         $handle = @fopen($current, 'rb');
         if ($handle === false) {
-            return 'volume_unavailable';
+            return self::UNREADABLE;
         }
         $opened = fstat($handle);
         clearstatcache(true, $current);
         $named = @lstat($current);
-        if ($opened === false || $named === false || $opened['ino'] !== $named['ino'] || $opened['dev'] !== $named['dev'] || (int) $opened['size'] !== (int) $volume->size_bytes) {
+        if ($opened === false || $named === false) {
+            fclose($handle);
+
+            return self::UNREADABLE;
+        }
+        if ($opened['ino'] !== $named['ino'] || $opened['dev'] !== $named['dev'] || (int) $opened['size'] !== (int) $volume->size_bytes) {
             fclose($handle);
 
             return 'volume_unavailable';
@@ -80,7 +97,12 @@ final class VolumeFile
         hash_update_stream($h, $handle);
         $digest = hash_final($h);
         $hashSeconds = microtime(true) - $t;
-        if (! hash_equals(strtolower((string) $volume->sha256), $digest) || ftell($handle) !== (int) $volume->size_bytes || ! rewind($handle)) {
+        if (ftell($handle) !== (int) $volume->size_bytes || ! rewind($handle)) {
+            fclose($handle);
+
+            return self::UNREADABLE; // read cut short : what was read proves nothing about what was not
+        }
+        if (! hash_equals(strtolower((string) $volume->sha256), $digest)) {
             fclose($handle);
 
             return 'integrity_mismatch';

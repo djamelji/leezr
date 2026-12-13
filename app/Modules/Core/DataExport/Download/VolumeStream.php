@@ -55,10 +55,17 @@ final class VolumeStream
             + ($first['multi'] ? ['volume' => DownloadAdmission::auditVolume($volume)] : []);
 
         $file = VolumeFile::open($volume, (int) $company->id);
-        if ($file === VolumeFile::MISSING) { // unreachable : refused and audited, never recorded as damaged (it may come back)
-            DownloadAdmission::audit($company, $export, ['result' => $file] + $meta, 'critical');
+        if (in_array($file, VolumeFile::UNREACHABLE, true)) { // refused, never recorded as damaged ; signalled once, not per click
+            $raised = UnreachableVolumeAlert::raise($company, $volume, $file);
+            DownloadAdmission::audit($company, $export, ['result' => $file] + $meta, $raised ? 'critical' : 'warning');
 
-            return self::refusal(['status' => 503, 'reason' => $file, 'message' => __('companyExport.volume_missing')], ['Retry-After' => '60']);
+            return self::refusal(match ($file) {
+                // the storage may come back : a retry is worth it
+                VolumeFile::STORAGE_UNAVAILABLE => ['status' => 503, 'reason' => $file, 'message' => __('companyExport.storage_unavailable')],
+                // nothing at the path while the storage is there : no promise that waiting helps
+                VolumeFile::MISSING => ['status' => 409, 'reason' => $file, 'message' => __('companyExport.volume_missing')],
+                default => ['status' => 503, 'reason' => $file, 'message' => __('companyExport.volume_unreadable')],
+            }, $file === VolumeFile::STORAGE_UNAVAILABLE ? ['Retry-After' => '60'] : []);
         }
         if (is_string($file)) {
             VolumeFile::markDamaged($volume, $file);

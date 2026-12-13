@@ -65,12 +65,7 @@ final class DataExtractResource
                 'missing' => array_values(array_map(fn ($m) => array_intersect_key($m, array_flip(['part', 'reason', 'count'])), $manifest['missing'] ?? [])),
             ],
             'size_bytes' => $e->size_bytes,
-            'integrity' => match (true) {
-                ! in_array($e->status, CompanyDataExport::AVAILABLE, true) => null,
-                $damaged => 'damaged',
-                $volumes->isEmpty() => 'unverifiable', // published before ADR-974.4 : no digest to prove it, never served
-                default => 'published',
-            },
+            'integrity' => $e->integrityState($volumes), // published before ADR-974.4 : unverifiable, never served
             'volumes' => $volumes->map(fn (CompanyDataExportVolume $v) => [
                 'volume' => $v->role === CompanyDataExportVolume::INDEX ? 'index' : (int) $v->number, 'role' => $v->role, 'size_bytes' => (int) $v->size_bytes,
                 'sha256' => $v->sha256, 'integrity' => $v->integrity_failed_at ? 'damaged' : 'published',

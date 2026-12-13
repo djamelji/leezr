@@ -107,9 +107,31 @@ class CompanyDataExport extends Model
         return \App\Modules\Core\DataExport\ArchiveConformity::provenanceUnproven($this->manifest ?? []) ? 'regeneration_required' : $this->status;
     }
 
+    /**
+     * ADR-974.8 — the integrity of an available extraction, as known WITHOUT reading its files : damaged (a volume was proven
+     * different at a download), unverifiable (published before ADR-974.4 : no digest), published ; null when not available.
+     * The one derivation shared by the P2 contract and the closure screen (never a SHA computed to display a list).
+     *
+     * @param  \Illuminate\Support\Collection<int, CompanyDataExportVolume>|null  $volumes  already loaded, or read here
+     */
+    public function integrityState(?\Illuminate\Support\Collection $volumes = null): ?string
+    {
+        if (! in_array($this->status, self::AVAILABLE, true)) {
+            return null;
+        }
+        $volumes ??= $this->volumes()->get();
+
+        return match (true) {
+            $volumes->contains(fn ($v) => $v->integrity_failed_at !== null) => 'damaged',
+            $volumes->isEmpty() => 'unverifiable',
+            default => 'published',
+        };
+    }
+
     public function summary(): array
     {
         return [
+            'integrity' => $this->integrityState(),
             'id' => $this->id, 'status' => $this->displayStatus(),
             'origin' => $this->origin ?? self::ORIGIN_OWNER, 'missing' => $this->manifest['missing'] ?? [],
             'size_bytes' => $this->size_bytes, 'requested_at' => $this->created_at?->toIso8601String(), 'finished_at' => $this->finished_at?->toIso8601String(),
