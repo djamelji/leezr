@@ -38,6 +38,7 @@ const setPerm = (perm, on) => php(`$r = \\App\\Platform\\Models\\PlatformRole::w
 
 const deviceId = name => php(`echo \\App\\Core\\Devices\\Models\\Device::where('name', '${name}')->latest('id')->value('public_id');`)
 const tiles = page => page.locator('[data-test^="cockpit-tile-"]')
+const PHONE = ['companies.active', 'companies.by_status'] // both guarded by view_companies only
 
 // LC-3 (ADR-967.10) : the Command Center shows one VIEW at a time ; the metrics granted to the screen (every view) are
 // listed in registry order on the display itself
@@ -135,8 +136,10 @@ test('1. approval chooses the metrics ; the screen goes BY ITSELF to its page, e
 })
 
 test('2. a second screen (phone size) shows different metrics', async () => {
-  await pair(screenB, 'LC12 Téléphone commercial', ['companies.active', 'trials.in_progress'])
-  await expect.poll(() => tileKeys(screenB), { timeout: 60_000 }).toEqual(['companies.active', 'trials.in_progress'])
+  // two view_companies metrics : a withdrawal of view_billing (scenario 6) must never reach this screen
+  // (trials.in_progress, formerly granted here, is guarded by view_billing : the phone WAS concerned — P0 root cause)
+  await pair(screenB, 'LC12 Téléphone commercial', PHONE)
+  await expect.poll(async () => (await tileKeys(screenB)).sort(), { timeout: 60_000 }).toEqual([...PHONE].sort())
   expect(await tileKeys(screenA)).toEqual(['companies.total', 'billing.mrr', 'billing.collected_month'])
   await shot(screenB, '02-screen-phone')
 })
@@ -194,8 +197,14 @@ test('6. a right withdrawn from the responsible operator empties the screen and 
     await expect(screenA.locator('[data-test="display-wake-lock"]')).toHaveCount(0)
     await shot(screenA, '07-screen-right-withdrawn')
 
-    // the phone grants only companies metrics : unaffected
-    await expect.poll(() => tileKeys(screenB), { timeout: 60_000 }).toEqual(['companies.active', 'trials.in_progress'])
+    // the phone holds only view_companies metrics : unaffected. Proven on a FULL round trip made after the withdrawal
+    // (reload : token refresh, identity, configuration, metrics) — never on the values it still showed from before
+    await screenB.reload({ waitUntil: 'networkidle' })
+    await expect(screenB).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
+    await expect.poll(async () => (await tileKeys(screenB)).sort(), { timeout: 60_000 }).toEqual([...PHONE].sort())
+    await screenB.waitForTimeout(20_000) // past a polling period : still authenticated, still the same metrics
+    await expect(screenB).toHaveURL(/\/display\/live-cockpit$/)
+    expect((await tileKeys(screenB)).sort()).toEqual([...PHONE].sort())
   }
   finally {
     setPerm('view_billing', true)
