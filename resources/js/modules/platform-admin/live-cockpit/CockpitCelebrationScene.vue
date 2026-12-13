@@ -52,7 +52,20 @@ const headline = computed(() => {
 
 const eyebrow = computed(() => t(`liveCockpit.celebrate.eyebrow.${props.scene.type}`, t('liveCockpit.command.facts.other')))
 
-const caption = computed(() => payment.value && props.scene.count > 1 ? t('liveCockpit.celebrate.payments', { n: props.scene.count }) : '')
+// the line under the headline (the mock-up's « Nova Services · Plan Business » / « Abonnement Business · Mensuel ») :
+// only what the server added for THIS screen (opt-in capabilities, a single fact) ; a grouped burst says its count
+const caption = computed(() => {
+  const d = props.scene.details
+  if (payment.value && props.scene.count > 1)
+    return t('liveCockpit.celebrate.payments', { n: props.scene.count })
+  if (!d)
+    return ''
+  const period = d.interval ? t(`liveCockpit.celebrate.interval.${d.interval}`) : ''
+  if (client.value)
+    return [d.company, d.plan ? t('liveCockpit.celebrate.plan', { plan: d.plan }) : ''].filter(Boolean).join(' · ')
+
+  return [d.company, d.plan ? t('liveCockpit.celebrate.subscriptionPlan', { plan: d.plan }) : '', period].filter(Boolean).join(' · ')
+})
 
 // the mock-up's confetti() : 45 pieces, random left and delay (< 0.7 s), its four colours in turn
 const COLORS = ['#50e6af', '#ad96ff', '#ffcc70', '#f3f5ff']
@@ -100,7 +113,8 @@ const pieces = Array.from({ length: 45 }, (_, i) => ({ left: `${Math.random() * 
     </div>
     <div
       v-if="caption"
-      style="color: #a2adc4;"
+      :style="{ color: client ? '#b4bdd3' : '#a2adc4', fontSize: 'calc(16 * var(--u))' }"
+      data-test="cockpit-celebration-details"
     >
       {{ caption }}
     </div>

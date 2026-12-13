@@ -7143,7 +7143,8 @@
       "commercial": "Commercial",
       "finance": "Finance",
       "activity": "Activity",
-      "technical": "Technical"
+      "technical": "Technical",
+      "celebrations": "Celebrations (optional details)"
     },
     "quality": {
       "canonical": "Exact",
@@ -7683,7 +7684,17 @@
         "subscription": {
           "activated": "+1 SUBSCRIBER | +{n} SUBSCRIBERS"
         }
+      },
+      "plan": "{plan} plan",
+      "subscriptionPlan": "{plan} subscription",
+      "interval": {
+        "monthly": "Monthly",
+        "yearly": "Yearly"
       }
+    },
+    "capabilities": {
+      "company_name": "Celebrations: the new customer's trade name",
+      "subscription": "Celebrations: plan and billing period"
     }
   },
   "devices": {

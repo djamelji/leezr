@@ -6,7 +6,9 @@
  *    currency summed — never two currencies added together) ;
  *  - bounded : at most MAX scenes wait ; beyond, the oldest waiting ones are dropped (the strip still lists every fact) ;
  *  - purgeable : a scene keeps the indicators its facts concern ; when a permission is withdrawn, `retain` drops every
- *    waiting scene this screen may no longer show (nothing revoked is ever staged later).
+ *    waiting scene this screen may no longer show (nothing revoked is ever staged later) ;
+ *  - details (Mission 2, opt-in) : the trade name / plan the server added for THIS screen ride with a single fact only —
+ *    a grouped scene names nobody ; `forgetDetails` strips them from every waiting scene (a capability withdrawn).
  * Pure state machine (tested in tests/js/cockpit-trend.test.mjs) ; the component drives the timing.
  */
 export const MAX_WAITING = 4
@@ -32,12 +34,15 @@ export function createCelebrationQueue(max = MAX_WAITING) {
       if (same) {
         same.count += 1
         same.ids.push(e.id)
+        delete same.details // several customers : the scene names none
         if (amount && same.amount)
           same.amount = { ...same.amount, cents: same.amount.cents + amount.cents }
 
         return true
       }
-      waiting.push({ type: e.type, count: 1, ids: [e.id], amount, at: e.occurred_at || null, metrics: Array.isArray(e.metrics) ? [...e.metrics] : [] })
+      const details = e.details && typeof e.details === 'object' ? { ...e.details } : null
+
+      waiting.push({ type: e.type, count: 1, ids: [e.id], amount, at: e.occurred_at || null, metrics: Array.isArray(e.metrics) ? [...e.metrics] : [], ...(details ? { details } : {}) })
       while (waiting.length > max)
         waiting.shift()
 
@@ -53,6 +58,19 @@ export function createCelebrationQueue(max = MAX_WAITING) {
       }
 
       return before - waiting.length
+    },
+
+    /** Strips the identifying details from every waiting scene ; returns how many carried some. */
+    forgetDetails() {
+      let n = 0
+      for (const s of waiting) {
+        if (s.details) {
+          delete s.details
+          n++
+        }
+      }
+
+      return n
     },
 
     /** The next scene to stage, removed from the queue ; null when none waits. */

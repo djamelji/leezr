@@ -97,7 +97,14 @@ class Adr9678DeviceCockpitTest extends TestCase
     {
         $app = app(DeviceApplicationRegistry::class)->get(LiveCockpitDeviceApplication::KEY);
         $registry = app(CockpitMetricRegistry::class)->all();
-        $this->assertCount(count($registry), $app->capabilities());
+        // Mission 2 : plus the two opt-in celebration details (trade name, plan), each guarded by its source permission
+        $this->assertCount(count($registry) + count(LiveCockpitDeviceApplication::CELEBRATION_CAPABILITIES), $app->capabilities());
+        foreach (LiveCockpitDeviceApplication::CELEBRATION_CAPABILITIES as $capability => $permission) {
+            $this->assertSame($permission, $app->capabilities()[$capability]['permission']);
+            foreach ($this->locales() as $lang => $l) {
+                $this->assertNotEmpty(data_get($l, $app->capabilities()[$capability]['label']), "$lang $capability label");
+            }
+        }
         foreach ($registry as $key => $m) {
             $this->assertSame(['label' => "liveCockpit.metrics.$key.label", 'permission' => $m->permission, 'group' => $m->family], $app->capabilities()["cockpit.metric.$key"]);
         }

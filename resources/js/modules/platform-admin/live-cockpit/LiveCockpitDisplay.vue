@@ -579,7 +579,16 @@ const onVisible = () => {
   }
 }
 
-watch(() => props.configVersion, (v, old) => { if (old !== undefined && v !== old) load() })
+// the screen's configuration changed (capabilities included) : the identifying details of the celebrations are
+// forgotten at once — waiting scenes stripped, a scene naming a customer ends ; the next facts bring what is granted NOW
+watch(() => props.configVersion, (v, old) => {
+  if (old === undefined || v === old)
+    return
+  queue.forgetDetails()
+  if (celebration.value?.details)
+    stageNext()
+  load()
+})
 watch(() => props.connection, (v, old) => { if (v === 'connected' && old === 'interrupted') { load(); live.pull(true) } })
 
 onMounted(async () => {

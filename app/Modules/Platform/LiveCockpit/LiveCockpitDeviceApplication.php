@@ -18,6 +18,20 @@ final class LiveCockpitDeviceApplication implements ConfigurableDeviceApplicatio
 
     public const PREFIX = 'cockpit.metric.';
 
+    /**
+     * Mission 2 (ChatGPT D2-E) — what a celebration may say beyond its counters, each OFF unless granted : the new
+     * customer's trade name (view_companies) ; the plan and billing period (view_billing). Two separate capabilities,
+     * extended only with a fresh second factor like any capability, never by a profile (presentation only).
+     */
+    public const CELEBRATION_COMPANY_NAME = 'cockpit.celebration.company_name';
+
+    public const CELEBRATION_SUBSCRIPTION = 'cockpit.celebration.subscription';
+
+    public const CELEBRATION_CAPABILITIES = [
+        self::CELEBRATION_COMPANY_NAME => 'view_companies',
+        self::CELEBRATION_SUBSCRIPTION => 'view_billing',
+    ];
+
     public function __construct(private readonly CockpitMetricRegistry $registry) {}
 
     public function key(): string
@@ -40,6 +54,9 @@ final class LiveCockpitDeviceApplication implements ConfigurableDeviceApplicatio
         $out = [];
         foreach ($this->registry->all() as $key => $m) {
             $out[$m->capability()] = ['label' => "liveCockpit.metrics.$key.label", 'permission' => $m->permission, 'group' => $m->family];
+        }
+        foreach (self::CELEBRATION_CAPABILITIES as $capability => $permission) {
+            $out[$capability] = ['label' => 'liveCockpit.capabilities.'.substr($capability, strlen('cockpit.celebration.')), 'permission' => $permission, 'group' => 'celebrations'];
         }
 
         return $out;

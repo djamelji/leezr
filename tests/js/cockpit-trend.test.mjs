@@ -94,3 +94,24 @@ test('a permission withdrawn : the waiting scenes it concerns are purged, the ot
   assert.equal(q.next().type, 'company.created')
   assert.equal(q.next(), null)
 })
+
+test('celebration details (opt-in) : a single fact carries them, a grouped scene names nobody, forgetDetails strips them', () => {
+  const q = createCelebrationQueue()
+
+  q.push({ id: 'c1', type: 'company.created', metrics: ['companies.total'], details: { company: 'Nova Services', plan: 'Business' } })
+  q.push({ id: 'p1', type: 'payment.succeeded', metrics: ['billing.collected_month'], payload: { amount_cents: 4900, currency: 'EUR' }, details: { plan: 'Business', interval: 'monthly' } })
+  q.push({ id: 'p2', type: 'payment.succeeded', metrics: ['billing.collected_month'], payload: { amount_cents: 100, currency: 'EUR' }, details: { plan: 'Pro' } })
+  assert.equal(q.forgetDetails(), 1) // the client scene ; the grouped payments already named nobody
+
+  const client = q.next()
+  const payments = q.next()
+
+  assert.equal(client.details, undefined)
+  assert.equal(payments.count, 2)
+  assert.equal(payments.details, undefined)
+
+  const q2 = createCelebrationQueue()
+
+  q2.push({ id: 'c2', type: 'company.created', details: { company: 'Nova Services' } })
+  assert.deepEqual(q2.next().details, { company: 'Nova Services' })
+})

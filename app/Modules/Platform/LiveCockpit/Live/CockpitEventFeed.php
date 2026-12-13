@@ -23,9 +23,10 @@ final class CockpitEventFeed
 
     /**
      * @param  callable(PlatformLiveEvent): bool  $visible
+     * @param  (callable(PlatformLiveEvent): ?array)|null  $details  what THIS reader may read about the fact, computed now
      * @return array{events: array<int, array<string, mixed>>, cursor: string, has_more: bool, resync_required: bool}
      */
-    public function read(?string $cursor, callable $visible): array
+    public function read(?string $cursor, callable $visible, ?callable $details = null): array
     {
         $head = PlatformLiveEvents::head();
         $since = PlatformLiveEvents::seqFromCursor($cursor);
@@ -41,7 +42,16 @@ final class CockpitEventFeed
         $rows = $rows->take(self::PAGE);
         $last = $rows->last()?->seq ?? $since;
 
-        return $this->page($rows->filter($visible)->map->toWire()->values()->all(), $last, $hasMore, false);
+        $wire = function (PlatformLiveEvent $e) use ($details): array {
+            $w = $e->toWire();
+            if ($details !== null && ($d = $details($e)) !== null && $d !== []) {
+                $w['details'] = $d;
+            }
+
+            return $w;
+        };
+
+        return $this->page($rows->filter($visible)->map($wire)->values()->all(), $last, $hasMore, false);
     }
 
     /** A fact after $since was purged (retention) : the reader missed something it cannot read any more. */

@@ -4,6 +4,7 @@ namespace App\Modules\Platform\LiveCockpit\Http;
 
 use App\Core\Live\Platform\PlatformLiveEvent;
 use App\Core\Modules\ModuleGate;
+use App\Modules\Platform\LiveCockpit\Live\CockpitCelebrationDetails;
 use App\Modules\Platform\LiveCockpit\Live\CockpitEventFeed;
 use App\Modules\Platform\LiveCockpit\Live\CockpitTransport;
 use App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication;
@@ -15,7 +16,9 @@ use Illuminate\Http\Request;
  * device and the responsible operator's CURRENT coverage. A device reads a fact only if it is CURRENTLY granted one of
  * the metrics the fact affects (evaluated at read time : a withdrawn metric hides its facts at once). Payloads are
  * aggregates-level only (no company name, no person) ; amounts only on facts tied to billing metrics, which the device
- * displays anyway.
+ * displays anyway. Mission 2 : a celebration's trade name / plan are added HERE, at read time, only for a screen
+ * CURRENTLY granted the matching celebration capability (CockpitCelebrationDetails) — never stored in the journal,
+ * never in a realtime signal.
  */
 final class DeviceCockpitEventsController
 {
@@ -41,7 +44,7 @@ final class DeviceCockpitEventsController
             }
 
             return false;
-        });
+        }, fn (PlatformLiveEvent $e) => CockpitCelebrationDetails::for($e, $device->capabilities ?? []));
 
         return response()->json($page + CockpitTransport::describe() + ['channel' => 'private-device.'.$device->public_id]);
     }
