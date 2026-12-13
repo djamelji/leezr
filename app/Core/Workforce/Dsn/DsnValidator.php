@@ -101,7 +101,8 @@ class DsnValidator
                         'category' => 'nir',
                         'rubrique' => 'S21.G00.30.001',
                         'field' => 'employee.nir',
-                        'message' => "Employee {$employee->lastName} {$employee->firstName}: NIR '{$employee->nir}' fails modulo-97 check",
+                        // ADR-978 — never the NIR's value in a message : the field and the rubrique say which datum fails
+                        'message' => "Employee {$employee->lastName} {$employee->firstName}: NIR fails modulo-97 check",
                         'employee_id' => $employee->employeeId,
                         'payroll_line_id' => $block->payrollLineId,
                     ];
@@ -344,5 +345,24 @@ class DsnValidator
             'birthCity' => 'S21.G00.30.007',
             default => 'S21.G00.30',
         };
+    }
+
+    /**
+     * ADR-978 — the messages stored before ADR-978 by the NIR check embedded the NIR itself (« NIR '…' fails modulo-97
+     * check »). On the way out, that one template — this validator's own, matched exactly — loses the value ; any other
+     * message is left as it is. The stored rows are not modified (no retroactive change).
+     *
+     * @param  array<int, mixed>  $entries
+     * @return array<int, mixed>
+     */
+    public static function withoutIdentifierValues(array $entries): array
+    {
+        return array_map(function ($entry) {
+            if (is_array($entry) && ($entry['field'] ?? null) === 'employee.nir' && is_string($entry['message'] ?? null)) {
+                $entry['message'] = preg_replace("/^(Employee .*): NIR '[^']*' fails modulo-97 check$/su", '$1: NIR fails modulo-97 check', $entry['message']);
+            }
+
+            return $entry;
+        }, $entries);
     }
 }

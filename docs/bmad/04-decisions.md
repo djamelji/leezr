@@ -38497,3 +38497,36 @@ Mutants (old identity keys, old contribution key, CTP check skipped, line withou
 - A real MySQL race (pcntl): exactly one export, one transition, one audit entry, every payload present.
 - 8/8 mutants killed: no transaction, no lock (the race shows the double export), no format check, no model guard, a column missing from the trigger, the line and run triggers disabled on each engine.
 - The 630 existing payroll, DSN, departure and payslip tests stay green.
+
+### ADR-978 — The declared DSN never leaves in a response; a list carries what a list needs; a message never carries a NIR (F, 2026-12-13)
+
+**Findings (checked).**
+- `GET /workforce/dsn` (a **list**) returned full models, including `payload_snapshot`: the NIR, surname, first name, net pay and tax rate of **every employee** of every declaration on the page. Any holder of `payroll_export` + `compensation_read` received it.
+- The detail, export, submit and poll responses carried it too.
+- No screen reads it: the list uses id, period, status, gateway status and submission date.
+- The NIR check wrote the NIR itself into its message (`NIR '…' fails modulo-97 check`). That message was served by the list (`validation_errors`) and by `/validation`, the latter to `payroll_export` alone.
+- `dsn:inspect --payload` printed the NIR and the names on the console.
+
+**Decision.**
+1. `DsnDeclaration::$hidden = ['payload_snapshot']`: the declared content leaves in **no** response (detail, list, export, submit, poll, collections), whatever the permissions.
+   - The code still reads it (the pre-submission check).
+   - The official file keeps its own export and its own rights. This lot changes nothing there; the asymmetry is noted for the DSN permissions audit.
+2. The list is an explicit projection, `DsnDeclarationReadModel::LIST_COLUMNS`: metadata only. No validation messages, no files, no gateway details.
+3. The validator no longer writes the NIR's value in a message: the field and the rubrique say which datum fails.
+   - The messages stored before this change are rewritten **on the way out** by `DsnValidator::withoutIdentifierValues`, which matches exactly the one template this validator used to produce. It is not a heuristic, and any other message is left as it is.
+   - The stored rows are not modified (no retroactive change).
+4. `dsn:inspect --payload` masks each employee's `identity` (`[masked — see employee N]`). The rest stays visible for diagnosis. There is no option to reveal it: a console is a log.
+5. No new permission: the existing rules are enough.
+
+**Existing test changed (a decision, not a convenience).** `PayrollCompensationConfidentialityTest` asserted that the detail showed `payload_snapshot` to `compensation_read`. It now asserts that it never appears, per decision F.
+
+**Proofs** (`Adr978DsnMinimisationTest`):
+- Permission matrix (`payroll_export` alone, with `compensation_read`, `compensation_read` alone gets 403) on list, detail and validation: no NIR, no payload, no net amount, no identity value.
+- The list carries the 5 fields the screen reads and none of the sensitive ones.
+- The historical message loses the value, keeps its meaning, rubrique, field and employee; the stored row is unchanged; the validator no longer interpolates the NIR.
+- Model and collection serialization; the code still reads the snapshot.
+- The console masks the identity.
+- 7/7 mutants killed.
+- 654 payroll, DSN, departure, payslip and tenant-scope tests green.
+
+**Found while checking the front end, not fixed here:** the DSN detail screen reads `validation.validation_errors`, but `/validation` returns `entries`, so the card listing the validation errors **never shows**. This is an existing defect, reported for arbitration.

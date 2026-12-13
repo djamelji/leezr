@@ -127,7 +127,14 @@ class DsnInspectCommand extends Command
         // ── Payload snapshot ──
         if ($showPayload && $declaration->payload_snapshot) {
             $this->line('  <fg=cyan>Payload Snapshot</>');
-            $this->line(json_encode($declaration->payload_snapshot, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+            // ADR-978 — a console is a log : never the employees' NIR and names (the employee reference identifies them)
+            $payload = $declaration->payload_snapshot;
+            foreach ($payload['employees'] ?? [] as $i => $employee) {
+                if (is_array($employee) && array_key_exists('identity', $employee)) {
+                    $payload['employees'][$i]['identity'] = '[masked — see employee '.($employee['employee_id'] ?? '?').']';
+                }
+            }
+            $this->line(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
             $this->newLine();
         }
 

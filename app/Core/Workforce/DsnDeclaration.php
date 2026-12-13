@@ -65,6 +65,23 @@ class DsnDeclaration extends Model
         'attempt_count',
     ];
 
+    /**
+     * ADR-978 — the declared DSN (NIR, names, pay and tax of every employee) never leaves in a response : no screen reads
+     * it, the official file is its own export (with its own rights). It stays readable by the code (pre-submission check).
+     */
+    protected $hidden = ['payload_snapshot'];
+
+    /** ADR-978 — the validation messages leave without an identifier value (see DsnValidator::withoutIdentifierValues) */
+    public function toArray()
+    {
+        $array = parent::toArray();
+        if (is_array($array['validation_errors'] ?? null)) {
+            $array['validation_errors'] = \App\Core\Workforce\Dsn\DsnValidator::withoutIdentifierValues($array['validation_errors']);
+        }
+
+        return $array;
+    }
+
     protected $casts = [
         'validation_errors' => 'array',
         'payload_snapshot' => 'array',

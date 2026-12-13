@@ -2,6 +2,7 @@
 
 namespace App\Modules\Workforce\ReadModels;
 
+use App\Core\Workforce\Dsn\DsnValidator;
 use App\Core\Workforce\DsnDeclaration;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -14,9 +15,18 @@ use Illuminate\Support\Collection;
  */
 class DsnDeclarationReadModel
 {
+    /**
+     * ADR-978 — what a LIST of declarations needs, nothing more : never the declared content (identity, pay, tax of every
+     * employee), its validation messages or its files ; the detail serves what one declaration requires.
+     */
+    public const LIST_COLUMNS = ['id', 'company_id', 'payroll_run_id', 'period_month', 'declaration_type', 'status', 'gateway_status',
+        'payload_hash', 'attempt_count', 'generated_at', 'generated_by', 'exported_at', 'exported_by', 'submitted_at', 'submitted_by',
+        'created_at', 'updated_at'];
+
     public static function forCompany(int $companyId, array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
         $query = DsnDeclaration::withoutGlobalScopes()
+            ->select(self::LIST_COLUMNS)
             ->where('company_id', $companyId)
             ->with(['generatedByUser:id,name', 'exportedByUser:id,name']);
 
@@ -97,7 +107,7 @@ class DsnDeclarationReadModel
             return ['found' => false];
         }
 
-        $entries = $declaration->validation_errors ?? [];
+        $entries = DsnValidator::withoutIdentifierValues($declaration->validation_errors ?? []);
         $errors = array_filter($entries, fn ($e) => ($e['severity'] ?? 'error') === 'error');
         $warnings = array_filter($entries, fn ($e) => ($e['severity'] ?? 'error') === 'warning');
 

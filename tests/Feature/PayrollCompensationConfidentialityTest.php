@@ -401,8 +401,11 @@ class PayrollCompensationConfidentialityTest extends TestCase
         $this->assertStringNotContainsString('520000', $res->getContent());
         $res->assertJsonFragment(['compensation_hidden' => true]);
 
-        // Avec compensation_read → payload visible.
+        // ADR-978 — avec compensation_read non plus : la déclaration (NIR, noms, paie de chaque salarié) ne sort dans aucune
+        // réponse ; aucun écran ne la lit, le fichier officiel a son propre export (avant : visible ici).
         $full = $this->userWith(['workforce.payroll_export', 'workforce.compensation_read']);
-        $this->apiGet($full, "/workforce/dsn/{$decl->id}")->assertOk()->assertSee('payload_snapshot');
+        $res = $this->apiGet($full, "/workforce/dsn/{$decl->id}")->assertOk();
+        $this->assertStringNotContainsString('payload_snapshot', $res->getContent());
+        $this->assertStringNotContainsString('520000', $res->getContent());
     }
 }
