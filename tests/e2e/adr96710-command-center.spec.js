@@ -109,9 +109,11 @@ test('1. a paired screen becomes the Command Center : LIVE on the real transport
   await tv.waitForTimeout(1500)
   expect(await tv.locator('[data-test="cockpit-clock"]').innerText()).not.toBe(c1)
 
-  // five default views, only those with granted metrics : here overview, commercial, finance, systems (no activity metric)
-  await expect(tv.locator('[data-test^="cockpit-view-"]')).toHaveCount(4)
+  // the default views, only those with granted metrics and something of their own to show : overview, finance, systems
+  // (no activity metric ; commercial would only repeat the overview's companies.active / companies.total — not shown)
+  await expect(tv.locator('[data-test^="cockpit-view-"]')).toHaveCount(3)
   await expect(tv.locator('[data-test="cockpit-view-activity"]')).toHaveCount(0)
+  await expect(tv.locator('[data-test="cockpit-view-commercial"]')).toHaveCount(0)
   await expect(tv.locator('[data-test="cockpit-rotation"]')).toBeVisible()
 
   const v1 = await tv.locator('[data-test="cockpit-grid"]').getAttribute('data-view')

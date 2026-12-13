@@ -172,7 +172,9 @@ test('3. one shared display profile drives two screens, each within its own gran
   await op.goto(`/platform/live-cockpit/devices/${phoneId}/content`, { waitUntil: 'networkidle' })
   await op.locator('[data-test="capabilities-application"] .v-field').click()
   await op.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Live Cockpit' }).first().click()
-  for (const k of ['companies.total', 'companies.active'])
+  // (two system figures too : its overview cannot hold them all, so it has pages to rotate through — a screen whose figures
+  // all fit on one page has nothing to rotate)
+  for (const k of ['companies.total', 'companies.active', 'devices.online', 'system.alerts_active'])
     await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
   if (await op.locator('[data-test="action-otp"]').count())
     await op.locator('[data-test="action-otp"] input').fill(await freshOtp(FIX, 's', op))
