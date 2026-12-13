@@ -78,6 +78,7 @@ jobs:
       - name: PHPUnit — SQLite
         if: matrix.engine == 'sqlite'
         env:
+          APP_URL: https://leezr.test       # the suite's requests come from leezr.test : Sanctum's stateful domain (session)
           REDIS_HOST: 127.0.0.1
         run: php -d memory_limit=-1 vendor/bin/phpunit
 
@@ -91,6 +92,7 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: ci-ephemeral
           TEST_RUN_ID: ci
+          APP_URL: https://leezr.test
           REDIS_HOST: 127.0.0.1
         run: php -d memory_limit=-1 vendor/bin/phpunit
 

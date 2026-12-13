@@ -472,7 +472,8 @@ class DataExtractEngineTest extends TestCase
             foreach ($tools as $cmd) {
                 $ok = \Illuminate\Support\Facades\Process::path($dir)->run($cmd);
                 $this->assertTrue($ok->successful(), $cmd[0].' : '.$ok->output().$ok->errorOutput());
-                $this->assertStringContainsString("$name: OK", $ok->output(), $cmd[0].' checked the special name');
+                // GNU sha256sum quotes a name holding spaces ('…': OK), BSD shasum does not
+                $this->assertMatchesRegularExpression('/^\'?'.preg_quote($name, '/').'\'?: OK$/m', $ok->output(), $cmd[0].' checked the special name');
             }
             file_put_contents("$dir/$name", 'x', FILE_APPEND);
             foreach ($tools as $cmd) {

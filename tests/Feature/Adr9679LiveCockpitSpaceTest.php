@@ -216,6 +216,7 @@ class Adr9679LiveCockpitSpaceTest extends TestCase
         // the page carrying the code never sends anything to another site (same-origin : the SPA's own API calls keep the
         // Referer Sanctum needs to recognise the cookie session) ; other pages keep the default policy
         $code = $started['user_code'];
+        $this->withoutVite(); // the SPA page's headers, not its built assets (CI builds none)
         $this->get('/platform/live-cockpit/devices/pair/'.$code)->assertOk()->assertHeader('Referrer-Policy', 'same-origin');
         $this->get('/platform/devices/pair?code='.$code)->assertOk()->assertHeader('Referrer-Policy', 'same-origin');
         $this->assertNotSame('same-origin', $this->get('/platform/live-cockpit/overview')->assertOk()->headers->get('Referrer-Policy'));

@@ -93,7 +93,7 @@ class Adr798PresetEditorsCompanyRequirementsTest extends TestCase
             // values OF this company and its members (ADR-835 : a sign-up now stores the new company's SIRET)
             'field_values' => DB::table('field_values')->where(fn ($q) => $q->where(fn ($q) => $q->where('model_type', $c->getMorphClass())->where('model_id', $c->id))
                 ->orWhere(fn ($q) => $q->where('model_type', (new \App\Core\Models\User)->getMorphClass())->whereIn('model_id', $c->memberships()->pluck('user_id'))))->count(), 'requests' => DocumentRequest::where('company_id', $c->id)->count(),
-            'compliance' => collect(DocumentResolverService::requirementMap($c->id, null, 'FR'))->map(fn ($e) => [$e['required'], $e['visible']]),
+            'compliance' => collect(DocumentResolverService::requirementMap($c->id, null, 'FR'))->map(fn ($e) => [$e['required'], $e['visible']])->sortKeys(), // keyed by id : the engine returns no order
         ]);
     }
 

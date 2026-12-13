@@ -13,7 +13,7 @@ class ExampleTest extends TestCase
      */
     public function test_the_application_returns_a_successful_response(): void
     {
-        $response = $this->get('/');
+        $response = $this->withoutVite()->get('/'); // the page, not the built assets (CI builds none)
 
         $response->assertStatus(200);
     }
