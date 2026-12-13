@@ -79,6 +79,33 @@ Défauts trouvés sur DEV, corrigés et prouvés en recette :
 
 Environnement de recette : un serveur Reverb local qui tourne depuis des heures, après un gel suivi d'une reprise, a fait échouer deux scénarios temps réel (coupure réseau non détectée, poussée de configuration non reçue). Après redémarrage, LC-3 passe à 9/9 et la comparaison à 4/4. Aucun lien avec le code.
 
+## A6. Troisième revue du propriétaire sur son iPhone (« non vraiment pas »)
+
+Diagnostic (appareil réel « Browser · iPhone », lu sur DEV) : 4 capacités seulement — appareils en ligne, sessions Platform, facturé HT 30 jours, taux de résiliation. Aucun indicateur phare sauf « Appareils en ligne », aucune série horaire. Chaque vue devenait une page de 1 ou 2 cartes étirées sur tout l'écran : une carte géante autour d'un petit chiffre. Capture « avant » : `comparaison-iphone/avant-dev-5acaac4a-apercu-iphone.png`.
+
+Corrigé (commits b9e0f724, 6edefed3 et suivant) :
+- compositions selon le nombre d'indicateurs sur la page : 1 = chiffre monumental centré, sans carte ; 2 = deux grands chiffres ; 3 = un grand et deux ; 4 = la grille 2×2 de la maquette. En portrait, une colonne. La taille du chiffre suit aussi sa longueur : il ne déborde jamais ;
+- un écran avec peu d'indicateurs phares complète l'accueil avec ses autres chiffres (jamais les sessions) ; une vue qui ne ferait que répéter l'accueil n'est pas affichée ;
+- commandes masquées sur un écran que personne ne touche ; elles apparaissent au toucher, à la souris ou au clavier, puis se masquent après 4 s ; 44 px au doigt ; pause, vues, son et plein écran inchangés ;
+- cadre décoratif supprimé : bord à bord, zones sûres iOS conservées ;
+- son à débloquer ou écran à garder allumé : mention discrète dans la ligne d'état ;
+- les raisons « non mesuré » sont des phrases lisibles, plus des majuscules ;
+- libellés : « Sessions Platform / entreprises récemment actives » remplacent « Sessions HTTP » (les définitions disent toujours que ce n'est pas une présence humaine).
+
+Preuve : recette `tests/e2e/m2-iphone-compositions.spec.js`, avec les 4 capacités exactes de l'iPhone puis 1, 2 et 3 indicateurs, en portrait 390×844 et paysage 844×390, sur les vraies valeurs du clone (aucune donnée inventée). Elle vérifie : pas de défilement, aucun chiffre qui déborde, commandes invisibles au repos. 4/4. Captures `comparaison-iphone/apres-*.png`, mesures `comparaison-iphone/mesures.json`.
+
+Limites honnêtes :
+- Chrome n'émule pas les encoches iOS : les zones sûres et le mode PWA autonome se vérifient seulement sur l'iPhone ;
+- la validation esthétique reste celle du propriétaire, sur son iPhone.
+
+## A7. P0 Device Manager : refus intermittent du jeton de rafraîchissement
+
+Ce n'est pas une course. La recette ADR-967.8 donnait au téléphone « non concerné » l'indicateur trials.in_progress, protégé par view_billing. Retirer view_billing le rendait légitimement non couvert : requête refusée (401), puis refresh invalid_grant, sans détection de rejeu ni suspension (ADR-967.1). L'échec dépendait du moment où le téléphone interrogeait le serveur.
+
+Correctif : la recette ne donne au téléphone que des indicateurs protégés par view_companies, et vérifie après un rechargement complet puis 20 s plus tard. Nouveau test déterministe `tests/Feature/DeviceCoverageIsolationTest.php` (2 tests, 90 assertions) : 25/25 SQLite, 10/10 MySQL. Protection anti-rejeu intacte.
+
+Question produit ouverte (non tranchée) : perdre la couverture d'un seul indicateur refuse l'appareil entier, plutôt que de retirer seulement cet indicateur.
+
 # B. Historique : lot immersif précédent (nuit du 13 décembre 2026)
 
 ### 1. Ce qui est sur DEV (https://dev.leezr.com)

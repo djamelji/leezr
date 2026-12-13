@@ -1,0 +1,210 @@
+[
+  {
+    "config": "iphone-exact",
+    "size": "portrait",
+    "view": "overview",
+    "composition": "3",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      45,
+      24,
+      24
+    ],
+    "figurePx": [
+      141,
+      43,
+      43
+    ]
+  },
+  {
+    "config": "iphone-exact",
+    "size": "portrait",
+    "view": "activity",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      173
+    ]
+  },
+  {
+    "config": "iphone-exact",
+    "size": "paysage",
+    "view": "overview",
+    "composition": "3",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      39,
+      30,
+      30
+    ],
+    "figurePx": [
+      111,
+      34,
+      34
+    ]
+  },
+  {
+    "config": "iphone-exact",
+    "size": "paysage",
+    "view": "activity",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      162
+    ]
+  },
+  {
+    "config": "1-indicateur",
+    "size": "portrait",
+    "view": "overview",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      173
+    ]
+  },
+  {
+    "config": "1-indicateur",
+    "size": "paysage",
+    "view": "overview",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      162
+    ]
+  },
+  {
+    "config": "2-indicateurs",
+    "size": "portrait",
+    "view": "overview",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      173
+    ]
+  },
+  {
+    "config": "2-indicateurs",
+    "size": "portrait",
+    "view": "activity",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      173
+    ]
+  },
+  {
+    "config": "2-indicateurs",
+    "size": "paysage",
+    "view": "overview",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      162
+    ]
+  },
+  {
+    "config": "2-indicateurs",
+    "size": "paysage",
+    "view": "activity",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      162
+    ]
+  },
+  {
+    "config": "3-indicateurs",
+    "size": "portrait",
+    "view": "overview",
+    "composition": "2",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      36,
+      36
+    ],
+    "figurePx": [
+      119,
+      116
+    ]
+  },
+  {
+    "config": "3-indicateurs",
+    "size": "portrait",
+    "view": "activity",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      173
+    ]
+  },
+  {
+    "config": "3-indicateurs",
+    "size": "paysage",
+    "view": "overview",
+    "composition": "2",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      39,
+      39
+    ],
+    "figurePx": [
+      94,
+      94
+    ]
+  },
+  {
+    "config": "3-indicateurs",
+    "size": "paysage",
+    "view": "activity",
+    "composition": "1",
+    "pageScrolls": false,
+    "overflowing": [],
+    "fill": [
+      8
+    ],
+    "figurePx": [
+      162
+    ]
+  }
+]
