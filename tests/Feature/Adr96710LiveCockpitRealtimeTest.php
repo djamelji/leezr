@@ -172,7 +172,9 @@ class Adr96710LiveCockpitRealtimeTest extends TestCase
         $paid = PlatformLiveEvent::where('type', 'payment.succeeded')->first();
         $this->assertSame('celebration', $paid->priority);
         $this->assertSame('view_billing', $paid->required_permission);
-        $this->assertSame(['amount_cents' => 12500, 'currency' => 'EUR'], $paid->payload);
+        $payload = $paid->payload;
+        ksort($payload); // a MySQL JSON column normalises the key order : the content is what counts
+        $this->assertSame(['amount_cents' => 12500, 'currency' => 'EUR'], $payload);
         $this->assertContains('billing.collected_30d', $paid->metric_keys);
         $this->assertSame(['id', 'seq', 'type', 'priority', 'metrics', 'payload', 'occurred_at'], array_keys($paid->toWire()), 'no dedup key, no internal id on the wire');
         $this->assertStringNotContainsString('Fictive', json_encode(PlatformLiveEvent::all()->map->toWire()), 'no company name');
