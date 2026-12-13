@@ -38786,3 +38786,5 @@ Until a reliable mechanism lifts this uncertainty (an append-only record of late
 **Menu (D4).** « Données de l'entreprise » is offered to holders of request or supervise, and to a person with an available exceptional archive delivered to them (`orRequires` personal fact). The entry disappears once that archive expires or is withdrawn. The menu is a convenience; the endpoints decide.
 
 **Tests.** `Adr982DataExtractMemberRequestTest`, `Adr982DataExtractSelectionTest`, `Adr982PlatformDataExtractsTest`, plus the updated provenance and history tests.
+
+**Clôture P2 (2026-12-13).** Livré sur DEV en `5285a77c` : CI distante 49122914262 verte (PHPUnit SQLite, PHPUnit MariaDB, JS) et Build & Deploy DEV 49122914352 vert. Preuve locale : SQLite et MySQL complets (6479 tests chacun), JS 116, mise à niveau depuis `5acaac4a`, E2E `adr982-p2-recipe.spec.js` 3/3 (reprend les parcours des 4 scénarios audit842 désactivés). PROD non concernée (NO-GO PROD maintenu).
