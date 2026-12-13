@@ -38460,3 +38460,40 @@ Mutants (old identity keys, old contribution key, CTP check skipped, line withou
     11. endurance de 200 rotations, mesurée par CDP (nœuds, écouteurs, mémoire après ramasse-miettes, occupation du thread principal).
 
 **Hors périmètre (ChatGPT).** Nouvelle série « encaissements par jour » (nouveau calcul serveur) ; Reverb distant en DEV (reporté) ; validation esthétique finale (propriétaire).
+
+### ADR-977 — A payroll export is one transaction, its format is checked first, and what it recorded is frozen (B+C+D, 2026-12-13)
+
+**Findings (survey for P1c-6, checked in the code and by test).**
+- `ExportPayrollUseCase` wrote each line's `export_payload` with an autocommitted `DB::table` UPDATE, then marked the exit items as transmitted, then saved the run as exported. There was no transaction and no lock.
+- A failure in the middle left payloads on a run that was still `validated`, and a retry silently overwrote them.
+- Measured with two real processes on MySQL: **two simultaneous exports both succeeded** (`{"a":"ok","b":"ok"}`), with two transitions and two audit entries.
+- `export_format` came from the request unchecked. A long value failed on MySQL only after the payloads were written.
+- `PayrollRun` had no immutability guard, unlike its lines, its calculations and the DSN declarations. Its own producer writes the line payloads through the query builder, which no model event sees.
+
+**Decision.**
+1. **B — one transaction.** The payloads, the exit items marked as transmitted, the exported snapshot and the transition to `exported` are committed together or not at all.
+   - The run is re-read under `lockForUpdate`, and every condition is checked under the lock: status, complete population, acknowledgement of exclusions, still-locked timesheets.
+   - Of two concurrent exports, the second waits, finds the run exported and is refused. Nothing is overwritten.
+   - After a failure nothing was written, so a new attempt starts from the same state. This is the replay contract.
+   - The audit entry is written after the commit.
+   - Scope, stated honestly: this export produces no file and transmits nothing outside the database (the payload is the export). There is no external operation to make atomic with it.
+2. **C — the format** is checked against `PayrollRun::EXPORT_FORMATS`, the formats really produced: `json` only, the one value the front end sends. The check happens before the first query. A non-text value is a 422 validation error, never a 500. Historical values are not rewritten.
+3. **D — frozen once exported.**
+   - What an export recorded is frozen: `status`, `export_format`, `export_path`, `exported_at`, `exported_by`, `exported_snapshot` and `policy_snapshot` on the run; `export_payload`, `compensation_snapshot` and `timesheet_snapshot` on its lines.
+   - Two layers enforce it:
+     - a model guard, which gives a clear translated message naming the fields;
+     - database triggers (`adr977_payroll_run_frozen`, `adr977_payroll_line_frozen`) on MySQL and SQLite, following the precedents 2026_02_25_200002 and ADR-969.1. They also refuse query-builder writes.
+   - What is not blocked:
+     - a recompute or a reopen **before** export;
+     - the export itself, whose lines are written while the run is still `validated`;
+     - the run's other columns, such as `metadata`;
+     - rewriting a value with itself;
+     - deletions (the E2E reset legitimately deletes runs).
+
+**Proofs** (`Adr977PayrollExportAtomicityTest`, SQLite and MySQL):
+- Failure injected on the 2nd line payload and on the final transition: the run stays validated, no snapshot, not one payload left behind, no audit entry. The new attempt exports.
+- An unsupported format (`csv`, 300 characters, empty) is refused before the first query.
+- Every frozen column is refused by the model and by the database (query builder) on an exported run; the run and the payloads stay byte for byte as exported. What remains legitimate still passes.
+- A real MySQL race (pcntl): exactly one export, one transition, one audit entry, every payload present.
+- 8/8 mutants killed: no transaction, no lock (the race shows the double export), no format check, no model guard, a column missing from the trigger, the line and run triggers disabled on each engine.
+- The 630 existing payroll, DSN, departure and payslip tests stay green.

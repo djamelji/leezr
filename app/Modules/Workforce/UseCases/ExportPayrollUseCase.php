@@ -4,12 +4,50 @@ namespace App\Modules\Workforce\UseCases;
 
 use App\Core\Audit\AuditLogger;
 use App\Core\Workforce\PayrollRun;
+use Illuminate\Support\Facades\DB;
 
 class ExportPayrollUseCase
 {
+    /**
+     * ADR-977 — one export is ONE transaction : the line payloads, the exit items marked as transmitted, the exported
+     * snapshot and the transition to « exported » are committed together or not at all. The run is locked and every
+     * condition is checked again under the lock : of two concurrent exports, the second finds the run exported and is
+     * refused (nothing overwritten). After a failure nothing was written : a new attempt starts from the same state.
+     * Scope : this export produces no file and transmits nothing outside the database (the payload IS the export) ;
+     * there is no external operation to make atomic with it.
+     */
     public function execute(PayrollRun $run, int $actorId, string $exportFormat = 'json', ?int $acknowledgedExclusions = null): PayrollRun
     {
-        // Guard: status must be validated
+        // ADR-977 — refused before anything is read or written ; a historical value is never rewritten
+        if (! in_array($exportFormat, PayrollRun::EXPORT_FORMATS, true)) {
+            throw new \DomainException(__('workforce_errors.payroll_export_format_unsupported', ['p1' => mb_substr($exportFormat, 0, 50)]));
+        }
+
+        $run = DB::transaction(fn () => $this->export($run, $exportFormat, $actorId, $acknowledgedExclusions));
+
+        app(AuditLogger::class)->logCompany(
+            companyId: $run->company_id,
+            action: 'payroll_run.exported',
+            targetType: 'payroll_run',
+            targetId: (string) $run->id,
+            options: [
+                'actorId' => $actorId,
+                'metadata' => [
+                    'category' => 'workforce.payroll',
+                    'export_format' => $exportFormat,
+                    'employee_count' => $run->employee_count,
+                    'description' => "PayrollRun exported in format '{$exportFormat}'",
+                ],
+            ],
+        );
+
+        return $run;
+    }
+
+    private function export(PayrollRun $run, string $exportFormat, int $actorId, ?int $acknowledgedExclusions): PayrollRun
+    {
+        // the run as it is NOW, locked until commit : a concurrent export waits, then sees it exported
+        $run = PayrollRun::withoutGlobalScopes()->where('company_id', $run->company_id)->where('id', $run->getKey())->lockForUpdate()->firstOrFail();
         if ($run->status !== PayrollRun::STATUS_VALIDATED) {
             throw new \DomainException(__('workforce_errors.cannot_export_payrollrun_status_is_expected_validated', ['p1' => $run->status]));
         }
@@ -47,9 +85,9 @@ class ExportPayrollUseCase
                 'hours_decision' => $p['hours_not_valued']['decision']['decision'] ?? null,
                 'partial_export' => $sent ? $sent + ['changed_since' => (int) $sent['gross_basis_cents'] !== (int) $line->gross_basis_cents] : null,
             ];
-            // Bypass boot immutability: parent is still validated at this point,
-            // so we use saveQuietly via direct update
-            \Illuminate\Support\Facades\DB::table('workforce_payroll_lines')
+            // the line guard allows a draft run only : written directly, inside this transaction, while the run is
+            // still validated (the database refuses it once the run is exported — ADR-977)
+            DB::table('workforce_payroll_lines')
                 ->where('id', $line->id)
                 ->update(['export_payload' => json_encode($line->export_payload)]);
         }
@@ -80,22 +118,6 @@ class ExportPayrollUseCase
         $run->export_format = $exportFormat;
         $run->exported_snapshot = $exportedSnapshot;
         $run->save();
-
-        app(AuditLogger::class)->logCompany(
-            companyId: $run->company_id,
-            action: 'payroll_run.exported',
-            targetType: 'payroll_run',
-            targetId: (string) $run->id,
-            options: [
-                'actorId' => $actorId,
-                'metadata' => [
-                    'category' => 'workforce.payroll',
-                    'export_format' => $exportFormat,
-                    'employee_count' => $run->employee_count,
-                    'description' => "PayrollRun exported in format '{$exportFormat}'",
-                ],
-            ],
-        );
 
         return $run;
     }

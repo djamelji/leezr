@@ -147,7 +147,7 @@ class PayrollRunController extends Controller
     {
         $companyId = $request->attributes->get('company_id');
         $actorId = $request->user()->id;
-        $exportFormat = $request->input('export_format', 'json');
+        $exportFormat = (string) ($request->validate(['export_format' => ['sometimes', 'string']])['export_format'] ?? 'json'); // supported formats : ExportPayrollUseCase
         $run = PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
 
         try {

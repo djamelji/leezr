@@ -45,6 +45,8 @@ return [
     'cannot_detect_anomalies_timesheet_is_in_status' => 'Détection impossible : la feuille est « :p1 ». Seules les feuilles en brouillon ou soumises peuvent être réanalysées.',
     'cannot_end_break_time_entry_is_in' => 'Impossible de terminer la pause : le pointage est « :p1 ».',
     'cannot_export_payrollrun_status_is_expected_validated' => 'Export impossible : la période de paie est « :p1 », elle doit être validée.',
+    'payroll_run_exported_frozen' => 'Cette période de paie est exportée : ce qui a été transmis ne peut plus être modifié (:fields).',
+    'payroll_export_format_unsupported' => 'Format d\'export non pris en charge : « :p1 ».',
     'cannot_generate_dsn_payrollrun_status_is_expected' => 'DSN impossible : la période de paie est « :p1 », elle doit être validée ou exportée.',
     'cannot_generate_official_payslips_calculation_s_are' => 'Bulletins officiels impossibles : :p1 calcul(s) non validé(s).',
     'cannot_generate_official_payslips_calculation_s_have' => 'Bulletins officiels impossibles : :p1 calcul(s) avec anomalies bloquantes.',

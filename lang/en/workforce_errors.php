@@ -45,6 +45,8 @@ return [
     'cannot_detect_anomalies_timesheet_is_in_status' => 'Cannot detect anomalies: timesheet is in status \':p1\'. Only draft or submitted timesheets can be re-scanned.',
     'cannot_end_break_time_entry_is_in' => 'Cannot end break: time entry is in status :p1',
     'cannot_export_payrollrun_status_is_expected_validated' => 'Cannot export PayrollRun: status is \':p1\', expected \'validated\'.',
+    'payroll_run_exported_frozen' => 'This payroll period is exported: what was transmitted can no longer be changed (:fields).',
+    'payroll_export_format_unsupported' => 'Unsupported export format: ":p1".',
     'cannot_generate_dsn_payrollrun_status_is_expected' => 'Cannot generate DSN: PayrollRun status is \':p1\', expected \'validated\' or \'exported\'.',
     'cannot_generate_official_payslips_calculation_s_are' => 'Cannot generate official payslips: :p1 calculation(s) are not validated.',
     'cannot_generate_official_payslips_calculation_s_have' => 'Cannot generate official payslips: :p1 calculation(s) have blocking anomalies.',

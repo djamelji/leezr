@@ -36,6 +36,15 @@ class PayrollRun extends Model
 
     const PAY_FREQUENCY_SCOPES = ['monthly', 'biweekly', 'weekly', 'mixed'];
 
+    /** ADR-977 — the export formats really produced (the payload is the JSON of each line ; nothing else exists) */
+    const EXPORT_FORMATS = ['json'];
+
+    /**
+     * ADR-977 — what an export records, frozen once the run is exported : the proof of what was transmitted and under
+     * which rules. Also enforced by database triggers (a query-builder write never fires this model's events).
+     */
+    const FROZEN_ONCE_EXPORTED = ['status', 'export_format', 'export_path', 'exported_at', 'exported_by', 'exported_snapshot', 'policy_snapshot'];
+
     const ANOMALY_MISSING_TIMESHEET = 'missing_timesheet';
     const ANOMALY_MISSING_COMPENSATION = 'missing_compensation';
     const ANOMALY_TIMESHEET_HAS_ERRORS = 'timesheet_has_errors';
@@ -114,6 +123,15 @@ class PayrollRun extends Model
         'policy_snapshot' => 'array',
         'metadata' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $run) {
+            if ($run->getOriginal('status') === self::STATUS_EXPORTED && ($changed = array_values(array_intersect(array_keys($run->getDirty()), self::FROZEN_ONCE_EXPORTED)))) {
+                throw new \DomainException(__('workforce_errors.payroll_run_exported_frozen', ['fields' => implode(', ', $changed)]));
+            }
+        });
+    }
 
     // --- State Machine ---
 
