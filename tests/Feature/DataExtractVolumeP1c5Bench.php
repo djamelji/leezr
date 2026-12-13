@@ -42,6 +42,11 @@ class DataExtractVolumeP1c5Bench extends TestCase
         'l' => ['employees' => 1_000, 'time_per_employee' => 500, 'documents' => 4_000, 'doc_bytes' => 100_000, 'versions' => 3, 'audit' => 100_000],
     ];
 
+    /** ADR-974.7 — what the generator produced : versions with their own file, without SHA-256, sharing the current file */
+    private array $versionShape = ['own' => 0, 'no_sha' => 0, 'shared' => 0];
+
+    private int $versionBytes = 0;
+
     public function test_measure(): void
     {
         $tier = getenv('BENCH_TIER') ?: null;
@@ -114,6 +119,8 @@ class DataExtractVolumeP1c5Bench extends TestCase
         $declared = collect($manifest['integrity']['files'] ?? [])->keyBy('path');
         $checked = 0;
         $entries = 0;
+        $versionEntries = 0;
+        $versionEntryBytes = 0;
         foreach ($dataVolumes as $v) {
             $file = Storage::disk('local')->path($v->path);
             $this->assertSame($v->sha256, hash_file('sha256', $file), "volume {$v->number}");
@@ -121,6 +128,10 @@ class DataExtractVolumeP1c5Bench extends TestCase
             $zip->open($file);
             for ($i = 0; $i < $zip->numFiles; $i++) {
                 $path = $zip->getNameIndex($i);
+                if (str_starts_with($path, 'documents/versions/')) {
+                    $versionEntries++;
+                    $versionEntryBytes += $zip->statIndex($i)['size'];
+                }
                 if (! $declared->has($path)) {
                     continue; // root SHA256SUMS (v2) / per-volume control files (v3)
                 }
@@ -184,6 +195,24 @@ class DataExtractVolumeP1c5Bench extends TestCase
         $download = microtime(true) - $t3;
         $downloadQueries = $queries;
 
+        // ── ADR-974.7 : the version rule alone, over every version (its real per-version cost, no cache) ──
+        $queries = 0;
+        $sqlMs = 0.0;
+        $tv = microtime(true);
+        $refusals = [];
+        foreach (DB::table('document_versions')->where('company_id', $company->id)->orderBy('id')->cursor() as $v) {
+            $r = \App\Modules\Core\Documents\Extract\VersionAccess::refusal($company, $owner, $v) ?? 'receivable';
+            $refusals[$r] = ($refusals[$r] ?? 0) + 1;
+        }
+        $versionRule = microtime(true) - $tv;
+        $versionRuleQueries = $queries;
+        // delivered_documents = every reference the archive exposes (its metadata row at least), re-checked at download ;
+        // the FILES delivered are the candidates minus the versions declared missing (per reason)
+        $referencedVersions = count(array_filter($export->manifest['delivered_documents'] ?? [], fn ($d) => str_starts_with($d, 'document_versions#')));
+        $candidates = array_sum($this->versionShape);
+        $versionMissing = collect($export->manifest['missing'] ?? [])->where('part', 'document_versions')->mapWithKeys(fn ($m) => [$m['reason'] => $m['count']])->all();
+        $deliveredVersions = $candidates - array_sum($versionMissing);
+
         // ── contributors : each dataset produced alone (fresh sink, own archive), outside the measured build — profiling only,
         // no instrumentation added to the engine. Time, queries, PHP peak, and the archive close (compression + copies).
         $perDataset = [];
@@ -230,8 +259,7 @@ class DataExtractVolumeP1c5Bench extends TestCase
             'volume_target_mb' => round((int) config('company_lifecycle.export.volume_target_bytes') / 1048576, 1), 'volumes' => $dataVolumes->count(),
             'index' => $volumeRows->contains('role', 'index'), 'format_version' => $manifest['format_version'] ?? null,
             'largest_volume_mb' => round((int) $dataVolumes->max('size_bytes') / 1048576, 1),
-            'manifest_column_parts_kb' => ['delivered_documents' => round(strlen(json_encode($export->manifest['delivered_documents'] ?? [])) / 1024, 1),
-                'files' => round(strlen(json_encode($export->manifest['files'] ?? [])) / 1024, 1)],
+            'manifest_column_parts_kb' => array_map(fn ($v) => round(strlen(json_encode($v)) / 1024, 1), (array) $export->manifest),
             'source_document_mb' => round($docBytes / 1048576, 1), 'documents_delivered' => $delivered, 'status' => $export->status,
             'manifest_column_kb' => round($manifestColumn / 1024, 1),
             'integrity_check_s' => round($integrity, 2), 'integrity_entries' => $checked,
@@ -241,12 +269,19 @@ class DataExtractVolumeP1c5Bench extends TestCase
             'mysql_version' => DB::getDriverName() === 'mysql' ? DB::selectOne('select version() as v')->v : null,
             'memory_limit' => ini_get('memory_limit'),
             'top_datasets' => array_slice($perDataset, 0, 12, true),
+            'versions' => ['generated' => $this->versionShape, 'candidates' => $candidates, 'authorised' => $refusals['receivable'] ?? 0, 'refusals' => $refusals,
+                'referenced_rechecked_at_download' => $referencedVersions, 'files_delivered' => $deliveredVersions, 'files_in_archive' => $versionEntries,
+                'deduplicated' => $deliveredVersions - $versionEntries, 'not_delivered' => $versionMissing, 'source_mb' => round($this->versionBytes / 1048576, 1), 'archive_mb' => round($versionEntryBytes / 1048576, 1),
+                'rule_s' => round($versionRule, 2), 'rule_queries' => $versionRuleQueries, 'rule_ms_per_version' => $candidates ? round($versionRule * 1000 / $candidates, 2) : null],
         ];
         if ($out = getenv('BENCH_OUT')) {
             file_put_contents($out, json_encode($result, JSON_PRETTY_PRINT));
         }
         fwrite(STDERR, json_encode($result).PHP_EOL);
-        $this->assertSame($p['documents'], $delivered, 'every generated document is delivered (the bench measures the real path)');
+        $this->assertSame($p['documents'] + $candidates, $delivered, 'every generated document and version is referenced (the bench measures the real path)');
+        $this->assertSame($this->versionShape['own'] + $this->versionShape['shared'], $deliveredVersions, 'every verifiable version delivered');
+        $this->assertSame(['integrity_unverifiable' => $this->versionShape['no_sha']], array_filter($versionMissing), 'only the versions without a recorded SHA-256 are not');
+        $this->assertSame($this->versionShape['own'], $versionEntries, 'one file per own version ; a shared one is deduplicated');
     }
 
     /** Bytes under the system temp dir owned by the engine (its verified copies) and libzip (its temp archive). */
@@ -319,9 +354,28 @@ class DataExtractVolumeP1c5Bench extends TestCase
             $doc = DB::table('member_documents')->insertGetId(['company_id' => $c, 'document_subject_type' => 'employee', 'document_subject_id' => $employees[($i - 1) % count($employees)],
                 'document_type_id' => $types[intdiv($i - 1, count($employees))], 'file_path' => $path, 'file_name' => "piece-$i.pdf", 'file_size_bytes' => strlen($content), 'mime_type' => 'application/pdf',
                 'file_sha256' => hash('sha256', $content), 'uploaded_by' => $owner->id] + $at);
+            // ADR-974.7 — real historical versions : their own file (half a document), ~10 % recorded without a SHA-256
+            // (never delivered), ~5 % sharing the current file (delivered once, deduplicated). Deterministic (mt_srand).
             for ($v = 1; $v <= $p['versions']; $v++) {
-                DB::table('document_versions')->insert(['company_id' => $c, 'documentable_type' => 'member_document', 'documentable_id' => $doc, 'version_no' => $v,
-                    'file_path' => "documents/$c/bench/doc-$i-v$v.pdf", 'file_name' => "piece-$i-v$v.pdf", 'file_sha256' => str_repeat('0', 64), 'uploaded_by' => $owner->id, 'created_at' => now()]);
+                $r = mt_rand(1, 100);
+                if ($r <= 5) {
+                    [$vPath, $vSha, $vSize] = [$path, hash('sha256', $content), strlen($content)];
+                    $this->versionShape['shared']++;
+                } else {
+                    $vContent = '%PDF-1.4 '.random_bytes(intdiv($p['doc_bytes'], 2) - 9);
+                    $vPath = "documents/$c/bench/doc-$i-v$v.pdf";
+                    $disk->put($vPath, $vContent);
+                    $bytes += strlen($vContent);
+                    $this->versionBytes += strlen($vContent);
+                    DB::table('stored_files')->insert(['company_id' => $c, 'disk' => 'local', 'path' => $vPath, 'path_hash' => StoredFile::hashOf('local', $vPath), 'size_bytes' => strlen($vContent),
+                        'category' => 'documents', 'purpose' => 'optional'] + $at);
+                    [$vSha, $vSize] = [$r <= 15 ? null : hash('sha256', $vContent), strlen($vContent)];
+                    $this->versionShape[$vSha === null ? 'no_sha' : 'own']++;
+                }
+                DB::table('document_versions')->insert(['company_id' => $c, 'documentable_type' => 'member_document', 'documentable_id' => $doc, 'member_document_id' => $doc, 'version_no' => $v,
+                    'subject_type' => 'employee', 'subject_id' => $employees[($i - 1) % count($employees)], 'file_path' => $vPath, 'file_name' => "piece-$i-v$v.pdf",
+                    'file_size_bytes' => $vSize, 'mime_type' => 'application/pdf', 'file_sha256' => $vSha, 'source' => 'upload', 'uploaded_by' => $owner->id,
+                    'metadata' => json_encode(['archived_from' => 'replacement']), 'created_at' => now()]);
             }
         }
 
