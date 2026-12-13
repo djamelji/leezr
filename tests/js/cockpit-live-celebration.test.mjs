@@ -89,3 +89,12 @@ test('an old fact is never celebrated, and only celebration facts are', async ()
   assert.ok(s.received.every(e => e.celebrate === false))
   s.live.stop()
 })
+
+test('in polling a fact read one interval late is still celebrated, but the grace is bounded', async () => {
+  const s = screen()
+  await s.live.start()
+  s.pages.push({ events: [fact({ occurred_at: new Date(Date.now() - 25000).toISOString() }), fact({ occurred_at: new Date(Date.now() - 50000).toISOString() })] })
+  await s.live.pull()
+  assert.deepEqual(s.received.map(e => e.celebrate), [true, false])
+  s.live.stop()
+})

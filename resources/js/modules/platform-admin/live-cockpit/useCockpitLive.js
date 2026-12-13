@@ -15,6 +15,7 @@ import { reactive } from 'vue'
 // a celebration is for what JUST happened : a fact caught up after a cut or a reconnection is listed, never celebrated
 // late (ChatGPT LC-2/LC-3 review)
 const CELEBRATION_WINDOW_MS = 15000
+const MAX_POLL_GRACE_MS = 30000
 const SEEN_MAX = 500
 
 /**
@@ -61,7 +62,10 @@ export function useCockpitLive(o) {
   const celebrate = (e, catchup) => {
     if (catchup || e.priority !== 'celebration') // a fact recovered by a resynchronisation is never celebrated
       return false
-    const windowMs = state.status === 'live' ? CELEBRATION_WINDOW_MS : CELEBRATION_WINDOW_MS + fallbackMs
+
+    // in polling a fact can wait one interval before it is read — allowed for, but bounded : a long interval must
+    // never turn an old fact into a celebration presented as current
+    const windowMs = state.status === 'live' ? CELEBRATION_WINDOW_MS : CELEBRATION_WINDOW_MS + Math.min(fallbackMs, MAX_POLL_GRACE_MS)
     const fresh = Date.now() + serverOffset - Date.parse(e.occurred_at) < windowMs
     if (!fresh || e.seq <= lastCelebrated())
       return false
