@@ -104,6 +104,8 @@ return [
         'company_dashboard_widget_suggestions' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Dashboard/CompanyDashboardWidgetSuggestion.php', 'reason' => 'suggestion calculée'],
         'company_data_exports' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'les exports eux-mêmes'],
         'company_data_export_volumes' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'les fichiers publiés des exports eux-mêmes (volumes, index)'],
+        'company_data_export_download_tickets' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'tickets de téléchargement à usage unique (60 s) : seule leur empreinte est conservée, aucune donnée de l\'entreprise (ADR-974.8)'],
+        'company_data_export_streams' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'créneaux de téléchargement en cours (limite de concurrence, heartbeat) : état technique éphémère (ADR-974.8)'],
         'data_extract_cleanup_issues' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'suivi technique du nettoyage des fichiers d\'extraction (échecs, anomalies), sans donnée métier'],
         'company_event_sequences' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core', 'reason' => 'séquence technique'],
         'company_module_activation_reasons' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Modules', 'reason' => 'raisons d\'activation'],
