@@ -135,6 +135,7 @@ class ModuleCatalogReadModel
                     // P3-b — active | archived (deactivated after being used : its data are kept) | never_used ; and whether
                     // its history can be consulted read-only (the module declares historical reads)
                     'lifecycle_state' => $state = ($isActive ? ModuleLifecycle::ACTIVE : (ModuleLifecycle::retainsData($company, $pm->key) ? ModuleLifecycle::ARCHIVED : ModuleLifecycle::NEVER_USED)),
+                    'to_regularise' => $isActive ? ModuleLifecycle::toRegularise($company, $pm->key) : null, // P3-d
                     'history_readable' => $state === ModuleLifecycle::ARCHIVED && in_array($pm->key, $historyModules, true),
                     // G.1 (ADR-909) — three distinct states : REQUESTED (configuration row), ACTIVE (effective activation), and
                     // REGULATORY unavailability (a Workforce module on a Market without validated referentials) — never merged

@@ -5088,7 +5088,9 @@
       "manage": "Gérer les fonctionnalités",
       "archived": "Désactivée — historique conservé",
       "consult": "Consulter l'historique",
-      "extract": "Extraire les données"
+      "extract": "Extraire les données",
+      "toRegularise": "{n} décision(s) de régularisation en attente après la réactivation : rien n'a été rejoué automatiquement.",
+      "regularise": "Régulariser"
     },
     "when": {
       "label": "Prise d'effet",
@@ -8757,7 +8759,9 @@
       "success": "Succès",
       "warning": "Attention",
       "error": "Incident"
-    }
+    },
+    "modules_lifecycle_failed_title": "Changement programmé non appliqué",
+    "modules_lifecycle_failed_body": "L'action programmée sur « {module} » ({action}, le {date}) n'a pas eu lieu : {reason} Rien n'a été modifié ni facturé."
   },
   "support": {
     "title": "Support",
@@ -20345,7 +20349,8 @@
     "workforce_discipline_convocation": "Convocation à un entretien préalable",
     "workforce_discipline_sanction_notified": "Sanction notifiée",
     "workforce_discipline_sanction_cancelled": "Sanction annulée",
-    "workforce_discipline_case_auto_opened": "Dossier disciplinaire à examiner"
+    "workforce_discipline_case_auto_opened": "Dossier disciplinaire à examiner",
+    "modules_lifecycle_failed": "Changement programmé non appliqué"
   },
   "positionChange": {
     "lockedHint": "Un contrat est en cours : le poste change par avenant daté.",

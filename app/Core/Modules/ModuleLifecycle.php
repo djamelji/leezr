@@ -91,6 +91,18 @@ final class ModuleLifecycle
         return false;
     }
 
+    /** P3-d — pending decisions of the module's own regularisation (config module_history.regularisation), or null */
+    public static function toRegularise(Company $company, string $key): ?array
+    {
+        $r = config("module_history.regularisation.{$key}");
+        if (! $r) {
+            return null;
+        }
+        $count = DB::table($r['table'])->where('company_id', $company->id)->where($r['pending'])->count();
+
+        return $count > 0 ? ['count' => $count, 'link' => $r['link'], 'permission' => $r['permission']] : null;
+    }
+
     /** active (in use today) | archived (deactivated, its business data retained) | never_used (nothing retained) */
     public static function state(Company $company, string $key): string
     {
@@ -331,6 +343,37 @@ final class ModuleLifecycle
             : $q->where('deactivated_at', '>', now())->whereNull('deactivation_reason')->update(['deactivated_at' => null]);
     }
 
+    /**
+     * P3-d — a scheduled change that did not take place is never silent : the company's feature managers are told why
+     * (once per intent : the entity key), and the Platform sees an alert on that company. Nothing is retried automatically.
+     */
+    private static function tellFailure(ModuleLifecycleIntent $intent, string $reason): void
+    {
+        try {
+            $company = Company::find($intent->company_id);
+            if (! $company) {
+                return;
+            }
+            $name = ModuleRegistry::definitions()[$intent->module_key]->name ?? $intent->module_key;
+            $managers = $company->memberships()->with('user')->get()->pluck('user')->filter()
+                ->filter(fn ($u) => $u->hasCompanyPermission($company, 'modules.manage'))->values();
+            $label = fn (string $l) => trans()->has("modules.lifecycle.failed_reason.{$reason}", $l) ? __("modules.lifecycle.failed_reason.{$reason}", [], $l) : __('modules.lifecycle.failed_reason.default', [], $l);
+            \App\Core\Notifications\NotificationDispatcher::send('modules.lifecycle_failed', $managers, [
+                'module' => $name, 'action' => __("modules.lifecycle.action.{$intent->action}"),
+                'date' => $intent->effective_at?->toDateString(), 'reason' => $label(app()->getLocale()), 'link' => '/company/modules',
+            ], $company, null, "module-lifecycle-failed:{$intent->id}");
+            \App\Core\Alerts\PlatformAlert::updateOrCreate(['fingerprint' => \App\Core\Alerts\PlatformAlert::fingerprint('business', 'module_lifecycle_failed', 'module_lifecycle_intent', $intent->id)], [
+                'source' => 'business', 'type' => 'module_lifecycle_failed', 'severity' => 'warning', 'status' => 'active', 'company_id' => $company->id,
+                'title' => "Scheduled {$intent->action} of {$intent->module_key} not applied",
+                'description' => "Company #{$company->id} : the scheduled {$intent->action} of {$intent->module_key} ({$intent->effective_at?->toDateString()}) did not take place ({$reason}). Nothing was changed or billed.",
+                'metadata' => ['intent_id' => $intent->id, 'module_key' => $intent->module_key, 'action' => $intent->action, 'reason' => $reason],
+                'target_type' => 'module_lifecycle_intent', 'target_id' => $intent->id,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('[module-lifecycle] failure notice failed', ['intent_id' => $intent->id, 'error' => $e->getMessage()]);
+        }
+    }
+
     private static function finish(ModuleLifecycleIntent $intent, string $status, ?string $reason = null): string
     {
         $intent->update(['status' => $status, 'failure_reason' => $reason, 'executed_at' => now()]);
@@ -344,6 +387,9 @@ final class ModuleLifecycle
                     'metadata' => ['intent_id' => $intent->id, 'action' => $intent->action, 'reason' => $reason]]);
         } catch (\Throwable $e) {
             Log::warning('[module-lifecycle] audit failed', ['intent_id' => $intent->id, 'error' => $e->getMessage()]);
+        }
+        if ($status === ModuleLifecycleIntent::FAILED) {
+            self::tellFailure($intent, (string) $reason);
         }
 
         return $status;

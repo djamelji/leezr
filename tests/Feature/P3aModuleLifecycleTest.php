@@ -188,6 +188,12 @@ class P3aModuleLifecycleTest extends TestCase
         $intent = ModuleLifecycleIntent::withoutGlobalScopes()->first();
         $this->assertSame('failed', $intent->status);
         $this->assertSame('dependents_changed', $intent->failure_reason);
+        // P3-d — never silent : the feature managers are told (once), the Platform sees an alert on that company
+        $this->assertSame(1, \App\Core\Notifications\NotificationEvent::where('topic_key', 'modules.lifecycle_failed')->where('entity_key', "module-lifecycle-failed:{$intent->id}")->count());
+        $alert = \App\Core\Alerts\PlatformAlert::where('type', 'module_lifecycle_failed')->sole();
+        $this->assertSame($this->company->id, (int) $alert->company_id);
+        $this->artisan('modules:execute-due')->assertSuccessful(); // nothing re-run, nothing re-notified
+        $this->assertSame(1, \App\Core\Notifications\NotificationEvent::where('topic_key', 'modules.lifecycle_failed')->count());
         $this->assertTrue(CompanyModuleActivationReason::where('company_id', $this->company->id)->where('module_key', 'logistics_tracking')->exists());
         $this->assertTrue(CompanyModuleActivationReason::where('company_id', $this->company->id)->where('module_key', 'logistics_shipments')->exists());
     }

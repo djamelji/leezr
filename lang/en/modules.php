@@ -39,5 +39,11 @@ return [
         'billed_follows_billing' => 'A paid option is deactivated at the end of the paid period, or right away: not at a chosen date.',
         'already_active' => 'This feature is already active.',
         'no_pending_lifecycle' => 'Nothing is scheduled for this feature.',
+        'failed_reason' => [
+            'dependents_changed' => 'other features now depend on it.',
+            'price_changed' => 'the price changed since it was scheduled.',
+            'default' => 'the conditions were no longer met.',
+        ],
+        'action' => ['activate' => 'activation', 'deactivate' => 'deactivation'],
     ],
 ];

@@ -145,6 +145,15 @@ class P3bModuleHistoryTest extends TestCase
                 $this->assertContains($t, $exported, "{$module} : {$t} is exported by Data Extract");
             }
         }
+        // P3-d — each declared regularisation reads a tenant table with its pending criterion, behind an existing permission
+        foreach (config('module_history.regularisation') as $module => $reg) {
+            $this->assertArrayHasKey($module, $modules);
+            $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn($reg['table'], 'company_id'), "{$module} : {$reg['table']} is a tenant table");
+            foreach (array_keys($reg['pending']) as $col) {
+                $this->assertTrue(\Illuminate\Support\Facades\Schema::hasColumn($reg['table'], $col));
+            }
+            $this->assertTrue(CompanyPermission::where('key', $reg['permission'])->exists(), "{$reg['permission']} exists");
+        }
         // a module declaring historical routes declares its activity (otherwise it could never be archived)
         foreach (ModuleHistoryAccess::declaredModules() as $module) {
             $this->assertNotEmpty(config("module_history.activity.{$module}"), "{$module} declares historical reads : its activity too");
@@ -205,6 +214,19 @@ class P3bModuleHistoryTest extends TestCase
         $this->as($this->owner)->postJson("/api/workforce/leaves/{$leave->id}/cancel")->assertForbidden();
         $this->as($this->owner)->getJson('/api/workforce/leaves/closing-preview')->assertForbidden(); // a management tool : not declared
         $this->assertSame('approved', $leave->fresh()->status);
+    }
+
+    /** P3-d — after a reactivation the card shows the module's own pending regularisation ; decided, it disappears */
+    public function test_the_catalog_points_to_the_module_own_regularisation_once_active(): void
+    {
+        \Illuminate\Support\Facades\DB::table('leave_accrual_regularisations')->insert(['company_id' => $this->company->id, 'period_key' => '2026-10',
+            'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
+        $mod = fn () => collect(\App\Core\Modules\ModuleCatalogReadModel::forCompany($this->company))->firstWhere('key', 'workforce_leave');
+        $this->assertSame(['count' => 1, 'link' => '/company/workforce/leave/balances', 'permission' => 'workforce.leave_manage'], $mod()['to_regularise']);
+        $this->assertNull(collect(\App\Core\Modules\ModuleCatalogReadModel::forCompany($this->company))->firstWhere('key', 'workforce_payroll')['to_regularise']);
+
+        \Illuminate\Support\Facades\DB::table('leave_accrual_regularisations')->update(['status' => 'acknowledged']);
+        $this->assertNull($mod()['to_regularise']);
     }
 
     /** the policy is explicit and closed : every declared historical route is a read, carries a permission, names its own module */

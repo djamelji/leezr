@@ -20,4 +20,16 @@ return [
         'workforce_referral' => ['workforce_referrals'],
         'logistics_shipments' => ['shipments'],
     ],
+
+    /*
+     * P3-d — after a reactivation, the module's OWN existing regularisation (never a replay : ModuleAutomationGuard restarts
+     * delays, it does not run the backlog). The module card says how many decisions are pending and links to that screen,
+     * for a person holding its permission. A module without one has nothing to regularise.
+     */
+    'regularisation' => [
+        'workforce_leave' => [ // ADR-965.3 — the leave-accrual months missed while the module was off
+            'table' => 'leave_accrual_regularisations', 'pending' => ['status' => 'pending'],
+            'link' => '/company/workforce/leave/balances', 'permission' => 'workforce.leave_manage',
+        ],
+    ],
 ];

@@ -277,4 +277,8 @@ return [
         'title' => "Dossier disciplinaire à examiner",
         'body' => "Des faits répétés ont ouvert un dossier préparatoire. Rien n'est décidé : il est à examiner dans Discipline › Dossiers.",
     ],
+    'modules_lifecycle_failed' => [
+        'title' => 'Changement programmé non appliqué',
+        'body' => 'L\'action programmée sur « :module » (:action, le :date) n\'a pas eu lieu : :reason Rien n\'a été modifié ni facturé.',
+    ],
 ];

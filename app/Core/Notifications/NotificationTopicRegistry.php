@@ -548,6 +548,16 @@ class NotificationTopicRegistry
                 'sort_order' => 15,
                 'description' => 'Notification when a module is activated for the company',
             ],
+            'modules.lifecycle_failed' => [ // P3-d — a scheduled activation / deactivation that did not take place
+                'label' => 'Scheduled change not applied',
+                'category' => 'modules',
+                'scope' => 'company',
+                'icon' => 'tabler-calendar-x',
+                'severity' => 'warning',
+                'default_channels' => ['in_app'],
+                'sort_order' => 17,
+                'description' => 'A scheduled activation or deactivation of a feature could not be applied: nothing changed.',
+            ],
             'modules.deactivated' => [
                 'label' => 'Module Deactivated',
                 'category' => 'modules',

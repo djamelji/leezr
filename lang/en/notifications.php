@@ -277,4 +277,8 @@ return [
         'title' => "Disciplinary case to examine",
         'body' => "Repeated facts opened a preparatory case. Nothing is decided: examine it in Discipline › Cases.",
     ],
+    'modules_lifecycle_failed' => [
+        'title' => 'Scheduled change not applied',
+        'body' => 'The scheduled action on “:module” (:action, on :date) did not take place: :reason Nothing was changed or billed.',
+    ],
 ];

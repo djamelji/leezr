@@ -833,6 +833,26 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
             >
               {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: formatPeriodEnd(mod.lifecycle.effective_at) }) }}
             </VChip>
+            <!-- P3-d — after a reactivation : the module's own regularisation, pending decisions (never replayed automatically) -->
+            <VAlert
+              v-if="mod.to_regularise && auth.hasPermission(mod.to_regularise.permission)"
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mb-1"
+              :data-test="`module-regularise-${mod.key}`"
+            >
+              {{ t('companyModules.history.toRegularise', { n: mod.to_regularise.count }) }}
+              <template #append>
+                <VBtn
+                  size="small"
+                  variant="text"
+                  :to="mod.to_regularise.link"
+                >
+                  {{ t('companyModules.history.regularise') }}
+                </VBtn>
+              </template>
+            </VAlert>
             <!-- P3-c — deactivated after being used : its data are kept and consultable -->
             <VChip
               v-if="isArchived(mod)"

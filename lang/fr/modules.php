@@ -39,5 +39,11 @@ return [
         'billed_follows_billing' => 'Une option payante se désactive à la fin de la période payée, ou tout de suite : pas à une date choisie.',
         'already_active' => 'Cette fonctionnalité est déjà active.',
         'no_pending_lifecycle' => 'Rien n\'est programmé pour cette fonctionnalité.',
+        'failed_reason' => [
+            'dependents_changed' => 'd\'autres fonctionnalités en dépendent désormais.',
+            'price_changed' => 'le prix a changé depuis la programmation.',
+            'default' => 'les conditions n\'étaient plus réunies.',
+        ],
+        'action' => ['activate' => 'activation', 'deactivate' => 'désactivation'],
     ],
 ];

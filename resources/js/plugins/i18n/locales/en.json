@@ -5088,7 +5088,9 @@
       "manage": "Manage features",
       "archived": "Deactivated — history kept",
       "consult": "View history",
-      "extract": "Extract data"
+      "extract": "Extract data",
+      "toRegularise": "{n} regularisation decision(s) pending after the reactivation: nothing was replayed automatically.",
+      "regularise": "Regularise"
     },
     "when": {
       "label": "Takes effect",
@@ -8757,7 +8759,9 @@
       "success": "Success",
       "warning": "Warning",
       "error": "Incident"
-    }
+    },
+    "modules_lifecycle_failed_title": "Scheduled change not applied",
+    "modules_lifecycle_failed_body": "The scheduled action on “{module}” ({action}, on {date}) did not take place: {reason} Nothing was changed or billed."
   },
   "support": {
     "title": "Support",
@@ -20296,7 +20300,8 @@
     "workforce_discipline_convocation": "Convocation to a prior interview",
     "workforce_discipline_sanction_notified": "Sanction notified",
     "workforce_discipline_sanction_cancelled": "Sanction cancelled",
-    "workforce_discipline_case_auto_opened": "Disciplinary case to examine"
+    "workforce_discipline_case_auto_opened": "Disciplinary case to examine",
+    "modules_lifecycle_failed": "Scheduled change not applied"
   },
   "positionChange": {
     "lockedHint": "A contract is in force: the position changes through a dated amendment.",
