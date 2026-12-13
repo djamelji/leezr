@@ -40,6 +40,7 @@ foreach (['app/private', 'app/public', 'app/quarantine', 'framework/cache/data',
     is_dir("$root/$dir") || mkdir("$root/$dir", 0777, true);
 }
 foreach (['fonts', 'logs'] as $shared) {
+    is_dir("$storage/$shared") || mkdir("$storage/$shared", 0777, true); // storage/logs is not versioned : a fresh checkout (CI) has none
     is_link("$root/$shared") || symlink("$storage/$shared", "$root/$shared");
 }
 
