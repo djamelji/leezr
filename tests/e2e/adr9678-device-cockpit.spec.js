@@ -9,6 +9,7 @@ import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devic
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-lc12'
+
 fs.mkdirSync(OUT, { recursive: true })
 test.setTimeout(900_000)
 test.describe.configure({ mode: 'serial' })
@@ -34,9 +35,13 @@ echo json_encode(['s' => ['id' => $u->id, 'email' => $u->email, 'secret' => $q()
 
 const setPerm = (perm, on) => php(`$r = \\App\\Platform\\Models\\PlatformRole::where('key', 'lc12_screens')->first(); $p = \\App\\Platform\\Models\\PlatformPermission::where('key', '${perm}')->value('id');
   ${on ? '$r->permissions()->syncWithoutDetaching([$p]);' : '$r->permissions()->detach($p);'} echo 1;`)
+
 const deviceId = name => php(`echo \\App\\Core\\Devices\\Models\\Device::where('name', '${name}')->latest('id')->value('public_id');`)
 const tiles = page => page.locator('[data-test^="cockpit-tile-"]')
-const tileKeys = async page => (await tiles(page).evaluateAll(els => els.map(e => e.dataset.test.replace('cockpit-tile-', ''))))
+
+// LC-3 (ADR-967.10) : the Command Center shows one VIEW at a time ; the metrics granted to the screen (every view) are
+// listed in registry order on the display itself
+const tileKeys = async page => (await page.locator('[data-test="cockpit-display"]').getAttribute('data-granted', { timeout: 5000 }).catch(() => null))?.split(' ').filter(Boolean) ?? []
 
 let browser, opCtx, op, screenA, screenB, ctxA, ctxB
 const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true })
@@ -45,7 +50,9 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, fullP
 async function pair(page, name, keys) {
   await page.goto('/display', { waitUntil: 'networkidle' })
   await waitState(page, 'pairing')
+
   const code = (await page.locator('[data-test="display-user-code"]').innerText()).trim()
+
   await op.goto('/platform/devices/pair', { waitUntil: 'networkidle' })
   await op.locator('[data-test="pair-user-code"] input').fill(code)
   await op.locator('[data-test="pair-find"]').click()
@@ -83,24 +90,35 @@ test.afterAll(async () => { await browser?.close() })
 
 test('1. approval chooses the metrics ; the screen goes BY ITSELF to its page, equal to Platform › Indicators, and stays on', async () => {
   await pair(screenA, 'LC12 Écran direction', ['companies.total', 'billing.mrr', 'billing.collected_month'])
+
   // no « continue » button, no intermediate screen : the device routes itself to its application's page
   await expect(screenA).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
   await expect(screenA.locator('[data-test="display-app"]')).toBeVisible()
   await expect(screenA.locator('[data-test="display-repair"]')).toHaveCount(0)
   await expect.poll(() => tileKeys(screenA), { timeout: 30_000 }).toEqual(['companies.total', 'billing.mrr', 'billing.collected_month'])
-  await expect(screenA.locator('[data-test="display-refresh"]')).not.toContainText(/live/i) // polling : never presented as live
-  await expect(screenA.locator('[data-test="display-refresh"]')).toContainText('toutes les 30 secondes')
+
+  // without Reverb : polling, said so — never presented as LIVE (LC-2)
+  await expect(screenA.locator('[data-test="cockpit-live"]')).toHaveAttribute('data-transport', 'polling')
+  await expect(screenA.locator('[data-test="cockpit-live"]')).not.toContainText('LIVE')
+  await expect(screenA.locator('[data-test="cockpit-transport"]')).toContainText('toutes les 15 secondes')
 
   const platform = await op.evaluate(async () => (await (await fetch('/api/platform/cockpit/metrics?keys[]=companies.total&keys[]=billing.mrr', { headers: { Accept: 'application/json' }, credentials: 'include' })).json()))
   const total = platform.metrics.find(m => m.key === 'companies.total').value
+
+  await screenA.locator('[data-test="cockpit-view-overview"]').click() // the overview holds the headline figures (rotation restarts there)
   await expect(screenA.locator('[data-test="cockpit-tile-companies.total"]')).toContainText(new Intl.NumberFormat('fr-FR').format(total))
+
   const mrr = platform.metrics.find(m => m.key === 'billing.mrr').by_currency.EUR
+
   await expect(screenA.locator('[data-test="cockpit-tile-billing.mrr"]')).toContainText(new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(mrr / 100))
 
   const wake = await screenA.locator('[data-test="display-wake-lock"]').getAttribute('data-wake')
+
   console.log(`[LC12] wake lock on the screen (headless Chrome) : ${wake}`)
   expect(['active', 'denied']).toContain(wake) // headless Chrome may refuse ; the real state is shown, never faked
+
   const stored = await screenA.evaluate(() => JSON.stringify({ ls: Object.keys(localStorage), ss: Object.keys(sessionStorage) }))
+
   expect(stored).not.toMatch(/metric|cockpit|mrr/i) // no business value persisted in the browser
   await shot(screenA, '01-screen-direction')
 
@@ -121,6 +139,7 @@ test('2. a second screen (phone size) shows different metrics', async () => {
 
 test('3. the content is changed from the device sheet without re-pairing (fresh 2FA, audited)', async () => {
   const id = deviceId('LC12 Écran direction')
+
   await op.goto(`/platform/devices/${id}`, { waitUntil: 'networkidle' })
   await expect(op.locator('[data-test="device-content"]')).toContainText('Revenu mensuel récurrent')
   await op.locator('[data-test="device-capabilities"]').click()
@@ -130,6 +149,7 @@ test('3. the content is changed from the device sheet without re-pairing (fresh 
   await shot(op, '03-sheet-change-content')
   await op.locator('[data-test="action-confirm"]').click()
   await expect(op.locator('[data-test="device-content"]')).toContainText('Impayés')
+
   // the screen learns it at its next heartbeat (config version) : no re-pairing, the same session
   await expect.poll(() => tileKeys(screenA), { timeout: 90_000, intervals: [2000] }).toEqual(['companies.total', 'billing.mrr', 'billing.unpaid'])
   await shot(screenA, '04-screen-after-change')
@@ -162,12 +182,14 @@ test('6. a right withdrawn from the responsible operator empties the screen and 
   setPerm('view_billing', false)
   try {
     await screenA.reload({ waitUntil: 'networkidle' })
+
     // coverage lost : the device is suspended, the shell drops its credentials and starts a new pairing at once
     await expect.poll(async () => ['repair', 'pairing'].includes(await screenA.locator('[data-test="display-state"]').getAttribute('data-state')), { timeout: 90_000 }).toBe(true)
     await expect(tiles(screenA)).toHaveCount(0)
     await expect(screenA).toHaveURL(/\/display$/) // authentication definitively refused : back to the entry point
     await expect(screenA.locator('[data-test="display-wake-lock"]')).toHaveCount(0)
     await shot(screenA, '07-screen-right-withdrawn')
+
     // the phone grants only companies metrics : unaffected
     await expect.poll(() => tileKeys(screenB), { timeout: 60_000 }).toEqual(['companies.active', 'trials.in_progress'])
   }
@@ -178,6 +200,7 @@ test('6. a right withdrawn from the responsible operator empties the screen and 
 
 test('7. revocation : the screen is emptied ; a browser without the Wake Lock API says so', async () => {
   const id = deviceId('LC12 Téléphone commercial')
+
   await op.goto(`/platform/devices/${id}`, { waitUntil: 'networkidle' })
   await op.locator('[data-test="device-revoke"]').click()
   await op.locator('[data-test="action-reason"] textarea').fill('Recette LC-1.2')
@@ -191,8 +214,11 @@ test('7. revocation : the screen is emptied ; a browser without the Wake Lock AP
 
   // incompatible browser : no navigator.wakeLock → « can not keep the screen on », the content still shows
   const ctxC = await newContext(await launch())
+
   await ctxC.addInitScript(() => { delete Navigator.prototype.wakeLock })
+
   const screenC = await ctxC.newPage()
+
   await pair(screenC, 'LC12 Navigateur ancien', ['companies.total'])
   await expect.poll(() => tileKeys(screenC), { timeout: 60_000 }).toEqual(['companies.total'])
   await expect(screenC.locator('[data-test="display-wake-lock"]')).toHaveAttribute('data-wake', 'unsupported')

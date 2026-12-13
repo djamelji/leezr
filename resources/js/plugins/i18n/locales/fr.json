@@ -7084,7 +7084,8 @@
         "coverage_lost": "Appareil suspendu : droits du responsable retirés",
         "refresh_reuse_detected": "Appareil suspendu : réutilisation de jeton détectée",
         "capabilities_changed": "Contenu de l'appareil modifié",
-        "application_changed": "Application de l'appareil modifiée"
+        "application_changed": "Application de l'appareil modifiée",
+        "display_changed": "Affichage de l'appareil modifié"
       }
     },
     "actionCode": "Code technique"
@@ -7400,7 +7401,13 @@
         "offlineSince": "Injoignable depuis le {at}",
         "moreAlerts": "et {n} autre(s)",
         "metricsHint": "Définitions, sources, qualité et fraîcheur des indicateurs que les écrans peuvent afficher.",
-        "openMetrics": "Voir les indicateurs"
+        "openMetrics": "Voir les indicateurs",
+        "screensHint": "Écrans appairés au Live Cockpit",
+        "alertsHint": "Écrans injoignables",
+        "noScreenTitle": "Aucun écran",
+        "noAlertTitle": "Aucune alerte",
+        "screensCount": "Aucun appareil | {n} appareil | {n} appareils",
+        "alertsCount": "Aucune alerte active | {n} alerte active | {n} alertes actives"
       },
       "config": {
         "pending": "Configuration en attente d'application",
@@ -7414,7 +7421,86 @@
         "hidden": "Aucun indicateur masqué | {n} indicateur attribué à l'écran n'apparaît pas ici : vous n'avez pas le droit de le voir. | {n} indicateurs attribués à l'écran n'apparaissent pas ici : vous n'avez pas le droit de les voir.",
         "forbidden": "Aperçu indisponible : vous n'avez pas accès au contenu de cet écran."
       },
-      "applicationChange": "L'application de l'écran va changer : il basculera de lui-même au prochain signal, sans réappairage. Ses identifiants ne changent pas."
+      "applicationChange": "L'application de l'écran va changer : il basculera de lui-même au prochain signal, sans réappairage. Ses identifiants ne changent pas.",
+      "noFactorNeeded": "Retrait seulement : aucune double authentification nécessaire.",
+      "layoutTitle": "Affichage de l'écran",
+      "layoutHint": "Ordre et visibilité des indicateurs déjà autorisés pour cet écran. Aucune double authentification : cela n'étend aucun accès.",
+      "moveUp": "Monter {name}",
+      "moveDown": "Descendre {name}",
+      "shown": "Afficher {name}",
+      "layoutSave": "Enregistrer l'affichage",
+      "layoutSaved": "Affichage enregistré. L'écran l'applique à son prochain battement."
+    },
+    "command": {
+      "brand": "Platform Command Center",
+      "live": {
+        "live": "LIVE",
+        "polling": "Actualisation périodique",
+        "offline": "Hors ligne",
+        "connecting": "Connexion…"
+      },
+      "updated": "Actualisé {ago}",
+      "viewsLabel": "Vues du Command Center",
+      "views": {
+        "overview": "Vue d'ensemble",
+        "commercial": "Commercial",
+        "finance": "Finance",
+        "activity": "Activité",
+        "systems": "Systèmes"
+      },
+      "rotation": "Progression avant la vue suivante",
+      "factsLabel": "Derniers événements",
+      "noFacts": "Aucun événement depuis la mise en route de cet écran",
+      "facts": {
+        "payment": {
+          "succeeded": "Paiement encaissé",
+          "failed": "Paiement échoué",
+          "refunded": "Remboursement"
+        },
+        "invoice": {
+          "issued": "Facture émise",
+          "voided": "Facture annulée"
+        },
+        "subscription": {
+          "activated": "Nouvel abonnement",
+          "recovered": "Abonnement régularisé",
+          "past_due": "Abonnement impayé",
+          "cancelled": "Abonnement résilié"
+        },
+        "trial": {
+          "converted": "Essai converti",
+          "started": "Essai démarré"
+        },
+        "company": {
+          "created": "Nouvelle entreprise",
+          "status_changed": "Statut d'entreprise modifié"
+        },
+        "incident": {
+          "opened": "Incident ouvert",
+          "resolved": "Incident résolu"
+        },
+        "device": {
+          "unreachable": "Écran injoignable",
+          "reconnected": "Écran reconnecté",
+          "active": "Écran actif",
+          "suspended": "Écran suspendu",
+          "revoked": "Écran révoqué"
+        },
+        "other": "Événement"
+      },
+      "transport": {
+        "reverb": "Temps réel (WebSocket)",
+        "polling": "Actualisation toutes les 15 secondes"
+      },
+      "latency": "Latence p50 {p50} ms · p95 {p95} ms",
+      "section": "Performance globale · temps réel",
+      "pause": "Pause",
+      "resume": "Reprendre",
+      "systems": {
+        "ok": "Systèmes opérationnels",
+        "warning": "Alerte en cours",
+        "incident": "Incident critique en cours"
+      }
     }
   },
   "devices": {
@@ -7524,7 +7610,8 @@
       "code_mismatch": "Le code ne correspond pas à cette demande.",
       "unknown_or_expired_code": "Code inconnu ou expiré. Vérifiez l'écran de l'appareil.",
       "refused": "Action refusée : l'état de l'appareil ou vos droits ne la permettent pas.",
-      "generic": "L'action a échoué. Réessayez."
+      "generic": "L'action a échoué. Réessayez.",
+      "fresh_factor_required": "Cette modification étend l'accès de l'écran : saisissez un code de double authentification."
     },
     "sheet": {
       "details": "Détails",
@@ -8711,7 +8798,8 @@
       "storageReservationsRecover": "Reprise des dépôts de fichiers interrompus",
       "storageReconcile": "Réconciliation du stockage",
       "reconcileSpendIntents": "Rapprochement des règlements immédiats",
-      "sendBillingReminders": "Rappels de facturation (échéance proche, identité incomplète pendant l'essai)"
+      "sendBillingReminders": "Rappels de facturation (échéance proche, identité incomplète pendant l'essai)",
+      "cockpitRefresh": "Battement du Live Cockpit (événements en attente, indicateurs affichés, rétention)"
     },
     "categories": {
       "documents": "Documents",

@@ -2,9 +2,11 @@
 /**
  * LC-1.3 (ADR-967.9) — Platform › Live Cockpit › Appareils › fiche › Contenu : what a screen shows, on its own clean
  * URL (/platform/live-cockpit/devices/:id/content — owner's requirement : no query string, no dialog-only state).
- * Changes the APPLICATION and the granted content without re-pairing : the operator grants only what he holds, a
- * fresh second factor is asked (one-time-code field per Modern Web Guidance forms guide), the change is audited and
- * the device reads it at its next heartbeat. Composed from presets : AppPageHeader, VCard (form card of
+ * Changes the APPLICATION and the granted content without re-pairing : the operator grants only what he holds ; a
+ * fresh second factor is asked ONLY when the change extends access — another application or an added capability
+ * (LC-2/LC-3, owner's UX correction ; the server decides it again on the locked row). Withdrawing needs none. The
+ * DISPLAY card (order, hidden indicators, always within the grant) never asks for it. Every change is audited and the
+ * device reads it at its next heartbeat (one-time-code field per Modern Web Guidance forms guide). Composed from presets : AppPageHeader, VCard (form card of
  * apps/user/view), AppSelect, the approval's CapabilityPicker.
  */
 import { $platformApi } from '@/utils/platformApi'
@@ -41,6 +43,12 @@ const error = ref('')
 const notFound = ref(false)
 const loading = ref(true)
 
+// display layout (LC-2/LC-3) : the granted indicators, in the operator's order, each shown or hidden
+const layout = ref([]) // [{ key, shown }]
+const layoutSaving = ref(false)
+const layoutDone = ref(false)
+const layoutError = ref('')
+
 const sheet = computed(() => ({ name: 'platform-live-cockpit-devices-id', params: { id: route.params.id } }))
 
 onMounted(async () => {
@@ -54,6 +62,7 @@ onMounted(async () => {
     applications.value = a.applications
     targetApplication.value = d.device.application
     selection.value = (d.device.capabilities || []).filter(c => !INTRINSIC.includes(c))
+    buildLayout(d.device)
   }
   catch (e) {
     if (e?.response?.status === 404)
@@ -67,11 +76,62 @@ onMounted(async () => {
 // another application : its own closed list (never carry a selection over)
 watch(targetApplication, (to, from) => { if (from && to !== from) selection.value = [] })
 
+const METRIC = 'cockpit.metric.'
+
+function buildLayout(d) {
+  const granted = (d.capabilities || []).filter(c => c.startsWith(METRIC)).map(c => c.slice(METRIC.length))
+  const order = (d.display?.order || []).filter(k => granted.includes(k))
+  const hidden = new Set(d.display?.hidden || [])
+
+  layout.value = [...order, ...granted.filter(k => !order.includes(k))].map(key => ({ key, shown: !hidden.has(key) }))
+}
+
+const hasLayout = computed(() => device.value?.application === 'live_cockpit' && layout.value.length > 0)
+
+const move = (i, by) => {
+  const j = i + by
+  if (j < 0 || j >= layout.value.length)
+    return
+
+  const list = [...layout.value]
+
+  ;[list[i], list[j]] = [list[j], list[i]]
+  layout.value = list
+  layoutDone.value = false
+}
+
+const saveLayout = async () => {
+  layoutSaving.value = true
+  layoutError.value = ''
+  layoutDone.value = false
+  try {
+    const r = await $platformApi(`/devices/${device.value.id}/display`, {
+      method: 'PUT',
+      body: { order: layout.value.map(l => l.key), hidden: layout.value.filter(l => !l.shown).map(l => l.key) },
+    })
+
+    device.value = { ...device.value, display: r.display, config_version: r.config_version }
+    layoutDone.value = true
+  }
+  catch (e) {
+    layoutError.value = t(errorKey(e))
+  }
+  finally {
+    layoutSaving.value = false
+  }
+}
+
 const applicationItems = computed(() => applications.value.map(a => ({ title: t(a.label), value: a.key })))
 const applicationChanges = computed(() => !!targetApplication.value && targetApplication.value !== device.value?.application)
 const declared = computed(() => applications.value.find(a => a.key === targetApplication.value)?.capabilities || [])
 const editable = computed(() => device.value && device.value.status !== 'revoked')
-const canSave = computed(() => !acting.value && editable.value && /^(?:\d{6}|[\da-z]{4}-[\da-z]{4})$/i.test(code.value))
+const current = computed(() => (device.value?.capabilities || []).filter(c => !INTRINSIC.includes(c)))
+const changed = computed(() => applicationChanges.value || selection.value.length !== current.value.length || selection.value.some(c => !current.value.includes(c)))
+
+// a fresh second factor only when access is extended : another application, or a capability not held yet
+const needsFactor = computed(() => applicationChanges.value || selection.value.some(c => !current.value.includes(c)))
+const codeValid = computed(() => /^(?:\d{6}|[\da-z]{4}-[\da-z]{4})$/i.test(code.value))
+const canSave = computed(() => !acting.value && editable.value && changed.value && (!needsFactor.value || codeValid.value))
 
 const save = async () => {
   acting.value = true
@@ -79,7 +139,7 @@ const save = async () => {
   try {
     await $platformApi(`/devices/${device.value.id}/capabilities`, {
       method: 'PUT',
-      body: { capabilities: selection.value, code: code.value, ...(applicationChanges.value ? { application_key: targetApplication.value } : {}) },
+      body: { capabilities: selection.value, ...(needsFactor.value ? { code: code.value } : {}), ...(applicationChanges.value ? { application_key: targetApplication.value } : {}) },
     })
 
     // back to the sheet ; the confirmation travels in the history state, never in the URL
@@ -155,6 +215,7 @@ const save = async () => {
               />
             </VCol>
             <VCol
+              v-if="needsFactor"
               cols="12"
               sm="6"
               md="4"
@@ -196,6 +257,11 @@ const save = async () => {
             >
               {{ t('devices.actions.capabilities') }}
             </VBtn>
+            <span
+              v-if="changed && !needsFactor"
+              class="text-body-2 text-medium-emphasis align-self-center"
+              data-test="capabilities-no-factor"
+            >{{ t('liveCockpit.space.noFactorNeeded') }}</span>
             <VBtn
               color="secondary"
               variant="tonal"
@@ -205,6 +271,92 @@ const save = async () => {
             </VBtn>
           </div>
         </VForm>
+      </VCardText>
+    </VCard>
+
+    <!-- display layout : order and hidden indicators, within the grant — no second factor (LC-2/LC-3) -->
+    <VCard
+      v-if="!loading && hasLayout && !applicationChanges"
+      class="mt-6"
+      data-test="device-display-layout"
+    >
+      <VCardItem>
+        <VCardTitle>{{ t('liveCockpit.space.layoutTitle') }}</VCardTitle>
+        <VCardSubtitle class="text-wrap">
+          {{ t('liveCockpit.space.layoutHint') }}
+        </VCardSubtitle>
+      </VCardItem>
+      <VList
+        density="compact"
+        :aria-label="t('liveCockpit.space.layoutTitle')"
+      >
+        <VListItem
+          v-for="(item, i) in layout"
+          :key="item.key"
+          :data-test="`layout-${item.key}`"
+        >
+          <template #prepend>
+            <span class="text-body-2 text-medium-emphasis me-4">{{ i + 1 }}</span>
+          </template>
+          <VListItemTitle :class="{ 'text-disabled': !item.shown }">
+            {{ t(`liveCockpit.metrics.${item.key}.label`) }}
+          </VListItemTitle>
+          <template #append>
+            <VBtn
+              icon="tabler-arrow-up"
+              variant="text"
+              size="small"
+              :disabled="i === 0"
+              :aria-label="t('liveCockpit.space.moveUp', { name: t(`liveCockpit.metrics.${item.key}.label`) })"
+              :data-test="`layout-up-${item.key}`"
+              @click="move(i, -1)"
+            />
+            <VBtn
+              icon="tabler-arrow-down"
+              variant="text"
+              size="small"
+              :disabled="i === layout.length - 1"
+              :aria-label="t('liveCockpit.space.moveDown', { name: t(`liveCockpit.metrics.${item.key}.label`) })"
+              :data-test="`layout-down-${item.key}`"
+              @click="move(i, 1)"
+            />
+            <VSwitch
+              v-model="item.shown"
+              hide-details
+              density="compact"
+              class="ms-2"
+              :aria-label="t('liveCockpit.space.shown', { name: t(`liveCockpit.metrics.${item.key}.label`) })"
+              :data-test="`layout-shown-${item.key}`"
+              @update:model-value="layoutDone = false"
+            />
+          </template>
+        </VListItem>
+      </VList>
+      <VCardText>
+        <VAlert
+          v-if="layoutError"
+          type="error"
+          variant="tonal"
+          class="mb-4"
+          role="alert"
+        >
+          {{ layoutError }}
+        </VAlert>
+        <div class="d-flex flex-wrap align-center gap-4">
+          <VBtn
+            :loading="layoutSaving"
+            data-test="layout-save"
+            @click="saveLayout"
+          >
+            {{ t('liveCockpit.space.layoutSave') }}
+          </VBtn>
+          <span
+            v-if="layoutDone"
+            role="status"
+            class="text-success text-body-2"
+            data-test="layout-saved"
+          >{{ t('liveCockpit.space.layoutSaved') }}</span>
+        </div>
       </VCardText>
     </VCard>
   </section>

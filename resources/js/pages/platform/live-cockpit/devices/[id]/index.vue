@@ -64,8 +64,17 @@ const load = async () => {
 }
 
 let timer = null
-onMounted(() => { load(); timer = setInterval(() => document.visibilityState === 'visible' && load(), 30000) })
-onBeforeUnmount(() => clearInterval(timer))
+
+// re-read every 30 s ; every 5 s while a change waits for the screen's confirmation (LC-2/LC-3 : the operator sees it
+// applied without reloading). Timeout chain, never overlapping requests.
+const tick = async () => {
+  if (document.visibilityState === 'visible')
+    await load().catch(() => {})
+  timer = setTimeout(tick, configState(device.value) === 'pending' ? 5000 : 30000)
+}
+
+onMounted(async () => { await load(); timer = setTimeout(tick, configState(device.value) === 'pending' ? 5000 : 30000) })
+onBeforeUnmount(() => clearTimeout(timer))
 
 const telemetryRows = computed(() => {
   const tl = device.value?.telemetry || {}
@@ -96,6 +105,7 @@ const operatorId = ref(null)
 const operators = ref([])
 const acting = ref(false)
 const actionError = ref('')
+
 // a confirmation coming back from the content page travels in the history state, never in the URL ; read once
 const actionDone = ref(window.history.state?.done === 'capabilities' ? t('devices.actions.capabilitiesDone') : '')
 if (window.history.state?.done)
@@ -432,6 +442,7 @@ const confirmAction = async () => {
                 connection="connected"
                 :config-version="device.config_version"
                 :now="previewNow"
+                preview
               />
             </template>
             <p

@@ -135,3 +135,26 @@ Le QR code du shell `/display` réutilise le composant existant `core/components
   - L'aperçu réutilise la vraie vue de l'écran (`LiveCockpitDisplay.vue`, découverte par `deviceDisplays`).
   - La mention « ce n'est pas une retransmission » est écrite en entier dans le corps de la carte : le sous-titre d'une `VCard` est tronqué sur mobile.
   - L'état de configuration (demandée ou confirmée) passe par `AppStatusText`.
+
+## ADR-967.10 — Live Cockpit (LC-3) : Platform Command Center immersif
+
+- **Écran distinct de l'administration Vuexy** (décision du propriétaire, relayée par ChatGPT) : affichage mural sombre, plein écran. Aucun preset de tableau de bord Vuexy ne couvre ce cas, celui d'un écran lu à distance. **Aucun composant n'est inventé** ; l'écran est un **assemblage** de primitives Vuetify et de la mise en forme partagée :
+  - `VThemeProvider theme="dark"` (thème du projet) ;
+  - `VChip` pour l'état LIVE et les faits ;
+  - `VBtn` pour les vues ;
+  - `VProgressLinear` pour la rotation ;
+  - `VAlert` pour les états vide, indisponible ou périmé ;
+  - `VIcon` (Tabler) ;
+  - `useCockpitFormat` pour les valeurs, montants et dates.
+  - Les tuiles sont des `article` en grille CSS ; leur typographie est fluide (`clamp`), pour être lisible du téléphone à l'écran TV.
+- **Honnêteté de l'état** : « LIVE » n'apparaît que si le WebSocket est connecté **et** l'abonnement autorisé. Sinon : « Actualisation périodique » ou « Hors ligne ».
+- **Mouvement** :
+  - compteurs animés par `requestAnimationFrame`, la valeur finale est toujours celle de l'API ;
+  - entrée des vues, célébration et pulsation LIVE en CSS.
+  - Avec `prefers-reduced-motion: reduce`, ni animation ni transition, et les valeurs s'affichent directement.
+- **Modern Web Guidance consulté** :
+  - `efficient-background-processing` : pas de lecture ni de rotation quand la page est masquée, rattrapage au retour ;
+  - `motion` : animations sur le compositeur, mouvement réduit respecté ;
+  - `detect-initial-visibility-state` : la reprise repose sur `visibilitychange`, aucune mesure de performance n'est faite ici.
+- **Aperçu** dans la fiche d'appareil : même composant, encadré (`preview`), en lecture périodique, avec les droits de l'opérateur.
+- **Capture officielle du propriétaire** : pas encore reçue. La mise en page suit le mandat (grands KPI, horloge, LIVE, cinq vues, rotation, faits) et sera alignée sur la capture dès sa réception, sans changer le contrat de données.

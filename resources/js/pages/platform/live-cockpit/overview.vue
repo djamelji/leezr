@@ -111,72 +111,114 @@ const contentCount = d => grantedContent(d).length
         class="mb-6"
       />
 
-      <VRow>
+      <!-- LC-2/LC-3 (owner) : cards of one row share their height (h-100 + flex column), header / body / footer aligned -->
+      <VRow class="overview-row">
         <VCol
           cols="12"
           :lg="canSeeAlerts ? 8 : 12"
         >
           <VCard
-            :title="t('liveCockpit.space.overview.screens')"
+            class="h-100 d-flex flex-column"
             data-test="overview-screens"
           >
-            <template #append>
+            <VCardItem>
+              <template #prepend>
+                <VAvatar
+                  color="primary"
+                  variant="tonal"
+                  rounded
+                >
+                  <VIcon icon="tabler-device-tv" />
+                </VAvatar>
+              </template>
+              <VCardTitle>{{ t('liveCockpit.space.overview.screens') }}</VCardTitle>
+              <VCardSubtitle>{{ t('liveCockpit.space.overview.screensHint') }}</VCardSubtitle>
+            </VCardItem>
+            <VDivider />
+            <div class="flex-grow-1">
+              <VAlert
+                v-if="fleetError"
+                type="warning"
+                variant="tonal"
+                class="ma-4"
+              >
+                {{ t('devices.loadError') }}
+              </VAlert>
+              <VList
+                v-else-if="screens.length"
+                lines="two"
+                class="py-2"
+              >
+                <VListItem
+                  v-for="d in screens"
+                  :key="d.id"
+                  :to="{ name: 'platform-live-cockpit-devices-id', params: { id: d.id } }"
+                  :data-test="`overview-screen-${d.id}`"
+                >
+                  <template #prepend>
+                    <VAvatar
+                      :color="presenceColor(d.presence)"
+                      variant="tonal"
+                      rounded
+                      size="40"
+                    >
+                      <VIcon icon="tabler-device-tablet" />
+                    </VAvatar>
+                  </template>
+                  <VListItemTitle class="font-weight-medium">
+                    {{ d.name }}
+                  </VListItemTitle>
+                  <VListItemSubtitle>
+                    {{ applicationLabel(d) }} · {{ t('devices.sheet.contentCount', { n: contentCount(d) }, contentCount(d)) }}
+                    <span v-if="configState(d) === 'pending'"> · {{ t('liveCockpit.space.config.pending') }}</span>
+                  </VListItemSubtitle>
+                  <template #append>
+                    <AppStatusText
+                      :tone="presenceColor(d.presence) === 'secondary' ? 'info' : presenceColor(d.presence)"
+                      :text="t(`devices.presence.${d.presence}`)"
+                    />
+                    <VIcon
+                      icon="tabler-chevron-right"
+                      size="18"
+                      class="ms-2 text-disabled"
+                      aria-hidden="true"
+                    />
+                  </template>
+                </VListItem>
+              </VList>
+              <div
+                v-else-if="summary"
+                class="overview-empty"
+                data-test="overview-screens-empty"
+              >
+                <VAvatar
+                  color="secondary"
+                  variant="tonal"
+                  size="48"
+                  rounded
+                >
+                  <VIcon icon="tabler-device-tv-off" />
+                </VAvatar>
+                <div class="text-body-1 font-weight-medium mt-3">
+                  {{ t('liveCockpit.space.overview.noScreenTitle') }}
+                </div>
+                <div class="text-body-2 text-medium-emphasis">
+                  {{ t('liveCockpit.space.overview.noScreen') }}
+                </div>
+              </div>
+            </div>
+            <VDivider />
+            <VCardActions class="px-6 py-3">
+              <span class="text-body-2 text-medium-emphasis">{{ t('liveCockpit.space.overview.screensCount', { n: summary?.total ?? 0 }, summary?.total ?? 0) }}</span>
+              <VSpacer />
               <VBtn
                 variant="text"
-                size="small"
+                append-icon="tabler-arrow-right"
                 :to="{ name: 'platform-live-cockpit-devices' }"
               >
                 {{ t('liveCockpit.space.overview.allDevices') }}
               </VBtn>
-            </template>
-            <VAlert
-              v-if="fleetError"
-              type="warning"
-              variant="tonal"
-              class="ma-4"
-            >
-              {{ t('devices.loadError') }}
-            </VAlert>
-            <VList
-              v-else-if="screens.length"
-              lines="two"
-            >
-              <VListItem
-                v-for="d in screens"
-                :key="d.id"
-                :to="{ name: 'platform-live-cockpit-devices-id', params: { id: d.id } }"
-                :data-test="`overview-screen-${d.id}`"
-              >
-                <template #prepend>
-                  <VAvatar
-                    :color="presenceColor(d.presence)"
-                    variant="tonal"
-                    rounded
-                  >
-                    <VIcon icon="tabler-device-tablet" />
-                  </VAvatar>
-                </template>
-                <VListItemTitle class="font-weight-medium">
-                  {{ d.name }}
-                </VListItemTitle>
-                <VListItemSubtitle>
-                  {{ applicationLabel(d) }} · {{ t('devices.sheet.contentCount', { n: contentCount(d) }, contentCount(d)) }}
-                  <span v-if="configState(d) === 'pending'"> · {{ t('liveCockpit.space.config.pending') }}</span>
-                </VListItemSubtitle>
-                <template #append>
-                  <AppStatusText
-                    :tone="presenceColor(d.presence) === 'secondary' ? 'info' : presenceColor(d.presence)"
-                    :text="t(`devices.presence.${d.presence}`)"
-                  />
-                </template>
-              </VListItem>
-            </VList>
-            <VCardText
-              v-else-if="summary"
-              class="text-body-2 text-disabled"
-            >
-              {{ t('liveCockpit.space.overview.noScreen') }}
-            </VCardText>
+            </VCardActions>
           </VCard>
         </VCol>
 
@@ -186,31 +228,81 @@ const contentCount = d => grantedContent(d).length
           lg="4"
         >
           <VCard
-            :title="t('liveCockpit.space.overview.alerts')"
+            class="h-100 d-flex flex-column"
             data-test="overview-alerts"
           >
-            <VCardText v-if="!alerts.length">
-              <AppStatusText
-                tone="success"
-                :text="t('liveCockpit.space.overview.noAlert')"
-              />
-            </VCardText>
-            <VList v-else>
-              <VListItem
-                v-for="a in alerts"
-                :key="a.id"
-                :to="a.evidence?.device ? { name: 'platform-live-cockpit-devices-id', params: { id: a.evidence.device } } : undefined"
+            <VCardItem>
+              <template #prepend>
+                <VAvatar
+                  :color="alerts.length ? 'error' : 'success'"
+                  variant="tonal"
+                  rounded
+                >
+                  <VIcon :icon="alerts.length ? 'tabler-alert-triangle' : 'tabler-shield-check'" />
+                </VAvatar>
+              </template>
+              <VCardTitle>{{ t('liveCockpit.space.overview.alerts') }}</VCardTitle>
+              <VCardSubtitle>{{ t('liveCockpit.space.overview.alertsHint') }}</VCardSubtitle>
+            </VCardItem>
+            <VDivider />
+            <div class="flex-grow-1">
+              <div
+                v-if="!alerts.length"
+                class="overview-empty"
+                data-test="overview-alerts-empty"
               >
-                <VListItemTitle>{{ a.evidence?.name || a.evidence?.device || '—' }}</VListItemTitle>
-                <VListItemSubtitle>{{ t('liveCockpit.space.overview.offlineSince', { at: formatDateTime(a.created_at) }) }}</VListItemSubtitle>
-              </VListItem>
-              <VListItem
-                v-if="alertsTotal > alerts.length"
-                class="text-body-2 text-disabled"
+                <VAvatar
+                  color="success"
+                  variant="tonal"
+                  size="48"
+                  rounded
+                >
+                  <VIcon icon="tabler-circle-check" />
+                </VAvatar>
+                <div class="text-body-1 font-weight-medium mt-3">
+                  {{ t('liveCockpit.space.overview.noAlertTitle') }}
+                </div>
+                <div class="text-body-2 text-medium-emphasis">
+                  {{ t('liveCockpit.space.overview.noAlert') }}
+                </div>
+              </div>
+              <VList
+                v-else
+                lines="two"
+                class="py-2"
               >
-                {{ t('liveCockpit.space.overview.moreAlerts', { n: alertsTotal - alerts.length }) }}
-              </VListItem>
-            </VList>
+                <VListItem
+                  v-for="a in alerts"
+                  :key="a.id"
+                  :to="a.evidence?.device ? { name: 'platform-live-cockpit-devices-id', params: { id: a.evidence.device } } : undefined"
+                >
+                  <template #prepend>
+                    <VAvatar
+                      color="error"
+                      variant="tonal"
+                      rounded
+                      size="40"
+                    >
+                      <VIcon icon="tabler-wifi-off" />
+                    </VAvatar>
+                  </template>
+                  <VListItemTitle class="font-weight-medium">
+                    {{ a.evidence?.name || a.evidence?.device || '—' }}
+                  </VListItemTitle>
+                  <VListItemSubtitle>{{ t('liveCockpit.space.overview.offlineSince', { at: formatDateTime(a.created_at) }) }}</VListItemSubtitle>
+                </VListItem>
+                <VListItem
+                  v-if="alertsTotal > alerts.length"
+                  class="text-body-2 text-disabled"
+                >
+                  {{ t('liveCockpit.space.overview.moreAlerts', { n: alertsTotal - alerts.length }) }}
+                </VListItem>
+              </VList>
+            </div>
+            <VDivider />
+            <VCardActions class="px-6 py-3">
+              <span class="text-body-2 text-medium-emphasis">{{ t('liveCockpit.space.overview.alertsCount', { n: alertsTotal }, alertsTotal) }}</span>
+            </VCardActions>
           </VCard>
         </VCol>
       </VRow>
@@ -248,3 +340,17 @@ const contentCount = d => grantedContent(d).length
     </VCard>
   </section>
 </template>
+
+<style scoped>
+/* an empty card body : centred, same rhythm in both cards */
+.overview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: 2rem;
+  padding-inline: 1.5rem;
+  block-size: 100%;
+  text-align: center;
+}
+</style>

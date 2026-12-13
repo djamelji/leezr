@@ -7084,7 +7084,8 @@
         "coverage_lost": "Device suspended: responsible operator's rights withdrawn",
         "refresh_reuse_detected": "Device suspended: token reuse detected",
         "capabilities_changed": "Device content changed",
-        "application_changed": "Device application changed"
+        "application_changed": "Device application changed",
+        "display_changed": "Device display changed"
       }
     },
     "actionCode": "Technical code"
@@ -7400,7 +7401,13 @@
         "offlineSince": "Unreachable since {at}",
         "moreAlerts": "and {n} more",
         "metricsHint": "Definitions, sources, quality and freshness of the metrics screens can show.",
-        "openMetrics": "Open the metrics"
+        "openMetrics": "Open the metrics",
+        "screensHint": "Screens paired to the Live Cockpit",
+        "alertsHint": "Unreachable screens",
+        "noScreenTitle": "No screen",
+        "noAlertTitle": "No alert",
+        "screensCount": "No device | {n} device | {n} devices",
+        "alertsCount": "No active alert | {n} active alert | {n} active alerts"
       },
       "config": {
         "pending": "Configuration waiting to be applied",
@@ -7414,7 +7421,86 @@
         "hidden": "No hidden metric | {n} metric granted to the screen is not shown here: you are not allowed to see it. | {n} metrics granted to the screen are not shown here: you are not allowed to see them.",
         "forbidden": "Preview unavailable: you have no access to this screen's content."
       },
-      "applicationChange": "The screen's application will change: it switches by itself at its next signal, without re-pairing. Its credentials do not change."
+      "applicationChange": "The screen's application will change: it switches by itself at its next signal, without re-pairing. Its credentials do not change.",
+      "noFactorNeeded": "Withdrawal only: no two-factor code needed.",
+      "layoutTitle": "Screen display",
+      "layoutHint": "Order and visibility of the indicators already granted to this screen. No two-factor code: this extends no access.",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "shown": "Show {name}",
+      "layoutSave": "Save display",
+      "layoutSaved": "Display saved. The screen applies it at its next heartbeat."
+    },
+    "command": {
+      "brand": "Platform Command Center",
+      "live": {
+        "live": "LIVE",
+        "polling": "Periodic refresh",
+        "offline": "Offline",
+        "connecting": "Connecting…"
+      },
+      "updated": "Updated {ago}",
+      "viewsLabel": "Command Center views",
+      "views": {
+        "overview": "Overview",
+        "commercial": "Commercial",
+        "finance": "Finance",
+        "activity": "Activity",
+        "systems": "Systems"
+      },
+      "rotation": "Progress before the next view",
+      "factsLabel": "Latest events",
+      "noFacts": "No event since this screen started",
+      "facts": {
+        "payment": {
+          "succeeded": "Payment collected",
+          "failed": "Payment failed",
+          "refunded": "Refund"
+        },
+        "invoice": {
+          "issued": "Invoice issued",
+          "voided": "Invoice voided"
+        },
+        "subscription": {
+          "activated": "New subscription",
+          "recovered": "Subscription recovered",
+          "past_due": "Subscription past due",
+          "cancelled": "Subscription cancelled"
+        },
+        "trial": {
+          "converted": "Trial converted",
+          "started": "Trial started"
+        },
+        "company": {
+          "created": "New company",
+          "status_changed": "Company status changed"
+        },
+        "incident": {
+          "opened": "Incident opened",
+          "resolved": "Incident resolved"
+        },
+        "device": {
+          "unreachable": "Screen unreachable",
+          "reconnected": "Screen reconnected",
+          "active": "Screen active",
+          "suspended": "Screen suspended",
+          "revoked": "Screen revoked"
+        },
+        "other": "Event"
+      },
+      "transport": {
+        "reverb": "Realtime (WebSocket)",
+        "polling": "Refreshed every 15 seconds"
+      },
+      "latency": "Latency p50 {p50} ms · p95 {p95} ms",
+      "section": "Overall performance · realtime",
+      "pause": "Pause",
+      "resume": "Resume",
+      "systems": {
+        "ok": "Systems operational",
+        "warning": "Alert in progress",
+        "incident": "Critical incident in progress"
+      }
     }
   },
   "devices": {
@@ -7524,7 +7610,8 @@
       "code_mismatch": "The code does not match this request.",
       "unknown_or_expired_code": "Unknown or expired code. Check the device screen.",
       "refused": "Action refused: the device state or your rights do not allow it.",
-      "generic": "The action failed. Try again."
+      "generic": "The action failed. Try again.",
+      "fresh_factor_required": "This change extends what the screen may read: enter a two-factor code."
     },
     "sheet": {
       "details": "Details",
@@ -8711,7 +8798,8 @@
       "storageReservationsRecover": "Recovery of interrupted file uploads",
       "storageReconcile": "Storage reconciliation",
       "reconcileSpendIntents": "Reconcile immediate settlements",
-      "sendBillingReminders": "Billing reminders (due soon, incomplete identity during a trial)"
+      "sendBillingReminders": "Billing reminders (due soon, incomplete identity during a trial)",
+      "cockpitRefresh": "Live Cockpit beat (pending events, displayed metrics, retention)"
     },
     "categories": {
       "documents": "Documents",

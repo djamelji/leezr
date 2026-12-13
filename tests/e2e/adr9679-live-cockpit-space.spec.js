@@ -8,6 +8,7 @@ import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devic
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-lc13'
+
 fs.mkdirSync(OUT, { recursive: true })
 test.setTimeout(900_000)
 test.describe.configure({ mode: 'serial' })
@@ -43,7 +44,10 @@ const NAME = 'LC13 Tablette accueil'
 const moduleOn = (key, on) => php(`\\App\\Core\\Modules\\PlatformModule::where('key', '${key}')->update(['is_enabled_globally' => ${on ? 'true' : 'false'}]); \\App\\Core\\Modules\\ModuleRegistry::clearCache(); echo 1;`)
 const deviceId = () => php(`echo \\App\\Core\\Devices\\Models\\Device::where('name', '${NAME}')->latest('id')->value('public_id');`)
 const tiles = page => page.locator('[data-test="display-app"] [data-test^="cockpit-tile-"]')
-const tileKeys = page => tiles(page).evaluateAll(els => els.map(e => e.dataset.test.replace('cockpit-tile-', '')))
+
+// LC-3 (ADR-967.10) : the Command Center shows one VIEW at a time ; the metrics granted to the screen (every view) are
+// listed in registry order on the display itself
+const tileKeys = async page => (await page.locator('[data-test="display-app"] [data-test="cockpit-display"]').getAttribute('data-granted', { timeout: 5000 }).catch(() => null))?.split(' ').filter(Boolean) ?? []
 const sidebar = page => page.locator('.layout-vertical-nav')
 const navSections = page => page.locator('[data-test^="live-cockpit-nav-"]').evaluateAll(els => els.map(e => e.dataset.test.replace('live-cockpit-nav-', '')))
 
@@ -87,6 +91,7 @@ test('1. one menu entry, three sections ; the overview is the entry point', asyn
 test('2. partial rights : each section, counter and action keeps its own permission', async () => {
   const ctx = await newContext(browser)
   const m = await ctx.newPage()
+
   await login(m, FIX, 'm')
   await m.goto('/platform/live-cockpit', { waitUntil: 'networkidle' })
   await expect(m).toHaveURL(/\/platform\/live-cockpit\/overview$/)
@@ -99,6 +104,7 @@ test('2. partial rights : each section, counter and action keeps its own permiss
   await expect(m).toHaveURL(/\/platform\/403\?from=\/platform\/live-cockpit\/devices/) // refused, explicitly
 
   const d = await (await newContext(browser)).newPage()
+
   await login(d, FIX, 'd')
   await d.goto('/platform/live-cockpit', { waitUntil: 'networkidle' })
   expect(await navSections(d)).toEqual(['overview', 'devices'])
@@ -118,7 +124,10 @@ test('3. old addresses and printed QR codes land on the canonical pages ; the QR
   await screen.goto('/display', { waitUntil: 'networkidle' })
   await waitState(screen, 'pairing')
   await expect(screen.getByText('/platform/live-cockpit/devices/pair')).toBeVisible() // the address shown with the QR
+
   const code = (await screen.locator('[data-test="display-user-code"]').innerText()).trim()
+
+
   // a QR code printed before LC-1.3 : old address with the code
   await op.goto(`/platform/devices/pair?code=${encodeURIComponent(code)}`, { waitUntil: 'networkidle' })
   await expect(op).toHaveURL(new RegExp(`/platform/live-cockpit/devices/pair/${code}$`)) // clean : the code is a path segment
@@ -168,9 +177,11 @@ test('4. the installed screen becomes a Live Cockpit screen WITHOUT re-pairing ;
 
   // preview : the device's real view, with the operator's rights — said NOT to be a retransmission
   await op.reload({ waitUntil: 'networkidle' })
+
   const preview = op.locator('[data-test="device-preview"]')
+
   await expect(preview).toContainText("ce n'est pas une retransmission")
-  await expect.poll(() => preview.locator('[data-test^="cockpit-tile-"]').evaluateAll(els => els.map(e => e.dataset.test.replace('cockpit-tile-', ''))), { timeout: 30_000 })
+  await expect.poll(async () => (await preview.locator('[data-test="cockpit-display"]').getAttribute('data-granted'))?.split(' ').filter(Boolean), { timeout: 30_000 })
     .toEqual(['companies.total', 'billing.mrr'])
   await expect(op.locator('[data-test="device-config"]')).toHaveAttribute('data-config', 'applied', { timeout: 60_000 })
   await expect(op.getByText('Application de l\'appareil modifiée')).toBeVisible() // audited
@@ -198,7 +209,9 @@ test('5. changed while the screen is offline : « pending », applied after reco
 
   await screenCtx.setOffline(false)
   await expect.poll(() => tileKeys(screen), { timeout: 120_000, intervals: [2000] }).toEqual(['companies.total', 'companies.active'])
-  await expect.poll(async () => { await op.reload({ waitUntil: 'networkidle' }); return op.locator('[data-test="device-config"]').getAttribute('data-config') }, { timeout: 90_000, intervals: [5000] }).toBe('applied')
+  await expect.poll(async () => { await op.reload({ waitUntil: 'networkidle' }) 
+
+    return op.locator('[data-test="device-config"]').getAttribute('data-config') }, { timeout: 90_000, intervals: [5000] }).toBe('applied')
 })
 
 test('6. modules switched off independently : no device becomes unmanageable', async () => {
@@ -233,6 +246,7 @@ test('6. modules switched off independently : no device becomes unmanageable', a
 
 test('7. clean canonical URLs : direct load, bookmarks, back and forward ; no query string to navigate', async () => {
   const id = deviceId()
+
   const pages = [
     ['/platform/live-cockpit/overview', 'overview'],
     ['/platform/live-cockpit/devices', 'devices'],
@@ -241,6 +255,7 @@ test('7. clean canonical URLs : direct load, bookmarks, back and forward ; no qu
     ['/platform/live-cockpit/devices/pair', 'devices'],
     ['/platform/live-cockpit/metrics', 'metrics'],
   ]
+
   for (const [path, section] of pages) { // direct load (a bookmark) of every canonical page
     await op.goto(path, { waitUntil: 'networkidle' })
     expect(new URL(op.url()).pathname).toBe(path)
@@ -272,6 +287,7 @@ test('7. clean canonical URLs : direct load, bookmarks, back and forward ; no qu
 
   // permissions per route : the content page is a « manage » right
   const r = await (await newContext(browser)).newPage()
+
   await login(r, FIX, 'm')
   await r.goto(`/platform/live-cockpit/devices/${id}/content`, { waitUntil: 'networkidle' })
   await expect(r).toHaveURL(/\/platform\/403/)

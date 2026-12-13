@@ -9,12 +9,27 @@ export default {
   application: 'live_cockpit',
   path: 'live-cockpit',
   component: defineAsyncComponent(() => import('./LiveCockpitDisplay.vue')),
+  immersive: true, // ADR-967.10 (LC-3) : the Command Center owns the whole screen
   previewPermission: 'view_live_cockpit',
   previewModule: 'platform.live_cockpit',
   preview: (device, platformApi, onInfo = () => {}) => async path => {
+    const keys = (device.capabilities || []).filter(c => c.startsWith(PREFIX)).map(c => c.slice(PREFIX.length))
+
+    // LC-2 : the facts the OPERATOR may read, restricted to those touching the metrics granted to the device ; the
+    // preview polls (no channel : it is a preview, not the screen)
+    if (path.startsWith('/cockpit/events')) {
+      try {
+        const data = await platformApi(path)
+        const wanted = new Set(keys)
+
+        return { status: 200, data: { ...data, events: (data.events || []).filter(e => (e.metrics || []).some(k => wanted.has(k))), transport: 'polling', realtime: null } }
+      }
+      catch (e) {
+        return { status: e?.response?.status || e?.status || 500, data: {} }
+      }
+    }
     if (path !== '/cockpit/metrics')
       return { status: 404, data: {} }
-    const keys = (device.capabilities || []).filter(c => c.startsWith(PREFIX)).map(c => c.slice(PREFIX.length))
     if (!keys.length) {
       onInfo({ hidden: 0 })
 

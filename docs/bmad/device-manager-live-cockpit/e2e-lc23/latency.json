@@ -1,0 +1,24 @@
+{
+  "measuredAt": "2026-12-13T00:34:38.408Z",
+  "conditions": "local clone (MySQL), nginx WSS proxy, Reverb on loopback, Valet php-fpm, 200 invoices each committed in its own process, 2 screens LIVE + 1 phone",
+  "results": {
+    "tv": {
+      "n": 200,
+      "p50": 196,
+      "p95": 377,
+      "p99": 398,
+      "max": 421,
+      "transport": "reverb",
+      "status": "live"
+    },
+    "laptop": {
+      "n": 200,
+      "p50": 205,
+      "p95": 394,
+      "p99": 406,
+      "max": 419,
+      "transport": "reverb",
+      "status": "live"
+    }
+  }
+}
