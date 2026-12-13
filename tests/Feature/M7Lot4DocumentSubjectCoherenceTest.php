@@ -295,7 +295,9 @@ class M7Lot4DocumentSubjectCoherenceTest extends TestCase
         $stored = \App\Core\Storage\StoredFile::where('path_hash', \App\Core\Storage\StoredFile::hashOf('local', $folded->file_path))->firstOrFail();
         $this->assertSame($stored->created_at->toIso8601String(), $folded->metadata['file_stored_at']);
         foreach ($versions as $v) { // ADR-974.7 : the subject each version really concerned is recorded, not inferred later
-            $this->assertSame(['type' => 'employee', 'id' => $e->id], $v->metadata['historical_subject']);
+            $h = $v->metadata['historical_subject'];
+            ksort($h); // a JSON column (MySQL) does not keep the order of keys
+            $this->assertSame(['id' => $e->id, 'type' => 'employee'], $h);
         }
         foreach (array_merge($oldPaths, [$newPath]) as $path) {
             Storage::disk('local')->assertExists($path); // nothing copied, nothing deleted

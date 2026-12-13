@@ -164,22 +164,38 @@ class Adr9747HistoricalVersionsTest extends TestCase
     }
 
     /** @return array<int, array<string, string>> rows of a CSV of the archive, by $key */
-    private static function rows(array $files, string $path, string $key): array
+    /** @param  ?string  $kind  only the rows of that kind, BEFORE keying : ids of different kinds may be equal */
+    private static function rows(array $files, string $path, string $key, ?string $kind = null): array
     {
         $lines = \Tests\Support\ExtractContract::rows($files[$path] ?? '');
         array_shift($lines); // the header is in the archive's language : the declared column order is the key
         $out = [];
         foreach ($lines as $l) {
             $r = array_combine(self::COLUMNS[$path], $l);
+            if ($kind !== null && $r['kind'] !== $kind) {
+                continue;
+            }
+            self::assertArrayNotHasKey((int) $r[$key], $out, 'one row per version');
             $out[(int) $r[$key]] = $r;
         }
+        ksort($out);
 
         return $out;
     }
 
+    /** a JSON column (MySQL) does not keep the order of keys : compared in key order */
+    private static function sorted(?array $a): ?array
+    {
+        if ($a !== null) {
+            ksort($a);
+        }
+
+        return $a;
+    }
+
     private function index(array $files): array
     {
-        return array_filter(self::rows($files, 'documents/index.csv', 'id'), fn ($r) => $r['kind'] === 'document_version');
+        return self::rows($files, 'documents/index.csv', 'id', 'document_version');
     }
 
     private static function manifest(array $files): array
@@ -251,8 +267,10 @@ class Adr9747HistoricalVersionsTest extends TestCase
         }
 
         $status = array_map(fn ($r) => $r['status'], $this->index($files));
-        $this->assertSame([$altered => 'integrity_mismatch', $resized => 'integrity_mismatch', $missing => 'missing_file', $foreignPath => 'foreign_reference',
-            $foreignRegistry => 'foreign_reference', $unproven => 'unproven_ownership', $link => 'unsafe_path'], array_intersect_key($status, array_flip([$altered, $resized, $missing, $foreignPath, $foreignRegistry, $unproven, $link])));
+        $expected = [$altered => 'integrity_mismatch', $resized => 'integrity_mismatch', $missing => 'missing_file', $foreignPath => 'foreign_reference',
+            $foreignRegistry => 'foreign_reference', $unproven => 'unproven_ownership', $link => 'unsafe_path'];
+        ksort($expected);
+        $this->assertSame($expected, array_intersect_key($status, array_flip([$altered, $resized, $missing, $foreignPath, $foreignRegistry, $unproven, $link])));
         foreach (['KBIS-A', 'KBIS-B', 'KBIS-D', 'KBIS-E', 'KBIS-F', 'KBIS-LINK'] as $marker) {
             $this->assertStringNotContainsString($marker, \Tests\Support\ArchiveText::of($files), $marker);
         }
@@ -460,7 +478,7 @@ class Adr9747HistoricalVersionsTest extends TestCase
         $this->assertArrayNotHasKey($plain, $index, 'which subject it concerned is no longer provable either');
         $this->assertSame('OTHER-DOCUMENT', $files[$index[$kept]['file']], 'another document\'s history is untouched');
         $this->assertStringNotContainsString('LEGACY-FOLD', \Tests\Support\ArchiveText::of($files));
-        $this->assertSame(json_encode(['archived_from' => 'subject_transition', 'folded_member_document_id' => 99]), DB::table('document_versions')->where('id', $legacy)->value('metadata'), 'the historical row is never completed');
+        $this->assertSame(['archived_from' => 'subject_transition', 'folded_member_document_id' => 99], json_decode(DB::table('document_versions')->where('id', $legacy)->value('metadata'), true), 'the historical row is never completed (decoded : a JSON column may re-serialise)');
     }
 
     public function test_successive_folds_keep_the_origin_and_a_legacy_history_stays_unreferenced(): void
@@ -483,9 +501,9 @@ class Adr9747HistoricalVersionsTest extends TestCase
         $fold->invoke(null, $b->fresh(), $c2);
 
         $history = \App\Core\Documents\DocumentVersion::where('documentable_id', $c2->id)->where('documentable_type', $c2->getMorphClass())->get()->keyBy('file_name');
-        $this->assertSame(['type' => 'employee', 'id' => $this->employee], \App\Core\Documents\DocumentVersion::find($aOld)->metadata['historical_subject'], 'the origin survives the second fold');
-        $this->assertSame(['type' => 'employee', 'id' => $this->employee], $history['A-CURRENT.pdf']->metadata['historical_subject']);
-        $this->assertSame(['type' => 'user', 'id' => $this->person->id], $history['B-CURRENT.pdf']->metadata['historical_subject']);
+        $this->assertSame(['id' => $this->employee, 'type' => 'employee'], self::sorted(\App\Core\Documents\DocumentVersion::find($aOld)->metadata['historical_subject']), 'the origin survives the second fold');
+        $this->assertSame(['id' => $this->employee, 'type' => 'employee'], self::sorted($history['A-CURRENT.pdf']->metadata['historical_subject']));
+        $this->assertSame(['id' => $this->person->id, 'type' => 'user'], self::sorted($history['B-CURRENT.pdf']->metadata['historical_subject']));
         $moved = \App\Core\Documents\DocumentVersion::find($aOld);
         $this->assertSame([$c2->id, 'employee', $e2], [(int) $moved->documentable_id, $moved->subject_type, (int) $moved->subject_id], 'moved twice ; the current subject is the last one');
 
