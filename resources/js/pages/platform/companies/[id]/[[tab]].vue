@@ -19,6 +19,7 @@ import CompanyBillingTab from '../_CompanyBillingTab.vue'
 import CompanyLifecycleCard from '../_CompanyLifecycleCard.vue'
 import CompanyMembersTab from '../_CompanyMembersTab.vue'
 import CompanyActivityTab from '../_CompanyActivityTab.vue'
+import PlatformExtracts from '@/modules/platform/data/PlatformExtracts.vue'
 import CompanyOnboardingTab from '../_CompanyOnboardingTab.vue'
 
 definePage({
@@ -47,9 +48,9 @@ const platformAuth = usePlatformAuthStore()
 // ADR-834 : each tab / action only for the permission its API requires (create_companies alone = overview + start of service)
 const canManage = computed(() => platformAuth.hasPermission('manage_companies'))
 const canViewAll = computed(() => platformAuth.hasPermission('view_companies'))
-const TAB_PERMISSION = { configuration: 'manage_companies', billing: 'view_companies', modules: 'view_companies', members: 'view_companies', activity: 'view_companies' }
+const TAB_PERMISSION = { configuration: 'manage_companies', billing: 'view_companies', modules: 'view_companies', members: 'view_companies', activity: 'view_companies', extractions: 'view_companies' }
 const tabAllowed = tab => !TAB_PERMISSION[tab] || platformAuth.hasPermission(TAB_PERMISSION[tab])
-const COMPANY_TABS = ['overview', 'onboarding', 'configuration', 'billing', 'modules', 'members', 'activity'].filter(tabAllowed) // ADR-821 : configuration séparée de la synthèse
+const COMPANY_TABS = ['overview', 'onboarding', 'configuration', 'billing', 'modules', 'members', 'extractions', 'activity'].filter(tabAllowed) // ADR-821 : configuration séparée de la synthèse
 // ADR-820 : l'onglet vient du chemin ; les anciens liens `?tab=billing` (jusqu'ici ignorés) sont compris puis réécrits.
 const askedTab = route.params.tab || route.query.tab
 const activeTab = ref(COMPANY_TABS.includes(askedTab) ? askedTab : 'overview')
@@ -502,6 +503,7 @@ const tabs = computed(() => [
   { value: 'billing', icon: 'tabler-receipt', title: t('platformCompanyDetail.billing.tab') },
   { value: 'modules', icon: 'tabler-puzzle', title: t('platformCompanyDetail.modules') },
   { value: 'members', icon: 'tabler-users', title: t('platformCompanyDetail.members.tab') },
+  { value: 'extractions', icon: 'tabler-database-export', title: t('platformExtracts.tab') }, // ADR-982 (P2-b)
   { value: 'activity', icon: 'tabler-history', title: t('platformCompanyDetail.activity.tab') },
 ].filter(tab => tabAllowed(tab.value)))
 watchEffect(() => {
@@ -983,6 +985,14 @@ watchEffect(() => {
                 v-if="activeTab === 'onboarding'"
                 :company-id="route.params.id"
                 @go-tab="tab => activeTab = tab"
+              />
+            </VWindowItem>
+
+            <!-- ─── Extractions (ADR-982, P2-b) : the same view as Companies › Extractions, for this company ─── -->
+            <VWindowItem value="extractions">
+              <PlatformExtracts
+                v-if="activeTab === 'extractions'"
+                :company-id="Number(route.params.id)"
               />
             </VWindowItem>
 

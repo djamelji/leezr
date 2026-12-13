@@ -145,6 +145,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
             Route::get('/companies/{id}/subscription/cancel-preview', [CompanySubscriptionAdminController::class, 'cancelPreview']);
             Route::get('/companies/{id}/lifecycle', [\App\Modules\Core\DataExport\Http\PlatformCompanyLifecycleController::class, 'show']); // ADR-845
             // ADR-974.8 — P2 read contract : metadata and audit trail only, never the archive (ADR-846)
+            Route::get('/data-extracts', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'platformAll']); // ADR-982 (P2-b) : every company, read-only
             Route::get('/companies/{id}/data-extracts', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'platformIndex'])->whereNumber('id');
             Route::get('/companies/{id}/data-extracts/{exportId}', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'platformShow'])->whereNumber(['id', 'exportId']);
         });

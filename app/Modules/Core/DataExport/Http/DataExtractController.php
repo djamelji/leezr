@@ -94,6 +94,51 @@ class DataExtractController
         return $this->page($request, CompanyDataExport::query()->where('company_id', $id), fn (CompanyDataExport $e) => DataExtractResource::make($e, 'platform'));
     }
 
+    /**
+     * ADR-982 (P2-b, D3) — every company's extractions, read-only : metadata only (the same platform audience as a company's
+     * tab : never the archive, never what a request contains), filtered by company, state, origin and request period.
+     * The states are the ones shown : « preparing » groups the background ones ; « ready » is an archive not yet expired
+     * (one whose provenance is unproven still shows « to be redone » on its row) ; « expired » includes an archive whose
+     * date has passed before the sweep marked it.
+     */
+    public function platformAll(Request $request): JsonResponse
+    {
+        $f = $request->validate([
+            'company_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'state' => ['sometimes', 'nullable', 'string', 'in:preparing,awaiting_approval,ready,expired,failed,rejected,revoked'],
+            'origin' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', [CompanyDataExport::ORIGIN_OWNER, CompanyDataExport::ORIGIN_MEMBER, CompanyDataExport::ORIGIN_EXCEPTIONAL])],
+            'from' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'to' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        $q = CompanyDataExport::query();
+        if (! empty($f['company_id'])) {
+            $q->where('company_id', (int) $f['company_id']);
+        }
+        if (! empty($f['origin'])) {
+            $q->where('origin', $f['origin']);
+        }
+        if (! empty($f['from'])) {
+            $q->where('created_at', '>=', \Illuminate\Support\Carbon::parse($f['from'])->startOfDay());
+        }
+        if (! empty($f['to'])) {
+            $q->where('created_at', '<=', \Illuminate\Support\Carbon::parse($f['to'])->endOfDay());
+        }
+        match ($f['state'] ?? null) {
+            'preparing' => $q->whereIn('status', CompanyDataExport::IN_PROGRESS),
+            'ready' => $q->whereIn('status', CompanyDataExport::AVAILABLE)->where('expires_at', '>', now()),
+            'expired' => $q->where(fn (Builder $w) => $w->where('status', CompanyDataExport::EXPIRED)
+                ->orWhere(fn (Builder $a) => $a->whereIn('status', CompanyDataExport::AVAILABLE)->where(fn (Builder $d) => $d->whereNull('expires_at')->orWhere('expires_at', '<=', now())))),
+            null => null,
+            default => $q->where('status', $f['state']),
+        };
+
+        return $this->page($request, $q, function (CompanyDataExport $e) {
+            $name = Company::whereKey($e->company_id)->value('name');
+
+            return DataExtractResource::make($e, 'platform') + ['company' => ['id' => $e->company_id, 'name' => $name]];
+        });
+    }
+
     public function platformShow(int $id, int $exportId): JsonResponse
     {
         $e = CompanyDataExport::query()->where('company_id', $id)->whereKey($exportId)->with(['requester:id,first_name,last_name', 'recipient:id,first_name,last_name'])->firstOrFail();

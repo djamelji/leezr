@@ -16000,7 +16000,8 @@
       "hint": {
         "companies": "Every customer company: health, recurring revenue, subscription and status.",
         "members": "Accounts of customer companies, across all companies.",
-        "logs": "What was done in customer companies, and by whom."
+        "logs": "What was done in customer companies, and by whom.",
+        "extractions": "Every company's data extractions: follow-up only, never the content."
       },
       "group": "Customers"
     },
@@ -20982,6 +20983,81 @@
       "index": "Summary and verification",
       "technical": "Technical information",
       "technicalHint": "Fingerprints to check that each downloaded file is intact."
+    }
+  },
+  "platformExtracts": {
+    "tab": "Extractions",
+    "tableLabel": "Companies' data extractions",
+    "columns": {
+      "company": "Company",
+      "origin": "Origin",
+      "downloads": "Downloads"
+    },
+    "filters": {
+      "state": "Status",
+      "origin": "Origin",
+      "from": "Requested from",
+      "to": "Requested until",
+      "company": "Company: {name}",
+      "clearCompany": "Remove the company filter",
+      "byCompany": "Show only {name}",
+      "reset": "Reset"
+    },
+    "empty": {
+      "title": "No extraction",
+      "filtered": "No extraction matches these filters"
+    },
+    "noContent": "The Platform sees how the request went, never what the archive holds, and cannot download it.",
+    "ownRequest": "You prepared this request: another operator must approve it.",
+    "history": {
+      "title": "History",
+      "requested": "Request recorded",
+      "ready": "Archive ready",
+      "failed": "Preparation failed",
+      "downloaded": "Download",
+      "revoked": "Archive withdrawn",
+      "exceptional_requested": "Exceptional request prepared",
+      "exceptional_approved": "Exceptional request approved",
+      "exceptional_rejected": "Exceptional request rejected",
+      "exceptional_blocked": "Exceptional request blocked",
+      "other": "Other event"
+    },
+    "actors": {
+      "user": "Company member",
+      "platform_user": "Platform operator",
+      "system": "System"
+    },
+    "approve": {
+      "action": "Approve",
+      "title": "Approve this exceptional request?",
+      "subtitle": "The archive will be prepared for the designated person.",
+      "text": "You confirm you checked the justification and the recipient's authority. The archive will be delivered to them only.",
+      "confirm": "Approve"
+    },
+    "reject": {
+      "action": "Reject",
+      "title": "Reject this exceptional request?",
+      "subtitle": "No archive will be prepared.",
+      "text": "The request will be closed without preparing an archive. It stays visible in the history.",
+      "confirm": "Reject"
+    },
+    "revoke": {
+      "title": "Withdraw this archive?",
+      "subtitle": "It can no longer be downloaded.",
+      "text": "The archive will be deleted and nobody will be able to download it. The request stays visible in the history.",
+      "confirm": "Withdraw"
+    },
+    "done": {
+      "approve": "The request is approved: the archive is being prepared.",
+      "reject": "The request is rejected.",
+      "revoke": "The archive was withdrawn."
+    },
+    "exceptional": {
+      "action": "Prepare an exceptional request",
+      "title": "Exceptional request",
+      "subtitle": "When the owner cannot act: a second operator must approve it.",
+      "owner": "owner",
+      "recorded": "The request is recorded: another operator must approve it."
     }
   }
 }

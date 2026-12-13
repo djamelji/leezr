@@ -11,6 +11,7 @@ import MembersTab from './_MembersTab.vue'
 import MyCreatedCompanies from './_MyCreatedCompanies.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
+import PlatformExtracts from '@/modules/platform/data/PlatformExtracts.vue'
 
 definePage({
   meta: {
@@ -27,11 +28,13 @@ const { t } = useI18n()
 const platformAuth = usePlatformAuthStore()
 const canViewAll = computed(() => platformAuth.hasPermission('view_companies'))
 
-const currentTab = ref('companies')
+const route = useRoute()
+const currentTab = ref(route.query.tab === 'extractions' ? 'extractions' : 'companies') // ADR-982 : a deep link to the extractions
 
 const tabs = computed(() => [
   { title: t('companies.title'), icon: 'tabler-building', value: 'companies', permission: 'view_companies' },
   { title: t('platformCompanyUsers.title'), icon: 'tabler-users-group', value: 'members', permission: 'view_company_users' },
+  { title: t('platformExtracts.tab'), icon: 'tabler-database-export', value: 'extractions', permission: 'view_companies' }, // ADR-982 (P2-b)
 ].filter(tab => platformAuth.hasPermission(tab.permission)))
 
 // ADR-861 (L7.7) — the page says where the user is and what each view answers ; the main action (create) sits in the header
@@ -101,6 +104,13 @@ watchEffect(() => {
         value="members"
       >
         <MembersTab />
+      </VWindowItem>
+
+      <VWindowItem
+        v-if="tabs.some(tab => tab.value === 'extractions')"
+        value="extractions"
+      >
+        <PlatformExtracts v-if="currentTab === 'extractions'" />
       </VWindowItem>
 
     </VWindow>

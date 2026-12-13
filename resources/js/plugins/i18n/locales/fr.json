@@ -16029,7 +16029,8 @@
       "hint": {
         "companies": "Toutes les sociétés clientes : santé, revenu récurrent, abonnement et statut.",
         "members": "Les comptes des sociétés clientes, toutes sociétés confondues.",
-        "logs": "Ce qui a été fait dans les sociétés clientes, et par qui."
+        "logs": "Ce qui a été fait dans les sociétés clientes, et par qui.",
+        "extractions": "Toutes les extractions de données des entreprises : suivi seulement, jamais le contenu."
       },
       "group": "Clients"
     },
@@ -21031,6 +21032,81 @@
       "index": "Sommaire et vérification",
       "technical": "Informations techniques",
       "technicalHint": "Empreintes permettant de vérifier que chaque fichier téléchargé est intact."
+    }
+  },
+  "platformExtracts": {
+    "tab": "Extractions",
+    "tableLabel": "Extractions de données des entreprises",
+    "columns": {
+      "company": "Entreprise",
+      "origin": "Origine",
+      "downloads": "Téléchargements"
+    },
+    "filters": {
+      "state": "État",
+      "origin": "Origine",
+      "from": "Demandée depuis le",
+      "to": "Demandée jusqu'au",
+      "company": "Entreprise : {name}",
+      "clearCompany": "Retirer le filtre entreprise",
+      "byCompany": "Afficher seulement {name}",
+      "reset": "Réinitialiser"
+    },
+    "empty": {
+      "title": "Aucune extraction",
+      "filtered": "Aucune extraction ne correspond à ces filtres"
+    },
+    "noContent": "La Platform voit le suivi de la demande, jamais le contenu de l'archive, et ne peut pas la télécharger.",
+    "ownRequest": "Vous avez préparé cette demande : un autre opérateur doit l'approuver.",
+    "history": {
+      "title": "Historique",
+      "requested": "Demande enregistrée",
+      "ready": "Archive prête",
+      "failed": "Préparation en échec",
+      "downloaded": "Téléchargement",
+      "revoked": "Archive retirée",
+      "exceptional_requested": "Demande exceptionnelle préparée",
+      "exceptional_approved": "Demande exceptionnelle approuvée",
+      "exceptional_rejected": "Demande exceptionnelle refusée",
+      "exceptional_blocked": "Demande exceptionnelle bloquée",
+      "other": "Autre événement"
+    },
+    "actors": {
+      "user": "Membre de l'entreprise",
+      "platform_user": "Opérateur Platform",
+      "system": "Système"
+    },
+    "approve": {
+      "action": "Approuver",
+      "title": "Approuver cette demande exceptionnelle ?",
+      "subtitle": "L'archive sera préparée pour la personne désignée.",
+      "text": "Vous confirmez avoir vérifié la justification et l'autorité de la personne destinataire. L'archive lui sera remise à elle seule.",
+      "confirm": "Approuver"
+    },
+    "reject": {
+      "action": "Refuser",
+      "title": "Refuser cette demande exceptionnelle ?",
+      "subtitle": "Aucune archive ne sera préparée.",
+      "text": "La demande sera close sans préparation d'archive. Elle reste visible dans l'historique.",
+      "confirm": "Refuser"
+    },
+    "revoke": {
+      "title": "Retirer cette archive ?",
+      "subtitle": "Elle ne pourra plus être téléchargée.",
+      "text": "L'archive sera supprimée et ne pourra plus être téléchargée par personne. La demande reste visible dans l'historique.",
+      "confirm": "Retirer"
+    },
+    "done": {
+      "approve": "La demande est approuvée : l'archive est en préparation.",
+      "reject": "La demande est refusée.",
+      "revoke": "L'archive a été retirée."
+    },
+    "exceptional": {
+      "action": "Préparer une demande exceptionnelle",
+      "title": "Demande exceptionnelle",
+      "subtitle": "Quand le propriétaire ne peut pas agir : un second opérateur devra l'approuver.",
+      "owner": "propriétaire",
+      "recorded": "La demande est enregistrée : un autre opérateur doit l'approuver."
     }
   }
 }
