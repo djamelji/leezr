@@ -470,6 +470,52 @@ const turned = computed(() => rotateAllowed.value && orientationWanted.value !==
 
 watch([orientationWanted, fullscreen], lockOrientation)
 
+// ── the box (owner's Smart TV, 2026-12-13 : a thin band at the top, the rest white) — the TV's embedded browser knows
+// neither container queries (cqi / cqb, @container) nor dvh, so the unit and the portrait layout can not come from
+// CSS alone. The component MEASURES its own box (every browser) : the mock-up's pixel (--u, in px), the box width
+// (--cc-w) and portrait / landscape (a class). Modern CSS only refines it (@supports).
+const root = ref(null)
+const box = ref({ w: 0, h: 0 })
+let sizer = null
+
+const measure = () => {
+  const el = root.value
+  if (!el)
+    return
+  const w = el.clientWidth || window.innerWidth || 0
+  const h = el.clientHeight || window.innerHeight || 0
+  if (w !== box.value.w || h !== box.value.h)
+    box.value = { w, h }
+}
+
+const portrait = computed(() => box.value.h > box.value.w)
+
+// landscape : the mock-up's 768 × 457 box fitted to the screen ; portrait : the same values on a 360 × 700 base
+const unit = computed(() => {
+  const { w, h } = box.value
+  if (!w || !h)
+    return null
+
+  return portrait.value ? Math.min(w / 360, h / 700) : Math.min(w / 768, h / 457)
+})
+
+const boxStyle = computed(() => unit.value === null ? {} : { '--u': `${unit.value.toFixed(4)}px`, '--cc-w': `${box.value.w}px` })
+
+onMounted(() => {
+  measure()
+  if (typeof ResizeObserver === 'function' && root.value) {
+    sizer = new ResizeObserver(measure)
+    sizer.observe(root.value)
+  }
+  window.addEventListener('resize', measure)
+  window.addEventListener('orientationchange', measure)
+})
+onBeforeUnmount(() => {
+  sizer?.disconnect()
+  window.removeEventListener('resize', measure)
+  window.removeEventListener('orientationchange', measure)
+})
+
 const counter = computed(() => `${String((sceneIndex.value % Math.max(1, scenes.value.length)) + 1).padStart(2, '0')} / ${String(scenes.value.length).padStart(2, '0')}`)
 
 // ── presentation ─────────────────────────────────────────────────────────
@@ -680,13 +726,15 @@ onBeforeUnmount(() => {
   >
     <!-- reference : docs/bmad/device-manager-live-cockpit/reference-maquette/maquette.html (owner, 2026-12-12) -->
     <section
+      ref="root"
       class="command-center"
-      :class="{ 'command-center--stale': stale, 'command-center--night': night, 'command-center--still': !animate, 'command-center--turned': turned, 'command-center--controls': controlsShown }"
+      :class="{ 'command-center--stale': stale, 'command-center--night': night, 'command-center--still': !animate, 'command-center--turned': turned, 'command-center--controls': controlsShown, 'command-center--portrait': portrait }"
       @pointermove="reveal"
       @pointerdown="reveal"
       @keydown="reveal"
       @focusin="reveal"
-      :style="{ '--cc-rotate': `${settings.rotation.seconds}s`, ...(night ? { '--cc-night-dim': settings.night.dim / 100 } : {}) }"
+      :style="{ '--cc-rotate': `${settings.rotation.seconds}s`, ...(night ? { '--cc-night-dim': settings.night.dim / 100 } : {}), ...boxStyle }"
+      :data-box="`${box.w}x${box.h}`"
       data-test="cockpit-display"
       :data-live="liveStatus"
       :data-granted="metrics.map(m => m.key).join(' ')"
@@ -1014,7 +1062,9 @@ onBeforeUnmount(() => {
 .command-center--turned {
   position: fixed;
   z-index: 1;
+  block-size: 100vw;
   block-size: 100dvw;
+  inline-size: 100vh;
   inline-size: 100dvh;
   inset-block-start: 0;
   inset-inline-start: 0;

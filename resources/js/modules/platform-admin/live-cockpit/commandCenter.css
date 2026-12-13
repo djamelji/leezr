@@ -8,17 +8,17 @@
  * Animations : the mock-up's keyframes (lcSlide, lcPop, lcFall, lcBar, lcDraw, lcFade, lcProgress, lcPulse), only
  * when the user did not ask for reduced motion and the screen's settings allow them (.command-center--still).
  */
-@property --u {
-  syntax: '<length>';
-  inherits: true;
-  initial-value: 1px;
-}
-
 .command-center {
+  /* the mock-up's pixel at this screen's size : measured and set in px by the component (every browser) ; this value
+     only holds until the first measure */
+  --u: calc(100vh / 457);
+
   position: relative;
   overflow: hidden;
   background: #080b13;
+  block-size: 100vh;
   block-size: 100dvh;
+  min-block-size: 100%;
   color: #f5f6ff;
   container: cc / size;
   font-family: system-ui, sans-serif;
@@ -34,8 +34,6 @@
 }
 
 .command-center .cc-shell {
-  --u: min(100cqi / 768, 100cqb / 457);
-
   position: relative;
   display: flex;
   overflow: hidden;
@@ -47,17 +45,12 @@
   padding-inline: max(calc(16 * var(--u)), env(safe-area-inset-left, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-right, 0px));
 }
 
-@container cc (orientation: portrait) {
-  .command-center .cc-shell {
-    --u: min(100cqi / 360, 100cqb / 700);
-  }
 
-  /* portrait : the tiles take the height the screen gives them ; their figures stand in the middle, not at the top */
-  .command-center .tile {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
+/* portrait : the tiles take the height the screen gives them ; their figures stand in the middle, not at the top */
+.command-center--portrait .tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 /* ── header ─────────────────────────────────────────────────────────────── */
@@ -134,10 +127,9 @@
   grid-template-columns: 1fr 1fr;
 }
 
-@container cc (orientation: portrait) {
-  .command-center .tiles {
-    grid-template-columns: 1fr;
-  }
+/* portrait (the screen is taller than wide — measured by the component, works on every browser) */
+.command-center--portrait .tiles {
+  grid-template-columns: 1fr;
 }
 
 .command-center .tile {
@@ -152,7 +144,7 @@
 
 .command-center .num {
   margin: calc(7 * var(--u)) 0;
-  font-size: min(calc(40 * var(--u)), 15cqi);
+  font-size: calc(40 * var(--u));
   font-variant-numeric: tabular-nums;
   font-weight: 750;
   letter-spacing: calc(-1.8 * var(--u));
@@ -168,7 +160,7 @@
 }
 
 .command-center .hero {
-  font-size: min(calc(80 * var(--u)), 22cqi);
+  font-size: calc(80 * var(--u));
   font-variant-numeric: tabular-nums;
   font-weight: 750;
   letter-spacing: calc(-4 * var(--u));
@@ -215,12 +207,11 @@
 }
 
 /* portrait (no mock-up exists) : the bars take the height the tall screen gives them */
-@container cc (orientation: portrait) {
-  .command-center .bars {
-    flex: 1 1 auto;
-    block-size: auto;
-    min-block-size: calc(95 * var(--u));
-  }
+/* portrait (the screen is taller than wide — measured by the component, works on every browser) */
+.command-center--portrait .bars {
+  flex: 1 1 auto;
+  block-size: auto;
+  min-block-size: calc(95 * var(--u));
 }
 
 .command-center .bars i {
@@ -281,7 +272,7 @@
 }
 
 /* the controls : hidden over the bottom of the screen, shown on a touch / mouse move / keyboard, then hidden again ;
-   a KEYBOARD focus inside keeps them shown (not a tap's focus). The scene keeps the whole height. */
+   every key press or focus shows them again (the component). The scene keeps the whole height. */
 .command-center .controls {
   position: absolute;
   z-index: 2;
@@ -295,18 +286,18 @@
   padding-block: calc(22 * var(--u)) max(calc(14 * var(--u)), env(safe-area-inset-bottom, 0px));
   padding-inline: max(calc(16 * var(--u)), env(safe-area-inset-left, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-right, 0px));
   pointer-events: none;
-  translate: 0 calc(10 * var(--u));
+  transform: translateY(calc(10 * var(--u)));
 }
 
-.command-center--controls .controls,
-.command-center .controls:has(:focus-visible) {
+.command-center--controls .controls {
   opacity: 1;
   pointer-events: auto;
-  translate: 0 0;
+  transform: none;
 }
 
+
 @media (prefers-reduced-motion: no-preference) {
-  .command-center .controls { transition: opacity 0.25s ease, translate 0.25s ease; }
+  .command-center .controls { transition: opacity 0.25s ease, transform 0.25s ease; }
 }
 
 .command-center .controls button {
@@ -404,16 +395,15 @@
 }
 
 /* portrait (no mock-up exists) : the logo block keeps its lines, the status goes under it when the width is short */
-@container cc (orientation: portrait) {
-  .command-center .header {
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: calc(8 * var(--u));
-  }
+/* portrait (the screen is taller than wide — measured by the component, works on every browser) */
+.command-center--portrait .header {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: calc(8 * var(--u));
+}
 
-  .command-center .header > :first-child {
-    white-space: nowrap;
-  }
+.command-center--portrait .header > :first-child {
+  white-space: nowrap;
 }
 
 @media (pointer: coarse) {
@@ -450,7 +440,7 @@
 
 .command-center .tiles--1 .cc-value:not(.cc-parts) {
   margin: calc(10 * var(--u)) 0 calc(12 * var(--u));
-  font-size: min(calc(190 * var(--u)), calc(150cqi / max(var(--chars, 4), 3)));
+  font-size: min(calc(190 * var(--u)), calc(var(--cc-w, 100vw) * 1.4 / max(var(--chars, 4), 3)));
   letter-spacing: calc(-5 * var(--u));
   line-height: 1;
 }
@@ -468,7 +458,7 @@
 }
 
 .command-center .tiles--2 .cc-value:not(.cc-parts) {
-  font-size: min(calc(110 * var(--u)), calc(150cqi / max(var(--chars, 4), 3)));
+  font-size: min(calc(110 * var(--u)), calc(var(--cc-w, 100vw) * 0.75 / max(var(--chars, 4), 3)));
   letter-spacing: calc(-3 * var(--u));
 }
 
@@ -487,7 +477,7 @@
 }
 
 .command-center .tiles--3 .tile:first-child .cc-value:not(.cc-parts) {
-  font-size: min(calc(130 * var(--u)), calc(150cqi / max(var(--chars, 4), 3)));
+  font-size: min(calc(130 * var(--u)), calc(var(--cc-w, 100vw) * 0.8 / max(var(--chars, 4), 3)));
   letter-spacing: calc(-4 * var(--u));
   line-height: 1;
 }
@@ -503,19 +493,27 @@
   white-space: nowrap;
 }
 
-@container cc (orientation: portrait) {
-  .command-center .tiles--2,
-  .command-center .tiles--3 {
-    grid-template-columns: 1fr;
-    grid-template-rows: none;
-  }
+/* portrait (the screen is taller than wide — measured by the component, works on every browser) */
+.command-center--portrait .tiles--2,
+.command-center--portrait .tiles--3 {
+  grid-template-columns: 1fr;
+  grid-template-rows: none;
+}
 
-  .command-center .tiles--3 .tile:first-child {
-    grid-row: auto;
-  }
+.command-center--portrait .tiles--3 .tile:first-child {
+  grid-row: auto;
+}
 
-  .command-center .tiles--3 {
-    grid-auto-rows: auto;
-    grid-template-rows: 1.4fr 1fr 1fr;
-  }
+.command-center--portrait .tiles--3 {
+  grid-auto-rows: auto;
+  grid-template-rows: 1.4fr 1fr 1fr;
+}
+
+/* container query units where the browser has them (Chrome 105, Safari 16) : the figure follows its own tile */
+@supports (width: 1cqi) {
+  .command-center .num { font-size: min(calc(40 * var(--u)), 15cqi); }
+  .command-center .hero { font-size: min(calc(80 * var(--u)), 22cqi); }
+  .command-center .tiles--1 .cc-value:not(.cc-parts) { font-size: min(calc(190 * var(--u)), calc(150cqi / max(var(--chars, 4), 3))); }
+  .command-center .tiles--2 .cc-value:not(.cc-parts) { font-size: min(calc(110 * var(--u)), calc(150cqi / max(var(--chars, 4), 3))); }
+  .command-center .tiles--3 .tile:first-child .cc-value:not(.cc-parts) { font-size: min(calc(130 * var(--u)), calc(150cqi / max(var(--chars, 4), 3))); }
 }

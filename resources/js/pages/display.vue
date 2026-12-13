@@ -305,12 +305,47 @@ const poll = async () => {
 }
 
 // ── connected : heartbeat ────────────────────────────────────────────────
+// the browser as it really is (owner's Smart TV : an embedded browser is NOT Chrome desktop) — detected, not guessed
+const supports = (prop, value) => {
+  try {
+    return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports(prop, value)
+  }
+  catch {
+    return false
+  }
+}
+
+const clientInfo = () => {
+  const missing = [
+    ['container-queries', supports('container-type', 'size')],
+    ['dvh', supports('height', '100dvh')],
+    ['has', (() => { try { return CSS.supports('selector(:has(a))') } catch { return false } })()],
+    ['flex-gap', supports('gap', '1px')],
+    ['grid', supports('display', 'grid')],
+    ['min-max', supports('width', 'min(1px, 2px)')],
+    ['logical-properties', supports('inset-inline-start', '0')],
+    ['custom-properties', supports('--x', '0')],
+    ['resize-observer', typeof ResizeObserver === 'function'],
+    ['wake-lock', 'wakeLock' in navigator],
+    ['fullscreen', Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled)],
+    ['battery', typeof navigator.getBattery === 'function'],
+  ].filter(([, ok]) => !ok).map(([k]) => k)
+
+  return {
+    ua: String(navigator.userAgent || '').slice(0, 300),
+    viewport: `${Math.round(window.innerWidth)}x${Math.round(window.innerHeight)}`,
+    dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+    missing,
+  }
+}
+
 const telemetry = async () => {
   const out = { app_version: SHELL_VERSION, transport: 'polling', screen: document.visibilityState === 'visible' ? 'on' : 'off' }
   if (showsApp.value)
     out.wake_lock = wake.state.value
   if (configVersion.value !== null)
     out.config_version = configVersion.value
+  out.client = clientInfo()
   try {
     if (navigator.getBattery) {
       const b = await navigator.getBattery()
@@ -498,6 +533,21 @@ const boot = async () => {
     backoff = Math.min(backoff * 2, 60)
   }
 }
+
+// a screen is dark from edge to edge, whatever the browser does with the layout below (owner's Smart TV : the page
+// behind a collapsed Command Center showed white) — the page background itself, restored when leaving /display
+const pageBackground = { html: '', body: '' }
+
+onMounted(() => {
+  pageBackground.html = document.documentElement.style.backgroundColor
+  pageBackground.body = document.body.style.backgroundColor
+  document.documentElement.style.backgroundColor = '#080b13'
+  document.body.style.backgroundColor = '#080b13'
+})
+onBeforeUnmount(() => {
+  document.documentElement.style.backgroundColor = pageBackground.html
+  document.body.style.backgroundColor = pageBackground.body
+})
 
 onMounted(async () => {
   registerDisplayServiceWorker() // ADR-967.13 : static resources only, scope /display (never awaited : /display works without it)
@@ -768,6 +818,7 @@ const stateColor = computed(() => ({ connected: 'success', interrupted: 'warning
 
 <style scoped>
 .display-shell {
+  min-block-size: 100vh;
   min-block-size: 100dvh;
 }
 

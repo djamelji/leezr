@@ -7854,6 +7854,10 @@
       "screen": "Screen",
       "transport": "Transport",
       "os_version": "System",
+      "browser": "Browser",
+      "viewport": "Window",
+      "missing": "Features the browser lacks",
+      "missingNone": "None",
       "app_version": "Version",
       "config": "Applied configuration",
       "powerValue": {

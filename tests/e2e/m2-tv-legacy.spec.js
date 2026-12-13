@@ -1,0 +1,186 @@
+// Mission 2 (owner's REAL Smart TV, 2026-12-13 : the Command Center a thin band at the top, a tiny « 6 », the rest
+// white). The TV's embedded browser (« Linux armv7l », no userAgentData) runs the application but knows neither
+// container queries (cqi / cqb, @container), nor dvh, nor :has(). This recipe reproduces THAT browser in Chrome : the
+// served style sheets lose every rule such a browser drops at parse time, and CSS.supports() answers « no » for them.
+// Then, with ONE indicator (the owner's TV : companies.total) and with the owner's iPhone's four, on TV and phone sizes :
+//  - the Command Center covers the whole viewport (no band), the page behind it is dark (no white) ;
+//  - one indicator is a monumental hero (its figure a large share of the screen height) ;
+//  - no page scroll, no figure overflowing.
+// It does not replace a check on the real TV — the screen now REPORTS its real browser (Device sheet › Telemetry).
+//   DB_DATABASE=leezr_recipe_dm3 E2E_BASE_URL=https://localhost:8967 E2E_DB_DATABASE=leezr_recipe_dm3 \
+//   AUDIT_PASSWORD_FILE=<recipe secret file> NODE_EXTRA_CA_CERTS=<recipe cert> npx playwright test tests/e2e/m2-tv-legacy.spec.js
+import fs from 'node:fs'
+import { chromium, expect, test } from '@playwright/test'
+import { controlsHidden, freshOtp, launch, login, newContext, waitState } from './dm3-devices.js'
+import { recipePhp } from './recipe.js'
+
+const OUT = 'docs/bmad/device-manager-live-cockpit/comparaison-tv'
+
+fs.mkdirSync(OUT, { recursive: true })
+test.setTimeout(1_800_000)
+test.describe.configure({ mode: 'serial' })
+
+const FIX = JSON.parse(recipePhp(String.raw`<?php
+use App\Platform\Models\PlatformUser; use App\Platform\Models\PlatformRole; use App\Platform\Models\PlatformPermission;
+$pw = trim(file_get_contents(getenv('AUDIT_PASSWORD_FILE')));
+$r = PlatformRole::firstOrCreate(['key' => 'm2_compare'], ['name' => 'Command Center (comparaison maquette)']);
+$r->permissions()->sync(PlatformPermission::whereIn('key', ['view_devices', 'manage_devices', 'view_live_cockpit', 'view_companies', 'view_billing', 'view_company_users', 'view_usage_monitoring', 'view_alerts', 'security.alerts.view'])->pluck('id')->all());
+$u = PlatformUser::updateOrCreate(['email' => 'm2.compare@platform-recipe.invalid'], ['first_name' => 'Claude', 'last_name' => 'Comparaison', 'password' => $pw]);
+$u->roles()->sync([$r->id]);
+$q = fn () => \App\Core\Auth\TwoFactorCredential::where('authenticatable_type', PlatformUser::class)->where('authenticatable_id', $u->id);
+if (! ($q()->first()?->enabled)) { app(\App\Core\Auth\TwoFactorService::class)->enable($u); $q()->update(['enabled' => true, 'confirmed_at' => now()]); }
+foreach (['platform.devices', 'platform.live_cockpit'] as $m) \App\Core\Modules\PlatformModule::where('key', $m)->update(['is_enabled_globally' => true]);
+foreach (\App\Core\Devices\Models\Device::whereIn('status', ['active', 'suspended'])->get() as $old) app(\App\Core\Devices\DeviceLifecycle::class)->revoke($old, 'recipe replay', \App\Core\Devices\DeviceActor::system());
+\App\Core\Devices\Models\DevicePairing::where('status', 'pending')->update(['status' => 'expired']);
+echo json_encode(['s' => ['id' => $u->id, 'email' => $u->email, 'secret' => $q()->first()->secret]]);
+`).trim().split('\n').pop())
+
+const CONFIGS = [
+  { name: 'tv-1-indicateur', keys: ['companies.total'], sizes: [{ name: '1920x1080', width: 1920, height: 1080 }, { name: '1280x720', width: 1280, height: 720 }] },
+  { name: 'iphone-exact', keys: ['devices.online', 'sessions.platform_5m', 'billing.invoiced_30d', 'subscriptions.churn_30d'], mobile: true,
+    sizes: [{ name: 'portrait', width: 390, height: 844 }, { name: 'paysage', width: 844, height: 390 }] },
+]
+
+// what such a browser drops at parse time : container queries and units, dynamic viewport units, :has()
+function legacyCss(css) {
+  let out = css
+
+  // blocks : @container …{…} and @supports (…cqi…) {…}
+  for (const re of [/@container[^{]*\{/g, /@supports[^{]*(?:cqi|cqb|container)[^{]*\{/g]) {
+    let m
+    while ((m = re.exec(out))) {
+      let depth = 1
+      let k = m.index + m[0].length
+      while (depth && k < out.length) {
+        if (out[k] === '{')
+          depth++
+        else if (out[k] === '}')
+          depth--
+        k++
+      }
+      out = out.slice(0, m.index) + out.slice(k)
+      re.lastIndex = m.index
+    }
+  }
+
+  // declarations using an unknown unit / property
+  out = out.replace(/[\w-]+\s*:[^;{}]*\b\d*\.?\d+(?:cqi|cqb|cqw|cqh|dvh|dvw|svh|lvh)\b[^;{}]*;?/g, '')
+  out = out.replace(/(?:^|[;{\s])(container(?:-type|-name)?\s*:[^;{}]*;?)/g, m => m.replace(/container(?:-type|-name)?\s*:[^;{}]*;?/, ''))
+
+  // a rule whose selector list holds :has() is dropped entirely
+  out = out.replace(/[^{}]*:has\([^{}]*\{[^{}]*\}/g, '')
+
+  return out
+}
+
+const LEGACY_INIT = () => {
+  const native = CSS.supports.bind(CSS)
+
+  CSS.supports = (...a) => {
+    const q = a.join(':')
+    if (/cqi|cqb|container|dvh|dvw|:has\(/.test(q))
+      return false
+
+    return native(...a)
+  }
+}
+
+let op
+const errors = []
+const report = []
+
+test.beforeAll(async () => {
+  op = await (await newContext(await launch(), { viewport: { width: 1440, height: 900 } })).newPage()
+  op.setDefaultTimeout(30_000)
+  await login(op, FIX, 's')
+})
+
+test.afterAll(() => {
+  fs.writeFileSync(`${OUT}/mesures.json`, `${JSON.stringify(report, null, 2)}\n`)
+  expect(errors, 'no JavaScript error on the screen').toEqual([])
+})
+
+for (const c of CONFIGS) {
+  test(`${c.name} — a browser without container queries, dvh nor :has()`, async () => {
+    const browser = await chromium.launch({ channel: 'chrome', args: ['--ignore-certificate-errors'] })
+    const ctx = await browser.newContext({ baseURL: process.env.E2E_BASE_URL, ignoreHTTPSErrors: true, viewport: c.sizes[0], isMobile: !!c.mobile, hasTouch: !!c.mobile, deviceScaleFactor: 1 })
+    const page = await ctx.newPage()
+
+    page.on('pageerror', e => errors.push(String(e)))
+    page.setDefaultTimeout(30_000)
+    await page.addInitScript(LEGACY_INIT)
+    await page.route(/\.css(\?.*)?$/, async route => {
+      const res = await route.fetch()
+
+      await route.fulfill({ response: res, body: legacyCss(await res.text()), headers: { ...res.headers(), 'content-type': 'text/css' } })
+    })
+
+    await page.goto('/display', { waitUntil: 'networkidle' })
+    await waitState(page, 'pairing')
+    const code = (await page.locator('[data-test="display-user-code"]').innerText()).trim()
+
+    await op.goto('/platform/live-cockpit/devices/pair', { waitUntil: 'networkidle' })
+    await op.locator('[data-test="pair-user-code"] input').fill(code)
+    await op.locator('[data-test="pair-find"]').click()
+    await op.locator('[data-test="pair-name"] input').fill(`M2 TV ${c.name}`)
+    await expect(op.locator('[data-test="capability-picker"]')).toBeVisible()
+    for (const k of c.keys)
+      await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
+    await op.locator('[data-test="pair-acknowledge"] input').check()
+    await op.locator('[data-test="pair-code-matches"] input').check()
+    await op.locator('[data-test="pair-otp"] input').fill(await freshOtp(FIX, 's', op))
+    await op.locator('[data-test="pair-approve"]').click()
+    await expect(op.getByText('Appareil approuvé')).toBeVisible()
+    await expect(page).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
+
+    const screen = page.locator('[data-test="cockpit-display"]')
+
+    await expect(screen).toBeVisible({ timeout: 60_000 })
+    await expect(page.locator('[data-test="cockpit-value"]').first()).toBeVisible({ timeout: 30_000 })
+
+    // the simulation is really on : the browser says it has no container queries
+    expect(await page.evaluate(() => CSS.supports('container-type', 'size'))).toBe(false)
+
+    for (const s of c.sizes) {
+      await page.setViewportSize({ width: s.width, height: s.height })
+      await controlsHidden(page)
+      await page.waitForTimeout(2600)
+
+      const m = await page.evaluate(() => {
+        const root = document.querySelector('[data-test="cockpit-display"]')
+        const r = root.getBoundingClientRect()
+        const values = [...root.querySelectorAll('[data-test="cockpit-value"]')]
+        const bg = el => getComputedStyle(el).backgroundColor
+
+        return {
+          box: [Math.round(r.width), Math.round(r.height)],
+          viewport: [innerWidth, innerHeight],
+          pageBackground: [bg(document.documentElement), bg(document.body)],
+          composition: root.querySelector('.tiles')?.dataset.composition || null,
+          figureHeights: values.map(e => Math.round(e.getBoundingClientRect().height)),
+          figurePx: values.map(e => Math.round(parseFloat(getComputedStyle(e).fontSize))),
+          overflowing: values.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()),
+          pageScrolls: document.scrollingElement.scrollHeight > innerHeight + 1 || document.scrollingElement.scrollWidth > innerWidth + 1,
+          unit: getComputedStyle(root).getPropertyValue('--u').trim(),
+        }
+      })
+
+      report.push({ config: c.name, size: s.name, ...m })
+      await page.screenshot({ path: `${OUT}/apres-legacy-${c.name}-${s.name}.png` })
+
+      expect(m.box, `${c.name} ${s.name} : the Command Center covers the whole screen`).toEqual(m.viewport)
+      for (const b of m.pageBackground)
+        expect(b, 'the page behind is dark, never white').toBe('rgb(8, 11, 19)')
+      expect(m.unit, 'the unit is measured in px').toMatch(/px$/)
+      expect(m.pageScrolls).toBe(false)
+      expect(m.overflowing).toEqual([])
+      if (c.keys.length === 1) {
+        expect(m.composition).toBe('1')
+
+        // monumental : the figure alone takes a large share of the screen height
+        expect(m.figureHeights[0], `${s.name} : a hero, not a small figure`).toBeGreaterThan(s.height * 0.25)
+      }
+    }
+    await browser.close()
+  })
+}

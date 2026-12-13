@@ -7854,6 +7854,10 @@
       "screen": "Écran",
       "transport": "Transport",
       "os_version": "Système",
+      "browser": "Navigateur",
+      "viewport": "Fenêtre",
+      "missing": "Fonctions absentes du navigateur",
+      "missingNone": "Aucune",
       "app_version": "Version",
       "config": "Configuration appliquée",
       "powerValue": {

@@ -37,6 +37,14 @@ class DeviceAuthController
             'power' => ['sometimes', 'string', 'in:ac,usb,battery,unknown'], 'transport' => ['sometimes', 'string', 'in:websocket,sse,polling,none'],
             'config_version' => ['sometimes', 'integer', 'min:0', 'max:4294967295'], 'live_cursor' => ['sometimes', 'string', 'max:64'],
             'wake_lock' => ['sometimes', 'string', 'in:active,released,denied,unsupported,idle'], // ADR-967.8 : the screen says whether it is kept on
+            // Mission 2 (owner's Smart TV) : the browser as it really is — its engine and what its CSS supports, to
+            // diagnose a screen remotely. Informative only, bounded, no personal data.
+            'client' => ['sometimes', 'array:ua,viewport,dpr,missing'],
+            'client.ua' => ['sometimes', 'string', 'max:300'],
+            'client.viewport' => ['sometimes', 'string', 'regex:/^\d{1,5}x\d{1,5}$/'],
+            'client.dpr' => ['sometimes', 'numeric', 'between:0.1,10'],
+            'client.missing' => ['sometimes', 'array', 'max:12'],
+            'client.missing.*' => ['string', 'in:container-queries,dvh,has,flex-gap,grid,min-max,logical-properties,custom-properties,resize-observer,wake-lock,fullscreen,battery'],
         ]);
         if ($data->fails()) {
             return self::json(['error' => 'invalid_payload', 'fields' => array_keys($data->errors()->toArray())], 422);

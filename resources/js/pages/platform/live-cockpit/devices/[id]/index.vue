@@ -121,6 +121,9 @@ const telemetryRows = computed(() => {
     ['transport', tl.transport || null],
     ['wake_lock', tl.wake_lock ? t(`devices.telemetry.wakeLockValue.${tl.wake_lock}`) : null],
     ['os_version', tl.os_version || null],
+    ['browser', tl.client?.ua || null],
+    ['viewport', tl.client?.viewport ? `${tl.client.viewport}${tl.client.dpr ? ` · ×${tl.client.dpr}` : ''}` : null],
+    ['missing', tl.client ? (tl.client.missing?.length ? tl.client.missing.join(', ') : t('devices.telemetry.missingNone')) : null],
     ['app_version', device.value?.app_version || null],
     ['config', device.value ? `${device.value.applied_config_version ?? '—'}` : null],
   ]

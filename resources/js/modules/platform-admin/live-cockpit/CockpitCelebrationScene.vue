@@ -14,6 +14,9 @@ const props = defineProps({
   animate: { type: Boolean, default: true },
 })
 
+// container query units (Chrome 105, Safari 16) : a Smart TV's embedded browser may not know them — a fallback then
+const CQ = typeof CSS !== 'undefined' && CSS.supports?.('width', '1cqi')
+
 const { t, te, locale } = useI18n()
 
 const payment = computed(() => Boolean(props.scene.amount))
@@ -106,7 +109,7 @@ const pieces = Array.from({ length: 45 }, (_, i) => ({ left: `${Math.random() * 
       v-if="headline"
       class="hero"
       :class="{ green: payment }"
-      :style="payment ? undefined : { fontSize: 'min(calc(58 * var(--u)), 16cqi)', letterSpacing: 'calc(-2 * var(--u))' }"
+      :style="payment ? undefined : { fontSize: CQ ? 'min(calc(58 * var(--u)), 16cqi)' : 'min(calc(58 * var(--u)), calc(var(--cc-w, 100vw) * 0.12))', letterSpacing: 'calc(-2 * var(--u))' }"
       data-test="cockpit-celebration-headline"
     >
       {{ headline }}

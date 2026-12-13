@@ -105,6 +105,21 @@ class Adr9673DeviceSupervisionTest extends TestCase
         $this->beat($access2)->assertStatus(401)->assertJsonPath('error', 'invalid_token');
     }
 
+    public function test_the_screen_reports_its_real_browser_bounded_and_informative_only(): void
+    {
+        // Mission 2 (owner's Smart TV) : an embedded browser is diagnosed remotely — its engine and what it lacks
+        [$device, $access] = $this->device();
+        $ua = 'Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/87.0.4280.88 Safari/537.36 SmartTV';
+        $this->beat($access, ['client' => ['ua' => $ua, 'viewport' => '1920x1080', 'dpr' => 1, 'missing' => ['container-queries', 'dvh', 'has']]])->assertOk();
+        $this->assertSame(['ua' => $ua, 'viewport' => '1920x1080', 'dpr' => 1, 'missing' => ['container-queries', 'dvh', 'has']], $device->fresh()->telemetry['client']);
+
+        $this->travel(31)->seconds();
+        $this->beat($access, ['client' => ['ua' => str_repeat('x', 301)]])->assertStatus(422);
+        $this->beat($access, ['client' => ['viewport' => 'huge']])->assertStatus(422);
+        $this->beat($access, ['client' => ['missing' => ['anything-else']]])->assertStatus(422);
+        $this->beat($access, ['client' => ['secret' => 'x']])->assertStatus(422); // no other key
+    }
+
     // ── presence ─────────────────────────────────────────────────────────────
 
     public function test_presence_boundaries(): void
