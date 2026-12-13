@@ -156,7 +156,6 @@ class CompanyDataExportBuilder
         $standing = new ExtractSink(new \ZipArchive);
         $standing->exclude('passwords, two-factor secrets, sessions, API tokens', 'security secrets — never exported', 'security_secrets');
         $standing->exclude('IP addresses and user agents of the audit log', 'technical connection data of individual users', 'audit_connection_data');
-        $standing->exclude('previous versions of documents', 'only the current version of each document is exported', 'document_versions');
         $standing->exclude('social declarations (DSN) files', 'available from Payroll › DSN, filed with the authorities', 'dsn_files');
         $standing->exclude('files still in antivirus quarantine', 'not verified', 'quarantined_files');
         $exclusions = array_merge($standing->exclusions, $sink->exclusions);

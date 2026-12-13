@@ -15198,6 +15198,7 @@
       "deliveredTo": "Remis à {name} (procédure exceptionnelle)",
       "missing": {
         "documents": "Documents",
+        "document_versions": "Versions antérieures des documents",
         "shipments": "Expéditions",
         "company": "Fiche entreprise",
         "members": "Utilisateurs",
@@ -15216,7 +15217,9 @@
         "unsafe_path": "emplacement de fichier non sûr",
         "permission_denied": "non ouvert aux droits du destinataire",
         "excluded_by_policy": "exclu par la politique de l'entreprise",
-        "missing_file": "fichier introuvable dans le stockage"
+        "missing_file": "fichier introuvable dans le stockage",
+        "integrity_unverifiable": "empreinte historique absente : le fichier ne peut pas être démontré comme l'original",
+        "version_numbering_conflict": "deux versions du document portent le même numéro : identité non établie"
       }
     },
     "suspended": "Votre entreprise est suspendue : les fonctionnalités sont fermées. La facturation et la récupération de vos données restent accessibles depuis cette page."

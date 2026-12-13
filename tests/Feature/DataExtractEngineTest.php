@@ -197,6 +197,12 @@ class DataExtractEngineTest extends TestCase
         }
         // P1c-3 bis : each exclusion gains its stable « code » (a key added, the v1 texts unchanged in the source language)
         $now['exclusions'] = array_map(fn ($e) => array_diff_key($e, ['code' => true]), $now['exclusions']);
+        // ADR-974.7 (P1c-5.8) — the ONE intended removal : the standing « previous versions » exclusion. The historical versions
+        // are now delivered, each under its own rule (a version that cannot be delivered is declared in « missing »)
+        $versions = ['what' => 'previous versions of documents', 'reason' => 'only the current version of each document is exported'];
+        $this->assertContains($versions, $old['exclusions'], "$why : the legacy archive declared it");
+        $this->assertNotContains($versions, $now['exclusions'], "$why : no longer a standing exclusion");
+        $old['exclusions'] = array_values(array_filter($old['exclusions'], fn ($e) => $e !== $versions));
         foreach (['files', 'exclusions'] as $grows) {
             $this->assertSame($old[$grows], array_slice($now[$grows], 0, count($old[$grows])), "$why : manifest $grows keeps the historical prefix");
             unset($old[$grows], $now[$grows]);

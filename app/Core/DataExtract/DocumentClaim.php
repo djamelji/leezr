@@ -13,8 +13,11 @@ namespace App\Core\DataExtract;
  */
 final class DocumentClaim
 {
-    /** the stored documents of a company (tables of the document domain) */
-    public const SOURCES = ['member_documents', 'company_documents', 'generated_documents', 'published_payslips'];
+    /**
+     * the stored documents of a company (tables of the document domain). ADR-974.7 : a historical version
+     * (document_versions) is its own document — distinct from its parent's current file — declared a COPY of its parent.
+     */
+    public const SOURCES = ['member_documents', 'company_documents', 'generated_documents', 'published_payslips', 'document_versions'];
 
     private function __construct(
         public readonly string $source,

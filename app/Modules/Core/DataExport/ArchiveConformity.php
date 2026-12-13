@@ -42,6 +42,10 @@ final class ArchiveConformity
             if ($source === null || ! in_array($source, \App\Core\DataExtract\DocumentClaim::SOURCES, true) || $gate->refusal($source, (int) $id) !== null) {
                 return true;
             }
+            // ADR-974.7 — a historical version : its own rule too, now (its parent still there, OP_VERSIONS as every subject)
+            if ($source === 'document_versions' && \App\Modules\Core\Documents\Extract\VersionAccess::refusalById($company, $user, (int) $id) !== null) {
+                return true;
+            }
         }
 
         return false;

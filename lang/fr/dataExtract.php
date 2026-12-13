@@ -110,6 +110,7 @@ return [
     ],
     'files' => [
         'documents' => 'fichier de document',
+        'document_versions' => 'version antérieure de document',
         'payslip_imports' => 'fichier d\'import de bulletins',
         'signatures' => 'document signé',
         'dsn' => 'fichier DSN',

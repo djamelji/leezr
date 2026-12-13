@@ -27,7 +27,9 @@ final class DocumentDetailsExtract
         'types' => ['code', 'owner', 'scope', 'label', 'validation_rules', 'requires_expiration', 'is_system', 'default_order', 'archived_at', 'enabled', 'required_override', 'order', 'created_at', 'updated_at'],
         'templates' => ['code', 'name', 'description', 'subject_type', 'version', 'is_system', 'is_active', 'paper_size', 'paper_orientation', 'variables_schema', 'metadata', 'body_html', 'header_html',
             'footer_html', 'created_at', 'updated_at'],
-        'versions' => ['documentable', 'member_document_id', 'subject', 'version_no', 'file_name', 'file_size_bytes', 'mime_type', 'file_sha256', 'source', 'uploaded_by', 'metadata', 'created_at'],
+        // ADR-974.7 : version_id, delivered_path, delivery_status, reason_code appended (schema 2) — the historical columns unchanged
+        'versions' => ['documentable', 'member_document_id', 'subject', 'version_no', 'file_name', 'file_size_bytes', 'mime_type', 'file_sha256', 'source', 'uploaded_by', 'metadata', 'created_at',
+            'version_id', 'delivered_path', 'delivery_status', 'reason_code'],
         'requests' => ['request_id', 'subject', 'member', 'document_type', 'status', 'message', 'due_date', 'requires_validation', 'approved_version_id', 'reviewer', 'review_note', 'requested_at',
             'submitted_at', 'reviewed_at', 'last_reminded_at', 'origin_employee_number', 'previous_member', 'created_at', 'updated_at'],
         'request_events' => ['request_id', 'event', 'actor', 'note', 'version_id', 'metadata', 'created_at'],
@@ -44,13 +46,16 @@ final class DocumentDetailsExtract
 
     private const SIGNATURE_META_KEYS = ['certified', 'provider', 'signature_count', 'signature_format', 'signature_request_id', 'signed_document_sha256'];
 
+    /** ADR-974.7 — the version metadata keys exported : how it became a version, and its DEMONSTRATED upload date (ADR-975) */
+    private const VERSION_META_KEYS = ['archived_from', 'file_stored_at'];
+
     private const TEMPLATE_META_KEYS = ['contract_type', 'contract_types', 'effective_date', 'function_keys', 'is_default', 'jobdomain_key', 'jurisdiction', 'legal_status', 'market_key', 'requires', 'status'];
 
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
     {
         return [new DatasetDefinition(key: 'core.documents:document_details', scope: 'company', order: 200, format: 'csv', paths: array_map(fn ($f) => "documents/details/$f.csv", array_keys(self::FILES)),
-            columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'documents.manage',
+            columns: array_values(array_unique(array_merge(...array_values(self::FILES)))), sensitivity: 'personal', permission: 'documents.manage', schemaVersion: 2,
             tables: ['member_documents', 'company_documents', 'generated_documents', 'document_types', 'document_type_activations', 'document_templates', 'document_versions', 'document_requests',
                 'document_request_events', 'document_campaigns', 'document_campaign_recipients', 'requirements', 'company_document_settings'],
             // P1c-3 (ADR-966.27) — a subject is an employee number, a member's e-mail, or « type#id » for another kind of subject
@@ -62,7 +67,9 @@ final class DocumentDetailsExtract
                 'types.csv#owner' => 'enum:company|platform', 'field,source_ref,level,stage' => 'code?', 'subject,origin_employee_number,documentable' => 'identifier?',
                 'member,previous_member' => 'email?', 'file_name,uploaded_by,generated_by,created_by,actor,reviewer,requirements_authority_by' => 'text?',
                 'label,name' => 'text', 'description,message,note,review_note,reason,legal_reference' => 'text?', 'body_html' => 'html', 'header_html,footer_html' => 'html?',
-                'mime_type' => 'mime?', 'file_sha256' => 'sha256?', 'versions.csv#file_sha256' => 'sha256',
+                'mime_type' => 'mime?', 'file_sha256' => 'sha256?', 'versions.csv#file_sha256' => 'sha256?', // ADR-974.7 : nullable, as its source
+                'versions.csv#version_id' => 'integer', 'delivered_path' => 'identifier?', 'delivery_status' => 'enum:delivered|not_delivered',
+                'reason_code' => 'enum:'.implode('|', array_diff(\App\Core\DataExtract\FileInclusion::STATUSES, [\App\Core\DataExtract\FileInclusion::INCLUDED])).'?',
                 'variables_schema' => 'json?', 'validation_rules,metadata,signature_metadata,targeting,reminder_policy,ai_features,applicability' => 'json?',
                 'requires_expiration,is_system,is_active,requires_validation,is_template,auto_renew_enabled,auto_remind_enabled,enabled,required_override' => 'boolean?',
                 'due_date' => 'date?', 'created_at,updated_at,generated_at,expires_at,signed_at,archived_at,requested_at,submitted_at,reviewed_at,last_reminded_at' => 'datetime_utc?',
@@ -80,7 +87,7 @@ final class DocumentDetailsExtract
                 'document_type_activations' => ['document_type_id', 'enabled', 'required_override', 'order'],
                 'document_templates' => ['id', 'code', 'name', 'description', 'subject_type', 'version', 'is_system', 'is_active', 'paper_size', 'paper_orientation', 'variables_schema', 'metadata',
                     'body_html', 'header_html', 'footer_html', 'created_at', 'updated_at'],
-                'document_versions' => ['documentable_type', 'documentable_id', 'member_document_id', 'subject_type', 'subject_id', 'version_no', 'file_name', 'file_size_bytes', 'mime_type', 'file_sha256',
+                'document_versions' => ['id', 'documentable_type', 'documentable_id', 'member_document_id', 'subject_type', 'subject_id', 'version_no', 'file_name', 'file_size_bytes', 'mime_type', 'file_sha256',
                     'source', 'uploaded_by', 'metadata', 'created_at'],
                 'document_requests' => ['id', 'document_subject_type', 'document_subject_id', 'user_id', 'document_type_id', 'status', 'message', 'due_date', 'requires_validation', 'approved_version_id',
                     'reviewer_id', 'review_note', 'requested_at', 'submitted_at', 'reviewed_at', 'last_reminded_at', 'origin_employee_id', 'previous_user_id', 'created_at', 'updated_at'],
@@ -104,7 +111,7 @@ final class DocumentDetailsExtract
                 'document_types' => [],
                 'document_type_activations' => self::TENANT + ['id' => 'technical id', 'created_at' => 'technical timestamp', 'updated_at' => 'technical timestamp'],
                 'document_templates' => self::TENANT + ['platform_template_id' => 'link to the Platform catalogue template (internal)'],
-                'document_versions' => self::TENANT + ['id' => 'technical id', 'file_path' => 'P1c-5 : file of a previous version — not in the archive (historical rule : only the current version) until the multi-volume archive (P1c-5) ; its metadata is exported in documents/details/versions.csv'],
+                'document_versions' => self::TENANT + ['file_path' => 'ADR-974.7 : the file itself is delivered by core.documents:documents under documents/versions/ (delivered_path, delivery_status, reason_code)'],
                 'document_requests' => self::TENANT,
                 'document_request_events' => self::TENANT + ['id' => 'technical id'],
                 'document_campaigns' => self::TENANT,
@@ -202,15 +209,20 @@ final class DocumentDetailsExtract
                         'body_html' => $t->body_html, 'header_html' => $t->header_html, 'footer_html' => $t->footer_html, 'created_at' => $t->created_at, 'updated_at' => $t->updated_at];
                 }
             },
-            'versions' => function () use ($id, $subject, $names, $json, $withheld) {
+            'versions' => function () use ($id, $company, $sink, $subject, $names, $json) {
                 foreach (DB::table('document_versions')->where('company_id', $id)->orderBy('created_at')->orderBy('id')->cursor() as $v) {
-                    $parent = ['member_document' => 'member_documents', 'company_document' => 'company_documents'][$v->documentable_type] ?? null;
-                    if ($parent === null || $withheld($parent, $v->documentable_id)) { // the version of a withheld (or unknown) document says what it is
+                    // ADR-974.7 : the SAME rule as its file (its parent's restrictions, OP_VERSIONS as every subject it concerns,
+                    // a deleted parent) — an unauthorised version is absent, its row never says what it was
+                    if (DocumentsExtract::versionRefusal($company, $sink, $v) !== null) {
                         continue;
                     }
+                    $delivery = $sink->deliveries['document_versions'][(int) $v->id] ?? null; // null : the files dataset did not run
+                    $delivered = $delivery !== null && $delivery['status'] === \App\Core\DataExtract\FileInclusion::INCLUDED;
                     yield ['documentable' => $v->documentable_type.'#'.$v->documentable_id, 'member_document_id' => $v->member_document_id, 'subject' => $subject($v->subject_type, $v->subject_id),
                         'version_no' => $v->version_no, 'file_name' => $v->file_name, 'file_size_bytes' => $v->file_size_bytes, 'mime_type' => $v->mime_type, 'file_sha256' => $v->file_sha256,
-                        'source' => $v->source, 'uploaded_by' => $names[$v->uploaded_by] ?? '', 'metadata' => $json->keep($v->metadata, [], 'document_versions.metadata'), 'created_at' => $v->created_at];
+                        'source' => $v->source, 'uploaded_by' => $names[$v->uploaded_by] ?? '', 'metadata' => $json->keep($v->metadata, self::VERSION_META_KEYS, 'document_versions.metadata'), 'created_at' => $v->created_at,
+                        'version_id' => (int) $v->id, 'delivered_path' => $delivered ? $delivery['path'] : '', 'delivery_status' => $delivered ? 'delivered' : 'not_delivered',
+                        'reason_code' => $delivered ? '' : ($delivery['status'] ?? \App\Core\DataExtract\FileInclusion::POLICY)];
                 }
             },
             'requests' => function () use ($id, $types, $subject, $members, $employees, $names, $yes) {

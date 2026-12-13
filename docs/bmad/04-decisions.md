@@ -38088,3 +38088,56 @@ Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, pr
   - `archived_at` exposé inchangé.
 - Assertion ajoutée sur la fusion de sujets (`M7Lot4DocumentSubjectCoherenceTest`).
 - 6 mutants, tous tués.
+
+### ADR-974.7 — P1c-5.8 : versions documentaires historiques dans l'extraction (2026-12-13)
+
+**Contexte.**
+- L'extraction excluait en permanence les versions antérieures des documents (« seule la version courante est exportée »). Seules leurs métadonnées figuraient dans `documents/details/versions.csv`.
+- Une version (`document_versions`) pointe le fichier précédent à son chemin d'origine : ce n'est pas une copie, et ce fichier n'est jamais supprimé (ADR-757).
+- Cadrage validé par ChatGPT, avec quatre arbitrages : parent supprimé → non livré ; SHA-256 historique absent → non livré ; chemin `documents/versions/<type-parent>/<id-parent>/v<n>-<nom>` ; correctif DMS des dates d'abord (ADR-975).
+
+**Décision. Chaque version est validée pour elle-même, avec les composants existants — pas de deuxième moteur documentaire.**
+
+1. **Une source propre** (`DocumentClaim::SOURCES` + `document_versions`). L'identité d'une version est distincte de celle du document courant ; elle est re-vérifiée au téléchargement sous la référence `document_versions#id`.
+2. **Copie de son parent** (`DocumentClaim::copy`) : la version porte toutes les restrictions du domaine qui a produit le parent.
+   - Un parent supprimé, d'une autre société ou de nature inconnue laisse la version d'origine inconnue : elle est retenue.
+   - Les personnes qu'elle concerne, y compris le sujet historique d'une version fusionnée, sont déclarées pour la règle « jamais au sujet du destinataire ».
+   - Une provenance non établissable rend la version improuvable.
+3. **Règle propre des versions** (`VersionAccess`, réutilise `DocumentAccessPolicy` sans nouveau modèle de permissions) : le destinataire doit détenir `OP_VERSIONS`, pour le type du document, en tant que **chaque** sujet concerné.
+   - Pour une version issue d'une fusion de sujets (`subject_transition`), ce sont le compte ET les fiches RH qui lui sont liées. La fusion ré-attribue le sujet de la version : le sujet historique est donc la fiche RH liée au compte. Aucune fiche trouvée → provenance insuffisante → refus.
+   - Une version qui nomme un autre sujet que son document, hors fusion, est contradictoire : refus.
+   - Cette règle s'applique **avant** le portail documentaire : une version refusée n'est jamais inscrite comme livrée, et l'archive reste téléchargeable.
+4. **Intégrité** (`FileInclusion`, protections TOCTOU inchangées) :
+   - un SHA-256 enregistré est **exigé** ; sinon `integrity_unverifiable`, rien n'est lu. Une empreinte calculée aujourd'hui ne prouve rien du passé, et la ligne n'est jamais complétée ;
+   - l'empreinte ET la taille enregistrées sont comparées aux octets réellement copiés, avant que l'entrée n'existe dans l'archive (`integrity_mismatch`) ;
+   - chemin canonique, aucun lien symbolique, appartenance tenant (`unsafe_path`, `foreign_reference`, `unproven_ownership`, `missing_file`).
+   - Trois empreintes restent distinctes : l'empreinte historique (`versions.csv#file_sha256`), celle calculée pendant la copie (vérification), et celle du fichier livré (`SHA256SUMS`).
+5. **Identité** : deux versions sous un même numéro d'un même document sont toutes deux refusées (`version_numbering_conflict`) ; un trou de numérotation est admis ; rien n'est jamais renuméroté. Les chemins dans l'archive sont uniques par construction (type, identifiant du parent, numéro) ; un suffixe déterministe fondé sur l'identifiant est prévu si le nommage changeait. Il est inaccessible aujourd'hui (mutant équivalent).
+6. **Déduplication** : un fichier déjà livré (le courant, ou une autre version) n'est désigné qu'après validation propre de la version (autorisation, puis empreinte et taille enregistrées identiques aux octets livrés). Une référence autorisée ne transmet jamais son autorisation.
+7. **`versions.csv` (schéma 2)** :
+   - colonnes ajoutées en fin : `version_id`, `delivered_path`, `delivery_status` (`delivered` | `not_delivered`) et `reason_code` ;
+   - `file_sha256` devient nullable, comme sa source ;
+   - métadonnées exportées : `archived_from` et `file_stored_at` (ADR-975) ;
+   - trois cas distincts : livré ; métadonnées autorisées sans fichier livrable (motif) ; version non autorisée, absente de partout.
+8. **`documents/index.csv` (schéma 2)** : nature `document_version` et deux statuts nouveaux. L'exclusion permanente « previous versions of documents » est retirée : c'est la seule suppression voulue du préfixe historique, assertée explicitement. Une version non livrable est déclarée dans `missing` (partie `document_versions`), ce qui rend l'archive partielle. Une version retenue n'apparaît que dans l'exclusion générique `documents_withheld`, sans compteur ni motif.
+9. **Contrat** : pas de nouvelle version globale (provenance documentaire 2 inchangée ; v2 en mono-volume, v3 en multi-volume). Les versions suivent les mêmes limites (budget de fichiers, volumes, plafonds, bail, fencing). Aucun dataset verrouillé n'est ouvert, et la politique d'exposition n'est pas modifiée.
+
+**Limites assumées.**
+- Les versions anciennes sans SHA-256 enregistré ne sont jamais livrées, et une archive qui en contient est partielle.
+- Le coût par version (parent, type et politique d'accès lus pour chaque version) sera mesuré au bench L ; aucune optimisation prématurée.
+
+**Preuves** (`Adr9747HistoricalVersionsTest`, 14 tests ; SQLite et MySQL) :
+- livraison octet pour octet sous son propre chemin, à côté du courant inchangé ;
+- trou de numérotation ; date de dépôt démontrée exportée ;
+- SHA absent : aucun fichier, aucune empreinte calculée, ligne en base intacte, archive partielle ;
+- empreinte fausse, taille fausse, fichier manquant, chemin et registre d'une autre société, appartenance non prouvée, lien symbolique : rien n'entre dans l'archive ;
+- doublon de numéro refusé ; noms normalisés identiques séparés par le numéro ;
+- fichier partagé avec le courant, ou avec la version d'un domaine verrouillé : chaque référence suit ses propres droits ; une seule copie ;
+- parent supprimé : rien de révélé ;
+- `OP_VERSIONS` refusé alors que le document courant est livré ; jamais inscrit comme livré ;
+- version fusionnée : les deux sujets sont évalués ; sans fiche liée → refus ; sujet contradictoire → refus ;
+- droit perdu après la génération, ou parent supprimé → téléchargement refusé ; ancienne archive sans versions → inchangée ;
+- multi-volumes : versions dans plusieurs volumes, déclarées dans le `SHA256SUMS` global de l'index ;
+- parent d'une autre société ; datasets verrouillés toujours fermés ; taille vérifiée sur la copie (unitaire).
+
+Mutants : 21 mutations, 20 tuées. La 21ᵉ, l'écrasement en cas de collision de noms, est un mutant équivalent : la branche est inaccessible tant que les numéros en double sont refusés (`scratchpad/mut9747.py`).

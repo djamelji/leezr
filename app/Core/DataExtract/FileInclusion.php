@@ -40,8 +40,18 @@ final class FileInclusion
 
     public const POLICY = 'excluded_by_policy';
 
+    /** ADR-974.7 — a file whose recorded SHA-256 is absent, when the provider requires one (a historical version) : never delivered */
+    public const UNVERIFIABLE = 'integrity_unverifiable';
+
+    /** ADR-974.7 — a file whose identity cannot be established (two historical versions under one number) : never delivered */
+    public const AMBIGUOUS = 'version_numbering_conflict';
+
     /** P1c-3 (ADR-966.27) — the closed list of statuses a document index can carry */
-    public const STATUSES = [self::INCLUDED, self::MISSING, self::ALTERED, self::FOREIGN, self::UNPROVEN, self::UNSAFE, self::OVER_BUDGET, self::DENIED, self::POLICY];
+    public const STATUSES = [self::INCLUDED, self::MISSING, self::ALTERED, self::FOREIGN, self::UNPROVEN, self::UNSAFE, self::OVER_BUDGET, self::DENIED, self::POLICY,
+        self::UNVERIFIABLE, self::AMBIGUOUS];
+
+    /** @var array<string, array{target: string, sha256: string, bytes: int}> ADR-974.7 — path → the copy this inclusion delivered */
+    private array $delivered = [];
 
     /** @var array<string, int> */
     private array $counts = [];
@@ -80,10 +90,17 @@ final class FileInclusion
         $this->owners = $owners;
     }
 
-    /** @return string the status ; the file is in the archive at $target only when it is INCLUDED */
-    public function include(string $path, ?string $sha256, string $target): string
+    /**
+     * @param  ?int  $bytes  ADR-974.7 — the recorded size, when the provider has one : the copied bytes must match it
+     * @param  bool  $requireHash  ADR-974.7 — no recorded SHA-256 : never delivered (a hash computed today proves nothing of the past)
+     * @return string the status ; the file is in the archive at $target only when it is INCLUDED
+     */
+    public function include(string $path, ?string $sha256, string $target, ?int $bytes = null, bool $requireHash = false): string
     {
         $this->sink->checkpoint(); // ADR-974.2 : possession checked per document (cheap between renewals)
+        if ($requireHash && ($sha256 === null || ! preg_match('/^[0-9a-f]{64}$/i', $sha256))) {
+            return $this->count(self::UNVERIFIABLE);
+        }
         $disk = Storage::disk($this->disk);
         if (! self::canonical($path)) {
             return $this->count(self::UNSAFE);
@@ -111,13 +128,38 @@ final class FileInclusion
         if ($this->sink->fileBytes + $disk->size($path) > $this->budget) {
             return $this->count(self::OVER_BUDGET);
         }
-        $copied = $this->sink->verifiedFile($disk->path($path), $target, $sha256);
+        $copied = $this->sink->verifiedFile($disk->path($path), $target, $sha256, $bytes);
         if ($copied === null) {
             return $this->count(self::ALTERED);
         }
         $this->sink->fileBytes += $copied;
+        $this->delivered[$path] = ['target' => $target, 'sha256' => (string) $this->sink->lastDigest, 'bytes' => $copied];
 
         return $this->count(self::INCLUDED);
+    }
+
+    /**
+     * ADR-974.7 — the copy of $path this inclusion already delivered (its archive path, the digest of the bytes actually
+     * copied, their size), or null. A provider may point another reference to it ONLY after validating that reference
+     * on its own (its authorisation, its recorded digest and size against the delivered bytes) : never an inheritance.
+     *
+     * @return array{target: string, sha256: string, bytes: int}|null
+     */
+    public function deliveredCopy(string $path): ?array
+    {
+        return $this->delivered[$path] ?? null;
+    }
+
+    /** ADR-974.7 — another reference validated against a delivered copy : counted as included, nothing copied again */
+    public function includedAgain(): string
+    {
+        return $this->count(self::INCLUDED);
+    }
+
+    /** ADR-974.7 — a recorded digest or size that differs from the bytes already delivered for the same path */
+    public function altered(): string
+    {
+        return $this->count(self::ALTERED);
     }
 
     /** A file the provider withholds itself (permission, owner's policy on sensitive data) : counted like the others. */
@@ -133,7 +175,7 @@ final class FileInclusion
             $this->sink->exclude(':count :label(s)', 'beyond the size budget of one archive — listed in :index, ask support for a complement', 'size_budget',
                 ['count' => $n, 'label' => ExtractText::t("files.$part", $label), 'index' => $index]);
         }
-        foreach ([self::OVER_BUDGET, self::MISSING, self::ALTERED, self::FOREIGN, self::UNPROVEN, self::UNSAFE, self::DENIED, self::POLICY] as $status) {
+        foreach ([self::OVER_BUDGET, self::MISSING, self::ALTERED, self::FOREIGN, self::UNPROVEN, self::UNSAFE, self::DENIED, self::POLICY, self::UNVERIFIABLE, self::AMBIGUOUS] as $status) {
             if ($n = $this->counts[$status] ?? 0) {
                 $this->sink->missing($part, $status, $n);
             }

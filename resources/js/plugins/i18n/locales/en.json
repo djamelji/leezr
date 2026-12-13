@@ -15169,6 +15169,7 @@
       "deliveredTo": "Delivered to {name} (exceptional procedure)",
       "missing": {
         "documents": "Documents",
+        "document_versions": "Historical document versions",
         "shipments": "Shipments",
         "company": "Company record",
         "members": "Users",
@@ -15187,7 +15188,9 @@
         "unsafe_path": "unsafe file location",
         "permission_denied": "not opened to the recipient's rights",
         "excluded_by_policy": "excluded by the company's policy",
-        "missing_file": "file not found in storage"
+        "missing_file": "file not found in storage",
+        "integrity_unverifiable": "historical fingerprint absent: the file cannot be shown to be the original",
+        "version_numbering_conflict": "two versions of the document share one number: identity not established"
       }
     },
     "suspended": "Your company is suspended: features are closed. Billing and retrieving your data remain available from this page."

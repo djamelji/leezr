@@ -66,6 +66,17 @@ final class ExtractSink
     /** ADR-974.6 — the generation these private files belong to (their directory under ExtractTemp::root()) */
     public ?string $tempScope = null;
 
+    /** ADR-974.7 — the SHA-256 of the bytes the last verifiedFile() actually copied (null : nothing copied) */
+    public ?string $lastDigest = null;
+
+    /**
+     * ADR-974.7 — source → id → what the files dataset decided for a document (its archive path, empty when not
+     * delivered, and its status), read by its metadata dataset.
+     *
+     * @var array<string, array<int, array{path: string, status: string}>>
+     */
+    public array $deliveries = [];
+
     /** ADR-974.2 — cooperative possession check (cheap : SQL at most once per renewal interval). @throws LeaseLost|LeaseDeadline */
     public function checkpoint(): void
     {
@@ -365,8 +376,9 @@ final class ExtractSink
      * hashed while copying, and the archive takes THAT copy : nothing can be substituted between the check and the copy.
      * Returns the size copied, or null when the content differs from $sha256 (no expected hash : copied as is).
      */
-    public function verifiedFile(string $absolutePath, string $target, ?string $sha256): ?int
+    public function verifiedFile(string $absolutePath, string $target, ?string $sha256, ?int $expectedBytes = null): ?int
     {
+        $this->lastDigest = null;
         self::assertSafe($target);
         $this->checkpoint(); // ADR-974.2 : per document copy
         $in = fopen($absolutePath, 'rb');
@@ -389,12 +401,13 @@ final class ExtractSink
         fclose($in);
         fclose($out);
         $digest = hash_final($hash);
-        if ($sha256 !== null && $sha256 !== '' && ! hash_equals(strtolower($sha256), $digest)) {
-            @unlink($tmp);
+        if (($sha256 !== null && $sha256 !== '' && ! hash_equals(strtolower($sha256), $digest)) || ($expectedBytes !== null && $expectedBytes !== $size)) {
+            @unlink($tmp); // ADR-974.7 : the recorded size is checked on the copied bytes too, before anything enters the archive
 
             return null;
         }
         $this->addOwned($tmp, $target, $size, $digest);
+        $this->lastDigest = $digest; // ADR-974.7 : the digest of the bytes actually copied (never the recorded one)
 
         return $size;
     }
