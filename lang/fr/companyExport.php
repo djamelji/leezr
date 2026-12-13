@@ -83,6 +83,7 @@ return [
         'subject' => 'Export des données de :company prêt', 'greeting' => 'Bonjour,',
         'ready' => "L'export complet des données de :company est prêt.",
         'expires' => 'Il peut être téléchargé depuis Leezr jusqu’au :date ; il sera ensuite supprimé.',
+        'failed_subject' => 'Export des données de :company : échec', 'failed' => "L'export des données de :company n'a pas pu être produit, malgré les nouvelles tentatives automatiques. Aucune archive partielle n'est mise à disposition. Vous pouvez demander un nouvel export depuis Leezr.",
         'action' => 'Ouvrir la page de téléchargement', 'notYou' => "Si vous n'avez pas demandé cet export, prévenez immédiatement votre administrateur.",
     ],
 ];

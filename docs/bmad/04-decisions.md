@@ -37844,3 +37844,72 @@ Lecture des résultats :
 - 16 entrées de plus : les `_integrity/volume-NNN/` des volumes 1 à 8 ; le volume 9 ferme l'ensemble.
 - RSS : le pic PHP ne bouge pas (42–44 Mo). La hausse de 30 à 40 Mo du RSS du processus est mesurée en mono comme en multi. Elle n'est pas attribuée au découpage. Elle reste très inférieure à la limite provisoire du worker (1 024 Mo, point 13 de l'ADR-974), sans en faire une preuve.
 - La vérification d'intégrité est plus lente (1,5 → 2,5 s), en mono comme en multi. Le banc hache désormais aussi chaque fichier de volume en entier (environ 390 Mo) et le compare à l'empreinte enregistrée en base, en plus des entrées. Ce n'est pas un coût de la production.
+
+### ADR-974.5 — P1c-5.6 : récupération après interruption (2026-12-13)
+
+**Contexte.** Une génération interrompue laissait son bail expirer. Elle passait ensuite en FAILED « abandoned », mais seulement à la prochaine demande de la société ou à la purge quotidienne, sans nouvelle tentative. Cadrage validé par ChatGPT, avec corrections.
+
+**Décision.**
+1. **Régénération intégrale, jamais de réutilisation.** Aucun ZIP partiel ni aucun volume d'une tentative interrompue n'est repris. Chaque nouvelle tentative a son propre jeton de fencing, son propriétaire, son répertoire, sa fenêtre de génération et son manifeste ; elle refait tous les datasets, les empreintes et les contrôles d'autorisation. L'identité logique de l'extraction (sa ligne) est conservée. Les données de plusieurs tentatives ne sont jamais présentées comme un ensemble cohérent.
+2. **Codes d'échec stables (`ExtractFailure::classify`).** Un échec n'est temporaire que si sa cause est prouvée :
+   - **Temporaires :**
+     - `abandoned` : bail expiré (processus tué, OOM, redémarrage) ;
+     - `job_failed` : livraison perdue avant son claim ;
+     - `delivery_lost` : nouvelle tentative programmée dont la livraison n'est jamais arrivée ;
+     - `insufficient_disk` ;
+     - `db_connection` : reconnue d'après les codes du driver (SQLSTATE de classe 08, erreurs client MySQL 2002, 2003, 2006 et 2013), jamais d'après un message ;
+     - une `ExtractArchiveFailure` seulement si le disque est constaté insuffisant au moment de l'échec.
+   - **Définitives :**
+     - `max_volumes` et `max_total_bytes` ;
+     - `deadline` ;
+     - `lock_unavailable` ;
+     - `archive_failure` ;
+     - `all_datasets_failed` ;
+     - `generation_failed`, qui couvre toute exception inconnue.
+   - Une perte de connexion à la base pendant un dataset rend la tentative entière en échec (temporaire). Elle n'est jamais l'erreur d'un dataset, qui aurait produit une archive « partielle » pour une cause transitoire.
+3. **Budget borné et distinct du fencing.**
+   - `recoveries` compte les remises en file. Il couvre aussi les échecs avant tout claim : `attempt` ne progresse qu'à l'acquisition et garde son sens de jeton de fencing.
+   - `max_attempts` = 3 générations au plus ; délais de 120 s puis 600 s, plus un jitter de 0 à 30 s.
+   - L'attente du verrou machine (ADR-974.4) n'est ni un échec ni une consommation du budget.
+4. **Une primitive canonique : `settle()`.** Elle sert pour l'échec propre d'une tentative, pour une construction abandonnée, pour un échec avant claim et pour une livraison perdue. Dans UNE transaction sur la connexion de la demande, et seulement si la ligne est toujours celle observée par l'appelant (UPDATE gardé, plus `recoveries` observé) :
+   - si l'échec est temporaire et qu'il reste du budget : retour en PENDING avec un NOUVEAU `dispatch_token`, bail effacé, `recoveries` + 1, `last_error`, et UNE livraison différée mise en file dans la même transaction. L'ancienne livraison devient inoffensive ;
+   - sinon : FAILED avec son code stable ; une seule notification au destinataire, envoyée après le commit par la transition gagnante.
+   - Une queue qui n'est pas la queue `database` de cette connexion (sync en test) n'autorise aucune nouvelle tentative : l'échec est alors direct.
+5. **Détection.**
+   - `company-exports:reconcile` tourne toutes les 5 minutes, avec withoutOverlapping, en lots bornés.
+   - Elle ne lit que ses candidats, grâce à l'index (status, lease_expires_at).
+   - `request()` et la purge quotidienne utilisent la même primitive.
+   - Délai réel : jusqu'à environ un bail (600 s) plus 5 minutes après la dernière confirmation du bail, soit à peu près 15 minutes, si le scheduler fonctionne. S'y ajoutent ensuite le délai de la nouvelle tentative et l'attente dans la queue. C'est une cible opérationnelle, pas une garantie. L'activation du scheduler est un prérequis d'exploitation.
+6. **Nettoyage uniquement sur preuve.**
+   - Un bail expiré ne prouve pas que le processus est mort. Le répertoire de la tentative interrompue est seulement enregistré (`abandoned_artifacts`) au moment de la transition.
+   - Sa suppression physique n'a lieu que si l'appelant détient le verrou machine. Une tentative encore vivante, même suspendue, le détiendrait : le détenir prouve qu'aucune génération ne peut encore utiliser ces fichiers. Cela vaut pour la réconciliation comme pour la nouvelle tentative, avant de générer.
+   - L'ordre est : suppression, puis oubli de la référence. Un crash entre les deux se rattrape en supprimant à nouveau.
+   - Seul le motif exact `company-exports/{société}/{export}/a{n}-{16 hex}` est supprimé. Toute autre référence est oubliée, jamais suivie.
+   - Les fichiers temporaires privés du système (`leezr-extract-*`) relèvent de P1c-5.7.
+7. **Une nouvelle tentative programmée est un travail en cours** : une nouvelle demande est refusée tant qu'elle n'a pas abouti.
+   - **Livraison perdue (`delivery_lost`) : jamais décidée par le temps écoulé.** Le job d'une nouvelle tentative est mis en file dans la transaction même qui la programme (queue `database`, même connexion). La table de la queue fait donc preuve : un job portant son jeton, qu'il soit différé, en attente ou réservé par un worker, signifie qu'elle n'est pas perdue, quel que soit le temps écoulé.
+   - Seule son absence, vérifiée DANS la transition gardée (`NOT EXISTS`, donc atomique), la règle, dans les limites du budget.
+   - Sans queue `database` sur cette connexion, aucune nouvelle tentative n'a été programmée et l'absence est improuvable : rien n'est deviné.
+   - Une première livraison (`recoveries` = 0, envoyée après le commit de la demande) garde le comportement ADR-850 : elle cesse de bloquer après la durée maximale du job. La rendre rejouable relancerait au déploiement des demandes anciennes.
+   - **settle() sans accès à la base.** La transition est une transaction unique : rien n'est écrit à moitié. L'exception remonte et le `failed()` du worker échoue lui aussi. La ligne reste RUNNING au nom de la tentative morte. Une fois la base revenue et le bail expiré, la réconciliation la règle (`abandoned`, dans les limites du budget). Une ligne PENDING dont la remise en file n'a pas pu s'écrire garde son job intact, ou relève de la règle de livraison perdue ci-dessus.
+8. **Interface et audit.**
+   - Écran de fermeture : « Nouvelle tentative programmée (n/3) » tant qu'elle attend (PENDING), et « Nouvelle tentative en cours (n/3) » seulement une fois qu'une génération la détient (RUNNING). Le n compte toutes les livraisons du budget, échecs avant claim compris. Aucun détail technique.
+   - Audit `retry_scheduled` à chaque remise en file (raison, tentative, délai), puis `failed` avec le code final.
+
+**Preuves.** `tests/Feature/Adr974RecoveryTest.php` :
+- classement de chaque code, avec la contre-épreuve « contrainte formulée comme une perte de connexion » ;
+- nouvelle tentative avec un nouveau jeton, ancienne livraison inoffensive, idempotence, régénération en tentative 2 ;
+- budget borné, délais de 120 puis 600 s, échec notifié une seule fois ;
+- échecs avant claim sans toucher au jeton de fencing, et sans boucle infinie ;
+- l'attente du verrou ne consomme rien ;
+- échec définitif sans nouvelle tentative ;
+- révocation, et nouvelle tentative qui bloque une nouvelle demande ;
+- livraison perdue : job différé de deux jours ou réservé, jamais réglé même après des heures ; job absent, réglé aussitôt ; le job d'une autre demande ne compte pas ; sans queue `database`, rien n'est deviné ;
+- settle() sans accès à la base : rien d'écrit, puis récupération par la réconciliation une fois la base revenue ;
+- écran « programmée » puis « en cours » seulement après le claim ;
+- nettoyage différé tant qu'un autre processus tient le verrou, puis fait par la nouvelle tentative ;
+- nettoyage qui ne suit jamais un autre chemin ;
+- base perdue pendant un dataset : jamais « partielle » ;
+- **interruption RÉELLE** (MySQL) : un processus reçoit SIGKILL après la fermeture de son premier volume ; le noyau libère le verrou ; une réconciliation (autre processus) relance une tentative et nettoie ; une nouvelle livraison (autre processus) publie en tentative 2 ; rien de la tentative 1 n'est publié.
+
+Mutants : 21 mutations du code (budget, classement, jeton, délai, garde d'observation, notification, nettoyage sans verrou ou hors motif, livraison perdue, demande bloquée…), toutes détectées. Les deux survivantes initiales, sur la garde d'observation de settle(), sont détectées par le test du changement concurrent entre l'observation et la transition.

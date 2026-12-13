@@ -83,6 +83,7 @@ return [
         'subject' => 'Data export of :company ready', 'greeting' => 'Hello,',
         'ready' => 'The full data export of :company is ready.',
         'expires' => 'It can be downloaded from Leezr until :date; it is then deleted.',
+        'failed_subject' => 'Data export of :company: failed', 'failed' => 'The data export of :company could not be produced, despite the automatic new attempts. No partial archive is made available. You can request a new export from Leezr.',
         'action' => 'Open the download page', 'notYou' => 'If you did not request this export, warn your administrator right away.',
     ],
 ];

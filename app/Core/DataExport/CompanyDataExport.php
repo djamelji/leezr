@@ -42,14 +42,14 @@ class CompanyDataExport extends Model
     protected $fillable = ['company_id', 'requested_by_user_id', 'status', 'disk', 'path', 'size_bytes', 'manifest', 'error',
         'started_at', 'finished_at', 'expires_at', 'downloaded_at', 'download_count',
         'origin', 'recipient_user_id', 'requested_by_platform_user_id', 'approved_by_platform_user_id', 'approved_at', 'justification', 'authority_check',
-        'dispatch_token', 'attempt', 'lease_owner', 'lease_expires_at', 'last_heartbeat_at'];
+        'dispatch_token', 'attempt', 'lease_owner', 'lease_expires_at', 'last_heartbeat_at', 'recoveries', 'last_error', 'abandoned_artifacts'];
 
-    protected $hidden = ['path', 'disk', 'dispatch_token', 'lease_owner']; // the storage location never leaves the server
+    protected $hidden = ['path', 'disk', 'dispatch_token', 'lease_owner', 'abandoned_artifacts']; // the storage location never leaves the server
 
     protected function casts(): array
     {
         return ['manifest' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'expires_at' => 'datetime', 'downloaded_at' => 'datetime', 'approved_at' => 'datetime',
-            'attempt' => 'integer', 'lease_expires_at' => 'datetime', 'last_heartbeat_at' => 'datetime'];
+            'attempt' => 'integer', 'lease_expires_at' => 'datetime', 'last_heartbeat_at' => 'datetime', 'recoveries' => 'integer', 'abandoned_artifacts' => 'array'];
     }
 
     /** ADR-974.4 — the published files of the attempt that published (data volumes, then the index when multi-volume) */
@@ -118,6 +118,10 @@ class CompanyDataExport extends Model
             'files' => isset($this->manifest['detailed_manifest']) ? [] : array_values(array_map(fn ($f) => array_intersect_key($f, array_flip(['path', 'format', 'rows', 'description'])), $this->manifest['files'] ?? [])),
             'exclusions' => $this->manifest['exclusions'] ?? [], 'errors' => $this->manifest['errors'] ?? [], 'error' => $this->status === self::FAILED ? 'generation_failed' : null,
             'recipient' => $this->recipient ? trim($this->recipient->first_name.' '.$this->recipient->last_name) : null,
+            // ADR-974.5 : a new attempt after an interruption (never a technical detail)
+            'retry' => in_array($this->status, self::IN_PROGRESS, true) && (int) $this->recoveries > 0
+                ? ['state' => $this->status === self::RUNNING ? 'running' : 'scheduled', // « in progress » only once a generation holds it
+                    'attempt' => (int) $this->recoveries + 1, 'of' => max(1, (int) config('company_lifecycle.export.max_attempts', 3))] : null,
             // ADR-974.4 : a multi-volume extraction lists its downloadable files (never a path) ; its detailed file list is in the index
             'files_total' => $this->manifest['files_total'] ?? count($this->manifest['files'] ?? []),
             'volumes' => isset($this->manifest['detailed_manifest']) && in_array($this->status, self::AVAILABLE, true)

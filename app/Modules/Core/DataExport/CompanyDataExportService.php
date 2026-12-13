@@ -30,7 +30,9 @@ class CompanyDataExportService
             $this->reconcileAbandoned($company->id);
             // ADR-850 : a preparation older than the job's maximum duration is stale (worker lost) — it never blocks
             $busy = CompanyDataExport::where('company_id', $company->id)->whereIn('status', CompanyDataExport::IN_PROGRESS)
-                ->where('created_at', '>', now()->subSeconds((new BuildCompanyDataExportJob(0))->timeout + 300))->exists();
+                ->where(fn ($q) => $q->where('created_at', '>', now()->subSeconds((new BuildCompanyDataExportJob(0))->timeout + 300))
+                    ->orWhere('recoveries', '>', 0)) // ADR-974.5 : a scheduled re-attempt is work in progress (a lost one is settled by the reconciliation)
+                ->exists();
             if ($busy) {
                 throw ValidationException::withMessages(['export' => __('companyExport.already_running')]);
             }
@@ -94,46 +96,179 @@ class CompanyDataExportService
     }
 
     /**
-     * ADR-974.2 — an abandoned build becomes FAILED, never taken over : a RUNNING whose lease expired (owner dead), or a
-     * historical RUNNING without lease older than the job's lifetime + margin (ADR-973 : 1800 + 15 s). Each transition is
-     * atomic on the token OBSERVED (a new attempt or a publication in between makes it a no-op). Returns the count.
+     * ADR-974.2 / 974.5 — builds whose possession is lost (lease expired, or a historical RUNNING without lease past the job's
+     * lifetime) : each one goes through the canonical settle() — a new attempt while the recovery budget lasts, else FAILED.
+     * Bounded batch (the frequent reconciliation reads only its candidates : index status + lease_expires_at).
      */
-    public function reconcileAbandoned(?int $companyId = null): int
+    public function reconcileAbandoned(?int $companyId = null, int $limit = 200): int
     {
         $cutoff = now()->subSeconds((new BuildCompanyDataExportJob(0))->timeout + \App\Core\Queue\QueueTopology::MARGIN_SECONDS);
         $candidates = CompanyDataExport::where('status', CompanyDataExport::RUNNING)->when($companyId, fn ($q) => $q->where('company_id', $companyId))
             ->where(fn ($q) => $q->where('lease_expires_at', '<', now())->orWhere(fn ($l) => self::historicalStale($l, $cutoff)))
-            ->get(['id', 'company_id', 'attempt', 'lease_expires_at']);
+            ->orderBy('id')->limit($limit)->get(['id', 'company_id', 'attempt', 'lease_owner', 'lease_expires_at']);
         $n = 0;
         foreach ($candidates as $c) {
-            $n += $this->reconcileOne($c->id, (int) $c->attempt, $c->lease_expires_at === null) ? 1 : 0;
+            $n += $this->reconcileOne($c->id, (int) $c->attempt, $c->lease_expires_at === null, $c->lease_owner, (int) $c->company_id) ? 1 : 0;
+        }
+        // ADR-974.5 — a scheduled re-attempt whose delivery is really GONE : never decided by elapsed time alone. Its job was
+        // queued in the very transaction that scheduled it (database queue, same connection), so the queue table is the
+        // proof : a job carrying its token — delayed, waiting, or reserved by a worker — means it is not lost. Only its
+        // absence, checked INSIDE the guarded transition (atomic), settles it — bounded by the same budget. Without a database
+        // queue on this connection no re-attempt was ever scheduled (settle refuses), and absence could not be proven : skipped.
+        $own = (new CompanyDataExport)->getConnectionName() ?? config('database.default');
+        if (self::queueOnConnection($own)) {
+            $jobs = (string) (config('queue.connections.'.(\App\Core\Queue\QueueTopology::connectionFor('exports') ?? config('queue.default')).'.table') ?: 'jobs');
+            $grace = now()->subSeconds(\App\Core\Queue\QueueTopology::MARGIN_SECONDS);
+            foreach (CompanyDataExport::where('status', CompanyDataExport::PENDING)->where('recoveries', '>', 0)->where('updated_at', '<', $grace)
+                ->when($companyId, fn ($q) => $q->where('company_id', $companyId))->orderBy('id')->limit($limit)->get(['id', 'recoveries', 'dispatch_token']) as $p) {
+                $n += $this->settle($p->id, fn ($q) => $q->where('status', CompanyDataExport::PENDING)->where('recoveries', $p->recoveries)
+                    ->where('dispatch_token', $p->dispatch_token)
+                    ->whereNotExists(fn ($j) => $j->from($jobs)->where('payload', 'like', '%'.$p->dispatch_token.'%')),
+                    'delivery_lost', true) !== 'none' ? 1 : 0;
+            }
         }
 
         return $n;
     }
 
     /**
-     * ADR-974.2 — ONE abandoned build to FAILED, atomically on what was OBSERVED : its token (a newer attempt in between
-     * makes it a no-op), its expiry re-checked at the UPDATE (a renewal in between makes it a no-op).
+     * ADR-974.2 / 974.5 — one abandoned build, transitioned ONLY on what was observed (attempt, owner, still RUNNING, lease
+     * still expired at this very UPDATE) : a renewal in between wins. Its private directory is recorded for a cleanup that
+     * waits for proof that its process can no longer use it (machine lock).
      */
-    public function reconcileOne(int $id, int $observedAttempt, bool $historical): bool
+    public function reconcileOne(int $id, int $observedAttempt, bool $historical, ?string $owner = null, ?int $companyId = null): bool
     {
         $cutoff = now()->subSeconds((new BuildCompanyDataExportJob(0))->timeout + \App\Core\Queue\QueueTopology::MARGIN_SECONDS);
-        $done = CompanyDataExport::whereKey($id)->where('status', CompanyDataExport::RUNNING)->where('attempt', $observedAttempt)
-            ->where(fn ($q) => $historical ? self::historicalStale($q, $cutoff) : $q->where('lease_expires_at', '<', now()))
-            ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => 'abandoned']);
-        if ($done !== 1) {
-            return false;
-        }
-        $c = CompanyDataExport::find($id);
-        app(AuditLogger::class)->logCompany($c->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $c->id, [
-            'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed', 'reason' => 'abandoned', 'attempt' => $observedAttempt],
-        ]);
+        $artifact = ($owner !== null && $companyId !== null) ? self::attemptDir($companyId, $id, $observedAttempt, $owner) : null;
 
-        return true;
+        return $this->settle($id, fn ($q) => $q->where('status', CompanyDataExport::RUNNING)->where('attempt', $observedAttempt)
+            ->when($owner !== null, fn ($w) => $w->where('lease_owner', $owner))
+            ->where(fn ($w) => $historical ? self::historicalStale($w, $cutoff) : $w->where('lease_expires_at', '<', now())),
+            'abandoned', true, $artifact) !== 'none';
     }
 
-    /** a RUNNING row without lease (written before ADR-974.2) older than the job's lifetime : started_at, else created_at */
+    /** the private directory of one attempt (CompanyDataExportBuilder) */
+    public static function attemptDir(int $companyId, int $exportId, int $attempt, string $owner): string
+    {
+        return 'company-exports/'.$companyId.'/'.$exportId.'/a'.$attempt.'-'.substr(hash('sha256', $owner), 0, 16);
+    }
+
+    /**
+     * ADR-974.5 (P1c-5.6) — THE canonical end of a failed attempt or delivery (own failure, abandoned build, failure before
+     * any claim, lost delivery). In ONE transaction on the request's connection, and only if the row is still what the
+     * caller observed ($observed) :
+     *  - temporary failure and recovery budget left (max_attempts) : PENDING again with a NEW dispatch_token (the old
+     *    delivery becomes harmless), lease cleared, recoveries + 1, and ONE delayed delivery queued in the same transaction
+     *    (120 s then 600 s, + jitter) — the next attempt regenerates everything (no partial artefact is ever reused) ;
+     *  - otherwise : FAILED with its stable code ; the recipient is told once, after the commit.
+     * The interrupted attempt's directory ($artifact) is recorded, never deleted here. Returns retried | failed | none.
+     */
+    public function settle(int $exportId, \Closure $observed, string $code, bool $temporary, ?string $artifact = null): string
+    {
+        $max = max(1, (int) config('company_lifecycle.export.max_attempts', 3));
+        $own = (new CompanyDataExport)->getConnectionName() ?? config('database.default');
+        $requeue = self::queueOnConnection($own);
+        $outcome = DB::connection($own)->transaction(function () use ($exportId, $observed, $code, $temporary, $artifact, $max, $requeue) {
+            $row = $observed(CompanyDataExport::whereKey($exportId))->lockForUpdate()->first();
+            if (! $row) {
+                return 'none';
+            }
+            $artifacts = array_values(array_unique(array_filter([...((array) ($row->abandoned_artifacts ?? [])), $artifact])));
+            $guard = fn () => $observed(CompanyDataExport::whereKey($exportId))->where('recoveries', $row->recoveries);
+            if ($temporary && $requeue && $row->recoveries < $max - 1) {
+                $token = self::newDispatchToken();
+                if ($guard()->update(['status' => CompanyDataExport::PENDING, 'dispatch_token' => $token, 'recoveries' => $row->recoveries + 1,
+                    'last_error' => $code, 'lease_owner' => null, 'lease_expires_at' => null, 'last_heartbeat_at' => null,
+                    'abandoned_artifacts' => $artifacts ? json_encode($artifacts) : null]) !== 1) {
+                    return 'none';
+                }
+                $delays = array_values((array) config('company_lifecycle.export.retry_delays', [120, 600]));
+                $delay = (int) ($delays[$row->recoveries] ?? end($delays)) + random_int(0, (int) config('company_lifecycle.export.retry_jitter_seconds', 30));
+                app(\Illuminate\Contracts\Bus\Dispatcher::class)->dispatch((new BuildCompanyDataExportJob($exportId, $token))->delay($delay));
+                app(AuditLogger::class)->logCompany($row->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $exportId, [
+                    'actorType' => 'system', 'actorId' => null, 'severity' => 'warning',
+                    'metadata' => ['result' => 'retry_scheduled', 'reason' => $code, 'attempt' => $row->attempt, 'recovery' => $row->recoveries + 1, 'of' => $max - 1, 'delay_seconds' => $delay],
+                ]);
+
+                return 'retried';
+            }
+            if ($guard()->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'lease_expires_at' => null, 'error' => $code, 'last_error' => $code,
+                'abandoned_artifacts' => $artifacts ? json_encode($artifacts) : null]) !== 1) {
+                return 'none';
+            }
+            app(AuditLogger::class)->logCompany($row->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $exportId, [
+                'actorType' => 'system', 'actorId' => null, 'severity' => 'warning',
+                'metadata' => ['result' => 'failed', 'reason' => $code, 'attempt' => $row->attempt, 'recoveries' => $row->recoveries, 'temporary' => $temporary],
+            ]);
+
+            return 'failed';
+        });
+        if ($outcome === 'failed') { // after the commit, by the winning transition only
+            $export = CompanyDataExport::with('company')->find($exportId);
+            try {
+                ($export?->recipient ?? $export?->requester)?->notify(new \App\Notifications\DataExport\CompanyDataExportFailedNotification((string) $export->company?->name));
+            } catch (\Throwable $e) {
+                Log::warning('[company-export] failure notice not sent', ['export' => $exportId, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return $outcome;
+    }
+
+    /** the database queue of the exports lives on this connection : a token rotation and its delivery commit together */
+    private static function queueOnConnection(string $own): bool
+    {
+        $queue = config('queue.connections.'.(\App\Core\Queue\QueueTopology::connectionFor('exports') ?? config('queue.default')));
+
+        return ($queue['driver'] ?? null) === 'database' && (($queue['connection'] ?? null) ?: config('database.default')) === $own;
+    }
+
+    /**
+     * ADR-974.5 — the private directories of interrupted attempts are deleted ONLY while the machine lock is held by the
+     * caller : an attempt still alive (even suspended) holds it, so holding it proves none of them can still use its files.
+     * Deleted first, then forgotten (a crash in between deletes again : idempotent). Never a published file (another path).
+     */
+    public function cleanAbandonedArtifacts(CompanyDataExport $export, \App\Core\DataExtract\ExtractMachineLock $proof): int
+    {
+        $fs = Storage::disk($export->disk);
+        $done = 0;
+        foreach ((array) ($export->abandoned_artifacts ?? []) as $dir) {
+            if (is_string($dir) && preg_match('#^company-exports/'.$export->company_id.'/'.$export->id.'/a[0-9]+-[0-9a-f]{16}$#', $dir)) {
+                $fs->deleteDirectory($dir);
+                if ($fs->exists($dir)) {
+                    continue; // kept for the next pass
+                }
+            }
+            DB::transaction(function () use ($export, $dir) {
+                $row = CompanyDataExport::whereKey($export->id)->lockForUpdate()->first(['id', 'abandoned_artifacts']);
+                $left = array_values(array_filter((array) ($row?->abandoned_artifacts ?? []), fn ($d) => $d !== $dir));
+                CompanyDataExport::whereKey($export->id)->update(['abandoned_artifacts' => $left ? json_encode($left) : null]);
+            });
+            $done++;
+        }
+
+        return $done;
+    }
+
+    /** the frequent reconciliation (company-exports:reconcile) : abandoned builds, then — only under the machine lock — their directories */
+    public function reconcile(int $limit = 200): array
+    {
+        $settled = $this->reconcileAbandoned(null, $limit);
+        $cleaned = 0;
+        $lock = \App\Core\DataExtract\ExtractMachineLock::tryAcquire();
+        if ($lock !== null) {
+            try {
+                foreach (CompanyDataExport::whereNotNull('abandoned_artifacts')->orderBy('id')->limit($limit)->get() as $e) {
+                    $cleaned += $this->cleanAbandonedArtifacts($e, $lock);
+                }
+            } finally {
+                $lock->release();
+            }
+        }
+
+        return ['settled' => $settled, 'cleaned' => $cleaned, 'cleanup_deferred' => $lock === null];
+    }
+
     private static function historicalStale($q, $cutoff)
     {
         return $q->whereNull('lease_expires_at')->where(fn ($t) => $t->where('started_at', '<', $cutoff)
@@ -147,17 +282,11 @@ class CompanyDataExportService
      */
     public function failUnclaimedDelivery(int $exportId, ?string $dispatchToken, string $reason = 'job_failed'): bool
     {
-        $failed = CompanyDataExport::whereKey($exportId)->where('status', CompanyDataExport::PENDING)->where('attempt', 0)
-            ->when($dispatchToken !== null, fn ($q) => $q->where('dispatch_token', $dispatchToken), fn ($q) => $q->whereNull('dispatch_token'))
-            ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'error' => $reason]);
-        if ($failed === 1) {
-            $export = CompanyDataExport::find($exportId);
-            app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $export->id, [
-                'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed', 'reason' => $reason],
-            ]);
-        }
-
-        return $failed === 1;
+        // ADR-974.5 : a delivery lost (worker killed / timed out before its claim) or a disk short of space may succeed later
+        // (temporary, within the recovery budget) ; an unusable lock is a configuration error (definitive)
+        return $this->settle($exportId, fn ($q) => $q->where('status', CompanyDataExport::PENDING)
+            ->when($dispatchToken !== null, fn ($w) => $w->where('dispatch_token', $dispatchToken), fn ($w) => $w->whereNull('dispatch_token')),
+            $reason, in_array($reason, ['job_failed', 'insufficient_disk'], true)) !== 'none';
     }
 
     /**
@@ -173,13 +302,21 @@ class CompanyDataExportService
         if (! $export || $export->status !== CompanyDataExport::PENDING || $export->dispatch_token !== $dispatchToken) {
             return; // revoked, published, superseded : this delivery has nothing to do
         }
-        $lock = \App\Core\DataExtract\ExtractMachineLock::tryAcquire(); // ExtractLockUnavailable : the job fails, failed() closes the request
+        try {
+            $lock = \App\Core\DataExtract\ExtractMachineLock::tryAcquire();
+        } catch (\App\Core\DataExtract\ExtractLockUnavailable $e) {
+            report($e);
+            $this->failUnclaimedDelivery($exportId, $dispatchToken, 'lock_unavailable'); // definitive : never continued without protection
+
+            return;
+        }
         if ($lock === null) {
             $this->deferDelivery($exportId, $dispatchToken);
 
             return;
         }
         try {
+            $this->cleanAbandonedArtifacts($export, $lock); // ADR-974.5 : the lock is held — interrupted attempts can no longer use their files
             try {
                 \App\Core\DataExtract\ExtractCapacity::assert(Storage::disk($export->disk)->path('company-exports'), (int) config('company_lifecycle.export.volume_target_bytes'));
             } catch (\App\Core\DataExtract\ExtractLimitExceeded $e) {
@@ -213,7 +350,7 @@ class CompanyDataExportService
         $delay = (int) config('company_lifecycle.export.lock_retry_seconds', 45) + random_int(0, (int) config('company_lifecycle.export.lock_retry_jitter_seconds', 15));
 
         return DB::connection($own)->transaction(function () use ($exportId, $dispatchToken, $next, $job, $delay) {
-            $rotated = CompanyDataExport::whereKey($exportId)->where('status', CompanyDataExport::PENDING)->where('attempt', 0)
+            $rotated = CompanyDataExport::whereKey($exportId)->where('status', CompanyDataExport::PENDING)
                 ->when($dispatchToken !== null, fn ($q) => $q->where('dispatch_token', $dispatchToken), fn ($q) => $q->whereNull('dispatch_token'))
                 ->update(['dispatch_token' => $next]);
             if ($rotated !== 1) {
@@ -297,20 +434,10 @@ class CompanyDataExportService
                 $this->dropAttemptFiles($export->disk, $result); // e.g. a failure inside the publication transaction (rolled back)
             }
             report($e);
-            // the attempt declares ITS OWN failure (token + identity ; an expired lease may still be closed by its owner,
-            // never by anyone else) — LeaseDeadline included
-            if (self::held(CompanyDataExport::query(), $lease, false)
-                ->update(['status' => CompanyDataExport::FAILED, 'finished_at' => now(), 'lease_expires_at' => null,
-                    'error' => match (true) {
-                        $e instanceof \App\Core\DataExtract\LeaseDeadline => 'deadline',
-                        $e instanceof \App\Core\DataExtract\ExtractLimitExceeded => $e->limit, // ADR-974.4 : explicit, never truncated
-                        default => mb_substr($e->getMessage(), 0, 500),
-                    }]) === 0) {
-                return; // revoked / reconciled meanwhile : it stays so
-            }
-            app(AuditLogger::class)->logCompany($export->company_id, AuditAction::COMPANY_DATA_EXPORT_FAILED, 'company_data_export', (string) $export->id, [
-                'actorType' => 'system', 'actorId' => null, 'severity' => 'warning', 'metadata' => ['result' => 'failed', 'attempt' => $lease->attempt],
-            ]);
+            // the attempt declares ITS OWN failure (token + identity ; an expired lease may still be closed by its owner, never
+            // by anyone else) through the canonical settle() : a new attempt if the failure is temporary and budget is left
+            ['code' => $code, 'temporary' => $temporary] = \App\Core\DataExtract\ExtractFailure::classify($e);
+            $this->settle($export->id, fn ($q) => self::held($q, $lease, false), $code, $temporary);
         } finally {
             app()->setLocale($previous);
         }

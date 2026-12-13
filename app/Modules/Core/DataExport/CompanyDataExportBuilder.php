@@ -127,7 +127,7 @@ class CompanyDataExportBuilder
 
         // ADR-846 : nothing usable produced → total failure (the caller marks the export failed, keeps every other archive)
         if (count($this->errors) === $this->attempted) {
-            throw new \RuntimeException('every dataset failed'); // build() removes the attempt's files
+            throw new \App\Core\DataExtract\AllDatasetsFailed('every dataset failed'); // build() removes the attempt's files
         }
         $missing = $sink->missing;
         foreach ($this->errors as $e) {
@@ -218,6 +218,9 @@ class CompanyDataExportBuilder
         } catch (\App\Core\DataExtract\LeaseLost|\App\Core\DataExtract\LeaseDeadline|\App\Core\DataExtract\ExtractArchiveFailure $e) { // ADR-974.4 : the archive itself failed : fatal
             throw $e; // ADR-974.2 : not a dataset failure — the whole attempt stops
         } catch (\Throwable $e) {
+            if (\App\Core\DataExtract\ExtractFailure::lostConnection($e)) {
+                throw $e; // ADR-974.5 : the database is gone — an infrastructure failure of the attempt, never one dataset's (a new attempt may succeed)
+            }
             report($e);
             $this->errors[] = ['part' => $part, 'reason' => 'generation_failed']; // the message may hold internals : not exported
         }

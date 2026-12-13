@@ -215,6 +215,13 @@ Schedule::command('onboarding:expire')->cron('15 * * * *')->withoutOverlapping()
     ->onFailure(SI::onFailure('onboarding:expire'));
 
 // ADR-845 (M8) — expired company data export archives deleted (rows kept as trace) — daily, idempotent.
+// ADR-974.5 — interrupted company data extractions : detected about a lease (600 s) + 5 min after their last heartbeat
+Schedule::command('company-exports:reconcile')->everyFiveMinutes()->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/company-exports-reconcile.log'))
+    ->when(SI::enabled('company-exports:reconcile'))
+    ->before(SI::before('company-exports:reconcile'))
+    ->onSuccess(SI::onSuccess('company-exports:reconcile'))
+    ->onFailure(SI::onFailure('company-exports:reconcile'));
 Schedule::command('company-exports:prune')->cron('30 3 * * *')->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/company-exports-prune.log'))
     ->when(SI::enabled('company-exports:prune'))

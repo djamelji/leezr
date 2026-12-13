@@ -7,7 +7,6 @@ use App\Core\DataExport\CompanyDataExportVolume;
 use App\Core\DataExtract\ArchiveVolumes;
 use App\Core\DataExtract\ExtractCapacity;
 use App\Core\DataExtract\ExtractLimitExceeded;
-use App\Core\DataExtract\ExtractLockUnavailable;
 use App\Core\DataExtract\ExtractMachineLock;
 use App\Core\DataExtract\ExtractManifest;
 use App\Core\DataExtract\ExtractSink;
@@ -326,10 +325,18 @@ class Adr974VolumesTest extends TestCase
 
     public function test_insufficient_capacity_before_the_generation_creates_no_attempt(): void
     {
+        Queue::fake();
         ExtractCapacity::$freeSpace = fn () => 1024.0; // controlled injection : never a real full disk
         $e = $this->deliver($this->pending());
-        $this->assertSame([CompanyDataExport::FAILED, 'insufficient_disk', 0, null], [$e->status, $e->error, $e->attempt, $e->lease_owner]);
+        // no attempt (no claim, no fencing token) ; temporary (ADR-974.5) : one re-attempt scheduled, budget spent
+        $this->assertSame([CompanyDataExport::PENDING, 'insufficient_disk', 0, null, 1], [$e->status, $e->last_error, $e->attempt, $e->lease_owner, $e->recoveries]);
+        Queue::assertPushed(BuildCompanyDataExportJob::class, 1);
         $this->assertSame([], $this->exportFiles($e));
+        // budget exhausted : FAILED with its stable code
+        config(['company_lifecycle.export.max_attempts' => 2]);
+        $e = $this->deliver($e);
+        $this->assertSame([CompanyDataExport::FAILED, 'insufficient_disk', 0], [$e->status, $e->error, $e->attempt]);
+        Queue::assertPushed(BuildCompanyDataExportJob::class, 1);
     }
 
     public function test_capacity_becoming_insufficient_during_the_generation_fails_without_publication(): void
@@ -340,6 +347,7 @@ class Adr974VolumesTest extends TestCase
         ExtractCapacity::$freeSpace = function () use (&$calls) {
             return ++$calls > 4 ? 10.0 : (float) PHP_INT_MAX; // enough at first, then the disk fills up (another process)
         };
+        config(['company_lifecycle.export.max_attempts' => 1]); // no recovery here : the failure itself (ADR-974.5 tests the re-attempts)
         $e = $this->deliver($this->pending());
         $this->assertSame([CompanyDataExport::FAILED, 'insufficient_disk', 1], [$e->status, $e->error, $e->attempt]);
         $this->assertGreaterThan(4, $calls, 'checked again during the generation');
@@ -487,16 +495,16 @@ class Adr974VolumesTest extends TestCase
         file_put_contents($blocker, 'a file, not a directory');
         config(['company_lifecycle.export.machine_lock' => $blocker.'/sub/generation.lock']);
         $e = $this->pending('t1');
+        Queue::fake();
         try {
-            (new BuildCompanyDataExportJob($e->id, 't1'))->handle($this->service);
-            $this->fail('never continued without protection');
-        } catch (ExtractLockUnavailable) {
-            (new BuildCompanyDataExportJob($e->id, 't1'))->failed(null); // what the worker does
+            (new BuildCompanyDataExportJob($e->id, 't1'))->handle($this->service); // never continued without protection
         } finally {
             unlink($blocker);
         }
         $e->refresh();
-        $this->assertSame([CompanyDataExport::FAILED, 'job_failed', 0], [$e->status, $e->error, $e->attempt]);
+        // ADR-974.5 : a configuration error is definitive — no claim, no re-attempt
+        $this->assertSame([CompanyDataExport::FAILED, 'lock_unavailable', 0, 0], [$e->status, $e->error, $e->attempt, $e->recoveries]);
+        Queue::assertNothingPushed();
     }
 
     public function test_two_environments_with_distinct_databases_share_one_generator(): void

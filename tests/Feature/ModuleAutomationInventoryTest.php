@@ -31,7 +31,7 @@ class ModuleAutomationInventoryTest extends TestCase
 
     /** not blocked on purpose — finishing what was engaged, protecting, keeping the law */
     private const NOT_BLOCKED = [
-        'finalisation' => ['workforce:apply-departures', 'workforce:apply-amendments', 'leave:consume-due', 'workforce:signature-expire', 'workforce:flush-planning-notifications'],
+        'finalisation' => ['company-exports:reconcile', 'workforce:apply-departures', 'workforce:apply-amendments', 'leave:consume-due', 'workforce:signature-expire', 'workforce:flush-planning-notifications'],
         'security' => ['onboarding:expire', 'onboarding:scan-uploads', 'members:invitations-expire'],
         'retention' => ['workforce:purge-time-positions', 'referrals:purge', 'onboarding:retention', 'company-exports:prune', 'devices:prune'],
         'platform_or_core' => ['modules:record-states', 'scheduler:heartbeat', 'markets:social-model-sync', 'live:dispatch-pending', 'fx:rates-sync', 'billing:renew', 'billing:process-dunning',

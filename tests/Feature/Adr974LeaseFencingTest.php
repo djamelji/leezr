@@ -90,6 +90,14 @@ class Adr974LeaseFencingTest extends TestCase
         });
     }
 
+    /** ADR-974.5 — never a « ready » notice for a stale / failed attempt ; a definitive failure is told exactly once */
+    private function onlyTheFailureNotice(int $failures): void
+    {
+        Notification::assertSentTimes(CompanyDataExportReadyNotification::class, 0);
+        Notification::assertSentTimes(\App\Notifications\DataExport\CompanyDataExportFailedNotification::class, $failures);
+        Notification::assertCount($failures);
+    }
+
     private function exportFiles(CompanyDataExport $e): array
     {
         return Storage::disk('local')->allFiles('company-exports/'.$e->company_id.'/'.$e->id);
@@ -223,7 +231,7 @@ class Adr974LeaseFencingTest extends TestCase
         $this->assertSame('deadline', $row->error);
         $this->assertSame([$other], $this->exportFiles($e), 'only its own archive removed');
         $this->assertSame(0, StoredFile::count());
-        Notification::assertNothingSent();
+        $this->onlyTheFailureNotice(1); // ADR-974.5 : a definitive failure is told once
     }
 
     public function test_a_lost_lease_during_a_real_build_publishes_nothing_and_keeps_other_files(): void
@@ -310,7 +318,7 @@ class Adr974LeaseFencingTest extends TestCase
         $this->assertSame([], $this->exportFiles($e), 'its own unpublished archive removed');
         $this->assertSame(0, StoredFile::count());
         $this->assertSame(0, $this->usage());
-        Notification::assertNothingSent();
+        $this->onlyTheFailureNotice($row->status === 'failed' ? 1 : 0); // never « ready » ; a failure told once (ADR-974.5)
         $this->assertSame(0, CompanyAuditLog::where('action', 'company_export.ready')->count());
         if ($row->attempt === 2) {
             $this->assertSame('running', $row->status, 'the newer attempt is untouched');
@@ -350,7 +358,7 @@ class Adr974LeaseFencingTest extends TestCase
         $this->assertSame(0, StoredFile::count(), 'no orphan registry row');
         $this->assertSame(0, $this->usage(), 'nothing counted');
         $this->assertSame([], $this->exportFiles($e), 'the unpublished file removed by its owner');
-        Notification::assertNothingSent();
+        $this->onlyTheFailureNotice(1);
         $this->assertSame(0, CompanyAuditLog::where('action', 'company_export.ready')->count());
     }
 
@@ -400,7 +408,7 @@ class Adr974LeaseFencingTest extends TestCase
         $this->assertSame(0, (int) $e->fresh()->attempt);
         $this->assertSame([], $this->exportFiles($e));
         $this->assertSame(0, StoredFile::count());
-        Notification::assertNothingSent();
+        $this->onlyTheFailureNotice(1);
     }
 
     // ── reconciliation ──────────────────────────────────────────────────────────────────────────────────────────────

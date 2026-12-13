@@ -385,6 +385,15 @@ class ScheduledTaskRegistry
             'cron' => '30 3 * * *',
             'expected_interval_minutes' => 1440,
         ],
+        // ADR-974.5 — company data extractions : interrupted builds recovered (new attempt or failure), their files cleaned safely
+        'company-exports:reconcile' => [
+            'command' => 'company-exports:reconcile',
+            'description' => 'automations.tasks.companyExportsReconcile',
+            'category' => 'system',
+            'frequency' => 'every5min',
+            'cron' => '*/5 * * * *',
+            'expected_interval_minutes' => 5,
+        ],
         'onboarding:expire' => [
             'command' => 'onboarding:expire',
             'description' => 'automations.tasks.onboardingExpire',

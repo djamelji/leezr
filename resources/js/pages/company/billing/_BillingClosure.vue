@@ -370,6 +370,13 @@ const undoCancel = async () => {
                           {{ t(`companyClosure.export.statuses.${e.status}`) }}
                         </VChip>
                         <div
+                          v-if="e.retry"
+                          class="text-caption text-medium-emphasis"
+                          :data-test="`closure-export-retry-${e.id}`"
+                        >
+                          {{ t(e.retry.state === 'running' ? 'companyClosure.export.retryRunning' : 'companyClosure.export.retryScheduled', { n: e.retry.attempt, of: e.retry.of }) }}
+                        </div>
+                        <div
                           v-if="e.recipient"
                           class="text-caption text-medium-emphasis"
                         >

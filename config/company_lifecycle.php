@@ -30,6 +30,12 @@ return [
         // release directory, never deleted ; empty = storage/app/locks (shared storage, stable across releases). A delivery
         // finding it held is replaced by one delayed delivery (retry + jitter seconds), never failed for waiting.
         'machine_lock' => env('COMPANY_EXPORT_MACHINE_LOCK'),
+        // ADR-974.5 (P1c-5.6) — recovery after interruption : at most max_attempts generations per request (a temporary failure
+        // — abandoned build, lost delivery, database connection, disk short of space — re-queues after retry_delays[n] + jitter
+        // seconds ; a definitive one fails at once). Every new attempt regenerates everything.
+        'max_attempts' => (int) env('COMPANY_EXPORT_MAX_ATTEMPTS', 3),
+        'retry_delays' => [120, 600],
+        'retry_jitter_seconds' => (int) env('COMPANY_EXPORT_RETRY_JITTER_SECONDS', 30),
         'lock_retry_seconds' => (int) env('COMPANY_EXPORT_LOCK_RETRY_SECONDS', 45),
         'lock_retry_jitter_seconds' => (int) env('COMPANY_EXPORT_LOCK_RETRY_JITTER_SECONDS', 15),
     ],
