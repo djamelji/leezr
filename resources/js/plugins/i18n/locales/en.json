@@ -20152,7 +20152,18 @@
       "unverified_right": "To check: no subscription found"
     },
     "inService": "In service",
-    "notInService": "Not in service"
+    "notInService": "Not in service",
+    "lifecycle": {
+      "title_deactivate": "Deactivate “{module}” for this company",
+      "title_activate": "Activate “{module}” for this company",
+      "goesWith": "These features depend on it and will be deactivated with it: {list}.",
+      "cascade": "I confirm deactivating these features",
+      "billedUntil": "Paid option: it stays available to the company until {date}, then is not renewed.",
+      "confirm_deactivate": "Deactivate",
+      "confirm_activate": "Activate",
+      "cancelScheduled": "Cancel scheduling",
+      "done": "Change saved."
+    }
   },
   "nextDue": {
     "title": "Next due date",

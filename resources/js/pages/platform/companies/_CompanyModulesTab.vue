@@ -13,9 +13,9 @@ const props = defineProps({
   loadingKey: { type: String, default: null },
 })
 
-const emit = defineEmits(['toggle'])
+const emit = defineEmits(['toggle', 'cancelLifecycle'])
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { moduleName } = useCatalogText()
 
 const STATE = {
@@ -36,6 +36,9 @@ const companySees = m => {
 
   return s ? { text: t(`companyModules.${s.key}`), color: s.color } : { text: m.display_state, color: 'secondary' }
 }
+
+// P3-c — a scheduled change and the archived state, said as on the Company side
+const fmt = d => (d ? new Date(d).toLocaleDateString(locale.value, { year: 'numeric', month: 'long', day: 'numeric' }) : '')
 
 const PLAN = { pro: 'platformModules.pro', business: 'platformModules.business' }
 
@@ -153,6 +156,40 @@ const rows = computed(() => props.modules
               data-test="module-company-sees"
             >
               {{ companySees(mod).text }}
+            </VChip>
+            <div
+              v-if="mod.lifecycle"
+              class="d-flex align-center flex-wrap gap-1 mt-1"
+            >
+              <VChip
+                :color="mod.lifecycle.action === 'deactivate' ? 'warning' : 'info'"
+                size="small"
+                label
+                :data-test="`module-lifecycle-${mod.key}`"
+              >
+                {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: fmt(mod.lifecycle.effective_at) }) }}
+              </VChip>
+              <VBtn
+                v-if="canManage"
+                size="x-small"
+                variant="text"
+                :loading="loadingKey === mod.key"
+                :data-test="`module-lifecycle-cancel-${mod.key}`"
+                @click="emit('cancelLifecycle', mod)"
+              >
+                {{ t('platformCompanyModules.lifecycle.cancelScheduled') }}
+              </VBtn>
+            </div>
+            <VChip
+              v-else-if="mod.lifecycle_state === 'archived'"
+              color="secondary"
+              size="small"
+              label
+              prepend-icon="tabler-archive"
+              class="mt-1"
+              :data-test="`module-archived-${mod.key}`"
+            >
+              {{ t('companyModules.history.archived') }}
             </VChip>
           </td>
           <td

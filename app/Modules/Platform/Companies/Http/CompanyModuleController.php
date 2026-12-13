@@ -51,7 +51,11 @@ class CompanyModuleController
     {
         $company = Company::findOrFail($companyId);
         // P3-a — the same lifecycle as the company : a paid add-on stays available until the end of its paid period
-        $result = ModuleLifecycle::deactivate($company, $key, $request->boolean('cascade'), null, null, $request->user()?->id);
+        // P3-c — the same lifecycle and the same choices as the company : cascade confirmed, a chosen date (a module not
+        // billed on its own), a paid add-on kept until the end of its paid period
+        $request->validate(['effective_at' => ['nullable', 'date']]);
+        $at = $request->filled('effective_at') ? \Carbon\Carbon::parse($request->input('effective_at'))->startOfDay() : null;
+        $result = ModuleLifecycle::deactivate($company, $key, $request->boolean('cascade'), $at, null, $request->user()?->id);
         if ($result['success'] && isset($result['data']['scheduled'])) {
             app(AuditLogger::class)->logPlatform(AuditAction::MODULE_LIFECYCLE_SCHEDULED, 'company_module', "{$company->id}:{$key}",
                 ['metadata' => ['company_id' => $company->id, 'module_key' => $key, ...$result['data']['scheduled']]]);
@@ -74,6 +78,51 @@ class CompanyModuleController
         }
 
         return response()->json(self::explained($company, $result['data']), $result['status']);
+    }
+
+    /**
+     * P3-c — what deactivating this module would do for this company, BEFORE it is done (the Company dialog's own sources) :
+     * the modules that go with it, what is in progress or issued (nothing deleted), and whether a paid period keeps it.
+     */
+    public function deactivationImpact(int $companyId, string $key): JsonResponse
+    {
+        $company = Company::findOrFail($companyId);
+        $impact = (new \App\Core\Modules\Setup\ModuleSetupService($company))->deactivationImpact($key);
+        $paid = collect($impact['modules'])->map(fn ($k) => ModuleLifecycle::paidThrough($company, $k))->filter();
+
+        return response()->json($impact + [
+            'dependents' => array_values(array_diff($impact['modules'], [$key])),
+            'billed' => $paid->isNotEmpty(),
+            'active_until' => $paid->max()?->toIso8601String(),
+            'lifecycle' => ModuleLifecycle::pending($company, $key)?->summary(),
+        ]);
+    }
+
+    /** P3-c — cancels a scheduled activation or deactivation (the Company's own action, audited as Platform) */
+    public function cancelLifecycle(Request $request, int $companyId, string $key): JsonResponse
+    {
+        $company = Company::findOrFail($companyId);
+        $result = ModuleLifecycle::cancel($company, $key);
+        if ($result['success']) {
+            app(AuditLogger::class)->logPlatform(AuditAction::MODULE_LIFECYCLE_CANCELLED, 'company_module', "{$company->id}:{$key}",
+                ['metadata' => ['company_id' => $company->id, 'module_key' => $key]]);
+        }
+
+        return response()->json(self::explained($company, $result['data'] + ['modules' => true]), $result['status']);
+    }
+
+    /** P3-c — an activation on a chosen date (re-checked then : price, dependencies, rights) — as on the Company side */
+    public function scheduleActivation(Request $request, int $companyId, string $key): JsonResponse
+    {
+        $company = Company::findOrFail($companyId);
+        $request->validate(['effective_at' => ['required', 'date']]);
+        $result = ModuleLifecycle::scheduleActivation($company, $key, \Carbon\Carbon::parse($request->input('effective_at'))->startOfDay(), null, $request->user()?->id);
+        if ($result['success']) {
+            app(AuditLogger::class)->logPlatform(AuditAction::MODULE_LIFECYCLE_SCHEDULED, 'company_module', "{$company->id}:{$key}",
+                ['metadata' => ['company_id' => $company->id, 'module_key' => $key, ...($result['data']['scheduled'] ?? [])]]);
+        }
+
+        return response()->json(self::explained($company, $result['data'] + ['modules' => true]), $result['status']);
     }
 
     /** ADR-962.40 — Platform receives the explained module list (why, decision, alerts), never the bare company payload */

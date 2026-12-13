@@ -251,4 +251,42 @@ class P3aModuleLifecycleTest extends TestCase
         $this->assertTrue(ModuleGate::isActive($this->company->fresh(), 'logistics_shipments'));
         $this->assertSame((string) $admin->id, (string) ModuleLifecycleIntent::withoutGlobalScopes()->first()->requested_by_platform_user_id);
     }
+
+    private function platformAdmin(string $role = 'super_admin')
+    {
+        $admin = \App\Platform\Models\PlatformUser::factory()->create();
+        $admin->roles()->attach(\App\Platform\Models\PlatformRole::where('key', $role)->first());
+
+        return $this->actingAs($admin, 'platform');
+    }
+
+    /** P3-c — Platform : the impact before acting, a chosen date for an unbilled module, cancellation, a scheduled activation, all audited */
+    public function test_the_platform_offers_the_same_choices_with_its_own_audit(): void
+    {
+        $this->active('logistics_shipments');
+        $base = "/api/platform/companies/{$this->company->id}/modules";
+
+        $impact = $this->platformAdmin()->getJson("{$base}/logistics_shipments/deactivation-impact")->assertOk()->json();
+        $this->assertSame('logistics_shipments', $impact['modules'][0]);
+        $this->assertFalse($impact['billed']);
+        $this->assertNull($impact['lifecycle']);
+
+        $date = now()->addDays(10)->toDateString();
+        $this->platformAdmin()->putJson("{$base}/logistics_shipments/disable", ['effective_at' => $date])
+            ->assertOk()->assertJsonPath('scheduled.timing', ModuleLifecycleIntent::CHOSEN_DATE);
+        $this->assertTrue(ModuleGate::isActive($this->company->fresh(), 'logistics_shipments'));
+        $row = collect($this->platformAdmin()->getJson("{$base}/logistics_shipments/deactivation-impact")->json());
+        $this->assertSame('deactivate', $row['lifecycle']['action']);
+
+        $this->platformAdmin()->postJson("{$base}/logistics_shipments/lifecycle/cancel")->assertOk();
+        $this->assertSame(0, ModuleLifecycleIntent::withoutGlobalScopes()->scheduled()->count());
+
+        // a past date is refused ; a module already active cannot be scheduled for activation
+        $this->platformAdmin()->putJson("{$base}/logistics_shipments/disable", ['effective_at' => now()->subDay()->toDateString()])->assertStatus(422);
+        $this->platformAdmin()->postJson("{$base}/logistics_shipments/schedule-activation", ['effective_at' => $date])->assertStatus(422);
+
+        $this->assertTrue(\App\Core\Audit\PlatformAuditLog::where('action', \App\Core\Audit\AuditAction::MODULE_LIFECYCLE_SCHEDULED)->exists());
+        $this->assertTrue(\App\Core\Audit\PlatformAuditLog::where('action', \App\Core\Audit\AuditAction::MODULE_LIFECYCLE_CANCELLED)->exists());
+    }
+
 }

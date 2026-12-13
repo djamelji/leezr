@@ -102,8 +102,19 @@ export const usePlatformCompaniesStore = defineStore('platformCompanies', {
       return await $platformApi(`/companies/${companyId}/modules/${moduleKey}/enable`, { method: 'PUT' })
     },
 
-    async disableModule(companyId, moduleKey) {
-      return await $platformApi(`/companies/${companyId}/modules/${moduleKey}/disable`, { method: 'PUT' })
+    // P3-c — the confirmed cascade and a chosen date go with the request (the server decides and audits)
+    async disableModule(companyId, moduleKey, { cascade = false, effectiveAt = null } = {}) {
+      const body = { ...(cascade ? { cascade: true } : {}), ...(effectiveAt ? { 'effective_at': effectiveAt } : {}) }
+
+      return await $platformApi(`/companies/${companyId}/modules/${moduleKey}/disable`, { method: 'PUT', body: Object.keys(body).length ? body : undefined })
+    },
+
+    async scheduleModuleActivation(companyId, moduleKey, effectiveAt) {
+      return await $platformApi(`/companies/${companyId}/modules/${moduleKey}/schedule-activation`, { method: 'POST', body: { 'effective_at': effectiveAt } })
+    },
+
+    async cancelModuleLifecycle(companyId, moduleKey) {
+      return await $platformApi(`/companies/${companyId}/modules/${moduleKey}/lifecycle/cancel`, { method: 'POST' })
     },
 
     // ─── Payment Methods (Phase 2.3) ───────────────

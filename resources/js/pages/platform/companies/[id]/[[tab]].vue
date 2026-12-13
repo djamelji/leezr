@@ -11,6 +11,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { formatDate } from '@/utils/datetime'
 import { formatMoney } from '@/utils/money'
 import CompanyModulesTab from '../_CompanyModulesTab.vue'
+import CompanyModuleLifecycleDialog from '../_CompanyModuleLifecycleDialog.vue'
 import { usePlatformCompaniesStore } from '@/modules/platform-admin/companies/companies.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
@@ -425,20 +426,19 @@ const reactivate = async () => {
 // ─── Module toggle ──────────────────────────────────
 const moduleToggleLoading = ref(null)
 
-const toggleModule = async mod => {
+// P3-c — switching off (or on) goes through the lifecycle dialog : impact, confirmed cascade, now or a chosen date.
+// Switching a module whose deactivation is scheduled back on keeps it (the server cancels the scheduling).
+const lifecycleModule = ref(null)
+const lifecycleAction = ref('deactivate')
+
+const runModule = async (mod, call) => {
   moduleToggleLoading.value = mod.key
-
   try {
-    let data
-    if (mod.is_enabled_for_company) {
-      data = await companiesStore.disableModule(company.value.id, mod.key)
-    }
-    else {
-      data = await companiesStore.enableModule(company.value.id, mod.key)
-    }
+    const data = await call()
 
-    modules.value = data.modules
-    toast(data.message, 'success')
+    if (data?.modules) modules.value = data.modules
+    toast(data?.message || t('platformCompanyModules.lifecycle.done'), 'success')
+    lifecycleModule.value = null
   }
   catch (error) {
     toast(error?.data?.message || t('platformCompanyDetail.failedToToggleModule'), 'error')
@@ -447,6 +447,26 @@ const toggleModule = async mod => {
     moduleToggleLoading.value = null
   }
 }
+
+const toggleModule = mod => {
+  if (mod.lifecycle?.action === 'deactivate')
+    return runModule(mod, () => companiesStore.enableModule(company.value.id, mod.key))
+  lifecycleAction.value = mod.is_enabled_for_company ? 'deactivate' : 'activate'
+  lifecycleModule.value = mod
+}
+
+const confirmLifecycle = ({ cascade, effectiveAt }) => {
+  const mod = lifecycleModule.value
+  if (!mod) return
+  if (lifecycleAction.value === 'deactivate')
+    return runModule(mod, () => companiesStore.disableModule(company.value.id, mod.key, { cascade, effectiveAt }))
+
+  return runModule(mod, () => (effectiveAt
+    ? companiesStore.scheduleModuleActivation(company.value.id, mod.key, effectiveAt)
+    : companiesStore.enableModule(company.value.id, mod.key)))
+}
+
+const cancelModuleLifecycle = mod => runModule(mod, () => companiesStore.cancelModuleLifecycle(company.value.id, mod.key))
 
 
 // ─── ADR-821 : synthèse ─────────────────────────────
@@ -974,6 +994,15 @@ watchEffect(() => {
                 :can-see-amounts="tabAllowed('billing')"
                 :loading-key="moduleToggleLoading"
                 @toggle="toggleModule"
+                @cancel-lifecycle="cancelModuleLifecycle"
+              />
+              <CompanyModuleLifecycleDialog
+                :company-id="company.id"
+                :module="lifecycleModule"
+                :action="lifecycleAction"
+                :busy="!!moduleToggleLoading"
+                @close="lifecycleModule = null"
+                @confirm="confirmLifecycle"
               />
             </VWindowItem>
 

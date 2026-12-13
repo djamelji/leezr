@@ -20181,7 +20181,18 @@
       "unverified_right": "À vérifier : aucune souscription trouvée"
     },
     "inService": "En service",
-    "notInService": "Pas en service"
+    "notInService": "Pas en service",
+    "lifecycle": {
+      "title_deactivate": "Désactiver « {module} » pour cette entreprise",
+      "title_activate": "Activer « {module} » pour cette entreprise",
+      "goesWith": "Ces fonctionnalités en dépendent et seront désactivées avec elle : {list}.",
+      "cascade": "Je confirme la désactivation de ces fonctionnalités",
+      "billedUntil": "Option payée : elle reste disponible pour l'entreprise jusqu'au {date}, puis n'est pas renouvelée.",
+      "confirm_deactivate": "Désactiver",
+      "confirm_activate": "Activer",
+      "cancelScheduled": "Annuler la programmation",
+      "done": "Modification enregistrée."
+    }
   },
   "nextDue": {
     "title": "Prochaine échéance",

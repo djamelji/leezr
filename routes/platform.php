@@ -181,6 +181,9 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
             Route::post('/companies/{id}/payment-methods/confirm', [CompanySubscriptionAdminController::class, 'confirmPaymentMethod']);
             Route::put('/companies/{id}/modules/{key}/enable', [CompanyModuleController::class, 'enable']);
             Route::put('/companies/{id}/modules/{key}/disable', [CompanyModuleController::class, 'disable']);
+            Route::get('/companies/{id}/modules/{key}/deactivation-impact', [CompanyModuleController::class, 'deactivationImpact']); // P3-c
+            Route::post('/companies/{id}/modules/{key}/lifecycle/cancel', [CompanyModuleController::class, 'cancelLifecycle'])->middleware('throttle:20,1'); // P3-c
+            Route::post('/companies/{id}/modules/{key}/schedule-activation', [CompanyModuleController::class, 'scheduleActivation'])->middleware('throttle:20,1'); // P3-c
         });
     });
 
