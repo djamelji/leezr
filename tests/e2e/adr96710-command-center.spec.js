@@ -137,6 +137,7 @@ test('1. a paired screen becomes the Command Center : LIVE on the real transport
 
 test('2. a real payment : signal, refreshed value, celebration — once', async () => {
   await tv.locator('[data-test="cockpit-view-overview"]').click()
+  await expect(tv.locator('[data-test="cockpit-grid"]')).toHaveAttribute('data-settled', 'true', { timeout: 10_000 }) // the entry count-up is over
 
   const before = await tv.locator('[data-test="cockpit-tile-billing.collected_month"] [data-test="cockpit-value"]').innerText()
   const t0 = Date.now()
