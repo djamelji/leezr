@@ -351,14 +351,20 @@ class Adr9671DevicePairingTest extends TestCase
 
     // ── coverage ─────────────────────────────────────────────────────────────
 
+    // ADR-967.15 : a business right withdrawn removes the capabilities it covered (here the only one : the device becomes
+    // the generic display, still authenticated) ; the fundamental authorisation lost stays strict (deletion test below)
     public function test_a_right_withdrawn_without_any_event_is_enforced_at_the_next_request(): void
     {
         [$device, $access, , $op] = $this->paired();
         $op->roles()->first()->permissions()->detach(PlatformPermission::where('key', 'view_billing')->value('id'));   // no hook, no event
-        $this->asDevice($access)->getJson('/api/device/me')->assertStatus(401);
+        $this->asDevice($access)->getJson('/api/device/me')->assertOk();
+        $device->refresh();
+        // only the fixture application is declared here (no generic display registered) : it keeps it, with nothing to show
+        $this->assertSame(['screen', ['device.config.read', 'device.heartbeat']], [$device->application_key, $device->capabilities]);
+        $this->assertSame(1, PlatformAuditLog::where('action', AuditAction::DEVICE_CAPABILITIES_WITHDRAWN)->count());
     }
 
-    public function test_rbac_change_through_the_role_api_suspends_and_restoring_rights_does_not_reactivate(): void
+    public function test_rbac_change_through_the_role_api_withdraws_and_restoring_rights_does_not_restore(): void
     {
         [$device, $access, , $op] = $this->paired();
         $role = $op->roles()->first();
@@ -367,13 +373,14 @@ class Adr9671DevicePairingTest extends TestCase
         $keep = PlatformPermission::whereIn('key', ['manage_devices', 'view_devices'])->pluck('id')->all();
 
         $this->actingAs($admin, 'platform')->putJson("/api/platform/roles/{$role->id}", ['name' => $role->name, 'permissions' => $keep])->assertOk();
-        $this->assertSame(DeviceStatus::SUSPENDED, $device->fresh()->status);
-        $log = PlatformAuditLog::where('action', AuditAction::DEVICE_COVERAGE_LOST)->first();
+        $this->assertSame(DeviceStatus::ACTIVE, $device->fresh()->status, 'a business right lost never suspends the device');
+        $this->assertNotContains('screen.finance', $device->fresh()->capabilities);
+        $log = PlatformAuditLog::where('action', AuditAction::DEVICE_CAPABILITIES_WITHDRAWN)->first();
         $this->assertSame(['system', null], [$log->actor_type, $log->actor_id], 'never attributed to the admin who edited the role');
 
         $this->actingAs($admin, 'platform')->putJson("/api/platform/roles/{$role->id}", ['name' => $role->name,
             'permissions' => [...$keep, PlatformPermission::where('key', 'view_billing')->value('id')]])->assertOk();
-        $this->assertSame(DeviceStatus::SUSPENDED, $device->fresh()->status, 'no automatic reactivation');
+        $this->assertNotContains('screen.finance', $device->fresh()->capabilities, 'no automatic restoration');
     }
 
     public function test_deleting_the_responsible_operator_cuts_the_device(): void
@@ -484,11 +491,18 @@ class Adr9671DevicePairingTest extends TestCase
         $this->assertSame(0, Device::count());
     }
 
-    public function test_refresh_is_refused_once_the_grant_is_no_longer_covered(): void
+    // ADR-967.15 : the refresh withdraws what is no longer covered and goes on ; the responsible gone, it is refused
+    public function test_refresh_withdraws_what_is_no_longer_covered_and_is_refused_once_the_responsible_is_gone(): void
     {
         [$device, , $refresh, $op] = $this->paired();
         $op->roles()->first()->permissions()->detach(PlatformPermission::where('key', 'view_billing')->value('id'));
-        $this->postJson('/api/device/token/refresh', ['refresh_token' => $refresh])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $next = $this->postJson('/api/device/token/refresh', ['refresh_token' => $refresh])->assertOk()->json('refresh_token');
+        $this->assertNotContains('screen.finance', $device->fresh()->capabilities);
+
+        $op->roles()->detach();
+        $op->delete();
+        $this->flushHeaders();
+        $this->postJson('/api/device/token/refresh', ['refresh_token' => $next])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
     }
 
     public function test_an_old_secret_of_a_closed_family_can_not_suspend_a_re_paired_device(): void

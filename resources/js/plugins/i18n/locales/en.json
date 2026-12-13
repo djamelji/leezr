@@ -7132,6 +7132,7 @@
         "repair_approved": "Re-pairing approved",
         "responsibility_transferred": "Device responsibility transferred",
         "coverage_lost": "Device suspended: responsible operator's rights withdrawn",
+        "capabilities_withdrawn": "Device content reduced: responsible operator's rights withdrawn",
         "refresh_reuse_detected": "Device suspended: token reuse detected",
         "capabilities_changed": "Device content changed",
         "application_changed": "Device application changed",

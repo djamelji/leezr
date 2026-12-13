@@ -21,6 +21,12 @@ return [
         'platform' => \App\Modules\Platform\Devices\PlatformDeviceCoveragePolicy::class,
     ],
 
+    // ADR-967.15 — the application a device of the scope falls back to when every capability of its own application was
+    // withdrawn (its responsible operator lost the rights) : the generic Leezr waiting screen, still active
+    'generic_applications' => [
+        'platform' => 'display_shell',
+    ],
+
     'pairing' => [
         'expires_in' => (int) env('DEVICES_PAIRING_EXPIRES_IN', 600),   // seconds a user code stays valid
         'interval' => (int) env('DEVICES_PAIRING_INTERVAL', 5),         // minimal polling interval of the device

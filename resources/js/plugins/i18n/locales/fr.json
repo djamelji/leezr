@@ -7132,6 +7132,7 @@
         "repair_approved": "Réappairage approuvé",
         "responsibility_transferred": "Responsable de l'appareil transféré",
         "coverage_lost": "Appareil suspendu : droits du responsable retirés",
+        "capabilities_withdrawn": "Contenu de l'appareil réduit : droits du responsable retirés",
         "refresh_reuse_detected": "Appareil suspendu : réutilisation de jeton détectée",
         "capabilities_changed": "Contenu de l'appareil modifié",
         "application_changed": "Application de l'appareil modifiée",

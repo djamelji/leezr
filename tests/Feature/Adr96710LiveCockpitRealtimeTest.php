@@ -259,10 +259,11 @@ class Adr96710LiveCockpitRealtimeTest extends TestCase
         $page2 = $this->asDevice($access)->getJson('/api/device/cockpit/events?since='.$start['cursor'])->json();
         $this->assertSame(['payment.succeeded'], array_column($page2['events'], 'type'));
 
-        // a display shell device is not a cockpit : its cockpit grants are no longer covered by its application → refused
-        // by device.auth before reaching the feed
+        // a display shell device is not a cockpit : its cockpit grants are not declared by its application → withdrawn at
+        // its next request (ADR-967.15), and the cockpit feed refuses another application
         $device->forceFill(['application_key' => 'display_shell'])->save();
-        $this->asDevice($access)->getJson('/api/device/cockpit/events')->assertUnauthorized();
+        $this->asDevice($access)->getJson('/api/device/cockpit/events')->assertForbidden()->assertJsonPath('error', 'application_mismatch');
+        $this->assertSame(['device.config.read', 'device.heartbeat'], $device->fresh()->capabilities);
     }
 
     public function test_channel_authorisation_device_and_platform_only_when_realtime_is_enabled(): void

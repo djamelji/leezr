@@ -191,16 +191,17 @@ test('5. module off : the screen shows nothing ; back on : the metrics come back
   await expect(screenA).toHaveURL(/\/display\/live-cockpit$/)
 })
 
-test('6. a right withdrawn from the responsible operator empties the screen and releases the wake lock', async () => {
+test('6. a right withdrawn from the responsible operator removes only the indicators it covered ; the screen goes on', async () => {
   setPerm('view_billing', false)
   try {
     await screenA.reload({ waitUntil: 'networkidle' })
 
-    // coverage lost : the device is suspended, the shell drops its credentials and starts a new pairing at once
-    await expect.poll(async () => ['repair', 'pairing'].includes(await screenA.locator('[data-test="display-state"]').getAttribute('data-state')), { timeout: 90_000 }).toBe(true)
-    await expect(tiles(screenA)).toHaveCount(0)
-    await expect(screenA).toHaveURL(/\/display$/) // authentication definitively refused : back to the entry point
-    await expect(screenA.locator('[data-test="display-wake-lock"]')).toHaveCount(0)
+    // ADR-967.15 : the billing indicators are withdrawn (audited, the configuration version moves) ; the screen stays
+    // paired, authenticated, on its page, with the indicator its responsible still covers — never a re-pairing
+    await expect.poll(() => tileKeys(screenA), { timeout: 90_000, intervals: [2000] }).toEqual(['companies.total'])
+    await expect(screenA).toHaveURL(/\/display\/live-cockpit$/)
+    await expect(screenA.locator('[data-test="display-state"]')).toHaveAttribute('data-state', 'connected')
+    expect(php(`echo \\App\\Core\\Devices\\Models\\Device::where('public_id', '${deviceId('LC12 Écran direction').trim()}')->value('status');`).trim()).toBe('active')
     await shot(screenA, '07-screen-right-withdrawn')
 
     // the phone holds only view_companies metrics : unaffected. Proven on a FULL round trip made after the withdrawal
@@ -215,6 +216,12 @@ test('6. a right withdrawn from the responsible operator empties the screen and 
   finally {
     setPerm('view_billing', true)
   }
+
+  // the right given back never restores a withdrawn indicator : an operator must grant it again (fresh second factor)
+  await screenA.reload({ waitUntil: 'networkidle' })
+  await expect(screenA).toHaveURL(/\/display\/live-cockpit$/, { timeout: 60_000 })
+  await screenA.waitForTimeout(3000)
+  expect(await tileKeys(screenA)).toEqual(['companies.total'])
 })
 
 test('7. revocation : the screen is emptied ; a browser without the Wake Lock API says so', async () => {

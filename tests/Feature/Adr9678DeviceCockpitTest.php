@@ -186,7 +186,16 @@ class Adr9678DeviceCockpitTest extends TestCase
         [, $access] = $this->screen($op, ['billing.mrr']);
         $this->metrics($access)->assertOk();
         $op->roles()->first()->permissions()->detach(PlatformPermission::where('key', 'view_billing')->value('id'));
-        $this->metrics($access)->assertStatus(401)->assertJsonMissingPath('metrics');
+        // ADR-967.15 : its only indicator withdrawn, the screen becomes the generic display — no cockpit data at all
+        $this->metrics($access)->assertStatus(403)->assertJsonMissingPath('metrics');
+    }
+
+    public function test_a_right_withdrawn_keeps_the_screen_with_its_other_indicators(): void
+    {
+        $op = $this->operator(['manage_devices', 'view_devices', 'view_billing', 'view_companies']);
+        [, $access] = $this->screen($op, ['billing.mrr', 'companies.total']);
+        $op->roles()->first()->permissions()->detach(PlatformPermission::where('key', 'view_billing')->value('id'));
+        $this->assertSame(['companies.total'], array_column($this->metrics($access)->assertOk()->json('metrics'), 'key'));
     }
 
     public function test_suspension_revocation_and_module_switches_close_the_screen(): void

@@ -38788,3 +38788,44 @@ Until a reliable mechanism lifts this uncertainty (an append-only record of late
 **Tests.** `Adr982DataExtractMemberRequestTest`, `Adr982DataExtractSelectionTest`, `Adr982PlatformDataExtractsTest`, plus the updated provenance and history tests.
 
 **Clôture P2 (2026-12-13).** Livré sur DEV en `5285a77c` : CI distante 49122914262 verte (PHPUnit SQLite, PHPUnit MariaDB, JS) et Build & Deploy DEV 49122914352 vert. Preuve locale : SQLite et MySQL complets (6479 tests chacun), JS 116, mise à niveau depuis `5acaac4a`, E2E `adr982-p2-recipe.spec.js` 3/3 (reprend les parcours des 4 scénarios audit842 désactivés). PROD non concernée (NO-GO PROD maintenu).
+
+### ADR-967.15 — Retrait granulaire des capacités d'un appareil (évolution d'ADR-967.1)
+
+**Contexte.** Diagnostic du P0 de Mission 2 : la recette ADR-967.8 donnait au téléphone « non concerné » un indicateur protégé par `view_billing`. Le retrait de ce droit refusait alors l'appareil ENTIER : 401, puis refresh `invalid_grant` et suspension proactive. L'arbitrage du propriétaire (via ChatGPT) est le suivant : un écran ne doit pas cesser de fonctionner parce qu'un seul indicateur n'est plus couvert. Cette règle vaut aussi pour les futurs écrans Company (pointeuses, restauration, logistique).
+
+**Décision.**
+- L'**autorisation fondamentale** d'un appareil comprend trois conditions :
+  - son application est toujours déclarée ;
+  - son opérateur responsable existe toujours ;
+  - cet opérateur est toujours actif.
+
+  Si l'une manque, le comportement reste strict, comme avant : refus à chaque requête, refresh `invalid_grant` et suspension proactive (`device.coverage_lost`).
+- La **perte d'un ou plusieurs droits métier** retire uniquement les capacités que ces droits couvraient (`DeviceCoverage::withdrawUncovered`, sous verrou). Ce retrait :
+  - incrémente `config_version`, ce qui envoie le signal `config.changed` et recompose l'écran ;
+  - enregistre une révision de configuration avec l'acteur `system` ;
+  - est audité par `device.capabilities_withdrawn` (acteur `system`, liste retirée, avant/après).
+
+  L'appareil reste authentifié et continue avec le reste.
+- **Plus aucune capacité propre à l'application** : l'appareil bascule sur l'application générique de sa portée (`devices.generic_applications`, `display_shell` pour Platform), c'est-à-dire l'écran d'attente Leezr. Il reste actif, et sa présentation (profil, surcharges) est remise à zéro. Si aucune application générique n'est enregistrée, il garde son application sans capacité.
+- **Où la règle s'applique :**
+  - à chaque requête de l'appareil (`DeviceBearerAuthenticator`) ;
+  - à chaque refresh (`DeviceTokens::refresh`) ;
+  - de façon proactive après un changement RBAC (`afterRbacChange`).
+
+  Une demande d'appairage, qui n'est pas encore un appareil, reste en tout ou rien (`grantStillValid`).
+- **Données purgées sur-le-champ :** les flux métriques et événements lisent les capacités sur la ligne de l'appareil à chaque requête. Un fait déjà au journal (par exemple un paiement) n'est donc plus jamais servi après le retrait.
+- **Jamais de restauration automatique :** un droit rendu ne remet aucune capacité. Un opérateur doit l'accorder à nouveau, avec un second facteur récent.
+- **Inchangé :** la révocation (déconnexion complète) et la détection de rejeu du refresh (suspension et alerte).
+
+**Preuves.** `tests/Feature/DeviceCoverageIsolationTest.php` couvre :
+- le retrait partiel, avec 20 rotations de l'écran indépendant ;
+- le retrait proactif ;
+- le retrait total, qui bascule sur l'écran générique ;
+- l'absence de restauration ;
+- la purge des événements déjà au journal ;
+- le cas strict de la perte de l'autorisation fondamentale ;
+- la protection anti-rejeu intacte.
+
+Les tests Adr9671, Adr9678 et Adr96710 sont adaptés à la nouvelle règle, et la recette `adr9678` (scénario 6) aussi : l'écran garde `companies.total`, sans réappairage, et le droit rendu ne restaure rien.
+
+**À arbitrer.** Faut-il qu'une permission de base par application (par exemple `view_live_cockpit` pour le Live Cockpit) fasse partie de l'autorisation fondamentale ? Aujourd'hui, le contrat `DeviceApplication` ne déclare aucune permission de base. L'ajouter imposerait cette permission à tous les responsables d'écrans existants.

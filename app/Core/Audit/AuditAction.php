@@ -215,5 +215,6 @@ final class AuditAction
     public const COCKPIT_PROFILE_UPDATED = 'live_cockpit.profile_updated';
     public const COCKPIT_PROFILE_DELETED = 'live_cockpit.profile_deleted';
     public const DEVICE_COVERAGE_LOST = 'device.coverage_lost';               // system : responsible operator lost a right
+    public const DEVICE_CAPABILITIES_WITHDRAWN = 'device.capabilities_withdrawn'; // system (ADR-967.15) : only the uncovered capabilities removed
     public const DEVICE_REFRESH_REUSE_DETECTED = 'device.refresh_reuse_detected'; // system : compromised refresh chain
 }

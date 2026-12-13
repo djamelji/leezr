@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Core\Audit\AuditAction;
+use App\Core\Audit\PlatformAuditLog;
 use App\Core\Auth\TwoFactorCredential;
 use App\Core\Auth\TwoFactorService;
 use App\Core\Devices\DeviceApplicationRegistry;
 use App\Core\Devices\DeviceCoverage;
 use App\Core\Devices\DeviceStatus;
 use App\Core\Devices\Models\Device;
+use App\Core\Live\Platform\PlatformLiveEvents;
 use App\Core\Modules\ModuleRegistry;
 use App\Core\Security\SecurityAlert;
 use App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication as App;
@@ -21,15 +24,13 @@ use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
- * Mission 2, P0 (ChatGPT) — a right withdrawn from a device's responsible operator stops ONLY the devices holding a
- * capability guarded by that right ; the others keep authenticating and rotating their refresh tokens, again and again.
+ * ADR-967.15 (owner arbitration after the Mission 2 P0 diagnosis) — a right withdrawn from a device's responsible
+ * operator removes ONLY the capabilities it covered ; the device stays authenticated and keeps the rest. Nothing left :
+ * the generic display. The fundamental authorisation lost (responsible gone / inactive, application gone) stays strict.
+ * Never a restoration, never a weakening of the refresh-reuse protection, every withdrawal audited.
  *
- * Root cause of the intermittent ADR-967.8 recipe failure (scenario 6) : the « unaffected » phone held
- * `trials.in_progress`, which is guarded by view_billing (CommercialMetrics) — it WAS concerned. The per-request
- * coverage check (DeviceBearerAuthenticator → DeviceCoverage::deviceStillValid) refused it at its next request and its
- * refresh was refused as invalid (no reuse, no suspension) : the recipe passed only when its assertion ran before the
- * phone's next polling request. Nothing is relaxed here : the dependent device is still refused, the independent one
- * never is, and no refresh-reuse alert is ever raised by a permission change.
+ * History : the intermittent ADR-967.8 recipe failure came from the « unaffected » phone holding `trials.in_progress`
+ * (guarded by view_billing) — it WAS concerned, and ADR-967.1 then refused the whole device.
  */
 class DeviceCoverageIsolationTest extends TestCase
 {
@@ -106,21 +107,46 @@ class DeviceCoverageIsolationTest extends TestCase
         return $this->flushHeaders()->postJson('/api/device/token/refresh', ['refresh_token' => $refresh]);
     }
 
-    public function test_a_withdrawn_right_stops_only_the_devices_whose_capabilities_need_it(): void
+    /** @return list<string> the metric keys the screen receives */
+    private function shown(string $access): array
+    {
+        return array_column($this->metrics($access)->assertOk()->json('metrics'), 'key');
+    }
+
+    private function withdrawBilling(): void
+    {
+        $this->role->permissions()->detach(PlatformPermission::where('key', 'view_billing')->value('id'));   // no RBAC event
+        Cache::flush();
+    }
+
+    private function events(string $access, ?string $since = null): \Illuminate\Testing\TestResponse
+    {
+        app('auth')->forgetGuards();
+
+        return $this->flushHeaders()->withHeaders(['Authorization' => "Bearer $access"])
+            ->getJson('/api/device/cockpit/events'.($since !== null ? '?since='.$since : ''));
+    }
+
+    public function test_a_withdrawn_right_removes_only_the_capabilities_it_covered_and_every_screen_goes_on(): void
     {
         $op = $this->operator();
         $independent = $this->paired($op, ['companies.active', 'companies.by_status']);   // view_companies only
         $recipePhone = $this->paired($op, ['companies.active', 'trials.in_progress']);     // trials.in_progress ← view_billing
         $wall = $this->paired($op, ['companies.total', 'billing.mrr']);
-        foreach ([$independent, $recipePhone, $wall] as $s) {
+        $versions = [];
+        foreach ([$independent, $recipePhone, $wall] as $i => $s) {
             $this->metrics($s['access'])->assertOk();
+            $versions[$i] = (int) $s['device']->fresh()->config_version;
         }
 
-        // the recipe's way : the right removed from the role directly (no RBAC event, the per-request check alone)
-        $this->role->permissions()->detach(PlatformPermission::where('key', 'view_billing')->value('id'));
-        Cache::flush();
+        $this->withdrawBilling();
 
-        // the independent screen : authenticated and rotating, again and again (each new refresh token used once)
+        // the screens holding a billing capability : at their next request (their access token still valid), ONLY that
+        // capability is withdrawn ; they stay authenticated and keep the rest
+        $this->assertSame(['companies.active'], $this->shown($recipePhone['access']));
+        $this->assertSame(['companies.total'], $this->shown($wall['access']));
+
+        // the independent screen : untouched, authenticated and rotating, again and again (each refresh token used once)
         $refresh = $independent['refresh'];
         for ($i = 0; $i < 20; $i++) {
             $this->travel(1)->minutes();
@@ -129,23 +155,112 @@ class DeviceCoverageIsolationTest extends TestCase
             $refresh = $r['refresh_token'];
             $this->metrics($r['access_token'])->assertOk();
         }
+        $this->assertSame($versions[0], (int) $independent['device']->fresh()->config_version, 'nothing withdrawn, nothing moved');
 
-        // the screens holding a billing capability : refused at their next request, refresh invalid — never a reuse,
-        // never a suspension by the per-request check, never an alert
-        foreach ([$recipePhone, $wall] as $s) {
-            $this->metrics($s['access'])->assertUnauthorized();
-            $this->rotate($s['refresh'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
-            $this->assertSame(DeviceStatus::ACTIVE, $s['device']->fresh()->status);
+        // the concerned screens rotate normally afterwards — never a reuse, never a suspension, never an alert
+        foreach ([[$recipePhone, 1, 'trials.in_progress'], [$wall, 2, 'billing.mrr']] as [$s, $i, $gone]) {
+            $d = $s['device']->fresh();
+            $this->assertSame(DeviceStatus::ACTIVE, $d->status);
+            $this->assertNotContains(App::PREFIX.$gone, $d->capabilities);
+            $this->assertSame($versions[$i] + 1, (int) $d->config_version, 'the screen recomposes : its configuration version moved once');
+            $this->rotate($s['refresh'])->assertOk();
         }
         $this->assertSame(0, SecurityAlert::where('alert_type', 'device.refresh_reuse')->count());
 
-        // the proactive re-evaluation (an RBAC change through the product) suspends exactly the uncovered ones
-        $this->assertSame(2, app(DeviceCoverage::class)->afterRbacChange());
-        $this->assertSame(DeviceStatus::ACTIVE, $independent['device']->fresh()->status);
-        $this->assertSame(DeviceStatus::SUSPENDED, $recipePhone['device']->fresh()->status);
-        $this->assertSame(DeviceStatus::SUSPENDED, $wall['device']->fresh()->status);
-        $this->rotate($refresh)->assertOk(); // the independent screen still rotates afterwards
-        $this->assertSame(0, SecurityAlert::where('alert_type', 'device.refresh_reuse')->count());
+        // audited, by the system, with what was withdrawn — once per device
+        $logs = PlatformAuditLog::where('action', AuditAction::DEVICE_CAPABILITIES_WITHDRAWN)->orderBy('id')->get();
+        $this->assertCount(2, $logs);
+        foreach ($logs as $log) {
+            $this->assertSame(['system', null], [$log->actor_type, $log->actor_id]);
+        }
+
+        // the proactive re-evaluation finds nothing left to withdraw and suspends nobody
+        $this->assertSame(0, app(DeviceCoverage::class)->afterRbacChange());
+        $this->assertCount(2, PlatformAuditLog::where('action', AuditAction::DEVICE_CAPABILITIES_WITHDRAWN)->get());
+    }
+
+    public function test_the_proactive_re_evaluation_withdraws_without_waiting_for_a_request(): void
+    {
+        $op = $this->operator();
+        $wall = $this->paired($op, ['companies.total', 'billing.mrr']);
+        $this->withdrawBilling();
+        $this->assertSame(0, app(DeviceCoverage::class)->afterRbacChange(), 'no suspension for a business right');
+        $d = $wall['device']->fresh();
+        $this->assertSame(DeviceStatus::ACTIVE, $d->status);
+        $this->assertSame([App::PREFIX.'companies.total', 'device.config.read', 'device.heartbeat'], $d->capabilities);
+    }
+
+    public function test_nothing_left_the_screen_becomes_the_generic_display_still_active(): void
+    {
+        $op = $this->operator();
+        $finance = $this->paired($op, ['billing.mrr']);
+        $this->withdrawBilling();
+
+        // its next request : authenticated, but it is now the generic Leezr display — no cockpit data at all
+        $this->metrics($finance['access'])->assertStatus(403)->assertJsonPath('error', 'application_mismatch');
+        $d = $finance['device']->fresh();
+        $this->assertSame([DeviceStatus::ACTIVE, 'display_shell', ['device.config.read', 'device.heartbeat']], [$d->status, $d->application_key, $d->capabilities]);
+        $this->assertNull($d->profile_id);
+        app('auth')->forgetGuards();
+        $this->flushHeaders()->withHeaders(['Authorization' => "Bearer {$finance['access']}"])->getJson('/api/device/me')->assertOk();
+        $this->rotate($finance['refresh'])->assertOk();
+        $log = PlatformAuditLog::where('action', AuditAction::DEVICE_CAPABILITIES_WITHDRAWN)->firstOrFail();
+        $this->assertTrue((bool) ($log->metadata['generic'] ?? false));
+    }
+
+    public function test_a_right_given_back_never_restores_a_withdrawn_capability(): void
+    {
+        $op = $this->operator();
+        $wall = $this->paired($op, ['companies.total', 'billing.mrr']);
+        $this->withdrawBilling();
+        $this->assertSame(['companies.total'], $this->shown($wall['access']));
+
+        $this->role->permissions()->attach(PlatformPermission::where('key', 'view_billing')->value('id'));
+        Cache::flush();
+        $this->assertSame(0, app(DeviceCoverage::class)->afterRbacChange());
+        $this->assertSame(['companies.total'], $this->shown($wall['access']), 'an operator must grant it again (fresh factor)');
+        $this->assertNotContains(App::PREFIX.'billing.mrr', $wall['device']->fresh()->capabilities);
+    }
+
+    public function test_the_facts_of_a_withdrawn_capability_are_gone_at_once(): void
+    {
+        $op = $this->operator();
+        $s = $this->paired($op, ['companies.total', 'billing.collected_30d']);
+        $start = $this->events($s['access'])->assertOk()->json('cursor');
+        PlatformLiveEvents::record('payment.succeeded', 'test:pay:'.Str::random(6), 'celebration', 'view_billing', ['billing.collected_30d']);
+        PlatformLiveEvents::record('company.created', 'test:co:'.Str::random(6), 'celebration', 'view_companies', ['companies.total']);
+        $read = fn () => array_column($this->events($s['access'], $start)->assertOk()->json('events'), 'type');
+        $this->assertEqualsCanonicalizing(['payment.succeeded', 'company.created'], $read());
+
+        $this->withdrawBilling();
+        $this->assertSame(['company.created'], $read(), 'the billing fact already in the journal is never served again');
+        $this->assertNotContains('billing.collected_30d', $this->shown($s['access']));
+    }
+
+    public function test_the_fundamental_authorisation_lost_stays_strict(): void
+    {
+        $op = $this->operator();
+        $s = $this->paired($op, ['companies.total']);
+        $op->roles()->detach();
+        $op->delete();
+        Cache::flush();
+        $this->metrics($s['access'])->assertUnauthorized();
+        $this->rotate($s['refresh'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        $this->assertSame(1, app(DeviceCoverage::class)->afterRbacChange());
+        $this->assertSame(DeviceStatus::SUSPENDED, $s['device']->fresh()->status);
+        $this->assertSame(1, PlatformAuditLog::where('action', AuditAction::DEVICE_COVERAGE_LOST)->count());
+        $this->assertSame(0, PlatformAuditLog::where('action', AuditAction::DEVICE_CAPABILITIES_WITHDRAWN)->count());
+    }
+
+    public function test_replay_protection_is_untouched_by_a_withdrawal(): void
+    {
+        $op = $this->operator();
+        $s = $this->paired($op, ['companies.total', 'billing.mrr']);
+        $this->withdrawBilling();
+        $this->rotate($s['refresh'])->assertOk();                                    // capability withdrawn, rotation fine
+        $this->rotate($s['refresh'])->assertStatus(400)->assertJson(['error' => 'token_reused']); // the consumed one, replayed
+        $this->assertSame(DeviceStatus::SUSPENDED, $s['device']->fresh()->status);
+        $this->assertSame(1, PlatformAuditLog::where('action', AuditAction::DEVICE_REFRESH_REUSE_DETECTED)->count());
     }
 
     public function test_the_lc12_phone_grant_of_the_recipe_is_really_independent_of_view_billing(): void
