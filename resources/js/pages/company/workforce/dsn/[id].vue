@@ -16,6 +16,11 @@ const declaration = computed(() => store.currentDeclaration)
 const validation = computed(() => store.currentValidation)
 const history = computed(() => store.currentHistory)
 
+// ADR-981 — a replaced declaration stays readable, without any action ; the run's declarations, oldest first
+const chain = computed(() => store.currentChain)
+const isSuperseded = computed(() => !!declaration.value?.superseded_at)
+const successorId = computed(() => declaration.value?.successor?.id ?? chain.value.find(d => d.supersedes_id === declaration.value?.id)?.id ?? null)
+
 // Honest gateway capability (ADR-681) — never present a simulated submit as real.
 const capability = computed(() => store.capability)
 const realTransmission = computed(() => capability.value?.real_transmission === true)
@@ -103,6 +108,14 @@ async function handlePoll() {
 }
 
 onMounted(() => reload())
+
+// moving from one declaration of the chain to another keeps this page : reload what it shows
+watch(() => route.params.id, (id, previous) => {
+  if (id && id !== previous) {
+    pollResult.value = null
+    reload()
+  }
+})
 onBeforeUnmount(() => store.clearCurrentDeclaration())
 </script>
 
@@ -135,6 +148,27 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
       </div>
     </VAlert>
 
+    <!-- ADR-981 — a replaced declaration : read only, pointing to the one that replaced it -->
+    <VAlert
+      v-if="isSuperseded"
+      type="info" variant="tonal" border="start" class="mb-4"
+      data-testid="dsn-superseded-alert"
+    >
+      <div class="text-body-1 font-weight-medium">
+        {{ $t('dsn.history.supersededTitle', { date: formatDate(declaration.superseded_at) }) }}
+      </div>
+      <div class="text-body-2">
+        {{ $t('dsn.history.supersededDescription') }}
+      </div>
+      <VBtn
+        v-if="successorId"
+        variant="text" size="small" class="mt-2 px-0" append-icon="tabler-arrow-right"
+        :to="{ name: 'company-workforce-dsn-id', params: { id: successorId } }"
+      >
+        {{ $t('dsn.history.openSuccessor', { id: successorId }) }}
+      </VBtn>
+    </VAlert>
+
     <!-- B. Header card -->
     <VCard class="mb-6">
       <VCardText>
@@ -161,7 +195,7 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
               <code v-if="showTechnicalDetails" class="text-body-2 d-block mt-1">{{ truncateHash(declaration.payload_hash) }}</code>
             </div>
           </div>
-          <div class="d-flex gap-2 flex-wrap">
+          <div v-if="!isSuperseded" class="d-flex gap-2 flex-wrap">
             <VBtn
               v-if="declaration.status === 'exported'"
               v-can="'workforce.payroll_export'"
@@ -328,6 +362,50 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
             <code class="text-body-2">{{ declaration.business_report_path }}</code>
           </VCol>
         </VRow>
+      </VCardText>
+    </VCard>
+
+    <!-- ADR-981 — the declarations of this payroll run (several only after a rejection) -->
+    <VCard v-if="chain.length > 1" class="mb-6" data-testid="dsn-chain-card">
+      <VCardTitle class="d-flex align-center gap-2">
+        <VIcon icon="tabler-versions" size="22" aria-hidden="true" />
+        {{ $t('dsn.history.title') }}
+      </VCardTitle>
+      <VCardSubtitle class="text-wrap">
+        {{ $t('dsn.history.description') }}
+      </VCardSubtitle>
+      <VCardText>
+        <VList density="compact" class="py-0" :aria-label="$t('dsn.history.title')">
+          <VListItem
+            v-for="entry in chain" :key="entry.id"
+            class="px-0" data-testid="dsn-chain-entry"
+            :to="entry.id === declaration.id ? undefined : { name: 'company-workforce-dsn-id', params: { id: entry.id } }"
+            :aria-current="entry.id === declaration.id ? 'page' : undefined"
+          >
+            <div class="d-flex align-center gap-2 flex-wrap">
+              <span class="font-weight-medium">{{ $t('dsn.history.declarationNumber', { id: entry.id }) }}</span>
+              <StatusChip domain="dsn" :status="entry.status">
+                {{ $t(`dsn.statuses.${entry.status}`) }}
+              </StatusChip>
+              <VChip v-if="entry.is_current" size="small" color="primary" variant="tonal">
+                {{ $t('dsn.history.current') }}
+              </VChip>
+              <VChip v-else size="small" color="secondary" variant="tonal">
+                {{ $t('dsn.history.superseded') }}
+              </VChip>
+              <span v-if="entry.id === declaration.id" class="text-body-2 text-medium-emphasis">{{ $t('dsn.history.thisOne') }}</span>
+            </div>
+            <div class="text-body-2 text-medium-emphasis mt-1">
+              {{ $t('dsn.history.generatedAt', { date: formatDate(entry.generated_at || entry.created_at) }) }}
+              <template v-if="entry.superseded_at"> · {{ $t('dsn.history.supersededAt', { date: formatDate(entry.superseded_at) }) }}</template>
+            </div>
+            <div v-if="entry.gateway_error_code || entry.gateway_error_message" class="text-body-2 mt-1">
+              <span class="text-error font-weight-medium">{{ $t('dsn.history.rejectionReason') }} :</span>
+              <code v-if="entry.gateway_error_code" class="text-body-2 mx-1">{{ entry.gateway_error_code }}</code>
+              {{ entry.gateway_error_message }}
+            </div>
+          </VListItem>
+        </VList>
       </VCardText>
     </VCard>
 

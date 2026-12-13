@@ -12126,7 +12126,21 @@
       "simulatedSuffix": "(simulated)"
     },
     "submittedSimulated": "Declaration recorded in SIMULATION — no real transmission to authorities.",
-    "identityIncomplete": "Some legal company information is missing or invalid (SIRET, APE/NAF code, address). Complete the profile to prepare the DSN; no declaration was created."
+    "identityIncomplete": "Some legal company information is missing or invalid (SIRET, APE/NAF code, address). Complete the profile to prepare the DSN; no declaration was created.",
+    "history": {
+      "title": "Declarations of this payroll",
+      "description": "A rejected declaration is never erased: the new declaration is linked to it and the previous one stays readable, with its rejection reason and receipts.",
+      "declarationNumber": "Declaration #{id}",
+      "current": "Current",
+      "superseded": "Replaced",
+      "thisOne": "(this one)",
+      "generatedAt": "Generated on {date}",
+      "supersededAt": "replaced on {date}",
+      "rejectionReason": "Rejection reason",
+      "supersededTitle": "Declaration replaced on {date}",
+      "supersededDescription": "It stays readable as it was filed and rejected; no action is possible on it any more.",
+      "openSuccessor": "See declaration #{id} that replaces it"
+    }
   },
   "workforceClock": {
     "title": "Clock",

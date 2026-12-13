@@ -324,12 +324,24 @@ function goToDeclaration(id) {
 
         <!-- Status -->
         <template #item.status="{ item }">
-          <StatusChip
-            :status="item.status"
-            domain="dsn"
-          >
-            {{ statusLabel(item.status) }}
-          </StatusChip>
+          <div class="d-flex align-center gap-1 flex-wrap">
+            <StatusChip
+              :status="item.status"
+              domain="dsn"
+            >
+              {{ statusLabel(item.status) }}
+            </StatusChip>
+            <!-- ADR-981 : kept in the list (history), marked replaced -->
+            <VChip
+              v-if="item.superseded_at"
+              size="small"
+              variant="tonal"
+              color="secondary"
+              data-testid="dsn-list-superseded"
+            >
+              {{ $t('dsn.history.superseded') }}
+            </VChip>
+          </div>
         </template>
 
         <!-- Gateway status -->

@@ -8,6 +8,7 @@ export const useDsnStore = defineStore('workforceDsn', {
     _currentDeclaration: null,
     _currentValidation: null,
     _currentHistory: [],
+    _currentChain: [],
     _statistics: null,
     _capability: null,
     _loading: false,
@@ -19,6 +20,7 @@ export const useDsnStore = defineStore('workforceDsn', {
     currentDeclaration: state => state._currentDeclaration,
     currentValidation: state => state._currentValidation,
     currentHistory: state => state._currentHistory,
+    currentChain: state => state._currentChain,
     statistics: state => state._statistics,
     capability: state => state._capability,
     loading: state => state._loading,
@@ -65,6 +67,9 @@ export const useDsnStore = defineStore('workforceDsn', {
         // GET /workforce/dsn/{id} answers { declaration, validation_summary, audit_history } : the page reads the declaration
         // (same as pollDeclaration) — validation and history have their own calls
         this._currentDeclaration = data?.declaration ?? null
+
+        // ADR-981 : every declaration of the same payroll run, oldest first (current and replaced ones)
+        this._currentChain = data?.chain ?? []
 
         return data
       } finally {
@@ -172,6 +177,7 @@ export const useDsnStore = defineStore('workforceDsn', {
       this._currentDeclaration = null
       this._currentValidation = null
       this._currentHistory = []
+      this._currentChain = []
     },
   },
 })

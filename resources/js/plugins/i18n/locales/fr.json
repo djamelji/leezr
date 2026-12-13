@@ -12130,7 +12130,21 @@
       "simulatedSuffix": "(simulation)"
     },
     "submittedSimulated": "Déclaration enregistrée en SIMULATION — aucune transmission réelle aux organismes.",
-    "identityIncomplete": "Des informations légales de l'entreprise manquent ou sont invalides (SIRET, code APE/NAF, adresse). Complétez le profil pour préparer la DSN ; aucune déclaration n'a été créée."
+    "identityIncomplete": "Des informations légales de l'entreprise manquent ou sont invalides (SIRET, code APE/NAF, adresse). Complétez le profil pour préparer la DSN ; aucune déclaration n'a été créée.",
+    "history": {
+      "title": "Déclarations de cette paie",
+      "description": "Une déclaration rejetée n'est jamais effacée : la nouvelle déclaration lui est liée et la précédente reste consultable, avec son motif de rejet et ses accusés.",
+      "declarationNumber": "Déclaration n° {id}",
+      "current": "En cours",
+      "superseded": "Remplacée",
+      "thisOne": "(celle-ci)",
+      "generatedAt": "Générée le {date}",
+      "supersededAt": "remplacée le {date}",
+      "rejectionReason": "Motif du rejet",
+      "supersededTitle": "Déclaration remplacée le {date}",
+      "supersededDescription": "Elle reste consultable telle qu'elle a été déposée et rejetée ; aucune action n'est plus possible sur elle.",
+      "openSuccessor": "Voir la déclaration n° {id} qui la remplace"
+    }
   },
   "workforceClock": {
     "title": "Pointage",
