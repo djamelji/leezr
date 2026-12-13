@@ -10,6 +10,8 @@ return [
     'regeneration_required' => 'Cette archive a été préparée avant le renforcement de la protection des documents : elle ne peut plus être téléchargée. Elle est conservée ; demandez un nouvel export, préparé selon vos droits actuels.',
     'volume_invalid' => 'Volume demandé invalide.',
     // ADR-974.8 (P1c-5.9)
+    'step_up_required_request' => 'Confirmez votre identité pour demander une extraction.',
+    'revoke_unavailable' => 'Seule une archive disponible peut être retirée.',
     'step_up_required' => 'Confirmez votre identité pour télécharger cette archive.',
     'step_up_invalid' => 'Cette confirmation n\'est pas valide.',
     'step_up_locked' => 'Trop de tentatives : réessayez dans quelques minutes.',

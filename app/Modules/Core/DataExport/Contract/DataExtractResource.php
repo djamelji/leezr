@@ -40,6 +40,7 @@ final class DataExtractResource
         $access = $audience === 'company' && $company && $viewer ? self::access($e, $company, $viewer, $full, $available) : null;
         $offered = in_array($access['result'] ?? null, ['allowed', 'to_confirm'], true);
         $manifest = $e->manifest ?? [];
+        $restricted = $audience === 'company' && $company && $viewer && ! $e->isDeliveredTo($viewer, $company);
 
         return [
             'contract_version' => self::VERSION,
@@ -60,9 +61,12 @@ final class DataExtractResource
                 'max_attempts' => max(1, (int) config('company_lifecycle.export.max_attempts', 3)),
                 'last_reason' => $e->last_error, // a stable code (ExtractFailure), never a message
             ],
+            // P2 : what is missing names categories (discipline, pay…) and counts them : said only to whom the archive is delivered —
+            // a supervisor of another person's archive learns neither which categories nor how many (restricted)
             'datasets' => [
                 'files' => $manifest['files_total'] ?? (isset($manifest['files']) ? count($manifest['files']) : null), // measured by the builder, null before
-                'missing' => array_values(array_map(fn ($m) => array_intersect_key($m, array_flip(['part', 'reason', 'count'])), $manifest['missing'] ?? [])),
+                'missing' => $restricted ? [] : array_values(array_map(fn ($m) => array_intersect_key($m, array_flip(['part', 'reason', 'count'])), $manifest['missing'] ?? [])),
+                'restricted' => $restricted,
             ],
             'size_bytes' => $e->size_bytes,
             'integrity' => $e->integrityState($volumes), // published before ADR-974.4 : unverifiable, never served
@@ -76,7 +80,9 @@ final class DataExtractResource
             // this person's access, as known when the resource is read : never a guarantee. The download decides on its own,
             // at the request (ticket) and again right before its first byte, with every check
             'access' => $access,
-            'actions' => $offered ? ['download'] : [], // potential : what may be attempted
+            // potential : what may be attempted. P2 : withdrawing an available archive (owner, data_extract.supervise) — never a download
+            'actions' => [...($offered ? ['download'] : []),
+                ...($audience === 'company' && $company && $viewer && $available && \App\Modules\Core\DataExport\Http\DataExtractController::supervises($company, $viewer) ? ['revoke'] : [])],
             'requires_step_up' => $offered, // every download proves a recent strong authentication (ADR-974.8)
         ];
     }

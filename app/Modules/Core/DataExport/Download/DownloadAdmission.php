@@ -73,12 +73,12 @@ final class DownloadAdmission
         foreach ([...$manifest['guarded_datasets'] ?? [], ...$manifest['exposed_datasets'] ?? []] as $key) {
             $dataset = $datasets[$key] ?? null;
             $print = $manifest['self_scopes'][$key] ?? null; // ADR-966.13
-            if ($dataset === null || ExposurePolicy::refusal($dataset, $company, $user) !== null
+            if ($dataset === null || ExposurePolicy::refusal($dataset, $company, $user, $export->origin) !== null
                 || ($print !== null && ExposurePolicy::selfFingerprint($dataset, $company, $user->id) !== $print)) {
                 return self::refuse(403, 'exposure_withdrawn', 'companyExport.exposure_withdrawn', $audit ? [$company, $export, ['result' => 'refused_exposure', 'dataset' => $key]] : null);
             }
         }
-        if ($documents && ArchiveConformity::documentsWithdrawn($company, $user, $manifest)) {
+        if ($documents && ArchiveConformity::documentsWithdrawn($company, $user, $manifest, $export->origin)) {
             return self::refuse(403, 'exposure_withdrawn', 'companyExport.exposure_withdrawn', $audit ? [$company, $export, ['result' => 'refused_document']] : null);
         }
         if ($published->isEmpty()) {

@@ -42,12 +42,15 @@ class CompanyDataExportService
                 throw ValidationException::withMessages(['export' => __('companyExport.cooldown', ['minutes' => $cooldown])]);
             }
 
+            // P2 : a member who is not the owner requests for themselves only (ORIGIN_MEMBER : their own permissions decide the content)
+            $origin = $user->isOwnerOf($company) ? CompanyDataExport::ORIGIN_OWNER : CompanyDataExport::ORIGIN_MEMBER;
+
             return CompanyDataExport::create(['company_id' => $company->id, 'requested_by_user_id' => $user->id, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
-                'dispatch_token' => $token = self::newDispatchToken()]);
+                'origin' => $origin, 'dispatch_token' => $token = self::newDispatchToken()]);
         });
 
         app(AuditLogger::class)->logCompany($company->id, AuditAction::COMPANY_DATA_EXPORT_REQUESTED, 'company_data_export', (string) $export->id, [
-            'severity' => 'warning', 'metadata' => ['result' => 'requested'],
+            'severity' => 'warning', 'metadata' => ['result' => 'requested', 'origin' => $export->origin],
         ]);
         BuildCompanyDataExportJob::dispatch($export->id, $export->dispatch_token);
 

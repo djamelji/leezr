@@ -95,17 +95,18 @@ class CompanyDataExportBuilder
     private function produce(CompanyDataExport $export, \App\Core\DataExtract\ArchiveVolumes $volumes, string $base, ExtractSink $sink, string $extractId, string $startedAt): array
     {
         $sink->holderId = ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id)?->id;
+        $sink->origin = $export->origin;
 
         $guarded = [];
         $selfScopes = [];
         $delivered = []; // P1c-3 : the datasets produced for this recipient (never a withheld one) — described by the manifest v2
         foreach (DataExtractRegistry::datasets() as $dataset) {
-            if (ExposurePolicy::isGuarded($dataset)) {
+            if (ExposurePolicy::isGuarded($dataset) || $export->origin === CompanyDataExport::ORIGIN_MEMBER) { // P2 : a member's request checks every dataset
                 // P1b-7 (ADR-966.8) : re-read before EACH locked dataset — a revocation or a lost right during the build counts
                 if ($export->exists && $export->refresh()->status !== CompanyDataExport::RUNNING) { // a stored export only (not a direct build)
                     throw new ExportWithdrawn; // build() removes the attempt's files
                 }
-                if ($refusal = ExposurePolicy::refusal($dataset, $this->company, ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id))) {
+                if ($refusal = ExposurePolicy::refusal($dataset, $this->company, ExposurePolicy::holder($export->recipient_user_id, $export->requested_by_user_id), $export->origin)) {
                     // a withholding DECIDED by policy is a declared exclusion (like the historical ones), not a delivery failure :
                     // it does not make the archive « partial », and it is never counted as recoverable (ADR-966.9)
                     [$code, $reason] = match ($refusal) {
@@ -113,6 +114,7 @@ class CompanyDataExportBuilder
                         ExposurePolicy::PERIMETER => ['perimeter_denied', 'perimeter_denied : the recipient does not see the whole company in this domain'],
                         ExposurePolicy::UNDECLARED => ['scope_undeclared', 'scope_undeclared : the dataset does not declare whom its data is about'],
                         ExposurePolicy::INDIVIDUAL => ['individual_scope', 'individual_scope : data of one person, never in a company archive'],
+                        ExposurePolicy::OWNER_ONLY => ['owner_only', 'owner_only : no business permission opens it, reserved to the owner'],
                         default => ['permission_denied', 'permission_denied : the recipient does not hold the required permission'],
                     };
                     $sink->exclude('dataset :key (:sensitivity)', $reason, "dataset_$code", ['key' => $dataset->key, 'sensitivity' => $dataset->sensitivity]);

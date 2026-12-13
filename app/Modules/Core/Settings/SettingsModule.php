@@ -19,6 +19,9 @@ class SettingsModule implements ModuleDefinition
             capabilities: new Capabilities(
                 navItems: [
                     ['key' => 'company-profile', 'title' => 'Company Profile', 'to' => ['name' => 'company-profile-tab', 'params' => ['tab' => 'overview']], 'icon' => 'tabler-building-community', 'permission' => 'settings.view', 'surface' => 'structure', 'group' => 'settings', 'sort' => 10, 'settings' => ['section' => 'company', 'level' => 'essential', 'status' => 'company_profile']],
+                    // P2 — Données de l'entreprise : extractions (demande, suivi, remise). Le propriétaire détient tout ; un membre avec
+                    // data_extract.request demande pour lui-même, data_extract.supervise voit et retire. Jamais un droit de facturation.
+                    ['key' => 'company-data', 'title' => 'Company Data', 'to' => ['name' => 'company-data'], 'icon' => 'tabler-database-export', 'anyPermission' => ['data_extract.request', 'data_extract.supervise'], 'surface' => 'structure', 'group' => 'settings', 'sort' => 95, 'settings' => ['section' => 'company', 'level' => 'regular']],
                     // ADR-819 (Company 2.0) — catalogues de la société : champs et types de documents, avec leur origine.
                     ['key' => 'company-catalogs', 'title' => 'Catalogues', 'to' => ['name' => 'company-catalogs-tab', 'params' => ['tab' => 'fields']], 'icon' => 'tabler-books', 'anyPermission' => ['settings.manage', 'documents.configure', 'workforce.manage'], 'surface' => 'structure', 'group' => 'settings', 'sort' => 15, 'settings' => ['section' => 'documents', 'level' => 'essential']], // ADR-948 : « Dossiers & documents » section of Réglages
                     // ADR-769 (M7 LOT 3) — « Mon espace » : self-service Core (documents, bulletins, signatures,
@@ -32,6 +35,9 @@ class SettingsModule implements ModuleDefinition
             permissions: [
                 ['key' => 'settings.view', 'label' => 'View Settings', 'hint' => 'See company name and configuration.'],
                 ['key' => 'settings.manage', 'label' => 'Manage Settings', 'is_admin' => true, 'hint' => 'Change company name, address, and configuration.'],
+                // P2 — neither grants any business data : a member's extraction holds only what their own permissions open
+                ['key' => 'data_extract.request', 'label' => 'Request Data Extractions', 'hint' => 'Request an extraction of the data one is allowed to see, for oneself.'],
+                ['key' => 'data_extract.supervise', 'label' => 'Supervise Data Extractions', 'is_admin' => true, 'hint' => 'See every extraction of the company and withdraw an available archive. Never downloads another person\'s archive.'],
             ],
             bundles: [
                 [
@@ -39,6 +45,19 @@ class SettingsModule implements ModuleDefinition
                     'label' => 'Company Information',
                     'hint' => 'View company name and configuration.',
                     'permissions' => ['settings.view'],
+                ],
+                [
+                    'key' => 'settings.data_extraction',
+                    'label' => 'Data Extraction',
+                    'hint' => 'Request an extraction of the data one is allowed to see.',
+                    'permissions' => ['data_extract.request'],
+                ],
+                [
+                    'key' => 'settings.data_supervision',
+                    'label' => 'Data Extraction Supervision',
+                    'hint' => 'See and withdraw the company\'s extractions.',
+                    'permissions' => ['data_extract.supervise'],
+                    'is_admin' => true,
                 ],
                 [
                     'key' => 'settings.company_management',

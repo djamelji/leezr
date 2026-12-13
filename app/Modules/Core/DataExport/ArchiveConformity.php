@@ -28,7 +28,7 @@ final class ArchiveConformity
         return $documents !== [] && (int) ($manifest['document_provenance'] ?? 0) < CompanyDataExportBuilder::DOCUMENT_PROVENANCE;
     }
 
-    public static function documentsWithdrawn(Company $company, User $user, array $manifest): bool
+    public static function documentsWithdrawn(Company $company, User $user, array $manifest, ?string $origin = null): bool
     {
         $refs = $manifest['delivered_documents'] ?? [];
         if ($refs === []) {
@@ -36,6 +36,7 @@ final class ArchiveConformity
         }
         $sink = new ExtractSink(new ZipArchive);
         $sink->holderId = $user->id;
+        $sink->origin = $origin;
         $gate = DocumentGate::for($company, $sink);
         $versions = [];
         foreach ($refs as $ref) {

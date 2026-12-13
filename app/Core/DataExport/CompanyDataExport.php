@@ -39,6 +39,17 @@ class CompanyDataExport extends Model
 
     public const ORIGIN_EXCEPTIONAL = 'platform_exceptional';
 
+    /**
+     * P2 — requested by a member who is not the owner, through the dedicated right `data_extract.request` : for that member
+     * alone, and only the data their own business permissions open (ExposurePolicy::OWNER_ONLY withholds the rest)
+     */
+    public const ORIGIN_MEMBER = 'member';
+
+    /** P2 — the Company rights of Data Extract (core.settings) ; neither grants any business data */
+    public const PERMISSION_REQUEST = 'data_extract.request';
+
+    public const PERMISSION_SUPERVISE = 'data_extract.supervise';
+
     protected $fillable = ['company_id', 'requested_by_user_id', 'status', 'disk', 'path', 'size_bytes', 'manifest', 'error',
         'started_at', 'finished_at', 'expires_at', 'downloaded_at', 'download_count',
         'origin', 'recipient_user_id', 'requested_by_platform_user_id', 'approved_by_platform_user_id', 'approved_at', 'justification', 'authority_check',
@@ -73,11 +84,20 @@ class CompanyDataExport extends Model
         return $this->belongsTo(User::class, 'recipient_user_id');
     }
 
-    /** the owner, or the member an exceptional export was delivered to — nobody else, never a Platform operator */
+    /**
+     * the owner, the member an exceptional export was delivered to, or (P2) the member who requested their own extraction
+     * while they still hold the right to request — nobody else : never a supervisor for someone else's archive, never a
+     * Platform operator
+     */
     public function isDeliveredTo(User $user, Company $company): bool
     {
         if ($user->isOwnerOf($company)) {
             return true;
+        }
+        if ($this->origin === self::ORIGIN_MEMBER) {
+            $own = $this->requested_by_user_id !== null && (int) $this->requested_by_user_id === (int) $user->id ? $user->membershipFor($company) : null;
+
+            return $own !== null && ! $own->isSuspended() && $user->hasCompanyPermission($company, self::PERMISSION_REQUEST);
         }
         // ADR-966.23 : the designated recipient of an approved exceptional export, while an active (not suspended) member
         $membership = $this->recipient_user_id !== null && $this->recipient_user_id === $user->id ? $user->membershipFor($company) : null;

@@ -32,6 +32,13 @@ final class ExposurePolicy
 
     public const INDIVIDUAL = 'individual_scope';
 
+    /**
+     * P2 — a dataset that declares no business permission is delivered on the export right alone : the owner's (and an
+     * exceptional recipient's, approved by two operators). A member requesting through `data_extract.request` gets no such
+     * dataset — the right to request grants no business data (fail closed).
+     */
+    public const OWNER_ONLY = 'owner_only';
+
     /** a dataset whose delivery depends on who receives the archive : re-checked during the build and at download */
     public static function isGuarded(DatasetDefinition $dataset): bool
     {
@@ -51,8 +58,12 @@ final class ExposurePolicy
         return is_array($rule) && is_string($rule['decision'] ?? null) && trim($rule['decision']) !== '' ? $rule['decision'] : null;
     }
 
-    /** null : the dataset may be produced for this holder ; otherwise why it is withheld */
-    public static function refusal(DatasetDefinition $dataset, Company $company, ?User $holder): ?string
+    /**
+     * null : the dataset may be produced for this holder ; otherwise why it is withheld
+     *
+     * @param  ?string  $origin  the extraction's origin : a member's own request (P2) withholds what no permission opens
+     */
+    public static function refusal(DatasetDefinition $dataset, Company $company, ?User $holder, ?string $origin = null): ?string
     {
         if ($dataset->scope === null) {
             return self::UNDECLARED;
@@ -66,6 +77,9 @@ final class ExposurePolicy
         $locked = self::isLocked($dataset);
         if ($locked && self::decision($dataset->key) === null) {
             return self::LOCKED;
+        }
+        if ($origin === \App\Core\DataExport\CompanyDataExport::ORIGIN_MEMBER && $dataset->permission === null && $dataset->perimeter === null) {
+            return self::OWNER_ONLY;
         }
         if (! $locked && $dataset->permission === null && $dataset->perimeter === null) {
             return null; // an ordinary dataset with no business permission : the export right itself suffices (historical content)

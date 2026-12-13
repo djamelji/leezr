@@ -16,6 +16,12 @@ use Illuminate\Http\Request;
  *   GET /company/data-extracts/{id}       extractions delivered to them (no billing right needed, never another's)
  *   GET /platform/companies/{id}/data-extracts[/{exportId}]   read-only metadata, never a download (ADR-846) ; the detail
  *                                         carries the extraction's audit trail (what happened, never a person's data)
+ * P2 (additive, same resource) :
+ *   POST /company/data-extracts           the owner, or a member holding `data_extract.request` (for themselves : their own
+ *                                         business permissions decide the content), after a recent strong authentication
+ *   POST /company/data-extracts/{id}/revoke   the owner or `data_extract.supervise` : withdraws an available archive
+ * Visibility : the owner and `data_extract.supervise` see every extraction of the company (metadata ; downloading stays
+ * the recipient's alone), a member their own requests and the exceptional extractions delivered to them.
  */
 class DataExtractController
 {
@@ -42,6 +48,45 @@ class DataExtractController
         return response()->json(['data' => DataExtractResource::make($e, 'company', $company, $user)], 200, ['Cache-Control' => 'no-store, private']);
     }
 
+    public function companyStore(Request $request, \App\Modules\Core\DataExport\CompanyDataExportService $service): JsonResponse
+    {
+        $company = $request->attributes->get('company');
+        $user = $request->user();
+        abort_unless($user->hasCompanyPermission($company, CompanyDataExport::PERMISSION_REQUEST), 403, __('access.permission_required'));
+        $admission = \App\Modules\Core\DataExport\Download\DownloadAdmission::class;
+        if (! \App\Core\Auth\RecentStepUp::holds($request->session(), $user, $admission::GUARD, $admission::FACTORS)) {
+            return response()->json(['message' => __('companyExport.step_up_required_request'), 'reason' => 'step_up_required'], 403);
+        }
+        $export = $service->request($company, $user)->load(['requester:id,first_name,last_name', 'recipient:id,first_name,last_name']);
+
+        return response()->json(['data' => DataExtractResource::make($export, 'company', $company, $user)], 202);
+    }
+
+    public function companyRevoke(Request $request, int $id, \App\Modules\Core\DataExport\CompanyDataExportService $service): JsonResponse
+    {
+        $company = $request->attributes->get('company');
+        $user = $request->user();
+        abort_unless(self::supervises($company, $user), 403, __('access.permission_required'));
+        $export = CompanyDataExport::query()->where('company_id', $company->id)->whereKey($id)->first();
+        abort_if($export === null, 404);
+        if (! in_array($export->status, CompanyDataExport::AVAILABLE, true)) {
+            return response()->json(['message' => __('companyExport.revoke_unavailable'), 'reason' => 'not_available'], 409);
+        }
+        $service->revoke($export);
+        app(\App\Core\Audit\AuditLogger::class)->logCompany($company->id, \App\Core\Audit\AuditAction::COMPANY_DATA_EXPORT_REVOKED, 'company_data_export', (string) $export->id, [
+            'severity' => 'warning', 'metadata' => ['result' => 'revoked', 'by' => 'company'],
+        ]);
+        $export = $export->fresh(['requester:id,first_name,last_name', 'recipient:id,first_name,last_name']);
+
+        return response()->json(['data' => DataExtractResource::make($export, 'company', $company, $user)]);
+    }
+
+    /** the owner, or a member holding `data_extract.supervise` (never a download right) */
+    public static function supervises(Company $company, $user): bool
+    {
+        return $user->hasCompanyPermission($company, CompanyDataExport::PERMISSION_SUPERVISE);
+    }
+
     public function platformIndex(Request $request, int $id): JsonResponse
     {
         Company::findOrFail($id);
@@ -60,13 +105,22 @@ class DataExtractController
         return response()->json(['data' => DataExtractResource::make($e, 'platform') + ['history' => $history]], 200, ['Cache-Control' => 'no-store, private']);
     }
 
-    /** the same visibility as the delivery list (ADR-846, ADR-966.23) */
+    /**
+     * ADR-846, ADR-966.23, P2 : the owner and a supervisor see every extraction ; any other member their own requests (while
+     * they hold the right to request) and the exceptional extractions delivered to them
+     */
     private function visible(Company $company, $user): Builder
     {
         $q = CompanyDataExport::query()->where('company_id', $company->id);
+        if (self::supervises($company, $user)) {
+            return $q;
+        }
+        $requests = $user->hasCompanyPermission($company, CompanyDataExport::PERMISSION_REQUEST);
 
-        return $user->isOwnerOf($company) ? $q : $q->where('recipient_user_id', $user->id)->where('origin', CompanyDataExport::ORIGIN_EXCEPTIONAL)
-            ->whereIn('status', [...CompanyDataExport::AVAILABLE, CompanyDataExport::EXPIRED, CompanyDataExport::REVOKED]);
+        return $q->where(fn (Builder $w) => $w
+            ->where(fn (Builder $d) => $d->where('recipient_user_id', $user->id)->where('origin', CompanyDataExport::ORIGIN_EXCEPTIONAL)
+                ->whereIn('status', [...CompanyDataExport::AVAILABLE, CompanyDataExport::EXPIRED, CompanyDataExport::REVOKED]))
+            ->when($requests, fn (Builder $o) => $o->orWhere(fn (Builder $m) => $m->where('requested_by_user_id', $user->id)->where('origin', CompanyDataExport::ORIGIN_MEMBER))));
     }
 
     /** newest first ; only the ids are sorted by the database (ADR-969.13 : never ORDER BY over whole rows with their manifest) */

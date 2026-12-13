@@ -215,6 +215,10 @@ Route::middleware('throttle:60,1')->group(function () {
     // ADR-974.8 — P2 read contract (version 1)
     Route::get('/company/data-extracts', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'companyIndex']);
     Route::get('/company/data-extracts/{id}', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'companyShow'])->whereNumber('id');
+    // P2 — a member's own extraction (data_extract.request, checked in the controller with the owner) ; withdrawal by the
+    // owner or data_extract.supervise. Not a billing right.
+    Route::post('/company/data-extracts', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'companyStore'])->middleware('throttle:5,10,company-data-extract-request');
+    Route::post('/company/data-extracts/{id}/revoke', [\App\Modules\Core\DataExport\Http\DataExtractController::class, 'companyRevoke'])->whereNumber('id');
 });
 
 // ─── Company settings (module-gated) ─────────────────────

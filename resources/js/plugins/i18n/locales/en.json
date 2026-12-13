@@ -232,7 +232,8 @@
       "workforce-communications": "Announcements",
       "workforce-cockpit": "Today",
       "workforce-discipline": "Discipline",
-      "settings-discipline": "Discipline"
+      "settings-discipline": "Discipline",
+      "company-data": "Company data"
     }
   },
   "roles": {
@@ -3420,6 +3421,14 @@
       "workforce_discipline.management": {
         "label": "Discipline settings",
         "hint": "Configure the sanction scale and the advanced options."
+      },
+      "settings.data_extraction": {
+        "label": "Data extraction",
+        "hint": "Request an extraction of the data one is allowed to see."
+      },
+      "settings.data_supervision": {
+        "label": "Extraction supervision",
+        "hint": "See and withdraw the company's extractions."
       }
     },
     "permissions": {
@@ -3798,6 +3807,14 @@
       "workforce_discipline.notify": {
         "label": "Record disciplinary notifications",
         "hint": "Record the notification of a pronounced sanction (mode, date, letter, proofs) and its receipt."
+      },
+      "data_extract.request": {
+        "label": "Request data extractions",
+        "hint": "Request, for oneself, an extraction of only the data one is allowed to see."
+      },
+      "data_extract.supervise": {
+        "label": "Supervise data extractions",
+        "hint": "See every extraction of the company and withdraw an available archive. Never downloads another person's archive."
       }
     }
   },
@@ -9688,7 +9705,8 @@
       "search-billing-invoices": "invoices, receipts",
       "search-hire": "recruit, new hire, contract",
       "search-request-leave": "ask for leave, time off, absence",
-      "workforce-requirements": "requirements, mandatory documents, compliance"
+      "workforce-requirements": "requirements, mandatory documents, compliance",
+      "company-data": "data, extraction, export, archive, GDPR, portability"
     },
     "synonyms": [
       "employee, staff, worker, person, team, member",
@@ -12800,7 +12818,8 @@
       "workforce-requirements": "Per position: information and documents expected from your people.",
       "company-catalogs": "Company fields and document types, their origin and the positions requiring them.",
       "settings-referrals": "Positions open to referral, modes, reward, retention.",
-      "integrations": "Service accounts, webhooks, connections, AI assistant and call journal."
+      "integrations": "Service accounts, webhooks, connections, AI assistant and call journal.",
+      "company-data": "Request a data extraction, follow requests and download archives."
     },
     "timezoneHint": "Your company's time zone by default; change it only for a site in another time zone.",
     "advancedShort": "Advanced",

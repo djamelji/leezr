@@ -232,7 +232,8 @@
       "workforce-communications": "Annonces",
       "workforce-cockpit": "Aujourd'hui",
       "workforce-discipline": "Discipline",
-      "settings-discipline": "Discipline"
+      "settings-discipline": "Discipline",
+      "company-data": "Données de l'entreprise"
     }
   },
   "roles": {
@@ -3420,6 +3421,14 @@
       "workforce_discipline.management": {
         "label": "Réglages de la discipline",
         "hint": "Configurer l'échelle des sanctions et les options avancées."
+      },
+      "settings.data_extraction": {
+        "label": "Extraction de données",
+        "hint": "Demander une extraction des données que l'on est autorisé à consulter."
+      },
+      "settings.data_supervision": {
+        "label": "Supervision des extractions",
+        "hint": "Voir et retirer les extractions de l'entreprise."
       }
     },
     "permissions": {
@@ -3798,6 +3807,14 @@
       "workforce_discipline.notify": {
         "label": "Enregistrer les notifications disciplinaires",
         "hint": "Enregistrer la notification d'une sanction prononcée (mode, date, courrier, preuves) et sa réception."
+      },
+      "data_extract.request": {
+        "label": "Demander une extraction",
+        "hint": "Demander, pour soi-même, une extraction des seules données que l'on est autorisé à consulter."
+      },
+      "data_extract.supervise": {
+        "label": "Superviser les extractions",
+        "hint": "Voir toutes les extractions de l'entreprise et retirer une archive disponible. Ne permet jamais de télécharger l'archive d'une autre personne."
       }
     }
   },
@@ -9690,7 +9707,8 @@
       "search-billing-invoices": "factures, reçus",
       "search-hire": "recruter, nouvelle embauche, contrat",
       "search-request-leave": "demander un congé, poser un congé, absence",
-      "workforce-requirements": "exigences, pièces obligatoires, conformité"
+      "workforce-requirements": "exigences, pièces obligatoires, conformité",
+      "company-data": "données, extraction, export, archive, RGPD, portabilité"
     },
     "synonyms": [
       "salarié, employé, collaborateur, personne, équipe, personnel, agent",
@@ -12804,7 +12822,8 @@
       "workforce-requirements": "Par poste : informations et pièces attendues de vos collaborateurs.",
       "company-catalogs": "Champs et types de documents de la société, leur origine et les postes qui les exigent.",
       "settings-referrals": "Postes ouverts au parrainage, modes, récompense, conservation.",
-      "integrations": "Comptes de service, webhooks, connexions, assistant IA et journal des appels."
+      "integrations": "Comptes de service, webhooks, connexions, assistant IA et journal des appels.",
+      "company-data": "Demander une extraction des données, suivre les demandes et télécharger les archives."
     },
     "timezoneHint": "Fuseau de votre entreprise par défaut ; à changer seulement pour un site dans un autre fuseau.",
     "advancedShort": "Avancé",

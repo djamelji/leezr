@@ -10,6 +10,8 @@ return [
     'regeneration_required' => 'This archive was prepared before document protection was strengthened: it can no longer be downloaded. It is kept; request a new export, prepared according to your current rights.',
     'volume_invalid' => 'Invalid volume requested.',
     // ADR-974.8 (P1c-5.9)
+    'step_up_required_request' => 'Confirm your identity to request an extraction.',
+    'revoke_unavailable' => 'Only an available archive can be withdrawn.',
     'step_up_required' => 'Confirm your identity to download this archive.',
     'step_up_invalid' => 'This confirmation is not valid.',
     'step_up_locked' => 'Too many attempts: try again in a few minutes.',

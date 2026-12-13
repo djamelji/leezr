@@ -132,7 +132,7 @@ final class DocumentGate
     {
         return array_key_exists($key, $this->refusals)
             ? $this->refusals[$key]
-            : $this->refusals[$key] = ExposurePolicy::refusal($this->datasets[$key], $this->company, $this->holder);
+            : $this->refusals[$key] = ExposurePolicy::refusal($this->datasets[$key], $this->company, $this->holder, $this->sink->origin);
     }
 
     private function selfIds(string $key): array

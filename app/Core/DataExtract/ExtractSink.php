@@ -27,6 +27,9 @@ final class ExtractSink
      */
     public ?int $holderId = null;
 
+    /** P2 — the extraction's origin (CompanyDataExport::ORIGIN_*) : a member's own request withholds what no permission opens */
+    public ?string $origin = null;
+
     /** P1c-1 (ADR-966.19) — dataset key => true : the datasets whose restrictions a delivered document inherited (DocumentGate), re-checked at download */
     public array $inherited = [];
 
