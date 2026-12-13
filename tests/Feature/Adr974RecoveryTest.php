@@ -326,7 +326,8 @@ class Adr974RecoveryTest extends TestCase
         $e = $this->pending('t0');
         $down = true;
         DB::beforeExecuting(function (string $sql) use (&$down) {
-            if ($down && str_contains($sql, 'company_data_exports') && preg_match('/^\s*update/i', $sql) && str_contains($sql, '"status" = ?') && ! str_contains($sql, 'lease_expires_at" = ?, "last_heartbeat_at')) {
+            $sql = str_replace(['"', '`'], '', $sql); // the identifier quoting differs between drivers (sqlite " , mysql `)
+            if ($down && str_contains($sql, 'company_data_exports') && preg_match('/^\s*update/i', $sql) && str_contains($sql, 'status = ?') && ! str_contains($sql, 'lease_expires_at = ?, last_heartbeat_at')) {
                 $pdo = new \PDOException('MySQL server has gone away');
                 $pdo->errorInfo = ['HY000', 2006, 'MySQL server has gone away'];
                 throw new QueryException('mysql', $sql, [], $pdo);

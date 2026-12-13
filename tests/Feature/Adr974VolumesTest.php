@@ -103,6 +103,20 @@ class Adr974VolumesTest extends TestCase
         return $e->fresh();
     }
 
+    /** an array compared by content : keys sorted at every level (a MySQL JSON column normalises the key order) */
+    private static function sortedKeys(mixed $v): mixed
+    {
+        if (! is_array($v)) {
+            return $v;
+        }
+        $v = array_map(self::sortedKeys(...), $v);
+        if (! array_is_list($v)) {
+            ksort($v);
+        }
+
+        return $v;
+    }
+
     private function exportFiles(CompanyDataExport $e): array
     {
         return Storage::disk('local')->allFiles('company-exports/'.$this->company->id.'/'.$e->id);
@@ -159,7 +173,7 @@ class Adr974VolumesTest extends TestCase
         foreach ($sums as $p => $h) {
             $this->assertSame($h, hash('sha256', $entries[$p]), $p);
         }
-        $this->assertSame($e->manifest['files'], $m['files'], 'the row keeps the full v2 manifest');
+        $this->assertSame(self::sortedKeys($m['files']), self::sortedKeys($e->manifest['files']), 'the row keeps the full v2 manifest'); // by content : a MySQL JSON column normalises the key order
         $this->assertSame(1, StoredFile::where('path_hash', StoredFile::hashOf('local', $e->path))->where('status', 'active')->count());
     }
 
