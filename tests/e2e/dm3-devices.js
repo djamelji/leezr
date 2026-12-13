@@ -42,8 +42,18 @@ echo json_encode($out);
 }
 
 // ── RFC 6238 (SHA-1, 30 s, 6 digits) ; a step is never used twice (the server may refuse a replay, ADR-966.20) ──
-const b32 = s => { const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const ch of s.replace(/=+$/, '').toUpperCase()) bits += a.indexOf(ch).toString(2).padStart(5, '0'); return Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2))) }
-const totpAt = (secret, step) => { const m = Buffer.alloc(8); m.writeBigUInt64BE(BigInt(step)); const h = crypto.createHmac('sha1', b32(secret)).update(m).digest(); const o = h[h.length - 1] & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0') }
+const b32 = s => { const a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = ''; for (const ch of s.replace(/=+$/, '').toUpperCase()) bits += a.indexOf(ch).toString(2).padStart(5, '0') 
+
+  return Buffer.from(bits.match(/.{8}/g).map(b => parseInt(b, 2))) }
+
+const totpAt = (secret, step) => { const m = Buffer.alloc(8)
+
+  m.writeBigUInt64BE(BigInt(step))
+
+  const h = crypto.createHmac('sha1', b32(secret)).update(m).digest(); const o = h[h.length - 1] & 15 
+
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0') }
+
 // used steps are remembered ACROSS recipe processes (one spec after another reuses the same operators)
 const STEPS = path.join(os.tmpdir(), 'leezr-recipe-totp-steps.json')
 const readSteps = () => { try { return JSON.parse(fs.readFileSync(STEPS, 'utf8')) } catch { return {} } }
@@ -55,6 +65,21 @@ export async function freshOtp(fix, who, page) {
   fs.writeFileSync(STEPS, JSON.stringify({ ...readSteps(), [id]: step }))
 
   return totpAt(fix[who].secret, step)
+}
+
+/**
+ * Mission 2 (owner) : extending a device's access accepts a strong authentication passed < 15 min ago in this session
+ * (shown as « capabilities-factor-recent ») ; otherwise a fresh code. The code is computed only once its field is
+ * there — never one that expired while the field was not shown.
+ */
+export async function extensionProof(fix, who, page) {
+  const otp = page.locator('[data-test="action-otp"] input')
+  const recent = page.locator('[data-test="capabilities-factor-recent"]')
+
+  await expect(otp.or(recent).first()).toBeVisible()
+  if (await recent.isVisible())
+    return
+  await otp.fill(await freshOtp(fix, who, page))
 }
 
 export const php = code => recipePhp(`<?php\n${code}\n`).trim().split('\n').pop()
@@ -70,6 +95,7 @@ export async function login(page, fix, who) {
   await page.waitForTimeout(1500)
   if (fix[who].secret) {
     const code = await freshOtp(fix, who, page)
+
     await page.locator('input').first().click()
     await page.keyboard.type(code)
     await page.waitForTimeout(800)
@@ -84,11 +110,13 @@ export const waitState = (page, state, timeout = 90_000) => expect.poll(() => st
 /** Approves the pairing shown on $device by typing its code on the operator page (operator A, fresh 2FA). */
 export async function approve(op, device, fix, name) {
   const code = (await device.locator('[data-test="display-user-code"]').innerText()).trim()
+
   await op.goto('/platform/devices/pair', { waitUntil: 'networkidle' })
   await op.locator('[data-test="pair-user-code"] input').fill(code)
   await op.locator('[data-test="pair-find"]').click()
   await expect(op.locator('[data-test="pair-name"]')).toBeVisible()
   await op.locator('[data-test="pair-name"] input').fill(name)
+
   // ADR-967.8 : the Live Cockpit is preselected when several applications exist ; this recipe pairs the generic shell
   await op.locator('[data-test="pair-application"] .v-field').click()
   await op.locator('.v-overlay--active .v-list-item').filter({ hasText: 'Affichage générique' }).first().click()

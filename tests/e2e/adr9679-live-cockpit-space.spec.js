@@ -4,7 +4,7 @@
 //   AUDIT_PASSWORD_FILE=<recipe secret file> npx playwright test tests/e2e/adr9679-live-cockpit-space.spec.js
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { extensionProof, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-lc13'
@@ -150,18 +150,6 @@ test('3. old addresses and printed QR codes land on the canonical pages ; the QR
   await expect(screen).toHaveURL(/\/display$/) // generic application : no view, the generic card
 })
 
-// Mission 2 (owner) : an extension accepts a strong authentication passed < 15 min ago in this session (the pairing just
-// before) ; otherwise a fresh code. The code is computed only once the field is there (never one that expired meanwhile).
-async function extensionProof(page) {
-  const otp = page.locator('[data-test="action-otp"] input')
-  const recent = page.locator('[data-test="capabilities-factor-recent"]')
-
-  await expect(otp.or(recent).first()).toBeVisible()
-  if (await recent.isVisible())
-    return
-  await otp.fill(await freshOtp(FIX, 'f', page))
-}
-
 test('4. the installed screen becomes a Live Cockpit screen WITHOUT re-pairing ; the preview matches it', async () => {
   await op.goto(`/platform/live-cockpit/devices/${deviceId()}`, { waitUntil: 'networkidle' })
   expect(await navSections(op)).toEqual(['overview', 'devices', 'profiles', 'metrics']) // LC-4 added the shared profiles
@@ -175,7 +163,7 @@ test('4. the installed screen becomes a Live Cockpit screen WITHOUT re-pairing ;
   await expect(op.locator('[data-test="capabilities-application-change"]')).toBeVisible()
   for (const k of ['companies.total', 'billing.mrr'])
     await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
-  await extensionProof(op)
+  await extensionProof(FIX, 'f', op)
   await shot(op, '05-change-application')
   await op.locator('[data-test="action-confirm"]').click()
   await expect(op).toHaveURL(new RegExp(`/platform/live-cockpit/devices/${deviceId()}$`)) // back to the sheet
@@ -211,7 +199,7 @@ test('5. changed while the screen is offline : « pending », applied after reco
   await op.locator('[data-test="device-capabilities"]').click()
   await op.locator('[data-test="capability-cockpit.metric.billing.mrr"] input').uncheck()
   await op.locator('[data-test="capability-cockpit.metric.companies.active"] input').check()
-  await extensionProof(op)
+  await extensionProof(FIX, 'f', op)
   await op.locator('[data-test="action-confirm"]').click()
   await expect(op).toHaveURL(new RegExp(`/platform/live-cockpit/devices/${deviceId()}$`))
   await expect(op.locator('[data-test="device-config"]')).toHaveAttribute('data-config', 'pending')

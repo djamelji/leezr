@@ -5,7 +5,7 @@
 //   AUDIT_PASSWORD_FILE=<recipe secret file> npx playwright test tests/e2e/adr9678-device-cockpit.spec.js
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
+import { extensionProof, freshOtp, launch, login, newContext, php, waitState } from './dm3-devices.js'
 import { recipePhp } from './recipe.js'
 
 const OUT = 'docs/bmad/device-manager-live-cockpit/e2e-lc12'
@@ -110,7 +110,11 @@ test('1. approval chooses the metrics ; the screen goes BY ITSELF to its page, e
 
   const mrr = platform.metrics.find(m => m.key === 'billing.mrr').by_currency.EUR
 
-  await expect(screenA.locator('[data-test="cockpit-tile-billing.mrr"]')).toContainText(new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(mrr / 100))
+  // the same value as Platform › Indicators ; written as in the owner's mock-up (Mission 2) : whole euros without « ,00 »,
+  // cents only when there are some
+  const cents = mrr % 100 !== 0
+
+  await expect(screenA.locator('[data-test="cockpit-tile-billing.mrr"]')).toContainText(new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 }).format(mrr / 100))
 
   const wake = await screenA.locator('[data-test="display-wake-lock"]').getAttribute('data-wake')
 
@@ -145,7 +149,7 @@ test('3. the content is changed from the device sheet without re-pairing (fresh 
   await op.locator('[data-test="device-capabilities"]').click()
   await op.locator('[data-test="capability-cockpit.metric.billing.collected_month"] input').uncheck()
   await op.locator('[data-test="capability-cockpit.metric.billing.unpaid"] input').check()
-  await op.locator('[data-test="action-otp"] input').fill(await freshOtp(FIX, 's', op))
+  await extensionProof(FIX, 's', op)
   await shot(op, '03-sheet-change-content')
   await op.locator('[data-test="action-confirm"]').click()
   await expect(op.locator('[data-test="device-content"]')).toContainText('Impayés')
@@ -204,7 +208,7 @@ test('7. revocation : the screen is emptied ; a browser without the Wake Lock AP
   await op.goto(`/platform/devices/${id}`, { waitUntil: 'networkidle' })
   await op.locator('[data-test="device-revoke"]').click()
   await op.locator('[data-test="action-reason"] textarea').fill('Recette LC-1.2')
-  await op.locator('[data-test="action-otp"] input').fill(await freshOtp(FIX, 's', op))
+  await extensionProof(FIX, 's', op)
   await op.locator('[data-test="action-confirm"]').click()
   await expect(op.getByText('révoqué', { exact: false }).first()).toBeVisible()
   await screenB.reload({ waitUntil: 'networkidle' })
