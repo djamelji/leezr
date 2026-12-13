@@ -1,13 +1,15 @@
 <script setup>
 /**
- * Mission 2 — immersive Command Center : the « Trends » scene. One REAL authorised series (unit `series`), drawn full
- * screen : a smooth curve (monotone, through the series' own points only), a gradient area, the last value, the
- * period, the quality (« estimated » is said), and a variation only when the comparison is real (cockpitTrend.js).
- * The curve draws itself when the scene appears (stroke-dashoffset on a normalised pathLength, compositor-friendly) —
- * only when animations are allowed and the user did not ask for reduced motion ; otherwise it is simply there.
- * Accessible : the figures exist as a visually hidden table (a chart drawn in SVG says nothing to assistive tech).
+ * Mission 2 — scene 02 « Croissance des revenus », reproduced from the owner's mock-up (reference-maquette, graph()) :
+ * muted label, the big amount rising (from 85 % of it, 1.1 s, cubic ease-out) with its variation in green, a thick
+ * violet curve over a violet gradient, four dotted lines, a glowing end dot, the axis in the status style.
+ * The mock-up's SVG (viewBox 340 × 140) is scaled to its width : strokes, dots and dashes scale with it (k = W / 340).
+ * Only a REAL authorised series (unit `series`) : the points are the series' own (never invented nor interpolated), the
+ * variation is shown only when the comparison is real (cockpitTrend.js). The drawing is done at the plot's real pixel
+ * size ; its draw-in is the mock-up's lcDraw over pathLength 700.
+ * Accessible : the figures exist as a visually hidden table.
  */
-import { LATE_START_MIN, areaPath, firstPositive, lastVariation, scalePoints, smoothPath } from './cockpitTrend'
+import { LATE_START_MIN, areaPath, firstPositive, lastVariation, smoothPath } from './cockpitTrend'
 
 const props = defineProps({
   metric: { type: Object, required: true }, // { key, unit: 'series', period, quality, value: { labels, series, currency } }
@@ -16,10 +18,8 @@ const props = defineProps({
 
 const { t, te, locale } = useI18n()
 
-// the SVG takes the plot's REAL pixel size : nothing is stretched, so the stroke keeps its width and the drawing
-// (stroke-dashoffset over pathLength) runs exactly to the last point — `vector-effect: non-scaling-stroke` would break it
 const plot = ref(null)
-const size = ref({ w: 1000, h: 360 })
+const size = ref({ w: 340, h: 140 })
 let observer = null
 
 watch(plot, el => {
@@ -28,169 +28,222 @@ watch(plot, el => {
     return
   observer = new ResizeObserver(([entry]) => {
     const { width, height } = entry.contentRect
-
     if (width > 0 && height > 0)
       size.value = { w: Math.round(width), h: Math.round(height) }
   })
   observer.observe(el)
 })
-onBeforeUnmount(() => observer?.disconnect())
 
 const W = computed(() => size.value.w)
 const H = computed(() => size.value.h)
-
+const k = computed(() => W.value / 340)
 const values = computed(() => props.metric.value?.series || [])
 const labels = computed(() => props.metric.value?.labels || [])
 const currency = computed(() => props.metric.value?.currency || null)
-const points = computed(() => scalePoints(values.value, W.value, H.value))
+const daily = computed(() => /^\d{4}-\d{2}-\d{2}$/.test(String(labels.value[0] || '')))
+
+// the mock-up's geometry : the curve runs from x 0 to 336 (of 340), between y 6 (top) and 119 (bottom) of 140
+const points = computed(() => {
+  const v = values.value
+  const n = v.length
+  if (!n)
+    return []
+  const max = Math.max(...v, 0)
+  const min = Math.min(...v, 0)
+  const span = max - min || 1
+  const top = (6 / 140) * H.value
+  const bottom = (119 / 140) * H.value
+  const right = (336 / 340) * W.value
+
+  return v.map((x, i) => [n === 1 ? right : (i / (n - 1)) * right, bottom - ((x - min) / span) * (bottom - top)])
+})
+
 const line = computed(() => smoothPath(points.value))
 const area = computed(() => areaPath(points.value, H.value))
+const end = computed(() => points.value[points.value.length - 1] || null)
+const guides = computed(() => [20, 55, 90, 125].map(y => (y / 140) * H.value))
 const variation = computed(() => lastVariation(values.value))
 
 const money = cents => currency.value
-  ? new Intl.NumberFormat(locale.value, { style: 'currency', currency: currency.value }).format(cents / 100)
+  ? new Intl.NumberFormat(locale.value, { style: 'currency', currency: currency.value, minimumFractionDigits: cents % 100 === 0 ? 0 : 2 }).format(cents / 100)
   : new Intl.NumberFormat(locale.value).format(cents)
 
-const monthLabel = ym => {
-  const [y, m] = String(ym).split('-').map(Number)
+const pointLabel = l => {
+  const [y, m, d] = String(l).split('-').map(Number)
+  if (y && m && d)
+    return new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d))
 
-  return y && m ? new Intl.DateTimeFormat(locale.value, { month: 'short', year: '2-digit' }).format(new Date(y, m - 1, 1)) : String(ym)
+  return y && m ? new Intl.DateTimeFormat(locale.value, { month: 'short', year: '2-digit' }).format(new Date(y, m - 1, 1)) : String(l)
 }
 
-const last = computed(() => values.value.length ? money(values.value[values.value.length - 1]) : '—')
-const title = computed(() => t(`liveCockpit.metrics.${props.metric.key}.label`))
-const period = computed(() => te(`liveCockpit.period.${props.metric.period}`) ? t(`liveCockpit.period.${props.metric.period}`) : '')
+// the amount rises to its real value on entry (the mock-up's count(), 85 % → 100 %, 1.1 s, cubic ease-out)
+const lastValue = computed(() => values.value.length ? values.value[values.value.length - 1] : null)
+const rise = ref(1)
+let frame = null
 
-// three or four axis ticks, evenly spread over the REAL labels
+onMounted(() => {
+  if (!props.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+    return
+  const t0 = performance.now()
+
+  const step = now => {
+    const p = Math.min(1, (now - t0) / 1100)
+
+    rise.value = p >= 1 ? 1 : 0.85 + 0.15 * (1 - (1 - p) ** 3)
+    frame = p < 1 ? requestAnimationFrame(step) : null
+  }
+
+  rise.value = 0.85
+  frame = requestAnimationFrame(step)
+})
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  if (frame !== null)
+    cancelAnimationFrame(frame)
+})
+
+const amount = computed(() => lastValue.value === null ? '—' : money(rise.value < 1 ? Math.round((lastValue.value * rise.value) / 100) * 100 : lastValue.value))
+
+const title = computed(() => {
+  const key = `liveCockpit.metrics.${props.metric.key}.scene`
+
+  return te(key) ? t(key) : t(`liveCockpit.metrics.${props.metric.key}.label`)
+})
+
+// the axis : the series' own first point, thirds and last ; « today » / « this month » for the last
 const ticks = computed(() => {
   const n = labels.value.length
   if (n < 2)
     return []
   const idx = [...new Set([0, Math.round((n - 1) / 3), Math.round((2 * (n - 1)) / 3), n - 1])]
 
-  return idx.map(i => ({ i, x: (i / (n - 1)) * 100, text: monthLabel(labels.value[i]) }))
+  return idx.map(i => ({
+    i,
+    text: i === n - 1
+      ? t(daily.value ? 'liveCockpit.command.axis.today' : 'liveCockpit.command.axis.thisMonth')
+      : daily.value ? t('liveCockpit.command.axis.daysAgo', { n: n - 1 - i }) : pointLabel(labels.value[i]),
+  }))
 })
 
 // a late start is stated as what it is on THIS period (never « the first revenue ever ») — ChatGPT arbitration, option A
 const lateStart = computed(() => {
   const i = firstPositive(values.value)
-
   if (i < LATE_START_MIN)
     return ''
-  const [y, m] = String(labels.value[i]).split('-').map(Number)
-  const month = y && m ? new Intl.DateTimeFormat(locale.value, { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1)) : String(labels.value[i])
 
-  return t('liveCockpit.command.firstPositive', { month })
+  return t('liveCockpit.command.firstPositive', { month: pointLabel(labels.value[i]) })
 })
 
-const variationText = computed(() => variation.value === null ? '' : `${variation.value >= 0 ? '↗' : '↘'} ${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1, signDisplay: 'always' }).format(variation.value)} %`)
+const variationText = computed(() => variation.value === null ? '' : `${variation.value >= 0 ? '↗' : '↘'} ${new Intl.NumberFormat(locale.value, { maximumFractionDigits: 1 }).format(Math.abs(variation.value))} %`)
+const gid = `cc-grad-${Math.random().toString(36).slice(2, 8)}`
 </script>
 
 <template>
   <article
-    class="cc-trend"
-    :class="{ 'cc-trend--draw': animate }"
+    class="scene graph"
     data-test="cockpit-trend"
     :data-metric="metric.key"
     :aria-label="title"
   >
-    <header class="cc-trend-head">
-      <div>
-        <span class="cc-trend-label">{{ title }}</span>
-        <span class="cc-trend-value">{{ last }}</span>
-      </div>
-      <div class="cc-trend-meta">
-        <span
-          v-if="variationText"
-          class="cc-trend-variation"
-          :class="variation >= 0 ? 'is-up' : 'is-down'"
-          data-test="cockpit-trend-variation"
-        >{{ variationText }} <small>{{ t('liveCockpit.command.vsPrevious') }}</small></span>
-        <span
-          v-if="lateStart"
-          class="cc-trend-period"
-          data-test="cockpit-trend-late-start"
-        >{{ lateStart }}</span>
-        <span class="cc-trend-period">{{ period }}<template v-if="metric.quality === 'estimated'"> · {{ t('liveCockpit.quality.estimated') }}</template></span>
-      </div>
-    </header>
-
-    <div class="cc-trend-chart">
-      <div
-        ref="plot"
-        class="cc-trend-plot"
+    <div class="muted">
+      {{ title }}<template v-if="metric.quality === 'estimated'">
+        · {{ t('liveCockpit.quality.estimated') }}
+      </template>
+    </div>
+    <div class="num">
+      <span data-test="cockpit-value">{{ amount }}</span> <span
+        v-if="variationText"
+        class="small"
+        :class="variation >= 0 ? 'green' : 'red'"
+        style="letter-spacing: 0;"
+        data-test="cockpit-trend-variation"
+      >{{ variationText }}</span><span
+        v-else-if="lateStart"
+        class="small muted"
+        style="letter-spacing: 0;"
+        data-test="cockpit-trend-late-start"
+      >{{ lateStart }}</span>
+    </div>
+    <div
+      ref="plot"
+      class="plot"
+    >
+      <svg
+        :viewBox="`0 0 ${W} ${H}`"
+        aria-hidden="true"
+        focusable="false"
       >
-        <svg
-          :viewBox="`0 0 ${W} ${H}`"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <defs>
-            <linearGradient
-              :id="`cc-area-${metric.key}`"
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="1"
-            >
-              <stop
-                offset="0%"
-                stop-color="rgb(var(--v-theme-primary))"
-                stop-opacity="0.45"
-              />
-              <stop
-                offset="100%"
-                stop-color="rgb(var(--v-theme-primary))"
-                stop-opacity="0"
-              />
-            </linearGradient>
-          </defs>
-          <line
-            v-for="g in [0.25, 0.5, 0.75]"
-            :key="g"
+        <defs>
+          <linearGradient
+            :id="gid"
             x1="0"
-            :x2="W"
-            :y1="H * g"
-            :y2="H * g"
-            class="cc-trend-grid"
-          />
-          <path
-            :d="area"
-            :fill="`url(#cc-area-${metric.key})`"
-            class="cc-trend-area"
-          />
-          <path
-            :d="line"
-            pathLength="1"
-            class="cc-trend-line"
-          />
-        </svg>
-        <!-- the last point : HTML, so it stays round whatever the stretch of the curve -->
-        <span
-          v-if="points.length"
-          class="cc-trend-dot"
-          aria-hidden="true"
-          :style="{ insetInlineStart: `${(points[points.length - 1][0] / W) * 100}%`, insetBlockStart: `${(points[points.length - 1][1] / H) * 100}%` }"
+            x2="0"
+            y1="0"
+            y2="1"
+          >
+            <stop
+              offset="0%"
+              stop-color="#8171ef"
+              stop-opacity=".5"
+            />
+            <stop
+              offset="100%"
+              stop-color="#8171ef"
+              stop-opacity="0"
+            />
+          </linearGradient>
+        </defs>
+        <path
+          v-for="y in guides"
+          :key="y"
+          :d="`M0 ${y}H${W}`"
+          stroke="#252d41"
+          :stroke-width="k"
+          :stroke-dasharray="`${3 * k} ${4 * k}`"
         />
-      </div>
-      <div class="cc-trend-axis">
-        <span
-          v-for="tk in ticks"
-          :key="tk.i"
-          :style="{ insetInlineStart: `${tk.x}%` }"
-        >{{ tk.text }}</span>
-      </div>
+        <path
+          :d="area"
+          :fill="`url(#${gid})`"
+          class="draw-area"
+        />
+        <path
+          :d="line"
+          fill="none"
+          stroke="#ad96ff"
+          :stroke-width="3 * k"
+          pathLength="700"
+          stroke-dasharray="700"
+          class="draw-line"
+        />
+        <circle
+          v-if="end"
+          :cx="end[0]"
+          :cy="end[1]"
+          :r="4 * k"
+          fill="#bfaaff"
+          class="draw-end"
+        />
+      </svg>
+    </div>
+    <div
+      class="status"
+      style="text-transform: uppercase;"
+    >
+      <span
+        v-for="tk in ticks"
+        :key="tk.i"
+      >{{ tk.text }}</span>
     </div>
 
-    <table class="d-sr-only">
-      <caption>{{ title }} — {{ period }}</caption>
+    <table class="sr-only">
+      <caption>{{ title }}</caption>
       <tbody>
         <tr
           v-for="(v, i) in values"
           :key="i"
         >
           <th scope="row">
-            {{ monthLabel(labels[i]) }}
+            {{ pointLabel(labels[i]) }}
           </th>
           <td>{{ money(v) }}</td>
         </tr>
@@ -198,169 +251,3 @@ const variationText = computed(() => variation.value === null ? '' : `${variatio
     </table>
   </article>
 </template>
-
-<style scoped>
-.cc-trend {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-block-size: 0;
-  container-type: size;
-  gap: clamp(0.75rem, 3cqb, 2rem);
-}
-
-.cc-trend-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem 2rem;
-}
-
-.cc-trend-head > div:first-child {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.cc-trend-label {
-  color: var(--cc-muted);
-  font-size: clamp(0.8rem, 1.1cqi, 1.1rem);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.cc-trend-value {
-  font-size: clamp(2.5rem, 7cqi, 6.5rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1;
-  text-shadow: 0 0 2.5rem rgba(var(--v-theme-primary), 0.35);
-}
-
-.cc-trend-meta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
-}
-
-.cc-trend-variation {
-  font-size: clamp(1.1rem, 2cqi, 1.8rem);
-  font-weight: 600;
-}
-
-.cc-trend-variation small {
-  color: var(--cc-muted);
-  font-size: 0.55em;
-  font-weight: 400;
-}
-
-.cc-trend-variation.is-up { color: var(--cc-green); }
-.cc-trend-variation.is-down { color: rgb(var(--v-theme-warning)); }
-
-.cc-trend-period {
-  color: var(--cc-muted);
-  font-size: clamp(0.8rem, 1.1cqi, 1.05rem);
-  letter-spacing: 0.08em;
-}
-
-.cc-trend-chart {
-  position: relative;
-  flex: 1;
-  min-block-size: 10rem;
-}
-
-.cc-trend-plot {
-  position: absolute;
-  inset: 0.75rem 1rem 2rem 0; /* room for the glowing last point */
-}
-
-.cc-trend-plot svg {
-  overflow: visible;
-  block-size: 100%;
-  inline-size: 100%;
-}
-
-.cc-trend-grid {
-  stroke: rgba(255, 255, 255, 0.07);
-  stroke-dasharray: 6 8;
-  stroke-width: 1;
-}
-
-.cc-trend-line {
-  fill: none;
-  filter: drop-shadow(0 0 10px rgba(var(--v-theme-primary), 0.7));
-  stroke: rgb(var(--v-theme-primary));
-  stroke-linecap: round;
-  stroke-width: 4;
-}
-
-.cc-trend-dot {
-  position: absolute;
-  border: 4px solid rgb(var(--v-theme-primary));
-  border-radius: 50%;
-  background: #fff;
-  block-size: 1.1rem;
-  box-shadow: 0 0 1.25rem rgba(var(--v-theme-primary), 0.8);
-  inline-size: 1.1rem;
-  translate: -50% -50%;
-}
-
-.cc-trend-axis {
-  position: absolute;
-  block-size: 1.5rem;
-  color: var(--cc-muted);
-  font-size: clamp(0.75rem, 1cqi, 0.95rem);
-  inset-block-end: 0;
-  inset-inline: 0 1rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.cc-trend-axis span {
-  position: absolute;
-  white-space: nowrap;
-  translate: -50% 0;
-}
-
-.cc-trend-axis span:first-child { translate: 0 0; }
-.cc-trend-axis span:last-child { translate: -100% 0; }
-
-/* a short scene (phone in landscape) : the figure and the notes shrink, the curve keeps the room */
-@container (block-size < 340px) {
-  .cc-trend-value { font-size: clamp(1.75rem, 9cqb, 2.75rem); }
-  .cc-trend-label,
-  .cc-trend-period { font-size: 0.75rem; }
-  .cc-trend-chart { min-block-size: 7rem; }
-}
-
-/* the curve draws itself, then the area and the last point appear — only when motion is welcome */
-@media (prefers-reduced-motion: no-preference) {
-  .cc-trend--draw .cc-trend-line {
-    animation: cc-draw 2.2s cubic-bezier(0.65, 0, 0.35, 1) both;
-    stroke-dasharray: 1;
-  }
-
-  .cc-trend--draw .cc-trend-area {
-    animation: cc-fade 1.2s 1.2s ease-out both;
-  }
-
-  .cc-trend--draw .cc-trend-dot {
-    animation: cc-pop 0.5s 2.1s ease-out both;
-  }
-}
-
-@keyframes cc-draw {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
-}
-
-@keyframes cc-fade {
-  from { opacity: 0; }
-}
-
-@keyframes cc-pop {
-  from { opacity: 0; scale: 0.2; }
-}
-</style>

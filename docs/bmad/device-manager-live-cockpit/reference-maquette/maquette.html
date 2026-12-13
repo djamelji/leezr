@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- Maquette de référence du propriétaire (ChatGPT, https://chatgpt.com/s/t_6b1e16f8a2688191bbd56bde13ea31f7), extraite telle quelle le 13/12/2026 : données FICTIVES de simulation. Référence graphique stricte de la Mission 2 (reproduction fidèle). Ne jamais servir en DEV/PROD. -->
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maquette Live Cockpit — référence</title><style>html,body{margin:0;background:#fff}
+/* the ChatGPT app-block sandbox defaults the owner's view was rendered with (they change the chart's height) */
+:where(svg){max-width:100%;height:auto}
+:where(input,select,textarea,button){font:inherit}
+:where(button){font-weight:500}
+</style></head><body><main>
+<div id="lc2">
+<style>
+#lc2{font-family:system-ui,sans-serif;background:#080b13;border:6px solid #292d36;border-radius:20px;color:#f5f6ff;padding:16px;position:relative;overflow:hidden}
+#lc2 *{box-sizing:border-box}
+#lc2 .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+#lc2 .logo{font-size:25px;letter-spacing:3px;font-weight:800}
+#lc2 .muted{color:#8490a9;font-size:10px;letter-spacing:1px}
+#lc2 .live{font-size:10px;color:#48e6b0;letter-spacing:1.5px}
+#lc2 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#48e6b0;animation:lcPulse 1.5s infinite}
+#lc2 .screen{min-height:275px;animation:lcSlide .6s cubic-bezier(.2,.8,.2,1)}
+#lc2 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#lc2 .tile{background:linear-gradient(130deg,#151c2b,#0e1320);border:1px solid #273044;padding:12px;border-radius:12px}
+#lc2 .num{font-size:clamp(25px,5.5vw,40px);font-weight:750;letter-spacing:-1.8px;font-variant-numeric:tabular-nums;margin:7px 0}
+#lc2 .green{color:#48e6b0}
+#lc2 .purple{color:#a99aff}
+#lc2 .small{font-size:11px}
+#lc2 .hero{font-size:clamp(46px,12vw,80px);font-weight:750;letter-spacing:-4px;font-variant-numeric:tabular-nums}
+#lc2 .event{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:275px;text-align:center}
+#lc2 .orb{width:65px;height:65px;display:grid;place-items:center;border-radius:50%;font-size:32px;background:#10382e;color:#58ffc4;box-shadow:0 0 40px #21df9550;animation:lcPop .7s both}
+#lc2 .confetti{position:absolute;top:-15px;width:5px;height:10px;pointer-events:none;animation:lcFall 3s linear both}
+#lc2 .controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+#lc2 button{background:#151c2b;color:#c8cfe3;border:1px solid #303a50;padding:8px 11px;border-radius:7px;font-size:11px;cursor:pointer}
+#lc2 button:hover{background:#26344b}
+#lc2 .progress{height:2px;background:#252d40;margin:12px 0}
+#lc2 .progress i{display:block;height:100%;background:#9b87ff;animation:lcProgress 5s linear forwards}
+#lc2 .status{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:9px;color:#8490a9}
+#lc2 .bars{height:95px;display:flex;align-items:flex-end;gap:5px;padding-top:8px}
+#lc2 .bars i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(#a592ff,#5145a2);transform-origin:bottom;animation:lcBar .85s both}
+@keyframes lcPulse{50%{opacity:.35;box-shadow:0 0 15px #48e6b0}}
+@keyframes lcSlide{from{opacity:0;transform:translateX(35px)}to{opacity:1;transform:none}}
+@keyframes lcBar{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes lcPop{from{transform:scale(.1);opacity:0}70%{transform:scale(1.15)}to{transform:scale(1)}}
+@keyframes lcFall{to{transform:translate(35px,440px) rotate(540deg);opacity:0}}
+@keyframes lcProgress{from{width:0}to{width:100%}}
+@keyframes lcDraw{from{stroke-dashoffset:700}to{stroke-dashoffset:0}}
+@keyframes lcFade{from{opacity:0}to{opacity:1}}
+</style>
+<div class="header"><div><div class="logo">leezr<span class="purple">.</span></div><div class="muted">PLATFORM COMMAND CENTER</div></div><div class="live"><span class="dot"></span> LIVE <span id="lcTime" style="color:#a4aec4;margin-left:9px">09:42:34</span></div></div>
+<div id="lcScreen" class="screen" style="animation: 0.6s ease 0s 1 normal both running lcSlide;"><div class="muted">CROISSANCE DES REVENUS · 30 JOURS</div><div class="num"><span id="lcRevenue">12 480</span> € <span class="green small" style="letter-spacing:0">↗ 24,6 %</span></div><svg viewBox="0 0 340 140" width="100%" height="150"><defs><linearGradient id="lcGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8171ef" stop-opacity=".5"></stop><stop offset="100%" stop-color="#8171ef" stop-opacity="0"></stop></linearGradient></defs><path d="M0 20H340" stroke="#252d41" stroke-dasharray="3 4"></path><path d="M0 55H340" stroke="#252d41" stroke-dasharray="3 4"></path><path d="M0 90H340" stroke="#252d41" stroke-dasharray="3 4"></path><path d="M0 125H340" stroke="#252d41" stroke-dasharray="3 4"></path><path d="M0 119 C20 119 26 93 43 97 S72 107 89 78 S112 85 130 75 S151 83 170 51 S193 70 210 39 S235 51 254 31 S280 42 298 19 S320 23 336 6 V140 H0 Z" fill="url(#lcGrad)" style="animation:lcFade 2s both"></path><path d="M0 119 C20 119 26 93 43 97 S72 107 89 78 S112 85 130 75 S151 83 170 51 S193 70 210 39 S235 51 254 31 S280 42 298 19 S320 23 336 6" fill="none" stroke="#ad96ff" stroke-width="3" stroke-dasharray="700" style="animation:lcDraw 2s ease-out both"></path><circle cx="336" cy="6" r="4" fill="#bfaaff" style="animation:lcPulse 1.3s infinite"></circle></svg><div class="status"><span>J-30</span><span>J-20</span><span>J-10</span><span>AUJOURD'HUI</span></div></div>
+<div class="progress"><i id="lcProgress" style="animation: 5s linear 0s 1 normal forwards running lcProgress;"></i></div>
+<div class="status"><span class="green">● SYSTÈMES OPÉRATIONNELS</span><span id="lcPage">02 / 05</span><span>Wi-Fi ▰ 100%</span></div>
+<div class="controls"><button id="lcAuto">Ⅱ Pause</button><button id="lcNew">+ Client</button><button id="lcPay">+ Paiement</button><button id="lcGraph">Graphique</button><button id="lcUsers">Utilisateurs</button></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('lc2');
+const screen=document.getElementById('lcScreen');
+let clients=128,users=2486,online=186,mrr=8750,revenue=12480,page=0,automatic=true,seq=0,timer;
+const f=n=>Math.round(n).toLocaleString('fr-FR');
+const tile=(label,num,sub,color='green')=>`<div class="tile"><div class="muted">${label}</div><div class="num">${num}</div><div class="${color} small">${sub}</div></div>`;
+function count(id,from,to,suffix=''){
+const el=root.querySelector('#'+id);if(!el)return;const start=performance.now();
+function step(t){if(!el.isConnected)return;let p=Math.min(1,(t-start)/1100);el.textContent=f(from+(to-from)*(1-Math.pow(1-p,3)))+suffix;if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step);
+}
+function confetti(){for(let i=0;i<45;i++){const el=document.createElement('span');el.className='confetti';el.style.left=(Math.random()*100)+'%';el.style.background=['#50e6af','#ad96ff','#ffcc70','#f3f5ff'][i%4];el.style.animationDelay=Math.random()*.7+'s';root.appendChild(el);setTimeout(()=>el.remove(),4200)}}
+function graph(){
+return `<div class="muted">CROISSANCE DES REVENUS · 30 JOURS</div><div class="num"><span id="lcRevenue">${f(revenue)}</span> € <span class="green small" style="letter-spacing:0">↗ 24,6 %</span></div><svg viewBox="0 0 340 140" width="100%" height="150"><defs><linearGradient id="lcGrad" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#8171ef" stop-opacity=".5"/><stop offset="100%" stop-color="#8171ef" stop-opacity="0"/></linearGradient></defs>${[20,55,90,125].map(y=>`<path d="M0 ${y}H340" stroke="#252d41" stroke-dasharray="3 4"/>`).join('')}<path d="M0 119 C20 119 26 93 43 97 S72 107 89 78 S112 85 130 75 S151 83 170 51 S193 70 210 39 S235 51 254 31 S280 42 298 19 S320 23 336 6 V140 H0 Z" fill="url(#lcGrad)" style="animation:lcFade 2s both"/><path d="M0 119 C20 119 26 93 43 97 S72 107 89 78 S112 85 130 75 S151 83 170 51 S193 70 210 39 S235 51 254 31 S280 42 298 19 S320 23 336 6" fill="none" stroke="#ad96ff" stroke-width="3" stroke-dasharray="700" style="animation:lcDraw 2s ease-out both"/><circle cx="336" cy="6" r="4" fill="#bfaaff" style="animation:lcPulse 1.3s infinite"/></svg><div class="status"><span>J-30</span><span>J-20</span><span>J-10</span><span>AUJOURD'HUI</span></div>`;
+}
+function render(p){
+page=p;screen.style.animation='none';void screen.offsetWidth;screen.style.animation='lcSlide .6s both';
+document.getElementById('lcPage').textContent='0'+(p+1)+' / 05';
+let progress=document.getElementById('lcProgress');progress.style.animation='none';void progress.offsetWidth;progress.style.animation=automatic?'lcProgress 5s linear forwards':'none';
+if(p===0){screen.innerHTML=`<div class="tiles">${tile('REVENU MENSUEL · MRR',`<span id="lcMrr">${f(mrr)}</span> €`,'↗ 12,8 % ce mois')}${tile('ENTREPRISES ACTIVES',f(clients),'↗ Croissance')}${tile('UTILISATEURS',f(users),'Tous espaces','purple')}${tile('CONNECTÉS EN DIRECT',f(online),'● Sessions actives')}</div><div style="margin-top:13px" class="muted">PERFORMANCE GLOBALE · TEMPS RÉEL</div>`;count('lcMrr',mrr*.94,mrr);}
+if(p===1){screen.innerHTML=graph();count('lcRevenue',revenue*.85,revenue);}
+if(p===2){screen.innerHTML=`<div class="muted">ACTIVITÉ DE LA PLATEFORME</div><div class="hero" id="lcUserCount">${f(users)}</div><div class="purple small">UTILISATEURS INSCRITS</div><div class="bars">${[25,33,20,47,38,60,44,67,53,76,66,89,78,100,85,96,72,90,82,100].map((v,i)=>`<i style="height:${v}%;animation-delay:${i*.045}s"></i>`).join('')}</div><div class="status" style="margin-top:7px"><span>00:00</span><span class="green">● ${online} en ligne</span><span>23:59</span></div>`;count('lcUserCount',users-75,users);}
+if(p===3){clients++;users+=4;screen.innerHTML=`<div class="event"><div class="orb">✦</div><div class="muted green" style="margin-top:17px;letter-spacing:3px">NOUVELLE ENTREPRISE</div><div class="hero" style="font-size:clamp(35px,9vw,58px);letter-spacing:-2px">+1 CLIENT</div><div style="color:#b4bdd3">Nova Services · Plan Business</div><div class="green small" style="margin-top:12px">${clients} entreprises sur Leezr</div></div>`;confetti();}
+if(p===4){mrr+=49;revenue+=49;screen.innerHTML=`<div class="event"><div class="orb">✓</div><div class="muted green" style="margin-top:17px;letter-spacing:3px">PAIEMENT CONFIRMÉ</div><div class="hero green"><span id="lcPayNum">0</span> €</div><div style="color:#a2adc4">Abonnement Business · Mensuel</div><div class="small" style="margin-top:12px">Nouveau MRR : ${f(mrr)} €</div></div>`;count('lcPayNum',0,49);}
+}
+function schedule(){clearTimeout(timer);if(automatic)timer=setTimeout(()=>{seq++;online=180+Math.floor(Math.random()*20);render((page+1)%5);schedule()},5000)}
+function manual(p){render(p);schedule()}
+document.getElementById('lcAuto').onclick=()=>{automatic=!automatic;document.getElementById('lcAuto').textContent=automatic?'Ⅱ Pause':'▶ Lecture';if(automatic){manual((page+1)%5)}else{clearTimeout(timer);document.getElementById('lcProgress').style.animationPlayState='paused'}};
+document.getElementById('lcNew').onclick=()=>manual(3);
+document.getElementById('lcPay').onclick=()=>manual(4);
+document.getElementById('lcGraph').onclick=()=>manual(1);
+document.getElementById('lcUsers').onclick=()=>manual(2);
+function clock(){if(!root.isConnected)return;document.getElementById('lcTime').textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});setTimeout(clock,1000)}
+clock();render(0);schedule();
+})();
+</script>
+</main></body></html>

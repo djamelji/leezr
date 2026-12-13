@@ -7274,7 +7274,8 @@
         },
         "mrr_history": {
           "label": "Historique du MRR (12 mois)",
-          "definition": "MRR de fin de mois sur 12 mois, reconstruit à partir des abonnements actuels."
+          "definition": "MRR de fin de mois sur 12 mois, reconstruit à partir des abonnements actuels.",
+          "scene": "Croissance du MRR · 12 mois"
         },
         "invoiced_30d": {
           "label": "Facturé HT (30 derniers jours)",
@@ -7539,7 +7540,19 @@
       "vsPrevious": "vs mois précédent",
       "fullscreen": "Plein écran",
       "fullscreenExit": "Quitter le plein écran",
-      "firstPositive": "Première valeur positive sur la période : {month}"
+      "firstPositive": "Première valeur positive sur la période : {month}",
+      "sceneLabel": "{view} · temps réel",
+      "axis": {
+        "today": "Aujourd'hui",
+        "thisMonth": "Ce mois",
+        "daysAgo": "J-{n}"
+      },
+      "activity": {
+        "title": "Activité de la plateforme",
+        "bars": "Connexions / heure",
+        "registered": "Utilisateurs inscrits",
+        "active": "{n} utilisateur actif · 5 min | {n} utilisateurs actifs · 5 min"
+      }
     },
     "profiles": {
       "title": "Profils d'affichage",
@@ -7647,6 +7660,17 @@
         },
         "subscription": {
           "activated": "Nouvel abonnement"
+        }
+      },
+      "headline": {
+        "company": {
+          "created": "+1 CLIENT | +{n} CLIENTS"
+        },
+        "trial": {
+          "converted": "+1 ABONNÉ | +{n} ABONNÉS"
+        },
+        "subscription": {
+          "activated": "+1 ABONNÉ | +{n} ABONNÉS"
         }
       }
     }
@@ -7897,7 +7921,8 @@
       "waitingState": {
         "connected": "Connecté",
         "interrupted": "Reconnexion en cours…"
-      }
+      },
+      "contentLoading": "Chargement des indicateurs…"
     }
   },
   "documents": {

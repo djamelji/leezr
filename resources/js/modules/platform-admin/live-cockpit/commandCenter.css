@@ -1,0 +1,355 @@
+/*
+ * Mission 2 — the Command Center design system (independent of Vuexy), taken EXACTLY from the owner's reference
+ * mock-up : docs/bmad/device-manager-live-cockpit/reference-maquette/maquette.html (#lc2). Every length below is the
+ * mock-up's own value in CSS pixels, multiplied by --u : one mock-up pixel at the screen's size.
+ *  - landscape : the mock-up's 768 × 457 box scaled to fit the screen — --u = min(width / 768, height / 457) ;
+ *  - portrait  : the same values on a 400-px-wide base (a phone's width), the tiles in one column below 600 px.
+ * The screen's extra room (another aspect ratio) goes to the scene area, never to bigger margins.
+ * Animations : the mock-up's keyframes (lcSlide, lcPop, lcFall, lcBar, lcDraw, lcFade, lcProgress, lcPulse), only
+ * when the user did not ask for reduced motion and the screen's settings allow them (.command-center--still).
+ */
+@property --u {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 1px;
+}
+
+.command-center {
+  position: relative;
+  overflow: hidden;
+  background: #080b13;
+  block-size: 100dvh;
+  color: #f5f6ff;
+  container: cc / size;
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  inline-size: 100%;
+  line-height: normal;
+}
+
+.command-center *,
+.command-center *::before,
+.command-center *::after {
+  box-sizing: border-box;
+}
+
+.command-center .cc-shell {
+  --u: min(100cqi / 768, 100cqb / 457);
+
+  position: relative;
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border: calc(6 * var(--u)) solid #292d36;
+  border-radius: calc(20 * var(--u));
+  background: #080b13;
+  block-size: 100%;
+  inline-size: 100%;
+  padding-block: max(calc(16 * var(--u)), env(safe-area-inset-top, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-bottom, 0px));
+  padding-inline: max(calc(16 * var(--u)), env(safe-area-inset-left, 0px)) max(calc(16 * var(--u)), env(safe-area-inset-right, 0px));
+}
+
+@container cc (orientation: portrait) {
+  .command-center .cc-shell {
+    --u: min(100cqi / 360, 100cqb / 700);
+  }
+
+  /* portrait : the tiles take the height the screen gives them ; their figures stand in the middle, not at the top */
+  .command-center .tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+/* ── header ─────────────────────────────────────────────────────────────── */
+.command-center .header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-end: calc(16 * var(--u));
+}
+
+.command-center .logo {
+  font-size: calc(25 * var(--u));
+  font-weight: 800;
+  letter-spacing: calc(3 * var(--u));
+}
+
+.command-center .muted {
+  color: #8490a9;
+  text-transform: uppercase;
+  font-size: calc(10 * var(--u));
+  letter-spacing: calc(1 * var(--u));
+}
+
+.command-center .live {
+  color: #48e6b0;
+  font-size: calc(10 * var(--u));
+  letter-spacing: calc(1.5 * var(--u));
+  white-space: nowrap;
+}
+
+.command-center .live--polling,
+.command-center .live--connecting {
+  color: #ffcc70;
+}
+
+.command-center .live--offline {
+  color: #ff7a8a;
+}
+
+.command-center .dot {
+  display: inline-block;
+  border-radius: 50%;
+  background: currentcolor;
+  block-size: calc(7 * var(--u));
+  inline-size: calc(7 * var(--u));
+}
+
+.command-center .live-time {
+  color: #a4aec4;
+  margin-inline-start: calc(9 * var(--u));
+}
+
+/* ── the scene area ─────────────────────────────────────────────────────── */
+.command-center .screen {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: calc(275 * var(--u));
+}
+
+.command-center .scene {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.command-center .tiles {
+  display: grid;
+  flex: 1 1 auto;
+  gap: calc(9 * var(--u));
+  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: 1fr 1fr;
+}
+
+@container cc (orientation: portrait) {
+  .command-center .tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.command-center .tile {
+  overflow: hidden;
+  border: max(1px, calc(1 * var(--u))) solid #273044;
+  border-radius: calc(12 * var(--u));
+  background: linear-gradient(130deg, #151c2b, #0e1320);
+  container-type: inline-size;
+  min-inline-size: 0;
+  padding: calc(12 * var(--u));
+}
+
+.command-center .num {
+  margin: calc(7 * var(--u)) 0;
+  font-size: min(calc(40 * var(--u)), 15cqi);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: calc(-1.8 * var(--u));
+  white-space: nowrap;
+}
+
+.command-center .green { color: #48e6b0; }
+.command-center .purple { color: #a99aff; }
+.command-center .red { color: #ff7a8a; }
+
+.command-center .small {
+  font-size: calc(11 * var(--u));
+}
+
+.command-center .hero {
+  font-size: min(calc(80 * var(--u)), 22cqi);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: calc(-4 * var(--u));
+  white-space: nowrap;
+}
+
+.command-center .scene-label {
+  flex: none;
+  margin-block-start: calc(13 * var(--u));
+}
+
+/* the graph : the plot takes the room left, its drawing is done at its real pixel size (no stretched stroke) */
+.command-center .plot {
+  position: relative;
+  flex: 1 1 auto;
+  min-block-size: calc(110 * var(--u));
+}
+
+.command-center .plot svg {
+  position: absolute;
+  display: block;
+  block-size: 100%;
+  inline-size: 100%;
+  inset: 0;
+  overflow: visible;
+}
+
+.command-center .status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  color: #8490a9;
+  font-size: calc(9 * var(--u));
+  gap: calc(6 * var(--u));
+}
+
+.command-center .bars {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  gap: calc(5 * var(--u));
+  min-block-size: calc(95 * var(--u));
+  padding-block-start: calc(8 * var(--u));
+}
+
+.command-center .bars i {
+  flex: 1;
+  border-radius: calc(4 * var(--u)) calc(4 * var(--u)) 0 0;
+  background: linear-gradient(#a592ff, #5145a2);
+  transform-origin: bottom;
+}
+
+/* a celebration */
+.command-center .event {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-block-size: calc(275 * var(--u));
+  text-align: center;
+}
+
+.command-center .orb {
+  display: grid;
+  border-radius: 50%;
+  background: #10382e;
+  block-size: calc(65 * var(--u));
+  box-shadow: 0 0 calc(40 * var(--u)) #21df9550;
+  color: #58ffc4;
+  font-size: calc(32 * var(--u));
+  inline-size: calc(65 * var(--u));
+  place-items: center;
+}
+
+.command-center .confetti {
+  position: absolute;
+  z-index: 2;
+  block-size: calc(10 * var(--u));
+  inline-size: calc(5 * var(--u));
+  inset-block-start: calc(-15 * var(--u));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── footer ─────────────────────────────────────────────────────────────── */
+.command-center .progress {
+  flex: none;
+  margin: calc(12 * var(--u)) 0;
+  background: #252d40;
+  block-size: calc(2 * var(--u));
+}
+
+.command-center .progress i {
+  display: block;
+  background: #9b87ff;
+  block-size: 100%;
+  inline-size: 100%;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+.command-center .controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--u));
+  margin-block-start: calc(13 * var(--u));
+}
+
+.command-center .controls button {
+  border: max(1px, calc(1 * var(--u))) solid #303a50;
+  border-radius: calc(7 * var(--u));
+  background: #151c2b;
+  color: #c8cfe3;
+  cursor: pointer;
+  font: inherit;
+  font-size: calc(11 * var(--u));
+  font-weight: 500;
+  padding: calc(8 * var(--u)) calc(11 * var(--u));
+}
+
+.command-center .controls button:hover,
+.command-center .controls button[aria-current='true'] {
+  background: #26344b;
+}
+
+.command-center .controls button:focus-visible {
+  outline: 2px solid #a99aff;
+  outline-offset: 2px;
+}
+
+.command-center .sr-only {
+  position: absolute;
+  overflow: hidden;
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  white-space: nowrap;
+}
+
+/* ── the mock-up's motion ───────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .command-center .live--live .dot { animation: lcPulse 1.5s infinite; }
+  .command-center .cc-slide-enter-active { animation: lcSlide 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .command-center .bars i { animation: lcBar 0.85s both; animation-delay: calc(var(--i, 0) * 0.045s); }
+  .command-center .orb { animation: lcPop 0.7s both; }
+  .command-center .confetti { animation: lcFall 3s linear both; opacity: 1; }
+  .command-center .draw-area { animation: lcFade 2s both; }
+  .command-center .draw-line { animation: lcDraw 2s ease-out both; }
+  .command-center .draw-end { animation: lcPulse 1.3s infinite; }
+}
+
+/* the rotation's progress : information, not decoration — it runs even with reduced motion ; it waits while paused or
+   while a celebration holds the screen */
+.command-center .progress i { animation: lcProgress var(--cc-rotate, 5s) linear both; }
+.command-center .progress--idle i { animation: none; }
+.command-center .progress--held i { animation-play-state: paused; }
+
+.command-center--still .live .dot,
+.command-center--still .cc-slide-enter-active,
+.command-center--still .bars i,
+.command-center--still .orb,
+.command-center--still .draw-area,
+.command-center--still .draw-line,
+.command-center--still .draw-end {
+  animation: none !important;
+}
+
+.command-center--still .confetti {
+  display: none;
+}
+
+@keyframes lcPulse { 50% { box-shadow: 0 0 calc(15 * var(--u)) #48e6b0; opacity: 0.35; } }
+@keyframes lcSlide { from { opacity: 0; transform: translateX(calc(35 * var(--u))); } to { opacity: 1; transform: none; } }
+@keyframes lcBar { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes lcPop { from { opacity: 0; transform: scale(0.1); } 70% { transform: scale(1.15); } to { transform: scale(1); } }
+@keyframes lcFall { to { opacity: 0; transform: translate(calc(35 * var(--u)), calc(440 * var(--u))) rotate(540deg); } }
+@keyframes lcProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes lcDraw { from { stroke-dashoffset: 700; } to { stroke-dashoffset: 0; } }
+@keyframes lcFade { from { opacity: 0; } to { opacity: 1; } }
