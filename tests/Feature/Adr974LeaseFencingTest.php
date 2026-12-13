@@ -382,6 +382,27 @@ class Adr974LeaseFencingTest extends TestCase
         $this->assertSame('failed', $lost->fresh()->status, 'its own delivery, never claimed : closed');
     }
 
+    public function test_a_redelivery_of_the_same_dispatch_can_only_close_a_request_whose_first_delivery_is_dead(): void
+    {
+        // the same dispatch delivered twice exists only as a redelivery after retry_after : the first delivery's own worker
+        // timeout (+ margin) has killed it before — it can no longer legitimately claim (ADR-973 invariant, checked here)
+        $retryAfter = (int) config('queue.connections.database-exports.retry_after');
+        $this->assertGreaterThan((new BuildCompanyDataExportJob(0))->timeout + \App\Core\Queue\QueueTopology::MARGIN_SECONDS, $retryAfter);
+
+        $this->fakeBuilder();
+        $e = $this->pending('tok');
+        (new BuildCompanyDataExportJob($e->id, 'tok'))->failed(null); // the redelivery, failed by Laravel (tries = 1)
+        $this->assertSame('failed', $e->fresh()->status);
+        // should the first delivery still run (a worker without its timeout) : its late claim is refused — nothing built,
+        // published, adopted or notified ; the user requests again
+        (new BuildCompanyDataExportJob($e->id, 'tok'))->handle($this->service);
+        $this->assertSame('failed', $e->fresh()->status);
+        $this->assertSame(0, (int) $e->fresh()->attempt);
+        $this->assertSame([], $this->exportFiles($e));
+        $this->assertSame(0, StoredFile::count());
+        Notification::assertNothingSent();
+    }
+
     // ── reconciliation ──────────────────────────────────────────────────────────────────────────────────────────────
 
     public function test_reconciliation_and_historical_rows_without_lease(): void

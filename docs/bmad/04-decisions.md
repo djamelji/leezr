@@ -37607,9 +37607,18 @@ Fournisseurs, palier L :
 - **Réconciliation** (`reconcileAbandoned`, `reconcileOne`), lancée par `request()` et par `company-exports:prune` (quotidien), sans scheduler dédié :
   - visée : un RUNNING au bail expiré, ou un RUNNING historique sans bail plus vieux que 1 800 + 15 s (`started_at`, à défaut `created_at`) ;
   - transition atomique sur le jeton observé, avec l'expiration revérifiée au moment de l'UPDATE.
+- **Contrat ADR-850 remplacé.**
+  - Avant : `failed()` faisait passer en FAILED toute demande en cours.
+  - Désormais :
+    - `failed()` sans jeton ne modifie jamais une demande RUNNING ;
+    - une tentative légitime déclare elle-même son échec ;
+    - une tentative expirée est réconciliée atomiquement ;
+    - une livraison obsolète ne modifie jamais une autre tentative.
+  - Le test ADR-850 a été réécrit sur ces garanties ; l'assertion historique n'a pas été supprimée sans remplacement.
+- **Même `dispatch_token` livré deux fois.** Avec la file database, c'est uniquement une relivraison après `retry_after` (2 100 s). Or le timeout du worker (1 800 s + 15 s de marge, invariant vérifié par un test) a déjà tué la première livraison. Le `failed()` de la relivraison ne peut donc fermer qu'une demande que plus personne ne peut acquérir légitimement. Si un worker sans timeout survivait malgré tout, son acquisition tardive est refusée : rien n'est construit, publié, adopté ni notifié.
 - **`tries = 1` démontré avec le vrai worker database** : une livraison réservée puis réclamée après `retry_after` n'exécute jamais `handle()`. Laravel appelle seulement `failed()`, qui ne ferme que la demande jamais acquise ; la demande acquise reste RUNNING jusqu'à la réconciliation. `tries` est inchangé.
 
-**Preuves** (`tests/Feature/Adr974LeaseFencingTest.php`, 23 tests, SQLite et MySQL 9.6.0) :
+**Preuves** (`tests/Feature/Adr974LeaseFencingTest.php`, 24 tests, SQLite et MySQL 9.6.0) :
 - acquisition et livraison dupliquée ou obsolète ;
 - heartbeat : 20 000 checkpoints sans aucune requête, renouvellement exact, expiration sans résurrection, heartbeat obsolète après réconciliation ou nouvelle tentative, jeton seul ;
 - expiration locale et échéance ;
@@ -37632,3 +37641,4 @@ Fournisseurs, palier L :
 - Opérations bloquantes (fermeture libzip, copie d'un gros fichier) : le bail ne peut pas être renouvelé pendant l'opération. En revanche, une expiration pendant celle-ci interdit toute publication tardive, puisque le fencing est vérifié dans la transaction de publication.
 - **Déploiement** : les anciens workers ignorent le protocole. Il faut les arrêter (`queue:restart`) **avant** la migration. Les RUNNING historiques sans bail sont réconciliés par leur âge.
 - Pas de reprise automatique, pas de checkpoints de reprise fins, pas de multi-volumes, pas de nettoyage général des orphelins : P1c-5.5 à P1c-5.7.
+
