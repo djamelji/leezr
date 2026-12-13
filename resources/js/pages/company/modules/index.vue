@@ -1024,7 +1024,10 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
 
         <VCardText class="px-6">
           <p class="text-body-1">
-            {{ t('companyModules.deactivateConfirmMessage', { module: modName(deactivateTarget) }) }}
+            <!-- P3-a — an option kept until the end of the period paid is not « removed » now -->
+            {{ deactivatePreview?.timing === 'end_of_period' && deactivatePreview?.active_until
+              ? t('companyModules.lifecycle.deactivateConfirmUntil', { module: modName(deactivateTarget), date: formatPeriodEnd(deactivatePreview.active_until) })
+              : t('companyModules.deactivateConfirmMessage', { module: modName(deactivateTarget) }) }}
           </p>
           <!-- ADR-821 : jamais un module actif privé de sa dépendance -->
           <VAlert

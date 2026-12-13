@@ -5079,7 +5079,8 @@
       "deactivatePlanned": "Désactivation le {date}",
       "activatePlanned": "Activation le {date}",
       "cancel_deactivate": "Conserver",
-      "cancel_activate": "Annuler l'activation"
+      "cancel_activate": "Annuler l'activation",
+      "deactivateConfirmUntil": "{module} reste disponible jusqu'au {date}, puis son accès est retiré. Les données associées sont conservées. Continuer ?"
     }
   },
   "contactSales": {

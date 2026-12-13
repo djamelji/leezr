@@ -41,10 +41,11 @@ class ModuleDeactivationPreviewController
         $policy = PlatformBillingPolicy::instance();
         $timing = $policy->addon_deactivation_timing ?? 'end_of_period';
 
-        $periodStart = $addon->activated_at;
-        // P3-a — the period actually paid : the current subscription period (ADR-952), as the deactivation applies it
-        // (end of period only : the immediate credit keeps its own computation, unchanged)
-        $periodEnd = $timing === 'end_of_period' ? (\App\Core\Modules\ModuleLifecycle::paidThrough($company, $key) ?? $addon->periodEnd()) : $addon->periodEnd();
+        // P3-a — end of period : the period actually paid (the current subscription period, ADR-952) ; the immediate credit
+        // keeps its own computation, unchanged
+        $paid = $timing === 'end_of_period' ? \App\Core\Modules\ModuleLifecycle::paidPeriod($company, $key) : null;
+        $periodStart = $paid[0] ?? $addon->activated_at;
+        $periodEnd = $paid[1] ?? $addon->periodEnd();
         $taxRateBps = TaxResolver::resolveRateBps($company);
         $taxMode = $policy->tax_mode ?? 'exclusive';
 

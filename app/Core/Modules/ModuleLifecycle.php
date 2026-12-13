@@ -38,6 +38,16 @@ final class ModuleLifecycle
     /** The date until which this module's add-on is paid ahead, null if it is not billed individually or nothing is paid ahead. */
     public static function paidThrough(Company $company, string $key): ?CarbonImmutable
     {
+        return self::paidPeriod($company, $key)[1] ?? null;
+    }
+
+    /**
+     * The period this module's add-on is paid for : [start, end], or null (not billed individually, nothing paid ahead).
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable}|null
+     */
+    public static function paidPeriod(Company $company, string $key): ?array
+    {
         $addon = CompanyAddonSubscription::withoutGlobalScopes()->where('company_id', $company->id)
             ->where('module_key', $key)->whereNull('deactivated_at')->first();
         if (! $addon) {
@@ -48,11 +58,15 @@ final class ModuleLifecycle
             return null; // nothing is billed during a trial (ADR-328 S5)
         }
         if ($sub?->current_period_end && $sub->current_period_end->gt(now())) {
-            return CarbonImmutable::instance($sub->current_period_end);
+            $start = CarbonImmutable::instance($sub->current_period_start ?? $sub->current_period_end);
+
+            // an add-on activated during the period is paid from its activation (ADR-952 : prorated to the period end)
+            return [$addon->activated_at && $addon->activated_at->gt($start) ? CarbonImmutable::instance($addon->activated_at) : $start,
+                CarbonImmutable::instance($sub->current_period_end)];
         }
         $end = $addon->periodEnd(); // no current period known : the add-on's own period (ADR-341)
 
-        return $end && $end->gt(now()) ? CarbonImmutable::instance($end) : null;
+        return $end && $end->gt(now()) ? [CarbonImmutable::instance($addon->activated_at), CarbonImmutable::instance($end)] : null;
     }
 
     public static function pending(Company $company, string $key): ?ModuleLifecycleIntent
