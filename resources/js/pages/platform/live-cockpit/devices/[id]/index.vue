@@ -108,7 +108,14 @@ const tick = async () => {
   timer = setTimeout(tick, configState(device.value) === 'pending' ? 5000 : 30000)
 }
 
-onMounted(async () => { await load(); timer = setTimeout(tick, configState(device.value) === 'pending' ? 5000 : 30000) })
+onMounted(async () => {
+  await load()
+  timer = setTimeout(tick, configState(device.value) === 'pending' ? 5000 : 30000)
+
+  // a shortcut from the list (#device-config, #device-preview) : the section exists once the device is loaded
+  if (route.hash)
+    nextTick(() => document.querySelector(route.hash)?.scrollIntoView({ block: 'start' }))
+})
 onBeforeUnmount(() => clearTimeout(timer))
 
 const telemetryRows = computed(() => {
@@ -426,6 +433,7 @@ const confirmAction = async () => {
             </p>
             <!-- desired configuration vs. the one the device confirmed (LC-1.3) -->
             <div
+              id="device-config"
               class="d-flex flex-wrap align-center gap-2 mt-4 text-body-2"
               data-test="device-config"
               :data-config="config"
@@ -450,6 +458,7 @@ const confirmAction = async () => {
         <!-- Preview : the device's real view, with the operator's rights (LC-1.3) — never a retransmission -->
         <VCard
           v-if="view && device.status !== 'revoked'"
+          id="device-preview"
           class="mb-6"
           :title="t('liveCockpit.space.preview.title')"
           data-test="device-preview"
@@ -636,9 +645,13 @@ const confirmAction = async () => {
                     {{ t('liveCockpit.space.revisions.current') }}
                   </VChip>
                 </td>
-                <td class="text-no-wrap">{{ formatDateTime(r.created_at) }}</td>
+                <td class="text-no-wrap">
+                  {{ formatDateTime(r.created_at) }}
+                </td>
                 <td>{{ changeLabel(r) }}</td>
-                <td class="text-no-wrap">{{ auditActor(r) }}</td>
+                <td class="text-no-wrap">
+                  {{ auditActor(r) }}
+                </td>
                 <td class="text-end">
                   <VBtn
                     v-if="canRestore(r)"

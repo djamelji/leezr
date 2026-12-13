@@ -122,6 +122,11 @@ class M2CockpitNativeProfilesTest extends TestCase
         app('auth')->forgetGuards();
         $this->withHeaders(['Authorization' => "Bearer {$tokens['access_token']}"])->getJson('/api/device/config')->assertOk()
             ->assertJsonPath('config.views.order.0', 'finance');
+
+        // the device list says it, without opening the screen's sheet
+        app('auth')->forgetGuards();
+        $row = collect($this->actingAs($op, 'platform')->getJson('/api/platform/devices')->assertOk()->json('devices'))->firstWhere('id', $device->public_id);
+        $this->assertSame(['id' => $finance['id'], 'name' => 'Command Center — Finance'], $row['profile']);
     }
 
     public function test_an_unknown_profile_or_a_profile_for_another_application_refuses_the_pairing(): void

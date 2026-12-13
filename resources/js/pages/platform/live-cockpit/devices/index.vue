@@ -6,6 +6,7 @@
  * Presence is computed by the server (never stored) ; « unknown » while supervision is not reliable.
  */
 import { $platformApi } from '@/utils/platformApi'
+import { configState } from '@/modules/platform-admin/devices/presentation'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
@@ -24,6 +25,11 @@ definePage({
 
 const { t } = useI18n()
 const router = useRouter()
+
+// Mission 2 (owner) : administer a screen from the list, without detours — its profile, its content, its preview
+const sheet = (item, hash) => router.push({ name: 'platform-live-cockpit-devices-id', params: { id: item.id }, hash })
+const content = (item, hash) => router.push({ name: 'platform-live-cockpit-devices-id-content', params: { id: item.id }, hash })
+const manageable = item => item.status !== 'revoked' && auth.hasPermission('manage_devices')
 const auth = usePlatformAuthStore()
 const canManage = computed(() => auth.hasPermission('manage_devices'))
 
@@ -124,8 +130,10 @@ const headers = computed(() => [
   { title: t('devices.columns.presence'), key: 'presence', sortable: false },
   { title: t('devices.columns.status'), key: 'status', sortable: false },
   { title: t('devices.columns.application'), key: 'application', sortable: false },
+  { title: t('devices.columns.profile'), key: 'profile', sortable: false },
+  { title: t('devices.columns.config'), key: 'config', sortable: false },
   { title: t('devices.columns.lastSeen'), key: 'last_seen_at', sortable: false },
-  { title: t('common.actions'), key: 'actions', align: 'center', width: '80px', sortable: false },
+  { title: t('common.actions'), key: 'actions', align: 'center', width: '120px', sortable: false },
 ])
 
 const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-cpu' }[kind] || 'tabler-browser')
@@ -264,18 +272,73 @@ const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-c
           {{ item.application ? t(`devices.applications.${item.application}`) : '—' }}
         </template>
 
+        <template #item.profile="{ item }">
+          <span :data-test="`device-row-profile-${item.id}`">
+            {{ item.application === 'live_cockpit' ? (item.profile?.name || t('devices.noProfile')) : '—' }}
+          </span>
+        </template>
+
+        <template #item.config="{ item }">
+          <AppStatusText
+            v-if="item.status !== 'revoked' && configState(item) !== 'unknown'"
+            :tone="configState(item) === 'pending' ? 'warning' : 'success'"
+            :text="t(`liveCockpit.space.config.${configState(item)}`)"
+            :data-test="`device-row-config-${item.id}`"
+          />
+          <span v-else>—</span>
+        </template>
+
         <template #item.last_seen_at="{ item }">
           {{ item.last_seen_at ? formatDateTime(item.last_seen_at) : t('devices.neverSeen') }}
         </template>
 
         <template #item.actions="{ item }">
-          <IconBtn
-            v-tooltip="t('devices.open')"
-            :aria-label="t('devices.open')"
-            @click="router.push({ name: 'platform-live-cockpit-devices-id', params: { id: item.id } })"
-          >
-            <VIcon icon="tabler-eye" />
-          </IconBtn>
+          <div class="d-flex justify-center">
+            <IconBtn
+              v-tooltip="t('devices.open')"
+              :aria-label="t('devices.open')"
+              @click="sheet(item)"
+            >
+              <VIcon icon="tabler-eye" />
+            </IconBtn>
+            <IconBtn
+              v-if="item.application === 'live_cockpit' && item.status !== 'revoked'"
+              :aria-label="t('devices.more', { name: item.name })"
+              :data-test="`device-row-menu-${item.id}`"
+            >
+              <VIcon icon="tabler-dots-vertical" />
+              <VMenu activator="parent">
+                <VList density="compact">
+                  <VListItem
+                    v-if="manageable(item)"
+                    prepend-icon="tabler-layout-dashboard"
+                    :title="t('devices.shortcuts.profile')"
+                    data-test="device-shortcut-profile"
+                    @click="content(item, '#device-presentation')"
+                  />
+                  <VListItem
+                    v-if="manageable(item)"
+                    prepend-icon="tabler-list-check"
+                    :title="t('devices.shortcuts.content')"
+                    data-test="device-shortcut-content"
+                    @click="content(item, '#device-content')"
+                  />
+                  <VListItem
+                    prepend-icon="tabler-settings-check"
+                    :title="t('devices.shortcuts.config')"
+                    data-test="device-shortcut-config"
+                    @click="sheet(item, '#device-config')"
+                  />
+                  <VListItem
+                    prepend-icon="tabler-device-tv"
+                    :title="t('devices.shortcuts.preview')"
+                    data-test="device-shortcut-preview"
+                    @click="sheet(item, '#device-preview')"
+                  />
+                </VList>
+              </VMenu>
+            </IconBtn>
+          </div>
         </template>
 
         <template #bottom>

@@ -7758,7 +7758,9 @@
       "presence": "Presence",
       "status": "Status",
       "application": "Application",
-      "lastSeen": "Last signal"
+      "lastSeen": "Last signal",
+      "profile": "Profile",
+      "config": "Configuration"
     },
     "applications": {
       "display_shell": "Generic display",
@@ -7981,6 +7983,14 @@
         "interrupted": "Reconnecting…"
       },
       "contentLoading": "Loading the indicators…"
+    },
+    "noProfile": "No profile",
+    "more": "More actions for {name}",
+    "shortcuts": {
+      "profile": "Edit the profile",
+      "content": "Edit the content",
+      "config": "Configuration state",
+      "preview": "Display preview"
     }
   },
   "documents": {

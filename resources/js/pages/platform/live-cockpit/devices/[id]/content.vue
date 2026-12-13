@@ -197,6 +197,7 @@ const save = async () => {
     </VAlert>
     <VCard
       v-else
+      id="device-content"
       data-test="device-content-form"
     >
       <VCardText>
@@ -403,6 +404,7 @@ const save = async () => {
     <!-- ADR-967.12 : profile and presentation (no second factor) -->
     <DevicePresentationCard
       v-if="!loading && device?.application === 'live_cockpit' && !applicationChanges"
+      id="device-presentation"
       :device-id="String(route.params.id)"
       :editable="editable && auth.hasPermission('manage_devices')"
     />

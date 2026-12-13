@@ -142,7 +142,11 @@ test('1. pairing, approval with fresh 2FA, first heartbeat', async () => {
 
   await waitDeviceState('connected', 30_000)
   await expect(dev.locator('[data-test="display-device-name"]')).toHaveText('Écran accueil (recette)')
-  await expect(dev.getByText(/Dernier signal il y a/)).toBeVisible({ timeout: 20_000 })
+  // DM-4 (ADR-967.11) : nothing granted to show yet — the professional waiting screen, its discreet connection state
+  await expect(dev.locator('[data-test="display-waiting"]')).toBeVisible()
+  await expect(dev.locator('[data-test="display-waiting-title"]')).toHaveText('En attente de contenu')
+  // the first heartbeat reached the platform (it is what the waiting screen no longer prints)
+  await expect.poll(() => php(`echo \\App\\Core\\Devices\\Models\\Device::where('name', 'Écran accueil (recette)')->where('status', 'active')->latest('id')->value('last_seen_at') ? 'seen' : 'never';`), { timeout: 20_000 }).toBe('seen')
   await shot(dev, '04-device-connected')
 
   deviceId = php(`echo \\App\\Core\\Devices\\Models\\Device::where('name', 'Écran accueil (recette)')->where('status', 'active')->latest('id')->value('public_id');`)

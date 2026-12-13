@@ -184,5 +184,24 @@ for (const c of CONFIGS) {
       }
     }
     await browser.close()
+
+    // administration from the device list, without detours : its profile, its configuration, direct shortcuts
+    await op.goto('/platform/live-cockpit/devices', { waitUntil: 'networkidle' })
+    const row = op.locator('tr', { hasText: `M2 TV ${c.name}` }).first()
+
+    await expect(row.locator('[data-test^="device-row-profile-"]')).toHaveText('Command Center — Standard')
+    await expect(row.locator('[data-test^="device-row-config-"]')).toBeVisible()
+    await row.locator('[data-test^="device-row-menu-"]').click()
+    for (const k of ['profile', 'content', 'config', 'preview'])
+      await expect(op.locator(`.v-overlay--active [data-test="device-shortcut-${k}"]`)).toBeVisible()
+    await op.screenshot({ path: `${OUT}/liste-appareils-raccourcis-${c.name}.png` })
+    await op.locator('.v-overlay--active [data-test="device-shortcut-preview"]').click()
+    await expect(op).toHaveURL(/\/devices\/[0-9a-z]{26}#device-preview$/)
+    await expect(op.locator('#device-preview')).toBeInViewport({ timeout: 15_000 })
+    await op.goBack()
+    await op.locator('tr', { hasText: `M2 TV ${c.name}` }).first().locator('[data-test^="device-row-menu-"]').click()
+    await op.locator('.v-overlay--active [data-test="device-shortcut-profile"]').click()
+    await expect(op).toHaveURL(/\/content#device-presentation$/)
+    await expect(op.locator('#device-presentation')).toBeInViewport({ timeout: 15_000 })
   })
 }

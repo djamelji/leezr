@@ -33,9 +33,13 @@ class PlatformDevicesController
             ->orderByDesc('last_seen_at')->orderByDesc('id')
             ->paginate((int) ($f['per_page'] ?? 25));
         $reliable = \App\Core\Devices\DeviceAvailability::supervisionReliable();
+        $profiles = \App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile::query()
+            ->whereIn('id', collect($page->items())->pluck('profile_id')->filter()->unique()->all())->get(['id', 'public_id', 'name'])
+            ->mapWithKeys(fn ($p) => [$p->id => ['id' => $p->public_id, 'name' => $p->name]])->all();
 
         return response()->json([
-            'devices' => collect($page->items())->map(fn (Device $d) => self::present($d, $reliable)),
+            // Mission 2 (owner) : the list says which display profile each screen uses (administration without detours)
+            'devices' => collect($page->items())->map(fn (Device $d) => [...self::present($d, $reliable), 'profile' => $profiles[$d->profile_id] ?? null]),
             'total' => $page->total(), 'page' => $page->currentPage(), 'per_page' => $page->perPage(),
             'summary' => \App\Modules\Platform\Devices\DevicePresenceFilter::summary(), 'supervision_reliable' => $reliable,
         ]);

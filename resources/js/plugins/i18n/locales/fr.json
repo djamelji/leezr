@@ -7758,7 +7758,9 @@
       "presence": "Présence",
       "status": "Statut",
       "application": "Application",
-      "lastSeen": "Dernier signal"
+      "lastSeen": "Dernier signal",
+      "profile": "Profil",
+      "config": "Configuration"
     },
     "applications": {
       "display_shell": "Affichage générique",
@@ -7981,6 +7983,14 @@
         "interrupted": "Reconnexion en cours…"
       },
       "contentLoading": "Chargement des indicateurs…"
+    },
+    "noProfile": "Aucun profil",
+    "more": "Autres actions pour {name}",
+    "shortcuts": {
+      "profile": "Modifier le profil",
+      "content": "Modifier le contenu",
+      "config": "État de la configuration",
+      "preview": "Aperçu de l'affichage"
     }
   },
   "documents": {

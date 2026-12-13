@@ -106,7 +106,7 @@ Correctif : la recette ne donne au téléphone que des indicateurs protégés pa
 
 Question produit ouverte (non tranchée) : perdre la couverture d'un seul indicateur refuse l'appareil entier, plutôt que de retirer seulement cet indicateur.
 
-## A8. Multi-devises : proposition (non implémentée, à arbitrer)
+## A8. Multi-devises : option A retenue par l'architecte, implémentée (`a5ec9fdf`)
 
 Aujourd'hui : un indicateur monétaire en plusieurs devises s'affiche en un seul chiffre joint (« 115 € · 40 $ »). Aucune conversion, aucune addition : c'est juste, mais illisible en grand et cela casse les compositions.
 
@@ -125,6 +125,55 @@ Proposition C — une devise choisie dans le profil d'affichage :
 - c'est le plus simple, mais l'information est partielle.
 
 Recommandation : A par défaut, et C comme option du profil si le propriétaire veut un écran mono-devise.
+
+Implémenté (option A arbitrée) :
+- une valeur par devise, intégrée aux compositions ;
+- pages de 4 chiffres au plus ;
+- le profil choisit les devises affichées (toutes par défaut, codes ISO 4217, 20 au plus) ;
+- une courbe par devise sur 30 jours, chacune avec sa propre échelle ;
+- jamais de somme, jamais de conversion.
+
+## A9. Smart TV réelle du propriétaire : non validée — correctifs P0 (local, non publié)
+
+Constat du propriétaire : un bandeau fin en haut, un chiffre minuscule, le reste blanc. Une fois paramétrée, la TV n'a aucun profil.
+
+Cause probable :
+- le navigateur intégré de la TV (« Linux armv7l », sans `userAgentData`) exécute l'application ;
+- mais il ignore les container queries (`cqi`/`cqb`, `@container`), `dvh` et `:has()` ;
+- la hauteur, l'unité de taille et la mise en page portrait tombaient toutes.
+
+Correctif `8362bbdb` (amélioration progressive, détection de capacités et non de l'UA) :
+- le composant mesure sa propre boîte (ResizeObserver, resize, orientationchange) et fixe l'unité en px et la classe portrait ;
+- le CSS moderne n'affine que sous `@supports (width: 1cqi)` ;
+- `100vh` avant `100dvh` ;
+- fond sombre sur toute la page `/display` ;
+- `transform` au lieu de `translate` ;
+- plus de `:has()`.
+
+Diagnostic : l'écran remonte son vrai navigateur dans le heartbeat (UA, fenêtre, DPR, fonctionnalités manquantes — borné, informatif). C'est visible dans la fiche appareil › Télémétrie.
+
+Recette `m2-tv-legacy` :
+- Chrome privé de ces fonctionnalités : règles retirées au parsing, `CSS.supports` répond non ;
+- un indicateur en 1920×1080 et en 1280×720 ;
+- la configuration iPhone exacte en portrait et en paysage ;
+- vérifié : plein écran, fond sombre, aucun défilement, aucun débordement, héros au-delà de 25 % de la hauteur ;
+- captures dans `comparaison-tv/`.
+
+C'est une simulation. La preuve réelle reste le rendu sur la TV du propriétaire et sa télémétrie après déploiement.
+
+Profil à l'appairage, profils natifs (`932b5d6c`) :
+- l'appairage se fait en une opération : nom, application, profil (Command Center — Standard présélectionné), indicateurs, 2FA ;
+- le profil voyage dans la grant d'approbation et s'applique dès la création de l'appareil ;
+- profils natifs : Standard, Finance, Commercial, Activité, Infrastructure ; non supprimables, non renommables, présentation éditable.
+
+Un profil n'accorde aucun droit :
+- ses indicateurs recommandés ne sont cochés que sur action de l'opérateur, et seulement ceux qu'il peut accorder ;
+- ils sont validés avec le reste ;
+- un profil inconnu ou destiné à une autre application refuse l'approbation.
+
+Administration depuis la liste des appareils :
+- colonnes Profil et Configuration ;
+- raccourcis : modifier le profil, modifier le contenu, état de la configuration, aperçu.
 
 # B. Historique : lot immersif précédent (nuit du 13 décembre 2026)
 
