@@ -386,7 +386,8 @@ class CompanyDataExportService
                 $delivered = self::held(CompanyDataExport::query(), $lease)->update(['status' => $status, 'path' => $result['path'],
                     'size_bytes' => array_sum(array_column($result['volumes'] ?? [['bytes' => $result['size']]], 'bytes')), 'manifest' => json_encode(self::storedManifest($result) + ($result['guarded'] ? ['guarded_datasets' => $result['guarded']] : [])
                         + (($result['self_scopes'] ?? []) ? ['self_scopes' => $result['self_scopes']] : [])
-                        + (isset($result['document_provenance']) ? ['document_provenance' => $result['document_provenance'], 'delivered_documents' => $result['delivered_documents'] ?? []] : [])), 'finished_at' => now(),
+                        + (isset($result['document_provenance']) ? ['document_provenance' => $result['document_provenance'], 'delivered_documents' => $result['delivered_documents'] ?? []] : [])
+                        + (isset($result['dataset_rights']) ? ['dataset_rights' => $result['dataset_rights']] : [])), 'finished_at' => now(),
                     'expires_at' => now()->addDays((int) config('company_lifecycle.export.ttl_days')), 'lease_expires_at' => null]);
                 if ($delivered !== 1) {
                     return false;

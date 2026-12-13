@@ -2,7 +2,10 @@
 
 namespace App\Modules\Core\DataExport;
 
+use App\Core\DataExport\CompanyDataExport;
+use App\Core\DataExtract\DataExtractRegistry;
 use App\Core\DataExtract\DocumentGate;
+use App\Core\DataExtract\ExposurePolicy;
 use App\Core\DataExtract\ExtractSink;
 use App\Core\Models\Company;
 use App\Core\Models\User;
@@ -18,6 +21,31 @@ use ZipArchive;
  */
 final class ArchiveConformity
 {
+    /** ADR-982 (O1) — datasets an exceptional archive delivered on the operators' approval alone, before they were guarded */
+    public const LEGACY_UNGUARDED = ['core.settings:company', 'core.members:members', 'workforce:employees', 'workforce:contracts',
+        'logistics_shipments:shipments', 'core.billing:billing', 'core.audit:audit', 'core.jobdomain:jobdomain', 'core.settings:used_references'];
+
+    /**
+     * ADR-982 (O1) — an exceptional archive built before those datasets were guarded never recorded them : it cannot be shown
+     * to comply with today's rule for a recipient who lacks one of their permissions (a multi-volume archive keeps no list of
+     * its datasets) — refused, a new authorised archive is to be generated ; the old one is kept untouched. The owner holds
+     * every right ; a member's archive never held them (owner only, then).
+     */
+    public static function rightsUnproven(Company $company, User $user, array $manifest, ?string $origin): bool
+    {
+        if ($origin !== CompanyDataExport::ORIGIN_EXCEPTIONAL || (int) ($manifest['dataset_rights'] ?? 1) >= CompanyDataExportBuilder::DATASET_RIGHTS) {
+            return false;
+        }
+        $datasets = collect(DataExtractRegistry::datasets())->keyBy('key');
+        foreach (self::LEGACY_UNGUARDED as $key) {
+            if (isset($datasets[$key]) && ExposurePolicy::refusal($datasets[$key], $company, $user, $origin) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function provenanceUnproven(array $manifest): bool
     {
         if (! is_array($manifest['files'] ?? null)) {

@@ -30,6 +30,12 @@ class CompanyDataExportBuilder
      * the archive). An archive holding documents without it was built before every document inherited its domain's
      * restrictions : its conformity cannot be shown, so it is never downloaded again (a new archive is generated instead).
      */
+    /**
+     * ADR-982 (O1) — 2 : the datasets listed in ArchiveConformity::LEGACY_UNGUARDED are guarded by the application's own
+     * permission (recorded in guarded_datasets). An archive without it was built when they were not.
+     */
+    public const DATASET_RIGHTS = 2;
+
     public const DOCUMENT_PROVENANCE = 2; // 2 (ADR-966.25) : the delivered documents are recorded, re-checked one by one
 
     private array $errors = [];
@@ -232,7 +238,7 @@ class CompanyDataExportBuilder
         // guarded : the datasets delivered whose delivery depends on the recipient (confidential / sensitive, or a business permission), kept with the export (not in the archive's manifest,
         // unchanged until v2) and re-checked at download (ADR-966.8, ADR-966.10)
         return ['path' => $main['path'], 'size' => $main['bytes'], 'manifest' => $manifest, 'guarded' => $guarded, 'self_scopes' => $selfScopes,
-            'document_provenance' => self::DOCUMENT_PROVENANCE, 'delivered_documents' => array_keys($sink->delivered),
+            'document_provenance' => self::DOCUMENT_PROVENANCE, 'dataset_rights' => self::DATASET_RIGHTS, 'delivered_documents' => array_keys($sink->delivered),
             'multi' => $done['multi'], 'volumes' => $files];
     }
 

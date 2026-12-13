@@ -271,4 +271,39 @@ class Adr982DataExtractMemberRequestTest extends TestCase
         // the page itself stays reachable : the server shows them their past deliveries, never a download
         $this->assertSame([[$e->id, []]], array_map(fn ($i) => [$i['id'], $i['actions']], $this->list($plain)));
     }
+
+    /**
+     * ADR-982 (O1, ChatGPT reserve) — an exceptional archive built before those datasets were guarded never recorded them :
+     * for a recipient lacking one of their permissions its conformity cannot be shown — refused (regeneration), never
+     * modified ; it stays downloadable for a recipient who holds them, and a new archive records its rights.
+     */
+    public function test_an_exceptional_archive_from_before_the_mapping_does_not_bypass_it(): void
+    {
+        $admit = fn (CompanyDataExport $e, User $u) => \App\Modules\Core\DataExport\Download\DownloadAdmission::check($this->company, $u, $e->fresh(), null, null, audit: false, stepUp: false, documents: false);
+        $deliver = function (User $recipient): CompanyDataExport {
+            $e = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => null, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
+                'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL, 'recipient_user_id' => $recipient->id, 'dispatch_token' => Str::random(8)]);
+            app(CompanyDataExportService::class)->deliver($e->id, $e->dispatch_token);
+
+            return $e->fresh();
+        };
+        $plain = $this->member([]);
+        $new = $deliver($plain);
+        $this->assertSame(\App\Modules\Core\DataExport\CompanyDataExportBuilder::DATASET_RIGHTS, $new->manifest['dataset_rights']);
+        $this->assertArrayHasKey('volume', $admit($new, $plain), 'built under the mapping : its content already follows it');
+
+        // the same archive as built before the mapping (no rights version) : the recipient lacks the permissions now required
+        $legacy = $new->manifest;
+        unset($legacy['dataset_rights']);
+        $new->forceFill(['manifest' => $legacy])->save();
+        $this->assertSame('regeneration_required', $admit($new, $plain)['reason'] ?? null);
+        $this->assertSame($legacy, $new->fresh()->manifest, 'never modified');
+
+        $holder = $this->member(['members.view', 'members.manage', 'settings.view', 'billing.manage', 'audit.view', 'jobdomain.view', 'shipments.view', 'workforce.view', 'workforce.view_all', 'workforce.contracts']);
+        $old = $deliver($holder);
+        $m = $old->manifest;
+        unset($m['dataset_rights']);
+        $old->forceFill(['manifest' => $m])->save();
+        $this->assertArrayHasKey('volume', $admit($old, $holder), 'a recipient holding every permission : nothing to bypass');
+    }
 }

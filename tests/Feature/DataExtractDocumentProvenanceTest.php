@@ -280,12 +280,12 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$noDocs->id}/download")->assertOk();
 
         $hr = $this->member('hr', ['documents.view', 'workforce.view', 'workforce.manage', 'workforce.compensation_read']);
-        $recent = $mk($docs + ['document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE, 'guarded_datasets' => ['core.documents:documents', 'workforce_contract:compensation']], $hr->id);
+        $recent = $mk($docs + ['document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE, 'dataset_rights' => CompanyDataExportBuilder::DATASET_RIGHTS, 'guarded_datasets' => ['core.documents:documents', 'workforce_contract:compensation']], $hr->id);
         $this->downloader($hr, $this->company->id)->get("/api/company/data-exports/{$recent->id}/download")->assertOk();
         CompanyRole::where('key', 'hr')->first()->permissions()->detach(CompanyPermission::where('key', 'workforce.compensation_read')->value('id'));
         $this->downloader($hr->fresh(), $this->company->id)->get("/api/company/data-exports/{$recent->id}/download")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
 
-        $revoked = $mk($docs + ['document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE], null, CompanyDataExport::REVOKED);
+        $revoked = $mk($docs + ['document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE, 'dataset_rights' => CompanyDataExportBuilder::DATASET_RIGHTS], null, CompanyDataExport::REVOKED);
         $this->downloader($this->owner, $this->company->id)->get("/api/company/data-exports/{$revoked->id}/download")->assertStatus(410);
     }
 
@@ -297,7 +297,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         Storage::disk('local')->put($path = "company-exports/{$this->company->id}/fixture/y.zip", 'zip');
         $mk = fn (int $recipient, string $origin) => tap(CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $recipient,
             'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => $path, 'size_bytes' => 3, 'origin' => $origin, 'expires_at' => now()->addDay(),
-            'manifest' => ['files' => [['path' => 'members.csv']], 'document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE]]), fn ($e) => $this->publishSingleVolume($e));
+            'manifest' => ['files' => [['path' => 'members.csv']], 'document_provenance' => CompanyDataExportBuilder::DOCUMENT_PROVENANCE, 'dataset_rights' => CompanyDataExportBuilder::DATASET_RIGHTS]]), fn ($e) => $this->publishSingleVolume($e));
         $reader = $this->member('reader', ['documents.view']); // no billing right
         $exceptional = $mk($reader->id, CompanyDataExport::ORIGIN_EXCEPTIONAL);
         $this->downloader($reader, $this->company->id)->get("/api/company/data-exports/{$exceptional->id}/download")->assertOk();
@@ -324,7 +324,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $stored = CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $hr->id,
             'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => $r['path'], 'size_bytes' => $r['size'], 'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL,
             'expires_at' => now()->addDay(), 'manifest' => $r['manifest'] + ['guarded_datasets' => $r['guarded'], 'self_scopes' => $r['self_scopes'],
-                'document_provenance' => $r['document_provenance'], 'delivered_documents' => $r['delivered_documents']]]);
+                'document_provenance' => $r['document_provenance'], 'dataset_rights' => $r['dataset_rights'], 'delivered_documents' => $r['delivered_documents']]]);
         $this->publishSingleVolume($stored);
         $get = fn () => $this->downloader($hr->fresh(), $this->company->id)->get("/api/company/data-exports/{$stored->id}/download");
         $get()->assertOk();
@@ -345,7 +345,7 @@ class DataExtractDocumentProvenanceTest extends TestCase
         $this->assertContains('generated_documents#'.$this->doc['letter'], $r['delivered_documents']);
         $letterExport = CompanyDataExport::forceCreate(['company_id' => $this->company->id, 'requested_by_user_id' => $this->owner->id, 'recipient_user_id' => $officer->id,
             'status' => CompanyDataExport::READY, 'disk' => 'local', 'path' => $r['path'], 'size_bytes' => $r['size'], 'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL,
-            'expires_at' => now()->addDay(), 'manifest' => $r['manifest'] + ['guarded_datasets' => $r['guarded'], 'document_provenance' => $r['document_provenance'],
+            'expires_at' => now()->addDay(), 'manifest' => $r['manifest'] + ['guarded_datasets' => $r['guarded'], 'document_provenance' => $r['document_provenance'], 'dataset_rights' => $r['dataset_rights'],
                 'delivered_documents' => $r['delivered_documents']]]); // no self_scopes fingerprint : the document re-check alone must refuse
         $this->publishSingleVolume($letterExport);
         $fetch = fn () => $this->downloader($officer->fresh(), $this->company->id)->get("/api/company/data-exports/{$letterExport->id}/download");

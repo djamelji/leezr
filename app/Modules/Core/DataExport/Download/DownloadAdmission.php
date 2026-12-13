@@ -69,6 +69,9 @@ final class DownloadAdmission
         if (ArchiveConformity::provenanceUnproven($manifest)) {
             return self::refuse(403, 'regeneration_required', 'companyExport.regeneration_required', $audit ? [$company, $export, ['result' => 'refused_provenance']] : null);
         }
+        if (ArchiveConformity::rightsUnproven($company, $user, $manifest, $export->origin)) { // ADR-982 (O1)
+            return self::refuse(403, 'regeneration_required', 'companyExport.regeneration_required', $audit ? [$company, $export, ['result' => 'refused_rights_unproven']] : null);
+        }
         $datasets = collect(DataExtractRegistry::datasets())->keyBy('key');
         foreach ([...$manifest['guarded_datasets'] ?? [], ...$manifest['exposed_datasets'] ?? []] as $key) {
             $dataset = $datasets[$key] ?? null;
