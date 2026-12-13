@@ -17,6 +17,8 @@ use Illuminate\Http\Request;
  */
 class PlatformCompanyLifecycleController
 {
+    private const CONTENT = ['files', 'missing', 'exclusions', 'errors'];
+
     public function show(Request $request, int $id): JsonResponse
     {
         $company = Company::findOrFail($id);
@@ -24,7 +26,9 @@ class PlatformCompanyLifecycleController
 
         return response()->json(CompanyLifecycleReadModel::for($company) + [
             'exports' => CompanyDataExport::newestFor($company->id, 20, null, ['requester:id,first_name,last_name', 'recipient:id,first_name,last_name'])
-                ->map(fn (CompanyDataExport $e) => $e->summary() + ($exceptional ? ['justification' => $e->justification, 'authority_check' => $e->authority_check,
+                // ADR-982 (P2-b) : the follow-up only — never what an archive holds or leaves out (file paths name documents,
+                // the missing / excluded parts name categories the operator is not entitled to see)
+                ->map(fn (CompanyDataExport $e) => array_diff_key($e->summary(), array_flip(self::CONTENT)) + ($exceptional ? ['justification' => $e->justification, 'authority_check' => $e->authority_check,
                     'requested_by_platform_user_id' => $e->requested_by_platform_user_id, 'approved_by_platform_user_id' => $e->approved_by_platform_user_id] : [])),
             // ADR-846 : the exceptional procedure (only for holders of the dedicated permission)
             'exceptional' => $exceptional ? [

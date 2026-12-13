@@ -251,7 +251,10 @@ class Adr845CompanyLifecycleTest extends TestCase
             return $u;
         };
         $reader = $mk(['view_companies']);
-        $this->actingAs($reader, 'platform')->getJson("/api/platform/companies/{$this->company->id}/lifecycle")->assertOk()->assertJsonPath('exports.0.status', 'ready');
+        $row = $this->actingAs($reader, 'platform')->getJson("/api/platform/companies/{$this->company->id}/lifecycle")->assertOk()->assertJsonPath('exports.0.status', 'ready')->json('exports.0');
+        foreach (['files', 'missing', 'exclusions', 'errors'] as $content) { // ADR-982 (P2-b) : the follow-up, never the content
+            $this->assertArrayNotHasKey($content, $row);
+        }
         $ending = collect($this->actingAs($reader, 'platform')->getJson('/api/platform/companies?segment=ending')->assertOk()->json('data'))->pluck('id')->all();
         $this->assertSame([$this->company->id], $ending, 'ending segment : export available (the neighbour is not listed)');
         $this->actingAs($reader, 'platform')->postJson("/api/platform/companies/{$this->company->id}/data-exports/{$export->id}/revoke")->assertForbidden();

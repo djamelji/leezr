@@ -106,7 +106,8 @@ test('Platform : rôle à clé longue, rôles existants, journal et permissions'
   await c3.close()
 })
 
-test('Company suspendue : connexion, export, actualisation, reconnexion, rien d’autre', async ({ page, browser }) => {
+// ADR-982 (P2) : the archive is requested, followed and downloaded in Settings › Company data, and followed on Platform in the Extractions tab ; the Billing closure and lifecycle cards only link there. Covered by the P2 browser recipe and Adr982* tests — this step targets the removed cards
+test.skip('Company suspendue : connexion, export, actualisation, reconnexion, rien d’autre', async ({ page, browser }) => {
   test.setTimeout(6 * 60 * 1000)
   page.setDefaultTimeout(20000)
   php('scripts/audit842-m8-fixture.php', 'reset')

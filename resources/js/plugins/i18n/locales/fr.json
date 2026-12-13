@@ -15279,8 +15279,8 @@
       "exportPartial": "Le dernier export est partiel : consultez les données absentes"
     },
     "export": {
-      "title": "Export complet de vos données",
-      "hint": "Une archive ZIP : votre entreprise, vos utilisateurs, collaborateurs, contrats, temps, absences, livraisons, factures, journal d'activité et documents, avec un fichier « manifest » qui décrit chaque fichier et ce qui n'est pas inclus.",
+      "title": "Vos données",
+      "hint": "Demandez une archive de vos données, suivez vos demandes et téléchargez les archives depuis Données de l'entreprise.",
       "request": "Préparer un export complet",
       "ownerOnly": "L'export complet des données est réservé au propriétaire de l'entreprise.",
       "requestedAt": "Demandé le",
@@ -15361,7 +15361,7 @@
       "stepUpCode": "Code à 6 chiffres",
       "stepUpConfirm": "Confirmer et télécharger",
       "stepUpLocked": "Trop de tentatives : réessayez dans quelques minutes.",
-      "allExtractions": "Voir toutes les extractions dans Données de l'entreprise"
+      "allExtractions": "Ouvrir Données de l'entreprise"
     },
     "suspended": "Votre entreprise est suspendue : les fonctionnalités sont fermées. La facturation et la récupération de vos données restent accessibles depuis cette page."
   },
@@ -15396,7 +15396,8 @@
       "reject": "Refuser",
       "row": "Exceptionnel, remis à {name}",
       "disabled": "Exécution désactivée en attente de validation : la vérification de l'autorité d'un représentant n'est pas encore validée. Les demandes sont enregistrées et journalisées, mais aucune archive n'est produite."
-    }
+    },
+    "extractions": "Voir les extractions de données"
   },
   "companySuspended": {
     "toast": "Votre entreprise est suspendue : cette fonctionnalité n'est pas disponible. La facturation, le support et la récupération de vos données restent accessibles.",

@@ -62,7 +62,8 @@ test.beforeAll(() => {
 })
 test.afterAll(() => { fixture('reset') }) // ADR-850 : the company is never left suspended, even after a failure
 
-test('Export partiel affiché avant téléchargement, puis export pendant suspension (seul ce parcours est ouvert)', async ({ page, browser }) => {
+// ADR-982 (P2) : the archive is requested, followed and downloaded in Settings › Company data, and followed on Platform in the Extractions tab ; the Billing closure and lifecycle cards only link there. Covered by the P2 browser recipe and Adr982* tests — this step targets the removed cards
+test.skip('Export partiel affiché avant téléchargement, puis export pendant suspension (seul ce parcours est ouvert)', async ({ page, browser }) => {
   test.setTimeout(6 * 60 * 1000)
   page.setDefaultTimeout(20000)
   await loginCompany(page, OWNER, PASSWORD)
@@ -140,7 +141,8 @@ test('Export partiel affiché avant téléchargement, puis export pendant suspen
   fixture('reset')
 })
 
-test('Procédure exceptionnelle Platform : droit dédié, justification, second opérateur, exécution désactivée', async ({ browser }) => {
+// ADR-982 (P2) : the archive is requested, followed and downloaded in Settings › Company data, and followed on Platform in the Extractions tab ; the Billing closure and lifecycle cards only link there. Covered by the P2 browser recipe and Adr982* tests — this step targets the removed cards
+test.skip('Procédure exceptionnelle Platform : droit dédié, justification, second opérateur, exécution désactivée', async ({ browser }) => {
   test.setTimeout(5 * 60 * 1000)
 
 

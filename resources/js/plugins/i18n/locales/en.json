@@ -15250,8 +15250,8 @@
       "exportPartial": "The latest export is partial: check the missing data"
     },
     "export": {
-      "title": "Full export of your data",
-      "hint": "A ZIP archive: your company, users, employees, contracts, time, absences, deliveries, invoices, activity log and documents, with a « manifest » file describing each file and what is not included.",
+      "title": "Your data",
+      "hint": "Request an archive of your data, follow your requests and download the archives from Company data.",
       "request": "Prepare a full export",
       "ownerOnly": "The full data export is reserved to the company owner.",
       "requestedAt": "Requested on",
@@ -15332,7 +15332,7 @@
       "stepUpCode": "6-digit code",
       "stepUpConfirm": "Confirm and download",
       "stepUpLocked": "Too many attempts: try again in a few minutes.",
-      "allExtractions": "See every extraction in Company data"
+      "allExtractions": "Open Company data"
     },
     "suspended": "Your company is suspended: features are closed. Billing and retrieving your data remain available from this page."
   },
@@ -15367,7 +15367,8 @@
       "reject": "Reject",
       "row": "Exceptional, delivered to {name}",
       "disabled": "Execution disabled pending validation: checking a representative's authority is not validated yet. Requests are recorded and audited, but no archive is produced."
-    }
+    },
+    "extractions": "View data extractions"
   },
   "companySuspended": {
     "toast": "Your company is suspended: this feature is not available. Billing, support and retrieving your data remain available.",
