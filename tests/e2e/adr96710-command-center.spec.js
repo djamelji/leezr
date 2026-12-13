@@ -227,11 +227,14 @@ test('6. permissions : a phone granted only companies never sees a billing fact 
   await expect(op.locator('[data-test="capabilities-no-factor"]')).toBeVisible()
   await shot(op, '09-content-withdrawal-no-2fa')
 
-  // an addition shows the field, its removal hides it again
+  // an addition requires the second factor again — its code field, or the notice of a fresh proof of this session
+  // (a 2FA validated a few minutes earlier : DM-4 recent step-up) — ; its removal hides both
   await op.locator('[data-test="capability-cockpit.metric.billing.arr"] input').check()
-  await expect(op.locator('[data-test="action-otp"]')).toBeVisible()
+  await expect(op.locator('[data-test="action-otp"], [data-test="capabilities-factor-recent"]').first()).toBeVisible()
+  await expect(op.locator('[data-test="capabilities-factor-reason"]')).toBeVisible()
   await op.locator('[data-test="capability-cockpit.metric.billing.arr"] input').uncheck()
   await expect(op.locator('[data-test="action-otp"]')).toHaveCount(0)
+  await expect(op.locator('[data-test="capabilities-factor-reason"]')).toHaveCount(0)
 
   const t0 = Date.now()
 
@@ -377,8 +380,12 @@ test('9. a request that never answers (iPhone suspension) no longer stops the sc
   await op.goto(`/platform/live-cockpit/devices/${phoneId}/content`, { waitUntil: 'networkidle' })
   await op.locator('[data-test="capabilities-application"] .v-field').click()
   await op.getByRole('option').filter({ hasNotText: 'Live Cockpit' }).first().click()
-  await expect(op.locator('[data-test="action-otp"]')).toBeVisible() // sensitive : asked
-  await op.locator('[data-test="action-otp"] input').fill(await freshOtp(FIX, 's', op))
+  // sensitive : the second factor is required — its code, unless this session holds a fresh proof (DM-4 recent step-up,
+  // 15 min) which the page then states ; either way the server verifies it
+  await expect(op.locator('[data-test="capabilities-factor-reason"]')).toBeVisible()
+  await expect(op.locator('[data-test="action-otp"], [data-test="capabilities-factor-recent"]').first()).toBeVisible()
+  if (await op.locator('[data-test="action-otp"]').count())
+    await op.locator('[data-test="action-otp"] input').fill(await freshOtp(FIX, 's', op))
 
   const t0 = Date.now()
 
