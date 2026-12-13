@@ -2,101 +2,101 @@
   {
     "format": "reference-768",
     "scene": "01-overview",
-    "differing": 10.8
+    "differing": 18.1
   },
   {
     "format": "reference-768",
     "scene": "02-graph",
-    "differing": 8
+    "differing": 14.6
   },
   {
     "format": "reference-768",
     "scene": "03-activity",
-    "differing": 11.6
+    "differing": 33.3
   },
   {
     "format": "reference-768",
     "scene": "04-client",
-    "differing": 7.2
+    "differing": 13.8
   },
   {
     "format": "reference-768",
     "scene": "05-payment",
-    "differing": 6
+    "differing": 12.4
   },
   {
     "format": "tv-1920",
     "scene": "01-overview",
-    "differing": 17.1
+    "differing": 16.2
   },
   {
     "format": "tv-1920",
     "scene": "02-graph",
-    "differing": 21.3
+    "differing": 18.8
   },
   {
     "format": "tv-1920",
     "scene": "03-activity",
-    "differing": 23
+    "differing": 22.3
   },
   {
     "format": "tv-1920",
     "scene": "04-client",
-    "differing": 10.3
+    "differing": 9.4
   },
   {
     "format": "tv-1920",
     "scene": "05-payment",
-    "differing": 9.9
+    "differing": 9.2
   },
   {
     "format": "iphone-portrait",
     "scene": "01-overview",
-    "differing": 17.7
+    "differing": 21.9
   },
   {
     "format": "iphone-portrait",
     "scene": "02-graph",
-    "differing": 39.5
+    "differing": 40.8
   },
   {
     "format": "iphone-portrait",
     "scene": "03-activity",
-    "differing": 37.1
+    "differing": 40.4
   },
   {
     "format": "iphone-portrait",
     "scene": "04-client",
-    "differing": 20.4
+    "differing": 24.4
   },
   {
     "format": "iphone-portrait",
     "scene": "05-payment",
-    "differing": 17.8
+    "differing": 22.5
   },
   {
     "format": "tablette-portrait",
     "scene": "01-overview",
-    "differing": 19.3
+    "differing": 18.7
   },
   {
     "format": "tablette-portrait",
     "scene": "02-graph",
-    "differing": 41.1
+    "differing": 40.4
   },
   {
     "format": "tablette-portrait",
     "scene": "03-activity",
-    "differing": 28.2
+    "differing": 29.5
   },
   {
     "format": "tablette-portrait",
     "scene": "04-client",
-    "differing": 12.7
+    "differing": 12.4
   },
   {
     "format": "tablette-portrait",
     "scene": "05-payment",
-    "differing": 12.3
+    "differing": 11.7
   }
 ]
