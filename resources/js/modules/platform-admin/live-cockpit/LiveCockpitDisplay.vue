@@ -626,6 +626,7 @@ onBeforeUnmount(() => {
                 :data-test="`cockpit-tile-${tl.key}`"
                 :aria-label="tl.label"
               >
+                <div class="cc-tile-body">
                 <span class="cc-label">{{ tl.label }}</span>
                 <span
                   v-if="tl.value !== null"
@@ -650,6 +651,7 @@ onBeforeUnmount(() => {
                   v-else
                   class="cc-foot"
                 >{{ tl.estimated ? `${t('liveCockpit.quality.estimated')} · ` : '' }}{{ tl.footer }}</span>
+                </div>
                 <svg
                   v-if="tl.trend"
                   class="cc-spark"
@@ -1037,7 +1039,7 @@ onBeforeUnmount(() => {
   display: grid;
   gap: clamp(0.75rem, 1.4cqi, 1.25rem);
   grid-auto-rows: minmax(clamp(9rem, 22vh, 16rem), 1fr);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); /* a wall of 10 : 3 columns on a tablet, 4 to 6 on a TV */
 }
 
 .cc-tile {
@@ -1046,7 +1048,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   container-type: size;
   flex-direction: column;
-  padding-block: clamp(0.6rem, 2.6vh, 2rem);
+  padding-block: clamp(0.6rem, 1.3cqi, 2rem);
   padding-inline: clamp(1rem, 1.8cqi, 1.75rem);
   border: 1px solid var(--cc-line);
   border-radius: 20px;
@@ -1054,8 +1056,16 @@ onBeforeUnmount(() => {
     linear-gradient(160deg, rgba(255, 255, 255, 0.06), transparent 45%),
     var(--cc-card);
   box-shadow: 0 1.5rem 3rem -1.5rem rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  gap: clamp(0.35rem, 1.4vh, 1rem);
   transition: border-color 0.6s, box-shadow 0.6s;
+}
+
+/* the card's content : label, figure, variation, note — stacked ; on a very short card the note sits beside the figure */
+.cc-tile-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(0.3rem, 6cqb, 1rem);
+  min-block-size: 0;
 }
 
 /* the lead figure of the overview glows a little more */
@@ -1139,16 +1149,47 @@ onBeforeUnmount(() => {
   }
 }
 
-/* a short card (many indicators on one view) : the figure shrinks with it, the secondary notes step aside */
+/* a short card (many indicators on one view) : everything it says stays — label, figure, variation, period and the
+   « Estimé » mark — only smaller ; just the decorative sparkline steps aside */
 @container (block-size < 170px) {
-  .cc-value {
-    font-size: clamp(1.25rem, min(15cqi, 40cqb), 2.5rem);
+  .cc-tile-body > * {
+    flex-shrink: 0;
   }
 
-  .cc-chip,
-  .cc-foot,
+  .cc-value {
+    flex: 0 0 auto;
+    font-size: clamp(1.25rem, min(14cqi, 34cqb), 2.5rem);
+  }
+
+  .cc-chip {
+    font-size: 0.75rem;
+  }
+
+  .cc-foot {
+    font-size: clamp(0.7rem, 11cqb, 0.85rem);
+    line-height: 1.25; /* a longer note (« Non mesuré : … ») wraps, never cut */
+  }
+
   .cc-spark {
     display: none;
+  }
+}
+
+@container (block-size < 140px) {
+  .cc-tile-body {
+    flex-flow: row wrap;
+    align-content: center;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    row-gap: 0.15rem;
+  }
+
+  .cc-label {
+    flex-basis: 100%;
+  }
+
+  .cc-foot {
+    flex: 1 1 7rem;
   }
 }
 
@@ -1156,6 +1197,10 @@ onBeforeUnmount(() => {
   .cc-label {
     font-size: 0.7rem;
     letter-spacing: 0.1em;
+  }
+
+  .cc-chip small {
+    display: none; /* « vs mois précédent » : the arrow and the % stay */
   }
 }
 

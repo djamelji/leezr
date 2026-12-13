@@ -491,6 +491,16 @@ test('12. a view holding many indicators (Finance, 10 on DEV) fits a wall screen
       })
       console.log(`[M2] ${size.width}x${size.height} ${JSON.stringify(scroll)}`)
       expect(scroll.doc, 'the wall screen does not scroll').toBeLessThanOrEqual(scroll.vh + 1)
+      // nothing a card says is hidden to make it fit : label, figure and its period / « Estimé » note all visible inside it
+      const hidden = await tiles.evaluateAll(els => els.flatMap(e => {
+        const box = e.getBoundingClientRect()
+        return [...e.querySelectorAll('.cc-label, .cc-value, .cc-foot, .cc-chip')].filter(n => {
+          const r = n.getBoundingClientRect()
+          const cut = n.scrollWidth > n.clientWidth + 1 || getComputedStyle(n).textOverflow === 'ellipsis'
+          return getComputedStyle(n).display === 'none' || r.height < 8 || r.bottom > box.bottom + 1 || r.top < box.top - 1 || cut
+        }).map(n => `${e.dataset.test} ${n.className}`)
+      }))
+      expect(hidden, `nothing hidden or cut at ${size.width}×${size.height}`).toEqual([])
       // every figure is still readable on one line inside its card
       expect(await tiles.evaluateAll(els => els.every(e => { const v = e.querySelector('.cc-value'); return !v || v.scrollWidth <= v.clientWidth + 1 }))).toBe(true)
     }
