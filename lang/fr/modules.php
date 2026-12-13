@@ -30,4 +30,14 @@ return [
         'has_dependents' => 'D\'autres fonctionnalités actives ont besoin de celle-ci : désactivez-les d\'abord, ou désactivez l\'ensemble.',
         'core_dependent' => 'Une fonctionnalité du socle de Leezr a besoin de celle-ci : elle ne peut pas être désactivée.',
     ],
+    // P3-a — the module lifecycle (scheduled activation / deactivation)
+    'lifecycle' => [
+        'scheduled_deactivate' => 'La désactivation est programmée : la fonctionnalité reste disponible jusqu\'à la date prévue.',
+        'scheduled_activate' => 'L\'activation est programmée à la date choisie.',
+        'lifecycle_pending' => 'Une activation ou une désactivation est déjà programmée pour cette fonctionnalité : annulez-la d\'abord.',
+        'date_in_past' => 'Choisissez une date à venir.',
+        'billed_follows_billing' => 'Une option payante se désactive à la fin de la période payée, ou tout de suite : pas à une date choisie.',
+        'already_active' => 'Cette fonctionnalité est déjà active.',
+        'no_pending_lifecycle' => 'Rien n\'est programmé pour cette fonctionnalité.',
+    ],
 ];

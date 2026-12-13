@@ -5072,6 +5072,14 @@
       "offerMixed": "Deferred payment is not available for your company : of {amount}, {wallet} is taken from your balance and {card} remains to pay by card to activate now.",
       "needsBillingManager": "An immediate payment is required: it must be made by someone allowed to manage billing.",
       "continue": "Continue to payment"
+    },
+    "lifecycle": {
+      "deactivationScheduled": "“{module}” stays available until {date}, then will be deactivated.",
+      "cancelled": "The scheduling of “{module}” is cancelled.",
+      "deactivatePlanned": "Deactivation on {date}",
+      "activatePlanned": "Activation on {date}",
+      "cancel_deactivate": "Keep",
+      "cancel_activate": "Cancel activation"
     }
   },
   "contactSales": {
@@ -6897,7 +6905,11 @@
         "disabled": "Module disabled",
         "enabled": "Module enabled",
         "settings_updated": "Module settings updated",
-        "synced": "Module synced"
+        "synced": "Module synced",
+        "lifecycle_scheduled": "Activation or deactivation scheduled",
+        "lifecycle_cancelled": "Scheduling cancelled",
+        "lifecycle_executed": "Scheduling executed",
+        "lifecycle_failed": "Scheduling not executed"
       },
       "onboarding": {
         "created": "Onboarding file created",
@@ -9033,6 +9045,7 @@
       "usageCollectSnapshots": "Collect usage snapshots",
       "workflowResetCounters": "Reset workflow daily counters",
       "modulesRecordStates": "Dating of module pauses and resumptions",
+      "modulesExecuteDue": "Scheduled module activations and deactivations",
       "leaveAccrue": "Monthly leave accrual",
       "leaveConsumeDue": "Consume due leaves",
       "signatureExpire": "Expire overdue signature requests",

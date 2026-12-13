@@ -34,7 +34,7 @@ class ModuleAutomationInventoryTest extends TestCase
         'finalisation' => ['company-exports:reconcile', 'workforce:apply-departures', 'workforce:apply-amendments', 'leave:consume-due', 'workforce:signature-expire', 'workforce:flush-planning-notifications'],
         'security' => ['onboarding:expire', 'onboarding:scan-uploads', 'members:invitations-expire'],
         'retention' => ['workforce:purge-time-positions', 'referrals:purge', 'onboarding:retention', 'company-exports:prune', 'devices:prune'],
-        'platform_or_core' => ['modules:record-states', 'scheduler:heartbeat', 'markets:social-model-sync', 'live:dispatch-pending', 'fx:rates-sync', 'billing:renew', 'billing:process-dunning',
+        'platform_or_core' => ['modules:record-states', 'modules:execute-due', 'scheduler:heartbeat', 'markets:social-model-sync', 'live:dispatch-pending', 'fx:rates-sync', 'billing:renew', 'billing:process-dunning',
             'billing:reconcile', 'storage:reconcile', 'storage:reservations-recover', 'billing:refunds-resume', 'billing:recover-webhooks', 'billing:recover-checkouts',
             'billing:reconcile-spend-intents', 'billing:check-dlq', 'billing:check-expiring-cards', 'billing:check-trial-expiring', 'billing:send-reminders',
             'billing:expire-trials', 'billing:collect-scheduled', 'documents:check-expiration', 'documents:auto-renew', 'documents:auto-remind',

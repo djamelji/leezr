@@ -25,18 +25,13 @@ use Illuminate\Support\Facades\DB;
 class ModuleActivationEngine
 {
     /**
-     * Enable a module for a company (direct activation).
+     * P3 — the checks an activation must pass, without activating : global availability, commercial status (ADR-732),
+     * Market readiness, entitlement of the module and of every requirement, a consistent dependency graph. Reused when an
+     * activation is scheduled, and again by enable() when it falls due. Null = allowed.
      *
-     * Pipeline:
-     *   1. Check global enablement
-     *   2. Check entitlement
-     *   3. Collect transitive requires (DFS)
-     *   4. Check all requires are globally enabled + entitled
-     *   5. Transaction: add 'direct' reason + cascade-add 'required' reasons + sync cache
-     *
-     * @return array{success: bool, status: int, data: array}
+     * @return array{success: false, status: int, data: array}|null
      */
-    public static function enable(Company $company, string $key): array
+    public static function enableRefusal(Company $company, string $key): ?array
     {
         if (!ModuleGate::isEnabledGlobally($key)) {
             return [
@@ -139,6 +134,28 @@ class ModuleActivationEngine
             }
         }
 
+        return null;
+    }
+
+    /**
+     * Enable a module for a company (direct activation).
+     *
+     * Pipeline:
+     *   1. Check global enablement
+     *   2. Check entitlement
+     *   3. Collect transitive requires (DFS)
+     *   4. Check all requires are globally enabled + entitled
+     *   5. Transaction: add 'direct' reason + cascade-add 'required' reasons + sync cache
+     *
+     * @return array{success: bool, status: int, data: array}
+     */
+    public static function enable(Company $company, string $key): array
+    {
+        if ($refusal = static::enableRefusal($company, $key)) {
+            return $refusal;
+        }
+        $allRequires = static::collectTransitiveRequires($key);
+
         $activated = [];
         // ADR-808 : modules NEVER active before for this company (no company_modules row yet) — dependencies included.
         $firstTime = array_values(array_diff(array_merge([$key], $allRequires),
@@ -214,18 +231,13 @@ class ModuleActivationEngine
     }
 
     /**
-     * Disable a module for a company (remove direct activation).
+     * P3 — the checks a deactivation must pass, without deactivating : unknown module, core module, active dependents
+     * without explicit cascade (ADR-821), a core dependent. Reused when a deactivation is scheduled, and again when it
+     * falls due. Null = allowed.
      *
-     * Pipeline:
-     *   1. Check module exists and is not core
-     *   2. Remove 'direct' reason only
-     *   3. Clean up orphans: modules that lost all reasons
-     *   4. Cascade-remove 'required' reasons where source is a deactivated module
-     *   5. Sync cache for all affected modules
-     *
-     * @return array{success: bool, status: int, data: array}
+     * @return array{success: false, status: int, data: array}|null
      */
-    public static function disable(Company $company, string $key, bool $cascade = false): array
+    public static function disableRefusal(Company $company, string $key, bool $cascade = false): ?array
     {
         $manifest = ModuleRegistry::definitions()[$key] ?? null;
 
@@ -259,6 +271,28 @@ class ModuleActivationEngine
                 }
             }
         }
+
+        return null;
+    }
+
+    /**
+     * Disable a module for a company (remove direct activation).
+     *
+     * Pipeline:
+     *   1. Check module exists and is not core
+     *   2. Remove 'direct' reason only
+     *   3. Clean up orphans: modules that lost all reasons
+     *   4. Cascade-remove 'required' reasons where source is a deactivated module
+     *   5. Sync cache for all affected modules
+     *
+     * @return array{success: bool, status: int, data: array}
+     */
+    public static function disable(Company $company, string $key, bool $cascade = false): array
+    {
+        if ($refusal = static::disableRefusal($company, $key, $cascade)) {
+            return $refusal;
+        }
+        $dependents = ModuleDependencyResolver::activeDependents($company, $key);
 
         $deactivated = [];
 

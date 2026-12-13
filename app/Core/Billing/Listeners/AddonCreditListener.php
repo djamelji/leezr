@@ -44,7 +44,9 @@ class AddonCreditListener
         $timing = PlatformBillingPolicy::instance()->addon_deactivation_timing ?? 'end_of_period';
 
         if ($timing === 'end_of_period' && $addon->activated_at) {
-            $deactivateAt = $addon->periodEnd();
+            // P3-a — the date the add-on is paid until : the current subscription period (add-ons are billed with it,
+            // ADR-952), not activated_at + interval, which is already past after the first period
+            $deactivateAt = \App\Core\Modules\ModuleLifecycle::paidThrough($event->company, $event->moduleKey);
 
             if ($deactivateAt && $deactivateAt->gt(now())) {
                 $addon->update(['deactivated_at' => $deactivateAt]);

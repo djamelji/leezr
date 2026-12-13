@@ -250,6 +250,15 @@ class ScheduledTaskRegistry
             'cron' => '*/5 * * * *',
             'expected_interval_minutes' => 5,
         ],
+        // P3-a — activations et désactivations de modules programmées, exécutées à échéance (revérifiées)
+        'modules:execute-due' => [
+            'command' => 'modules:execute-due',
+            'description' => 'automations.tasks.modulesExecuteDue',
+            'category' => 'system',
+            'frequency' => 'every5min',
+            'cron' => '*/5 * * * *',
+            'expected_interval_minutes' => 5,
+        ],
         // W-HR-UX-5 (P3) — cycle de vie des congés
         'leave:accrue' => [
             'command' => 'leave:accrue',

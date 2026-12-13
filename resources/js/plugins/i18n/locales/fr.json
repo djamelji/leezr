@@ -5072,6 +5072,14 @@
       "offerMixed": "Le paiement différé n'est pas disponible pour votre entreprise : sur {amount}, {wallet} sont déduits de votre solde et {card} restent à régler par carte pour activer immédiatement.",
       "needsBillingManager": "Un règlement immédiat est nécessaire : il doit être effectué par une personne autorisée à gérer la facturation.",
       "continue": "Continuer vers le paiement"
+    },
+    "lifecycle": {
+      "deactivationScheduled": "« {module} » reste disponible jusqu'au {date}, puis sera désactivé.",
+      "cancelled": "La programmation de « {module} » est annulée.",
+      "deactivatePlanned": "Désactivation le {date}",
+      "activatePlanned": "Activation le {date}",
+      "cancel_deactivate": "Conserver",
+      "cancel_activate": "Annuler l'activation"
     }
   },
   "contactSales": {
@@ -6897,7 +6905,11 @@
         "disabled": "Module désactivé",
         "enabled": "Module activé",
         "settings_updated": "Réglages du module modifiés",
-        "synced": "Module synchronisé"
+        "synced": "Module synchronisé",
+        "lifecycle_scheduled": "Activation ou désactivation programmée",
+        "lifecycle_cancelled": "Programmation annulée",
+        "lifecycle_executed": "Programmation exécutée",
+        "lifecycle_failed": "Programmation non exécutée"
       },
       "onboarding": {
         "created": "Dossier d’intégration créé",
@@ -9033,6 +9045,7 @@
       "usageCollectSnapshots": "Collecter les snapshots d'utilisation",
       "workflowResetCounters": "Réinitialiser les compteurs quotidiens",
       "modulesRecordStates": "Datation des pauses et reprises des modules",
+      "modulesExecuteDue": "Activations et désactivations de modules programmées",
       "leaveAccrue": "Acquisition mensuelle des congés",
       "leaveConsumeDue": "Consommation des congés à échéance",
       "signatureExpire": "Expiration des demandes de signature échues",

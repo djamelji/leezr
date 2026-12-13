@@ -30,6 +30,15 @@ final class AuditAction
     public const MODULE_SETTINGS_UPDATED = 'module.settings_updated';
     public const MODULE_SYNCED = 'module.synced';
 
+    // P3-a — the module lifecycle : a scheduled activation / deactivation, its cancellation, its execution at the due date
+    public const MODULE_LIFECYCLE_SCHEDULED = 'module.lifecycle_scheduled';
+
+    public const MODULE_LIFECYCLE_CANCELLED = 'module.lifecycle_cancelled';
+
+    public const MODULE_LIFECYCLE_EXECUTED = 'module.lifecycle_executed';
+
+    public const MODULE_LIFECYCLE_FAILED = 'module.lifecycle_failed';
+
     // ─── Members ────────────────────────────────────────
     public const MEMBER_ADDED = 'member.added';
     public const MEMBER_PROFILE_UPDATED = 'member.profile_updated';

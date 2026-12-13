@@ -515,6 +515,22 @@ const confirmQuoteEnable = async () => {
   }
 }
 
+// P3-a — cancelling a scheduled deactivation (the module is kept, its option renewed) or a scheduled activation
+const cancelLifecycle = async mod => {
+  togglingKey.value = mod.key
+  errorMessage.value = ''
+  try {
+    await moduleStore.cancelLifecycle(mod.key)
+    toast(t('companyModules.lifecycle.cancelled', { module: modName(mod) }), 'success')
+  }
+  catch (error) {
+    errorMessage.value = error?.data?.message || t('companyModules.failedToToggle')
+  }
+  finally {
+    togglingKey.value = null
+  }
+}
+
 const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
   togglingKey.value = key
   errorMessage.value = ''
@@ -524,8 +540,12 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
 
   try {
     if (isCurrentlyEnabled) {
-      await moduleStore.disableModule(key, cascade)
-      toast(t('companyModules.deactivatedSuccess', { module: label }), 'success')
+      const res = await moduleStore.disableModule(key, cascade)
+
+      // P3-a — a paid option stays available until the end of the period paid : the date is said, not « deactivated »
+      toast(res?.scheduled
+        ? t('companyModules.lifecycle.deactivationScheduled', { module: label, date: formatPeriodEnd(res.scheduled.effective_at) })
+        : t('companyModules.deactivatedSuccess', { module: label }), 'success')
     }
     else {
       await moduleStore.enableModule(key)
@@ -753,6 +773,17 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
             >
               {{ t('companyModules.usedBy', { list: dependentNames(mod) }) }}
             </div>
+            <!-- P3-a — a scheduled deactivation (kept until the date) or activation, said on the card -->
+            <VChip
+              v-if="mod.lifecycle"
+              :color="mod.lifecycle.action === 'deactivate' ? 'warning' : 'info'"
+              size="small"
+              label
+              class="mb-1"
+              :data-test="`module-lifecycle-${mod.key}`"
+            >
+              {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: formatPeriodEnd(mod.lifecycle.effective_at) }) }}
+            </VChip>
             <div
               v-if="!mod.is_active && modulePriceLabel(mod)"
               class="text-body-2 font-weight-medium"
@@ -819,9 +850,20 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false) => {
               >
                 {{ t('companyModules.configure') }}
               </VBtn>
+              <!-- P3-a — a scheduled activation / deactivation : the one action offered is to cancel it -->
+              <VBtn
+                v-if="mod.lifecycle"
+                variant="tonal"
+                size="small"
+                :loading="togglingKey === mod.key"
+                :data-test="`module-lifecycle-cancel-${mod.key}`"
+                @click="cancelLifecycle(mod)"
+              >
+                {{ t(`companyModules.lifecycle.cancel_${mod.lifecycle.action}`) }}
+              </VBtn>
               <!-- ADR-859 (L6, 05 §4) : rare and heavy action → in the « ⋯ » menu, same confirmation dialog with its impact -->
               <IconBtn
-                v-if="mod.display_state === 'active'"
+                v-else-if="mod.display_state === 'active'"
                 size="small"
                 :loading="togglingKey === mod.key"
                 :aria-label="t('l6.modules.more', { module: mod.name || mod.key })"

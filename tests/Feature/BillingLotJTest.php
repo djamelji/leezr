@@ -253,9 +253,10 @@ class BillingLotJTest extends TestCase
             $addon->deactivated_at->gt(now()),
             'deactivated_at should be in the future (end of period)'
         );
-        // Should be approximately activated_at + 1 month
+        // P3-a — the end of the period PAID : the current subscription period (add-ons are billed with it, ADR-952),
+        // no longer activated_at + 1 month (past after the first period)
         $this->assertEquals(
-            $activatedAt->copy()->addMonth()->toDateString(),
+            $this->subscription->current_period_end->toDateString(),
             $addon->deactivated_at->toDateString()
         );
     }
@@ -530,7 +531,7 @@ class BillingLotJTest extends TestCase
         $this->assertEquals(0, $data['credit_ht']);
         $this->assertEquals(10, $data['days_used']);
         $this->assertEquals(2900, $data['amount_paid_ht']);
-        $this->assertEquals($activatedAt->copy()->addMonth()->toDateString(), $data['active_until']);
+        $this->assertEquals($this->subscription->current_period_end->toDateString(), $data['active_until']); // P3-a : the period paid
     }
 
     // ── T14: Deactivation preview — no addon ─────────────────────────

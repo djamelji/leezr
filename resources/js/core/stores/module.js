@@ -100,7 +100,18 @@ export const useModuleStore = defineStore('module', {
       // ADR-341: Refresh addon subscriptions after toggle
       await this.fetchModules()
 
-      return data.modules
+      return data // P3-a : the caller reads data.scheduled (a deactivation kept until the end of the paid period)
+    },
+
+    // P3-a — cancels the scheduled activation / deactivation of a module (its add-on is renewed again)
+    async cancelLifecycle(key) {
+      const data = await $api(`/modules/${key}/lifecycle/cancel`, { method: 'POST' })
+
+      cacheRemove('features:modules')
+      this._modules = data.modules
+      await this.fetchModules()
+
+      return data
     },
 
     async fetchModuleSettings(key) {

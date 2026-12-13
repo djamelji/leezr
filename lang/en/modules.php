@@ -30,4 +30,14 @@ return [
         'has_dependents' => 'Other active features need this one: deactivate them first, or deactivate them all together.',
         'core_dependent' => 'A Leezr foundation feature needs this one: it cannot be deactivated.',
     ],
+    // P3-a — the module lifecycle (scheduled activation / deactivation)
+    'lifecycle' => [
+        'scheduled_deactivate' => 'The deactivation is scheduled: the feature stays available until the planned date.',
+        'scheduled_activate' => 'The activation is scheduled for the chosen date.',
+        'lifecycle_pending' => 'An activation or deactivation is already scheduled for this feature: cancel it first.',
+        'date_in_past' => 'Choose a future date.',
+        'billed_follows_billing' => 'A paid option is deactivated at the end of the paid period, or right away: not at a chosen date.',
+        'already_active' => 'This feature is already active.',
+        'no_pending_lifecycle' => 'Nothing is scheduled for this feature.',
+    ],
 ];

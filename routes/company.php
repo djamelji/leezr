@@ -555,6 +555,11 @@ Route::middleware('company.access:use-module,core.modules')->group(function () {
         ->middleware('company.access:use-permission,modules.manage');
     Route::put('/modules/{key}/disable', [CompanyModuleController::class, 'disable'])
         ->middleware('company.access:use-permission,modules.manage');
+    // P3-a — scheduled activation (D-P3-3) and cancellation of a scheduled activation / deactivation
+    Route::post('/modules/{key}/schedule-activation', [CompanyModuleController::class, 'scheduleActivation'])
+        ->middleware(['company.access:use-permission,modules.manage', 'throttle:20,1']);
+    Route::post('/modules/{key}/lifecycle/cancel', [CompanyModuleController::class, 'cancelLifecycle'])
+        ->middleware(['company.access:use-permission,modules.manage', 'throttle:20,1']);
     // Billing Lot 6b — immediate settlement of a paid activation (accepted quote → payment → activation)
     // paying is a billing act : modules.manage (the activation) AND billing.manage (the payment)
     Route::post('/modules/{key}/settle', [\App\Modules\Core\Billing\Http\SpendIntentController::class, 'acceptModule'])
