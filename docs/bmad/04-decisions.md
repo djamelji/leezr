@@ -38256,9 +38256,9 @@ Two are equivalent, because two defence layers coincide:
 |---|---|---|
 | Build | 92 s (52 s before 5.8 : the archive went from 390 to 878 MB with the versions) | 92 s |
 | `manifest` column | 2,909 KB (`integrity` 2,217 · `delivered_documents` 387 · `datasets` 221) | 408 KB (`integrity` moves to the index) |
-| Full download admission | **4.0 s, 36,111 queries** (8.6 s and 84,095 before the memo) | 3.9 s |
+| Full download admission | **2.5 s, 20,111 queries** (8.6 s / 84,095 before the memos, 4.0 s / 36,111 with the rule's memo alone) | ≈ the same (the check does not depend on the volume) |
 | Proof before the first byte (SHA-256 of the volume) | 2.35 s (374 MB/s) | 0.17 s |
-| P2 list entry (summary) / detail (full) | 0.08 s, 67 queries, 14.7 MB / 4.3 s | 0.02 s, 2 MB / 3.9 s |
+| P2 list entry (summary) / detail (full) | 0.08 s, 67 queries, 14.7 MB / 2.5 s | 0.02 s, 2 MB / ≈ 2.5 s |
 
 - Versions: 12,000 candidates ; 10,163 files delivered, 604 deduplicated, 1,233 refused with no recorded SHA (`integrity_unverifiable`) ; rule at 0.43 ms per version.
 - Split CSV: `workforce/time/details/entries.csv` (500,000 rows, 2 parts, same header in each part).
@@ -38270,3 +38270,24 @@ Two are equivalent, because two defence layers coincide:
    - HEAD answers from a full check.
 3. The P2 list announces `availability_check: summary`; the detail and the download run the full check. The list presents its rows one at a time, so memory stays bounded to a single manifest.
 4. No additional compact representation of the manifest: it weighs 2.9 MB when the archive is single-volume, and is read only one row at a time. In multi-volume mode, the per-file integrity data already lives in the index.
+
+**Download performance debt (ChatGPT review; profile `bench-p59prof2-l.json`, admission_profile):**
+- *Where the 20,111 queries of a full check come from*:
+  - 8,000 `member_documents` by id plus 8,000 fold histories (`document_versions.metadata` per document). These are the 4,000 parents, read once by the gate's claims and once by the version rule: two memos, each limited to its own run.
+  - 4,066 `memberships`: `DocumentAccessPolicy::canAccess` and subject existence, per subject.
+  - Everything else is below 50 queries.
+  - The SQL accounts for about 1.6 s of the 2.5 s. The rest is PHP (claims, JSON decoding of the metadata).
+- *Cumulative cost of a multi-volume extraction*: each volume runs two full checks, at ticket issuance and before the first byte. Downloading all 17 volumes of the L multi-volume bench therefore costs about 17 × 2 × 2.5 s ≈ 85 s of checks, plus the SHA-256 proof (0.17 s per 64 MB volume). This is spread over the downloads; a person waits about 2.5 s plus the proof before each volume.
+- *Two simultaneous downloads*: two independent checks of 2.5 s each, plus one PHP worker per stream for the whole transfer: at most 16 workers held by downloads across the platform. The download slots bound the number of concurrent streams (2 per extraction, 4 per company, 16 for the whole platform, configurable), so the demand on the database stays at a few thousand short indexed reads per check. This has not been measured under real load; it will be measured in the browser recipe on small data.
+- *HTTP workers*: a worker is held for the whole duration of a stream (as for any PHP download). The slots are the operational bound on that; the full check runs before the first byte.
+- *Paths that do not weaken the controls (backlog before commercial launch)*:
+  1. one memo shared between the gate's claims and the version rule within the same check, which removes the second read of the parents;
+  2. a batch version of `DocumentAccessPolicy::canAccess` (subjects and types read in one query), done as its own lot on that shared component;
+  3. reading the parents and the fold histories in batches (`whereIn`) instead of one at a time.
+  None of these paths keeps an authorisation beyond one evaluation.
+- *Honest limit of revocation during a stream*: what we bound is the block read and hashed at our level (`chunkBytes`, 256 KiB). It is not a bound on the bytes already sent or buffered by the rest of the chain: the PHP output buffer, FPM or nginx buffers, the TCP socket and any intermediate proxies. Bytes already handed to that chain can still reach the client after a revocation.
+- *P2 contract*:
+  - `available` is the physical availability of the archive (it exists, is intact and has not expired), whoever reads it.
+  - `access` = {`check`: full|summary, `result`: allowed|to_confirm|refused, `reason`, `decided_at_download`: true}. A list gives `summary`, so its result is `to_confirm` at best. Only a `full` check says `allowed`, and the download always decides on its own.
+  - `actions` lists what may be attempted.
+  - A page of 20 entries at L costs about 1.6 s and one manifest in memory at a time (≈ 15 MB single-volume).
