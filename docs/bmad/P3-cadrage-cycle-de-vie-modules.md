@@ -122,3 +122,59 @@ Chaque lot se termine avec la suite complète au vert sur SQLite et MySQL, la mi
 | D-P3-2 | Désactivation programmée à une date choisie, au-delà de la fin de période : autorisée pour les modules non facturés uniquement (proposé), ou jamais. |
 | D-P3-3 | Activation programmée à une date future : utile, ou hors périmètre ? Proposition : l'inclure, puisque c'est le même mécanisme. |
 | D-P3-4 | Faut-il corriger l'anomalie du §2 dans P3-a (proposé), ou plus tôt de façon isolée ? |
+
+## 7. Revue architecturale de ChatGPT (2026-12-13) : cadrage accepté sous corrections
+
+Ces corrections priment sur les sections ci-dessus lorsqu'elles s'en écartent.
+
+### Source de vérité
+- `ModuleActivationEngine` et les raisons canoniques restent la seule source de vérité.
+- Les états affichés sont **dérivés** des raisons, des intentions programmées et de l'existence d'un historique. Il n'y a pas de seconde machine d'états commerciale.
+- Un module jamais utilisé se distingue d'un module archivé.
+- Retirer la raison `direct` ne rend pas forcément le module inactif : d'autres raisons (plan, bundle, required) peuvent subsister.
+
+### Intentions programmées
+- Les intentions reprennent les conventions de `plan_change_intents` : idempotence, annulation, verrou par entreprise, date effective, raison d'échec et audit.
+- Une intention échue n'est **jamais rejouée aveuglément** si les conditions commerciales ou les dépendances ont changé.
+- Une activation payante programmée ne vaut pas consentement illimité à un prix futur différent. Elle passe par les mécanismes canoniques de consentement et de facturation.
+
+### Coupure prématurée
+- **Correction obligatoire dans P3-a** : l'accès est conservé jusqu'à la date contractuelle.
+- Points vérifiés conjointement : raisons, état de l'addon, date effective, renouvellement, facturation récurrente, dépendances, annulation de la désactivation.
+- Un module programmé pour désactivation ne doit jamais être renouvelé.
+- Aucune nouvelle règle tarifaire.
+
+### Accès historique (remplace le §3.4)
+- **L'autorisation générale des GET/HEAD est refusée.** La méthode HTTP n'est pas une politique de sécurité.
+- Une **politique explicite des opérations historiques autorisées** s'applique, en échec fermé (fail closed).
+- Conditions cumulatives : autorisation métier, isolation Company, périmètre utilisateur, confidentialité, état du compte Company, éligibilité historique.
+- Les permissions dormantes ne sont pas réactivées de façon générale.
+- On distingue la consultation historique, les opérations métier interdites et les finalisations légitimes : les obligations de sécurité, financières et légales ne sont pas bloquées aveuglément.
+
+### UX
+- Company › Réglages › Modules reste le point d'entrée.
+- Les modules archivés n'encombrent pas la navigation opérationnelle.
+- Depuis la gestion des modules, on peut :
+  - consulter l'historique ;
+  - extraire les données ;
+  - réactiver ;
+  - consulter ou annuler une désactivation programmée.
+- Les écrans métier existants sont réutilisés en lecture seule. Aucun nouveau centre d'archivage indépendant.
+- Côté Platform : mêmes dialogues, permissions Platform existantes.
+
+### Data Extract
+- P2 est réutilisé intégralement. L'extraction à la désactivation reste **facultative** : aucune archive volumineuse ou payante n'est générée sans demande explicite.
+
+### Régularisation
+- `ModuleAutomationGuard` et les régularisations existantes sont réutilisés, sans rejeu massif.
+- Un point d'entrée cohérent mène aux régularisations métier existantes, sans nouveau module.
+
+### Arbitrages proposés au propriétaire
+| Décision | Arbitrage proposé |
+|---|---|
+| D-P3-1 | Consultation historique sans limite arbitraire de 12 mois tant que le compte est maintenu, sous réserve des règles de conservation. |
+| D-P3-2 | Date personnalisée réservée aux modules non facturés individuellement. |
+| D-P3-3 | Activation programmée facultative, avec revérification des conditions commerciales et techniques à l'échéance. |
+| D-P3-4 | Correction dans P3-a. |
+
+**Le GO d'implémentation reste soumis à la décision explicite du propriétaire.**
