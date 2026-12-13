@@ -24,33 +24,38 @@ use Illuminate\Support\Facades\DB;
  *  - a parent that no longer exists, of another company, or of an unknown kind : refused (an authorisation is never
  *    derived from a document that is not there).
  * Evaluated now, at the build AND at every download (ArchiveConformity) : a provenance never freezes an authorisation.
+ *
+ * ADR-974.8 — one evaluation over many versions (a download re-checks every reference) may pass a memo : what it read
+ * (parents, types, fold histories, subjects' existence) and decided (access per subject and type) is reused for the
+ * rest of THAT evaluation only — never kept beyond it, so never a stale authorisation (bench L : 84 095 queries, 8.6 s).
  */
 final class VersionAccess
 {
     public const PARENTS = ['member_document' => 'member_documents', 'company_document' => 'company_documents'];
 
     /** null : receivable ; otherwise the refusal (a gate reason : never which person nor which domain) */
-    public static function refusal(Company $company, ?User $holder, object $version): ?string
+    public static function refusal(Company $company, ?User $holder, object $version, ?\ArrayObject $memo = null): ?string
     {
         $table = self::PARENTS[$version->documentable_type ?? ''] ?? null;
         if ($table === null || (int) $version->company_id !== (int) $company->id) {
             return DocumentGate::UNKNOWN;
         }
-        $parent = DB::table($table)->where('id', $version->documentable_id)->where('company_id', $company->id)->first();
+        $parent = self::remember($memo, "p:$table:{$version->documentable_id}",
+            fn () => DB::table($table)->where('id', $version->documentable_id)->where('company_id', $company->id)->first());
         if ($parent === null) {
             return DocumentGate::UNKNOWN; // a deleted parent : no authorisation can be derived from it
         }
         if ($holder === null) {
             return ExposurePolicy::DENIED;
         }
-        $type = $parent->document_type_id ? DB::table('document_types')->where('id', $parent->document_type_id)->value('code') : null;
-        $subjects = self::subjects($company, $table, $parent, $version);
+        $type = $parent->document_type_id ? self::remember($memo, "t:{$parent->document_type_id}", fn () => DB::table('document_types')->where('id', $parent->document_type_id)->value('code')) : null;
+        $subjects = self::subjects($company, $table, $parent, $version, $memo);
         if ($subjects === null) {
             return DocumentGate::UNKNOWN;
         }
         $policy = app(DocumentAccessPolicy::class);
         foreach ($subjects as $subject) {
-            if (! $policy->canAccess($holder, $company, $subject, $type, DocumentAccessPolicy::OP_VERSIONS)) {
+            if (! self::remember($memo, "a:{$subject->type}:{$subject->id}:".($type ?? ''), fn () => $policy->canAccess($holder, $company, $subject, $type, DocumentAccessPolicy::OP_VERSIONS))) {
                 return ExposurePolicy::DENIED;
             }
         }
@@ -66,12 +71,47 @@ final class VersionAccess
     }
 
     /**
+     * The first refusal among many versions, in ONE evaluation (versions read by batches, a memo for this call only).
+     *
+     * @param  list<int>  $versionIds
+     */
+    public static function firstRefusal(Company $company, ?User $holder, array $versionIds): ?string
+    {
+        $memo = new \ArrayObject;
+        foreach (array_chunk(array_values(array_unique($versionIds)), 1000) as $ids) {
+            $rows = DB::table('document_versions')->whereIn('id', $ids)->get()->keyBy('id');
+            foreach ($ids as $id) {
+                $version = $rows[$id] ?? null;
+                $refusal = $version === null ? DocumentGate::UNKNOWN : self::refusal($company, $holder, $version, $memo);
+                if ($refusal !== null) {
+                    return $refusal;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** a value read or decided once for this evaluation (no memo : read every time) */
+    private static function remember(?\ArrayObject $memo, string $key, \Closure $read): mixed
+    {
+        if ($memo === null) {
+            return $read();
+        }
+        if (! $memo->offsetExists($key)) {
+            $memo[$key] = $read();
+        }
+
+        return $memo[$key];
+    }
+
+    /**
      * The subjects a version must be receivable as : the parent's current one, and for a folded version the historical
      * subject the fold recorded. null : the provenance cannot be established.
      *
      * @return list<DocumentSubject>|null
      */
-    public static function subjects(Company $company, string $table, object $parent, object $version): ?array
+    public static function subjects(Company $company, string $table, object $parent, object $version, ?\ArrayObject $memo = null): ?array
     {
         if ($table === 'company_documents') {
             return [DocumentSubject::company((int) $company->id)];
@@ -95,17 +135,23 @@ final class VersionAccess
                 DocumentSubject::TYPE_EMPLOYEE => DocumentSubject::employee((int) ($h['id'] ?? 0)),
                 default => null,
             };
-            if ($historical === null || ! self::exists($company, $historical)) {
+            if ($historical === null || ! self::remember($memo, "e:{$historical->type}:{$historical->id}", fn () => self::exists($company, $historical))) {
                 return null; // the subject it concerned is gone, or unknown : its provenance can no longer be shown
             }
 
             return $historical->is($current->type) && (int) $historical->id === (int) $current->id ? [$current] : [$current, $historical];
         }
-        $history = DB::table('document_versions')->where('documentable_type', $version->documentable_type)->where('documentable_id', $version->documentable_id)->pluck('metadata');
-        foreach ($history as $m) {
-            if (\App\Core\Documents\Services\PersonDocumentContinuity::unreferencedFold(self::meta($m))) {
-                return null; // a fold before ADR-974.7 : which subject an unreferenced version concerned is unprovable
+        $legacyFold = self::remember($memo, "h:{$version->documentable_type}:{$version->documentable_id}", function () use ($version) {
+            foreach (DB::table('document_versions')->where('documentable_type', $version->documentable_type)->where('documentable_id', $version->documentable_id)->pluck('metadata') as $m) {
+                if (\App\Core\Documents\Services\PersonDocumentContinuity::unreferencedFold(self::meta($m))) {
+                    return true;
+                }
             }
+
+            return false;
+        });
+        if ($legacyFold) {
+            return null; // a fold before ADR-974.7 : which subject an unreferenced version concerned is unprovable
         }
 
         return [$current];

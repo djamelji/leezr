@@ -37,17 +37,19 @@ final class ArchiveConformity
         $sink = new ExtractSink(new ZipArchive);
         $sink->holderId = $user->id;
         $gate = DocumentGate::for($company, $sink);
+        $versions = [];
         foreach ($refs as $ref) {
             [$source, $id] = explode('#', (string) $ref, 2) + [null, null];
             if ($source === null || ! in_array($source, \App\Core\DataExtract\DocumentClaim::SOURCES, true) || $gate->refusal($source, (int) $id) !== null) {
                 return true;
             }
-            // ADR-974.7 — a historical version : its own rule too, now (its parent still there, OP_VERSIONS as every subject)
-            if ($source === 'document_versions' && \App\Modules\Core\Documents\Extract\VersionAccess::refusalById($company, $user, (int) $id) !== null) {
-                return true;
+            if ($source === 'document_versions') {
+                $versions[] = (int) $id;
             }
         }
 
-        return false;
+        // ADR-974.7 — a historical version : its own rule too, now (its parent still there, OP_VERSIONS as every subject) ;
+        // ADR-974.8 : all of them in one evaluation (batched reads, a memo for this check only)
+        return \App\Modules\Core\Documents\Extract\VersionAccess::firstRefusal($company, $user, $versions) !== null;
     }
 }

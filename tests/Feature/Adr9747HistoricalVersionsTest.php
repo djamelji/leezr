@@ -343,6 +343,41 @@ class Adr9747HistoricalVersionsTest extends TestCase
         $this->assertTrue(ArchiveConformity::documentsWithdrawn($this->company, $hr->fresh(), $kept), 'refused at download');
     }
 
+    /**
+     * ADR-974.8 — the download re-checks every version in ONE evaluation (batched reads, a memo for that check only) :
+     * it decides exactly as each version checked alone, whatever is shared between them (subject, type, parent).
+     */
+    public function test_one_evaluation_over_many_versions_decides_exactly_as_each_alone(): void
+    {
+        config(['data_extract.exposure' => ['core.documents:documents' => ['decision' => 'owner, test'], 'core.documents:personal_files' => ['decision' => 'owner, test']]]);
+        $hr = $this->member(['documents.view']); // diplomas' history : yes ; identity papers' history : no
+        $other = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $other->id, 'role' => 'user', 'company_role_id' => CompanyRole::where('company_id', $this->company->id)->where('key', 'emp')->value('id')]);
+        $otherDiploma = DB::table('member_documents')->insertGetId(['company_id' => $this->company->id, 'user_id' => $other->id, 'document_subject_type' => 'user', 'document_subject_id' => $other->id,
+            'document_type_id' => $this->type('diploma'), 'file_name' => 'd2.pdf', 'mime_type' => 'application/pdf', 'created_at' => now(), 'updated_at' => now()]
+            + $this->file("documents/{$this->company->id}/d2.pdf", 'D2'));
+        $diploma = $this->version('member_document', $this->diploma, 1, 'DIP-OLD');
+        $diploma2 = $this->version('member_document', $this->diploma, 2, 'DIP-OLDER');
+        $idCard = $this->version('member_document', $this->idCard, 1, 'ID-OLD');
+        $theirs = $this->version('member_document', $otherDiploma, 1, 'D2-OLD', ['subject_type' => 'user', 'subject_id' => $other->id]);
+        $gone = $this->version('member_document', $this->deposit('driving_license', 'parti.pdf', 'GONE'), 1, 'GONE-OLD');
+        DB::table('member_documents')->where('id', DB::table('document_versions')->where('id', $gone)->value('documentable_id'))->delete();
+
+        $alone = fn (User $u, array $ids) => collect($ids)->map(fn ($id) => VersionAccess::refusalById($this->company, $u, $id))->first(fn ($r) => $r !== null);
+        foreach ([
+            'same subject and type, several versions' => [$hr, [$diploma, $diploma2]],
+            'another TYPE after an allowed one' => [$hr, [$diploma, $idCard]],
+            'another PARENT, deleted, after an existing one' => [$hr, [$diploma, $gone]],
+            'another SUBJECT after an allowed one (the person themself)' => [$this->person, [$diploma, $theirs]],
+            'every receivable' => [$this->owner, [$diploma, $diploma2, $idCard, $theirs]],
+        ] as $case => [$holder, $ids]) {
+            $this->assertSame($alone($holder, $ids), VersionAccess::firstRefusal($this->company, $holder, $ids), $case);
+        }
+        $this->assertNotNull($alone($hr, [$idCard]));
+        $this->assertNotNull($alone($hr, [$gone]));
+        $this->assertNull($alone($this->owner, [$diploma, $diploma2, $idCard, $theirs]));
+    }
+
     public function test_a_version_pointing_to_another_companys_document_is_never_receivable(): void
     {
         $other = Company::create(['name' => 'Autre', 'slug' => 'autre-v', 'plan_key' => 'pro', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
