@@ -38127,6 +38127,11 @@ Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, pr
 **Limites assumées.**
 - Les versions anciennes sans SHA-256 enregistré ne sont jamais livrées, et une archive qui en contient est partielle.
 - Le coût par version (parent, type et politique d'accès lus pour chaque version) sera mesuré au bench L ; aucune optimisation prématurée.
+- Date des versions issues d'une fusion (anomalie DMS, inscrite au backlog de l'audit fonctionnel ; aucune refonte maintenant) :
+  - la fusion fixe `created_at` = `updated_at` du document absorbé et renumérote l'historique par `created_at` ;
+  - pour ces versions, `versions.csv#created_at` n'est donc pas une date d'archivage ;
+  - la description du fichier dans l'archive le dit explicitement : `metadata.archived_from = subject_transition` ;
+  - elle ne prétend plus que les fichiers ne sont pas inclus.
 
 **Preuves** (`Adr9747HistoricalVersionsTest`, 16 tests, et `M7Lot4DocumentSubjectCoherenceTest` ; SQLite et MySQL) :
 - livraison octet pour octet sous son propre chemin, à côté du courant inchangé ;
