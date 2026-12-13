@@ -20949,7 +20949,8 @@
       "expired": "Expirée",
       "regeneration_required": "À refaire",
       "damaged": "Endommagée",
-      "unverifiable": "Non vérifiable"
+      "unverifiable": "Non vérifiable",
+      "not_for_you": "Plus disponible pour vous"
     },
     "origins": {
       "owner": "Demande du propriétaire",
@@ -20963,7 +20964,8 @@
       "expired": "La durée de mise à disposition est écoulée.",
       "revoked": "Cette archive a été retirée.",
       "rejected": "Cette demande a été refusée.",
-      "regeneration_required": "Cette archive doit être refaite pour être téléchargée."
+      "regeneration_required": "Cette archive doit être refaite pour être téléchargée.",
+      "not_for_you": "Vos autorisations ont changé depuis la préparation : cette archive ne peut plus vous être remise."
     },
     "refusals": {
       "expired": "Cette archive n'est plus disponible.",

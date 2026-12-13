@@ -38,8 +38,14 @@ const TONE = { ready: 'success', partial: 'warning', failed: 'error', rejected: 
 // what the person can do with it : a prepared archive that is damaged or no longer verifiable is not « ready » (the
 // contract keeps the lifecycle state and says why nothing can be downloaded in reason)
 const UNUSABLE = { 'archive_damaged': 'damaged', 'integrity_unverifiable': 'unverifiable' }
-const shown = item => (UNUSABLE[item.reason] ?? (IN_PROGRESS.includes(item.state) ? 'preparing' : item.state))
-const tone = item => ({ damaged: 'error', unverifiable: 'warning' })[shown(item)] ?? TONE[item.state] ?? (IN_PROGRESS.includes(item.state) ? 'info' : 'secondary')
+
+// ADR-982 : the server's answer for THIS person — an archive to be redone (built before today's rules) or no longer
+// theirs to receive (their permissions changed) is said so, never left « ready » without a download
+const PERSONAL = { 'regeneration_required': 'regeneration_required', 'exposure_withdrawn': 'not_for_you' }
+const personal = item => (item.access?.result === 'refused' ? PERSONAL[item.access.reason] : undefined)
+const shown = item => (UNUSABLE[item.reason] ?? personal(item) ?? (IN_PROGRESS.includes(item.state) ? 'preparing' : item.state))
+const tone = item => ({ damaged: 'error', unverifiable: 'warning', 'regeneration_required': 'warning', 'not_for_you': 'secondary' })[shown(item)] ?? TONE[item.state] ?? (IN_PROGRESS.includes(item.state) ? 'info' : 'secondary')
+const reasonOf = item => item.reason ?? personal(item) ?? null
 const stateLabel = item => t(`companyData.states.${shown(item)}`)
 
 const dateTime = d => (d ? new Date(d).toLocaleString(locale.value, { dateStyle: 'medium', timeStyle: 'short' }) : '—')
@@ -549,10 +555,11 @@ async function confirmRevoke() {
           :text="stateLabel(detail)"
         />
         <p
-          v-if="detail.reason"
+          v-if="reasonOf(detail)"
           class="text-body-2 mb-0"
+          data-test="company-data-detail-reason"
         >
-          {{ t(`companyData.reasons.${detail.reason}`) }}
+          {{ t(`companyData.reasons.${reasonOf(detail)}`) }}
         </p>
 
         <VList

@@ -20900,7 +20900,8 @@
       "expired": "Expired",
       "regeneration_required": "To be redone",
       "damaged": "Damaged",
-      "unverifiable": "Unverifiable"
+      "unverifiable": "Unverifiable",
+      "not_for_you": "No longer available to you"
     },
     "origins": {
       "owner": "Owner's request",
@@ -20914,7 +20915,8 @@
       "expired": "The availability period is over.",
       "revoked": "This archive was withdrawn.",
       "rejected": "This request was rejected.",
-      "regeneration_required": "This archive must be redone before it can be downloaded."
+      "regeneration_required": "This archive must be redone before it can be downloaded.",
+      "not_for_you": "Your permissions changed since it was prepared: this archive can no longer be delivered to you."
     },
     "refusals": {
       "expired": "This archive is no longer available.",

@@ -44,7 +44,6 @@ const originItems = computed(() => ['owner', 'member', 'platform_exceptional'].m
 const headers = computed(() => [
   { title: t('companyData.columns.requestedAt'), key: 'requested_at', sortable: false },
   ...(scoped.value ? [] : [{ title: t('platformExtracts.columns.company'), key: 'company', sortable: false }]),
-  { title: t('platformExtracts.columns.origin'), key: 'origin', sortable: false },
   { title: t('companyData.columns.state'), key: 'state', sortable: false },
   { title: t('companyData.columns.expiresAt'), key: 'expires_at', sortable: false },
   { title: t('platformExtracts.columns.downloads'), key: 'downloads', sortable: false, align: 'end' },
@@ -290,8 +289,14 @@ async function requestExceptional() {
           data-test="platform-extracts-table"
           @click:row="(_, { item }) => openDetail(item)"
         >
+          <!-- the origin under the date, as on the Company page : the table fits beside the company card -->
           <template #item.requested_at="{ item }">
-            <span class="font-weight-medium">{{ dateTime(item.requested_at) }}</span>
+            <div class="font-weight-medium">
+              {{ dateTime(item.requested_at) }}
+            </div>
+            <div class="text-caption text-medium-emphasis">
+              {{ t(`companyData.origins.${item.origin}`) }}
+            </div>
           </template>
           <template #item.company="{ item }">
             <VBtn
@@ -303,9 +308,6 @@ async function requestExceptional() {
             >
               {{ item.company?.name || '—' }}
             </VBtn>
-          </template>
-          <template #item.origin="{ item }">
-            {{ t(`companyData.origins.${item.origin}`) }}
           </template>
           <template #item.state="{ item }">
             <AppStatusText
