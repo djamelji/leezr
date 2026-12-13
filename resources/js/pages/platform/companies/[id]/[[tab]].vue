@@ -266,6 +266,13 @@ watch(activeTab, tab => {
   else if (tab === 'activity') loadActivity()
 })
 
+// ADR-982 (P2-b) : a link to another tab of the same sheet (the lifecycle card's « Extractions ») only changes the path —
+// the tab follows it ; back and forward too. Same rules as on arrival : an unknown or forbidden tab is the overview.
+watch(() => route.params.tab, tab => {
+  const wanted = COMPANY_TABS.includes(tab) ? tab : 'overview'
+  if (route.name === 'platform-companies-id' && wanted !== activeTab.value) activeTab.value = wanted
+})
+
 // ─── Plan change with preview ───────────────────────
 const requestPlanChange = async planKey => {
   if (planKey === company.value.plan_key)
