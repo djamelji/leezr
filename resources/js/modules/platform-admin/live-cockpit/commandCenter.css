@@ -468,7 +468,7 @@
 }
 
 .command-center .tiles--2 .cc-value:not(.cc-parts) {
-  font-size: min(calc(72 * var(--u)), calc(150cqi / max(var(--chars, 4), 4)));
+  font-size: min(calc(110 * var(--u)), calc(150cqi / max(var(--chars, 4), 3)));
   letter-spacing: calc(-3 * var(--u));
 }
 
@@ -487,8 +487,15 @@
 }
 
 .command-center .tiles--3 .tile:first-child .cc-value:not(.cc-parts) {
-  font-size: min(calc(72 * var(--u)), calc(150cqi / max(var(--chars, 4), 4)));
-  letter-spacing: calc(-3 * var(--u));
+  font-size: min(calc(130 * var(--u)), calc(150cqi / max(var(--chars, 4), 3)));
+  letter-spacing: calc(-4 * var(--u));
+  line-height: 1;
+}
+
+/* a reason (not measured, unavailable) is a sentence, not a heading : normal case, readable, never shouting */
+.command-center .cc-foot.muted {
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .command-center .tiles--2 .tile .cc-value,
