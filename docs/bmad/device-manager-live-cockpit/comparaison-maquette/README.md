@@ -29,6 +29,14 @@ open docs/bmad/device-manager-live-cockpit/comparaison-maquette/videos/tablette-
 
 ## Mesures au format de référence (768)
 
+Part des pixels différents (dernière exécution) : vue d'ensemble 10,8 %, graphique 8 %, activité 11,6 %, client 7,2 %, paiement 6 %.
+
+Analyse de l'activité (22,5 % avant correction) :
+- **Écart de composition, corrigé.** Les barres remplissaient la hauteur ; elles gardent maintenant les 95 px de la maquette.
+- **Écarts de données, restants.** 24 barres horaires réelles, contre 20 barres décoratives, avec leurs hauteurs ; l'axe réel (heure de début et heure de fin) ; « · CONNEXIONS / HEURE » ; « sessions récemment actives · 5 min ».
+- **Autres différences.** Rangée de boutons, horloge, phase de la barre de progression.
+- **Aligné.** La typographie, les tailles et le positionnement du titre, du chiffre et du libellé : seul le contour anticrénelé des glyphes ressort dans la différence.
+
 Voir `mesures.json` (dernière exécution). Aux formats TV et portrait, la maquette n'est pas mise à l'échelle (ses tailles plafonnent à 40 et 80 px) : la différence y mesure l'adaptation, pas un écart de reproduction.
 
 ## Écarts restants : nécessaires ou injustifiés
@@ -46,7 +54,7 @@ Aucun écart n'est accepté d'office : la validation esthétique appartient au p
 | 7 | Axe 02 : « J-29 · J-19 · J-10 · AUJOURD'HUI » au lieu de « J-30 · J-20 · J-10 » | Nécessaire | Trente points quotidiens réels : le premier jour est J-29. |
 | 8 | Titre 02 : « REVENUS ENCAISSÉS · 30 JOURS » | Nécessaire | Arbitrage D2 : les encaissements ne sont pas le MRR, le libellé doit le dire. |
 | 9 | Scène 03 : 24 barres (une par heure), libellé « · CONNEXIONS / HEURE », ligne verte « N sessions récemment actives · 5 min » au lieu de « N en ligne » | Nécessaire | Arbitrage D2 : chaque barre est une heure de connexions réussies, pas un nombre de personnes. Une session récente n'est pas une présence humaine certaine. |
-| 10 | Scène 03 : les barres occupent toute la hauteur disponible, pas 95 px fixes | Adaptation | La place supplémentaire de l'écran va à la scène, sans marge vide. Au format de référence, l'écart est faible. |
+| 10 | Scène 03 en portrait seulement : les barres prennent la hauteur disponible | Adaptation | La maquette n'a pas de portrait. En paysage, les barres gardent la hauteur de la maquette (95) et l'espace vide en dessous, comme dessiné. |
 | 11 | Scène 05 : petite ligne « Total encaissé ce mois : … » au lieu de « Nouveau MRR : … » | Nécessaire | Arbitrage : on n'écrit « Nouveau MRR » que si une hausse effective et attribuable est démontrée. On affiche donc l'encaissé réel autorisé. |
 | 12 | Nom et plan sous « +1 CLIENT » et sous le paiement : absents par défaut | Nécessaire | Capacités distinctes, désactivées par défaut. Avec elles, la ligne est celle de la maquette (« Nova Services · Plan Business », « Abonnement Business · Mensuel »). |
 | 13 | Tuiles légèrement plus hautes (≈ 120 px au lieu de 112) | Adaptation | La grille 2 × 2 remplit la scène, comme la maquette remplit ses 275 px. Les 17 px restants se répartissent dans les tuiles. |

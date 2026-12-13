@@ -6,10 +6,13 @@ use App\Core\Auth\TwoFactorCredential;
 use App\Core\Auth\TwoFactorService;
 use App\Core\Billing\Invoice;
 use App\Core\Billing\Payment;
+use App\Core\Billing\Subscription;
+use App\Core\Live\Platform\PlatformLiveEvent;
 use App\Core\Devices\DeviceApplicationRegistry;
 use App\Core\Devices\Models\Device;
 use App\Core\Models\Company;
 use App\Core\Modules\ModuleRegistry;
+use App\Modules\Platform\LiveCockpit\Live\CockpitCelebrationDetails;
 use App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication as App;
 use App\Platform\Models\PlatformPermission;
 use App\Platform\Models\PlatformRole;
@@ -184,5 +187,29 @@ class M2CelebrationDetailsTest extends TestCase
         ]);
         $this->assertContains($res->status(), [403, 422]);
         $this->assertSame(0, Device::query()->whereJsonContains('capabilities', App::CELEBRATION_COMPANY_NAME)->where('name', 'Ecran X')->count());
+    }
+
+    public function test_never_another_tenants_entity_a_fact_names_only_its_own_kind_and_company(): void
+    {
+        \App\Core\Plans\Plan::query()->firstOrCreate(['key' => 'business'], ['name' => 'Business', 'level' => 3, 'price_monthly' => 9900, 'price_yearly' => 99000, 'is_active' => true]);
+        $nova = $this->company();
+        $other = Company::create(['name' => 'Autre Tenant Fictif', 'slug' => 'autre-'.Str::lower(Str::random(6)), 'plan_key' => 'business', 'jobdomain_key' => 'logistique']);
+        $foreign = Subscription::withoutCompanyScope()->create(['company_id' => $other->id, 'plan_key' => 'business', 'interval' => 'yearly', 'status' => 'active', 'provider' => 'internal']);
+        $payment = $this->pay($nova, 4900);
+        $payment->forceFill(['subscription_id' => $foreign->id])->saveQuietly(); // corrupt link to another tenant's subscription
+        $all = [App::CELEBRATION_COMPANY_NAME, App::CELEBRATION_SUBSCRIPTION];
+        $fact = fn (string $type, string $key) => new PlatformLiveEvent(['type' => $type, 'dedup_key' => $key]);
+
+        // the payment's company, never the foreign subscription's plan or period
+        $details = CockpitCelebrationDetails::for($fact('payment.succeeded', "payment:{$payment->id}:succeeded"), $all);
+        $this->assertSame('Nova Services Fictive', $details['company']);
+        $this->assertSame('Pro', $details['plan']); // the company's own plan
+        $this->assertArrayNotHasKey('interval', $details);
+
+        // a key of another kind is never read for a fact (a payment id taken for a company id, …)
+        $this->assertNull(CockpitCelebrationDetails::for($fact('company.created', "payment:{$payment->id}:succeeded"), $all));
+        $this->assertNull(CockpitCelebrationDetails::for($fact('payment.succeeded', "company:{$other->id}:created"), $all));
+        $this->assertNull(CockpitCelebrationDetails::for($fact('payment.failed', "payment:{$payment->id}:failed"), $all));
+        $this->assertNull(CockpitCelebrationDetails::for($fact('payment.succeeded', 'payment:999999:succeeded'), $all));
     }
 }

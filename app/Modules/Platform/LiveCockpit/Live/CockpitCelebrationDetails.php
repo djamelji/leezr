@@ -21,17 +21,18 @@ use App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication as App;
  */
 final class CockpitCelebrationDetails
 {
-    private const TYPES = ['company.created', 'payment.succeeded', 'trial.converted', 'subscription.activated'];
+    /** Each celebrated fact names ONE kind of entity : a key of another kind is never read for it (no misattribution). */
+    private const TYPES = ['company.created' => 'company', 'payment.succeeded' => 'payment', 'trial.converted' => 'subscription', 'subscription.activated' => 'subscription'];
 
     /** @param  list<string>  $capabilities @return array{company?: string, plan?: string, interval?: string}|null */
     public static function for(PlatformLiveEvent $event, array $capabilities): ?array
     {
         $name = in_array(App::CELEBRATION_COMPANY_NAME, $capabilities, true);
         $subscription = in_array(App::CELEBRATION_SUBSCRIPTION, $capabilities, true);
-        if ((! $name && ! $subscription) || ! in_array($event->type, self::TYPES, true)) {
+        if ((! $name && ! $subscription) || ! isset(self::TYPES[$event->type])) {
             return null;
         }
-        if (! preg_match('/^(company|payment|subscription):(\d+):/', (string) $event->dedup_key, $m)) {
+        if (! preg_match('/^(company|payment|subscription):(\d+):/', (string) $event->dedup_key, $m) || $m[1] !== self::TYPES[$event->type]) {
             return null;
         }
         [$company, $sub] = match ($m[1]) {
@@ -69,7 +70,10 @@ final class CockpitCelebrationDetails
         if ($p === null) {
             return [null, null];
         }
-        $sub = $p->subscription_id ? Subscription::withoutCompanyScope()->find($p->subscription_id) : null;
+        // the payment's own subscription, only if it is of the payment's company (never another tenant's plan)
+        $sub = $p->subscription_id
+            ? Subscription::withoutCompanyScope()->whereKey($p->subscription_id)->where('company_id', $p->company_id)->first()
+            : null;
 
         return [Company::query()->find($p->company_id), $sub];
     }

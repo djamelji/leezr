@@ -12,7 +12,7 @@
   {
     "format": "reference-768",
     "scene": "03-activity",
-    "differing": 22.5
+    "differing": 11.6
   },
   {
     "format": "reference-768",
@@ -22,7 +22,7 @@
   {
     "format": "reference-768",
     "scene": "05-payment",
-    "differing": 6.1
+    "differing": 6
   },
   {
     "format": "tv-1920",
@@ -92,7 +92,7 @@
   {
     "format": "tablette-portrait",
     "scene": "04-client",
-    "differing": 12.6
+    "differing": 12.7
   },
   {
     "format": "tablette-portrait",
