@@ -43,8 +43,11 @@ final class DownloadAdmission
      */
     /**
      * @param  bool  $stepUp  false only to DESCRIBE what the person could do (P2 contract) : never to serve a byte
+     * @param  bool  $documents  false : every check but the re-check of each delivered document (seconds on a large
+     *                           archive, bench L) — for a list, or a first look before the integrity proof ; the FULL check
+     *                           always runs when a ticket is issued and at the final point right before the first byte
      */
-    public static function check(Company $company, User $user, CompanyDataExport $export, ?string $wanted, ?Session $session, bool $audit = true, bool $stepUp = true): array
+    public static function check(Company $company, User $user, CompanyDataExport $export, ?string $wanted, ?Session $session, bool $audit = true, bool $stepUp = true, bool $documents = true): array
     {
         if ((int) $export->company_id !== (int) $company->id || ! $export->isDeliveredTo($user, $company)) {
             return self::refuse(403, 'owner_only', 'companyExport.owner_only');
@@ -75,7 +78,7 @@ final class DownloadAdmission
                 return self::refuse(403, 'exposure_withdrawn', 'companyExport.exposure_withdrawn', $audit ? [$company, $export, ['result' => 'refused_exposure', 'dataset' => $key]] : null);
             }
         }
-        if (ArchiveConformity::documentsWithdrawn($company, $user, $manifest)) {
+        if ($documents && ArchiveConformity::documentsWithdrawn($company, $user, $manifest)) {
             return self::refuse(403, 'exposure_withdrawn', 'companyExport.exposure_withdrawn', $audit ? [$company, $export, ['result' => 'refused_document']] : null);
         }
         if ($published->isEmpty()) {

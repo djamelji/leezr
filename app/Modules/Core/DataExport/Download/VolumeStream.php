@@ -37,7 +37,9 @@ final class VolumeStream
 
     public static function serve(Company $company, User $user, CompanyDataExport $export, ?string $wanted, ?Session $session, bool $head = false): Response
     {
-        $first = DownloadAdmission::check($company, $user, $export, $wanted, $session);
+        // a first look (the documents are re-checked in full at the final point, before the first byte) ; HEAD answers
+        // from this one alone : the full check, so it never tells anything to a person who could not download
+        $first = DownloadAdmission::check($company, $user, $export, $wanted, $session, documents: $head);
         if (! isset($first['volume'])) {
             return self::refusal($first);
         }

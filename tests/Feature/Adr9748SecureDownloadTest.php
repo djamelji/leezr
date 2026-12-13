@@ -436,6 +436,21 @@ class Adr9748SecureDownloadTest extends TestCase
         $this->assertContains('ticket', (fn () => $this->dontFlash)->call(app(\Illuminate\Contracts\Debug\ExceptionHandler::class)));
     }
 
+    public function test_a_document_withdrawn_is_refused_at_the_final_point_and_on_head_even_after_a_light_first_look(): void
+    {
+        $e = $this->export();
+        $t = $this->ticket($this->owner, $e); // issued while everything was receivable
+        $manifest = $e->manifest;
+        $manifest['delivered_documents'] = [...($manifest['delivered_documents'] ?? []), 'member_documents#999999']; // gone since
+        CompanyDataExport::whereKey($e->id)->update(['manifest' => json_encode($manifest)]);
+        $r = $this->consume($this->owner, $t)->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
+        $this->assertNotContains('started', $this->results($e), 'refused before the first byte');
+        $this->assertSame(0, DB::table('company_data_export_streams')->count());
+        $this->downloader($this->owner, $this->company->id);
+        $this->call('HEAD', "/api/company/data-exports/{$e->id}/download", [], $this->prepareCookiesForRequest(), [], $this->transformHeadersToServerVars($this->defaultHeaders))->assertForbidden();
+        $this->postJson("/api/company/data-exports/{$e->id}/download-ticket")->assertForbidden()->assertJsonPath('reason', 'exposure_withdrawn');
+    }
+
     public function test_head_answers_the_headers_after_the_same_admission_and_never_counts(): void
     {
         $e = $this->export();

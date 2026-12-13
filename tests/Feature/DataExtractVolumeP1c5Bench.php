@@ -212,6 +212,16 @@ class DataExtractVolumeP1c5Bench extends TestCase
         $secureDownload = ['admitted' => isset($admitted['volume']), 'admission_s' => round($admission, 3), 'admission_queries' => $admissionQueries,
             'largest_volume_mb' => round($largest->size_bytes / 1048576, 1), 'verify_before_first_byte_s' => round($verify, 2),
             'verify_mb_per_s' => $verify > 0 ? (int) round($largest->size_bytes / 1048576 / $verify) : null];
+        // the P2 contract : one entry of the list (summary check) and the detail (full check), loaded as the API loads them
+        foreach (['list' => false, 'detail' => true] as $what => $full) {
+            gc_collect_cycles();
+            memory_reset_peak_usage();
+            $m0 = memory_get_usage();
+            $queries = 0;
+            $tr = microtime(true);
+            \App\Modules\Core\DataExport\Contract\DataExtractResource::make(CompanyDataExport::find($export->id), 'company', $company, $owner, $full);
+            $secureDownload['contract_'.$what] = ['s' => round(microtime(true) - $tr, 3), 'queries' => $queries, 'php_peak_mb' => round((memory_get_peak_usage() - $m0) / 1048576, 1)];
+        }
 
         // ── ADR-974.7 : the version rule alone, over every version (its real per-version cost, no cache) ──
         $queries = 0;

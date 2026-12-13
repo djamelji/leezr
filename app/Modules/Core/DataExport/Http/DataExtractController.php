@@ -29,7 +29,7 @@ class DataExtractController
         $user = $request->user();
 
         return $this->page($request, $this->visible($company, $user),
-            fn (CompanyDataExport $e) => DataExtractResource::make($e, 'company', $company, $user));
+            fn (CompanyDataExport $e) => DataExtractResource::make($e, 'company', $company, $user, full: false));
     }
 
     public function companyShow(Request $request, int $id): JsonResponse

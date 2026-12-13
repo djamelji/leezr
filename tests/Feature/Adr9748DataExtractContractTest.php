@@ -32,7 +32,7 @@ class Adr9748DataExtractContractTest extends TestCase
     use DownloadsCompanyExports, RefreshDatabase;
 
     private const KEYS = ['contract_version', 'id', 'origin', 'state', 'outcome', 'requested_at', 'generated_at', 'expires_at', 'requested_by', 'recipient',
-        'generation', 'datasets', 'size_bytes', 'integrity', 'volumes', 'downloads', 'available', 'reason', 'actions', 'requires_step_up'];
+        'generation', 'datasets', 'size_bytes', 'integrity', 'volumes', 'downloads', 'available', 'reason', 'actions', 'requires_step_up', 'availability_check'];
 
     private Company $company;
 
@@ -164,6 +164,18 @@ class Adr9748DataExtractContractTest extends TestCase
         $this->assertNotNull(app(CompanyDataExportService::class)->claim($e, $e->dispatch_token));
         $this->assertNull($e->fresh()->lock_deferred_at);
         $this->assertSame('generating', DataExtractResource::state($e->fresh()));
+    }
+
+    public function test_a_list_says_its_check_is_a_summary_the_detail_rechecks_every_document(): void
+    {
+        $e = $this->delivered();
+        $manifest = $e->manifest;
+        $manifest['delivered_documents'] = [...($manifest['delivered_documents'] ?? []), 'member_documents#999999']; // delivered, gone since
+        CompanyDataExport::whereKey($e->id)->update(['manifest' => json_encode($manifest)]);
+        $item = $this->list($this->owner)['data'][0];
+        $this->assertSame(['summary', true], [$item['availability_check'], $item['available']], 'a list never re-checks each document (seconds per large archive)');
+        $detail = $this->browserOf($this->owner, $this->company->id)->getJson("/api/company/data-extracts/{$e->id}")->assertOk()->json('data');
+        $this->assertSame(['full', false, 'exposure_withdrawn', []], [$detail['availability_check'], $detail['available'], $detail['reason'], $detail['actions']]);
     }
 
     public function test_an_archive_found_damaged_is_said_so_and_no_longer_offered(): void

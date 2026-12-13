@@ -29,12 +29,13 @@ final class DataExtractResource
         'rejected', 'revoked', 'expired', 'regeneration_required'];
 
     /** @param  'company'|'platform'  $audience */
-    public static function make(CompanyDataExport $e, string $audience, ?Company $company = null, ?User $viewer = null): array
+    /** @param  bool  $full  the detail re-checks every delivered document ; a list does not (seconds per large archive) */
+    public static function make(CompanyDataExport $e, string $audience, ?Company $company = null, ?User $viewer = null, bool $full = true): array
     {
         $volumes = in_array($e->status, CompanyDataExport::AVAILABLE, true) ? $e->volumes()->get() : collect();
         $state = self::state($e);
         $damaged = $volumes->contains(fn ($v) => $v->integrity_failed_at !== null);
-        [$downloadable, $reason] = $audience === 'company' && $company && $viewer ? self::admission($e, $company, $viewer) : [false, self::reason($e, $state, $damaged)];
+        [$downloadable, $reason] = $audience === 'company' && $company && $viewer ? self::admission($e, $company, $viewer, $full) : [false, self::reason($e, $state, $damaged)];
         $manifest = $e->manifest ?? [];
 
         return [
@@ -76,6 +77,9 @@ final class DataExtractResource
             'reason' => $reason,
             'actions' => $downloadable ? ['download'] : [],
             'requires_step_up' => $downloadable, // every download proves a recent strong authentication (ADR-974.8)
+            // full : every delivered document re-checked for this person now ; summary (a list) : every check but that one,
+            // which the download always runs in full before its first byte
+            'availability_check' => $audience === 'company' && $company && $viewer ? ($full ? 'full' : 'summary') : null,
         ];
     }
 
@@ -109,12 +113,12 @@ final class DataExtractResource
     }
 
     /** @return array{0: bool, 1: ?string} the very admission of the download, for this person, without the step-up and without audit */
-    private static function admission(CompanyDataExport $e, Company $company, User $viewer): array
+    private static function admission(CompanyDataExport $e, Company $company, User $viewer, bool $full): array
     {
         if (! in_array($e->status, CompanyDataExport::AVAILABLE, true)) {
             return [false, self::reason($e, self::state($e), false)];
         }
-        $r = DownloadAdmission::check($company, $viewer, $e, null, null, audit: false, stepUp: false);
+        $r = DownloadAdmission::check($company, $viewer, $e, null, null, audit: false, stepUp: false, documents: $full);
         if (isset($r['volume']) || in_array($r['reason'] ?? null, ['volume_required'], true)) {
             return [true, null]; // a multi-volume archive : every volume is offered
         }
