@@ -235,27 +235,33 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
       <span v-if="pollResult.gateway_status"> &mdash; {{ pollResult.gateway_status }}</span>
     </VAlert>
 
-    <!-- D. Validation errors card -->
-    <VCard v-if="validation?.validation_errors?.length" class="mb-6">
+    <!-- D. Validation results card — the /validation contract : entries (severity, category, rubrique, message), error_count, warning_count -->
+    <VCard v-if="validation?.entries?.length" class="mb-6" data-testid="dsn-validation-card">
       <VCardTitle class="d-flex align-center gap-2">
-        <VIcon icon="tabler-alert-triangle" color="error" size="22" />
+        <VIcon icon="tabler-alert-triangle" :color="validation.error_count ? 'error' : 'warning'" size="22" aria-hidden="true" />
         {{ $t('dsn.detail.validationErrors') }}
       </VCardTitle>
       <VCardText>
-        <VAlert type="error" variant="tonal" class="mb-4">
-          {{ $t('dsn.detail.validationErrorsDescription', { count: validation.validation_errors.length }) }}
+        <VAlert v-if="validation.error_count" type="error" variant="tonal" class="mb-2">
+          {{ $t('dsn.detail.validationErrorsDescription', { count: validation.error_count }) }}
         </VAlert>
-        <div
-          v-for="(error, idx) in validation.validation_errors" :key="idx"
-          class="d-flex align-start gap-2 mb-2"
-        >
-          <VIcon icon="tabler-point-filled" color="error" size="16" class="mt-1" />
-          <div>
-            <span v-if="error.category" class="font-weight-medium">[{{ error.category }}]</span>
-            {{ error.message }}
-            <span v-if="error.employee_name" class="text-medium-emphasis"> &mdash; {{ error.employee_name }}</span>
-          </div>
-        </div>
+        <VAlert v-if="validation.warning_count" type="warning" variant="tonal" class="mb-4">
+          {{ $t('dsn.detail.validationWarningsDescription', { count: validation.warning_count }) }}
+        </VAlert>
+        <VList density="compact" class="py-0" :aria-label="$t('dsn.detail.validationErrors')">
+          <VListItem v-for="(entry, idx) in validation.entries" :key="idx" class="px-0" data-testid="dsn-validation-entry">
+            <template #prepend>
+              <VIcon
+                :icon="entry.severity === 'warning' ? 'tabler-alert-circle' : 'tabler-point-filled'"
+                :color="entry.severity === 'warning' ? 'warning' : 'error'" size="16" class="me-2" aria-hidden="true"
+              />
+            </template>
+            <span class="d-sr-only">{{ $t(entry.severity === 'warning' ? 'dsn.detail.severityWarning' : 'dsn.detail.severityError') }} :</span>
+            <span v-if="entry.category" class="font-weight-medium">[{{ entry.category }}]</span>
+            <code v-if="entry.rubrique" class="text-body-2 mx-1">{{ entry.rubrique }}</code>
+            {{ entry.message }}
+          </VListItem>
+        </VList>
       </VCardText>
     </VCard>
 
