@@ -7211,7 +7211,8 @@
       "unavailable": "Non mesuré",
       "error": "Erreur de calcul",
       "noAmount": "Aucun montant",
-      "series": "{n} mois · dernier {last}"
+      "series": "{n} mois · dernier {last}",
+      "today": "{n} aujourd'hui"
     },
     "state": {
       "ok": "Opérationnel",

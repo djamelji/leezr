@@ -378,6 +378,8 @@ test('a new company : celebrated, and its tiles move at once (polling TV)', asyn
   await expect.poll(() => num('companies.active'), { timeout: 45_000, message: 'Entreprises actives +1' }).toBe(before.active + 1)
   await expect.poll(() => num('companies.total'), { timeout: 10_000 }).toBe(before.total + 1)
   await expect.poll(() => num('companies.new_7d'), { timeout: 10_000 }).toBe(before.new7 + 1)
+  // the real count, and under it what happened today (owner : « 6, et +1 aujourd'hui »)
+  await expect(page.locator('[data-test="cockpit-tile-companies.active"] [data-test="cockpit-tile-today"]')).toContainText(/\+\d+ aujourd'hui/)
   report.liveValues = { before, seconds: Math.round((Date.now() - t0) / 1000) }
   await page.screenshot({ path: `${OUT}/tv-polling-apres-nouvelle-entreprise.png` })
   await browser.close()

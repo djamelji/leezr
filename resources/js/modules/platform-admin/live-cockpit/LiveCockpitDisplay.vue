@@ -190,6 +190,7 @@ const shownKeys = computed(() => new Set(metrics.value.map(m => m.key)))
 
 // a celebration this screen may RECEIVE (its own capability) passes whatever the indicators shown (owner / ChatGPT)
 const celebrated = ref(new Set())
+
 const allowedHere = e => (e?.priority === 'celebration' && celebrated.value.has(e.type))
   || (Array.isArray(e?.metrics) && e.metrics.some(k => shownKeys.value.has(k)))
 
@@ -576,12 +577,16 @@ const tile = m => {
   const broken = m.error && m.value === null && m.by_currency === null
   const trend = unavailable || broken ? null : trendOf(m)
 
+  const today = !unavailable && !broken && typeof m.today === 'number' && m.today > 0
+    ? t('liveCockpit.value.today', { n: `+${new Intl.NumberFormat(locale.value).format(m.today)}` }) : ''
+
   return {
     key: m.key,
     label: m.currency ? `${t(`liveCockpit.metrics.${m.baseKey}.label`)} · ${m.currency}` : t(`liveCockpit.metrics.${m.key}.label`),
     value: unavailable || broken ? null : display(m.unit, entering(m)),
     parts: unavailable || broken || m.unit !== 'breakdown' ? null
       : Object.entries(m.value || {}).map(([k, n]) => ({ key: k, n: new Intl.NumberFormat(locale.value).format(n), label: te(`liveCockpit.companyStatus.${k}`) ? t(`liveCockpit.companyStatus.${k}`) : k })),
+    today,
     note: unavailable ? (m.reason && te(`liveCockpit.reasons.${m.reason}`) ? t(`liveCockpit.reasons.${m.reason}`) : t('liveCockpit.value.unavailable'))
       : broken ? t('liveCockpit.value.error')
         : trend ? trend.text
@@ -883,6 +888,13 @@ onBeforeUnmount(() => {
                     class="num cc-value cc-value--none"
                   >
                     —
+                  </div>
+                  <div
+                    v-if="tl.today"
+                    class="small cc-foot green"
+                    data-test="cockpit-tile-today"
+                  >
+                    {{ tl.today }}
                   </div>
                   <div
                     v-if="tl.note"

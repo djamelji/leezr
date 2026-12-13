@@ -92,6 +92,7 @@ final class CockpitMetricCache
             'reason' => $r['reason'] ?? ($quality === $m->quality ? $m->reason : null),
             'value' => $quality === 'unavailable' ? null : ($r['value'] ?? null),
             'by_currency' => $quality === 'unavailable' ? null : ($r['by_currency'] ?? null),
+            'today' => $quality === 'unavailable' ? null : ($r['today'] ?? null), // owner : « 6, et +1 aujourd'hui »
             'computed_at' => now()->toIso8601String(),
             'fresh_until' => now()->getTimestamp() + $m->ttl,
         ];
@@ -103,7 +104,7 @@ final class CockpitMetricCache
         return [
             'key' => $m->key, 'family' => $m->family, 'unit' => $m->unit, 'period' => $m->period,
             'quality' => $entry['quality'], 'reason' => $entry['reason'], 'freshness' => $freshness, 'error' => false,
-            'value' => $entry['value'], 'by_currency' => $entry['by_currency'], 'as_of' => $entry['computed_at'],
+            'value' => $entry['value'], 'by_currency' => $entry['by_currency'], 'today' => $entry['today'] ?? null, 'as_of' => $entry['computed_at'],
         ];
     }
 

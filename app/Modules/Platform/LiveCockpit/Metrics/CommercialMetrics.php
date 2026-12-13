@@ -41,21 +41,25 @@ final class CommercialMetrics
             return $r['history_complete'] ? ['value' => $r[$key]] : ['value' => $r[$key], 'reason' => 'lifecycle_history_partial'];
         };
 
+        // owner on DEV : the figure stays the real count, and a line says what happened TODAY (« +1 aujourd'hui »)
+        $dayStart = fn () => now(\App\Modules\Platform\LiveCockpit\Profiles\CockpitDisplaySettings::defaultTimezone())->startOfDay()->utc();
+        $today = fn (?string $status = null) => Company::query()->where('created_at', '>=', $dayStart())->when($status, fn ($q) => $q->where('status', $status))->count();
+
         return [
             // Inclusion policy : every row of `companies` (no soft delete, no test flag exists in the model), all statuses.
             new CockpitMetric('companies.total', 'commercial', 'count', 'instant', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->count()]),
+                fn () => ['value' => Company::query()->count(), 'today' => $today()]),
             new CockpitMetric('companies.by_status', 'commercial', 'breakdown', 'instant', 'canonical', 'view_companies', $companies, 60,
                 fn () => ['value' => Company::query()->selectRaw('status, COUNT(*) n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all()]),
             new CockpitMetric('companies.active', 'commercial', 'count', 'instant', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->where('status', 'active')->count()]),
+                fn () => ['value' => Company::query()->where('status', 'active')->count(), 'today' => $today('active')]),
             new CockpitMetric('companies.suspended', 'commercial', 'count', 'instant', 'canonical', 'view_companies', $companies, 60,
                 fn () => ['value' => Company::query()->where('status', 'suspended')->count()]),
             // One rolling window for both (the dashboard widget mixes calendar days for 7 d and rolling hours for 30 d)
             new CockpitMetric('companies.new_7d', 'commercial', 'count', 'rolling_7d', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->where('created_at', '>=', now()->subDays(7))->count()]),
+                fn () => ['value' => Company::query()->where('created_at', '>=', now()->subDays(7))->count(), 'today' => $today()]),
             new CockpitMetric('companies.new_30d', 'commercial', 'count', 'rolling_30d', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->where('created_at', '>=', now()->subDays(30))->count()]),
+                fn () => ['value' => Company::query()->where('created_at', '>=', now()->subDays(30))->count(), 'today' => $today()]),
 
             // A company is « paying » when its current recurring subscription carries a monthly amount (ADR-841) :
             // active is not paying (free plan), paying is not « active subscriptions » (past_due counted apart).

@@ -4,11 +4,11 @@ namespace App\Modules\Platform\LiveCockpit\Metrics;
 
 use App\Core\Billing\BillingMetricsCalculationService;
 use App\Core\Billing\Payment;
-use App\Core\Plans\Plan;
 use App\Core\Billing\ReadModels\FinanceReconciliationService;
-use App\Core\Billing\ReadModels\ReceivablesReadService;
-use App\Modules\Dashboard\PeriodParser;
 use App\Core\Billing\ReadModels\PlatformBillingWidgetsReadService as Widgets;
+use App\Core\Billing\ReadModels\ReceivablesReadService;
+use App\Core\Plans\Plan;
+use App\Modules\Dashboard\PeriodParser;
 
 /**
  * ADR-967.6 (LC-1) — financial family. Four notions, NEVER added together : recurring (MRR / ARR), invoiced (HT),
