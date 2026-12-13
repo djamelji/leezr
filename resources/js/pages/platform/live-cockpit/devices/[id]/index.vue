@@ -19,7 +19,7 @@ import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatusText from '@/components/app/AppStatusText.vue'
-import { configState, errorKey } from '@/modules/platform-admin/devices/presentation'
+import { configState, errorKey, scrollToHash } from '@/modules/platform-admin/devices/presentation'
 import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
 import { displayForApplication } from '@/core/devices/deviceDisplays'
 
@@ -113,8 +113,7 @@ onMounted(async () => {
   timer = setTimeout(tick, configState(device.value) === 'pending' ? 5000 : 30000)
 
   // a shortcut from the list (#device-config, #device-preview) : the section exists once the device is loaded
-  if (route.hash)
-    nextTick(() => document.querySelector(route.hash)?.scrollIntoView({ block: 'start' }))
+  scrollToHash(route.hash)
 })
 onBeforeUnmount(() => clearTimeout(timer))
 

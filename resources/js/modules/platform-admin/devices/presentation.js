@@ -22,3 +22,27 @@ export const configState = device => {
 // what the device shows, without the intrinsic capabilities every device holds
 const INTRINSIC = ['device.heartbeat', 'device.config.read']
 export const grantedContent = device => (device?.capabilities || []).filter(c => !INTRINSIC.includes(c))
+
+// Mission 2 (owner) : a shortcut from the device list lands on its section (#device-preview, #device-presentation…).
+// The sections load their own data : wait until the target exists and the page stops growing, then scroll (≤ 4 s).
+export const scrollToHash = hash => {
+  if (!hash || typeof document === 'undefined' || !/^#[\w-]+$/.test(hash))
+    return
+  const started = performance.now()
+  let lastHeight = -1
+  let stable = 0
+
+  const step = () => {
+    const el = document.querySelector(hash)
+    const height = document.documentElement.scrollHeight
+
+    stable = el && height === lastHeight ? stable + 1 : 0
+    lastHeight = height
+    if (el && (stable >= 3 || performance.now() - started > 4000))
+      return el.scrollIntoView({ block: 'start' })
+    if (performance.now() - started <= 4000)
+      setTimeout(step, 100)
+  }
+
+  step()
+}

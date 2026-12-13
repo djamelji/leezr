@@ -459,12 +459,25 @@ const beat = async () => {
   }
   finally {
     beating = false
+
+    // a change signalled while this heartbeat was in flight : its answer may predate the change — read it again now
+    if (signalled && !stopped && ['connected', 'interrupted'].includes(state.value)) {
+      signalled = false
+      beat()
+    }
   }
 }
 
-// a remote change signalled by the application's realtime channel (content, application, suspension) : apply it now
+// a remote change signalled by the application's realtime channel (content, application, suspension) : apply it now.
+// Never dropped : during a heartbeat it is kept and served right after it (else the screen waits for the next poll)
+let signalled = false
+
 const onConfigSignal = () => {
-  if (!beating && ['connected', 'interrupted'].includes(state.value))
+  if (!['connected', 'interrupted'].includes(state.value))
+    return
+  if (beating)
+    signalled = true
+  else
     beat()
 }
 

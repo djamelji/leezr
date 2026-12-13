@@ -12,7 +12,7 @@
 import { $platformApi } from '@/utils/platformApi'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
-import { errorKey } from '@/modules/platform-admin/devices/presentation'
+import { errorKey, scrollToHash } from '@/modules/platform-admin/devices/presentation'
 import CapabilityPicker from '../_CapabilityPicker.vue'
 import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
 import DevicePresentationCard from '@/modules/platform-admin/live-cockpit/DevicePresentationCard.vue'
@@ -73,6 +73,9 @@ onMounted(async () => {
   finally {
     loading.value = false
   }
+
+  // a shortcut from the device list (#device-content, #device-presentation) : its section once loaded
+  scrollToHash(route.hash)
 })
 
 // another application : its own closed list (never carry a selection over)
