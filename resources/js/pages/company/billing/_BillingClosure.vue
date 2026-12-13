@@ -114,6 +114,7 @@ const refusal = (status, reason) => {
     'integrity_mismatch': 'archiveDamaged',
     'too_many_downloads': 'tooManyDownloads',
     'ticket_invalid': 'ticketInvalid',
+    'volume_missing': 'archiveUnreachable',
   }
 
   message.value = { type: 'error', text: status === 410 || reason === 'expired' ? t('companyClosure.export.expiredLink') : known[reason] ? t(`companyClosure.export.${known[reason]}`) : t('companyClosure.genericError') }

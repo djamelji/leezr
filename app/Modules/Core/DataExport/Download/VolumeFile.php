@@ -28,14 +28,21 @@ final class VolumeFile
     /** @param resource $handle */
     private function __construct(public readonly mixed $handle, public readonly int $size, public readonly float $hashSeconds) {}
 
+    /** nothing at the published path (or no storage root) : unreachable, possibly for a while (storage not mounted, wrong
+     * configuration) — refused, never recorded as damaged : that is proven only by a file that is THERE and differs */
+    public const MISSING = 'volume_missing';
+
     /** @return self|string the verified file, or the refusal reason */
     public static function open(CompanyDataExportVolume $volume, int $companyId): self|string
     {
         $disk = Storage::disk($volume->disk ?: 'local');
         $root = realpath($disk->path(''));
         $area = 'company-exports/'.$companyId;
-        if ($root === false || ! str_starts_with($volume->path, $area.'/') || str_contains($volume->path, '..') || str_contains($volume->path, '\\')) {
+        if (! str_starts_with($volume->path, $area.'/') || str_contains($volume->path, '..') || str_contains($volume->path, '\\')) {
             return 'volume_unavailable';
+        }
+        if ($root === false) {
+            return self::MISSING;
         }
         $current = $root;
         $segments = explode('/', $volume->path);
@@ -46,7 +53,10 @@ final class VolumeFile
             $current .= DIRECTORY_SEPARATOR.$segment;
             $stat = @lstat($current);
             $last = $i === count($segments) - 1;
-            if ($stat === false || is_link($current) || ($last ? ! is_file($current) : ! is_dir($current))) {
+            if ($stat === false) {
+                return self::MISSING;
+            }
+            if (is_link($current) || ($last ? ! is_file($current) : ! is_dir($current))) {
                 return 'volume_unavailable';
             }
         }

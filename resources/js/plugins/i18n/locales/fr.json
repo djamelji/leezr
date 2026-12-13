@@ -15224,6 +15224,7 @@
       "archiveDamaged": "Cette archive ne correspond plus au fichier publié : elle n'est plus téléchargeable. Préparez un nouvel export.",
       "tooManyDownloads": "Trop de téléchargements simultanés : réessayez dans un instant.",
       "downloadStarted": "L'archive est vérifiée, puis le téléchargement démarre dans votre navigateur.",
+      "archiveUnreachable": "Cette archive est momentanément inaccessible : réessayez dans quelques minutes. Si cela persiste, contactez le support.",
       "ticketInvalid": "Cette demande de téléchargement a expiré ou a déjà servi : relancez le téléchargement.",
       "stepUpTitle": "Confirmer votre identité",
       "stepUpTextPassword": "L'archive contient des données personnelles. Saisissez votre mot de passe pour la télécharger.",

@@ -15195,6 +15195,7 @@
       "archiveDamaged": "This archive no longer matches the published file and can no longer be downloaded. Prepare a new export.",
       "tooManyDownloads": "Too many simultaneous downloads: try again in a moment.",
       "downloadStarted": "The archive is being verified, then the download starts in your browser.",
+      "archiveUnreachable": "This archive is temporarily unreachable: try again in a few minutes. If it persists, contact support.",
       "ticketInvalid": "This download request expired or was already used: start the download again.",
       "stepUpTitle": "Confirm your identity",
       "stepUpTextPassword": "The archive contains personal data. Enter your password to download it.",

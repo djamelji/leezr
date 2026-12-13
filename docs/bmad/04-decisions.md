@@ -38292,6 +38292,13 @@ Two are equivalent, because two defence layers coincide:
   - `actions` lists what may be attempted.
   - A page of 20 entries at L costs about 1.6 s and one manifest in memory at a time (≈ 15 MB single-volume).
 
+**Browser recipe of P1c-5.9 (isolated environment, fictive data): two corrections.**
+1. *A refusal at consumption must be visible.* The ticket is issued without the SHA proof, which happens at consumption. A refusal at that point (altered archive, expired or already-used ticket) used to land in the hidden frame, while the page said "the download is starting". The frame now reads that refusal (same origin, JSON; a file sent as an attachment never loads a document there) and the page shows its translated reason (`role="alert"`).
+2. *Unreachable is not damaged.* Any failure to open a volume used to record it as damaged, permanently, including a missing file. The recipe showed the consequence: a server whose storage root was misconfigured condemned intact archives for good. Now:
+   - **nothing at the published path, or no storage root** gives `volume_missing`: 503 with `Retry-After: 60`, audited as critical, **never recorded as damaged**. The archive is served again as soon as the file is back.
+   - **a file that is there but differs** (size, content, link, inode) gives a permanent record, as before.
+   - An archive that has been deleted for good stays refused at every attempt and audited, and its expiry closes it.
+
 ### ADR-967.13 — Mission 2 / LC-5 : /display installable, service worker limité aux ressources statiques
 
 **Contexte.** Mission 2, arbitrage ChatGPT. Service worker limité à /display et aux ressources statiques. Aucune donnée financière, réponse d'API authentifiée, identité secrète ni jeton en cache. Dernières valeurs en mémoire seulement, avec leur fraîcheur. Après un redémarrage hors ligne : un état indisponible. Mise à jour propre du shell au déploiement. Le mode kiosque n'est pas présenté comme un verrouillage matériel. L'application générale garde son manifeste sans service worker (ADR-897).

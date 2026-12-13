@@ -318,15 +318,41 @@ class Adr9748SecureDownloadTest extends TestCase
 
     // ── integrity before the first byte ────────────────────────────────────────────────────────────────────────────
 
+    public function test_an_unreachable_file_is_refused_without_being_recorded_damaged_and_served_once_back(): void
+    {
+        $e = $this->export();
+        $v = $this->volume($e);
+        $disk = Storage::disk('local');
+        $original = $disk->get($v->path);
+        $served = 0;
+        foreach (['file gone' => fn () => $disk->delete($v->path), 'area not there' => fn () => rename($disk->path('company-exports'), $disk->path('company-exports.away')),
+            'storage root not mounted' => fn () => rename(rtrim($disk->path(''), '/'), rtrim($disk->path(''), '/').'.away')] as $case => $lose) {
+            $lose();
+            $r = $this->consume($this->owner, $this->ticket($this->owner, $e))->assertStatus(503)->assertJsonPath('reason', 'volume_missing')->assertHeader('Retry-After', '60');
+            $this->assertStringNotContainsString(substr($original, 0, 4), (string) $r->getContent());
+            $this->assertNull($v->fresh()->integrity_failed_at, "$case : unreachable is not proven damaged");
+            $this->assertContains('volume_missing', $this->results($e), "$case : audited");
+            $this->assertSame($served, count(array_keys($this->results($e), 'started')), "$case : not one stream started");
+            // back : served, whole, exactly the published file
+            match ($case) {
+                'file gone' => $disk->put($v->path, $original),
+                'area not there' => rename($disk->path('company-exports.away'), $disk->path('company-exports')),
+                default => rename(rtrim($disk->path(''), '/').'.away', rtrim($disk->path(''), '/')),
+            };
+            $this->assertSame(hash('sha256', $original), hash('sha256', $this->consume($this->owner, $this->ticket($this->owner, $e))->assertOk()->streamedContent()), $case);
+            $served++;
+        }
+        $this->assertSame(3, $e->fresh()->download_count, 'only the served ones are counted');
+    }
+
     public function test_a_file_not_exactly_the_published_one_is_never_sent_and_is_recorded_not_deleted(): void
     {
-        foreach (['missing' => 'volume_unavailable', 'size' => 'volume_unavailable', 'content' => 'integrity_mismatch', 'link' => 'volume_unavailable'] as $case => $reason) {
+        foreach (['size' => 'volume_unavailable', 'content' => 'integrity_mismatch', 'link' => 'volume_unavailable'] as $case => $reason) {
             $e = $this->export();
             $v = $this->volume($e);
             $disk = Storage::disk('local');
             $original = $disk->get($v->path);
             match ($case) {
-                'missing' => $disk->delete($v->path),
                 'size' => $disk->put($v->path, $original.'x'),
                 'content' => $disk->put($v->path, substr_replace($original, $original[10] === 'A' ? 'B' : 'A', 10, 1)), // same size, other bytes
                 'link' => (function () use ($disk, $v, $original) { // the published path is now a link to an identical copy

@@ -13,6 +13,7 @@ return [
     'step_up_required' => 'Confirmez votre identité pour télécharger cette archive.',
     'step_up_invalid' => 'Cette confirmation n\'est pas valide.',
     'step_up_locked' => 'Trop de tentatives : réessayez dans quelques minutes.',
+    'volume_missing' => 'Cette archive est momentanément inaccessible : réessayez dans quelques minutes. Si cela persiste, contactez le support.',
     'archive_damaged' => 'Un fichier de cette archive n\'est plus intact : il ne peut pas être téléchargé. Demandez un nouvel export.',
     'too_many_downloads' => 'Trop de téléchargements sont en cours pour cette archive : réessayez dans un instant.',
     'ticket_invalid' => 'Ce téléchargement a expiré : relancez-le depuis la liste de vos exports.',

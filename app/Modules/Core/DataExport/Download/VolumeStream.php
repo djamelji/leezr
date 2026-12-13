@@ -55,6 +55,11 @@ final class VolumeStream
             + ($first['multi'] ? ['volume' => DownloadAdmission::auditVolume($volume)] : []);
 
         $file = VolumeFile::open($volume, (int) $company->id);
+        if ($file === VolumeFile::MISSING) { // unreachable : refused and audited, never recorded as damaged (it may come back)
+            DownloadAdmission::audit($company, $export, ['result' => $file] + $meta, 'critical');
+
+            return self::refusal(['status' => 503, 'reason' => $file, 'message' => __('companyExport.volume_missing')], ['Retry-After' => '60']);
+        }
         if (is_string($file)) {
             VolumeFile::markDamaged($volume, $file);
             DownloadAdmission::audit($company, $export, ['result' => $file] + $meta, 'critical');

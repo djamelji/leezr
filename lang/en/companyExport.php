@@ -13,6 +13,7 @@ return [
     'step_up_required' => 'Confirm your identity to download this archive.',
     'step_up_invalid' => 'This confirmation is not valid.',
     'step_up_locked' => 'Too many attempts: try again in a few minutes.',
+    'volume_missing' => 'This archive is temporarily unreachable: try again in a few minutes. If it persists, contact support.',
     'archive_damaged' => 'A file of this archive is no longer intact: it cannot be downloaded. Request a new export.',
     'too_many_downloads' => 'Too many downloads of this archive are running: try again in a moment.',
     'ticket_invalid' => 'This download expired: start it again from the list of your exports.',
