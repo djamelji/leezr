@@ -468,6 +468,40 @@ test('10. a permission withdrawn during a crossfade : no layer left behind, noth
   await closeScreen(tv, '10-permission-during-crossfade')
 })
 
+test('12. a view holding many indicators (Finance, 10 on DEV) fits a wall screen : no card under the footer, nothing to scroll', async () => {
+  const MORE = ['billing.arr', 'billing.invoiced_30d', 'billing.collected_30d', 'billing.refunds_30d', 'billing.failed_payments_7d', 'billing.receivables', 'billing.unpaid', 'billing.wallet_total']
+  MORE.forEach(grantBack)
+  tv = await openScreen()
+  try {
+    await expect.poll(async () => (await display(tv).getAttribute('data-granted')) || '', { timeout: 30_000 }).toContain('billing.wallet_total')
+    for (const size of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }, { width: 1024, height: 768 }]) {
+      await tv.setViewportSize(size)
+      await tv.locator('[data-test="cockpit-view-finance"]').click()
+      await settle(tv)
+      const tiles = tv.locator('[data-test="cockpit-grid"] [data-test^="cockpit-tile-"]')
+      expect(await tiles.count()).toBeGreaterThanOrEqual(9)
+      const footerTop = (await tv.locator('.cc-bottom').boundingBox()).y
+      const lastBottom = Math.max(...(await tiles.evaluateAll(els => els.map(e => e.getBoundingClientRect().bottom))))
+      expect(lastBottom, `cards end above the footer at ${size.width}×${size.height}`).toBeLessThanOrEqual(footerTop + 1)
+      await shot(tv, `12-finance-many-${size.width}x${size.height}`)
+      const scroll = await tv.evaluate(() => {
+        const cc = document.querySelector('[data-test="cockpit-display"]')
+        return { doc: document.scrollingElement.scrollHeight, vh: innerHeight, cc: cc.scrollHeight, ccH: cc.clientHeight,
+          body: [...cc.children].map(c => `${c.className}:${Math.round(c.getBoundingClientRect().bottom)}`).join(' ') }
+      })
+      console.log(`[M2] ${size.width}x${size.height} ${JSON.stringify(scroll)}`)
+      expect(scroll.doc, 'the wall screen does not scroll').toBeLessThanOrEqual(scroll.vh + 1)
+      // every figure is still readable on one line inside its card
+      expect(await tiles.evaluateAll(els => els.every(e => { const v = e.querySelector('.cc-value'); return !v || v.scrollWidth <= v.clientWidth + 1 }))).toBe(true)
+    }
+  }
+  finally {
+    await tv.setViewportSize({ width: 1920, height: 1080 })
+    MORE.forEach(withdraw)
+    await closeScreen(tv, '12-many-indicators')
+  }
+})
+
 test('11. endurance : hundreds of rotations — no accumulation of nodes, listeners, layers or memory', async () => {
   const ROTATIONS = 200
 

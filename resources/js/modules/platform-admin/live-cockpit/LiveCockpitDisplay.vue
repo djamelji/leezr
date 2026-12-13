@@ -1017,7 +1017,7 @@ onBeforeUnmount(() => {
   display: grid;
   flex: 1;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  min-block-size: min(60dvh, 30rem); /* a short screen (phone in landscape) scrolls rather than crushing the scene */
+  min-block-size: min(50dvh, 22rem); /* a short screen (phone in landscape) scrolls rather than crushing the scene */
 }
 
 .cc-scene {
@@ -1046,7 +1046,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   container-type: size;
   flex-direction: column;
-  padding-block: clamp(1rem, 2.6vh, 2rem);
+  padding-block: clamp(0.6rem, 2.6vh, 2rem);
   padding-inline: clamp(1rem, 1.8cqi, 1.75rem);
   border: 1px solid var(--cc-line);
   border-radius: 20px;
@@ -1127,6 +1127,35 @@ onBeforeUnmount(() => {
 @container cc (width >= 900px) {
   .cc-grid--overview {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* a wall screen never scrolls : however many indicators a view holds, its rows share the stage (each card then
+   scales its own content to its size — container query units) ; a narrow screen (phone) keeps scrolling cards */
+@container cc (width >= 600px) {
+  .cc-grid {
+    block-size: 100%;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+}
+
+/* a short card (many indicators on one view) : the figure shrinks with it, the secondary notes step aside */
+@container (block-size < 170px) {
+  .cc-value {
+    font-size: clamp(1.25rem, min(15cqi, 40cqb), 2.5rem);
+  }
+
+  .cc-chip,
+  .cc-foot,
+  .cc-spark {
+    display: none;
+  }
+}
+
+@container (block-size < 110px) {
+  .cc-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
   }
 }
 
