@@ -184,8 +184,12 @@ test('Member : custom archive limited to their rights ; suspended company : owne
   await page.keyboard.press('Escape')
   await request(page, PASSWORD, ['core.roles'])
   await expect(page.locator('[data-test="company-data-message"]')).toContainText('enregistrée')
-  await page.locator('[data-test="company-data-table"] tbody tr').first().getByRole('button', { name: /Détails/ }).click()
-  await expect(page.locator('[data-test="company-data-detail"]')).toContainText('Personnalisée')
+
+  const mine = await newestId(page)
+
+  await page.locator('[data-test="company-data-table"] tbody tr', { has: page.locator(`[data-test="company-data-download-${mine}"]`) }).getByRole('button', { name: /Détails/ }).click()
+  await expect(page.locator('[data-test="company-data-detail"]')).toContainText('Personnalisée : Rôles')
+  await expect(page.locator('[data-test="company-data-detail"]')).toContainText('Demande d\'un membre')
   await shot(page, 'C1-member-custom')
   expect(problems).toEqual([])
 
