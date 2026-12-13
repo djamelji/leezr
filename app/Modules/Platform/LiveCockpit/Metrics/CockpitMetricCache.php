@@ -104,7 +104,7 @@ final class CockpitMetricCache
         return [
             'key' => $m->key, 'family' => $m->family, 'unit' => $m->unit, 'period' => $m->period,
             'quality' => $entry['quality'], 'reason' => $entry['reason'], 'freshness' => $freshness, 'error' => false,
-            'value' => $entry['value'], 'by_currency' => $entry['by_currency'], 'today' => $entry['today'] ?? null, 'as_of' => $entry['computed_at'],
+            'value' => $entry['value'], 'by_currency' => $entry['by_currency'], 'today' => isset($entry['today']['day']) && $entry['today']['day'] === CockpitDailyMovements::currentDay() ? $entry['today'] : null, 'as_of' => $entry['computed_at'],
         ];
     }
 

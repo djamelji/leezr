@@ -41,25 +41,24 @@ final class CommercialMetrics
             return $r['history_complete'] ? ['value' => $r[$key]] : ['value' => $r[$key], 'reason' => 'lifecycle_history_partial'];
         };
 
-        // owner on DEV : the figure stays the real count, and a line says what happened TODAY (« +1 aujourd'hui »)
-        $dayStart = fn () => now(\App\Modules\Platform\LiveCockpit\Profiles\CockpitDisplaySettings::defaultTimezone())->startOfDay()->utc();
-        $today = fn (?string $status = null) => Company::query()->where('created_at', '>=', $dayStart())->when($status, fn ($q) => $q->where('status', $status))->count();
+        // the figure stays the real stock ; a line says what HAPPENED today, by kind of event (CockpitDailyMovements)
+        $today = fn (string $kind) => CockpitDailyMovements::of($kind);
 
         return [
             // Inclusion policy : every row of `companies` (no soft delete, no test flag exists in the model), all statuses.
             new CockpitMetric('companies.total', 'commercial', 'count', 'instant', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->count(), 'today' => $today()]),
+                fn () => ['value' => Company::query()->count(), 'today' => $today('created')]),
             new CockpitMetric('companies.by_status', 'commercial', 'breakdown', 'instant', 'canonical', 'view_companies', $companies, 60,
                 fn () => ['value' => Company::query()->selectRaw('status, COUNT(*) n')->groupBy('status')->pluck('n', 'status')->map(fn ($n) => (int) $n)->all()]),
             new CockpitMetric('companies.active', 'commercial', 'count', 'instant', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->where('status', 'active')->count(), 'today' => $today('active')]),
+                fn () => ['value' => Company::query()->where('status', 'active')->count(), 'today' => $today('activated')]),
             new CockpitMetric('companies.suspended', 'commercial', 'count', 'instant', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->where('status', 'suspended')->count()]),
+                fn () => ['value' => Company::query()->where('status', 'suspended')->count(), 'today' => $today('suspended')]),
             // One rolling window for both (the dashboard widget mixes calendar days for 7 d and rolling hours for 30 d)
             new CockpitMetric('companies.new_7d', 'commercial', 'count', 'rolling_7d', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->where('created_at', '>=', now()->subDays(7))->count(), 'today' => $today()]),
+                fn () => ['value' => Company::query()->where('created_at', '>=', now()->subDays(7))->count(), 'today' => $today('created')]),
             new CockpitMetric('companies.new_30d', 'commercial', 'count', 'rolling_30d', 'canonical', 'view_companies', $companies, 60,
-                fn () => ['value' => Company::query()->where('created_at', '>=', now()->subDays(30))->count(), 'today' => $today()]),
+                fn () => ['value' => Company::query()->where('created_at', '>=', now()->subDays(30))->count(), 'today' => $today('created')]),
 
             // A company is « paying » when its current recurring subscription carries a monthly amount (ADR-841) :
             // active is not paying (free plan), paying is not « active subscriptions » (past_due counted apart).
@@ -67,7 +66,7 @@ final class CommercialMetrics
                 fn () => ['value' => collect(app(BillingMetricsCalculationService::class)->recurringPortfolio()['companies'])
                     ->filter(fn ($c) => $c['status'] === 'active' && $c['monthly'] > 0)->count()]),
             new CockpitMetric('subscriptions.active', 'commercial', 'count', 'instant', 'canonical', 'view_billing', $portfolio, 60,
-                fn () => ['value' => app(BillingMetricsCalculationService::class)->recurringPortfolio()['active_subscriptions']]),
+                fn () => ['value' => app(BillingMetricsCalculationService::class)->recurringPortfolio()['active_subscriptions'], 'today' => $today('subscribed')]),
             new CockpitMetric('subscriptions.past_due', 'commercial', 'count', 'instant', 'canonical', 'view_billing', $portfolio, 60,
                 fn () => ['value' => app(BillingMetricsCalculationService::class)->recurringPortfolio()['past_due_subscriptions']]),
             new CockpitMetric('trials.ending_7d', 'commercial', 'count', 'rolling_7d', 'canonical', 'view_billing', 'PlatformTrialsEndingWidget ending_7d (trial still running, ends within 7 days, ADR-968.6)', 60,
@@ -75,7 +74,7 @@ final class CommercialMetrics
             new CockpitMetric('trials.in_progress', 'commercial', 'count', 'instant', 'canonical', 'view_billing', 'PlatformTrialsEndingWidget total (trials whose end has not passed, ADR-968.6)', 60,
                 fn () => ['value' => $trials()['total']]),
             new CockpitMetric('subscriptions.churn_30d', 'commercial', 'ratio', 'rolling_30d', 'canonical', 'view_billing', 'LifecycleMetricsReadService::churn customer_rate (lifecycle journal, a replacement is not churn, ADR-968.7)', 600,
-                fn () => $lifecycle(app(LifecycleMetricsReadService::class)->churn(now()->subDays(30), now()), 'customer_rate')),
+                fn () => $lifecycle(app(LifecycleMetricsReadService::class)->churn(now()->subDays(30), now()), 'customer_rate') + ['today' => $today('cancelled')]),
             new CockpitMetric('trials.conversion_rate', 'commercial', 'ratio', 'rolling_30d', 'canonical', 'view_billing', 'LifecycleMetricsReadService::trialConversion rate (trials started in the last 30 days, converted / decided, ADR-968.8)', 600,
                 fn () => $lifecycle(app(LifecycleMetricsReadService::class)->trialConversion(now()->subDays(30), now()), 'rate')),
 

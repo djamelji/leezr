@@ -39,7 +39,7 @@ final class OperationsMetrics
 
         return [
             new CockpitMetric('users.company_accounts', 'activity', 'count', 'instant', 'canonical', 'view_company_users', 'User (company user accounts)', 120,
-                fn () => ['value' => User::query()->count()]),
+                fn () => ['value' => User::query()->count(), 'today' => CockpitDailyMovements::of('registered')]),
             new CockpitMetric('users.platform_accounts', 'activity', 'count', 'instant', 'canonical', 'manage_platform_users', 'PlatformUser', 120,
                 fn () => ['value' => PlatformUser::query()->count()]),
             new CockpitMetric('sessions.company_5m', 'activity', 'count', 'rolling_5m', 'canonical', 'view_usage_monitoring', 'sessions (distinct user_id, last_activity within 5 min)', 30,

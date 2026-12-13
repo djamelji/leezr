@@ -7212,7 +7212,14 @@
       "error": "Calculation error",
       "noAmount": "No amount",
       "series": "{n} months · last {last}",
-      "today": "{n} today"
+      "today": {
+        "created": "{n} created today",
+        "activated": "{n} activated today",
+        "suspended": "{n} suspension today | {n} suspensions today",
+        "registered": "{n} signed up today",
+        "subscribed": "{n} activated today",
+        "cancelled": "{n} cancellation today | {n} cancellations today"
+      }
     },
     "state": {
       "ok": "Running",

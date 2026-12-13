@@ -7212,7 +7212,14 @@
       "error": "Erreur de calcul",
       "noAmount": "Aucun montant",
       "series": "{n} mois · dernier {last}",
-      "today": "{n} aujourd'hui"
+      "today": {
+        "created": "{n} créée aujourd'hui | {n} créées aujourd'hui",
+        "activated": "{n} activée aujourd'hui | {n} activées aujourd'hui",
+        "suspended": "{n} suspension aujourd'hui | {n} suspensions aujourd'hui",
+        "registered": "{n} inscrit aujourd'hui | {n} inscrits aujourd'hui",
+        "subscribed": "{n} activé aujourd'hui | {n} activés aujourd'hui",
+        "cancelled": "{n} résiliation aujourd'hui | {n} résiliations aujourd'hui"
+      }
     },
     "state": {
       "ok": "Opérationnel",

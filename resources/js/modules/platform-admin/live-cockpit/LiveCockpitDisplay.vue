@@ -601,8 +601,11 @@ const tile = m => {
   const broken = m.error && m.value === null && m.by_currency === null
   const trend = unavailable || broken ? null : trendOf(m)
 
-  const today = !unavailable && !broken && typeof m.today === 'number' && m.today > 0
-    ? t('liveCockpit.value.today', { n: `+${new Intl.NumberFormat(locale.value).format(m.today)}` }) : ''
+  // what HAPPENED today, by kind of event (created, activated, suspended…) — a zero or an unreadable source says nothing
+  const moved = m.today && typeof m.today === 'object' ? m.today : null
+
+  const today = !unavailable && !broken && moved && Number.isInteger(moved.count) && moved.count > 0
+    ? t(`liveCockpit.value.today.${moved.kind}`, { n: `+${new Intl.NumberFormat(locale.value).format(moved.count)}` }, moved.count) : ''
 
   return {
     key: m.key,
