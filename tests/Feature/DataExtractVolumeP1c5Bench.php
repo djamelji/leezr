@@ -195,6 +195,24 @@ class DataExtractVolumeP1c5Bench extends TestCase
         $download = microtime(true) - $t3;
         $downloadQueries = $queries;
 
+        // ── ADR-974.8 : the real cost of a secure download before its first byte — the whole admission (provenance,
+        // exposure, documents, published volume ; without the step-up, a session flag) then the integrity proof of the
+        // largest volume (one handle, full SHA-256), the time-to-first-byte a person waits for ──
+        $queries = 0;
+        $ta = microtime(true);
+        $admitted = \App\Modules\Core\DataExport\Download\DownloadAdmission::check($company, $owner, $export->fresh(), $dataVolumes->count() > 1 ? (string) $dataVolumes->sortByDesc('size_bytes')->first()->number : null, null, audit: false, stepUp: false);
+        $admission = microtime(true) - $ta;
+        $admissionQueries = $queries;
+        $largest = $dataVolumes->sortByDesc('size_bytes')->first();
+        $th = microtime(true);
+        $opened = \App\Modules\Core\DataExport\Download\VolumeFile::open($largest, $company->id);
+        $verify = microtime(true) - $th;
+        $this->assertIsNotString($opened, 'the published volume verifies');
+        fclose($opened->handle);
+        $secureDownload = ['admitted' => isset($admitted['volume']), 'admission_s' => round($admission, 3), 'admission_queries' => $admissionQueries,
+            'largest_volume_mb' => round($largest->size_bytes / 1048576, 1), 'verify_before_first_byte_s' => round($verify, 2),
+            'verify_mb_per_s' => $verify > 0 ? (int) round($largest->size_bytes / 1048576 / $verify) : null];
+
         // ── ADR-974.7 : the version rule alone, over every version (its real per-version cost, no cache) ──
         $queries = 0;
         $sqlMs = 0.0;
@@ -263,6 +281,7 @@ class DataExtractVolumeP1c5Bench extends TestCase
             'source_document_mb' => round($docBytes / 1048576, 1), 'documents_delivered' => $delivered, 'status' => $export->status,
             'manifest_column_kb' => round($manifestColumn / 1024, 1),
             'integrity_check_s' => round($integrity, 2), 'integrity_entries' => $checked,
+            'secure_download' => $secureDownload,
             'download_check_s' => round($download, 2), 'download_check_queries' => $downloadQueries, 'documents_withdrawn' => $withdrawn,
             'rows_exported' => array_sum(array_column($manifest['files'] ?? [], 'rows')), 'files' => count($manifest['files'] ?? []),
             'exclusions' => count($manifest['exclusions'] ?? []), 'errors' => count($manifest['errors'] ?? []), 'split_files' => $split,
