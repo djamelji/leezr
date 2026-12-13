@@ -26,6 +26,9 @@ abstract class TestCase extends BaseTestCase
      */
     protected function tearDown(): void
     {
+        // a real Stripe call attempted by this test — refused, maybe swallowed by a best-effort path — fails it (after the
+        // normal cleanup below)
+        $stripe = \Tests\Support\StripeNetworkGuard::take();
         Model::reguard();
         // ADR-956 — per-process static caches outlive the per-test database rollback : a test that changes a jobdomain
         // (e.g. its default_modules) leaked into the next ones (order-dependent CreationParity failure, ADR-798).
@@ -37,6 +40,9 @@ abstract class TestCase extends BaseTestCase
         \App\Core\Markets\PublicHolidays::flush(); // static calendar memo : a test reading « no calendar » must not leak into the next
         \App\Modules\Workforce\Organization\OrgProfileRegistry::flush(); // ADR-969 — the profiles memo made OrganizationPresetTest order-dependent
         parent::tearDown();
+        if ($stripe !== []) {
+            $this->fail('Real Stripe call(s) attempted by this test (fake the adapter\'s callStripe* seam) : '.implode(', ', $stripe));
+        }
     }
 
     /**
