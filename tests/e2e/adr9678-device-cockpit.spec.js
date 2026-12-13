@@ -65,8 +65,10 @@ async function pair(page, name, keys) {
   await expect(op.locator('[data-test="pair-missing"]')).toContainText('confirmer que le code correspond')
 
   // the chosen profile (Standard) ticked its indicators : untick them, the recipe grants exact ones
-  for (const box of await op.locator('[data-test="capability-picker"] input[type="checkbox"]:checked').all())
-    await box.uncheck()
+  const ticked = op.locator('[data-test="capability-picker"] input[type="checkbox"]:checked')
+
+  while (await ticked.count())
+    await ticked.first().uncheck()
   for (const k of keys) {
     await op.locator('[data-test="capability-search"] input').fill('')
     await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()

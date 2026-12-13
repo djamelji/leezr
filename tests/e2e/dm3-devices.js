@@ -165,8 +165,11 @@ export async function controlsHidden(page) {
 export async function onlyIndicators(op, keys) {
   const picker = op.locator('[data-test="capability-picker"]')
 
-  for (const box of await picker.locator('input[type="checkbox"]:checked').all())
-    await box.uncheck()
+  const ticked = picker.locator('input[type="checkbox"]:checked')
+
+  // one at a time, re-queried : the ticked set shrinks as it goes
+  while (await ticked.count())
+    await ticked.first().uncheck()
   for (const k of keys)
     await op.locator(`[data-test="capability-cockpit.metric.${k}"] input`).check()
 }
