@@ -300,9 +300,9 @@ echo $d->public_id;`).trim().split('\n').pop()
       await op.screenshot({ path: `${OUT}/contenu-profil-et-indicateurs.png` })
 
       // ONE confirmation (the second factor, because access grows), then back to the sheet
-      const otp = op.locator('[data-test="action-otp"] input')
-      if (await otp.count())
-        await otp.fill(await freshOtp(FIX, 's', op))
+      // the code field is always there when access grows (owner : « Live Cockpit ne demande pas de code »)
+      await expect(op.locator('[data-test="action-otp"] input')).toBeVisible()
+      await op.locator('[data-test="action-otp"] input').fill(await freshOtp(FIX, 's', op))
       await op.locator('[data-test="action-confirm"]').click()
       await expect(op).toHaveURL(/\/devices\/[0-9a-z]{26}$/)
       await expect(op.locator('[data-test="device-content-empty"]')).toHaveCount(0)

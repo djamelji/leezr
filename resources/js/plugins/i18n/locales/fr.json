@@ -7876,7 +7876,8 @@
     "secondFactor": {
       "label": "Code de double authentification",
       "hint": "Saisissez le code à 6 chiffres de votre application d'authentification, ou l'un de vos codes de secours (format XXXX-XXXX).",
-      "notEnabled": "Cette action exige la double authentification : activez-la d'abord dans votre compte (Sécurité)."
+      "notEnabled": "Cette action exige la double authentification : activez-la d'abord dans votre compte (Sécurité).",
+      "optional": "Facultatif : votre authentification récente suffit. Vous pouvez aussi saisir un code."
     },
     "errors": {
       "second_factor_required": "Code de double authentification invalide ou manquant.",

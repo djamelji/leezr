@@ -213,7 +213,9 @@ const recentProof = computed(() => !!stepUpUntil.value && stepUpUntil.value.getT
 const asksCode = computed(() => needsFactor.value && !recentProof.value)
 const recentUntil = computed(() => stepUpUntil.value?.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) || '')
 const codeValid = computed(() => /^(?:\d{6}|[\da-z]{4}-[\da-z]{4})$/i.test(code.value))
-const canSave = computed(() => !acting.value && editable.value && changed.value && (!asksCode.value || codeValid.value))
+// owner on DEV : the code field is ALWAYS there when access grows (never hidden by a recent proof, which only makes it
+// optional) — a code typed is sent and verified
+const canSave = computed(() => !acting.value && editable.value && changed.value && (!asksCode.value || codeValid.value) && (!code.value || codeValid.value))
 
 const save = async () => {
   acting.value = true
@@ -221,7 +223,7 @@ const save = async () => {
   try {
     await $platformApi(`/devices/${device.value.id}/capabilities`, {
       method: 'PUT',
-      body: { capabilities: selection.value, ...(asksCode.value ? { code: code.value } : {}), ...(applicationChanges.value ? { application_key: targetApplication.value } : {}),
+      body: { capabilities: selection.value, ...(needsFactor.value && code.value ? { code: code.value } : {}), ...(applicationChanges.value ? { application_key: targetApplication.value } : {}),
         ...(showsProfile.value && profileChanges.value ? { profile: profile.value } : {}) },
     })
 
@@ -363,12 +365,12 @@ const save = async () => {
                   {{ t('liveCockpit.space.factorNever') }}
                 </div>
               </VAlert>
-              <template v-if="asksCode">
+              <template v-if="needsFactor">
                 <div
                   id="content-otp-hint"
                   class="text-body-2 mb-2"
                 >
-                  {{ auth.twoFactorEnabled ? t('devices.secondFactor.hint') : t('devices.secondFactor.notEnabled') }}
+                  {{ recentProof ? t('devices.secondFactor.optional') : (auth.twoFactorEnabled ? t('devices.secondFactor.hint') : t('devices.secondFactor.notEnabled')) }}
                 </div>
                 <AppTextField
                   v-model="code"

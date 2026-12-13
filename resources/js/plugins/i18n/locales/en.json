@@ -7876,7 +7876,8 @@
     "secondFactor": {
       "label": "Two-factor code",
       "hint": "Enter the 6-digit code from your authenticator app, or one of your backup codes (format XXXX-XXXX).",
-      "notEnabled": "This action requires two-factor authentication: enable it first in your account (Security)."
+      "notEnabled": "This action requires two-factor authentication: enable it first in your account (Security).",
+      "optional": "Optional: your recent authentication is enough. You may also enter a code."
     },
     "errors": {
       "second_factor_required": "Two-factor code invalid or missing.",
