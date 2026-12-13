@@ -2,7 +2,7 @@
 // without error and say « upgrade pending » where the new schema is needed ; no write request is ever sent.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites/leezr/package.json')
+const require = createRequire((process.env.LEEZR_ROOT || process.cwd()) + '/package.json')
 const { chromium } = require('playwright')
 const BASE = 'https://leezr.test', PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim(), OUT = process.env.OUT
 const b = await chromium.launch({ channel: 'chrome', headless: true })

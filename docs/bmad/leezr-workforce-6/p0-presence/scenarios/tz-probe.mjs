@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'; import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites/leezr/package.json'); const { chromium } = require('playwright')
+const require = createRequire((process.env.LEEZR_ROOT || process.cwd()) + '/package.json'); const { chromium } = require('playwright')
 const BASE = 'http://127.0.0.1:8842', PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim(), OUT = process.env.OUT
 const pick = (txt, name) => { const i = txt.indexOf(name); return i < 0 ? null : txt.slice(i, i + 140).replace(/\s+/g, ' ') }
 const b = await chromium.launch({ channel: 'chrome', headless: true }); const res = {}

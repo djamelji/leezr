@@ -6,13 +6,13 @@
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
-const require = createRequire('/Users/djamel/Sites/leezr/package.json')
+const require = createRequire((process.env.LEEZR_ROOT || process.cwd()) + '/package.json')
 const { chromium } = require('playwright')
 const { BASE, OUT, DB, PDF } = process.env
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()
 const errors = [], R = {}
 const note = (k, v) => { R[k] = v; console.log(`[${k}] ${typeof v === 'string' ? v : JSON.stringify(v)}`) }
-const art = (...a) => execFileSync('php', ['artisan', ...a], { cwd: '/Users/djamel/Sites/leezr', env: { ...process.env, DB_DATABASE: DB, CACHE_STORE: 'array', QUEUE_CONNECTION: 'sync' } }).toString().replace(/\s+/g, ' ').slice(0, 220)
+const art = (...a) => execFileSync('php', ['artisan', ...a], { cwd: (process.env.LEEZR_ROOT || process.cwd()), env: { ...process.env, DB_DATABASE: DB, CACHE_STORE: 'array', QUEUE_CONNECTION: 'sync' } }).toString().replace(/\s+/g, ' ').slice(0, 220)
 const b = await chromium.launch({ channel: 'chrome', headless: true })
 async function login(email, { mobile = false, dark = false } = {}) {
   const p = await (await b.newContext({ locale: 'fr-FR', colorScheme: dark ? 'dark' : 'light', viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: mobile, hasTouch: mobile })).newPage()

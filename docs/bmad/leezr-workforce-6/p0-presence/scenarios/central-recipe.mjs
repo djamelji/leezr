@@ -7,12 +7,12 @@ import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { execSync } from 'node:child_process'
 
-const require = createRequire('/Users/djamel/Sites/leezr/package.json')
+const require = createRequire((process.env.LEEZR_ROOT || process.cwd()) + '/package.json')
 const { chromium } = require('playwright')
 const BASE = 'http://127.0.0.1:8842'
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()
 const { CLOCK, OUT, DB } = process.env
-const ROOT = '/Users/djamel/Sites/leezr'
+const ROOT = (process.env.LEEZR_ROOT || process.cwd())
 const env = { ...process.env, APP_ENV: 'local', DB_DATABASE: DB, RECIPE_CLOCK_FILE: CLOCK }
 const LOG = []
 const note = (stage, what, value) => { LOG.push({ stage, what, value }); console.log(`[${stage}] ${what}: ${typeof value === 'string' ? value : JSON.stringify(value)}`) }

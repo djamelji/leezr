@@ -6,7 +6,7 @@
 // Desktop and mobile, light and dark.
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites/leezr/package.json')
+const require = createRequire((process.env.LEEZR_ROOT || process.cwd()) + '/package.json')
 const { chromium } = require('playwright')
 const { BASE, OUT, DB } = process.env
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()

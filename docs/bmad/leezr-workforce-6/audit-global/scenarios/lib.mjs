@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
-const require = createRequire('/Users/djamel/Sites/leezr/package.json')
+const require = createRequire((process.env.LEEZR_ROOT || process.cwd()) + '/package.json')
 const { chromium } = require('playwright')
 
 export const { BASE = 'http://127.0.0.1:8885', OUT, DB = 'leezr_audit_ga1' } = process.env
@@ -11,7 +11,7 @@ if (!/^leezr_audit_/.test(DB) || !/127\.0\.0\.1|localhost/.test(BASE)) throw new
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()
 export const R = {}, errors = [], net = []
 export const note = (k, v) => { R[k] = v; console.log(`[${k}] ${typeof v === 'string' ? v : JSON.stringify(v)}`) }
-export const art = (...a) => execFileSync('php', ['artisan', ...a], { cwd: '/Users/djamel/Sites/leezr', env: { ...process.env, DB_DATABASE: DB, CACHE_STORE: 'array', QUEUE_CONNECTION: 'sync' } }).toString()
+export const art = (...a) => execFileSync('php', ['artisan', ...a], { cwd: (process.env.LEEZR_ROOT || process.cwd()), env: { ...process.env, DB_DATABASE: DB, CACHE_STORE: 'array', QUEUE_CONNECTION: 'sync' } }).toString()
 export const sql = q => execFileSync('mysql', [`--defaults-extra-file=${process.env.MYCNF}`, '-N', '-B', DB, '-e', q]).toString().trim()
 export const browser = await chromium.launch({ channel: 'chrome', headless: true })
 

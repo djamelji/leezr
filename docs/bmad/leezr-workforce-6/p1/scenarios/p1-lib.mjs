@@ -3,10 +3,10 @@ import { createRequire } from 'node:module'
 import fs from 'node:fs'
 import { execSync } from 'node:child_process'
 
-const require = createRequire('/Users/djamel/Sites/leezr/package.json')
+const require = createRequire((process.env.LEEZR_ROOT || process.cwd()) + '/package.json')
 const { chromium } = require('playwright')
 export const BASE = 'http://127.0.0.1:8842'
-export const ROOT = '/Users/djamel/Sites/leezr'
+export const ROOT = (process.env.LEEZR_ROOT || process.cwd())
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()
 export const { CLOCK, OUT, DB } = process.env
 const env = { ...process.env, APP_ENV: 'local', DB_DATABASE: DB, RECIPE_CLOCK_FILE: CLOCK, CACHE_STORE: 'database' }

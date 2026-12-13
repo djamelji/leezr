@@ -2,7 +2,7 @@
 //   PWFILE=… OUT=… IDS='{…}' node c31-recipe.mjs <before|owner|manager|employee|final>
 import { createRequire } from 'node:module'
 import fs from 'node:fs'
-const require = createRequire('/Users/djamel/Sites/leezr/package.json')
+const require = createRequire((process.env.LEEZR_ROOT || process.cwd()) + '/package.json')
 const { chromium } = require('playwright')
 const BASE = 'http://127.0.0.1:8842'
 const PW = fs.readFileSync(process.env.PWFILE, 'utf8').trim()
