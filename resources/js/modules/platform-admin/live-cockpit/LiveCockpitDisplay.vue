@@ -83,8 +83,16 @@ const activityPick = list => ({
   active: ACTIVITY.active.map(k => list.find(m => m.key === k)).find(Boolean) || null,
 })
 
+// the overview : the headline figures first ; a screen granted few of them (the owner's iPhone : one) completes it with its
+// other figures — never the session ones (activity family, not a presence) — so it is a page of big figures, not one
+const overviewPick = list => {
+  const head = HEADLINE.map(k => list.find(m => m.key === k)).filter(Boolean)
+
+  return [...head, ...figures(list).filter(m => !head.includes(m) && m.family !== 'activity')].slice(0, 4)
+}
+
 const VIEWS = [
-  { key: 'overview', pick: list => HEADLINE.map(k => list.find(m => m.key === k)).filter(Boolean).slice(0, 4) },
+  { key: 'overview', pick: overviewPick },
 
   // the revenue collected first (the mock-up's scene 02), then the other real series
   { key: 'trends', pick: list => list.filter(m => isSeries(m) && m.key !== ACTIVITY.hourly && exploitable(m)).sort((a, b) => (b.key === 'billing.collected_daily_30d') - (a.key === 'billing.collected_daily_30d')) },
@@ -253,6 +261,9 @@ const pages = (view, list) => {
   return out
 }
 
+const overviewShown = computed(() => settings.value.views.hidden.includes('overview') ? []
+  : (ordered.value ? figures(shownList.value).slice(0, 4) : overviewPick(shownList.value)))
+
 const views = computed(() => {
   const { order, hidden } = settings.value.views
   const rank = k => (order.includes(k) ? order.indexOf(k) : 99)
@@ -275,8 +286,14 @@ const views = computed(() => {
           ]
           : pages('activity', list)
       }
+      else if (v.key === 'overview')
+        scenes = pages('overview', list.slice(0, PAGE))
+
+      // a thematic view that would only repeat the overview's figures is not shown (the same figure twice in a rotation)
+      else if (overviewShown.value.length && list.every(m => overviewShown.value.includes(m)))
+        scenes = []
       else
-        scenes = v.key === 'overview' ? pages('overview', list.slice(0, PAGE)) : pages(v.key, list)
+        scenes = pages(v.key, list)
 
       return { ...v, scenes }
     })

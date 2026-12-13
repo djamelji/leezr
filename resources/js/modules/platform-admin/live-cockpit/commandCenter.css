@@ -435,7 +435,9 @@
 .command-center .tiles--1 .tile {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
+  text-align: center;
   border: 0;
   background: none;
   padding: 0 calc(4 * var(--u));
@@ -448,8 +450,9 @@
 
 .command-center .tiles--1 .cc-value:not(.cc-parts) {
   margin: calc(10 * var(--u)) 0 calc(12 * var(--u));
-  font-size: min(calc(120 * var(--u)), calc(150cqi / max(var(--chars, 4), 4)));
+  font-size: min(calc(190 * var(--u)), calc(150cqi / max(var(--chars, 4), 3)));
   letter-spacing: calc(-5 * var(--u));
+  line-height: 1;
 }
 
 .command-center .tiles--1 .cc-foot {
