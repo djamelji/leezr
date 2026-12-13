@@ -336,6 +336,7 @@ async function confirmRevoke() {
           autocomplete="one-time-code"
           autofocus
           :error-messages="dl.stepUpError.value ? [dl.stepUpError.value] : []"
+          @keydown.enter.exact.prevent="dl.confirmStepUp"
         />
         <AppTextField
           v-else
@@ -345,6 +346,7 @@ async function confirmRevoke() {
           autocomplete="current-password"
           autofocus
           :error-messages="dl.stepUpError.value ? [dl.stepUpError.value] : []"
+          @keydown.enter.exact.prevent="dl.confirmStepUp"
         />
       </form>
       <template #actions>

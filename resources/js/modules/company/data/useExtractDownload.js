@@ -117,6 +117,8 @@ export function useExtractDownload({ onMessage, onSettled }) {
   }
 
   const confirmStepUp = async () => {
+    if (!stepUpSecret.value || steppingUp.value) // Enter on an empty field, or a second Enter while confirming
+      return
     steppingUp.value = true
     stepUpError.value = ''
     try {
