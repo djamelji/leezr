@@ -8,10 +8,9 @@ use App\Core\Billing\CompanyPaymentProfile;
 use App\Core\Billing\DunningEngine;
 use App\Core\Billing\Invoice;
 use App\Core\Billing\InvoiceIssuer;
-use App\Core\Billing\PaymentMethodResolver;
 use App\Core\Billing\PlatformPaymentModule;
-use App\Core\Billing\Subscription;
 use App\Core\Billing\Stripe\StripeEventProcessor;
+use App\Core\Billing\Subscription;
 use App\Core\Models\Company;
 use App\Core\Models\User;
 use App\Core\Modules\ModuleRegistry;
@@ -31,7 +30,9 @@ class BillingLotETest extends TestCase
     use RefreshDatabase;
 
     private Company $company;
+
     private User $owner;
+
     private Subscription $subscription;
 
     protected function setUp(): void
@@ -84,8 +85,8 @@ class BillingLotETest extends TestCase
                 protected function callStripeCreateSetupIntent(array $params, array $opts = [])
                 {
                     return \Stripe\SetupIntent::constructFrom([
-                        'id' => 'seti_test_' . uniqid(),
-                        'client_secret' => 'seti_test_secret_' . uniqid(),
+                        'id' => 'seti_test_'.uniqid(),
+                        'client_secret' => 'seti_test_secret_'.uniqid(),
                         'customer' => $params['customer'] ?? null,
                         'status' => 'requires_payment_method',
                     ]);
@@ -94,7 +95,7 @@ class BillingLotETest extends TestCase
                 protected function callStripeCreateCustomer(Company $company, array $opts = [])
                 {
                     return \Stripe\Customer::constructFrom([
-                        'id' => 'cus_test_' . $company->id,
+                        'id' => 'cus_test_'.$company->id,
                         'name' => $company->name,
                     ]);
                 }
@@ -123,7 +124,7 @@ class BillingLotETest extends TestCase
                 protected function callStripeCreatePaymentIntent(int $amount, string $currency, string $customerId, array $metadata, array $opts = [])
                 {
                     return \Stripe\PaymentIntent::constructFrom([
-                        'id' => 'pi_test_' . uniqid(),
+                        'id' => 'pi_test_'.uniqid(),
                         'amount' => $amount,
                         'amount_received' => $amount,
                         'currency' => $currency,
@@ -664,7 +665,7 @@ class BillingLotETest extends TestCase
                 protected function callStripeCreateSetupIntent(array $params, array $opts = [])
                 {
                     return \Stripe\SetupIntent::constructFrom([
-                        'id' => 'seti_sepa_' . uniqid(),
+                        'id' => 'seti_sepa_'.uniqid(),
                         'client_secret' => 'seti_sepa_secret',
                         'customer' => $params['customer'] ?? null,
                         'status' => 'requires_payment_method',
@@ -674,7 +675,7 @@ class BillingLotETest extends TestCase
                 protected function callStripeCreateCustomer(\App\Core\Models\Company $company, array $opts = [])
                 {
                     return \Stripe\Customer::constructFrom([
-                        'id' => 'cus_sepa_' . $company->id,
+                        'id' => 'cus_sepa_'.$company->id,
                     ]);
                 }
 
@@ -797,7 +798,7 @@ class BillingLotETest extends TestCase
                     }
 
                     return \Stripe\PaymentIntent::constructFrom([
-                        'id' => 'pi_sepa_' . uniqid(),
+                        'id' => 'pi_sepa_'.uniqid(),
                         'amount' => $amount,
                         'amount_received' => $amount,
                         'currency' => $currency,
@@ -853,7 +854,7 @@ class BillingLotETest extends TestCase
         ]);
 
         // Track which PMs are attempted via a shared object
-        $tracker = new \stdClass();
+        $tracker = new \stdClass;
         $tracker->attempted = [];
 
         $this->app->bind(StripePaymentAdapter::class, function () use ($tracker) {
@@ -871,7 +872,7 @@ class BillingLotETest extends TestCase
                     $this->tracker->attempted[] = $paymentMethodId;
 
                     return \Stripe\PaymentIntent::constructFrom([
-                        'id' => 'pi_' . uniqid(),
+                        'id' => 'pi_'.uniqid(),
                         'amount' => $amount,
                         'amount_received' => $amount,
                         'currency' => $currency,
@@ -1109,9 +1110,27 @@ class BillingLotETest extends TestCase
         return $admin;
     }
 
+    /** @var list<string> payment methods detached at the provider (never a real Stripe call from a test) */
+    public static array $detached = [];
+
+    private function fakeStripeDetach(): void
+    {
+        self::$detached = [];
+        $this->app->bind(StripePaymentAdapter::class, fn () => new class extends StripePaymentAdapter
+        {
+            protected function callStripeDetachPaymentMethod(string $paymentMethodId)
+            {
+                BillingLotETest::$detached[] = $paymentMethodId;
+
+                return \Stripe\PaymentMethod::constructFrom(['id' => $paymentMethodId]);
+            }
+        });
+    }
+
     /** Billing audit C3 (2026-12-11) — the last method is kept only while the company's real situation requires one. */
     public function test_last_payment_method_follows_the_financial_obligation(): void
     {
+        $this->fakeStripeDetach();
         $card = $this->profile();
         // paid current subscription → required (Company and Platform alike)
         $this->actAs()->deleteJson("/api/billing/saved-cards/{$card->id}")->assertStatus(422);
@@ -1122,12 +1141,14 @@ class BillingLotETest extends TestCase
         $this->subscription->update(['status' => 'cancelled', 'is_current' => null]);
         $this->actAs()->deleteJson("/api/billing/saved-cards/{$card->id}")->assertOk();
         $this->assertNull($card->fresh());
+        $this->assertSame([$card->provider_payment_method_id], self::$detached, 'detached at the provider, once');
         $this->assertTrue(\App\Core\Audit\CompanyAuditLog::where('company_id', $this->company->id)->where('action', 'billing.payment_method_removed')->exists());
     }
 
     /** Billing audit C3 — Platform interventions on a company's payment methods are audited on both logs. */
     public function test_platform_interventions_on_payment_methods_are_audited(): void
     {
+        $this->fakeStripeDetach();
         $a = $this->profile(true, 'pm_test_a');
         $b = $this->profile(false, 'pm_test_b');
         $admin = $this->platformAdmin();
@@ -1135,6 +1156,7 @@ class BillingLotETest extends TestCase
         $this->actingAs($admin, 'platform')->putJson("/api/platform/companies/{$this->company->id}/payment-methods/{$b->id}/default")->assertOk();
         $this->assertTrue((bool) $b->fresh()->is_default);
         $this->actingAs($admin, 'platform')->deleteJson("/api/platform/companies/{$this->company->id}/payment-methods/{$a->id}")->assertOk();
+        $this->assertSame(['pm_test_a'], self::$detached);
 
         foreach (['billing.payment_method_default_changed', 'billing.payment_method_removed'] as $action) {
             $this->assertTrue(\App\Core\Audit\PlatformAuditLog::where('action', $action)->exists(), $action);

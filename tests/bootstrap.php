@@ -20,6 +20,16 @@ $loader = require __DIR__.'/../vendor/autoload.php';
 require_once __DIR__.'/Support/CheckoutIsolation.php';
 Tests\Support\CheckoutIsolation::enforce(dirname(__DIR__), $loader);
 
+// No test ever reaches Stripe : the SDK's HTTP client refuses (like Http::preventStrayRequests for Laravel's client). A test
+// needing a provider answer fakes the adapter's callStripe* seam ; a forgotten one fails loudly instead of calling out.
+\Stripe\ApiRequestor::setHttpClient(new class implements \Stripe\HttpClient\ClientInterface
+{
+    public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+    {
+        throw new \Stripe\Exception\ApiConnectionException("Real Stripe call refused in tests : $method ".parse_url($absUrl, PHP_URL_PATH));
+    }
+});
+
 // Never a business database : a MySQL run names its ephemeral base explicitly (leezr_test_* / leezr_recette_*), RefreshDatabase
 // would otherwise wipe DEV.
 if (getenv('DB_CONNECTION') === 'mysql' && ! preg_match('/^leezr_(test|recette)_[a-z0-9_]+$/', (string) getenv('DB_DATABASE'))) {
