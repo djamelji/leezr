@@ -58,6 +58,27 @@ Le dernier dossier contient les recettes réelles (inscription et paiement réel
 
 Voir le tableau de `comparaison-maquette/README.md` : 15 écarts, chacun classé (nécessaire, adaptation, fidélité) avec sa justification. Aucun n'est accepté d'office.
 
+## A5. Recette sur le vrai DEV (5acaac4a)
+
+Faite dans l'aperçu réel du profil « Recette LC-4 » (droits de l'opérateur, données réelles) : https://dev.leezr.com/platform/live-cockpit/profiles
+
+Ce qui fonctionne :
+- les cinq types de scène, avec les vraies données ;
+- la pagination par 4 (Finance et Systèmes en plusieurs pages, 15 scènes) ;
+- Tendances : cumul réel sur 30 jours, sans variation puisque la période précédente est nulle ;
+- Activité ;
+- les formats paysage et portrait ;
+- l'actualisation périodique, annoncée comme telle.
+
+Défauts trouvés sur DEV, corrigés et prouvés en recette :
+- « · temps réel » s'affichait sous les scènes alors que l'écran était en actualisation périodique (contraire à LC-2). Le suffixe suit maintenant l'état réel de la connexion. La recette de coupure Reverb le vérifie.
+- « Entreprises par statut » était écrit en un seul texte géant (« actives 6 »). Chaque chiffre a maintenant le style de la maquette, avec son statut en petit à côté.
+- « ↗ 0 % » apparaissait en vert. Une variation qui s'arrondit à 0 % est neutre (→, en violet).
+- Activité : des heures toutes à zéro donnaient un graphique vide. Un zéro mesuré est maintenant une fine barre à la base ; une heure non mesurée n'a pas de barre.
+- Portrait : le statut passe sous le logo au lieu de réduire « PLATFORM COMMAND CENTER » à trois lignes.
+
+Environnement de recette : un serveur Reverb local qui tourne depuis des heures, après un gel suivi d'une reprise, a fait échouer deux scénarios temps réel (coupure réseau non détectée, poussée de configuration non reçue). Après redémarrage, LC-3 passe à 9/9 et la comparaison à 4/4. Aucun lien avec le code.
+
 # B. Historique : lot immersif précédent (nuit du 13 décembre 2026)
 
 ### 1. Ce qui est sur DEV (https://dev.leezr.com)
