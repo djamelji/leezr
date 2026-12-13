@@ -7690,7 +7690,8 @@
         "night": "Mode nuit",
         "wake_lock": "Anti-veille",
         "views": "Vues",
-        "display": "Indicateurs"
+        "display": "Indicateurs",
+        "orientation": "Orientation"
       },
       "formats": {
         "label": "Format de l'aperçu",

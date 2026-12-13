@@ -272,5 +272,20 @@ for (const c of CONFIGS) {
     await expect(op.locator('[data-test="profile-restore"]')).toBeVisible()
     await expect(op.locator('[data-test="profile-delete"]')).toHaveCount(0)
     await expect(op.locator('[data-test="profile-name"] input')).toBeDisabled()
+
+    // owner on DEV : a screen paired with NO indicator (its profile is not a right) — its content page must show the
+    // indicators, those of its profile already ticked, ready to confirm with the code (the card was once hidden)
+    if (c.keys.length === 1) {
+      const id = recipePhp(String.raw`<?php
+$d = \App\Core\Devices\Models\Device::where('name', 'M2 TV ${c.name}')->where('status', 'active')->latest('id')->firstOrFail();
+$d->forceFill(['capabilities' => ['device.heartbeat', 'device.config.read']])->save();
+echo $d->public_id;`).trim().split('\n').pop()
+
+      await op.goto(`/platform/live-cockpit/devices/${id}/content`, { waitUntil: 'networkidle' })
+      await expect(op.locator('[data-test="device-content-form"]')).toBeVisible()
+      await expect(op.locator('[data-test="content-proposed"]')).toContainText('Command Center — Standard')
+      await expect(op.locator('[data-test="capability-picker"] input[type="checkbox"]:checked').first()).toBeChecked()
+      await op.screenshot({ path: `${OUT}/contenu-ecran-sans-indicateur.png` })
+    }
   })
 }

@@ -227,21 +227,22 @@ const save = async () => {
     >
       {{ t('devices.notFound') }}
     </VAlert>
-    <VAlert
-      v-if="proposedFrom"
-      type="info"
-      variant="tonal"
-      class="mb-4"
-      data-test="content-proposed"
-    >
-      {{ t('devices.content.proposed', { profile: proposedFrom }) }}
-    </VAlert>
     <VCard
       v-else
       id="device-content"
       data-test="device-content-form"
     >
       <VCardText>
+        <!-- inside the card : the card stays the v-else of the states above (never hidden by this notice) -->
+        <VAlert
+          v-if="proposedFrom"
+          type="info"
+          variant="tonal"
+          class="mb-4"
+          data-test="content-proposed"
+        >
+          {{ t('devices.content.proposed', { profile: proposedFrom }) }}
+        </VAlert>
         <VForm @submit.prevent="save">
           <VRow>
             <VCol
