@@ -113,9 +113,10 @@ const refusal = (status, reason) => {
     'volume_unavailable': 'archiveDamaged',
     'integrity_mismatch': 'archiveDamaged',
     'too_many_downloads': 'tooManyDownloads',
+    'ticket_invalid': 'ticketInvalid',
   }
 
-  message.value = { type: 'error', text: status === 410 ? t('companyClosure.export.expiredLink') : known[reason] ? t(`companyClosure.export.${known[reason]}`) : t('companyClosure.genericError') }
+  message.value = { type: 'error', text: status === 410 || reason === 'expired' ? t('companyClosure.export.expiredLink') : known[reason] ? t(`companyClosure.export.${known[reason]}`) : t('companyClosure.genericError') }
 }
 
 const submitTicket = ticket => {
@@ -127,6 +128,19 @@ const submitTicket = ticket => {
     frame.hidden = true
     frame.title = t('companyClosure.export.download')
     document.body.appendChild(frame)
+  }
+
+  // a file sent as an attachment never loads a document in the frame : a refusal does (same origin, JSON) — its reason is
+  // then stated on the page instead of the « starting » message, never left silent
+  frame.onload = () => {
+    const doc = frame.contentDocument
+    if (!doc || doc.location.href === 'about:blank')
+      return
+    let body = null
+    try { body = JSON.parse(doc.body?.innerText || 'null') }
+    catch { body = null }
+    refusal(null, body?.reason ?? null)
+    load()
   }
 
   const form = document.createElement('form')
