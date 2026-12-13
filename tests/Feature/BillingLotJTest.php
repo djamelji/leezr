@@ -73,6 +73,20 @@ class BillingLotJTest extends TestCase
         WalletLedger::ensureWallet($this->company);
     }
 
+    /** P3-a — the financial proof of the add-on : a paid invoice carrying its line for the running subscription period */
+    private function paidAddonInvoice(string $moduleKey, int $lineAmount = 2900, string $status = 'paid', int $walletApplied = 0): Invoice
+    {
+        $invoice = Invoice::create(['company_id' => $this->company->id, 'subscription_id' => $this->subscription->id,
+            'number' => 'LOTJ-'.uniqid(), 'subtotal' => $lineAmount, 'tax_amount' => 0, 'tax_rate_bps' => 0, 'amount' => $lineAmount,
+            'amount_due' => $status === 'paid' ? 0 : $lineAmount - $walletApplied, 'wallet_credit_applied' => $walletApplied, 'currency' => 'EUR',
+            'status' => $status, 'period_start' => $this->subscription->current_period_start, 'period_end' => $this->subscription->current_period_end,
+            'issued_at' => now()->subDays(10), 'finalized_at' => now()->subDays(10), 'paid_at' => $status === 'paid' ? now()->subDays(10) : null]);
+        InvoiceLine::create(['invoice_id' => $invoice->id, 'type' => 'addon', 'module_key' => $moduleKey, 'description' => 'Addon',
+            'quantity' => 1, 'unit_amount' => $lineAmount, 'amount' => $lineAmount]);
+
+        return $invoice;
+    }
+
     private function actAs(?User $user = null)
     {
         return $this->actingAs($user ?? $this->owner)
@@ -277,6 +291,7 @@ class BillingLotJTest extends TestCase
             'interval' => 'monthly',
             'activated_at' => $activatedAt,
         ]);
+        $this->paidAddonInvoice('logistics_tracking'); // P3-a : the credit rests on what was invoiced and collected
 
         $walletBefore = WalletLedger::balance($this->company);
 
@@ -468,6 +483,7 @@ class BillingLotJTest extends TestCase
             'interval' => 'monthly',
             'activated_at' => now()->subDays(10),
         ]);
+        $this->paidAddonInvoice('logistics_tracking'); // P3-a : the credit rests on what was invoiced and collected
 
         $response = $this->actAs()
             ->getJson('/api/modules/logistics_tracking/deactivation-preview');

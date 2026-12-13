@@ -41,9 +41,13 @@ class ModuleDeactivationPreviewController
         $policy = PlatformBillingPolicy::instance();
         $timing = $policy->addon_deactivation_timing ?? 'end_of_period';
 
-        // P3-a — end of period : the period actually paid (the current subscription period, ADR-952) ; the immediate credit
-        // keeps its own computation, unchanged
+        // P3-a — end of period : the period the access is paid for (the current subscription period, ADR-952)
         $paid = $timing === 'end_of_period' ? \App\Core\Modules\ModuleLifecycle::paidPeriod($company, $key) : null;
+        // immediate : the credit and the period come from the financial proofs (AddonDeactivationCredit), as applied
+        $credit = $timing === 'immediate' ? \App\Core\Billing\AddonDeactivationCredit::compute($company, $key) : null;
+        if ($credit && $credit['line_id']) {
+            $paid = [\Carbon\CarbonImmutable::parse($credit['period_start']), \Carbon\CarbonImmutable::parse($credit['period_end'])];
+        }
         $periodStart = $paid[0] ?? $addon->activated_at;
         $periodEnd = $paid[1] ?? $addon->periodEnd();
         $taxRateBps = TaxResolver::resolveRateBps($company);
@@ -55,7 +59,7 @@ class ModuleDeactivationPreviewController
         $daysRemaining = max(0, $totalDays - $daysUsed);
 
         // Financial breakdown (all in cents)
-        $amountPaidHt = $addon->amount_cents;
+        $amountPaidHt = $credit ? $credit['paid_cents'] : $addon->amount_cents; // immediate : what was actually collected
         $amountPaidTax = TaxResolver::compute($amountPaidHt, $taxRateBps);
         $amountPaidTtc = $taxMode === 'inclusive' ? $amountPaidHt : $amountPaidHt + $amountPaidTax;
 
@@ -70,7 +74,7 @@ class ModuleDeactivationPreviewController
         $activeUntil = $periodEnd?->toDateString();
 
         if ($timing === 'immediate') {
-            $creditHt = $addon->proratedCreditCents();
+            $creditHt = $credit['cents'];
             $creditTax = TaxResolver::compute($creditHt, $taxRateBps);
             $creditTtc = $taxMode === 'inclusive' ? $creditHt : $creditHt + $creditTax;
             $activeUntil = today()->toDateString();

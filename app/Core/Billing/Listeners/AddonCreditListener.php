@@ -61,8 +61,10 @@ class AddonCreditListener
             }
         }
 
-        // Immediate deactivation — credit prorated amount to wallet
-        $creditCents = $addon->proratedCreditCents();
+        // Immediate deactivation — credit prorated amount to wallet. P3-a : from the financial proofs (the add-on line
+        // invoiced for the running period, the share collected, the days left), never activated_at + interval
+        $credit = \App\Core\Billing\AddonDeactivationCredit::compute($event->company, $event->moduleKey);
+        $creditCents = $credit['cents'];
         $addon->update(['deactivated_at' => now()]);
 
         if ($creditCents > 0) {
@@ -72,7 +74,8 @@ class AddonCreditListener
                 amount: $creditCents,
                 sourceType: 'addon_prorated_credit',
                 description: "Prorated credit for {$event->moduleKey} addon deactivation",
-                idempotencyKey: "addon-credit-{$event->company->id}-{$event->moduleKey}-" . now()->format('Y-m-d'),
+                idempotencyKey: $credit['idempotency_key'], // the paid line : never credited twice
+                metadata: ['invoice_id' => $credit['invoice_id'], 'invoice_line_id' => $credit['line_id'], 'collected_ratio' => $credit['collected_ratio']],
             );
 
             Log::channel('billing')->info('Addon deactivated immediately with prorated credit', [
