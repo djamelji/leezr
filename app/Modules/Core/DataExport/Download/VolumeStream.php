@@ -26,7 +26,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class VolumeStream
 {
-    private const CHUNK = 262144;
+    /** bytes read and sent at a time (a test lowers it to observe a transfer chunk by chunk) */
+    public static int $chunkBytes = 262144;
 
     /** seconds between two refreshes of the stream's slot (a test sets 0 : every chunk) */
     public static int $heartbeatSeconds = 10;
@@ -85,7 +86,24 @@ final class VolumeStream
                 $h = hash_init('sha256');
                 $beat = microtime(true);
                 while (! feof($file->handle)) {
-                    $chunk = fread($file->handle, self::CHUNK);
+                    // possession and state are checked BEFORE an emission whenever due : a process resumed after a
+                    // suspension longer than the interval re-checks before sending anything more (at most the chunk
+                    // already in flight left before it) ; a reclaimed slot is never taken back
+                    if (microtime(true) - $beat >= self::$heartbeatSeconds) {
+                        $beat = microtime(true);
+                        if (! DownloadSlots::heartbeat($slot)) {
+                            $meta['stopped'] = 'slot_reclaimed';
+                            $stopped = true;
+                            break;
+                        }
+                        if (! CompanyDataExport::whereKey($export->id)->where('attempt', $export->attempt)->whereIn('status', CompanyDataExport::AVAILABLE)
+                            ->where('expires_at', '>', now())->exists()) {
+                            $meta['stopped'] = 'no_longer_available'; // revoked, expired or superseded during the transfer
+                            $stopped = true;
+                            break;
+                        }
+                    }
+                    $chunk = fread($file->handle, self::$chunkBytes);
                     if ($chunk === false) {
                         break;
                     }
@@ -96,14 +114,6 @@ final class VolumeStream
                     if ((self::$aborted ?? fn () => connection_aborted() === 1)()) {
                         $stopped = true;
                         break;
-                    }
-                    if (microtime(true) - $beat >= self::$heartbeatSeconds) {
-                        $beat = microtime(true);
-                        if (! DownloadSlots::heartbeat($slot)) {
-                            $meta['stopped'] = 'slot_reclaimed';
-                            $stopped = true;
-                            break;
-                        }
                     }
                 }
                 if (! $stopped && $sent === $file->size && feof($file->handle)) {

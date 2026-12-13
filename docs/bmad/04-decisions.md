@@ -38225,3 +38225,27 @@ Mutants (`scratchpad/mut9748.py`): 33 mutations, 31 killed. Three were initially
 Two are equivalent, because two defence layers coincide:
 - a followed link is refused by the `realpath` check, for the same reason;
 - without the inode comparison, the hash computed on the open descriptor still guarantees that the bytes served are the verified ones.
+
+**Additions (ChatGPT review, 2026-12-13).**
+- **Immutability after publication** (demonstrated by the code, not just stated):
+  - the engine writes only into the attempt's private directory (`a{attempt}-{hash}`, a new one for each attempt): `ExtractSink` temporary files, then `ArchiveVolumes` volumes ;
+  - a volume is hashed BEFORE publication ;
+  - no code reopens a published volume for writing, and no attempt writes into another attempt's directory ;
+  - the cleaner only unlinks: an open descriptor keeps reading its inode.
+  - **Limit:** against a privileged process writing outside the application protocol, the guarantee is detection (re-hash during the send, `failed` + `modified_during_transfer`), not prevention.
+- **Revocation and cleanup during a transfer:** at each check (every 10 s), the stream re-reads the export (same attempt, available, not expired). Revoked, expired or superseded: it stops before the next emission (`interrupted`, `stopped = no_longer_available`), and nothing is counted.
+- **Slots: an operational bound, not a strict exclusion of physical streams** :
+  - possession is checked BEFORE an emission whenever the check is due ;
+  - a process resumed after a suspension longer than the interval re-checks before sending anything ; the overlap is limited to the chunk already in flight (256 KiB) ;
+  - a reclaimed slot is never retaken: the heartbeat updates nothing, and the stream stops ;
+  - `stale_seconds` (300 s) is far larger than the heartbeat (10 s): only a process unable to touch its slot for five minutes is presumed dead ;
+  - no capacity leak: release happens in `finally`, and a dead process's slot is reclaimed at the next admission.
+- **Tickets never logged:**
+  - no component records request bodies ;
+  - every `/api/*` error is answered in JSON (no input redirect) ;
+  - `ticket` is in `dontFlash` as defence in depth.
+- **HEAD** goes through the same admission: a person to whom the archive was not delivered gets 403, with no size and no filename.
+- **Explicit Platform projection:**
+  - the contract never exposes the manifest, the list of extracted files or their names. `datasets.missing` gives only the part, the reason and the count ;
+  - the audit trail is reduced to action, actor type, severity, time, outcome and volume ;
+  - `view_companies` gives no indirect access to HR, medical or disciplinary data.

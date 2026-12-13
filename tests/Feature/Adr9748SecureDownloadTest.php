@@ -71,6 +71,7 @@ class Adr9748SecureDownloadTest extends TestCase
         VolumeFile::$afterVerification = null;
         VolumeStream::$aborted = null;
         VolumeStream::$heartbeatSeconds = 10;
+        VolumeStream::$chunkBytes = 262144;
         Carbon::setTestNow();
         @unlink($this->lockPath);
         @rmdir(dirname($this->lockPath));
@@ -409,12 +410,43 @@ class Adr9748SecureDownloadTest extends TestCase
         $this->consume($this->owner, $t)->assertStatus(410);
     }
 
+    public function test_a_revocation_during_the_transfer_stops_it_before_its_next_emission(): void
+    {
+        $e = $this->export();
+        VolumeStream::$heartbeatSeconds = 0;
+        VolumeStream::$chunkBytes = 1024;
+        $revoked = false;
+        VolumeStream::$aborted = function () use ($e, &$revoked) {
+            if (! $revoked) {
+                $revoked = true;
+                $this->service->revoke($e->fresh()); // the files are released : the open handle still reads its inode
+            }
+
+            return false;
+        };
+        $t = $this->ticket($this->owner, $e);
+        $this->assertSame(1024, strlen($this->consume($this->owner, $t)->assertOk()->streamedContent()));
+        $this->assertSame('no_longer_available', CompanyAuditLog::where('target_id', (string) $e->id)->where('action', AuditAction::COMPANY_DATA_EXPORT_DOWNLOADED)->get()->last()->metadata['stopped'] ?? null);
+        $this->assertSame(0, $e->fresh()->download_count);
+        $this->assertSame(0, DB::table('company_data_export_streams')->count());
+    }
+
+    public function test_a_ticket_is_never_flashed_into_the_session(): void
+    {
+        $this->assertContains('ticket', (fn () => $this->dontFlash)->call(app(\Illuminate\Contracts\Debug\ExceptionHandler::class)));
+    }
+
     public function test_head_answers_the_headers_after_the_same_admission_and_never_counts(): void
     {
         $e = $this->export();
         $head = fn () => $this->call('HEAD', "/api/company/data-exports/{$e->id}/download", [], $this->prepareCookiesForRequest(), [], $this->transformHeadersToServerVars($this->defaultHeaders));
         $this->browserOf($this->owner, $this->company->id);
         $head()->assertForbidden(); // no strong authentication
+        $stranger = $this->member();
+        $this->downloader($stranger, $this->company->id);
+        $r = $head()->assertForbidden(); // not delivered to them : nothing about the file
+        $this->assertNull($r->headers->get('Content-Disposition'));
+        $this->assertNotSame((string) $this->volume($e)->size_bytes, $r->headers->get('Content-Length'));
         $this->downloader($this->owner, $this->company->id);
         $r = $head()->assertOk();
         $this->assertSame((string) $this->volume($e)->size_bytes, $r->headers->get('Content-Length'));
@@ -452,17 +484,22 @@ class Adr9748SecureDownloadTest extends TestCase
         $this->consume($this->owner, $t)->assertOk()->streamedContent();
         $this->assertSame(0, DB::table('company_data_export_streams')->count());
 
-        // a stream whose slot was reclaimed while it ran stops : the limit is never exceeded by an expiry
+        // a stream whose slot was reclaimed while it ran (a suspended process presumed dead) stops before its next
+        // emission : at most the chunk already in flight, never the rest ; the limit is never exceeded by an expiry
         VolumeStream::$heartbeatSeconds = 0;
+        VolumeStream::$chunkBytes = 1024;
         VolumeStream::$aborted = function () {
             DB::table('company_data_export_streams')->delete();
 
             return false;
         };
         $t = $this->ticket($this->owner, $e);
-        $this->consume($this->owner, $t)->assertOk()->streamedContent();
+        $this->assertSame(1024, strlen($this->consume($this->owner, $t)->assertOk()->streamedContent()), 'one chunk, then it stops');
         $this->assertSame('interrupted', last($this->results($e)));
-        $this->assertSame('slot_reclaimed', CompanyAuditLog::where('target_id', (string) $e->id)->get()->last()->metadata['stopped'] ?? null);
+        $last = CompanyAuditLog::where('target_id', (string) $e->id)->get()->last()->metadata;
+        $this->assertSame(['slot_reclaimed', 1024], [$last['stopped'] ?? null, $last['sent_bytes'] ?? null]);
+        VolumeStream::$aborted = null;
+        VolumeStream::$chunkBytes = 262144;
 
         // per company, and in total
         config(['company_lifecycle.export.download.per_export' => 9, 'company_lifecycle.export.download.per_company' => 1]);
