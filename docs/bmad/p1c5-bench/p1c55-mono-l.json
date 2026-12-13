@@ -1,0 +1,159 @@
+{
+    "tier": "l",
+    "params": {
+        "employees": 1000,
+        "time_per_employee": 500,
+        "documents": 4000,
+        "doc_bytes": 100000,
+        "versions": 3,
+        "audit": 100000
+    },
+    "driver": "mysql",
+    "php": "8.3.30",
+    "os": "Darwin",
+    "generation_s": 24.94,
+    "build_s": 51.61,
+    "php_peak_mb": 44,
+    "php_peak_total_mb": 138.5,
+    "process_rss_max_mb": 171.9,
+    "process_rss_max_before_build_mb": 119.9,
+    "queries": 2963,
+    "sql_ms": 11961,
+    "tmp_peak_mb": 507.3,
+    "archive_mb": 389.5,
+    "entries": 4109,
+    "volume_target_mb": 1024,
+    "volumes": 1,
+    "index": false,
+    "format_version": 2,
+    "largest_volume_mb": 389.5,
+    "manifest_column_parts_kb": {
+        "delivered_documents": 92.7,
+        "files": 13.4
+    },
+    "source_document_mb": 381.5,
+    "documents_delivered": 4000,
+    "status": "ready",
+    "manifest_column_kb": 940,
+    "integrity_check_s": 2.52,
+    "integrity_entries": 4106,
+    "download_check_s": 0.06,
+    "download_check_queries": 34,
+    "documents_withdrawn": false,
+    "rows_exported": 1121105,
+    "files": 106,
+    "exclusions": 23,
+    "errors": 0,
+    "mysql_version": "9.6.0",
+    "memory_limit": "2048M",
+    "top_datasets": {
+        "workforce:time": {
+            "produce_s": 34.761,
+            "queries": 2015,
+            "sql_ms": 7779,
+            "php_peak_mb": 37,
+            "zip_close_s": 0.265,
+            "entries": 4,
+            "rows": 500000
+        },
+        "core.documents:documents": {
+            "produce_s": 1.91,
+            "queries": 48,
+            "sql_ms": 161,
+            "php_peak_mb": 8.8,
+            "zip_close_s": 4.381,
+            "entries": 4001,
+            "rows": 4000
+        },
+        "workforce:time_details": {
+            "produce_s": 4.85,
+            "queries": 514,
+            "sql_ms": 3098,
+            "php_peak_mb": 3.3,
+            "zip_close_s": 0.337,
+            "entries": 11,
+            "rows": 500000
+        },
+        "core.audit:audit": {
+            "produce_s": 0.509,
+            "queries": 1,
+            "sql_ms": 263,
+            "php_peak_mb": 13,
+            "zip_close_s": 0.107,
+            "entries": 1,
+            "rows": 100001
+        },
+        "core.documents:document_details": {
+            "produce_s": 0.152,
+            "queries": 47,
+            "sql_ms": 70,
+            "php_peak_mb": 7,
+            "zip_close_s": 0.028,
+            "entries": 10,
+            "rows": 16004
+        },
+        "workforce:employees": {
+            "produce_s": 0.016,
+            "queries": 2,
+            "sql_ms": 11,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0.001,
+            "entries": 1,
+            "rows": 1000
+        },
+        "workforce_discipline:discipline": {
+            "produce_s": 0.014,
+            "queries": 21,
+            "sql_ms": 12,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0,
+            "entries": 8,
+            "rows": 0
+        },
+        "workforce_payroll:payroll": {
+            "produce_s": 0.013,
+            "queries": 13,
+            "sql_ms": 10,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0,
+            "entries": 5,
+            "rows": 0
+        },
+        "workforce_contract:compensation": {
+            "produce_s": 0.008,
+            "queries": 5,
+            "sql_ms": 7,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0,
+            "entries": 2,
+            "rows": 0
+        },
+        "workforce_planning:planning": {
+            "produce_s": 0.006,
+            "queries": 14,
+            "sql_ms": 4,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0.001,
+            "entries": 10,
+            "rows": 0
+        },
+        "workforce:hr_details": {
+            "produce_s": 0.007,
+            "queries": 11,
+            "sql_ms": 5,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0,
+            "entries": 7,
+            "rows": 0
+        },
+        "workforce:exit_pay": {
+            "produce_s": 0.007,
+            "queries": 7,
+            "sql_ms": 6,
+            "php_peak_mb": 0.5,
+            "zip_close_s": 0,
+            "entries": 3,
+            "rows": 0
+        }
+    }
+}

@@ -37819,4 +37819,28 @@ Il attend seul sa configuration et rejoint l'application attribuée dès sa modi
 - téléchargement par volume (validation stricte, chaque export ne sert que ses propres fichiers, attempt non publié refusé, audit par volume, nom de fichier, lien historique) ;
 - révocation logique puis libération idempotente, purge.
 
-Benchmark au palier L avec une cible réduite : `docs/bmad/p1c5-bench/`.
+**Benchmark au palier L** (2026-12-13) — checkout isolé ad58505b, contrôle d'isolation passé, MySQL 9.6.0, PHP 8.3.30, sans suite concurrente.
+- Palier L : 1 000 salariés, 4 000 documents de 100 Ko en 3 versions, 100 000 lignes d'audit.
+- Fichiers : `p1c55-mono-l.json` (cible par défaut de 1 Gio, donc un seul volume) et `p1c55-multi64-l.json` (cible réduite à 64 Mio, pour exercer le multi-volume au palier L).
+- Référence : `isolated-48df9a65-l.json` (P1c-5.3).
+
+| Mesure | P1c-5.3 | P1c-5.5 mono | P1c-5.5 multi (64 Mio) |
+|---|---|---|---|
+| Construction | 52,3 s | 51,6 s | 52,1 s |
+| Génération du jeu | 23,8 s | 24,9 s | 25,4 s |
+| Pic PHP | 42 Mo | 44 Mo | 42 Mo |
+| RSS max du processus | 131 Mo | 172 Mo | 163 Mo |
+| Pic temporaire disque | 507 Mo | 507 Mo | **121 Mo** |
+| Archive(s) | 389,5 Mo | 389,5 Mo (v2) | 389,7 Mo en 9 volumes + index (v3) |
+| Plus grand volume | — | 389,5 Mo | 64,1 Mo |
+| Colonne manifeste | 940 Ko | 940 Ko | **103 Ko** |
+| Requêtes / temps SQL | 2 958 / 11,1 s | 2 963 / 12,0 s | 3 017 / 12,9 s |
+| Vérification d'intégrité | 1,5 s | 2,5 s (4 106 entrées) | 2,5 s (4 107 entrées, tous volumes) |
+
+Lecture des résultats :
+- Le mode mono est inchangé (format v2, mêmes octets) et le multi-volume ne coûte pas de temps de construction.
+- Le pic temporaire disque descend à environ un volume : chaque volume est fermé puis déplacé avant l'ouverture du suivant.
+- La colonne du manifeste est divisée par 9 : le détail des fichiers passe dans l'index.
+- 16 entrées de plus : les `_integrity/volume-NNN/` des volumes 1 à 8 ; le volume 9 ferme l'ensemble.
+- RSS : le pic PHP ne bouge pas (42–44 Mo). La hausse de 30 à 40 Mo du RSS du processus est mesurée en mono comme en multi. Elle n'est pas attribuée au découpage. Elle reste très inférieure à la limite provisoire du worker (1 024 Mo, point 13 de l'ADR-974), sans en faire une preuve.
+- La vérification d'intégrité est plus lente (1,5 → 2,5 s), en mono comme en multi. Le banc hache désormais aussi chaque fichier de volume en entier (environ 390 Mo) et le compare à l'empreinte enregistrée en base, en plus des entrées. Ce n'est pas un coût de la production.
