@@ -20998,7 +20998,10 @@
       "volume": "Part {n} ({size})",
       "index": "Summary and verification",
       "technical": "Technical information",
-      "technicalHint": "Fingerprints to check that each downloaded file is intact."
+      "technicalHint": "Fingerprints to check that each downloaded file is intact.",
+      "content": "Content",
+      "contentComplete": "Complete archive",
+      "contentCustom": "Custom: {modules}"
     }
   },
   "platformExtracts": {

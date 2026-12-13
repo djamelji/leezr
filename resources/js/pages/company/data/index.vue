@@ -559,6 +559,11 @@ async function confirmRevoke() {
               <span class="text-body-2">{{ t(`companyData.origins.${detail.origin}`) }}</span>
             </template>
           </VListItem>
+          <VListItem :title="t('companyData.detail.content')">
+            <template #append>
+              <span class="text-body-2 text-end">{{ detail.selection?.modules?.length ? t('companyData.detail.contentCustom', { modules: detail.selection.modules.map(k => moduleName(k)).sort((a, b) => a.localeCompare(b, locale)).join(', ') }) : t('companyData.detail.contentComplete') }}</span>
+            </template>
+          </VListItem>
           <VListItem :title="t('companyData.detail.requestedBy')">
             <template #append>
               <span class="text-body-2">{{ detail.requested_by || '—' }}</span>

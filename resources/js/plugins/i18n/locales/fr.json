@@ -21047,7 +21047,10 @@
       "volume": "Partie {n} ({size})",
       "index": "Sommaire et vérification",
       "technical": "Informations techniques",
-      "technicalHint": "Empreintes permettant de vérifier que chaque fichier téléchargé est intact."
+      "technicalHint": "Empreintes permettant de vérifier que chaque fichier téléchargé est intact.",
+      "content": "Contenu",
+      "contentComplete": "Archive complète",
+      "contentCustom": "Personnalisée : {modules}"
     }
   },
   "platformExtracts": {
