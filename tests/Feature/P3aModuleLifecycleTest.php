@@ -12,7 +12,6 @@ use App\Core\Models\User;
 use App\Core\Modules\CompanyModule;
 use App\Core\Modules\CompanyModuleActivationReason;
 use App\Core\Modules\ModuleGate;
-use App\Core\Modules\ModuleLifecycle;
 use App\Core\Modules\ModuleLifecycleIntent;
 use App\Core\Modules\ModuleRegistry;
 use App\Core\Modules\PlatformModule;
@@ -311,5 +310,4 @@ class P3aModuleLifecycleTest extends TestCase
         $this->platformAdmin()->postJson("{$base}/logistics_shipments/lifecycle/cancel")->assertOk();
         $this->assertTrue(CompanyModule::where('company_id', $this->company->id)->where('module_key', 'logistics_tracking')->value('is_enabled_for_company'));
     }
-
 }
