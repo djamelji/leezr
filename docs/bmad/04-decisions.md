@@ -38637,6 +38637,8 @@ Memory stays bounded: rows are streamed, and the DSN peak is a single declaratio
 
 This is classified coverage. Technical coverage is the invariant: every column is accounted for. Default coverage is the exported row. What a given recipient actually gets also depends on the exposure policy, the permissions and the perimeter, so not everything classified is delivered.
 
+**Clôture (2026-12-13).** CI distante verte sur `5acaac4a` (run 49114024237 : PHPUnit SQLite, PHPUnit MariaDB, JS) et Build & Deploy DEV vert ; DEV sert `5acaac4a`. Clos sur DEV ; PROD non concernée (NO-GO PROD maintenu).
+
 ### ADR-981 — Lot E: a rejected DSN declaration is never deleted or erased; it is superseded (2026-12-13)
 
 **What happened before.**
@@ -38733,6 +38735,8 @@ Until a reliable mechanism lifts this uncertainty (an append-only record of late
   - a real two-process race on MySQL.
 - `Adr981DsnHistoryArchiveTest` (2 tests) covers the archive.
 - The existing tests that asserted deletion or erasure now assert retention.
+
+**Clôture (2026-12-13).** CI distante verte sur `5acaac4a` (run 49114024237 : PHPUnit SQLite, PHPUnit MariaDB, JS) et Build & Deploy DEV vert ; DEV sert `5acaac4a`. Clos sur DEV ; PROD non concernée (NO-GO PROD maintenu).
 
 ### ADR-982 — Company data extraction: member requests, supervision, Platform view, module selection (2026-12-13)
 
