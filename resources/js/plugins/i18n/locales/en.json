@@ -7570,6 +7570,7 @@
       "fullscreen": "Full screen",
       "fullscreenExit": "Exit full screen",
       "firstPositive": "First positive value over the period: {month}",
+      "overviewTitle": "Overall performance",
       "sceneLabel": "{view} · realtime",
       "axis": {
         "today": "Today",

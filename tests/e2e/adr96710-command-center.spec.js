@@ -197,6 +197,7 @@ test('5. Reverb down : polling fallback said so, facts still arrive ; Reverb bac
   try {
     await expect.poll(() => live(tv), { timeout: 150_000, intervals: [2000] }).not.toBe('live')
     await expect(tv.locator('[data-test="cockpit-live"]')).not.toContainText('LIVE')
+    await expect(tv.locator('.scene-label', { hasText: 'temps réel' })).toHaveCount(0) // found on DEV : never « temps réel » while polling
     await shot(tv, '06-reverb-down-polling')
     payment(companyId, 700)
     await expect(tv.locator('[data-test="cockpit-fact-payment.succeeded"]', { hasText: '7,00' })).toHaveCount(1, { timeout: 40_000 }) // through polling

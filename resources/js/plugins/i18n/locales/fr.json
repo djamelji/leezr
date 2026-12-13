@@ -7570,6 +7570,7 @@
       "fullscreen": "Plein écran",
       "fullscreenExit": "Quitter le plein écran",
       "firstPositive": "Première valeur positive sur la période : {month}",
+      "overviewTitle": "Performance globale",
       "sceneLabel": "{view} · temps réel",
       "axis": {
         "today": "Aujourd'hui",

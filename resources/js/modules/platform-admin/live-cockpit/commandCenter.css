@@ -361,3 +361,18 @@
 @keyframes lcProgress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes lcDraw { from { stroke-dashoffset: 700; } to { stroke-dashoffset: 0; } }
 @keyframes lcFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* a breakdown (companies by status) : each figure in the number style, its status small beside it, on one line */
+.command-center .cc-parts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 calc(16 * var(--u));
+}
+
+.command-center .cc-part-label {
+  margin-inline-start: calc(6 * var(--u));
+  font-size: calc(11 * var(--u));
+  font-weight: 400;
+  letter-spacing: calc(1 * var(--u));
+}

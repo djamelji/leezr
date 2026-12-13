@@ -469,6 +469,7 @@ const entering = m => {
   return r.by_currency ? { ...r, by_currency: Object.fromEntries(Object.entries(r.by_currency).map(([c, n]) => [c, Math.round(n / 100) * 100])) } : r // eslint-disable-line camelcase
 }
 
+// a breakdown (companies by status) : each figure in the mock-up's number style, its status written small beside it
 const tile = m => {
   const unavailable = m.quality === 'unavailable'
   const broken = m.error && m.value === null && m.by_currency === null
@@ -478,6 +479,8 @@ const tile = m => {
     key: m.key,
     label: t(`liveCockpit.metrics.${m.key}.label`),
     value: unavailable || broken ? null : display(m.unit, entering(m)),
+    parts: unavailable || broken || m.unit !== 'breakdown' ? null
+      : Object.entries(m.value || {}).map(([k, n]) => ({ key: k, n: new Intl.NumberFormat(locale.value).format(n), label: te(`liveCockpit.companyStatus.${k}`) ? t(`liveCockpit.companyStatus.${k}`) : k })),
     note: unavailable ? (m.reason && te(`liveCockpit.reasons.${m.reason}`) ? t(`liveCockpit.reasons.${m.reason}`) : t('liveCockpit.value.unavailable'))
       : broken ? t('liveCockpit.value.error')
         : trend ? trend.text
@@ -495,7 +498,10 @@ const sceneLabel = computed(() => {
   if (!v)
     return ''
 
-  return v === 'overview' ? t('liveCockpit.command.section') : t('liveCockpit.command.sceneLabel', { view: t(`liveCockpit.command.views.${v}`) })
+  // « temps réel » only while the realtime connection really is up (LC-2 : polling is never presented as live)
+  const name = v === 'overview' ? t('liveCockpit.command.overviewTitle') : t(`liveCockpit.command.views.${v}`)
+
+  return live.state.status === 'live' ? t('liveCockpit.command.sceneLabel', { view: name }) : name
 })
 
 // the activity scene : registered users (the hero), connections per hour (the bars), recently active accounts (5 min)
@@ -743,7 +749,18 @@ onBeforeUnmount(() => {
                     {{ tl.label }}
                   </div>
                   <div
-                    v-if="tl.value !== null"
+                    v-if="tl.parts && tl.parts.length"
+                    class="num cc-value cc-parts"
+                    data-test="cockpit-value"
+                  >
+                    <span
+                      v-for="p in tl.parts"
+                      :key="p.key"
+                      class="cc-part"
+                    >{{ p.n }}<span class="muted cc-part-label">{{ p.label }}</span></span>
+                  </div>
+                  <div
+                    v-else-if="tl.value !== null"
                     class="num cc-value"
                     data-test="cockpit-value"
                   >
