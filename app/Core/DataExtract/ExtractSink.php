@@ -63,6 +63,9 @@ final class ExtractSink
     /** ADR-974.4 — a CSV beyond this many bytes is cut into parts (the volume target) ; null : never cut */
     public ?int $partBytes = null;
 
+    /** ADR-974.6 — the generation these private files belong to (their directory under ExtractTemp::root()) */
+    public ?string $tempScope = null;
+
     /** ADR-974.2 — cooperative possession check (cheap : SQL at most once per renewal interval). @throws LeaseLost|LeaseDeadline */
     public function checkpoint(): void
     {
@@ -96,8 +99,11 @@ final class ExtractSink
     private function privateFile(): string
     {
         if ($this->dir === null) {
-            $dir = sys_get_temp_dir().'/leezr-extract-'.bin2hex(random_bytes(12));
-            if (! @mkdir($dir, 0700)) {
+            // ADR-974.6 : the engine's own private root, one directory per generation — created only when a file is needed
+            // (a sink used for the document gate alone, at download, never creates one)
+            $scope = $this->tempScope !== null && preg_match(ExtractTemp::SCOPE, $this->tempScope) ? $this->tempScope : ExtractTemp::scopeFor(null, null, null);
+            $dir = ExtractTemp::ensureRoot().'/'.$scope;
+            if (! @mkdir($dir, 0700) && ! (is_dir($dir) && ! is_link($dir))) {
                 throw new ExtractArchiveFailure('extract : private directory could not be created');
             }
             chmod($dir, 0700); // whatever the umask

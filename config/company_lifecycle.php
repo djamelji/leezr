@@ -36,6 +36,19 @@ return [
         'max_attempts' => (int) env('COMPANY_EXPORT_MAX_ATTEMPTS', 3),
         'retry_delays' => [120, 600],
         'retry_jitter_seconds' => (int) env('COMPANY_EXPORT_RETRY_JITTER_SECONDS', 30),
+        // ADR-974.6 (P1c-5.7) — secure cleanup, run by company-exports:reconcile (one engine) : bounded per pass (directories
+        // inspected per physical sweep, seconds of physical work) ; a directory younger than min_age_seconds is never removed ;
+        // a real failure is retried after a capped progressive delay and reported after report_after_failures ; an unsafe
+        // finding is reported at once and kept.
+        'cleanup' => [
+            'batch' => (int) env('COMPANY_EXPORT_CLEANUP_BATCH', 200),
+            'sweep_directories' => (int) env('COMPANY_EXPORT_CLEANUP_SWEEP_DIRECTORIES', 200),
+            'max_seconds' => (int) env('COMPANY_EXPORT_CLEANUP_MAX_SECONDS', 60),
+            'min_age_seconds' => (int) env('COMPANY_EXPORT_CLEANUP_MIN_AGE_SECONDS', 3600),
+            'report_after_failures' => 3,
+            'retry_base_seconds' => 300,
+            'retry_cap_seconds' => 21600,
+        ],
         'lock_retry_seconds' => (int) env('COMPANY_EXPORT_LOCK_RETRY_SECONDS', 45),
         'lock_retry_jitter_seconds' => (int) env('COMPANY_EXPORT_LOCK_RETRY_JITTER_SECONDS', 15),
     ],

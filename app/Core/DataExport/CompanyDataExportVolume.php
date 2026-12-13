@@ -12,13 +12,13 @@ class CompanyDataExportVolume extends Model
 
     public const INDEX = 'index';
 
-    protected $fillable = ['company_data_export_id', 'attempt', 'role', 'number', 'name', 'disk', 'path', 'size_bytes', 'sha256', 'entries'];
+    protected $fillable = ['company_data_export_id', 'attempt', 'role', 'number', 'name', 'disk', 'path', 'size_bytes', 'sha256', 'entries', 'released_at'];
 
     protected $hidden = ['path', 'disk']; // the storage location never leaves the server
 
     protected function casts(): array
     {
-        return ['attempt' => 'integer', 'number' => 'integer', 'size_bytes' => 'integer', 'entries' => 'integer'];
+        return ['attempt' => 'integer', 'number' => 'integer', 'size_bytes' => 'integer', 'entries' => 'integer', 'released_at' => 'datetime'];
     }
 
     public function export(): BelongsTo

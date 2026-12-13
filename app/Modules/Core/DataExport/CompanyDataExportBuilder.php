@@ -53,6 +53,9 @@ class CompanyDataExportBuilder
             ? 'company-exports/'.$this->company->id.'/'.$export->id.'/a'.$lease->attempt.'-'.substr(hash('sha256', $lease->owner), 0, 16)
             : 'company-exports/'.$this->company->id.'/'.$extractId;
         $disk->makeDirectory($base);
+        if ($lease) { // ADR-974.6 : the directory's owner, recorded by the engine itself (crossed with the database by the cleanup)
+            \App\Core\DataExtract\ExtractOwnership::write($disk->path($base), $this->company->id, $export->id, $lease->attempt, substr(hash('sha256', $lease->owner), 0, 16));
+        }
         $cfg = config('company_lifecycle.export');
         $target = (int) ($cfg['volume_target_bytes'] ?? 1 << 30);
         $sink = null;
@@ -64,13 +67,28 @@ class CompanyDataExportBuilder
         $sink = new ExtractSink($volumes);
         $sink->lease = $lease;
         $sink->partBytes = $target;
+        $sink->tempScope = \App\Core\DataExtract\ExtractTemp::scopeFor($lease ? $export->id : null, $lease?->attempt,
+            $lease ? substr(hash('sha256', $lease->owner), 0, 16) : null, $lease ? null : $extractId);
         try {
             return $this->produce($export, $volumes, $base, $sink, $extractId, $startedAt);
         } catch (\Throwable $e) {
             // the attempt stops (lost possession, deadline, limit, withdrawal, failure) : its OWN unpublished files are removed
             // — never another attempt's
             $volumes->abandon();
+            self::dropOwnedDirectory($disk->path($base)); // its marker last : nothing of the attempt left
             throw $e;
+        }
+    }
+
+    /** an attempt directory left holding nothing but its ownership marker : both removed (never anything else) */
+    public static function dropOwnedDirectory(string $absoluteDir): void
+    {
+        $left = array_values(array_diff(@scandir($absoluteDir) ?: [], ['.', '..']));
+        if ($left === [\App\Core\DataExtract\ExtractOwnership::MARKER] && ! is_link($absoluteDir.'/'.$left[0])) {
+            @unlink($absoluteDir.'/'.$left[0]);
+        }
+        if ($left === [] || $left === [\App\Core\DataExtract\ExtractOwnership::MARKER]) {
+            @rmdir($absoluteDir);
         }
     }
 

@@ -37913,3 +37913,86 @@ Lecture des résultats :
 - **interruption RÉELLE** (MySQL) : un processus reçoit SIGKILL après la fermeture de son premier volume ; le noyau libère le verrou ; une réconciliation (autre processus) relance une tentative et nettoie ; une nouvelle livraison (autre processus) publie en tentative 2 ; rien de la tentative 1 n'est publié.
 
 Mutants : 21 mutations du code (budget, classement, jeton, délai, garde d'observation, notification, nettoyage sans verrou ou hors motif, livraison perdue, demande bloquée…), toutes détectées. Les deux survivantes initiales, sur la garde d'observation de settle(), sont détectées par le test du changement concurrent entre l'observation et la transition.
+
+### ADR-974.6 — P1c-5.7 : nettoyage sûr des artefacts de l'extraction (2026-12-13)
+
+**Contexte.** Plusieurs cas laissaient des fichiers sans que rien ne les retire jamais :
+- les tentatives interrompues (ADR-974.5) ;
+- les volumes d'une extraction révoquée ou expirée dont la libération physique n'avait pas abouti ;
+- les fichiers temporaires privés d'une génération tuée, écrits dans le répertoire temporaire du système.
+
+Un nettoyage ne doit cependant jamais pouvoir atteindre un document métier, un chemin hors de son périmètre ni une génération vivante. Architecture validée par ChatGPT, avec corrections.
+
+**Décision.**
+
+1. **Un seul moteur (`CompanyDataExportCleaner`) et quatre sources.** Le moteur est exécuté par `company-exports:reconcile` toutes les cinq minutes et par une livraison qui vient d'acquérir le verrou machine (S1 de son extraction).
+   - **S1 — tentatives interrompues** inscrites dans `abandoned_artifacts`. Une référence invalide (traversée, autre extraction, tentative jamais atteinte) est oubliée et signalée. Une référence qui désigne une tentative publiée est contradictoire : elle est conservée et signalée.
+   - **S2 — fichiers des extractions closes** (REVOKED / EXPIRED / FAILED) : volumes et archives v2 historiques, toujours au travers de `TenantStorage::release`.
+     - `released_at` sur le volume rend la libération idempotente : la société n'est jamais décrémentée deux fois.
+     - Une archive historique `uuid.zip` n'est libérée qu'au-delà de sa fenêtre de disponibilité augmentée d'un jour, et seulement si aucune extraction disponible ne la sert.
+     - S2 n'a pas besoin du verrou : les fichiers d'une extraction close n'appartiennent à aucune génération.
+   - **S3 — balayage physique borné** de `company-exports/<société>/<extraction>/a<n>-<hash>`.
+     - Un curseur persistant `disque|société|extraction` reprend là où la passe précédente s'est arrêtée. Le parcours est limité par un budget de répertoires et une échéance ; un cycle complet repart du début.
+     - Un répertoire n'est supprimé que si sa possession par le moteur est démontrée : son marqueur concorde, ou bien l'extraction existe et a atteint cette tentative.
+     - En sont exclus : un bail vivant, un volume non libéré ou un fichier actif sous le répertoire, un répertoire plus récent que `min_age_seconds`.
+   - **S4 — racine temporaire privée** `data_extract.temp_root`, hors du disque `local` et créée en 0700. Le moteur y écrit par portée `e<id>-a<n>-<hash>` (0700), il la balaie sous le verrou, et tout ce qui n'a pas la forme attendue y est signalé. Les anciens temporaires `leezr-extract-*` du système ne sont que signalés, en dry-run.
+
+2. **Preuve de possession : le marqueur `.leezr-owner.json`** (0600). Il contient la société, l'extraction, la tentative et l'empreinte du propriétaire, et il est écrit dès la création du répertoire de la tentative.
+   - Un marqueur illisible ou en désaccord rend le répertoire « unsafe ».
+   - S'il n'y a ni extraction ni marqueur, la possession n'est pas prouvée (`owner_unproven`) : le répertoire est conservé et signalé.
+
+3. **Suppression sûre (`SafeDirectory`).**
+   - Le moteur ne descend que d'un seul niveau, sans récursion.
+   - Chaque composant du chemin est examiné par `lstat`, et le chemin canonique doit rester sous la racine.
+   - Seuls les noms attendus sont admis : volumes, index, marqueur, temporaires de libzip.
+   - Un lien symbolique, un sous-répertoire, un fichier spécial ou un nom inattendu suffit pour que rien ne soit supprimé.
+   - Entre l'inspection et l'effacement, l'inode de chaque fichier est revérifié ; puis le répertoire est retiré par `rmdir`.
+   - Un document métier (une ligne qui référence le chemin) n'est jamais contourné (`business_reference`).
+
+4. **Révocation atomique.** `revoke()` agit dans une seule transaction :
+   - verrouillage de la ligne ;
+   - inscription du répertoire d'une tentative RUNNING dans `abandoned_artifacts` ;
+   - retrait du bail, ce qui interdit toute publication ;
+   - libération des fichiers publiés.
+
+   Les fichiers d'une génération peut-être encore vivante attendent le verrou machine.
+
+5. **Registre des incidents** `data_extract_cleanup_issues` : un sujet unique (empreinte), la source, la raison, le nombre d'échecs et les dates.
+   - Un échec réel est retenté avec un délai croissant (300 s × 2ⁿ, plafonné à 6 h). Pendant ce délai, le sujet est « reporté », jamais compté comme un nouvel échec.
+   - Après 3 échecs réels, ou dès la première détection d'un cas « unsafe », l'incident est signalé une seule fois (log structuré `data-extract.cleanup.attention`, sans chemin ni donnée personnelle).
+   - La commande sort alors en FAILURE : la santé des automatisations porte l'alerte tant que l'incident n'est pas résolu.
+   - Une passe réussie résout l'incident.
+   - `--acknowledge=<id>` permet seulement d'accuser réception d'UN constat signalé (même sujet, même état, même raison) : il cesse de faire échouer la tâche, rien de plus. **Ce n'est jamais une autorisation de suppression.** L'artefact reste conservé et réinspecté à chaque passe due ; aucune preuve de possession ni protection de chemin n'est contournée. Un constat différent sur le même sujet efface l'accusé et est signalé de nouveau ; un autre sujet n'est jamais couvert. Seul un constat non résolu et déjà signalé peut être accusé, et une seule fois.
+   - Le verrou occupé est un report, jamais un échec.
+
+6. **Dry-run** (`--dry-run`) : il prend les mêmes décisions qu'une passe réelle et ne modifie rien — aucune ligne, aucun fichier, aucun curseur, aucun incident, aucune file. Il sort un résumé JSON par source qui ne contient aucun chemin.
+
+7. **Contrôles de téléchargement inchangés.** `ArchiveConformity` ne crée aucun artefact dans la racine protégée et ne dépend pas du verrou de génération.
+
+**Limites assumées.**
+- S2 libère au fil des passes, par lots de `batch` lignes ; une très grosse purge prend plusieurs passes.
+- S3 ne connaît que la forme `company-exports/<société>/<extraction>/a<n>-<hash>`. Tout autre contenu de `company-exports` est compté « unproven » et jamais touché.
+- Les anciens temporaires `leezr-extract-*` du répertoire système (avant ADR-974.6) ne sont jamais supprimés automatiquement ; leur nombre apparaît dans le dry-run.
+- Un répertoire « unsafe » reste en place jusqu'à l'action d'un opérateur. Le moteur ne tranche jamais un doute.
+- Le verrou machine est local à l'hôte : les sources S1, S3 et S4 supposent que les générations et le nettoyage tournent sur le même hôte (ADR-974.4).
+
+**Preuves** (`Adr974CleanupTest`, 19 tests ; SQLite et MySQL) :
+- S2 : une seule décrémentation, avec idempotence ;
+- crash entre la suppression et la comptabilité, puis entre la comptabilité et l'oubli ;
+- échec réel sur le volume 2 avec délai croissant, puis signalement au 3ᵉ échec, sortie de la commande en FAILURE et résolution ;
+- « unsafe » immédiat ; `--acknowledge` qui ne fait que taire ce constat (fichier conservé sur les passes suivantes ; un constat différent est signalé de nouveau ; un autre sujet n'est pas couvert ; résolution après action de l'opérateur) ;
+- fichier remplacé (autre inode) entre l'inspection et la suppression : suppression arrêtée ;
+- volume d'une extraction close encore servi par une extraction disponible : jamais libéré ;
+- liens symboliques (imbriqué, à la place du répertoire, ou plus haut dans le chemin), refusés au premier contrôle ; sous-répertoire portant un nom attendu ; préfixe voisin ; référence métier ;
+- marqueur absent, en désaccord ou orphelin ; tentative publiée ou future ;
+- archive historique récente ou ancienne ;
+- dry-run : instantané identique de la base et du système de fichiers ;
+- curseur qui dépasse un candidat bloqué, puis nouveau cycle ;
+- S4 sous verrou ;
+- contrôles de téléchargement sans artefact ;
+- révocation pendant une génération ;
+- **interruptions RÉELLES** (MySQL, SIGKILL) :
+  - une génération tuée puis révoquée est nettoyée par un autre processus, temporaires privés compris ;
+  - un nettoyage tué entre la suppression physique et la comptabilité est rattrapé à la passe suivante, avec une seule décrémentation.
+
+Mutants : 33 mutations (liens, sous-répertoires, inode, référence métier, protection des extractions disponibles, `released_at`, âge, validation des références S1, marqueur, dry-run, curseur, délai, signalement, résolution, verrou, S4, santé de la commande, révocation, droits de la racine temporaire, accusé de réception) ; toutes tuées (`scratchpad/mut976.py`).

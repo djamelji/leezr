@@ -23,7 +23,7 @@ final class ExtractCapacity
         $margin = (int) config('company_lifecycle.export.disk_margin_bytes', 0);
         $bytes = (int) ceil($bytes * 1.01) + 65536; // libzip : headers, central directory, an incompressible entry stored
         $exportDir = self::existing($exportDir); // a directory not created yet : measured on its nearest existing parent
-        $temp = sys_get_temp_dir();
+        $temp = self::existing(ExtractTemp::root()); // ADR-974.6 : the engine's private temporary root
         $needs = self::sameFileSystem($exportDir, $temp)
             ? [$exportDir => 2 * $bytes + $margin]
             : [$exportDir => $bytes + $margin, $temp => $bytes + $margin];

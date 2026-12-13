@@ -224,49 +224,41 @@ class CompanyDataExportService
     }
 
     /**
-     * ADR-974.5 — the private directories of interrupted attempts are deleted ONLY while the machine lock is held by the
-     * caller : an attempt still alive (even suspended) holds it, so holding it proves none of them can still use its files.
-     * Deleted first, then forgotten (a crash in between deletes again : idempotent). Never a published file (another path).
+     * ADR-974.5 / 974.6 — the directories of interrupted attempts are deleted ONLY while the machine lock is held by the
+     * caller (an attempt still alive, even suspended, holds it) — through the one cleanup engine (S1 : ownership checked,
+     * one level, never a path followed as is). Deleted first, then forgotten (an interruption deletes again : idempotent).
      */
     public function cleanAbandonedArtifacts(CompanyDataExport $export, \App\Core\DataExtract\ExtractMachineLock $proof): int
     {
-        $fs = Storage::disk($export->disk);
-        $done = 0;
-        foreach ((array) ($export->abandoned_artifacts ?? []) as $dir) {
-            if (is_string($dir) && preg_match('#^company-exports/'.$export->company_id.'/'.$export->id.'/a[0-9]+-[0-9a-f]{16}$#', $dir)) {
-                $fs->deleteDirectory($dir);
-                if ($fs->exists($dir)) {
-                    continue; // kept for the next pass
-                }
-            }
-            DB::transaction(function () use ($export, $dir) {
-                $row = CompanyDataExport::whereKey($export->id)->lockForUpdate()->first(['id', 'abandoned_artifacts']);
-                $left = array_values(array_filter((array) ($row?->abandoned_artifacts ?? []), fn ($d) => $d !== $dir));
-                CompanyDataExport::whereKey($export->id)->update(['abandoned_artifacts' => $left ? json_encode($left) : null]);
-            });
-            $done++;
-        }
-
-        return $done;
+        return app(CompanyDataExportCleaner::class)->cleanAbandoned($export, $proof);
     }
 
-    /** the frequent reconciliation (company-exports:reconcile) : abandoned builds, then — only under the machine lock — their directories */
-    public function reconcile(int $limit = 200): array
+    /**
+     * The frequent reconciliation (company-exports:reconcile, every 5 minutes) : abandoned builds and lost re-attempts are
+     * settled, then the secure cleanup runs (ADR-974.6 — S1 to S4 ; the physical sweeps only under the machine lock).
+     * Dry-run : the candidates of both, nothing changed.
+     */
+    public function reconcile(int $limit = 200, bool $dryRun = false): array
     {
-        $settled = $this->reconcileAbandoned(null, $limit);
-        $cleaned = 0;
+        $settled = $dryRun ? $this->settleCandidates($limit) : $this->reconcileAbandoned(null, $limit);
         $lock = \App\Core\DataExtract\ExtractMachineLock::tryAcquire();
-        if ($lock !== null) {
-            try {
-                foreach (CompanyDataExport::whereNotNull('abandoned_artifacts')->orderBy('id')->limit($limit)->get() as $e) {
-                    $cleaned += $this->cleanAbandonedArtifacts($e, $lock);
-                }
-            } finally {
-                $lock->release();
-            }
+        try {
+            $cleanup = app(CompanyDataExportCleaner::class)->run($lock, $dryRun);
+        } finally {
+            $lock?->release();
         }
 
-        return ['settled' => $settled, 'cleaned' => $cleaned, 'cleanup_deferred' => $lock === null];
+        return ['settled' => $settled, 'cleaned' => array_sum(array_column($cleanup['sources'], 'cleaned')), 'cleanup_deferred' => $lock === null,
+            'dry_run' => $dryRun, 'cleanup' => $cleanup];
+    }
+
+    /** dry-run : the builds the reconciliation WOULD settle (nothing changed) */
+    private function settleCandidates(int $limit): int
+    {
+        $cutoff = now()->subSeconds((new BuildCompanyDataExportJob(0))->timeout + \App\Core\Queue\QueueTopology::MARGIN_SECONDS);
+
+        return CompanyDataExport::where('status', CompanyDataExport::RUNNING)
+            ->where(fn ($q) => $q->where('lease_expires_at', '<', now())->orWhere(fn ($l) => self::historicalStale($l, $cutoff)))->limit($limit)->count();
     }
 
     private static function historicalStale($q, $cutoff)
@@ -462,11 +454,31 @@ class CompanyDataExportService
         return $removed;
     }
 
-    /** ADR-974.4 : revoked first (access closed at once), files released after — a physical failure never restores access */
+    /**
+     * ADR-974.4 : revoked first (access closed at once), files released after — a physical failure never restores access.
+     * ADR-974.6 : a build running at that moment gets its attempt directory recorded in abandoned_artifacts IN THE SAME
+     * write — its publication is refused from then on (fenced), it is never re-queued (not PENDING), every later delivery
+     * finds nothing to claim ; its files are removed only once the machine lock proves it no longer uses them.
+     */
     public function revoke(CompanyDataExport $export): void
     {
-        $path = $export->path;
-        $export->update(['status' => CompanyDataExport::REVOKED, 'path' => null, 'expires_at' => now()]);
+        $path = DB::transaction(function () use ($export) {
+            $row = CompanyDataExport::whereKey($export->id)->lockForUpdate()->first();
+            if (! $row) {
+                return null;
+            }
+            $artifacts = (array) ($row->abandoned_artifacts ?? []);
+            if ($row->status === CompanyDataExport::RUNNING && $row->attempt > 0 && $row->lease_owner !== null) {
+                $dir = self::attemptDir($row->company_id, $row->id, (int) $row->attempt, $row->lease_owner);
+                $artifacts = in_array($dir, $artifacts, true) ? $artifacts : [...$artifacts, $dir];
+            }
+            $path = $row->path;
+            CompanyDataExport::whereKey($row->id)->update(['status' => CompanyDataExport::REVOKED, 'path' => null, 'expires_at' => now(),
+                'lease_owner' => null, 'lease_expires_at' => null, 'abandoned_artifacts' => $artifacts ? json_encode(array_values($artifacts)) : null]);
+
+            return $path;
+        });
+        $export->refresh();
         $this->dropFiles($export, $path);
     }
 
@@ -537,10 +549,18 @@ class CompanyDataExportService
         foreach (array_unique($paths) as $path) {
             if (str_starts_with($path, 'company-exports/'.$e->company_id.'/')) {
                 try {
-                    app(\App\Core\Storage\TenantStorage::class)->release($e->disk, $path); // ADR-963 : deleted, then uncounted (idempotent)
+                    // ADR-963 : deleted, then uncounted (idempotent) ; ADR-974.6 : the volume is marked released only then
+                    if (app(\App\Core\Storage\TenantStorage::class)->release($e->disk, $path)) {
+                        \App\Core\DataExport\CompanyDataExportVolume::where('company_data_export_id', $e->id)->where('path', $path)->whereNull('released_at')->update(['released_at' => now()]);
+                    }
                 } catch (\Throwable $x) {
-                    report($x); // an orphan for the secure cleanup (P1c-5.7) : the export is already closed
+                    report($x); // left to the secure cleanup (ADR-974.6 S2) : the export is already closed
                 }
+            }
+        }
+        foreach (array_unique(array_map('dirname', $paths)) as $dir) {
+            if (preg_match(CompanyDataExportCleaner::ATTEMPT_DIR, $dir)) {
+                CompanyDataExportBuilder::dropOwnedDirectory(Storage::disk($e->disk)->path($dir)); // only its marker left : gone
             }
         }
     }
@@ -553,7 +573,9 @@ class CompanyDataExportService
             $fs->delete($v['path']);
         }
         $dir = dirname($result['path']);
-        if (str_starts_with($dir, 'company-exports/') && $fs->files($dir) === []) {
+        if (preg_match(CompanyDataExportCleaner::ATTEMPT_DIR, $dir)) {
+            CompanyDataExportBuilder::dropOwnedDirectory($fs->path($dir)); // empty but for its marker : both gone (never anything else)
+        } elseif (str_starts_with($dir, 'company-exports/') && $fs->files($dir) === []) {
             $fs->deleteDirectory($dir);
         }
     }

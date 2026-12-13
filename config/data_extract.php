@@ -13,6 +13,10 @@
  */
 
 return [
+    // ADR-974.6 (P1c-5.7) — the engine's private temporary root (never sys_get_temp_dir) : stable, private (0700), outside the
+    // public and release directories, the same for CLI, FPM and workers ; counted by the disk capacity checks
+    'temp_root' => env('DATA_EXTRACT_TEMP_ROOT', storage_path('app/data-extract-tmp')),
+
     'tenant_outside_fk' => [
         'companies' => 'racine du tenant',
         'users' => 'personne membre, via memberships.user_id',
@@ -100,6 +104,7 @@ return [
         'company_dashboard_widget_suggestions' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Dashboard/CompanyDashboardWidgetSuggestion.php', 'reason' => 'suggestion calculée'],
         'company_data_exports' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'les exports eux-mêmes'],
         'company_data_export_volumes' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'les fichiers publiés des exports eux-mêmes (volumes, index)'],
+        'data_extract_cleanup_issues' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/DataExport', 'reason' => 'suivi technique du nettoyage des fichiers d\'extraction (échecs, anomalies), sans donnée métier'],
         'company_event_sequences' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core', 'reason' => 'séquence technique'],
         'company_module_activation_reasons' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Modules', 'reason' => 'raisons d\'activation'],
         'company_module_setups' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Modules', 'reason' => 'état d\'installation'],

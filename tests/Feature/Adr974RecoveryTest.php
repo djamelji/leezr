@@ -161,7 +161,8 @@ class Adr974RecoveryTest extends TestCase
     {
         $e = $this->pending('first');
         $dir = $this->abandoned($e);
-        $this->assertSame(['settled' => 1, 'cleaned' => 1, 'cleanup_deferred' => false], $this->service->reconcile());
+        $r = $this->service->reconcile();
+        $this->assertSame([1, 1, false], [$r['settled'], $r['cleaned'], $r['cleanup_deferred']]);
         $row = $e->fresh();
         $this->assertSame([CompanyDataExport::PENDING, 1, 1, 'abandoned', null, null], [$row->status, $row->attempt, $row->recoveries, $row->last_error, $row->lease_owner, $row->abandoned_artifacts]);
         $this->assertNotSame('first', $row->dispatch_token);
@@ -493,7 +494,8 @@ class Adr974RecoveryTest extends TestCase
             // 2. its lease expires ; the reconciliation (another process) settles it : one re-attempt, the files cleaned
             $db->table('company_data_exports')->where('id', $id)->update(['lease_expires_at' => now()->subSecond()]);
             $run(fn () => file_put_contents(sys_get_temp_dir()."/adr975-$id", json_encode(app(CompanyDataExportService::class)->reconcile())));
-            $this->assertSame(['settled' => 1, 'cleaned' => 1, 'cleanup_deferred' => false], json_decode(file_get_contents(sys_get_temp_dir()."/adr975-$id"), true));
+            $r = json_decode(file_get_contents(sys_get_temp_dir()."/adr975-$id"), true);
+            $this->assertSame([1, 1, false], [$r['settled'], $r['cleaned'], $r['cleanup_deferred']]);
             $row = $db->table('company_data_exports')->find($id);
             $this->assertSame(['pending', 1, 'abandoned'], [$row->status, (int) $row->recoveries, $row->last_error]);
             $this->assertDirectoryDoesNotExist(Storage::disk('local')->path($dir));

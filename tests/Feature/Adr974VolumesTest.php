@@ -243,7 +243,9 @@ class Adr974VolumesTest extends TestCase
         foreach ($rows as $v) {
             $this->assertSame(1, StoredFile::where('path_hash', StoredFile::hashOf('local', $v->path))->where('status', 'active')->count(), $v->name);
         }
-        $this->assertSame([], array_diff($this->exportFiles($e), $rows->pluck('path')->all()), 'no build file left beside the volumes');
+        // no build file left beside the volumes — only the engine's ownership marker (ADR-974.6), never published
+        $dir = dirname($rows->first()->path);
+        $this->assertSame([$dir.'/.leezr-owner.json'], array_values(array_diff($this->exportFiles($e), $rows->pluck('path')->all())), 'no build file left beside the volumes');
     }
 
     public function test_a_large_csv_is_cut_into_complete_parts_with_the_same_header(): void
