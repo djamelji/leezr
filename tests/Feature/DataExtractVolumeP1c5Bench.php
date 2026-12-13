@@ -73,9 +73,14 @@ class DataExtractVolumeP1c5Bench extends TestCase
         // ── the build, as the job runs it ─────────────────────────────────────────────
         $queries = 0;
         $sqlMs = 0.0;
-        DB::listen(function ($q) use (&$queries, &$sqlMs) {
+        $templates = null; // [template => [count, ms]] only while profiling the admission
+        DB::listen(function ($q) use (&$queries, &$sqlMs, &$templates) {
             $queries++;
             $sqlMs += $q->time;
+            if (is_array($templates)) {
+                $t = preg_replace(['/\bin \([^)]*\)/i', '/\d+/', "/'[^']*'/", '/\s+/'], ['in (…)', '?', '?', ' '], $q->sql);
+                $templates[$t] = [($templates[$t][0] ?? 0) + 1, ($templates[$t][1] ?? 0) + $q->time];
+            }
         });
         gc_collect_cycles();
         $rssBefore = getrusage()['ru_maxrss'] * (PHP_OS_FAMILY === 'Darwin' ? 1 : 1024);
@@ -199,10 +204,14 @@ class DataExtractVolumeP1c5Bench extends TestCase
         // exposure, documents, published volume ; without the step-up, a session flag) then the integrity proof of the
         // largest volume (one handle, full SHA-256), the time-to-first-byte a person waits for ──
         $queries = 0;
+        $templates = [];
         $ta = microtime(true);
         $admitted = \App\Modules\Core\DataExport\Download\DownloadAdmission::check($company, $owner, $export->fresh(), $dataVolumes->count() > 1 ? (string) $dataVolumes->sortByDesc('size_bytes')->first()->number : null, null, audit: false, stepUp: false);
         $admission = microtime(true) - $ta;
         $admissionQueries = $queries;
+        uasort($templates, fn ($a, $b) => $b[0] <=> $a[0]);
+        $profile = array_map(fn ($v, $k) => ['count' => $v[0], 'ms' => (int) round($v[1]), 'sql' => mb_substr($k, 0, 160)], array_slice($templates, 0, 12), array_keys(array_slice($templates, 0, 12)));
+        $templates = null;
         $largest = $dataVolumes->sortByDesc('size_bytes')->first();
         $th = microtime(true);
         $opened = \App\Modules\Core\DataExport\Download\VolumeFile::open($largest, $company->id);
@@ -211,7 +220,7 @@ class DataExtractVolumeP1c5Bench extends TestCase
         fclose($opened->handle);
         $secureDownload = ['admitted' => isset($admitted['volume']), 'admission_s' => round($admission, 3), 'admission_queries' => $admissionQueries,
             'largest_volume_mb' => round($largest->size_bytes / 1048576, 1), 'verify_before_first_byte_s' => round($verify, 2),
-            'verify_mb_per_s' => $verify > 0 ? (int) round($largest->size_bytes / 1048576 / $verify) : null];
+            'verify_mb_per_s' => $verify > 0 ? (int) round($largest->size_bytes / 1048576 / $verify) : null, 'admission_profile' => $profile];
         // the P2 contract : one entry of the list (summary check) and the detail (full check), loaded as the API loads them
         foreach (['list' => false, 'detail' => true] as $what => $full) {
             gc_collect_cycles();
