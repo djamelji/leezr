@@ -7331,7 +7331,7 @@
         },
         "collected_daily_30d": {
           "label": "Encaissé par jour (30 jours)",
-          "definition": "Paiements reçus (TTC) par jour calendaire, dans le fuseau de reporting Billing, sur les 30 jours se terminant aujourd'hui (aujourd'hui en cours). Une seule devise : plusieurs devises ne sont jamais additionnées. Ce n'est pas le MRR.",
+          "definition": "Paiements reçus (TTC) par jour calendaire, dans le fuseau de reporting Billing, sur les 30 jours se terminant aujourd'hui (aujourd'hui en cours). Une courbe par devise : plusieurs devises ne sont jamais additionnées ni converties. Ce n'est pas le MRR.",
           "scene": "Revenus encaissés · 30 jours"
         }
       },
@@ -7666,6 +7666,11 @@
         "tabletPortrait": "Tablette portrait",
         "phonePortrait": "Téléphone portrait",
         "phoneLandscape": "Téléphone paysage"
+      },
+      "currencies": {
+        "label": "Devises affichées",
+        "all": "Toutes les devises",
+        "hint": "Chaque devise a son propre chiffre et son propre graphique. Aucune conversion, aucune addition entre devises. Sans choix, toutes les devises sont affichées."
       },
       "orientation": {
         "label": "Orientation de l'écran",

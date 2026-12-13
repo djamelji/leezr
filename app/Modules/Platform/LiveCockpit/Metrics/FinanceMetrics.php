@@ -45,7 +45,7 @@ final class FinanceMetrics
                     return ['value' => $svc->mrrHistory(Plan::all()->keyBy('key')) + ['currency' => $currencies[0] ?? null]];
                 }, 'mrr_history_reconstructed'),
 
-            // Mission 2 — the graph scene : cash received per calendar day (reporting time zone), 30 days, one currency
+            // Mission 2 — the graph scene : cash received per calendar day (reporting time zone), 30 days, one series per currency
             new CockpitMetric('billing.collected_daily_30d', 'finance', 'series', 'days_30', 'canonical', $perm, 'CockpitSeries::collectedDaily30d (ledger CASH payment_received per local day, TTC — source of billing.collected_30d, ADR-968.9)', 300,
                 fn () => CockpitSeries::collectedDaily30d()),
 

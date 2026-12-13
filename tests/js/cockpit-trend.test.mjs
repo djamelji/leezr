@@ -115,3 +115,26 @@ test('celebration details (opt-in) : a single fact carries them, a grouped scene
   q2.push({ id: 'c2', type: 'company.created', details: { company: 'Nova Services' } })
   assert.deepEqual(q2.next().details, { company: 'Nova Services' })
 })
+
+test('multi-currency (option A) : one figure and one graph per currency, never summed, the profile selection kept', async () => {
+  const { splitCurrencies } = await import('../../resources/js/modules/platform-admin/live-cockpit/cockpitTrend.js')
+  const mrr = { key: 'billing.mrr', unit: 'money', by_currency: { EUR: 875000, USD: 120000 }, value: null }
+  const one = { key: 'billing.arr', unit: 'money', by_currency: { EUR: 100 }, value: null }
+  const count = { key: 'companies.active', unit: 'count', value: 12 }
+  const daily = { key: 'billing.collected_daily_30d', unit: 'series', value: { labels: ['a', 'b'], partial_last: true, by_currency: { EUR: { series: [1, 2], currency: 'EUR', total: 3 }, USD: { series: [5, 0], currency: 'USD', total: 5 } } } }
+
+  const all = splitCurrencies([mrr, one, count, daily])
+
+  assert.deepEqual(all.map(m => m.key), ['billing.mrr@EUR', 'billing.mrr@USD', 'billing.arr', 'companies.active', 'billing.collected_daily_30d@EUR', 'billing.collected_daily_30d@USD'])
+  assert.deepEqual(all[1].by_currency, { USD: 120000 }) // its own amount only
+  assert.equal(all[1].baseKey, 'billing.mrr')
+  assert.equal(all[1].currency, 'USD')
+  assert.equal(all[2], one) // one currency : untouched
+  assert.deepEqual(all[5].value, { labels: ['a', 'b'], partial_last: true, series: [5, 0], currency: 'USD', total: 5 }) // its own series
+  assert.equal(all[5].value.by_currency, undefined)
+
+  // the profile's selection : only those currencies (a figure in another currency is not shown at all)
+  const usd = splitCurrencies([mrr, one, count, daily], ['USD'])
+
+  assert.deepEqual(usd.map(m => m.key), ['billing.mrr@USD', 'companies.active', 'billing.collected_daily_30d@USD'])
+})

@@ -7331,7 +7331,7 @@
         },
         "collected_daily_30d": {
           "label": "Collected per day (30 days)",
-          "definition": "Payments received (incl. tax) per calendar day, in the Billing reporting time zone, over the 30 days ending today (today in progress). One currency: several currencies are never added up. This is not the MRR.",
+          "definition": "Payments received (incl. tax) per calendar day, in the Billing reporting time zone, over the 30 days ending today (today in progress). One curve per currency: several currencies are never added up nor converted. This is not the MRR.",
           "scene": "Revenue collected · 30 days"
         }
       },
@@ -7666,6 +7666,11 @@
         "tabletPortrait": "Tablet portrait",
         "phonePortrait": "Phone portrait",
         "phoneLandscape": "Phone landscape"
+      },
+      "currencies": {
+        "label": "Currencies shown",
+        "all": "All currencies",
+        "hint": "Each currency has its own figure and its own graph. No conversion, no sum across currencies. With no choice, every currency is shown."
       },
       "orientation": {
         "label": "Screen orientation",

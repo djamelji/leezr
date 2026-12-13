@@ -407,4 +407,24 @@ class Adr96711RemoteConfigurationTest extends TestCase
             ->assertJsonPath('effective.orientation.mode', 'landscape')->assertJsonPath('effective.orientation.rotate', true);
         $this->as($op)->putJson($url, ['overrides' => ['orientation' => null]])->assertOk()->assertJsonPath('effective.orientation.mode', 'portrait');
     }
+
+    public function test_the_profile_chooses_the_currencies_shown_all_by_default_bounded_and_never_a_capability(): void
+    {
+        $op = $this->operator(['view_live_cockpit', 'manage_devices', 'view_devices', 'view_companies']);
+        [$device, $access] = $this->paired($op, ['companies.total']);
+        $url = "/api/platform/devices/{$device->public_id}/presentation";
+
+        // every currency by default (owner arbitration, multi-currency option A)
+        $this->assertSame([], $this->asDevice($access)->getJson('/api/device/config')->json('config.currencies.selected'));
+
+        // ISO 4217 codes only, normalised (upper case, no duplicate)
+        $this->as($op)->postJson('/api/platform/live-cockpit/profiles', ['name' => 'Devises', 'settings' => ['currencies' => ['selected' => ['eur', 'not-a-code']]]])->assertStatus(422);
+        $profile = $this->as($op)->postJson('/api/platform/live-cockpit/profiles', ['name' => 'Devises', 'settings' => ['currencies' => ['selected' => ['usd', 'EUR', 'USD']]]])
+            ->assertCreated()->json('profile.id');
+        $this->as($op)->putJson($url, ['profile' => $profile])->assertOk()->assertJsonPath('effective.currencies.selected', ['USD', 'EUR']);
+        $this->assertSame(['USD', 'EUR'], $this->asDevice($access)->getJson('/api/device/config')->json('config.currencies.selected'));
+
+        // presentation only : choosing a currency never grants a money indicator
+        $this->assertSame(['companies.total'], collect($this->asDevice($access)->getJson('/api/device/cockpit/metrics')->json('metrics'))->pluck('key')->all());
+    }
 }

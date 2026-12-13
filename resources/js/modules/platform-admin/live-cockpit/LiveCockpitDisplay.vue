@@ -19,7 +19,7 @@ import { useCockpitFormat } from './useCockpitFormat'
 import { isNight, withDefaults } from './cockpitSettings'
 import { useCelebrationSound } from './useCelebrationSound'
 import { createCelebrationQueue } from './celebrationQueue'
-import { drawable, exploitable, lastVariation, scaleMetric } from './cockpitTrend'
+import { drawable, exploitable, lastVariation, scaleMetric, splitCurrencies } from './cockpitTrend'
 import CockpitTrendScene from './CockpitTrendScene.vue'
 import CockpitCelebrationScene from './CockpitCelebrationScene.vue'
 import CockpitActivityScene from './CockpitActivityScene.vue'
@@ -86,7 +86,7 @@ const activityPick = list => ({
 // the overview : the headline figures first ; a screen granted few of them (the owner's iPhone : one) completes it with its
 // other figures — never the session ones (activity family, not a presence) — so it is a page of big figures, not one
 const overviewPick = list => {
-  const head = HEADLINE.map(k => list.find(m => m.key === k)).filter(Boolean)
+  const head = HEADLINE.flatMap(k => list.filter(m => (m.baseKey || m.key) === k)) // a figure in two currencies : both
 
   return [...head, ...figures(list).filter(m => !head.includes(m) && m.family !== 'activity')].slice(0, 4)
 }
@@ -95,7 +95,7 @@ const VIEWS = [
   { key: 'overview', pick: overviewPick },
 
   // the revenue collected first (the mock-up's scene 02), then the other real series
-  { key: 'trends', pick: list => list.filter(m => isSeries(m) && m.key !== ACTIVITY.hourly && exploitable(m)).sort((a, b) => (b.key === 'billing.collected_daily_30d') - (a.key === 'billing.collected_daily_30d')) },
+  { key: 'trends', pick: list => list.filter(m => isSeries(m) && m.key !== ACTIVITY.hourly && exploitable(m)).sort((a, b) => ((b.baseKey || b.key) === 'billing.collected_daily_30d') - ((a.baseKey || a.key) === 'billing.collected_daily_30d')) },
   { key: 'commercial', pick: list => figures(list).filter(m => m.family === 'commercial') },
   { key: 'finance', pick: list => figures(list).filter(m => m.family === 'finance') },
   { key: 'activity', pick: list => figures(list).filter(m => m.family === 'activity') },
@@ -249,7 +249,8 @@ const liveStatus = computed(() => {
 // Each view gives one or more scenes, as in the owner's mock-up : the figures by pages of FOUR (its 2 × 2 grid — more
 // indicators never squeeze the composition, they get another page), a scene per real series (the graph), the activity
 // scene when its hourly series is granted. The operator's order / hidden views (LC-4) still apply.
-const shownList = computed(() => metrics.value.map(m => shown.value[m.key] || m))
+// multi-currency (owner, option A) : one figure / one graph per currency, the profile's currencies only, never summed
+const shownList = computed(() => splitCurrencies(metrics.value.map(m => shown.value[m.key] || m), settings.value.currencies?.selected || []))
 const byKey = computed(() => new Map(shownList.value.map(m => [m.key, m])))
 const PAGE = 4
 
@@ -479,8 +480,11 @@ const clock = computed(() => new Intl.DateTimeFormat(locale.value, { hour: '2-di
 const TREND_SOURCE = { 'billing.mrr': 'billing.mrr_history' }
 
 const trendOf = m => {
-  const src = TREND_SOURCE[m.key] && metrics.value.find(x => x.key === TREND_SOURCE[m.key])
-  if (!src || !drawable(src))
+  const base = m.baseKey || m.key
+  const src = TREND_SOURCE[base] && metrics.value.find(x => x.key === TREND_SOURCE[base])
+
+  // a figure in one currency is compared only with a series in that same currency
+  if (!src || !drawable(src) || (m.currency && src.value?.currency !== m.currency))
     return null
   const variation = lastVariation(src.value.series)
   if (variation === null)
@@ -523,7 +527,7 @@ const tile = m => {
 
   return {
     key: m.key,
-    label: t(`liveCockpit.metrics.${m.key}.label`),
+    label: m.currency ? `${t(`liveCockpit.metrics.${m.baseKey}.label`)} · ${m.currency}` : t(`liveCockpit.metrics.${m.key}.label`),
     value: unavailable || broken ? null : display(m.unit, entering(m)),
     parts: unavailable || broken || m.unit !== 'breakdown' ? null
       : Object.entries(m.value || {}).map(([k, n]) => ({ key: k, n: new Intl.NumberFormat(locale.value).format(n), label: te(`liveCockpit.companyStatus.${k}`) ? t(`liveCockpit.companyStatus.${k}`) : k })),
@@ -533,7 +537,7 @@ const tile = m => {
           : [m.quality === 'estimated' ? t('liveCockpit.quality.estimated') : '', m.period !== 'instant' && te(`liveCockpit.period.${m.period}`) ? t(`liveCockpit.period.${m.period}`) : ''].filter(Boolean).join(' · '),
     tone: unavailable || broken ? 'muted' : trend && !trend.flat ? (trend.up ? 'green' : 'red') : 'purple',
     trend: Boolean(trend),
-    moving: moving.value.has(m.key),
+    moving: moving.value.has(m.baseKey || m.key),
   }
 }
 

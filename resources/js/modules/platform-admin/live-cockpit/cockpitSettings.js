@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   night: { enabled: false, start: '22:00', end: '07:00', timezone: 'Europe/Paris', dim: 60, animations: false, sounds: false },
   wake_lock: { enabled: true },
   orientation: { mode: 'auto', rotate: false }, // auto | portrait | landscape ; rotate : quarter turn where no lock (explicit)
+  currencies: { selected: [] }, // ISO 4217 codes shown — empty : all ; each currency on its own, never summed
 })
 
 export const ORIENTATIONS = ['auto', 'portrait', 'landscape']

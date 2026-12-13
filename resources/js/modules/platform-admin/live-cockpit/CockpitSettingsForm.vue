@@ -44,8 +44,18 @@ const toggle = (group, key, shown) => {
 }
 
 const set = (group, key, value) => {
-  settings.value = { ...settings.value, [group]: { ...settings.value[group], [key]: value } }
+  settings.value = { ...settings.value, [group]: { ...(settings.value[group] || {}), [key]: value } }
 }
+
+// ISO 4217 codes the browser knows (a currency the platform never received simply shows nothing)
+const currencies = (() => {
+  try {
+    return Intl.supportedValuesOf('currency')
+  }
+  catch {
+    return ['CAD', 'CHF', 'EUR', 'GBP', 'MAD', 'USD']
+  }
+})()
 
 const timezones = (() => {
   try {
@@ -169,6 +179,30 @@ const timezones = (() => {
           </template>
         </VListItem>
       </VList>
+    </section>
+
+    <!-- currencies (owner, multi-currency option A) : each currency on its own figure / graph ; none chosen = all -->
+    <section
+      v-if="has('display') || has('currencies')"
+      data-test="settings-currencies"
+    >
+      <p class="text-body-1 mb-1">
+        {{ t('liveCockpit.profiles.currencies.label') }}
+      </p>
+      <AppAutocomplete
+        :model-value="settings.currencies?.selected || []"
+        :items="currencies"
+        multiple
+        chips
+        closable-chips
+        :placeholder="t('liveCockpit.profiles.currencies.all')"
+        :disabled="disabled"
+        data-test="settings-currencies-selected"
+        @update:model-value="v => set('currencies', 'selected', v || [])"
+      />
+      <p class="text-body-2 text-medium-emphasis mt-2 mb-0">
+        {{ t('liveCockpit.profiles.currencies.hint') }}
+      </p>
     </section>
 
     <!-- behaviour -->

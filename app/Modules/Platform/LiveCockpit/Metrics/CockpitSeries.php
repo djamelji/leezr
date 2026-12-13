@@ -15,9 +15,10 @@ use Illuminate\Support\Facades\DB;
  *
  *  - collectedDaily30d : cash received (ledger CASH payment_received, TTC — the canonical source of billing.collected_30d
  *    and billing.collected_month, ADR-968.9) per CALENDAR DAY in the billing reporting time zone, the 30 days ending
- *    today (today partial, said so). One currency : several currencies are never summed nor converted — the series is
- *    then unavailable (multi_currency_not_split), as billing.mrr_history. The comparison is the previous 30 complete
- *    days ; no variation when that total is 0. It is NOT the MRR (recurring) : collected cash only.
+ *    today (today partial, said so). Several currencies are never summed nor converted : each has its OWN series, total
+ *    and comparison under `by_currency` (owner arbitration, multi-currency option A — one graph per currency, its own
+ *    scale) ; one currency keeps the flat shape. The comparison is the previous 30 complete days ; no variation when
+ *    that total is 0. It is NOT the MRR (recurring) : collected cash only.
  *  - loginsHourly24h : SUCCESSFUL sign-ins of company users (company audit log auth.login) per HOUR, the 24 hours ending
  *    with the current one, labelled in the reporting time zone (a DST change shows two « 02:00 » or none : real hours).
  *    Counts only, no identifier ever leaves. Connections, NOT distinct people. An hour before the first sign-in ever
@@ -42,37 +43,47 @@ final class CockpitSeries
             ->where('recorded_at', '>=', $previous->utc())->where('recorded_at', '<=', $now->utc())
             ->get(['recorded_at', 'debit', 'currency']);
 
-        $currencies = $rows->map(fn ($r) => strtoupper((string) $r->currency))->unique()->values();
-        if ($currencies->count() > 1) {
-            return ['quality' => 'unavailable', 'reason' => 'multi_currency_not_split'];
-        }
-
         $days = [];
         for ($d = $from; $d->lte($now); $d = $d->addDay()) {
             $days[$d->toDateString()] = 0;
         }
-        $previousTotal = 0;
+
+        // one series per currency, never mixed
+        $per = [];
         foreach ($rows as $r) {
+            $currency = strtoupper((string) $r->currency);
+            $per[$currency] ??= ['days' => $days, 'previous' => 0];
             $at = CarbonImmutable::parse($r->recorded_at, 'UTC')->setTimezone($tz);
             $cents = (int) round((float) $r->debit);
             if ($at->lt($from)) {
-                $previousTotal += $cents;
-            } elseif (isset($days[$at->toDateString()])) {
-                $days[$at->toDateString()] += $cents;
+                $per[$currency]['previous'] += $cents;
+            } elseif (isset($per[$currency]['days'][$at->toDateString()])) {
+                $per[$currency]['days'][$at->toDateString()] += $cents;
             }
         }
-        $total = array_sum($days);
+        if ($per === []) {
+            $per[self::platformCurrency() ?? ''] = ['days' => $days, 'previous' => 0];
+        }
+        ksort($per);
 
-        return ['value' => [
-            'labels' => array_keys($days),
-            'series' => array_values($days),
-            'currency' => $currencies->first() ?? self::platformCurrency(),
-            'total' => $total,
-            'previous_total' => $previousTotal,
-            'variation' => $previousTotal > 0 ? round(($total - $previousTotal) / $previousTotal * 100, 1) : null,
-            'partial_last' => true,
-            'timezone' => $tz,
-        ]];
+        $one = function (string $currency, array $c): array {
+            $total = array_sum($c['days']);
+
+            return [
+                'series' => array_values($c['days']),
+                'currency' => $currency !== '' ? $currency : null,
+                'total' => $total,
+                'previous_total' => $c['previous'],
+                'variation' => $c['previous'] > 0 ? round(($total - $c['previous']) / $c['previous'] * 100, 1) : null,
+            ];
+        };
+        $common = ['labels' => array_keys($days), 'partial_last' => true, 'timezone' => $tz];
+
+        if (count($per) === 1) {
+            return ['value' => $common + $one((string) array_key_first($per), $per[array_key_first($per)])];
+        }
+
+        return ['value' => $common + ['by_currency' => array_combine(array_keys($per), array_map($one, array_keys($per), $per))]];
     }
 
     /** @return array{value: array} */

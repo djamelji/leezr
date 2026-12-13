@@ -100,12 +100,28 @@ class M2CockpitSeriesTest extends TestCase
         $this->assertSame('EUR', $v['currency']); // the platform currency, no payment yet
     }
 
-    public function test_several_currencies_are_never_summed_nor_converted(): void
+    public function test_several_currencies_each_have_their_own_series_never_summed_nor_converted(): void
     {
         $this->cash(1000, now()->subDays(2)->toDateTimeString(), 'EUR');
-        $this->cash(1000, now()->subDays(3)->toDateTimeString(), 'USD');
+        $this->cash(2500, now()->subDays(3)->toDateTimeString(), 'EUR');
+        $this->cash(700, now()->subDays(3)->toDateTimeString(), 'USD');
+        $this->cash(400, now()->subDays(40)->toDateTimeString(), 'USD'); // the window before : USD's own comparison
 
-        $this->assertSame(['quality' => 'unavailable', 'reason' => 'multi_currency_not_split'], CockpitSeries::collectedDaily30d());
+        $v = CockpitSeries::collectedDaily30d()['value'];
+
+        // one series per currency (owner arbitration, option A) : its own total, its own comparison — never a sum
+        $this->assertArrayNotHasKey('series', $v);
+        $this->assertArrayNotHasKey('currency', $v);
+        $this->assertSame(['EUR', 'USD'], array_keys($v['by_currency']));
+        $this->assertCount(CockpitSeries::DAYS, $v['labels']);
+        $this->assertSame(3500, $v['by_currency']['EUR']['total']);
+        $this->assertSame(3500, array_sum($v['by_currency']['EUR']['series']));
+        $this->assertNull($v['by_currency']['EUR']['variation']); // nothing the 30 days before in EUR
+        $this->assertSame(700, $v['by_currency']['USD']['total']);
+        $this->assertSame(400, $v['by_currency']['USD']['previous_total']);
+        $this->assertSame(75.0, $v['by_currency']['USD']['variation']);
+        $this->assertSame('USD', $v['by_currency']['USD']['currency']);
+        $this->assertCount(CockpitSeries::DAYS, $v['by_currency']['USD']['series']);
     }
 
     public function test_logins_hourly_counts_successful_sign_ins_only_and_leaves_uncovered_hours_null(): void

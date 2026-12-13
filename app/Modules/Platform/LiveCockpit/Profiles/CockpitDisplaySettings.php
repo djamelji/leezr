@@ -14,13 +14,15 @@ namespace App\Modules\Platform\LiveCockpit\Profiles;
  *   orientation: auto | portrait | landscape — the screen locks its orientation where the browser allows it (full
  *                screen) ; `rotate` (OFF by default, explicit choice) turns the Command Center a quarter where it cannot
  *                lock (a wall TV mounted vertically) — never imposed (iPhone safe areas, touch)
+ *   currencies : the currencies a money figure / graph is shown in (ISO 4217) — empty = all ; each currency is shown on
+ *                its own, never summed nor converted (owner arbitration, multi-currency option A)
  * Presentation only : nothing here grants a metric. Values are bounded ; anything unknown is dropped.
  */
 final class CockpitDisplaySettings
 {
     public const VIEWS = ['overview', 'trends', 'commercial', 'finance', 'activity', 'systems']; // trends : Mission 2 immersive redesign
 
-    public const GROUPS = ['display', 'views', 'rotation', 'animations', 'sounds', 'night', 'wake_lock', 'orientation'];
+    public const GROUPS = ['display', 'views', 'rotation', 'animations', 'sounds', 'night', 'wake_lock', 'orientation', 'currencies'];
 
     public const ORIENTATIONS = ['auto', 'portrait', 'landscape']; // Mission 2 : orientation of the screen
 
@@ -35,6 +37,7 @@ final class CockpitDisplaySettings
             'night' => ['enabled' => false, 'start' => '22:00', 'end' => '07:00', 'timezone' => self::defaultTimezone(), 'dim' => 60, 'animations' => false, 'sounds' => false],
             'wake_lock' => ['enabled' => true],
             'orientation' => ['mode' => 'auto', 'rotate' => false],
+            'currencies' => ['selected' => []],
         ];
     }
 
@@ -78,6 +81,8 @@ final class CockpitDisplaySettings
             'wake_lock' => ['enabled' => $bool($g('wake_lock')['enabled'], true)],
             'orientation' => ['mode' => in_array($g('orientation')['mode'], self::ORIENTATIONS, true) ? $g('orientation')['mode'] : 'auto',
                 'rotate' => $bool($g('orientation')['rotate'], false)],
+            'currencies' => ['selected' => array_slice(array_values(array_unique(array_filter(array_map(
+                fn ($c) => is_string($c) ? strtoupper(trim($c)) : '', (array) $g('currencies')['selected']), fn ($c) => preg_match('/^[A-Z]{3}$/', $c) === 1))), 0, 20)],
         ];
     }
 
@@ -94,6 +99,7 @@ final class CockpitDisplaySettings
                 'timezone' => ['sometimes', 'timezone:all'], 'dim' => ['sometimes', 'integer', 'min:0', 'max:90'], 'animations' => ['sometimes', 'boolean'], 'sounds' => ['sometimes', 'boolean']],
             'wake_lock' => ['enabled' => ['sometimes', 'boolean']],
             'orientation' => ['mode' => ['sometimes', 'string', 'in:'.implode(',', self::ORIENTATIONS)], 'rotate' => ['sometimes', 'boolean']],
+            'currencies' => ['selected' => ['sometimes', 'array', 'max:20'], 'selected.*' => ['string', 'regex:/^[A-Za-z]{3}$/']],
         ];
     }
 

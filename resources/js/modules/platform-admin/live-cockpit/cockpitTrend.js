@@ -134,3 +134,39 @@ export function exploitable(metric) {
 
 /** A late start (three zero months or more before the first positive one) is said, factually — never as « the first revenue ever ». */
 export const LATE_START_MIN = 3
+
+/**
+ * Owner arbitration (multi-currency, option A) : a money figure or a money series in SEVERAL currencies becomes one
+ * indicator PER currency — its own figure, its own graph and scale — never a sum, never a conversion. `selected`
+ * (ISO 4217, from the profile ; empty = all) keeps only those currencies. One currency : the metric as it is.
+ * Each part keeps the original `key` in `baseKey` (its label, its permission) and says its `currency`.
+ */
+export function splitCurrencies(list, selected = []) {
+  const wanted = c => !selected?.length || selected.includes(c)
+  const out = []
+
+  for (const m of list || []) {
+    const money = m?.unit === 'money' && m.by_currency && typeof m.by_currency === 'object' ? Object.keys(m.by_currency) : null
+    const series = m?.unit === 'series' && m.value?.by_currency && typeof m.value.by_currency === 'object' ? Object.keys(m.value.by_currency) : null
+    const currencies = money || series
+
+    if (!currencies || (currencies.length <= 1 && !selected?.length)) {
+      out.push(m)
+      continue
+    }
+    for (const c of currencies.filter(wanted)) {
+      const part = { ...m, key: `${m.key}@${c}`, baseKey: m.key, currency: c }
+
+      if (money)
+        part.by_currency = { [c]: m.by_currency[c] } // eslint-disable-line camelcase
+      else {
+        const { by_currency: all, ...common } = m.value // eslint-disable-line camelcase
+
+        part.value = { ...common, ...all[c] }
+      }
+      out.push(part)
+    }
+  }
+
+  return out
+}

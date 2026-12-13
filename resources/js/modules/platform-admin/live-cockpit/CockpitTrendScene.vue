@@ -121,9 +121,12 @@ onBeforeUnmount(() => {
 const amount = computed(() => lastValue.value === null ? '—' : money(rise.value < 1 ? Math.round((lastValue.value * rise.value) / 100) * 100 : lastValue.value))
 
 const title = computed(() => {
-  const key = `liveCockpit.metrics.${props.metric.key}.scene`
+  const base = props.metric.baseKey || props.metric.key
+  const key = `liveCockpit.metrics.${base}.scene`
+  const name = te(key) ? t(key) : t(`liveCockpit.metrics.${base}.label`)
 
-  return te(key) ? t(key) : t(`liveCockpit.metrics.${props.metric.key}.label`)
+  // one graph per currency (owner, multi-currency option A) : its currency said in its title
+  return props.metric.currency ? `${name} · ${props.metric.currency}` : name
 })
 
 // the axis : the series' own first point, thirds and last ; « today » / « this month » for the last

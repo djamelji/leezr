@@ -37,7 +37,34 @@ const CONFIGS = [
   { name: '1-indicateur', keys: ['devices.online'] },
   { name: '2-indicateurs', keys: ['devices.online', 'sessions.platform_5m'] },
   { name: '3-indicateurs', keys: ['devices.online', 'sessions.platform_5m', 'subscriptions.churn_30d'] },
+  // multi-currency (owner arbitration, option A) : the clone only has euros, so the money values are ISOLATED TEST
+  // FIXTURES injected in this browser only (never written, never served) — one figure and one graph per currency
+  { name: 'multi-devises', keys: ['billing.invoiced_30d', 'billing.collected_month', 'billing.collected_daily_30d', 'devices.online'], fixture: true },
 ]
+
+const DAYS = Array.from({ length: 30 }, (_, i) => { const d = new Date()
+  d.setDate(d.getDate() - (29 - i))
+
+  return d.toISOString().slice(0, 10) })
+const curve = (base, k) => Array.from({ length: 30 }, (_, i) => Math.round(base * (0.6 + 0.4 * Math.sin((i + k) / 5) ** 2)) * 100)
+const MULTI = {
+  'billing.invoiced_30d': { by_currency: { EUR: 2485000, USD: 1242000, MAD: 18500000 }, value: null },
+  'billing.collected_month': { by_currency: { EUR: 1248000, USD: 640000 }, value: null },
+  'billing.collected_daily_30d': { value: { labels: DAYS, partial_last: true, by_currency: {
+    EUR: { series: curve(400, 0), currency: 'EUR', total: curve(400, 0).reduce((a, b) => a + b, 0), previous_total: 0, variation: null },
+    USD: { series: curve(200, 7), currency: 'USD', total: curve(200, 7).reduce((a, b) => a + b, 0), previous_total: 0, variation: null },
+  } } },
+}
+
+async function multiCurrency(page) {
+  await page.route('**/api/device/cockpit/metrics', async route => {
+    const res = await route.fetch()
+    const body = await res.json()
+
+    body.metrics = body.metrics.map(m => (MULTI[m.key] ? { ...m, ...MULTI[m.key], quality: 'canonical', error: null, reason: null, freshness: 'fresh' } : m))
+    await route.fulfill({ response: res, json: body })
+  })
+}
 const SIZES = [
   { name: 'portrait', size: { width: 390, height: 844 } },
   { name: 'paysage', size: { width: 844, height: 390 } },
@@ -66,6 +93,8 @@ for (const c of CONFIGS) {
 
     page.on('pageerror', e => errors.push(String(e)))
     page.setDefaultTimeout(30_000)
+    if (c.fixture)
+      await multiCurrency(page)
 
     // pairing, with exactly these capabilities
     await page.goto('/display', { waitUntil: 'networkidle' })
@@ -90,6 +119,14 @@ for (const c of CONFIGS) {
 
     await expect(screen).toBeVisible({ timeout: 60_000 })
     await expect.poll(async () => ((await screen.getAttribute('data-views')) || '').length, { timeout: 30_000 }).toBeGreaterThan(0)
+
+    if (c.fixture) {
+      // each currency on its own : never a joined « € · $ » figure, never a sum ; one graph per currency
+      await expect.poll(() => page.locator('.cc-label').allInnerTexts(), { timeout: 30_000 }).toEqual(expect.arrayContaining([expect.stringMatching(/· EUR$/)]))
+      for (const v of await page.locator('[data-test="cockpit-value"]').allInnerTexts())
+        expect(v, 'one currency per figure').not.toMatch(/·/)
+      expect(await screen.getAttribute('data-scenes')).not.toBe('1')
+    }
 
     // a screen nobody touches : no controls
     await controlsHidden(page)
@@ -135,6 +172,9 @@ for (const c of CONFIGS) {
         expect(m.pageScrolls, `${c.name} ${s.name} ${v} : the page never scrolls`).toBe(false)
         expect(m.overflowing, `${c.name} ${s.name} ${v} : no figure overflows its box`).toEqual([])
         await page.screenshot({ path: `${OUT}/apres-${c.name}-${s.name}-${v}.png` })
+        if (c.fixture && v === 'trends') // the first graph is ONE currency's, with its own scale
+          await expect(page.locator('[data-test="cockpit-trend"]')).toHaveAttribute('data-metric', /^billing\.collected_daily_30d@(EUR|USD)$/)
+
       }
     }
     await browser.close()
