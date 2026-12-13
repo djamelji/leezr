@@ -51,12 +51,14 @@ class EnsureCompanyAccess
 
         // P3-b — a route DECLARED as a historical read of its module (module.history) stays open for an archived module ;
         // the route's own permission and every other check still apply after this one
-        if ($ability === 'use-module' && $key && ! CompanyAccess::can($user, $company, $ability, $context)
+        // (evaluated once : the access check is not repeated on every gated request)
+        $allowed = CompanyAccess::can($user, $company, $ability, $context);
+        if (! $allowed && $ability === 'use-module' && $key
             && \App\Core\Modules\ModuleHistoryAccess::allows($request, $company, $key)) {
             return $next($request);
         }
 
-        if (!CompanyAccess::can($user, $company, $ability, $context)) {
+        if (! $allowed) {
             $message = match ($ability) {
                 // ADR-970.3 — in the person's language, never a permission key (the key stays in `debug`, debug only)
                 'access-surface' => __('access.surface_restricted'),
