@@ -67,6 +67,9 @@ class TenantScopeBypassGuardTest extends TestCase
         // le passage en perte d'une facture est une mutation Platform qui verrouille et relit la facture — revu.
         'app/Core/Billing/ReadModels/FinanceReconciliationService.php',
         'app/Core/Billing/AdminAdvancedMutationService.php',
+        // Mission 2 (Live Cockpit) : a celebration's optional details are a Platform read (the fact's own payment /
+        // subscription, then its company), served only to a screen holding the matching capability — revu.
+        'app/Modules/Platform/LiveCockpit/Live/CockpitCelebrationDetails.php',
     ];
 
     public function test_no_new_uncontrolled_scope_bypass(): void
