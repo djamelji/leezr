@@ -7725,7 +7725,8 @@
         "commercial": "Companies and subscriptions",
         "activity": "Users and sign-ins",
         "infrastructure": "Devices and systems"
-      }
+      },
+      "profileChosenWithContent": "The profile is chosen with the indicators, in the form above."
     },
     "celebrate": {
       "companies": "+1 CUSTOMER | +{n} CUSTOMERS",
@@ -8038,7 +8039,13 @@
       "preview": "Display preview"
     },
     "content": {
-      "proposed": "This screen shows nothing yet: the indicators of its profile « {profile} » are ticked. Confirm with your code."
+      "proposed": "This screen shows nothing yet: the indicators of its profile « {profile} » are ticked. Confirm with your code.",
+      "profile": "Display profile",
+      "profileHint": "Choosing a profile ticks its indicators; you confirm everything at once.",
+      "newAccess": "{count} new indicator to authorise | {count} new indicators to authorise",
+      "toConfigure": "Content: to configure",
+      "configure": "Configure the display",
+      "emptyHint": "This screen is connected but shows no indicator yet."
     }
   },
   "documents": {

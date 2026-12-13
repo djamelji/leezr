@@ -244,7 +244,6 @@ for (const c of CONFIGS) {
         expect(m.figureHeights[0], `${s.name} : a hero, not a small figure`).toBeGreaterThan(s.height * 0.25)
       }
     }
-    await browser.close()
 
     // administration from the device list, without detours : its profile, its configuration, direct shortcuts
     await op.goto('/platform/live-cockpit/devices', { waitUntil: 'networkidle' })
@@ -263,8 +262,8 @@ for (const c of CONFIGS) {
     await op.goBack()
     await op.locator('tr', { hasText: `M2 TV ${c.name}` }).first().locator('[data-test^="device-row-menu-"]').click()
     await op.locator('.v-overlay--active [data-test="device-shortcut-profile"]').click()
-    await expect(op).toHaveURL(/\/content#device-presentation$/)
-    await expect(op.locator('#device-presentation')).toBeInViewport({ timeout: 15_000 })
+    await expect(op).toHaveURL(/\/content#device-content$/) // the profile is chosen with its indicators, in one form
+    await expect(op.locator('#device-content')).toBeInViewport({ timeout: 15_000 })
 
     // a Leezr profile : fixed name, never deleted, « Restaurer les paramètres d'origine » once modified
     await op.goto('/platform/live-cockpit/profiles', { waitUntil: 'networkidle' })
@@ -273,19 +272,49 @@ for (const c of CONFIGS) {
     await expect(op.locator('[data-test="profile-delete"]')).toHaveCount(0)
     await expect(op.locator('[data-test="profile-name"] input')).toBeDisabled()
 
-    // owner on DEV : a screen paired with NO indicator (its profile is not a right) — its content page must show the
-    // indicators, those of its profile already ticked, ready to confirm with the code (the card was once hidden)
+    // owner on DEV — exactly his TV : connected, a profile, but NO indicator (a profile is not a right). It must say
+    // « Contenu : à configurer » and one form must give it a profile AND its indicators, confirmed once, then the
+    // screen shows them by itself — no re-pairing, no second path (ChatGPT GO A)
     if (c.keys.length === 1) {
       const id = recipePhp(String.raw`<?php
 $d = \App\Core\Devices\Models\Device::where('name', 'M2 TV ${c.name}')->where('status', 'active')->latest('id')->firstOrFail();
-$d->forceFill(['capabilities' => ['device.heartbeat', 'device.config.read']])->save();
+$d->forceFill(['capabilities' => ['device.heartbeat', 'device.config.read'], 'config_version' => $d->config_version + 1])->save();
 echo $d->public_id;`).trim().split('\n').pop()
 
-      await op.goto(`/platform/live-cockpit/devices/${id}/content`, { waitUntil: 'networkidle' })
+      await expect(page.locator('[data-test="cockpit-value"]')).toHaveCount(0, { timeout: 90_000 })
+
+      await op.goto('/platform/live-cockpit/devices', { waitUntil: 'networkidle' })
+      await expect(op.locator(`[data-test="device-row-content-empty-${id}"]`)).toContainText('Contenu : à configurer')
+      await op.screenshot({ path: `${OUT}/liste-contenu-a-configurer.png` })
+      await op.locator(`[data-test="device-row-configure-${id}"]`).click()
+      await expect(op).toHaveURL(/\/content#device-content$/)
       await expect(op.locator('[data-test="device-content-form"]')).toBeVisible()
       await expect(op.locator('[data-test="content-proposed"]')).toContainText('Command Center — Standard')
+      await expect(op.locator('[data-test="content-profile"]')).toContainText('Command Center — Standard')
+
+      // another profile : its own indicators are ticked in place of Standard's, the new accesses are named
+      await op.locator('[data-test="content-profile"] .v-field').click()
+      await op.locator('.v-overlay--active').getByText('Command Center — Finance', { exact: true }).click()
+      await expect(op.locator('[data-test="content-new-access"]')).toBeVisible()
       await expect(op.locator('[data-test="capability-picker"] input[type="checkbox"]:checked').first()).toBeChecked()
-      await op.screenshot({ path: `${OUT}/contenu-ecran-sans-indicateur.png` })
+      await op.screenshot({ path: `${OUT}/contenu-profil-et-indicateurs.png` })
+
+      // ONE confirmation (the second factor, because access grows), then back to the sheet
+      const otp = op.locator('[data-test="action-otp"] input')
+      if (await otp.count())
+        await otp.fill(await freshOtp(FIX, 's', op))
+      await op.locator('[data-test="action-confirm"]').click()
+      await expect(op).toHaveURL(/\/devices\/[0-9a-z]{26}$/)
+      await expect(op.locator('[data-test="device-content-empty"]')).toHaveCount(0)
+
+      // the screen shows them by itself, on its old browser
+      await expect(page.locator('[data-test="cockpit-value"]').first()).toBeVisible({ timeout: 90_000 })
+      const profile = recipePhp(String.raw`<?php
+echo \App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile::query()->whereKey(\App\Core\Devices\Models\Device::where('public_id', '${id}')->value('profile_id'))->value('native_key');`).trim().split('\n').pop()
+
+      expect(profile).toBe('finance')
+      await page.screenshot({ path: `${OUT}/tv-apres-configuration.png` })
     }
+    await browser.close()
   })
 }

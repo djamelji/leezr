@@ -140,6 +140,40 @@ class M2CockpitNativeProfilesTest extends TestCase
         $this->assertSame(['companies.total'], \App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication::metricKeys($device->fresh()->capabilities));
     }
 
+    public function test_a_screen_without_indicator_gets_its_profile_and_indicators_in_one_confirmed_operation(): void
+    {
+        // the owner's TV : paired with no indicator, then a profile chosen — nothing shown. One operation fixes it.
+        $op = $this->operator(['view_devices', 'manage_devices', 'view_billing', 'view_companies']);
+        [$r, $started] = $this->approve($op, ['capabilities' => []]);
+        $r->assertOk();
+        $this->travel(6)->seconds();
+        $tokens = $this->postJson('/api/device/pair/token', ['device_code' => $started['device_code']])->assertOk()->json();
+        $id = $tokens['device']['id'];
+        $finance = collect($this->actingAs($op, 'platform')->getJson('/api/platform/live-cockpit/profiles')->json('profiles'))->firstWhere('native', 'finance');
+        $wanted = ['cockpit.metric.billing.mrr', 'cockpit.metric.companies.total'];
+
+        // an extension of access : without a fresh factor nothing is recorded — neither the indicators nor the profile
+        app('auth')->forgetGuards();
+        $this->actingAs($op, 'platform')->putJson("/api/platform/devices/$id/capabilities", ['capabilities' => $wanted, 'profile' => $finance['id']])
+            ->assertStatus(422)->assertJsonPath('error', 'fresh_factor_required');
+        $device = Device::where('public_id', $id)->first();
+        $this->assertNull($device->profile_id);
+        $this->assertSame([], \App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication::metricKeys($device->capabilities));
+
+        // with the code : both, at once
+        $this->actingAs($op, 'platform')->putJson("/api/platform/devices/$id/capabilities", ['capabilities' => $wanted, 'profile' => $finance['id'], 'code' => $this->otp($op)])->assertOk();
+        $device->refresh();
+        $this->assertSame(CockpitProfile::where('public_id', $finance['id'])->value('id'), $device->profile_id);
+        $this->assertEqualsCanonicalizing(['billing.mrr', 'companies.total'], \App\Modules\Platform\LiveCockpit\LiveCockpitDeviceApplication::metricKeys($device->capabilities));
+
+        // an unknown profile refuses the whole operation
+        $this->actingAs($op, 'platform')->putJson("/api/platform/devices/$id/capabilities", ['capabilities' => $wanted, 'profile' => (string) Str::ulid()])->assertStatus(422);
+        // a narrowing (no new access) with another profile : no code needed
+        $standard = collect($this->actingAs($op, 'platform')->getJson('/api/platform/live-cockpit/profiles')->json('profiles'))->firstWhere('native', 'standard');
+        $this->actingAs($op, 'platform')->putJson("/api/platform/devices/$id/capabilities", ['capabilities' => ['cockpit.metric.companies.total'], 'profile' => $standard['id']])->assertOk();
+        $this->assertSame(CockpitProfile::where('public_id', $standard['id'])->value('id'), $device->fresh()->profile_id);
+    }
+
     public function test_an_unknown_profile_or_a_profile_for_another_application_refuses_the_pairing(): void
     {
         $op = $this->operator(['view_devices', 'manage_devices', 'view_companies']);

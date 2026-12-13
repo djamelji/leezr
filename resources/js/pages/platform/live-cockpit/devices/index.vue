@@ -6,7 +6,7 @@
  * Presence is computed by the server (never stored) ; « unknown » while supervision is not reliable.
  */
 import { $platformApi } from '@/utils/platformApi'
-import { configState } from '@/modules/platform-admin/devices/presentation'
+import { configState, contentEmpty } from '@/modules/platform-admin/devices/presentation'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
@@ -279,8 +279,27 @@ const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-c
         </template>
 
         <template #item.config="{ item }">
+          <div
+            v-if="contentEmpty(item)"
+            class="d-flex flex-wrap align-center gap-2"
+          >
+            <AppStatusText
+              tone="warning"
+              :text="t('devices.content.toConfigure')"
+              :data-test="`device-row-content-empty-${item.id}`"
+            />
+            <VBtn
+              v-if="manageable(item)"
+              size="small"
+              variant="tonal"
+              :data-test="`device-row-configure-${item.id}`"
+              @click.stop="content(item, '#device-content')"
+            >
+              {{ t('devices.content.configure') }}
+            </VBtn>
+          </div>
           <AppStatusText
-            v-if="item.status !== 'revoked' && configState(item) !== 'unknown'"
+            v-else-if="item.status !== 'revoked' && configState(item) !== 'unknown'"
             :tone="configState(item) === 'pending' ? 'warning' : 'success'"
             :text="t(`liveCockpit.space.config.${configState(item)}`)"
             :data-test="`device-row-config-${item.id}`"
@@ -314,7 +333,7 @@ const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-c
                     prepend-icon="tabler-layout-dashboard"
                     :title="t('devices.shortcuts.profile')"
                     data-test="device-shortcut-profile"
-                    @click="content(item, '#device-presentation')"
+                    @click="content(item, '#device-content')"
                   />
                   <VListItem
                     v-if="manageable(item)"

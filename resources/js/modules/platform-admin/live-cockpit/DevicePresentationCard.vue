@@ -100,8 +100,7 @@ const save = async () => {
   error.value = ''
   try {
     const body = { overrides: Object.fromEntries(GROUPS.map(g => [g, custom.value[g] ? values.value[g] : null])) }
-    if (profile.value !== savedProfile.value)
-      body.profile = profile.value
+
     apply(await $platformApi(`/devices/${props.deviceId}/presentation`, { method: 'PUT', body }))
     done.value = true
   }
@@ -131,7 +130,9 @@ const save = async () => {
         v-model="profile"
         :items="profileItems"
         :label="t('liveCockpit.profiles.profileLabel')"
-        :disabled="!editable"
+        :hint="t('liveCockpit.profiles.profileChosenWithContent')"
+        persistent-hint
+        disabled
         class="mb-6 presentation-profile"
         data-test="presentation-profile"
       />

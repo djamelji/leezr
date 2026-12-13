@@ -7725,7 +7725,8 @@
         "commercial": "Entreprises et abonnements",
         "activity": "Utilisateurs et connexions",
         "infrastructure": "Appareils et systèmes"
-      }
+      },
+      "profileChosenWithContent": "Le profil se choisit avec les indicateurs, dans le formulaire ci-dessus."
     },
     "celebrate": {
       "companies": "+1 CLIENT | +{n} CLIENTS",
@@ -8038,7 +8039,13 @@
       "preview": "Aperçu de l'affichage"
     },
     "content": {
-      "proposed": "Cet écran n'affiche encore rien : les indicateurs de son profil « {profile} » sont cochés. Confirmez avec votre code."
+      "proposed": "Cet écran n'affiche encore rien : les indicateurs de son profil « {profile} » sont cochés. Confirmez avec votre code.",
+      "profile": "Profil d'affichage",
+      "profileHint": "Choisir un profil coche ses indicateurs ; vous confirmez le tout en une fois.",
+      "newAccess": "{count} nouvel indicateur à autoriser | {count} nouveaux indicateurs à autoriser",
+      "toConfigure": "Contenu : à configurer",
+      "configure": "Configurer l'affichage",
+      "emptyHint": "Cet écran est connecté mais n'affiche encore aucun indicateur."
     }
   },
   "documents": {

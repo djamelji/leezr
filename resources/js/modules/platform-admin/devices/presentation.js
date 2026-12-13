@@ -12,6 +12,11 @@ export const errorKey = e => {
 
 // LC-1.3 (ADR-967.9) — desired configuration (config_version, what the device must show) vs. the last one the device
 // CONFIRMED (applied_config_version, reported by its heartbeat). 'pending' : changed, not yet picked up (offline device).
+// Owner / ChatGPT (GO A) : a Live Cockpit screen with NO indicator is connected and configured, yet shows nothing —
+// it must never look fully operational : « Contenu : à configurer », with a direct action
+export const contentEmpty = device => !!device && device.application === 'live_cockpit' && device.status !== 'revoked'
+  && !(device.capabilities || []).some(c => c.startsWith('cockpit.metric.'))
+
 export const configState = device => {
   if (!device || device.config_version == null)
     return 'unknown'

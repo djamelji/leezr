@@ -79,12 +79,21 @@ onMounted(async () => {
   scrollToHash(route.hash)
 })
 
-// Owner : a screen that shows nothing yet (no indicator) gets the indicators its profile recommends already ticked —
-// only those this operator may grant ; confirmed, like any change of content, with the fresh second factor
+// Owner / ChatGPT (GO A) : the display profile and its indicators are chosen in ONE form and confirmed in ONE operation
+// (the server records both atomically). Choosing a profile ticks the indicators it recommends that this operator may
+// grant ; the profile itself grants nothing — the confirmation (with the second factor when access grows) does.
+// A screen that shows nothing yet gets its current profile's indicators already ticked.
 const proposedFrom = ref('')
+const profiles = ref([])
+const profile = ref(null) // public id or null (« Personnalisé »)
+const savedProfile = ref(null)
+let ticked = [] // what the last chosen profile ticked : replaced, never piled up, when another profile is chosen
+
+const grantable = () => (applications.value.find(a => a.key === 'live_cockpit')?.capabilities || [])
+  .filter(c => auth.hasPermission(c.permission)).map(c => c.key)
 
 async function proposeFromProfile(d) {
-  if (d.application !== 'live_cockpit' || selection.value.length)
+  if (d.application !== 'live_cockpit')
     return
   try {
     const [pres, list] = await Promise.all([
@@ -92,13 +101,17 @@ async function proposeFromProfile(d) {
       $platformApi('/live-cockpit/profiles'),
     ])
 
-    const chosen = (list.profiles || []).find(p => p.id === pres.profile?.id)
-    const app = applications.value.find(a => a.key === 'live_cockpit')
-    const grantable = (app?.capabilities || []).filter(c => auth.hasPermission(c.permission)).map(c => c.key)
-    const proposed = (chosen?.recommended || []).filter(k => grantable.includes(k))
+    profiles.value = list.profiles || []
+    profile.value = pres.profile?.id || null
+    savedProfile.value = profile.value
+    if (selection.value.length)
+      return
+    const chosen = profiles.value.find(p => p.id === profile.value)
+    const proposed = (chosen?.recommended || []).filter(k => grantable().includes(k))
 
     if (proposed.length) {
       selection.value = proposed
+      ticked = proposed
       proposedFrom.value = chosen.name
     }
   }
@@ -106,6 +119,25 @@ async function proposeFromProfile(d) {
     // nothing proposed : the operator ticks as usual
   }
 }
+
+const chooseProfile = id => {
+  profile.value = id
+  proposedFrom.value = ''
+
+  const chosen = profiles.value.find(p => p.id === id)
+  const add = (chosen?.recommended || []).filter(k => grantable().includes(k) && !selection.value.includes(k))
+
+  selection.value = [...selection.value.filter(k => !ticked.includes(k) || current.value.includes(k)), ...add]
+  ticked = add
+}
+
+const profileItems = computed(() => [
+  ...profiles.value.map(p => ({ title: p.name, value: p.id, subtitle: p.native ? t(`liveCockpit.profiles.native.${p.native}`) : '' })),
+  { title: t('devices.pair.profileNone'), value: null, subtitle: t('devices.pair.profileNoneHint') },
+])
+
+const profileChanges = computed(() => profile.value !== savedProfile.value)
+const showsProfile = computed(() => targetApplication.value === 'live_cockpit' && profiles.value.length > 0)
 
 // another application : its own closed list (never carry a selection over)
 watch(targetApplication, (to, from) => { if (from && to !== from) selection.value = [] })
@@ -160,7 +192,7 @@ const applicationChanges = computed(() => !!targetApplication.value && targetApp
 const declared = computed(() => applications.value.find(a => a.key === targetApplication.value)?.capabilities || [])
 const editable = computed(() => device.value && device.value.status !== 'revoked')
 const current = computed(() => (device.value?.capabilities || []).filter(c => !INTRINSIC.includes(c)))
-const changed = computed(() => applicationChanges.value || selection.value.length !== current.value.length || selection.value.some(c => !current.value.includes(c)))
+const changed = computed(() => applicationChanges.value || (showsProfile.value && profileChanges.value) || selection.value.length !== current.value.length || selection.value.some(c => !current.value.includes(c)))
 
 // a fresh second factor only when access is extended : another application, or a capability not held yet
 const added = computed(() => selection.value.filter(c => !current.value.includes(c)))
@@ -189,7 +221,8 @@ const save = async () => {
   try {
     await $platformApi(`/devices/${device.value.id}/capabilities`, {
       method: 'PUT',
-      body: { capabilities: selection.value, ...(asksCode.value ? { code: code.value } : {}), ...(applicationChanges.value ? { application_key: targetApplication.value } : {}) },
+      body: { capabilities: selection.value, ...(asksCode.value ? { code: code.value } : {}), ...(applicationChanges.value ? { application_key: targetApplication.value } : {}),
+        ...(showsProfile.value && profileChanges.value ? { profile: profile.value } : {}) },
     })
 
     // back to the sheet ; the confirmation travels in the history state, never in the URL
@@ -269,6 +302,35 @@ const save = async () => {
               >
                 {{ t('liveCockpit.space.applicationChange') }}
               </VAlert>
+            </VCol>
+            <VCol
+              v-if="showsProfile"
+              cols="12"
+              md="6"
+            >
+              <AppSelect
+                :model-value="profile"
+                :items="profileItems"
+                :item-props="i => ({ title: i.title, subtitle: i.subtitle })"
+                :label="t('devices.content.profile')"
+                :hint="t('devices.content.profileHint')"
+                persistent-hint
+                :disabled="!editable"
+                data-test="content-profile"
+                @update:model-value="chooseProfile"
+              />
+            </VCol>
+            <VCol
+              v-if="showsProfile && added.length"
+              cols="12"
+            >
+              <p
+                class="text-body-2 mb-0"
+                data-test="content-new-access"
+              >
+                {{ t('devices.content.newAccess', { count: added.length }) }} :
+                {{ added.map(k => t(declared.find(c => c.key === k)?.label || k)).join(', ') }}
+              </p>
             </VCol>
             <VCol cols="12">
               <CapabilityPicker

@@ -19,7 +19,7 @@ import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatusText from '@/components/app/AppStatusText.vue'
-import { configState, errorKey, scrollToHash } from '@/modules/platform-admin/devices/presentation'
+import { configState, errorKey, scrollToHash, contentEmpty } from '@/modules/platform-admin/devices/presentation'
 import LiveCockpitNav from '@/modules/platform-admin/live-cockpit/LiveCockpitNav.vue'
 import { displayForApplication } from '@/core/devices/deviceDisplays'
 
@@ -411,6 +411,25 @@ const confirmAction = async () => {
             </VBtn>
           </template>
           <VCardText>
+            <VAlert
+              v-if="contentEmpty(device)"
+              type="warning"
+              variant="tonal"
+              class="mb-4"
+              data-test="device-content-empty"
+            >
+              <div class="d-flex flex-wrap align-center gap-4">
+                <span>{{ t('devices.content.emptyHint') }}</span>
+                <VBtn
+                  v-if="canManage"
+                  size="small"
+                  data-test="device-configure-display"
+                  :to="{ name: 'platform-live-cockpit-devices-id-content', params: { id: device.id }, hash: '#device-content' }"
+                >
+                  {{ t('devices.content.configure') }}
+                </VBtn>
+              </div>
+            </VAlert>
             <div
               v-if="granted.length"
               class="d-flex flex-wrap gap-2"

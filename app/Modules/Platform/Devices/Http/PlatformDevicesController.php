@@ -186,7 +186,9 @@ class PlatformDevicesController
     public function capabilities(Request $request, string $publicId): JsonResponse
     {
         $request->validate(['capabilities' => ['present', 'array', 'max:100'], 'capabilities.*' => ['string', 'max:80'], 'code' => ['nullable', 'string', 'max:32'],
-            'application_key' => ['sometimes', 'nullable', 'string', 'max:60']]); // LC-1.3 : change the application without re-pairing
+            'application_key' => ['sometimes', 'nullable', 'string', 'max:60'], // LC-1.3 : change the application without re-pairing
+            // Mission 2 (owner, ChatGPT GO A) : the display profile is chosen WITH the indicators, in one confirmed operation
+            'profile' => ['sometimes', 'nullable', 'string', 'max:40']]);
         $operator = $this->operator($request);
         $device = Device::query()->where('public_id', $publicId)->firstOrFail();
         // LC-2/LC-3 (owner) : the second factor is asked ONLY when the change extends access (another application, an added
@@ -205,8 +207,25 @@ class PlatformDevicesController
             $verified = true;
         }
 
-        return $this->attempt(fn () => ['device' => self::present($this->ops->changeCapabilities($operator, $device, (array) $request->input('capabilities', []),
-            $request->input('application_key'), $verified))]);
+        $setProfile = $request->has('profile');
+        $profileId = null;
+        if ($setProfile && filled($request->input('profile'))) {
+            $profileId = \App\Modules\Platform\LiveCockpit\Profiles\CockpitProfile::query()->where('public_id', $request->input('profile'))->value('id');
+            if ($profileId === null) {
+                return response()->json(['error' => 'refused', 'message' => 'Unknown display profile.'], 422);
+            }
+        }
+
+        // atomic : the profile is never recorded if the indicators are refused (and the other way round). The profile
+        // itself grants nothing — the indicators are those validated here, checked against the operator's permissions.
+        return $this->attempt(fn () => ['device' => self::present(\Illuminate\Support\Facades\DB::transaction(function () use ($operator, $device, $request, $verified, $setProfile, $profileId) {
+            $changed = $this->ops->changeCapabilities($operator, $device, (array) $request->input('capabilities', []), $request->input('application_key'), $verified);
+            if ($setProfile) {
+                $changed = app(\App\Modules\Platform\LiveCockpit\Profiles\CockpitProfiles::class)->present($operator, $changed, true, $profileId, []);
+            }
+
+            return $changed;
+        }))]);
     }
 
     private function attempt(callable $act): JsonResponse
