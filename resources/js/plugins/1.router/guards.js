@@ -8,7 +8,7 @@ import { useWorldStore } from '@/core/stores/world'
 import { refusalFor, takeRestored } from '@/utils/postLoginLanding'
 
 // ADR-847 : route names (and their children) open to a suspended company
-const SUSPENDED_ROUTES = ['company-billing', 'company-support', 'company403']
+const SUSPENDED_ROUTES = ['company-billing', 'company-support', 'company403', 'company-data'] // ADR-982 : recover one's data
 
 export const setupGuards = router => {
   router.beforeEach(async (to, from) => {

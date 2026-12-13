@@ -103,4 +103,5 @@ return [
         'failed_subject' => 'Export des données de :company : échec', 'failed' => "L'export des données de :company n'a pas pu être produit, malgré les nouvelles tentatives automatiques. Aucune archive partielle n'est mise à disposition. Vous pouvez demander un nouvel export depuis Leezr.",
         'action' => 'Ouvrir la page de téléchargement', 'notYou' => "Si vous n'avez pas demandé cet export, prévenez immédiatement votre administrateur.",
     ],
+    'suspended_owner_only' => "Tant que l'entreprise est suspendue, seul le propriétaire peut demander une extraction.",
 ];

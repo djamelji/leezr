@@ -144,8 +144,23 @@ class SetCompanyContext
         'api/company/data-exports',   // ADR-846 : POST request, GET {id}/download
     ];
 
+    /**
+     * ADR-982 (P2) — the « Company data » page while suspended : read the extractions one may see (the server filters them)
+     * and request one (the owner only : DataExtractController::companyStore). Withdrawing stays closed.
+     */
+    private static function isDataExtractRecovery(Request $request): bool
+    {
+        $path = $request->path();
+
+        return ($request->isMethod('GET') && ($path === 'api/company/data-extracts' || preg_match('#^api/company/data-extracts/\d+$#', $path) === 1))
+            || ($request->isMethod('POST') && $path === 'api/company/data-extracts');
+    }
+
     private static function isSuspendedBypass(Request $request): bool
     {
+        if (self::isDataExtractRecovery($request)) {
+            return true;
+        }
         $path = $request->path();
 
         foreach (self::SUSPENDED_BYPASS_PREFIXES as $prefix) {

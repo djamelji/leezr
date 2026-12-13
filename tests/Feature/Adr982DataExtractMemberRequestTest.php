@@ -16,6 +16,7 @@ use App\Modules\Core\DataExport\CompanyDataExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\DownloadsCompanyExports;
 use Tests\TestCase;
@@ -191,5 +192,33 @@ class Adr982DataExtractMemberRequestTest extends TestCase
         $this->assertContains('members.csv', $files, 'approved by two operators : the export right alone, as before');
         $this->assertSame([], $this->withheld($e->fresh(), 'owner_only'));
         $this->assertSame([$e->id], array_column($this->list($recipient), 'id'));
+    }
+
+    public function test_a_suspended_company_recovers_its_data_through_its_owner_or_recipient_only(): void
+    {
+        $recipient = $this->member([]);
+        $e = CompanyDataExport::create(['company_id' => $this->company->id, 'requested_by_user_id' => null, 'status' => CompanyDataExport::PENDING, 'disk' => 'local',
+            'origin' => CompanyDataExport::ORIGIN_EXCEPTIONAL, 'recipient_user_id' => $recipient->id, 'dispatch_token' => Str::random(8)]);
+        app(CompanyDataExportService::class)->deliver($e->id, $e->dispatch_token);
+        $requester = $this->member(['data_extract.request']);
+        $supervisor = $this->member(['data_extract.supervise']);
+        CompanyDataExport::query()->update(['created_at' => now()->subHour()]); // the cooldown is not what is tested
+        DB::table('companies')->where('id', $this->company->id)->update(['status' => 'suspended']);
+
+        // reading what one may see stays open : the recipient reaches their archive (and its detail), the server filters
+        $this->assertSame([$e->id], array_column($this->list($recipient), 'id'));
+        $this->browserOf($recipient, $this->company->id)->getJson("/api/company/data-extracts/{$e->id}")->assertOk()->assertJsonPath('data.actions', ['download']);
+        $this->assertSame([], $this->list($requester));
+        // a member's own request is an ordinary feature : closed while suspended, even strongly authenticated
+        $this->downloader($requester, $this->company->id)->postJson('/api/company/data-extracts')->assertForbidden()
+            ->assertJsonPath('message', __('companyExport.suspended_owner_only'));
+        $this->assertSame(1, CompanyDataExport::count());
+        // withdrawing is not recovery : closed while suspended, for the supervisor and the owner alike
+        $this->downloader($supervisor, $this->company->id)->postJson("/api/company/data-extracts/{$e->id}/revoke")->assertForbidden()->assertJsonPath('code', 'company_suspended');
+        $this->downloader($this->owner, $this->company->id)->postJson("/api/company/data-extracts/{$e->id}/revoke")->assertForbidden()->assertJsonPath('code', 'company_suspended');
+        // the owner requests (ADR-846 : recovery by the owner) ; nothing else reopens
+        $this->downloader($this->owner, $this->company->id)->postJson('/api/company/data-extracts')->assertStatus(202)->assertJsonPath('data.origin', CompanyDataExport::ORIGIN_OWNER);
+        $this->assertSame(403, $this->browserOf($this->owner, $this->company->id)->getJson('/api/company/members')->status());
+        $this->assertSame('suspended', DB::table('companies')->where('id', $this->company->id)->value('status'));
     }
 }

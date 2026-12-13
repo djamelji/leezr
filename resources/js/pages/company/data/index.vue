@@ -14,13 +14,14 @@ import { $api } from '@/utils/api'
 // additive actions (POST /company/data-extracts, …/{id}/revoke) and the existing native download. Who sees what is
 // decided by the server alone (owner, data_extract.request, data_extract.supervise, exceptional recipient) : the page is
 // not guarded by a permission, a person with nothing to see is told so. Nothing here deletes data.
-definePage({ meta: { surface: 'structure', navActiveLink: 'company-settings' } })
+// no « structure » surface : an exceptional recipient is often an operational member (ADR-846) — the server decides
+definePage({ meta: { navActiveLink: 'company-settings' } })
 
 const { t, te, locale } = useI18n()
 const { can } = useCompanyPermissionContext()
 const auth = useAuthStore()
 
-const canRequest = computed(() => can('data_extract.request'))
+const canRequest = computed(() => can('data_extract.request') && (!auth.isCompanySuspended || auth.isOwner)) // ADR-846 : suspended, the owner only
 
 const items = ref([])
 const meta = ref({ 'page': 1, 'per_page': 20, 'total': 0 })

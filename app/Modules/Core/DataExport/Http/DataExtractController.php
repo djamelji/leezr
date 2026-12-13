@@ -53,6 +53,9 @@ class DataExtractController
         $company = $request->attributes->get('company');
         $user = $request->user();
         abort_unless($user->hasCompanyPermission($company, CompanyDataExport::PERMISSION_REQUEST), 403, __('access.permission_required'));
+        // ADR-846 : a suspended company recovers its data through its owner (or a designated recipient) only — a member's
+        // own request is an ordinary feature, closed like the others while suspended
+        abort_if($company->isSuspended() && ! $user->isOwnerOf($company), 403, __('companyExport.suspended_owner_only'));
         $admission = \App\Modules\Core\DataExport\Download\DownloadAdmission::class;
         if (! \App\Core\Auth\RecentStepUp::holds($request->session(), $user, $admission::GUARD, $admission::FACTORS)) {
             return response()->json(['message' => __('companyExport.step_up_required_request'), 'reason' => 'step_up_required'], 403);
