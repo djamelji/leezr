@@ -346,17 +346,27 @@ const telemetry = async () => {
   if (configVersion.value !== null)
     out.config_version = configVersion.value
   out.client = clientInfo()
-  try {
-    if (navigator.getBattery) {
-      const b = await navigator.getBattery()
-
-      out.battery = Math.round(b.level * 100)
-      out.power = b.charging ? 'ac' : 'battery'
-    }
-  }
-  catch { /* not exposed */ }
+  Object.assign(out, await batteryNow())
 
   return out
+}
+
+// lot 5 — the battery as the browser MEASURES it (Battery Status API, where exposed) : level and charging only, its
+// BatteryManager is live — its level / charging follow the device natively, read at each heartbeat (no extra network
+// request, no timer of our own). « Charging » never becomes
+// « mains » — the power source is not inferred. Not exposed (Safari, Firefox, most TVs) : nothing is sent.
+let battery = null
+
+const batteryNow = async () => {
+  try {
+    if (!battery && navigator.getBattery)
+      battery = await navigator.getBattery()
+  }
+  catch { /* not exposed */ }
+  if (!battery || !Number.isFinite(battery.level))
+    return {}
+
+  return { battery: Math.round(battery.level * 100), charging: Boolean(battery.charging), battery_source: 'web' }
 }
 
 // ADR-967.11 (DM-4) : the configuration is read from /config with its validator, kept IN MEMORY only (never stored).

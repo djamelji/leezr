@@ -132,9 +132,12 @@ const headers = computed(() => [
   { title: t('devices.columns.application'), key: 'application', sortable: false },
   { title: t('devices.columns.profile'), key: 'profile', sortable: false },
   { title: t('devices.columns.config'), key: 'config', sortable: false },
+  { title: t('devices.battery.column'), key: 'battery', sortable: false },
   { title: t('devices.columns.lastSeen'), key: 'last_seen_at', sortable: false },
   { title: t('common.actions'), key: 'actions', align: 'center', width: '120px', sortable: false },
 ])
+
+const batteryTone = b => b.charging !== false ? '' : b.level < 5 ? 'text-error' : b.level < 20 ? 'text-warning' : ''
 
 const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-cpu' }[kind] || 'tabler-browser')
 </script>
@@ -305,6 +308,28 @@ const kindIcon = kind => ({ android: 'tabler-brand-android', embedded: 'tabler-c
             :data-test="`device-row-config-${item.id}`"
           />
           <span v-else>—</span>
+        </template>
+
+        <!-- lot 5 : the measured level ; low / critical only on battery ; a stale measure is greyed, never alarming -->
+        <template #item.battery="{ item }">
+          <span
+            v-if="item.battery"
+            class="d-inline-flex align-center gap-1"
+            :class="item.battery.stale ? 'text-disabled' : batteryTone(item.battery)"
+            :title="item.battery.stale ? t('devices.battery.staleAt', { at: formatDateTime(item.battery.measured_at) }) : t('devices.battery.at', { at: formatDateTime(item.battery.measured_at) })"
+            :data-test="`device-row-battery-${item.id}`"
+            :data-stale="item.battery.stale"
+          >
+            <VIcon
+              :icon="item.battery.charging ? 'tabler-battery-charging' : 'tabler-battery-2'"
+              size="18"
+            />
+            {{ item.battery.level }} %
+          </span>
+          <span
+            v-else
+            class="text-disabled"
+          >—</span>
         </template>
 
         <template #item.last_seen_at="{ item }">

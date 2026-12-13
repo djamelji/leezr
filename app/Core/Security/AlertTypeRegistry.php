@@ -77,6 +77,20 @@ final class AlertTypeRegistry
             'severity' => 'medium',
             'description' => 'An active device sent no heartbeat for longer than the alert delay.',
         ],
+        // Mission 2 closing lot 5 — a device on battery, measured fresh (DeviceBattery) : one open alert per device,
+        // the worse replacing the lighter, resolved automatically when charging or back above the threshold
+        'device.battery_low' => [
+            'threshold' => 0,
+            'window' => 600,
+            'severity' => 'low',
+            'description' => 'A device not charging reported a battery level under 20 %.',
+        ],
+        'device.battery_critical' => [
+            'threshold' => 0,
+            'window' => 600,
+            'severity' => 'medium',
+            'description' => 'A device not charging reported a battery level under 5 %.',
+        ],
         'device.offline_mass' => [
             'threshold' => 0,
             'window' => 600,

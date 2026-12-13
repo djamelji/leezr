@@ -34,7 +34,7 @@ class DeviceAuthController
         $data = validator($request->all(), [
             'app_version' => ['sometimes', 'string', 'max:40'], 'os_version' => ['sometimes', 'string', 'max:60'],
             'screen' => ['sometimes', 'string', 'in:on,off,unknown'], 'battery' => ['sometimes', 'integer', 'between:0,100'],
-            'power' => ['sometimes', 'string', 'in:ac,usb,battery,unknown'], 'transport' => ['sometimes', 'string', 'in:websocket,sse,polling,none'],
+            'power' => ['sometimes', 'string', 'in:ac,usb,battery,unknown'], 'charging' => ['sometimes', 'boolean'], 'battery_source' => ['sometimes', 'string', 'in:web,native,esp32'], 'transport' => ['sometimes', 'string', 'in:websocket,sse,polling,none'],
             'config_version' => ['sometimes', 'integer', 'min:0', 'max:4294967295'], 'live_cursor' => ['sometimes', 'string', 'max:64'],
             'wake_lock' => ['sometimes', 'string', 'in:active,released,denied,unsupported,idle'], // ADR-967.8 : the screen says whether it is kept on
             // Mission 2 (owner's Smart TV) : the browser as it really is — its engine and what its CSS supports, to

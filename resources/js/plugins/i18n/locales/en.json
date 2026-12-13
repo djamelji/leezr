@@ -8078,6 +8078,16 @@
       "toConfigure": "Content: to configure",
       "configure": "Configure the display",
       "emptyHint": "This screen is connected but shows no indicator yet."
+    },
+    "battery": {
+      "column": "Battery",
+      "charging": "charging",
+      "discharging": "on battery",
+      "at": "measured {at}",
+      "staleAt": "stale measure ({at})",
+      "unavailable": "Not reported",
+      "low": "Low battery",
+      "critical": "Critical battery"
     }
   },
   "documents": {

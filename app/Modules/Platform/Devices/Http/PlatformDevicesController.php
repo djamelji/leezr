@@ -242,6 +242,6 @@ class PlatformDevicesController
             'capabilities' => $d->capabilities, 'responsible_user_id' => $d->responsible_user_id, 'approved_at' => $d->approved_at,
             'last_seen_at' => $d->last_seen_at, 'presence' => \App\Core\Devices\DevicePresence::of($d->last_seen_at, $supervisionReliable), 'app_version' => $d->app_version,
             'display' => \App\Modules\Platform\LiveCockpit\LiveCockpitDisplayLayout::of($d), // LC-2/LC-3 : layout within the grant
-            'config_version' => (int) $d->config_version, 'applied_config_version' => $d->applied_config_version, 'telemetry' => $d->telemetry, 'suspend_reason' => $d->suspend_reason, 'revoked_at' => $d->revoked_at];
+            'config_version' => (int) $d->config_version, 'applied_config_version' => $d->applied_config_version, 'telemetry' => $d->telemetry, 'battery' => \App\Core\Devices\DeviceBattery::present($d), 'suspend_reason' => $d->suspend_reason, 'revoked_at' => $d->revoked_at];
     }
 }

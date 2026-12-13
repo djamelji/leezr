@@ -56,12 +56,13 @@ final class DeviceHeartbeat
                 'last_seen_at' => $now, 'last_ip' => $ip,
                 'app_version' => $telemetry['app_version'] ?? $locked->app_version,
                 'applied_config_version' => $telemetry['config_version'] ?? $locked->applied_config_version,
-                'telemetry' => array_diff_key($telemetry, array_flip(['app_version', 'config_version'])) ?: null,
+                'telemetry' => (array_diff_key($telemetry, array_flip(['app_version', 'config_version'])) + (isset($telemetry['battery']) ? ['battery_at' => $now->toIso8601String()] : [])) ?: null,
                 'offline_alert_id' => null,
             ])->saveQuietly();
             if ($alertId !== null) {
                 DeviceAvailability::resolveAlert($alertId);
             }
+            DeviceBattery::evaluate($locked); // a fresh measure only (lot 5)
 
             return true;
         });

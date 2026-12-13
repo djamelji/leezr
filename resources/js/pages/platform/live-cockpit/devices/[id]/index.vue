@@ -118,11 +118,20 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => clearTimeout(timer))
 
+// lot 5 — what the device measured, when (server time), and whether it is still current
+const batteryText = b => {
+  if (!b)
+    return null
+  const state = b.charging === null ? '' : ` · ${t(b.charging ? 'devices.battery.charging' : 'devices.battery.discharging')}`
+
+  return `${b.level} %${state} · ${t(b.stale ? 'devices.battery.staleAt' : 'devices.battery.at', { at: formatDateTime(b.measured_at) })}`
+}
+
 const telemetryRows = computed(() => {
   const tl = device.value?.telemetry || {}
 
   return [
-    ['battery', tl.battery != null ? `${tl.battery} %` : null],
+    ['battery', batteryText(device.value?.battery)],
     ['power', tl.power ? t(`devices.telemetry.powerValue.${tl.power}`) : null],
     ['screen', tl.screen ? t(`devices.telemetry.screenValue.${tl.screen}`) : null],
     ['transport', tl.transport || null],

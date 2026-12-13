@@ -8078,6 +8078,16 @@
       "toConfigure": "Contenu : à configurer",
       "configure": "Configurer l'affichage",
       "emptyHint": "Cet écran est connecté mais n'affiche encore aucun indicateur."
+    },
+    "battery": {
+      "column": "Batterie",
+      "charging": "en charge",
+      "discharging": "sur batterie",
+      "at": "mesurée {at}",
+      "staleAt": "mesure périmée ({at})",
+      "unavailable": "Non transmise",
+      "low": "Batterie faible",
+      "critical": "Batterie critique"
     }
   },
   "documents": {

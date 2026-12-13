@@ -2,9 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Core\Devices\DeviceActor;
+use App\Core\Devices\DeviceApplicationRegistry;
 use App\Core\Devices\DeviceAvailability;
 use App\Core\Devices\DeviceLifecycle;
-use App\Core\Devices\DeviceActor;
 use App\Core\Devices\DevicePresence;
 use App\Core\Devices\DeviceRetention;
 use App\Core\Devices\DeviceSecrets;
@@ -13,7 +14,6 @@ use App\Core\Devices\Models\Device;
 use App\Core\Devices\Models\DevicePairing;
 use App\Core\Devices\Models\DeviceSession;
 use App\Core\Devices\Models\DeviceToken;
-use App\Core\Devices\DeviceApplicationRegistry;
 use App\Core\Modules\PlatformModule;
 use App\Core\Security\SecurityAlert;
 use App\Platform\Models\PlatformPermission;
@@ -76,7 +76,7 @@ class Adr9673DeviceSupervisionTest extends TestCase
         $this->assertSame(now()->getTimestamp(), $d->last_seen_at->getTimestamp(), 'server clock only');
         $this->assertSame('2.1.0', $d->app_version);
         $this->assertSame(3, $d->applied_config_version);
-        $this->assertEqualsCanonicalizing(['battery' => 80, 'screen' => 'on'], $d->telemetry);
+        $this->assertEqualsCanonicalizing(['battery' => 80, 'screen' => 'on', 'battery_at' => now()->toIso8601String()], $d->telemetry); // the measure, timestamped by the SERVER
 
         $this->travel(10)->seconds();
         $this->beat($access, ['battery' => 10])->assertOk();
@@ -375,5 +375,77 @@ class Adr9673DeviceSupervisionTest extends TestCase
         $this->assertTrue($lock->get());
         $this->artisan('devices:prune')->expectsOutputToContain('skipped')->assertSuccessful();
         $lock->release();
+    }
+
+    // ── battery (Mission 2 closing lot 5) ────────────────────────────────────
+
+    private function batteryAlerts(Device $d): \Illuminate\Support\Collection
+    {
+        return SecurityAlert::query()->whereIn('alert_type', ['device.battery_low', 'device.battery_critical'])->where('evidence->device', $d->public_id)
+            ->orderBy('id')->get(['alert_type', 'status']);
+    }
+
+    public function test_the_battery_is_what_the_device_measured_timestamped_by_the_server_and_stale_when_old(): void
+    {
+        [$d, $access] = $this->device();
+        $this->beat($access, ['battery' => 64, 'charging' => true, 'battery_source' => 'web'])->assertOk();
+        $this->beat($access, ['battery_source' => 'solar'])->assertStatus(422);
+
+        $b = \App\Core\Devices\DeviceBattery::present($d->fresh());
+        $this->assertSame(64, $b['level']);
+        $this->assertTrue($b['charging']);
+        $this->assertSame('web', $b['source']);
+        $this->assertFalse($b['stale']);
+        // « charging » is not « mains » : no power source is inferred
+        $this->assertArrayNotHasKey('power', $d->fresh()->telemetry);
+
+        $this->travel((int) config('devices.presence.offline_after') + 1)->seconds();
+        $this->assertTrue(\App\Core\Devices\DeviceBattery::present($d->fresh())['stale']);
+    }
+
+    public function test_low_then_critical_battery_alerts_once_escalate_and_resolve_when_charging(): void
+    {
+        [$d, $access] = $this->device();
+        $window = (int) config('devices.presence.write_min_interval') + 1;
+
+        $this->beat($access, ['battery' => 19, 'charging' => false])->assertOk();
+        $this->assertSame([['device.battery_low', 'open']], $this->batteryAlerts($d)->map(fn ($a) => [$a->alert_type, $a->status])->all());
+
+        // still low : no second alert (deduplicated)
+        $this->travel($window)->seconds();
+        $this->beat($access, ['battery' => 15, 'charging' => false])->assertOk();
+        $this->assertCount(1, $this->batteryAlerts($d));
+
+        // critical : the worse replaces the lighter
+        $this->travel($window)->seconds();
+        $this->beat($access, ['battery' => 4, 'charging' => false])->assertOk();
+        $this->assertSame([['device.battery_low', 'resolved'], ['device.battery_critical', 'open']], $this->batteryAlerts($d)->map(fn ($a) => [$a->alert_type, $a->status])->all());
+
+        // plugged in : resolved automatically
+        $this->travel($window)->seconds();
+        $this->beat($access, ['battery' => 4, 'charging' => true])->assertOk();
+        $this->assertSame(['resolved', 'resolved'], $this->batteryAlerts($d)->pluck('status')->all());
+    }
+
+    public function test_no_alert_without_a_fresh_measure_nor_when_charging_is_unknown(): void
+    {
+        [$d, $access] = $this->device();
+        $window = (int) config('devices.presence.write_min_interval') + 1;
+
+        $this->beat($access, ['battery' => 3])->assertOk(); // charging unknown : never a guess
+        $this->assertCount(0, $this->batteryAlerts($d));
+
+        // a throttled heartbeat (inside the write window) is not a fresh written measure
+        $this->beat($access, ['battery' => 3, 'charging' => false])->assertOk();
+        $this->assertCount(0, $this->batteryAlerts($d));
+
+        $this->travel($window)->seconds();
+        $this->beat($access, ['battery' => 3, 'charging' => false])->assertOk();
+        $this->assertSame(['device.battery_critical'], $this->batteryAlerts($d)->pluck('alert_type')->all());
+
+        // the platform sweep never raises a battery alert from a stored (stale) value
+        $this->travel((int) config('devices.presence.offline_after') + 1)->seconds();
+        app(DeviceAvailability::class)->evaluate();
+        $this->assertCount(1, $this->batteryAlerts($d));
     }
 }
