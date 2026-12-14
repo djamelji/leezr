@@ -359,13 +359,13 @@ return [
   <li><strong>Montée en gamme</strong> — Immédiate. Vous accédez aux nouvelles fonctionnalités instantanément. La différence est calculée au prorata des jours restants.</li>
   <li><strong>Descente en gamme</strong> — Prend effet à la fin de la période en cours. Vous conservez vos fonctionnalités actuelles jusqu\'à cette date. Vos données sont conservées, les fonctionnalités exclues deviennent inaccessibles.</li>
   <li><strong>Résiliation</strong> — En libre-service depuis votre espace, en quelques clics. Prend effet en fin de période payée. Aucun frais de résiliation.</li>
-  <li><strong>Conservation des données</strong> — Après résiliation, votre compte reste en lecture seule pendant 90 jours. Vous pouvez exporter vos données. Passé 90 jours, suppression définitive.</li>
+  <li><strong>Vos données</strong> — Des fonctionnalités d\'export de données sont disponibles selon les droits et les conditions d\'accès au compte. Pour toute demande concernant vos données personnelles, notamment leur effacement, contactez le support Leezr.</li>
 </ol>
 <h2>Résultat</h2>
-<p>Vous connaissez les conditions exactes : aucun piège, aucun frais caché, et 90 jours pour récupérer vos données en cas de résiliation.</p>
+<p>Vous connaissez les conditions exactes : aucun piège, aucun frais caché, et l\'export de vos données reste disponible selon les conditions d\'accès au compte.</p>
 <h2>Questions fréquentes</h2>
 <ul>
-  <li><strong>Puis-je me réabonner après résiliation ?</strong> — Oui, pendant les 90 jours de conservation, vous réactivez et retrouvez toutes vos données.</li>
+  <li><strong>Puis-je me réabonner après résiliation ?</strong> — Contactez le support Leezr, qui vous indique les possibilités selon la situation de votre compte.</li>
   <li><strong>L\'abonnement annuel est-il remboursable ?</strong> — Non, la résiliation prend effet à la fin de la période annuelle. Aucun remboursement au prorata.</li>
 </ul>',
                 ],
@@ -412,15 +412,15 @@ return [
 <h2>Ce qu\'il faut savoir</h2>
 <ol>
   <li><strong>Serveurs en France</strong> — Vos données sont hébergées chez des hébergeurs certifiés en France. Aucun transfert hors de l\'Union européenne. Législation européenne applicable.</li>
-  <li><strong>RGPD appliqué</strong> — Minimisation des données (collecte limitée au nécessaire), finalité déterminée (données utilisées uniquement pour le service), droits d\'accès, de rectification, de suppression et de portabilité exercables à tout moment.</li>
-  <li><strong>Souveraineté des données</strong> — Vous restez propriétaire de toutes vos données. Export intégral possible à tout moment. Suppression complète sur demande.</li>
+  <li><strong>RGPD appliqué</strong> — Minimisation des données (collecte limitée au nécessaire), finalité déterminée (données utilisées uniquement pour le service), droits d\'accès, de rectification, d\'effacement et de portabilité : pour toute demande, contactez le support Leezr.</li>
+  <li><strong>Souveraineté des données</strong> — Vous restez propriétaire de vos données. Des fonctionnalités d\'export de données sont disponibles selon les droits et les conditions d\'accès au compte. Pour toute demande concernant vos données personnelles, notamment leur effacement, contactez le support Leezr.</li>
 </ol>
 <h2>Résultat</h2>
 <p>Vous avez la garantie que vos données restent en France, sous législation européenne, avec tous vos droits RGPD exercables.</p>
 <h2>Questions fréquentes</h2>
 <ul>
   <li><strong>Leezr utilise-t-il des serveurs américains ?</strong> — Non. Aucune donnée stockée ou traitée hors UE. Les services tiers (paiement, email) sont sélectionnés pour leur conformité RGPD.</li>
-  <li><strong>Comment exercer mon droit à la suppression ?</strong> — Depuis votre espace ou par demande au support. Les données personnelles sont effacées, les données comptables sont anonymisées conformément aux obligations légales.</li>
+  <li><strong>Comment exercer mon droit à l\'effacement ?</strong> — Contactez le support Leezr. Certaines données peuvent devoir être conservées pour respecter des obligations légales.</li>
 </ul>',
                 ],
                 [
@@ -476,15 +476,15 @@ return [
 <ol>
   <li><strong>Données collectées</strong> — Uniquement le nécessaire au fonctionnement : identification (nom, email, entreprise), données opérationnelles (documents, expéditions), données techniques (logs de connexion pour la sécurité). Rien de plus.</li>
   <li><strong>Aucune revente</strong> — Vos données ne sont jamais vendues, louées ou partagées à des fins publicitaires. Les seuls tiers : hébergeur et processeur de paiement, sous contrat de confidentialité.</li>
-  <li><strong>Vos droits RGPD</strong> — Accès (consulter vos données), rectification (corriger), suppression (effacer), portabilité (récupérer en format standard), opposition (refuser certains traitements). Exercables depuis votre espace ou par demande au support.</li>
+  <li><strong>Vos droits RGPD</strong> — Accès (consulter vos données), rectification (corriger), suppression (effacer), portabilité (récupérer en format standard), opposition (refuser certains traitements). Pour toute demande, contactez le support Leezr.</li>
   <li><strong>Zéro cookie publicitaire</strong> — Uniquement des cookies fonctionnels (authentification, préférences d\'interface). Aucun tracking.</li>
 </ol>
 <h2>Résultat</h2>
-<p>Vous connaissez vos droits : vos données vous appartiennent, elles ne sont ni vendues ni partagées, et vous pouvez les exporter ou les supprimer à tout moment.</p>
+<p>Vous connaissez vos droits : vos données vous appartiennent, elles ne sont ni vendues ni partagées. Des fonctionnalités d\'export de données sont disponibles selon les droits et les conditions d\'accès au compte. Pour toute demande concernant vos données personnelles, notamment leur effacement, contactez le support Leezr.</p>
 <h2>Questions fréquentes</h2>
 <ul>
-  <li><strong>Comment exercer mes droits RGPD ?</strong> — Depuis votre espace (export, suppression) ou par email au support. Délai maximal de traitement : 30 jours.</li>
-  <li><strong>Que devient la donnée d\'un chauffeur qui quitte l\'entreprise ?</strong> — Ses données personnelles sont supprimées sur demande. Les données d\'expédition sont anonymisées pour les obligations comptables.</li>
+  <li><strong>Comment exercer mes droits RGPD ?</strong> — Des fonctionnalités d\'export de données sont disponibles selon les droits et les conditions d\'accès au compte. Pour toute demande concernant vos données personnelles, notamment leur effacement, contactez le support Leezr.</li>
+  <li><strong>Que devient la donnée d\'un chauffeur qui quitte l\'entreprise ?</strong> — Toute demande concernant ses données personnelles, notamment leur effacement, est à adresser au support Leezr.</li>
 </ul>',
                 ],
             ],
@@ -586,7 +586,7 @@ return [
                 [
                     'title' => 'Annuler son abonnement Leezr',
                     'slug' => 'comment-annuler-mon-abonnement',
-                    'excerpt' => 'Résiliation en libre-service, sans frais. Données conservées 90 jours pour export.',
+                    'excerpt' => 'Résiliation en libre-service, sans frais. Export de vos données selon les conditions d\'accès au compte.',
                     'content' => '<p>Dans ce guide, vous allez comprendre comment résilier votre abonnement et ce qui arrive à vos données.</p>
 <h2>Situation</h2>
 <p>Leezr ne correspond plus à vos besoins ou vous changez d\'organisation. Vous voulez résilier proprement et savoir ce que deviennent vos données.</p>
@@ -594,13 +594,13 @@ return [
 <ol>
   <li><strong>Résiliation en quelques clics</strong> — Section Facturation > "Résilier mon abonnement" > Confirmation. Aucun email, aucun appel, aucun formulaire papier. Confirmation envoyée par email.</li>
   <li><strong>Effet en fin de période</strong> — Vous gardez l\'accès complet jusqu\'à la fin de votre période de facturation (mois ou année). Aucun remboursement au prorata.</li>
-  <li><strong>90 jours en lecture seule</strong> — Après résiliation, connectez-vous pendant 90 jours pour consulter et exporter vos données (documents, membres, expéditions). Passé 90 jours, suppression définitive.</li>
+  <li><strong>Vos données après résiliation</strong> — Des fonctionnalités d\'export de données sont disponibles selon les droits et les conditions d\'accès au compte. Pour toute demande concernant vos données personnelles, notamment leur effacement, contactez le support Leezr.</li>
 </ol>
 <h2>Résultat</h2>
-<p>Votre abonnement est résilié sans frais, vous conservez l\'accès en lecture pendant 90 jours pour récupérer vos données.</p>
+<p>Votre abonnement est résilié sans frais. Des fonctionnalités d\'export de données sont disponibles selon les droits et les conditions d\'accès au compte.</p>
 <h2>Questions fréquentes</h2>
 <ul>
-  <li><strong>Puis-je me réabonner après résiliation ?</strong> — Oui, pendant les 90 jours vous réactivez et retrouvez tout. Après, il faut créer un nouveau compte.</li>
+  <li><strong>Puis-je me réabonner après résiliation ?</strong> — Contactez le support Leezr, qui vous indique les possibilités selon la situation de votre compte.</li>
   <li><strong>Y a-t-il des frais de résiliation ?</strong> — Non, aucun frais, quel que soit le plan. L\'abonnement annuel prend fin à l\'échéance annuelle.</li>
 </ul>',
                 ],

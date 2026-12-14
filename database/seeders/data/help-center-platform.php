@@ -103,7 +103,7 @@ return [
 <li><strong>Identifier le statut actuel</strong> — Ouvrez la fiche de l\'entreprise. Le badge en haut affiche le statut : Essai, Actif, Suspendu ou Résilié.</li>
 <li><strong>Prolonger un essai</strong> — Dans la section Trial, modifiez la date de fin d\'essai. Utile pour les prospects engagés qui demandent plus de temps.</li>
 <li><strong>Traiter une suspension</strong> — Un compte suspendu pour impayé peut être réactivé via « Réactiver » après vérification du paiement dans l\'onglet Facturation.</li>
-<li><strong>Initier une résiliation</strong> — Sélectionnez « Résilier » dans le menu d\'actions. Les données entrent en rétention 90 jours avant suppression définitive.</li>
+<li><strong>Initier une résiliation</strong> — Sélectionnez « Résilier » dans le menu d\'actions. Aucune suppression automatique des données n\'est effectuée à la résiliation : une demande d\'effacement est à traiter avec le support.</li>
 <li><strong>Documenter l\'intervention</strong> — Ajoutez une note interne avec le motif et la date. Chaque transition est tracée dans le journal d\'activité.</li>
 </ol>
 <h2>Résultat</h2>
