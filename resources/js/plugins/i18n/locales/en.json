@@ -21403,5 +21403,32 @@
     "title": "Contract ended",
     "message": "Your contract has ended and the period to retrieve your data is over.",
     "hint": "Your invoices, payments and support remain available. Subscribing again restores access to your data."
+  },
+  "hiringDpae": {
+    "title": "DPAE (pre-hiring declaration)",
+    "subtitle": "Formality made by the company on the organisation's own service. Leezr does not transmit it: it keeps its date, reference and proof.",
+    "toDo": "No DPAE recorded in this file. This does not block payroll: record the declaration made to the organisation as soon as you have its acknowledgement.",
+    "recorded": "Declaration recorded by the company",
+    "declaredOn": "Declared on {date}",
+    "referenceShown": "Reference: {ref}",
+    "afterHireDate": "The date stated is after the file's hire date ({hire}).",
+    "rowTitle": "Declared on {date} — entered by {by}, on {at}",
+    "firstStatement": "First entry",
+    "proof": "Proof",
+    "notice": "Internal entry: it records what the company states it did, it is not a confirmation from the organisation.",
+    "record": "Record the DPAE",
+    "correct": "Correct",
+    "recordTitle": "Record the DPAE made",
+    "correctTitle": "Correct the recorded DPAE",
+    "date": "Declaration date",
+    "reference": "Acknowledgement reference (optional)",
+    "referenceHint": "The number shown on the organisation's acknowledgement of receipt.",
+    "proofLabel": "Acknowledgement of receipt (PDF or image)",
+    "proofHint": "Required: the acknowledgement or a capture of the declaration.",
+    "reason": "Reason for the correction",
+    "reasonRequired": "Explain the correction (10 characters minimum).",
+    "futureDate": "The date cannot be in the future.",
+    "save": "Save",
+    "saved": "DPAE recorded."
   }
 }

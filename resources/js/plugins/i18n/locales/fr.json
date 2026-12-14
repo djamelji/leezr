@@ -21452,5 +21452,32 @@
     "title": "Contrat terminé",
     "message": "Votre contrat a pris fin et la période de récupération de vos données est terminée.",
     "hint": "Vos factures, vos paiements et le support restent accessibles. Souscrire à nouveau rétablit l'accès à vos données."
+  },
+  "hiringDpae": {
+    "title": "DPAE (déclaration préalable à l'embauche)",
+    "subtitle": "Formalité effectuée par l'entreprise sur le service de l'organisme. Leezr ne la transmet pas : il en conserve la date, la référence et la preuve.",
+    "toDo": "Aucune DPAE enregistrée dans ce dossier. Ceci ne bloque pas la paie : enregistrez la déclaration faite auprès de l'organisme dès que vous avez son accusé.",
+    "recorded": "Déclaration enregistrée par l'entreprise",
+    "declaredOn": "Déclarée le {date}",
+    "referenceShown": "Référence : {ref}",
+    "afterHireDate": "La date indiquée est postérieure à la date d'embauche du dossier ({hire}).",
+    "rowTitle": "Déclarée le {date} — saisie par {by}, le {at}",
+    "firstStatement": "Première saisie",
+    "proof": "Preuve",
+    "notice": "Saisie interne : elle atteste ce que l'entreprise déclare avoir fait, ce n'est pas une confirmation de l'organisme.",
+    "record": "Enregistrer la DPAE",
+    "correct": "Corriger",
+    "recordTitle": "Enregistrer la DPAE effectuée",
+    "correctTitle": "Corriger la DPAE enregistrée",
+    "date": "Date de la déclaration",
+    "reference": "Référence de l'accusé (facultatif)",
+    "referenceHint": "Le numéro indiqué sur l'accusé de réception de l'organisme.",
+    "proofLabel": "Accusé de réception (PDF ou image)",
+    "proofHint": "Obligatoire : l'accusé ou la capture de la déclaration.",
+    "reason": "Motif de la correction",
+    "reasonRequired": "Expliquez la correction (10 caractères minimum).",
+    "futureDate": "La date ne peut pas être dans le futur.",
+    "save": "Enregistrer",
+    "saved": "DPAE enregistrée."
   }
 }

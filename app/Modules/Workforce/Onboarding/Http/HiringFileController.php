@@ -2,10 +2,13 @@
 
 namespace App\Modules\Workforce\Onboarding\Http;
 
+use App\Modules\Workforce\Onboarding\Dpae\DpaeFormality;
+use App\Modules\Workforce\Onboarding\Dpae\DpaeRecord;
 use App\Modules\Workforce\Onboarding\HiringFileReadModel;
 use App\Modules\Workforce\Onboarding\OnboardingInvitationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 /** ADR-819 (Company 2.0) — the hiring file as one page : detail + item states + history + participants + revision. */
 class HiringFileController
@@ -27,6 +30,36 @@ class HiringFileController
             'job_role' => $employee?->jobRole?->title,
             'hire_date' => $employee?->hire_date?->toDateString(),
             'employee_id' => $inv->employee_id,
+            'dpae' => DpaeFormality::state((int) $company->id, $inv->employee_id), // M-D.2 : the manual formality, with its proof
         ]);
+    }
+
+    /** M-D.2 — the Company states its DPAE (made on the organisation's service) : the day, the reference, the proof */
+    public function recordDpae(Request $request, int $id): JsonResponse
+    {
+        $company = $request->attributes->get('company');
+        $inv = (new OnboardingInvitationService($company, $request->user()))->find($id);
+        abort_unless($inv->employee_id, 422, __('hiring_dpae.no_person'));
+        $data = $request->validate(['declared_on' => 'required|date_format:Y-m-d', 'reference' => 'nullable|string|max:120', 'note' => 'nullable|string|max:2000',
+            'proof' => 'required|file|mimes:'.DpaeFormality::PROOF_MIMES.'|max:10240']);
+        try {
+            DpaeFormality::record($company, (int) $inv->employee_id, $inv->id, (int) $request->user()->id, $data['declared_on'], $request->file('proof'),
+                $data['reference'] ?? null, $data['note'] ?? null);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['dpae' => DpaeFormality::state((int) $company->id, $inv->employee_id)]);
+    }
+
+    /** M-D.2 — the proof of one statement of this hiring */
+    public function dpaeProof(Request $request, int $id, int $record): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $company = $request->attributes->get('company');
+        $inv = (new OnboardingInvitationService($company, $request->user()))->find($id);
+        $row = DpaeRecord::query()->where('company_id', $company->id)->where('employee_id', $inv->employee_id)->findOrFail($record);
+        abort_unless(Storage::disk('local')->exists($row->proof_path), 404);
+
+        return Storage::disk('local')->download($row->proof_path, 'dpae-'.$row->id.'.'.pathinfo($row->proof_path, PATHINFO_EXTENSION));
     }
 }

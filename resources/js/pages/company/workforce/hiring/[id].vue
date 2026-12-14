@@ -7,6 +7,7 @@ import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
 import OnboardingReviewDialog from '../../people/_OnboardingReviewDialog.vue'
 import HireFinalizeDialog from './_HireFinalizeDialog.vue'
+import HiringDpae from './_HiringDpae.vue'
 
 definePage({ meta: { module: 'workforce', permission: 'workforce.manage' } })
 
@@ -295,6 +296,14 @@ const fmtDateTime = v => (v ? new Date(v).toLocaleString(locale.value, { dateSty
           </VCard>
         </VCol>
       </VRow>
+
+      <!-- M-D.2 : the DPAE, a manual formality with its proof (nothing transmitted, the payroll never blocked) -->
+      <HiringDpae
+        v-if="file.dpae"
+        :file-id="id"
+        :dpae="file.dpae"
+        @updated="d => { file.dpae = d }"
+      />
 
       <VTabs
         v-model="tab"

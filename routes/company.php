@@ -1013,6 +1013,8 @@ Route::prefix('workforce')->middleware('company.access:use-module,workforce')->g
     Route::post('onboarding-files', [$onb, 'store'])->middleware([$perm('workforce.manage'), 'throttle:30,1']);
     Route::get('onboarding-files/{id}', [$onb, 'show'])->whereNumber('id')->middleware($perm('workforce.manage'));
     Route::get('onboarding-files/{id}/file', [\App\Modules\Workforce\Onboarding\Http\HiringFileController::class, 'show'])->whereNumber('id')->middleware($perm('workforce.manage')); // ADR-819 dossier d'embauche
+    Route::post('onboarding-files/{id}/dpae', [\App\Modules\Workforce\Onboarding\Http\HiringFileController::class, 'recordDpae'])->whereNumber('id')->middleware($perm('workforce.manage')); // M-D.2 DPAE (formalité manuelle)
+    Route::get('onboarding-files/{id}/dpae/{record}/proof', [\App\Modules\Workforce\Onboarding\Http\HiringFileController::class, 'dpaeProof'])->whereNumber(['id', 'record'])->middleware($perm('workforce.manage'));
     Route::put('onboarding-files/{id}/items', [$onb, 'revise'])->whereNumber('id')->middleware([$perm('workforce.manage'), \App\Modules\Workforce\Onboarding\Http\EnsureHiringFileRevision::class]);
     Route::post('onboarding-files/{id}/link', [$onb, 'link'])->whereNumber('id')->middleware([$perm('workforce.manage'), 'throttle:20,1']);
     Route::post('onboarding-files/{id}/revoke', [$onb, 'revoke'])->whereNumber('id')->middleware([$perm('workforce.manage'), \App\Modules\Workforce\Onboarding\Http\EnsureHiringFileRevision::class]);

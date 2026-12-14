@@ -151,6 +151,7 @@ final class WorkforceExtract implements DataExtractProvider
             ...WorkforceHrExtract::datasets(),
             ...ConventionsActsExtract::datasets(),
             ...ActsExitPayExtract::datasets(),
+            ...\App\Modules\Workforce\Onboarding\Dpae\DpaeExtract::datasets(), // M-D.2
             ...PayReferencesExtract::datasets(),
         ];
     }
