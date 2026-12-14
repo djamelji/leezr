@@ -238,6 +238,9 @@ The code was not re-audited. It was re-read only to settle contradictions betwee
 | R-166 | HTTP 429 right after login in recipe runs | 7 | J-23 | P3 | open (explained: frozen clock freezes throttle expiry, `08d` note) | `08c` J-23; `08d` « Recipe environment note » | — | Recipe environment | L | — | S | MF-1 |
 | R-167 | Platform company search returns look-alike recipe companies | 7 | J-24 | P3 | open (clone data) | `08c` J-24 | — | — | L | — | S | MF-1 |
 | R-168 | Support-only and finance-reader operators cannot open the company 360 | 7, 9 | J-25 | P3 | hypothesis to verify (0 tickets on the clone) | `08c` J-25 | A support agent may not see the company behind a ticket | Platform roles stay untouched | — | — | — | — (owner) |
+| R-169 | One undecryptable stored credential turns the whole Platform payment-modules and AI-providers pages into a 500 | 8, 9 | SW-01 | P3 | open | `13` §3; `PaymentModuleController::index`, `PlatformAiController::providers` (DecryptException « MAC is invalid ») | After an APP_KEY rotation or a restored backup, the operator loses the whole page instead of the one affected entry | Decrypt per entry and flag the broken one | low | — | S | MF-7 |
+| R-170 | The position « Reprise » tab is hidden for users without configure rights, but its direct URL still calls the API and gets a 403 | 9 | SW-02 | P3 | open | `13` §3; `positions/[id]/[[tab]].vue:34,180` | Not reachable from the UI; a pasted link shows a refused call | Guard the tab fetch with `canConfigure` | low | — | S | MF-6 |
+| R-171 | Old `/platform/modules/{tab}` addresses redirect to the catalogue after a 404 API call | 4 | SW-03 | P3 | open | `13` §3; routes of PL-MODULE-* in `02` | Stale bookmarks land on the catalogue silently | Remove the stale aliases or redirect without the call | low | — | S | MF-6 |
 
 ---
 
@@ -322,9 +325,12 @@ or is marked « synthesis » when it is this document's proposal.
 | Company role concepts mapped | 19 concepts, 11 duplicates, 7 edge cases | `05` §1-4 |
 | JobDomains checked | `logistique` (code and DB) and `beta-services` (DB); restaurant, salon, retail and services derived from code paths | `04` §4-5 |
 
-**Union of browser-exercised surfaces.** The sources do not compute it. At least 48 surfaces were seen in a browser
-(the `09` set); `08c` journeys add pages that mostly overlap with it. So about 20 % of the 243 surfaces were seen in a
-browser. Everything else was read in the code only.
+**Union of browser-exercised surfaces.** Computed by the `13` coverage sweep: **222 of the 243 surfaces** were loaded
+in a browser on the recipe clone (all routable surfaces, with real ids), as Platform admin (105), Company owner (92),
+a partial-rights manager (the same 92), the employee (15) and anonymous (10): 314 visits. The 21 others are login,
+reset, token, signature, display and error-catch-all routes that need a token or an external link, plus 8 detail routes
+with no data on the clone (support tickets, workflows, devices, cockpit profiles, hiring file). In depth (journeys,
+design, accessibility), 48 surfaces were examined (`09`, `08c`); the sweep checks render, errors and access only.
 
 ### 3.2 What was not examined, or only partly
 
@@ -363,28 +369,28 @@ browser. Everything else was read in the code only.
 
 | Criterion | Verdict | Evidence |
 |---|---|---|
-| Every inventoried route is classified | **Partly met** | All 243 surfaces have an inventory row with signals (`02` §2). Decisions exist for every navigation entry (53 rows, `06` §4). There is no individual decision for each of the 243 surfaces: tabs inside a CONSERVER entry inherit its decision; labs, redirects and error pages are classified by signal only. |
+| Every inventoried route is classified | **Partly met** | All 243 surfaces have an inventory row with signals (`02` §2), and 222 were loaded in a browser by `13` with 0 blank page and 0 uncaught JS error. Decisions exist for every navigation entry (53 rows, `06` §4). There is no individual decision for each of the 243 surfaces: tabs inside a CONSERVER entry inherit its decision; labs, redirects and error pages are classified by signal only. |
 | The three scopes and several JobDomains are covered | **Partly met** | The three scopes are covered (`08c`, `09`), Platform only partly. JobDomains: only `logistique` and `beta-services` exist; the other four configurations are analysed in the code, not run (`04` §5). |
 | The roles target is documented | **Met** | `05` §5 (target), §6 (migration in phases P0–P7 with invariants, dry run and rollback; not implemented), §7 (decisions). |
 | Duplicates are identified and settings mapped | **Met** | `02` §4 (14 overlap themes); `05` §3 (D1–D11); `06` §2 (24 problems); `07` (≈ 468 settings, 54 findings). |
 | Incomplete features are listed | **Met** | `10` §2: 26 not sellable and 22 waiting, with prerequisites; `10` §4 (deltas with the M-D status). |
 | The main journeys are reproduced | **Partly met** | Employee, owner and 7 link-sweep profiles were run. E5, E7, C2, C8 and C9 were not. C5 Planning was blocked at the time (now fixed, rendered only). |
 | The M-F plan is usable | **Met, subject to owner decisions** | `12-mf-roadmap.md`: 8 lots with scope, dependencies, safeguards and acceptance criteria; owner gates marked. |
-| A real count of audited surfaces and of the remaining scope is given | **Met** | §3.1 and §3.2 above. The union of browser surfaces is stated as « at least 48 », not computed. |
+| A real count of audited surfaces and of the remaining scope is given | **Met** | §3.1 and §3.2 above; the browser union is computed by `13` (222 of 243 loaded, 48 in depth). |
 
 ---
 
 ## 4. Counts
 
-**Unique findings: 168** (from about 230 source ids; same defect seen by several axes = one row).
+**Unique findings: 171** (168 from the axis documents, plus 3 from the `13` coverage sweep) (from about 230 source ids; same defect seen by several axes = one row).
 
 | Priority | fixed | open | owner decision | hypothesis to verify | total |
 |---|---|---|---|---|---|
 | P0 (fixed during the audit) | 3 | 0 | 0 | 0 | **3** |
 | P1 | 0 | 32 | 8 | 1 | **41** |
 | P2 | 0 | 72 | 6 | 3 | **81** |
-| P3 | 0 | 31 | 5 | 7 | **43** |
-| **Total** | **3** | **135** | **19** | **11** | **168** |
+| P3 | 0 | 34 | 5 | 7 | **46** |
+| **Total** | **3** | **138** | **19** | **11** | **171** |
 
 How rows are counted:
 - A row is counted under its leading status.
@@ -400,8 +406,8 @@ Per target lot (a row may feed two lots; counted under its first lot):
 | MF-3 | 26 |
 | MF-4 | 22 |
 | MF-5 | 21 |
-| MF-6 | 20 |
-| MF-7 | 30 |
+| MF-6 | 22 |
+| MF-7 | 31 |
 | MF-8 | 23 |
 | — (no M-F lot / owner / closed) | 10 |
 

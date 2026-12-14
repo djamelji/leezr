@@ -9,7 +9,7 @@
 - The only exceptions are the three critical defects below. Each was fixed on its own, with ChatGPT's GO.
 
 **Where the detail is:**
-- `11-findings-register.md`: every finding, numbered R-001 to R-168, and every owner decision, numbered OD-01 to
+- `11-findings-register.md`: every finding, numbered R-001 to R-171, and every owner decision, numbered OD-01 to
   OD-30.
 - `12-mf-roadmap.md`: the proposed next phase, M-F.
 
@@ -129,7 +129,9 @@ Nothing goes to PROD. Each lot is released to DEV with ChatGPT's GO, after a gre
 
 **What was covered:**
 - **243** screens and tabs inventoried; **53** menu entries given a decision.
-- **48** screens checked in a browser for design and accessibility, with 84 captures.
+- **222** of the 243 loaded in a browser by an automatic sweep with five profiles (`13`): no blank page, no JavaScript
+  error, no unexpected refusal.
+- **48** screens examined in depth for design and accessibility, with 84 captures.
 - Real journeys run for an employee (desktop and mobile), the owner, 5 partial-rights profiles and 3 Platform
   operators.
 - About 468 settings mapped and 111 features classified.
