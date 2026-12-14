@@ -23,7 +23,12 @@ Prepared by CC1 (sole active agent since 2026-12-14, infrastructure owner). **No
     - `market_rule_proposals`: rule proposals, never applied automatically;
     - `platform_billing_policies`: one update;
     - `company_data_export_stream_gate`: one seed row.
-- **Rehearsal recommended (blocking in my view):** replay the 59 migrations on a COPY of the latest PROD backup, on a local isolated database, then `migrate:status` = 0 pending. This requires the owner's agreement to use a PROD backup.
+- **Rehearsal: tool ready, synthetic run OK (2026-12-14).** `scripts/recipe/prod-rehearsal.sh` replays the exact PROD deploy sequence (`migrate --force` → `system:sync --force` → `notifications:check-topics`) on an isolated local clone, then boots the PREVIOUS release's code on the migrated schema and runs `scripts/recipe/old-code-smoke.php` (every model reads a row and re-inserts a copy inside a transaction always rolled back).
+  - **Synthetic run** (`--seed`: schema + demo dataset built by the PROD code `d44a591e`, then candidate `834abcae`):
+    - 59/59 migrations applied in 2 s, 0 pending, business counts unchanged;
+    - old code boots (`route:list`);
+    - smoke: 233 models, 58 with rows, **0 incompatibility**. The only SKIP is a generated column re-sent by the copy (test artifact, not schema).
+  - **Still blocking:** the same run with `--dump=<copy of the latest PROD backup>` to cover real volumes and real data. It requires the owner's authorisation to use a PROD backup. The copy stays local and the clone is dropped at the end.
 
 ## 3. New environment variables (config)
 
@@ -78,9 +83,28 @@ To check before merging (names only, never the values): that the PROD environmen
    - automations cockpit.
 
 ## 6. Rollback
-- `deploy/rollback.sh`: switches the symlink back to the previous release. It does NOT roll back migrations.
-- The 58 migrations are additive, so the previous code works on the migrated schema. To validate during the rehearsal: run the d44a591e code against the migrated schema.
-- In the last resort: restore the pre-deploy backup, which is verified by the deployment, at the cost of losing writes made since.
+- **Application rollback, preferred:** `deploy/rollback.sh` switches `current` back to the previous release. It does NOT roll back migrations.
+  - The migrations are additive, and the previous code works on the migrated schema: shown at runtime by the rehearsal (§2, smoke 0 incompatibility), to be confirmed on the PROD copy.
+- **No `migrate:rollback` in production** (ChatGPT, 2026-12-14). In particular, the 5 migrations dated `2026_12_11_*` would land in the same batch.
+- **Last resort: restore the pre-deploy backup.** The deployment writes it and checks it before any migration: `shared/backups/pre-deploy_<date>_<sha>.sql.gz`, gzip OK + `CREATE TABLE` present + `Dump completed` marker, 10 kept, chmod 600, outside the webroot.
+  - It covers the **database only**. Files (`shared/storage`) are not touched by a deployment.
+  - Writes made since the backup are lost.
+- **Restore procedure (tested locally 2026-12-14** on a 281-table dump: complete restore in 2 s, counts identical to the source):
+  1. maintenance window, workers and scheduler stopped (`systemctl stop leezr-queue-*`), `php artisan down`;
+  2. `gzip -t <backup>`, check `Dump completed` and the `CREATE TABLE` count;
+  3. restore into a NEW database first: `CREATE DATABASE …_restore`, then `gzip -dc <backup> | mysql …_restore`, then compare the key counts (companies, users, invoices, contracts) and `migrations`;
+  4. switch: point `DB_DATABASE` at it (or rename), `config:cache`, `deploy/rollback.sh` to the release matching the backup's SHA (in the file name);
+  5. `php artisan up`, restart the workers, check `/up`, `/api/public/version`, logins, scheduler heartbeat.
+  - Note: the servers run MariaDB 11.8, whose `mysqldump` writes no `GTID_PURGED`. Restoring a **MySQL** dump onto a GTID server needs the `SET @@GLOBAL.GTID_PURGED` line filtered out (seen locally).
+
+## 6bis. RC-1: pre-production recipe (checklist, on the exact SHA)
+1. CI Tests (SQLite + MariaDB + JS) green on the SHA, and Build & Deploy DEV green (DEV serves the SHA).
+2. Local proof on the SHA: SQLite, MySQL, JS, build; E2E P3 (modules), P4 (end of contract), Data Extract, adr9675 / adr9679 (Device Manager / Live Cockpit) on a fresh marked clone.
+3. PROD rehearsal `--dump` OK (owner authorisation).
+4. PROD environment checked by name only: `REGULATORY_AUTO_APPLY`, `STORAGE_CANONICAL`, `LIVE_COCKPIT_REALTIME` not forced to true; `APP_ENV=production`.
+5. Disk space for the exports (`COMPANY_EXPORT_DISK_MARGIN_BYTES`) and backups.
+6. Real-device recipe for the pairing QR on the owner's iPhone and an Android (before commercial qualification, not before the technical deployment).
+7. Written owner authorisation, then the window.
 
 ## 7. Reverb (Live Cockpit in real time): NOT a prerequisite
 - Without it, the screens stay in polling (15 s), the nominal mode tested by CC2.
@@ -91,14 +115,19 @@ To check before merging (names only, never the values): that the PROD environmen
   - `reverb:restart` in the deployment.
 - It requires the owner's authorisation for any server change. Rollback: `LIVE_COCKPIT_REALTIME=false`.
 
-## 8. Blocking vs deferrable
-- **Blocking:**
-  - green CI on the SHA;
-  - migration rehearsal on a copy of PROD;
-  - owner authorisation;
-  - PROD environment checked: `REGULATORY_AUTO_APPLY`, `STORAGE_CANONICAL` and `LIVE_COCKPIT_REALTIME` not forced on.
-- **Deferrable:**
-  - Reverb;
-  - D-P4-5 (legal retention) and D-P4-6;
-  - opening exceptional exports;
-  - commercial opening (distinct from the technical deployment).
+## 8. Classification (ChatGPT, 2026-12-14)
+
+| Item | Class | State |
+|---|---|---|
+| Green CI (SQLite + MariaDB + JS) on the exact SHA | **BLOCKING PROD** | acquired for each pushed head; re-checked on the final SHA |
+| Rehearsal on a PROD copy (`prod-rehearsal.sh --dump`) | **BLOCKING PROD** | tool ready, synthetic run OK; **owner authorisation needed** to use a PROD backup |
+| PROD environment checked by name (3 flags not forced, `APP_ENV=production`) | **BLOCKING PROD** | to do at the window (owner or with their authorisation: server reading) |
+| Written owner authorisation + window | **BLOCKING PROD** | pending |
+| Pairing codes out of the logs | was blocking, **DONE** | fix B (fragment), DEV `fa1f6593`; older logs are not protected retroactively |
+| Restore procedure | was blocking, **DONE** | tested locally (§6) |
+| Real-device QR recipe (owner's iPhone + an Android) | **BLOCKING COMMERCIAL** | before commercial qualification |
+| Regulatory decisions (rule validation, values, TRM, DPAE, RTT, `REGULATORY_AUTO_APPLY`) | **BLOCKING COMMERCIAL** | reserved to the owner |
+| D-P4-5 legal retention, D-P4-6 locked datasets | **BLOCKING COMMERCIAL** | reserved to the owner (nothing deleted meanwhile) |
+| Reverb real time (M-B) | **NON-BLOCKING** | Apache procedure ready; polling is the nominal mode |
+| Opening exceptional exports | **NON-BLOCKING** | closed by default |
+| Mission 3 (LC-6 + RC-1 Live Cockpit), P500, Platform administration redesign (M-C) | **NON-BLOCKING** | frozen / on hold |
