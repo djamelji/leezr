@@ -25,4 +25,5 @@ return [
     'pending_validation' => 'Absence enregistrée : elle attend la validation de :who.',
     'actors' => ['employee' => 'le salarié', 'manager' => 'le manager', 'hr' => 'les RH'],
     'entitlement_required' => 'Indiquez le nombre de jours prévu par votre accord ou votre organisation du temps de travail (0 si aucun jour n\'est acquis) : Leezr n\'en propose aucun.', // M-D.1
+    'period_end_not_company' => 'La fin de période d\'un type légal suit la règle du Marché, pas une décision de l\'entreprise.',
 ];

@@ -18683,7 +18683,8 @@
     "skipped": "Types without a configured carry-over cap (never closed): {types}",
     "hypothetical": "Hypothetical simulation: these figures apply the company's carry-over cap to the calendar year, without any validated legal rule. They describe no real right, and no balance is changed.",
     "lossHypothetical": "Hypothesis only: {n} person(s) would lose {days} day(s) if these unvalidated rules were applied.",
-    "expiredHypothetical": "Would expire (hypothesis)"
+    "expiredHypothetical": "Would expire (hypothesis)",
+    "companyPolicy": "per your agreement"
   },
   "payrollPopulation": {
     "title": "People of the period",
@@ -18811,7 +18812,21 @@
     "entitlementToReview": "This number of days comes from Leezr's former proposal and was never confirmed by the company. Balances already acquired are not changed: check your agreement's figure, then save to confirm or correct it.",
     "entitlementToReviewShort": "Number of days to confirm (never decided)",
     "entitlementRequired": "Enter the number of days set by your agreement (0 if none is acquired).",
-    "entitlementToDecideShort": "To state"
+    "entitlementToDecideShort": "To state",
+    "periodEnd": {
+      "title": "End of period (your agreement)",
+      "status": {
+        "to_decide": "No end of period stated: at year closing, nothing is carried over nor lost.",
+        "to_review": "A carry-over was configured before this version without a recorded decision: it is not applied until you confirm it.",
+        "decided": "End of period stated by the company: it applies at the next closing."
+      },
+      "state": "State the end of period set by your agreement",
+      "carry": "Days carried into the next year",
+      "carryHint": "0 if your agreement provides no carry-over: the unused balance is then lost at closing.",
+      "deadline": "Carry-over usable until the end of…",
+      "deadlineHint": "Leave empty if the carry-over has no deadline. Reference period: the calendar year.",
+      "required": "State the number of days carried over (0 if none)."
+    }
   },
   "a11y": {
     "skipToContent": "Skip to content"

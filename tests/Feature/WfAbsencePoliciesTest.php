@@ -284,4 +284,78 @@ class WfAbsencePoliciesTest extends TestCase
             'is_system' => true, 'market_key' => 'FR', 'enabled' => true, 'metadata' => ['policy' => ['status' => 'confirmed']]]);
         $this->assertSame('to_review', \App\Modules\Workforce\Absences\AbsencePolicyReview::state($t)['entitlement']['status']);
     }
+
+    public function test_m_d2_an_agreement_type_is_closed_only_by_the_companys_stated_end_of_period(): void
+    {
+        $this->company();
+        Carbon::setTestNow('2027-01-05 09:00:00');
+        $e = $this->presenceEmployee('Rtt');
+        $rtt = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'rtt', 'name' => 'RTT', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 1000,
+            'is_system' => true, 'market_key' => 'FR', 'enabled' => true, 'metadata' => ['legal_basis' => 'collective_agreement', 'acquisition' => ['status' => 'configured', 'from' => '2026-01']]]);
+        \App\Core\Workforce\Services\LeaveLedger::credit(companyId: $this->co->id, employeeId: $e->id, leaveTypeId: $rtt->id, amount: 600,
+            entryType: \App\Core\Workforce\LeaveLedgerEntry::TYPE_ACCRUAL, periodKey: '2026-06', correlationId: 'c', idempotencyKey: 'rtt-a');
+        $svc = app(\App\Modules\Workforce\Leave\LeavePeriodClosingService::class);
+        $bal = fn (?int $y = null) => \App\Core\Workforce\Services\LeaveLedger::computeBalance($this->co->id, $e->id, $rtt->id, $y)['available'];
+
+        // no stated policy : never closed, nothing lost — even when applying
+        $this->assertSame('to_decide', \App\Modules\Workforce\Absences\AbsencePolicyReview::state($rtt)['period_end']['status']);
+        $this->assertSame(['RTT'], $svc->close($this->co->id, 2026, false)['skipped_types']);
+        $svc->close($this->co->id, 2026, true);
+        $this->assertSame(600, $bal(2026));
+
+        // a cap configured before M-D.2 without a recorded decision : shown to review, still not applied
+        $rtt->forceFill(['carry_over_hundredths' => 500])->save();
+        $this->assertSame('to_review', \App\Modules\Workforce\Absences\AbsencePolicyReview::state($rtt->fresh())['period_end']['status']);
+        $this->assertSame(['RTT'], $svc->close($this->co->id, 2026, false)['skipped_types']);
+
+        // the Company states its agreement's end of period : 2 days carried until March — audited
+        $this->api()->putJson("/api/workforce/leaves/types/{$rtt->id}", ['period_end' => ['carry_over_hundredths' => 200, 'carry_over_deadline_month' => 3]])->assertOk();
+        $state = \App\Modules\Workforce\Absences\AbsencePolicyReview::state($rtt->fresh())['period_end'];
+        $this->assertSame(['decided', 200, 3, $this->owner->id], [$state['status'], $state['carry_over_hundredths'], $state['deadline_month'], $state['decided_by']]);
+        $log = \App\Core\Audit\CompanyAuditLog::query()->withoutGlobalScopes()->where('action', 'leave_type.period_end_decided')->firstOrFail();
+        $this->assertSame(['to_review', 200], [$log->metadata['before']['status'], $log->metadata['after']['carry_over_hundredths']]);
+
+        // the Market's paid-leave rules are not validated : the agreement type is closed on the Company's policy all the same
+        $sim = $svc->close($this->co->id, 2026, false);
+        $this->assertSame('blocked', $sim['gate']['status']);
+        $row = collect($sim['rows'])->firstWhere('type', 'rtt');
+        $this->assertSame([600, 200, 400, 'company_policy', false], [$row['available'], $row['carried'], $row['expired'], $row['basis'], $row['hypothetical']]);
+        $svc->close($this->co->id, 2026, true);
+        $svc->close($this->co->id, 2026, true); // replay : nothing more
+        $this->assertSame([0, 200], [$bal(2026), $bal(2027)]);
+        Carbon::setTestNow('2027-04-02 09:00:00');
+        $svc->expireCarried($this->co->id, 2027, true);
+        $this->assertSame(0, $bal(2027), 'carried and unused after March : expired, as the agreement states');
+
+        // a statutory type's end of period is never a Company decision
+        $cp = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'annual_leave', 'name' => 'Congés payés', 'accrual_mode' => 'monthly',
+            'annual_entitlement_hundredths' => 2500, 'is_system' => true, 'market_key' => 'FR', 'enabled' => true, 'metadata' => ['legal_basis' => 'statutory']]);
+        $this->api()->putJson("/api/workforce/leaves/types/{$cp->id}", ['period_end' => ['carry_over_hundredths' => 0]])->assertUnprocessable();
+    }
+
+    public function test_m_d2_zero_carried_is_a_decision_and_a_statutory_type_stays_behind_the_legal_gate(): void
+    {
+        $this->company();
+        Carbon::setTestNow('2027-01-05 09:00:00');
+        $e = $this->presenceEmployee('Zero');
+        $rtt = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'rtt', 'name' => 'RTT', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 1000,
+            'is_system' => true, 'market_key' => 'FR', 'enabled' => true, 'metadata' => ['legal_basis' => 'collective_agreement', 'acquisition' => ['status' => 'configured', 'from' => '2026-01']]]);
+        $cp = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'CP', 'name' => 'Congés payés', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 2400,
+            'enabled' => true, 'carry_over_hundredths' => 500]);
+        foreach ([[$rtt, 300], [$cp, 900]] as [$t, $n]) {
+            \App\Core\Workforce\Services\LeaveLedger::credit(companyId: $this->co->id, employeeId: $e->id, leaveTypeId: $t->id, amount: $n,
+                entryType: \App\Core\Workforce\LeaveLedgerEntry::TYPE_ACCRUAL, periodKey: '2026-06', correlationId: 'c', idempotencyKey: "z-{$t->id}");
+        }
+        $this->api()->putJson("/api/workforce/leaves/types/{$rtt->id}", ['period_end' => ['carry_over_hundredths' => 0]])->assertOk();
+        $svc = app(\App\Modules\Workforce\Leave\LeavePeriodClosingService::class);
+        $rows = collect($svc->close($this->co->id, 2026, false)['rows'])->keyBy('type');
+        $this->assertSame([0, 300], [$rows['rtt']['carried'], $rows['rtt']['expired']], 'nothing carried : the Company\'s decision');
+        $this->assertTrue($rows['CP']['hypothetical'], 'paid leave stays a hypothesis without validated rules');
+        try {
+            $svc->close($this->co->id, 2026, true);
+            $this->fail('a statutory type was closed without validated rules');
+        } catch (\DomainException) {
+        }
+        $this->assertSame(0, \App\Core\Workforce\LeaveLedgerEntry::where('idempotency_key', 'LIKE', 'close:%')->count(), 'refused BEFORE anything is written');
+    }
 }

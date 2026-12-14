@@ -55,7 +55,8 @@ final class AbsencePolicyReview
             'proposal' => $state === 'proposed' ? $base + ['justification_policy' => ($base['category'] ?? null) === 'paid_leave' ? ($policy['justification_floor'] ?? 'none') : ($t->justification_policy ?? null)] : null,
             'floor' => $policy['justification_floor'], 'floor_review' => $policy['floor_review'],
             'legal_basis' => $meta['legal_basis'] ?? null, 'acquisition' => $meta['acquisition'] ?? null, // ADR-959.6
-            'entitlement' => self::entitlementState($t)]; // M-D.1
+            'entitlement' => self::entitlementState($t), // M-D.1
+            'period_end' => self::periodEndState($t)]; // M-D.2
     }
 
     /** M-D.1 — a non-statutory monthly type (RTT, company policy) : its annual figure is the Company's (agreement) */
@@ -99,6 +100,40 @@ final class AbsencePolicyReview
         $t->forceFill(['metadata' => $meta])->save();
         app(\App\Core\Audit\AuditLogger::class)->logCompany(companyId: (int) $t->company_id, action: 'leave_type.entitlement_decided', targetType: 'leave_type', targetId: (string) $t->id,
             options: ['actorId' => $actorId, 'metadata' => ['category' => 'workforce.leave', 'code' => $t->code, 'before_hundredths' => $before, 'after_hundredths' => (int) $t->annual_entitlement_hundredths]]);
+    }
+
+    /**
+     * M-D.2 — the end of the period of an agreement type (RTT…) : what is carried into the next calendar year (a cap, 0
+     * included : nothing carried) and until which month — the Company's agreement, never Leezr's. `to_decide` : the type is
+     * NEVER closed (no right lost without a stated policy) ; `to_review` : a cap configured before M-D.2 without a recorded
+     * decision — shown, not applied.
+     */
+    public static function periodEndState(LeaveType $t): ?array
+    {
+        if (! self::entitlementIsCompanys($t)) {
+            return null;
+        }
+        $decided = (($t->metadata ?? [])['period_end'] ?? null);
+        if ($decided) {
+            return ['status' => 'decided', 'carry_over_hundredths' => (int) $decided['carry_over_hundredths'], 'deadline_month' => $decided['deadline_month'] ?? null,
+                'decided_by' => $decided['by'] ?? null, 'decided_at' => $decided['at'] ?? null];
+        }
+
+        return ['status' => (int) $t->carry_over_hundredths > 0 || $t->carry_over_deadline_month !== null ? 'to_review' : 'to_decide',
+            'carry_over_hundredths' => null, 'deadline_month' => null, 'decided_by' => null, 'decided_at' => null];
+    }
+
+    /** M-D.2 — the Company states the end of the period (audited, before → after) ; applies to the next closing only */
+    public static function recordPeriodEnd(LeaveType $t, int $actorId, int $carryHundredths, ?int $deadlineMonth): void
+    {
+        $before = self::periodEndState($t);
+        $meta = (array) ($t->metadata ?? []);
+        $meta['period_end'] = ['carry_over_hundredths' => $carryHundredths, 'deadline_month' => $deadlineMonth, 'by' => $actorId, 'at' => now()->toIso8601String()];
+        $t->forceFill(['metadata' => $meta, 'carry_over_hundredths' => $carryHundredths, 'carry_over_deadline_month' => $deadlineMonth])->save();
+        app(\App\Core\Audit\AuditLogger::class)->logCompany(companyId: (int) $t->company_id, action: 'leave_type.period_end_decided', targetType: 'leave_type', targetId: (string) $t->id,
+            options: ['actorId' => $actorId, 'metadata' => ['category' => 'workforce.leave', 'code' => $t->code,
+                'before' => ['status' => $before['status'] ?? null, 'carry_over_hundredths' => $before['carry_over_hundredths'] ?? null, 'deadline_month' => $before['deadline_month'] ?? null],
+                'after' => ['carry_over_hundredths' => $carryHundredths, 'deadline_month' => $deadlineMonth]]]);
     }
 
     /** The Company confirmed the policy in the drawer : who, when (audited) ; the fields themselves are saved by the caller. */

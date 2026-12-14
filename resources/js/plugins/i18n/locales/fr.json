@@ -18712,7 +18712,8 @@
     "skipped": "Types sans plafond de report configuré (jamais clôturés) : {types}",
     "hypothetical": "Simulation hypothétique : ces chiffres appliquent le plafond de report configuré par l'entreprise à l'année civile, sans règle légale validée. Ils ne décrivent aucun droit réel, et aucun solde n'est modifié.",
     "lossHypothetical": "Hypothèse seulement : {n} personne(s) perdraient {days} jour(s) si ces règles non validées étaient appliquées.",
-    "expiredHypothetical": "Expirerait (hypothèse)"
+    "expiredHypothetical": "Expirerait (hypothèse)",
+    "companyPolicy": "selon votre accord"
   },
   "payrollPopulation": {
     "title": "Effectifs de la période",
@@ -18840,7 +18841,21 @@
     "entitlementToReview": "Ce nombre de jours vient de l'ancienne proposition de Leezr et n'a jamais été confirmé par l'entreprise. Les soldes déjà acquis ne sont pas modifiés : vérifiez le chiffre de votre accord puis enregistrez pour le confirmer ou le corriger.",
     "entitlementToReviewShort": "Nombre de jours à confirmer (jamais décidé)",
     "entitlementRequired": "Indiquez le nombre de jours prévu par votre accord (0 si aucun jour n'est acquis).",
-    "entitlementToDecideShort": "À renseigner"
+    "entitlementToDecideShort": "À renseigner",
+    "periodEnd": {
+      "title": "Fin de période (votre accord)",
+      "status": {
+        "to_decide": "Aucune fin de période indiquée : à la clôture de l'année, rien n'est reporté ni perdu.",
+        "to_review": "Un report a été configuré avant cette version sans décision enregistrée : il n'est pas appliqué tant que vous ne l'avez pas confirmé.",
+        "decided": "Fin de période indiquée par l'entreprise : elle s'applique à la prochaine clôture."
+      },
+      "state": "Indiquer la fin de période prévue par votre accord",
+      "carry": "Jours reportés sur l'année suivante",
+      "carryHint": "0 si votre accord ne prévoit aucun report : le solde non pris est alors perdu à la clôture.",
+      "deadline": "Report utilisable jusqu'à fin…",
+      "deadlineHint": "Laissez vide si le report n'a pas d'échéance. Période de référence : l'année civile.",
+      "required": "Indiquez le nombre de jours reportés (0 si aucun)."
+    }
   },
   "a11y": {
     "skipToContent": "Aller au contenu"

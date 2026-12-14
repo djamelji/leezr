@@ -48,16 +48,35 @@ class LeavePeriodClosingService
         return ['status' => $reasons ? 'blocked' : 'applicable', 'reasons' => $reasons];
     }
 
+    /**
+     * M-D.2 — the cap a type is closed with, and on what basis : an agreement type (RTT…) by the Company's STATED end of
+     * period (0 included), whatever the Market rules say ; a statutory type by the legal gate and its configured cap.
+     * null : not closed (nothing expires) — an agreement type without a stated policy, a statutory type without a cap.
+     *
+     * @return array{cap: int, basis: string, deadline: ?int}|null
+     */
+    private function closingPolicy(LeaveType $t): ?array
+    {
+        $pe = \App\Modules\Workforce\Absences\AbsencePolicyReview::periodEndState($t);
+        if ($pe !== null) {
+            return $pe['status'] === 'decided' ? ['cap' => $pe['carry_over_hundredths'], 'basis' => 'company_policy', 'deadline' => $pe['deadline_month']] : null;
+        }
+
+        return (int) $t->carry_over_hundredths > 0 ? ['cap' => (int) $t->carry_over_hundredths, 'basis' => 'legal', 'deadline' => $t->carry_over_deadline_month] : null;
+    }
+
     public function close(int $companyId, int $year, bool $apply): array
     {
         $gate = $this->legalGate($companyId, $year);
-        if ($apply && $gate['status'] !== 'applicable') {
+        $types = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->whereIn('accrual_mode', [LeaveType::ACCRUAL_MONTHLY, 'annual', 'custom'])->get();
+        // a statutory type is closed only under validated legal rules ; checked BEFORE anything is written (never a partial closing)
+        if ($apply && $gate['status'] !== 'applicable' && $types->contains(fn ($t) => ($this->closingPolicy($t)['basis'] ?? null) === 'legal')) {
             throw new \DomainException(__('leave.closing_blocked', ['reasons' => implode(', ', array_map(fn ($r) => __("leave.closing_reason.{$r}"), $gate['reasons']))]));
         }
         $rows = $blocked = $skipped = [];
-        $types = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->whereIn('accrual_mode', [LeaveType::ACCRUAL_MONTHLY, 'annual', 'custom'])->get();
         foreach ($types as $t) {
-            if ((int) $t->carry_over_hundredths <= 0) { // 0 is the column default = never configured : closing it would expire every balance
+            $policy = $this->closingPolicy($t);
+            if ($policy === null) { // never configured / not stated : closing it would expire balances on a guess
                 $skipped[] = $t->name; // ADR-910 R7 (GA-33) : a label, never the technical code
 
                 continue;
@@ -72,9 +91,10 @@ class LeavePeriodClosingService
                     continue;
                 }
                 $avail = $b['available'];
-                $carry = $avail > 0 ? min($avail, (int) $t->carry_over_hundredths) : $avail; // a debt is carried whole
+                $carry = $avail > 0 ? min($avail, $policy['cap']) : $avail; // a debt is carried whole
                 $expire = $avail > 0 ? $avail - $carry : 0;
-                $rows[] = ['employee_id' => (int) $eid, 'type' => $t->code, 'type_name' => $t->name, 'available' => $avail, 'carried' => $carry, 'expired' => $expire];
+                $rows[] = ['employee_id' => (int) $eid, 'type' => $t->code, 'type_name' => $t->name, 'available' => $avail, 'carried' => $carry, 'expired' => $expire,
+                    'basis' => $policy['basis'], 'hypothetical' => $policy['basis'] === 'legal' && $gate['status'] !== 'applicable']; // M-D.2
                 if ($apply && ($carry !== 0 || $expire > 0)) {
                     DB::transaction(fn () => $this->post($companyId, (int) $eid, $t, $year, $carry, $expire));
                 }
@@ -110,13 +130,18 @@ class LeavePeriodClosingService
     /** Carried amounts received in $year, still unused after the type's deadline month (only once that month is over). */
     public function expireCarried(int $companyId, int $year, bool $apply): array
     {
-        if ($apply && $this->legalGate($companyId, $year)['status'] !== 'applicable') {
-            throw new \DomainException(__('leave.closing_blocked', ['reasons' => implode(', ', $this->legalGate($companyId, $year)['reasons'])]));
+        $types = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->get()
+            // M-D.2 : an agreement type by its stated deadline only ; a statutory type by its column, as before
+            ->map(fn ($t) => [$t, \App\Modules\Workforce\Absences\AbsencePolicyReview::periodEndState($t) !== null ? $this->closingPolicy($t)
+                : ($t->carry_over_deadline_month !== null ? ['cap' => (int) $t->carry_over_hundredths, 'basis' => 'legal', 'deadline' => $t->carry_over_deadline_month] : null)])
+            ->filter(fn ($x) => ($x[1]['deadline'] ?? null) !== null);
+        $gate = $this->legalGate($companyId, $year);
+        if ($apply && $gate['status'] !== 'applicable' && $types->contains(fn ($x) => $x[1]['basis'] === 'legal')) {
+            throw new \DomainException(__('leave.closing_blocked', ['reasons' => implode(', ', $gate['reasons'])]));
         }
         $out = [];
-        $types = LeaveType::withoutCompanyScope()->where('company_id', $companyId)->whereNotNull('carry_over_deadline_month')->get();
-        foreach ($types as $t) {
-            $m = (int) $t->carry_over_deadline_month;
+        foreach ($types as [$t, $policy]) {
+            $m = (int) $policy['deadline'];
             $deadline = sprintf('%d-%02d', $year, $m);
             if (now()->format('Y-m') <= $deadline) {
                 continue; // the deadline month is not over

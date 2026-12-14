@@ -128,6 +128,14 @@ class LeaveTypeController extends Controller
             AbsencePolicyReview::recordEntitlement($type->fresh(), (int) $request->user()->id, $entitlementBefore);
         }
 
+        // M-D.2 — the end of the period of an agreement type : an explicit statement (a cap, 0 included), never inferred
+        if ($request->has('period_end')) {
+            $pe = $request->validate(['period_end' => 'array', 'period_end.carry_over_hundredths' => 'required|integer|min:0|max:36600',
+                'period_end.carry_over_deadline_month' => 'nullable|integer|min:1|max:12'])['period_end'];
+            abort_unless($companyEntitlement, 422, __('absences.period_end_not_company'));
+            AbsencePolicyReview::recordPeriodEnd($type->fresh(), (int) $request->user()->id, (int) $pe['carry_over_hundredths'], $pe['carry_over_deadline_month'] ?? null);
+        }
+
         return response()->json($type->fresh());
     }
 

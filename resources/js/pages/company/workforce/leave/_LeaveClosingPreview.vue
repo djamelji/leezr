@@ -90,7 +90,13 @@ const lost = computed(() => (data.value?.rows || []).filter(r => r.expired > 0))
             :key="`${r.employee_id}-${r.type}`"
           >
             <td>{{ r.name }}</td>
-            <td>{{ r.type_name || r.type }}</td>
+            <td>
+              {{ r.type_name || r.type }}
+              <!-- M-D.2 : an agreement type is closed by the Company's stated end of period, not by a hypothesis -->
+              <VChip v-if="r.basis === 'company_policy'" size="x-small" color="primary" variant="tonal" class="ms-1" :data-test="`closing-basis-${r.type}`">
+                {{ t('leaveClosing.companyPolicy') }}
+              </VChip>
+            </td>
             <td class="text-end">
               {{ d(r.available) }}
             </td>

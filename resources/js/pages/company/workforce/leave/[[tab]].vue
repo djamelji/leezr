@@ -528,7 +528,29 @@ const openEditType = leaveType => {
       min_notice_days: leaveType.min_notice_days ?? 0,
       declarable_by: leaveType.declarable_by ?? ['employee', 'manager', 'hr'], validated_by: leaveType.validated_by ?? ['manager', 'hr'], payroll_effect: leaveType.payroll_effect ?? null },
   }
+
+  // M-D.2 — an agreement type's end of period : the Company's statement (nothing proposed while it is to decide)
+  const pe = leaveType.policy_review?.period_end
+
+  periodEnd.value = { stated: pe?.status === 'decided', carry_days: pe?.status === 'decided' ? pe.carry_over_hundredths / 100 : null, deadline_month: pe?.deadline_month ?? null }
+  periodEndError.value = []
   isTypeDrawerOpen.value = true
+}
+
+// M-D.2 — end of the period of an agreement type (RTT…) : what is carried into the next year, until which month
+const periodEnd = ref({ stated: false, carry_days: null, deadline_month: null })
+const periodEndError = ref([])
+const periodEndMonths = computed(() => Array.from({ length: 12 }, (_, i) => ({ value: i + 1, title: new Date(2026, i, 1).toLocaleDateString(locale.value, { month: 'long' }) })))
+
+const periodEndPayload = () => {
+  const pe = editingType.value?.policy_review?.period_end
+  if (!pe || !periodEnd.value.stated)
+    return null
+
+  const next = { carry_over_hundredths: Math.round(Number(periodEnd.value.carry_days) * 100), carry_over_deadline_month: periodEnd.value.deadline_month || null }
+  const same = pe.status === 'decided' && pe.carry_over_hundredths === next.carry_over_hundredths && (pe.deadline_month ?? null) === next.carry_over_deadline_month
+
+  return same ? null : next
 }
 
 // M-D.1 — an agreement type (RTT…) : its figure is the Company's ; still to decide, it is asked before anything is sent
@@ -540,6 +562,12 @@ const submitLeaveType = async () => {
   // ADR-910 R3 (GA-10) — a policy is a DECISION : the category and the document rule are chosen, never left to a default
   if (!typeFormData.value.policy?.category || !typeFormData.value.policy?.justification_policy) {
     toast(t('policyReview.chooseFirst'), 'warning')
+
+    return
+  }
+  if (periodEnd.value.stated && (periodEnd.value.carry_days === null || periodEnd.value.carry_days === '' || Number(periodEnd.value.carry_days) < 0)) {
+    periodEndError.value = [t('policyReview.periodEnd.required')]
+    document.querySelector('[data-test="period-end-carry"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 
     return
   }
@@ -566,6 +594,7 @@ const submitLeaveType = async () => {
       sort_order: typeFormData.value.sort_order,
       ...typeFormData.value.policy, // Finalisation 2 : the Company's policy of the type
       ...(acquisitionToConfigure.value ? { acquisition_from: acquisitionFrom.value } : {}), // ADR-959.7
+      ...(periodEndPayload() ? { period_end: periodEndPayload() } : {}), // M-D.2
     }
 
     if (isEditMode.value) {
@@ -1824,6 +1853,47 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                 persistent-hint
                 data-test="acquisition-from"
               />
+              <!-- M-D.2 — end of the period of an agreement type : stated by the Company, never inferred -->
+              <div v-if="editingType?.policy_review?.period_end" class="mt-6" data-test="period-end">
+                <div class="text-body-1 font-weight-medium mb-1">
+                  {{ $t('policyReview.periodEnd.title') }}
+                </div>
+                <VAlert
+                  :type="editingType.policy_review.period_end.status === 'decided' ? 'success' : 'warning'"
+                  variant="tonal"
+                  density="compact"
+                  class="mb-3"
+                  :data-test="`period-end-${editingType.policy_review.period_end.status}`"
+                >
+                  {{ $t(`policyReview.periodEnd.status.${editingType.policy_review.period_end.status}`) }}
+                </VAlert>
+                <VSwitch v-model="periodEnd.stated" :label="$t('policyReview.periodEnd.state')" color="primary" data-test="period-end-stated" />
+                <template v-if="periodEnd.stated">
+                  <AppTextField
+                    v-model.number="periodEnd.carry_days"
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    :suffix="$t('timeSpace.leave.daysSuffix')"
+                    :label="$t('policyReview.periodEnd.carry')"
+                    :hint="$t('policyReview.periodEnd.carryHint')"
+                    :error-messages="periodEndError"
+                    persistent-hint
+                    class="mb-4"
+                    data-test="period-end-carry"
+                    @update:model-value="periodEndError = []"
+                  />
+                  <AppSelect
+                    v-model="periodEnd.deadline_month"
+                    :items="periodEndMonths"
+                    :label="$t('policyReview.periodEnd.deadline')"
+                    :hint="$t('policyReview.periodEnd.deadlineHint')"
+                    persistent-hint
+                    clearable
+                    data-test="period-end-deadline"
+                  />
+                </template>
+              </div>
               <!-- ADR-926 : the paid-leave counting basis (ouvrables / ouvrés), preview then explicit adoption -->
               <PaidLeaveBasis
                 v-if="isEditMode && (editingType?.code === 'annual_leave' || editingType?.category === 'paid_leave')"
@@ -1849,7 +1919,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                 min="0"
               />
             </VCol>
-            <VCol cols="12">
+            <VCol v-if="!editingType?.policy_review?.period_end" cols="12">
               <AppTextField
                 v-model.number="carryOverDays"
                 step="0.5"

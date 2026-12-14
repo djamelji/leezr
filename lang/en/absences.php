@@ -25,4 +25,5 @@ return [
     'pending_validation' => 'Absence recorded: it awaits the validation of :who.',
     'actors' => ['employee' => 'the employee', 'manager' => 'the manager', 'hr' => 'HR'],
     'entitlement_required' => 'Enter the number of days set by your agreement or working-time organisation (0 if none is acquired): Leezr proposes none.', // M-D.1
+    'period_end_not_company' => 'The end of the period of a statutory type follows the Market rule, not a company decision.',
 ];
