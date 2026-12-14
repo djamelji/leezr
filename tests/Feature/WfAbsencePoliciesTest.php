@@ -224,7 +224,10 @@ class WfAbsencePoliciesTest extends TestCase
         $t = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'RTTX', 'name' => 'RTT', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 1200,
             'enabled' => true, 'metadata' => ['legal_basis' => 'collective_agreement', 'acquisition' => ['status' => 'to_configure']]]);
         Carbon::setTestNow('2026-08-10 12:00:00');
-        $body = ['category' => 'authorized', 'justification_policy' => 'none', 'durations' => ['full'], 'counting_unit' => 'days'];
+        // M-D.1 : the Company states its agreement's figure (fictitious 12 days) — opening without it is refused
+        $body = ['category' => 'authorized', 'justification_policy' => 'none', 'durations' => ['full'], 'counting_unit' => 'days', 'annual_entitlement_hundredths' => 1200];
+        $this->api()->putJson("/api/workforce/leaves/types/{$t->id}", array_diff_key($body, ['annual_entitlement_hundredths' => 1]) + ['acquisition_from' => '2026-06'])
+            ->assertUnprocessable()->assertJsonValidationErrors('annual_entitlement_hundredths');
         $this->api()->putJson("/api/workforce/leaves/types/{$t->id}", $body + ['acquisition_from' => '2026-09'])->assertUnprocessable();
         $this->api()->putJson("/api/workforce/leaves/types/{$t->id}", $body + ['acquisition_from' => '2026-06'])->assertOk();
         $this->assertSame('2026-06', $t->fresh()->metadata['acquisition']['from']);
@@ -233,5 +236,52 @@ class WfAbsencePoliciesTest extends TestCase
         $this->api()->putJson("/api/workforce/leaves/types/{$t->id}", $body + ['acquisition_from' => '2026-01'])->assertOk(); // a later edit
         $this->assertSame('2026-06', $t->fresh()->metadata['acquisition']['from'], 'the configured start is not rewritten by a policy edit');
         $this->assertSame(['2026-06', '2026-07'], $credits());
+    }
+
+    /** M-D.1 — RTT : no figure proposed ; 0 is a decision ; a figure nobody decided is shown « to review », balances untouched */
+    public function test_m_d1_an_agreement_type_figure_is_the_companys_decision(): void
+    {
+        $this->company();
+        Carbon::setTestNow('2026-05-20 12:00:00');
+        \Database\Seeders\LeaveTypeSeeder::seedForCompany($this->co->id, 'FR');
+        $rtt = LeaveType::query()->where('company_id', $this->co->id)->where('code', 'rtt')->firstOrFail();
+        $this->assertSame(0, (int) $rtt->annual_entitlement_hundredths, 'no figure proposed by the reference list');
+        $this->assertStringNotContainsString('12 jours', (string) $rtt->description);
+        $this->assertSame('to_decide', \App\Modules\Workforce\Absences\AbsencePolicyReview::state($rtt)['entitlement']['status']);
+        $cp = LeaveType::query()->where('company_id', $this->co->id)->where('code', 'annual_leave')->firstOrFail();
+        $this->assertNull(\App\Modules\Workforce\Absences\AbsencePolicyReview::state($cp)['entitlement'], 'a statutory figure is not the Company\'s');
+
+        $body = ['category' => 'authorized', 'justification_policy' => 'none', 'durations' => ['full'], 'counting_unit' => 'days'];
+        // 0 is a decision : acquisition open, nothing acquired, the decision recorded
+        $this->api()->putJson("/api/workforce/leaves/types/{$rtt->id}", $body + ['annual_entitlement_hundredths' => 0])->assertOk();
+        $state = \App\Modules\Workforce\Absences\AbsencePolicyReview::state($rtt->fresh());
+        $this->assertSame(['configured', 'decided', 0], [$state['acquisition']['status'], $state['entitlement']['status'], $state['entitlement']['annual_hundredths']]);
+
+        // a new agreement : the figure changes, audited before → after
+        $this->api()->putJson("/api/workforce/leaves/types/{$rtt->id}", $body + ['annual_entitlement_hundredths' => 1000])->assertOk();
+        $this->assertSame(1000, (int) $rtt->fresh()->annual_entitlement_hundredths);
+        $log = \App\Core\Audit\CompanyAuditLog::query()->withoutGlobalScopes()->where('action', 'leave_type.entitlement_decided')->latest('id')->firstOrFail();
+        $this->assertSame([0, 1000], [$log->metadata['before_hundredths'], $log->metadata['after_hundredths']]);
+
+        // a statutory type's figure stays refused
+        $this->api()->putJson("/api/workforce/leaves/types/{$cp->id}", ['annual_entitlement_hundredths' => 9900])->assertUnprocessable();
+    }
+
+    public function test_m_d1_a_historical_figure_nobody_decided_is_shown_to_review_and_never_changed(): void
+    {
+        $this->company();
+        $t = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'rtt', 'name' => 'RTT', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 1200,
+            'is_system' => true, 'enabled' => true, 'metadata' => ['legal_basis' => 'collective_agreement', 'acquisition' => ['status' => 'configured', 'from' => '2026-01']]]);
+        $state = \App\Modules\Workforce\Absences\AbsencePolicyReview::state($t);
+        $this->assertSame(['to_review', 1200], [$state['entitlement']['status'], $state['entitlement']['annual_hundredths']]);
+        $this->assertSame(1200, (int) $t->fresh()->annual_entitlement_hundredths, 'reading never rewrites');
+    }
+
+    public function test_m_d1_a_type_confirmed_before_adr_959_6_without_legal_basis_is_recognised(): void
+    {
+        $this->company();
+        $t = LeaveType::query()->create(['company_id' => $this->co->id, 'code' => 'rtt', 'name' => 'RTT', 'accrual_mode' => 'monthly', 'annual_entitlement_hundredths' => 1200,
+            'is_system' => true, 'market_key' => 'FR', 'enabled' => true, 'metadata' => ['policy' => ['status' => 'confirmed']]]);
+        $this->assertSame('to_review', \App\Modules\Workforce\Absences\AbsencePolicyReview::state($t)['entitlement']['status']);
     }
 }

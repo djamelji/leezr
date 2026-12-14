@@ -18742,7 +18742,10 @@
     "chooseFirst": "Choose the category and the document rule (required, optional or not required) before saving.",
     "acquisitionToConfigure": "Acquisition to configure: no day is acquired until you confirm this type and the month it applies from (it depends on your agreement or working-time organisation).",
     "acquisitionFrom": "Right applicable since",
-    "acquisitionFromHint": "The month your agreement or organisation opens this right from (may precede today): the months elapsed since then are credited once."
+    "acquisitionFromHint": "The month your agreement or organisation opens this right from (may precede today): the months elapsed since then are credited once.",
+    "entitlementHint": "The number of days per year set by your agreement or working-time organisation. 0 = no day acquired. A change applies to the following months, balances are not rewritten.",
+    "entitlementToReview": "This number of days comes from Leezr's former proposal and was never confirmed by the company. Balances already acquired are not changed: check your agreement's figure, then save to confirm or correct it.",
+    "entitlementToReviewShort": "Number of days to confirm (never decided)"
   },
   "a11y": {
     "skipToContent": "Skip to content"

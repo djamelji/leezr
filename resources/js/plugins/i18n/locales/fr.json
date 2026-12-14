@@ -18771,7 +18771,10 @@
     "chooseFirst": "Choisissez la catégorie et la règle de justificatif (obligatoire, facultatif ou non requis) avant d'enregistrer.",
     "acquisitionToConfigure": "Acquisition à configurer : aucun jour n’est acquis tant que vous n’avez pas confirmé ce type et le mois depuis lequel il s’applique (il dépend de votre accord ou de votre organisation du temps de travail).",
     "acquisitionFrom": "Droit applicable depuis",
-    "acquisitionFromHint": "Le mois depuis lequel votre accord ou votre organisation ouvre ce droit (peut précéder aujourd’hui) : les mois écoulés depuis cette date sont crédités une seule fois."
+    "acquisitionFromHint": "Le mois depuis lequel votre accord ou votre organisation ouvre ce droit (peut précéder aujourd’hui) : les mois écoulés depuis cette date sont crédités une seule fois.",
+    "entitlementHint": "Le nombre de jours par an prévu par votre accord ou votre organisation du temps de travail. 0 = aucun jour acquis. Une modification s'applique aux mois suivants, sans réécrire les soldes.",
+    "entitlementToReview": "Ce nombre de jours vient de l'ancienne proposition de Leezr et n'a jamais été confirmé par l'entreprise. Les soldes déjà acquis ne sont pas modifiés : vérifiez le chiffre de votre accord puis enregistrez pour le confirmer ou le corriger.",
+    "entitlementToReviewShort": "Nombre de jours à confirmer (jamais décidé)"
   },
   "a11y": {
     "skipToContent": "Aller au contenu"

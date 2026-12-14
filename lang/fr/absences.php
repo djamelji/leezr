@@ -24,4 +24,5 @@ return [
     'declarer_refused' => 'Ce type d\'absence ne peut pas être déclaré par vous (réservé à : :who).',
     'pending_validation' => 'Absence enregistrée : elle attend la validation de :who.',
     'actors' => ['employee' => 'le salarié', 'manager' => 'le manager', 'hr' => 'les RH'],
+    'entitlement_required' => 'Indiquez le nombre de jours prévu par votre accord ou votre organisation du temps de travail (0 si aucun jour n\'est acquis) : Leezr n\'en propose aucun.', // M-D.1
 ];

@@ -2,6 +2,8 @@
 
 namespace App\Modules\Workforce\Employees\Http;
 
+use App\Modules\Workforce\Absences\AbsencePolicyReview;
+
 use App\Core\Workforce\LeaveType;
 use App\Http\Controllers\Controller;
 use App\Modules\Workforce\ReadModels\LeaveTypeReadModel;
@@ -82,15 +84,26 @@ class LeaveTypeController extends Controller
             ->merge(['enabled' => 'nullable|boolean'])
             ->toArray();
         $data = $this->policyOnly($request->validate($rules));
+        // M-D.1 — an agreement / company-policy type (RTT…) : its annual entitlement IS the Company's decision (its agreement),
+        // never a figure Leezr proposes ; a statutory type keeps the law's (or the Market rule's)
+        $companyEntitlement = AbsencePolicyReview::entitlementIsCompanys($type);
+        $allowed = array_merge(self::POLICY_FIELDS, ['enabled'], $companyEntitlement ? ['annual_entitlement_hundredths'] : []);
         if ($type->is_system) { // Finalisation 2 : a Market type keeps its code / accrual ; its POLICY is the Company's
-            $identity = array_diff_key($data, array_flip(array_merge(self::POLICY_FIELDS, ['enabled'])));
+            $identity = array_diff_key($data, array_flip($allowed));
             foreach ($identity as $k => $v) { // the same value resent by the form is fine ; a CHANGE is refused, never ignored silently
                 if ($v !== null && (string) $v !== (string) ($k === 'annual_entitlement_days' ? $type->annual_entitlement_hundredths / 100 : $type->getAttribute($k))) {
                     return response()->json(['message' => 'Cannot update a system leave type (only its policy).', 'errors' => [$k => [__('absences.system_identity')]]], 422);
                 }
             }
-            $data = array_intersect_key($data, array_flip(array_merge(self::POLICY_FIELDS, ['enabled'])));
+            $data = array_intersect_key($data, array_flip($allowed));
         }
+        // M-D.1 — opening the acquisition of such a type requires the Company's figure (0 is a decision : nothing acquired)
+        $opening = $companyEntitlement && ($type->metadata['acquisition']['status'] ?? null) === 'to_configure'
+            && array_intersect_key($data, array_flip(['category', 'justification_policy'])) !== [];
+        if ($opening && ! array_key_exists('annual_entitlement_hundredths', $data)) {
+            return response()->json(['message' => __('absences.entitlement_required'), 'errors' => ['annual_entitlement_hundredths' => [__('absences.entitlement_required')]]], 422);
+        }
+        $entitlementBefore = (int) $type->annual_entitlement_hundredths;
         $this->assertFloor((int) $type->company_id, $data + ['category' => $type->category]);
         $policyBefore = $type->only(array_diff(self::POLICY_FIELDS, ['description', 'sort_order']));
         $wasConfirmed = ($type->metadata['policy']['status'] ?? null) === 'confirmed';
@@ -103,9 +116,16 @@ class LeaveTypeController extends Controller
             $from = $request->validate(['acquisition_from' => ['nullable', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m'), 'after_or_equal:'.now()->subMonths(23)->format('Y-m')]])['acquisition_from'] ?? null;
             $opened = ($type->metadata['acquisition']['status'] ?? null) === 'to_configure';
             \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($type, (int) $request->user()->id, $from); // ADR-910 R3 (GA-10) : a decision, traced
+            if ($companyEntitlement && array_key_exists('annual_entitlement_hundredths', $data)) {
+                AbsencePolicyReview::recordEntitlement($type->fresh(), (int) $request->user()->id, $entitlementBefore);
+            }
             if ($opened) {
                 app(\App\Modules\Workforce\UseCases\AccrueLeaveUseCase::class)->catchUpType($type->fresh());
             }
+        } elseif ($companyEntitlement && array_key_exists('annual_entitlement_hundredths', $data)
+            && ((int) $data['annual_entitlement_hundredths'] !== $entitlementBefore || ($type->metadata['acquisition']['entitlement'] ?? null) === null)) {
+            // the figure changed (a new agreement) or is now stated : future months only, never a rewrite of the ledger
+            AbsencePolicyReview::recordEntitlement($type->fresh(), (int) $request->user()->id, $entitlementBefore);
         }
 
         return response()->json($type->fresh());

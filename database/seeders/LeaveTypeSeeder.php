@@ -78,7 +78,7 @@ class LeaveTypeSeeder extends Seeder
      * All day amounts are in hundredths (1 day = 100).
      * Code du travail references:
      *   - Congés payés: L3141-3 (25 jours ouvrés / an)
-     *   - RTT: L3121-44 (forfait jours, accords d'entreprise)
+     *   - RTT: no statutory figure — set by the applicable agreement / working-time organisation (M-D.1 : the Company's)
      *   - Congé maladie: L1226-1
      *   - Congé maternité: L1225-17 (16 semaines minimum)
      *   - Congé paternité: L1225-35 (25 jours calendaires)
@@ -107,10 +107,10 @@ class LeaveTypeSeeder extends Seeder
                 'code' => 'rtt',
                 'legal_basis' => 'collective_agreement',
                 'name' => 'RTT',
-                'description' => 'Réduction du temps de travail — selon l’accord ou l’organisation du temps de travail applicable (12 jours/an proposés, à configurer)',
+                'description' => 'Réduction du temps de travail — selon l’accord ou l’organisation du temps de travail applicable : le nombre de jours est celui de votre accord, à renseigner',
                 'accrual_mode' => LeaveType::ACCRUAL_MONTHLY,
-                'annual_entitlement_hundredths' => 1200,
-                'max_balance_hundredths' => 1200,
+                'annual_entitlement_hundredths' => 0, // M-D.1 : no figure proposed — the Company states its agreement's
+                'max_balance_hundredths' => null,
                 'carry_over_hundredths' => 0,
                 'carry_over_deadline_month' => null,
                 'requires_approval' => true,

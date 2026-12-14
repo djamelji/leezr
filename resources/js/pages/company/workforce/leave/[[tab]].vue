@@ -512,9 +512,9 @@ const openEditType = leaveType => {
     name: leaveType.name || '',
     description: leaveType.description || '',
     accrual_mode: leaveType.accrual_mode || 'monthly',
-    annual_entitlement_days: leaveType.annual_entitlement_hundredths != null
-      ? (leaveType.annual_entitlement_hundredths / 100)
-      : null,
+    annual_entitlement_days: leaveType.policy_review?.entitlement?.status === 'to_decide' || leaveType.annual_entitlement_hundredths == null // M-D.1 : an agreement type (RTT…) still to decide opens EMPTY
+      ? null
+      : (leaveType.annual_entitlement_hundredths / 100),
     max_balance_hundredths: leaveType.max_balance_hundredths ?? null,
     carry_over_hundredths: leaveType.carry_over_hundredths ?? null,
     requires_approval: leaveType.requires_approval ?? true,
@@ -1465,6 +1465,13 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                 >
                   {{ $t('policyReview.acquisitionToConfigure') }}
                 </div>
+                <div
+                  v-else-if="item.policy_review.entitlement?.status === 'to_review'"
+                  class="text-caption text-warning text-wrap"
+                  :data-test="`entitlement-to-review-${item.code}`"
+                >
+                  {{ $t('policyReview.entitlementToReviewShort') }}
+                </div>
               </div>
             </template>
             <template #item.is_paid="{ item }">
@@ -1752,14 +1759,26 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
             <VCol cols="12">
               <AppTextField
                 v-model.number="typeFormData.annual_entitlement_days"
-                :disabled="!!editingType?.is_system"
+                :disabled="!!editingType?.is_system && !editingType?.policy_review?.entitlement?.editable"
                 :label="$t('leaves.config.fields.annualDays')"
-                :hint="$t('leaves.config.fields.annualDaysHint')"
+                :hint="editingType?.policy_review?.entitlement ? $t('policyReview.entitlementHint') : $t('leaves.config.fields.annualDaysHint')"
                 persistent-hint
                 type="number"
                 step="0.5"
                 min="0"
+                data-test="leave-type-entitlement"
               />
+              <!-- M-D.1 : a figure nobody decided (the former reference proposal) — shown, never changed silently -->
+              <VAlert
+                v-if="editingType?.policy_review?.entitlement?.status === 'to_review'"
+                type="warning"
+                variant="tonal"
+                density="compact"
+                class="mt-3"
+                data-test="entitlement-to-review"
+              >
+                {{ $t('policyReview.entitlementToReview') }}
+              </VAlert>
             </VCol>
             <VCol cols="6">
               <VSwitch

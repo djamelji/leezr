@@ -24,4 +24,5 @@ return [
     'declarer_refused' => 'This absence type cannot be declared by you (reserved to: :who).',
     'pending_validation' => 'Absence recorded: it awaits the validation of :who.',
     'actors' => ['employee' => 'the employee', 'manager' => 'the manager', 'hr' => 'HR'],
+    'entitlement_required' => 'Enter the number of days set by your agreement or working-time organisation (0 if none is acquired): Leezr proposes none.', // M-D.1
 ];

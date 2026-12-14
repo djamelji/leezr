@@ -54,7 +54,51 @@ final class AbsencePolicyReview
             // when a validated one exists) ; the other natures stay a decision
             'proposal' => $state === 'proposed' ? $base + ['justification_policy' => ($base['category'] ?? null) === 'paid_leave' ? ($policy['justification_floor'] ?? 'none') : ($t->justification_policy ?? null)] : null,
             'floor' => $policy['justification_floor'], 'floor_review' => $policy['floor_review'],
-            'legal_basis' => $meta['legal_basis'] ?? null, 'acquisition' => $meta['acquisition'] ?? null]; // ADR-959.6
+            'legal_basis' => $meta['legal_basis'] ?? null, 'acquisition' => $meta['acquisition'] ?? null, // ADR-959.6
+            'entitlement' => self::entitlementState($t)]; // M-D.1
+    }
+
+    /** M-D.1 — a non-statutory monthly type (RTT, company policy) : its annual figure is the Company's (agreement) */
+    public static function entitlementIsCompanys(LeaveType $t): bool
+    {
+        $basis = $t->metadata['legal_basis'] ?? null;
+        if ($basis === null && $t->is_system) { // a type provisioned before ADR-959.6 : the reference list's basis for its code
+            $basis = collect(\Database\Seeders\LeaveTypeSeeder::typesForMarket((string) ($t->market_key ?: 'FR')))->firstWhere('code', $t->code)['legal_basis'] ?? null;
+        }
+
+        return $t->accrual_mode === LeaveType::ACCRUAL_MONTHLY && $basis !== null && $basis !== 'statutory';
+    }
+
+    /**
+     * M-D.1 — where the annual figure comes from :
+     *  - `to_decide` : acquisition not opened, no figure decided (nothing acquired) ;
+     *  - `decided`   : stated by the Company (who, when) — 0 included, a decision to acquire nothing ;
+     *  - `to_review` : acquisition open on a figure nobody decided (the former « 12 days proposed » of the reference list,
+     *                  before M-D.1) — balances untouched, shown to the Company to confirm or correct ; never changed silently.
+     */
+    public static function entitlementState(LeaveType $t): ?array
+    {
+        if (! self::entitlementIsCompanys($t)) {
+            return null;
+        }
+        $acq = (array) (($t->metadata ?? [])['acquisition'] ?? []);
+        $decided = $acq['entitlement'] ?? null;
+        // acquiring (configured, or a historical type never marked) on a figure nobody decided = to review
+        $status = $decided ? 'decided' : (($acq['status'] ?? null) === 'to_configure' ? 'to_decide' : 'to_review');
+
+        return ['status' => $status, 'editable' => true, 'annual_hundredths' => $status === 'to_decide' ? null : (int) $t->annual_entitlement_hundredths,
+            'decided_by' => $decided['by'] ?? null, 'decided_at' => $decided['at'] ?? null];
+    }
+
+    /** M-D.1 — the Company stated the figure (audited, before → after) ; applies from the next accrual, history untouched */
+    public static function recordEntitlement(LeaveType $t, int $actorId, int $before): void
+    {
+        $meta = (array) ($t->metadata ?? []);
+        $meta['acquisition'] = (array) ($meta['acquisition'] ?? []) + [];
+        $meta['acquisition']['entitlement'] = ['hundredths' => (int) $t->annual_entitlement_hundredths, 'by' => $actorId, 'at' => now()->toIso8601String()];
+        $t->forceFill(['metadata' => $meta])->save();
+        app(\App\Core\Audit\AuditLogger::class)->logCompany(companyId: (int) $t->company_id, action: 'leave_type.entitlement_decided', targetType: 'leave_type', targetId: (string) $t->id,
+            options: ['actorId' => $actorId, 'metadata' => ['category' => 'workforce.leave', 'code' => $t->code, 'before_hundredths' => $before, 'after_hundredths' => (int) $t->annual_entitlement_hundredths]]);
     }
 
     /** The Company confirmed the policy in the drawer : who, when (audited) ; the fields themselves are saved by the caller. */

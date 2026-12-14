@@ -119,7 +119,10 @@ class WfLeaveEngineC5Test extends TestCase
         $this->assertGreaterThan(0, $this->acc($e, $cp, '2026-06'), 'statutory paid leave acquires without any confirmation');
         $this->assertSame(0, $this->acc($e, $rtt, '2026-06'), 'RTT : nothing invented');
 
-        // the Company confirms RTT in July : acquisition from July, June never credited afterwards
+        $this->assertSame(0, (int) $rtt->annual_entitlement_hundredths, 'M-D.1 : no figure proposed');
+        // the Company confirms RTT in July with its agreement's figure (fictitious 12 days) : acquisition from July,
+        // June never credited afterwards
+        $rtt->forceFill(['annual_entitlement_hundredths' => 1200])->save();
         \App\Modules\Workforce\Absences\AbsencePolicyReview::confirm($rtt, 1);
         $this->assertSame(['configured', '2026-07'], [$rtt->fresh()->metadata['acquisition']['status'], $rtt->fresh()->metadata['acquisition']['from']]);
         app(AccrueLeaveUseCase::class)->execute($this->co->id, '2026-06');
