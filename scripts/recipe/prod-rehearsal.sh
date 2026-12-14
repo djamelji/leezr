@@ -47,9 +47,9 @@ if [ -n "$DUMP" ]; then
   echo "== 1. load the PROD copy (owner authorisation required)"
   case "$DUMP" in *.gz) gunzip -c "$DUMP" | mysqlc "$DB";; *) mysqlc "$DB" < "$DUMP";; esac
 else
-  echo "== 1. synthetic PROD : the old code migrates and seeds"
+  echo "== 1. synthetic PROD : the old code migrates and seeds (system data + the local demo dataset : companies, people, billing)"
   art "$OLD" migrate --force | tail -1
-  art "$OLD" db:seed --force | tail -1
+  (cd "$OLD" && env $REH_ENV APP_ENV=local DB_DATABASE="$DB" php artisan db:seed --force --no-interaction < /dev/null | tail -1)
 fi
 
 echo "== 2. the old code sees the PROD schema complete"

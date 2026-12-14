@@ -80,6 +80,9 @@ foreach ($classes as $class) {
     DB::beginTransaction();
     try {
         $copy = $row->replicate();
+        if (! $row->getIncrementing()) { // replicate() drops the key : a non-incrementing (string) key must be given back
+            $copy->setAttribute($row->getKeyName(), substr((string) $row->getKey(), 0, 40).'-rehearsal');
+        }
         $copy->saveQuietly();
         echo "OK         $class\n";
     } catch (Illuminate\Database\UniqueConstraintViolationException $e) {
