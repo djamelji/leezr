@@ -12395,7 +12395,8 @@
       "sandbox": "Environnement bac à sable Net-Entreprises (test) — pas une déclaration officielle de production.",
       "production": "Transmission réelle activée (production).",
       "simulatedSuffix": "(simulation)",
-      "sandboxSuffix": "(environnement de test)"
+      "sandboxSuffix": "(environnement de test)",
+      "unknownSuffix": "(provenance non établie)"
     },
     "submittedSimulated": "Déclaration enregistrée en SIMULATION — aucune transmission réelle aux organismes.",
     "identityIncomplete": "Des informations légales de l'entreprise manquent ou sont invalides (SIRET, code APE/NAF, adresse). Complétez le profil pour préparer la DSN ; aucune déclaration n'a été créée.",

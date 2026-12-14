@@ -23,7 +23,7 @@ class DsnDeclarationReadModel
      * ADR-978 — what a LIST of declarations needs, nothing more : never the declared content (identity, pay, tax of every
      * employee), its validation messages or its files ; the detail serves what one declaration requires.
      */
-    public const LIST_COLUMNS = ['id', 'company_id', 'payroll_run_id', 'period_month', 'declaration_type', 'status', 'gateway_status', 'gateway_driver', 'gateway_environment', // M-D.1 : transmission_kind
+    public const LIST_COLUMNS = ['id', 'company_id', 'payroll_run_id', 'period_month', 'declaration_type', 'status', 'gateway_status', 'gateway_driver', 'gateway_environment', 'submission_reference', // M-D.1 : transmission_kind
         'payload_hash', 'attempt_count', 'generated_at', 'generated_by', 'exported_at', 'exported_by', 'submitted_at', 'submitted_by',
         'created_at', 'updated_at', 'supersedes_id', 'superseded_at'];
 

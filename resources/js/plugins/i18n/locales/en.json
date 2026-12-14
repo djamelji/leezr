@@ -12391,7 +12391,8 @@
       "sandbox": "Net-Entreprises sandbox (test) — not an official production filing.",
       "production": "Real transmission enabled (production).",
       "simulatedSuffix": "(simulated)",
-      "sandboxSuffix": "(test environment)"
+      "sandboxSuffix": "(test environment)",
+      "unknownSuffix": "(provenance not established)"
     },
     "submittedSimulated": "Declaration recorded in SIMULATION — no real transmission to authorities.",
     "identityIncomplete": "Some legal company information is missing or invalid (SIRET, APE/NAF code, address). Complete the profile to prepare the DSN; no declaration was created.",

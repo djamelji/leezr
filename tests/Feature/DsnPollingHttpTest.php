@@ -490,4 +490,13 @@ XML;
         $this->assertSame(DsnDeclaration::STATUS_SUBMITTED, $result->status, 'its answer is unknown : it stays submitted');
         $this->assertSame('sandbox', $result->transmission_kind);
     }
+
+    public function test_m_d1_a_declaration_whose_provenance_is_not_demonstrable_is_never_assumed_real_nor_simulated(): void
+    {
+        $legacy = $this->makeSubmittedDeclaration(['gateway_driver' => null, 'gateway_environment' => null]);
+        $this->assertSame('unknown', $legacy->fresh()->transmission_kind);
+        $custom = $this->makeSubmittedDeclaration(['gateway_driver' => 'custom', 'gateway_environment' => 'sandbox']);
+        $this->assertSame('unknown', $custom->fresh()->transmission_kind);
+        $this->assertFalse($custom->fresh()->wasSimulated());
+    }
 }

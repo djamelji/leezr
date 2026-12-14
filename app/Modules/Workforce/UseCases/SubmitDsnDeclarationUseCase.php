@@ -236,15 +236,11 @@ class SubmitDsnDeclarationUseCase
         $effectiveGateway = $this->resolveGateway();
 
         if (! $effectiveGateway instanceof DsnPollingInterface) {
-            if ($declaration->gateway_driver === 'net-entreprises') {
-                // M-D.1 : really filed, sending switched off since — its answer is unknown : never accepted by default
-                $this->auditPoll($declaration, $actorId, 0, 'skipped_transmission_disabled');
+            // M-D.1 : filed for real, or of provenance not demonstrable (a simulation was handled above) — its answer is
+            // unknown : never accepted by default, never assumed simulated
+            $this->auditPoll($declaration, $actorId, 0, 'skipped_transmission_disabled');
 
-                return $declaration;
-            }
-
-            // a gateway without polling (Null / file) : simulated acceptance
-            return $this->markAccepted($declaration, $actorId, simulated: true);
+            return $declaration;
         }
 
         // --- Poll ---

@@ -36,7 +36,11 @@ const statusLabel = item => {
   const base = t(`dsn.statuses.${item.status}`)
   if (!['submitted', 'accepted'].includes(item.status))
     return base
-  const kind = item.transmission_kind ?? (realTransmission.value ? 'production' : 'simulation')
+  const kind = item.transmission_kind // M-D.1 : never assumed from the platform's current setting
+  if (!kind || kind === 'production')
+    return base
+  if (kind === 'unknown')
+    return `${base} ${t('dsn.capability.unknownSuffix')}`
   if (kind === 'simulation')
     return `${base} ${t('dsn.capability.simulatedSuffix')}`
   if (kind === 'sandbox')

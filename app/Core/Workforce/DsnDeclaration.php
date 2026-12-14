@@ -336,16 +336,24 @@ class DsnDeclaration extends Model
     }
 
     /**
-     * M-D.1 — what a « submitted / accepted » status means for THIS row : simulation | sandbox | production ; null before
+     * M-D.1 — what a « submitted / accepted » status means for THIS row : simulation | sandbox | production | unknown (provenance
+     * not demonstrable : never assumed real nor simulated) ; null before
      * any submission. Read from the row (driver, environment), never from the platform's current setting.
      */
     public function getTransmissionKindAttribute(): ?string
     {
-        if (! array_key_exists('gateway_driver', $this->attributes) || $this->attributes['gateway_driver'] === null) {
-            return null;
+        if (! array_key_exists('gateway_driver', $this->attributes)) {
+            return null; // column not read
         }
-        if ($this->wasSimulated() || $this->attributes['gateway_driver'] !== 'net-entreprises') {
+        if ($this->attributes['gateway_driver'] === null) {
+            // never submitted : nothing to say ; submitted before the driver was recorded : provenance not demonstrable
+            return ($this->attributes['submitted_at'] ?? null) !== null || filled($this->attributes['submission_reference'] ?? null) ? 'unknown' : null;
+        }
+        if ($this->wasSimulated()) {
             return 'simulation';
+        }
+        if ($this->attributes['gateway_driver'] !== 'net-entreprises') {
+            return 'unknown'; // another gateway : neither real nor simulated is assumed
         }
 
         return ($this->attributes['gateway_environment'] ?? null) === 'production' ? 'production' : 'sandbox';

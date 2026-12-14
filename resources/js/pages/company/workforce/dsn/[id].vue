@@ -182,7 +182,7 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
               <StatusChip domain="dsn" :status="declaration.status">
                 {{ $t(`dsn.statuses.${declaration.status}`) }}
                 <template v-if="['submitted', 'accepted'].includes(declaration.status) && declaration.transmission_kind && declaration.transmission_kind !== 'production'">
-                  {{ declaration.transmission_kind === 'sandbox' ? $t('dsn.capability.sandboxSuffix') : $t('dsn.capability.simulatedSuffix') }}
+                  {{ declaration.transmission_kind === 'sandbox' ? $t('dsn.capability.sandboxSuffix') : declaration.transmission_kind === 'unknown' ? $t('dsn.capability.unknownSuffix') : $t('dsn.capability.simulatedSuffix') }}
                 </template>
               </StatusChip>
               <VChip
