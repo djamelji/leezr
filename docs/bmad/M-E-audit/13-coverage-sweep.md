@@ -18,19 +18,31 @@ API call fails. It does not replace the in-depth reviews (`08c` journeys, `09` d
   - Company surfaces: the owner, then a manager with partial rights on the same URLs;
   - « Mon espace » surfaces: the employee;
   - public pages: anonymous.
-- Recorded per visit: landing path, 403 page, blank content (fewer than 20 characters), uncaught JS errors (fetch
-  rejections excluded), API responses ≥ 400. Raw results are kept outside the repository (scratchpad `me4-sweep/`).
+- Recorded per visit: landing path, 403 page, in-layout « Page introuvable » (404), blank content (fewer than 20
+  characters), uncaught JS errors (fetch rejections excluded), API responses ≥ 400. Raw results are kept outside the
+  repository (scratchpad `me4-sweep/`).
+
+**Correction (MF-1, same day).** The first run counted an in-layout 404 page as « rendered » (it contains text), and it
+froze the browser clock, which hides exceptions thrown inside timers (measured in MF-1, see
+`tests/e2e/support/guarded.js`). One URL was also mis-expanded: `…/company` (company document vault) became
+`/company` instead of `/company/documents/company`. The sweep was rerun with 404 detection, without the clock and with
+the URL fixed. The figures below are from the rerun.
 
 ## 1. Coverage
 
-| Profile | Surfaces | Refused (403 page) | Blank | Uncaught JS error |
-|---|---|---|---|---|
-| Platform admin | 105 | 1 (the 403 page itself) | 0 | 0 |
-| Company owner | 92 | 1 (the 403 page itself) | 0 | 0 |
-| Company manager (partial rights) | 92 | 55 | 0 | 0 |
-| Employee | 15 | 2 | 0 | 0 |
-| Anonymous | 10 | 0 | 0 | 0 |
-| **Total** | **314 visits, 222 distinct surfaces** | | **0** | **0** |
+| Profile | Surfaces | Refused (403 page) | 404 page | Blank | Uncaught JS error |
+|---|---|---|---|---|---|
+| Platform admin | 105 | 1 (the 403 page itself) | 5 (dev-only labs) | 0 | 0 |
+| Company owner | 92 | 1 (the 403 page itself) | 7 (dev-only labs) | 0 | 0 |
+| Company manager (partial rights) | 92 | 56 | 7 (dev-only labs) | 0 | 0 |
+| Employee | 15 | 2 | 0 | 0 | 0 |
+| Anonymous | 10 | 0 | 1 (dev-only `/ui-lab`) | 0 | 0 |
+| **Total** | **314 visits, 222 distinct surfaces** | | **13 surfaces, all expected** | **0** | **0** |
+
+The 13 surfaces ending on « Page introuvable » are the design and dev labs (`/platform/design-lab/*`,
+`/platform/presentation-lab`, `/company/design-lab/*`, `/company/dev-lab`, `/ui-lab`). The inventory marks them
+« devOnly, build-excluded » (`02`, LAB/DEV): in a built application they are meant to be absent. No other surface ends
+on a not-found page.
 
 **Not loaded (21 of 243):**
 - 13 need a token, an external link or a special state: login, forgot and reset password, invitation and signature
@@ -41,7 +53,7 @@ API call fails. It does not replace the in-depth reviews (`08c` journeys, `09` d
 ## 2. Reading of the refusals
 
 - **Owner:** reaches all 92 Company surfaces. Only the 403 page itself shows a refusal.
-- **Manager:** the 55 refusals are direct URLs outside the profile (billing, documents, settings, payroll, roles,
+- **Manager:** the 56 refusals are direct URLs outside the profile (billing, documents including the company vault, settings, payroll, roles,
   shipments, integrations, workflows…). None of them is shown in the manager's navigation: `08b` found **zero 403 on
   displayed links** for 7 profiles. This is the expected ADR-418 behaviour, not a finding.
 - **Employee:** the 2 refusals are « Mes livraisons » and one delivery. Shipments is not active for this employee's
@@ -61,7 +73,8 @@ API call fails. It does not replace the in-depth reviews (`08c` journeys, `09` d
 ## 4. What this changes in the audit
 
 - The union of surfaces seen in a browser is now computed: **222 of 243**, instead of « at least 48 ».
-- No page is blank and no page throws an uncaught JS error, for any profile. J-01 does not reappear anywhere.
+- No page is blank, no page throws an uncaught JS error (measured without a frozen clock), and no surface outside the
+  dev-only labs ends on a not-found page, for any profile. J-01 does not reappear anywhere.
 - The closure criterion « real count of audited surfaces » is met with a computed figure. The other partial criteria
   (individual decision per surface, non-logistics JobDomains run for real, journeys E5, E7, C2, C8, C9) are unchanged:
   the sweep checks render and access, not journeys.

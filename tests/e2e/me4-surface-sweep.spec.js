@@ -13,7 +13,6 @@ test.skip(!process.env.E2E_BASE_URL || !process.env.SWEEP_FILE, 'recipe clone on
 test.use({ locale: 'fr-FR' })
 test.setTimeout(30 * 60 * 1000)
 
-const CLONE_NOW = new Date(process.env.E2E_CLONE_NOW || '2027-01-20T06:00:00Z')
 const LIST = process.env.SWEEP_FILE ? JSON.parse(fs.readFileSync(process.env.SWEEP_FILE, 'utf8')) : []
 const OUT = process.env.SWEEP_OUT || '/private/tmp/claude-501/s/330569825461/scratchpad/me4-sweep'
 
@@ -40,15 +39,14 @@ async function sweep(page, profile, items) {
 
     page.off('pageerror', onErr)
     page.off('response', onResp)
-    results.push({ ...it, profile, landed, forbidden: /\/403$/.test(landed), blank: text.length < 20, words: text.split(/\s+/).length, js, api: [...new Set(api)] })
+    results.push({ ...it, profile, landed, forbidden: /\/403$/.test(landed), notFound: /Page introuvable/.test(text), blank: text.length < 20, words: text.split(/\s+/).length, js, api: [...new Set(api)] })
   }
   fs.mkdirSync(OUT, { recursive: true })
   fs.writeFileSync(`${OUT}/${profile}.json`, JSON.stringify(results, null, 1))
-  console.log('SWEEP', profile, results.length, 'forbidden', results.filter(r => r.forbidden).length, 'blank', results.filter(r => r.blank).length, 'js', results.filter(r => r.js.length).length)
+  console.log('SWEEP', profile, results.length, 'forbidden', results.filter(r => r.forbidden).length, 'blank', results.filter(r => r.blank).length, 'notFound', results.filter(r => r.notFound).length, 'js', results.filter(r => r.js.length).length)
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.clock.install({ time: CLONE_NOW })
   await page.setViewportSize({ width: 1440, height: 900 })
 })
 
