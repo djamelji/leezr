@@ -25,7 +25,7 @@ class UserProfileController extends Controller
 
         // ADR-169: show all categories (not just base) — aligned with member detail
         return response()->json(CompanyUserProfileReadModel::get(
-            $request->user(), $company, $roleKey,
+            $request->user(), $company, $roleKey, self: true, // MF-2 : the person's own profile
         ) + ['profile_lock' => ContractualIdentityLock::describe($request->user()), // ADR-787
             'undisclosed_codes' => (new \App\Core\Fields\PersonDisclosureService($company, $request->user()))->undisclosed()]); // ADR-796
     }
@@ -80,7 +80,7 @@ class UserProfileController extends Controller
         $roleKey = $membership?->companyRole?->key;
 
         return response()->json(CompanyUserProfileReadModel::get(
-            $request->user()->fresh(), $company, $roleKey,
+            $request->user()->fresh(), $company, $roleKey, self: true,
         ) + ['profile_lock' => ContractualIdentityLock::describe($request->user())]);
     }
 

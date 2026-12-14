@@ -129,6 +129,15 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
       class="mb-2"
     >
       {{ t('employeeFile.alerts.' + a.key, { count: a.count || 0 }) }}
+      <!-- MF-2 (J-03) — the take-over is done where the balances are -->
+      <RouterLink
+        v-if="a.key === 'leave_rights_to_take_over' && store.employeeId"
+        :to="{ name: 'company-workforce-leave', params: { tab: 'balances' }, query: { employee: store.employeeId } }"
+        class="ms-1"
+        data-test="person-leave-takeover-link"
+      >
+        {{ t('leaveTakeOver.action') }}
+      </RouterLink>
     </VAlert>
 
     <VCard

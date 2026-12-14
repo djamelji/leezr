@@ -52,4 +52,5 @@ return [
     'payroll_night_rest_due' => ':hours h de repos dû au titre du travail de nuit (contrepartie conventionnelle en repos).',
     'payroll_quota_exceeded' => 'Contingent annuel de :quota h dépassé de :beyond h (information préalable du CSE requise).',
     'payroll_quota_rest' => 'Contrepartie obligatoire en repos due : :rest h (:percent %).',
+    'me_hours_range_too_long' => 'Choisissez une période d\'au plus :days jours.', // MF-2 (J-09)
 ];

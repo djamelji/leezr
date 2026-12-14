@@ -19,6 +19,13 @@ const profileCompleteness = ref({ filled: 0, total: 0, complete: true })
 const profileLock = ref({ locked: false, fields: [] })
 const lockedCodes = computed(() => profileLock.value.locked ? profileLock.value.fields : [])
 const isLocked = code => lockedCodes.value.includes(code)
+
+// MF-2 (M-E J-02) — data the employer keeps (hire date, status, vehicle…) is shown read-only, never required from the
+// person and never sent back : it cannot be written here (server: fields.hr_only), so it no longer blocks the save.
+const employerCodes = computed(() => dynamicFields.value.filter(f => f.owner && f.owner !== 'person').map(f => f.code))
+const readonlyCodes = computed(() => [...new Set([...lockedCodes.value, ...employerCodes.value])])
+const readonlyHint = code => (employerCodes.value.includes(code) ? t('accountSettings.keptByEmployer') : t('accountSettings.lockedByContract'))
+const employerMissing = ref([])
 const fieldErrors = ref({})
 
 // ADR-169: group fields by category (aligned with MemberProfileForm)
@@ -27,7 +34,9 @@ const categories = ['base', 'hr', 'domain']
 const fieldsByCategory = computed(() => {
   const result = {}
   for (const cat of categories) {
-    result[cat] = dynamicFields.value.filter(f => (f.category || 'base') === cat)
+    result[cat] = dynamicFields.value
+      .filter(f => (f.category || 'base') === cat)
+      .map(f => (readonlyCodes.value.includes(f.code) ? { ...f, required: false } : f)) // MF-2 : read-only = never « required » for me
   }
 
   return result
@@ -56,6 +65,7 @@ onMounted(async () => {
     dynamicFields.value = data.dynamic_fields || []
     profileCompleteness.value = data.profile_completeness || { filled: 0, total: 0, complete: true }
     profileLock.value = data.profile_lock || { locked: false, fields: [] }
+    employerMissing.value = data.employer_missing || []
 
     // Build dynamic form from resolved fields (keyed by code)
     const df = {}
@@ -81,7 +91,7 @@ const handleSave = async () => {
       body: {
         first_name: form.value.first_name,
         last_name: form.value.last_name,
-        dynamic_fields: { ...dynamicForm.value },
+        dynamic_fields: Object.fromEntries(Object.entries(dynamicForm.value).filter(([code]) => !employerCodes.value.includes(code))),
       },
     })
 
@@ -91,6 +101,7 @@ const handleSave = async () => {
     // Refresh dynamic fields from response
     dynamicFields.value = data.dynamic_fields || []
     profileCompleteness.value = data.profile_completeness || { filled: 0, total: 0, complete: true }
+    employerMissing.value = data.employer_missing || []
     const df = {}
     for (const field of data.dynamic_fields || []) {
       df[field.code] = field.value ?? null
@@ -215,6 +226,16 @@ const resetForm = () => {
           </VAlert>
 
           <VAlert
+            v-if="employerMissing.length && !profileLoading"
+            type="info"
+            variant="tonal"
+            class="mb-4"
+            data-test="profile-employer-missing"
+          >
+            {{ t('accountSettings.employerMissing', { fields: employerMissing.map(f => f.label).join(', ') }) }}
+          </VAlert>
+
+          <VAlert
             v-if="profileLock.locked && !profileLoading"
             type="info"
             variant="tonal"
@@ -310,8 +331,8 @@ const resetForm = () => {
                     v-model="dynamicForm"
                     :fields="fieldsByCategory[cat]"
                     :errors="fieldErrors"
-                    :readonly-codes="lockedCodes"
-                    :readonly-hint="t('accountSettings.lockedByContract')"
+                    :readonly-codes="readonlyCodes"
+                    :readonly-hint="readonlyHint"
                   />
                 </template>
               </template>

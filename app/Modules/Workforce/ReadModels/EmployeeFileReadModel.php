@@ -178,6 +178,10 @@ class EmployeeFileReadModel
             if ($pending > 0) {
                 $alerts[] = ['level' => 'info', 'key' => 'pending_leave', 'count' => $pending];
             }
+            // MF-2 (J-03) — a backdated contract : leave rights HR has to take over explicitly (never credited automatically)
+            if ($takeOver = \App\Modules\Workforce\Leave\LeaveRightsTakeOver::pending($employee)) {
+                $alerts[] = ['level' => 'warning', 'key' => 'leave_rights_to_take_over', 'from' => $takeOver['from'], 'to' => $takeOver['to']];
+            }
         }
 
         return $alerts;

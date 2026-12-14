@@ -82,11 +82,12 @@ const actionCards = computed(() => {
     out.push({ key: 'signatures', icon: 'tabler-writing-sign', color: 'info', value: space.counts.signatures_to_sign, label: t('employeeHome.cards.signaturesToSign'), to: mySpace('signatures'), loading: false })
   if (canDocuments.value)
     out.push({ key: 'docs', icon: 'tabler-file-text', color: 'warning', value: space.counts.document_requests ?? 0, label: t('employeeHome.cards.docsToProvide'), to: mySpace('documents'), loading: space.loading })
-  // ADR-962.11 (H3) — a finished period's sheet waiting to be sent : one click to the list where it is sent
+  // ADR-962.11 (H3) — a finished period's sheet waiting to be sent : one click to where it is sent (MF-2 : « Mes heures »)
   if ((space.counts.timesheets_to_send ?? 0) > 0 && can('workforce.timesheet_submit'))
-    out.push({ key: 'sheets', icon: 'tabler-send', color: 'warning', value: space.counts.timesheets_to_send, label: t('employeeHome.cards.sheetsToSend'), to: { name: 'company-workforce-time', params: { tab: 'timesheets' }, query: { status: 'draft' } }, loading: space.loading })
+    out.push({ key: 'sheets', icon: 'tabler-send', color: 'warning', value: space.counts.timesheets_to_send, label: t('employeeHome.cards.sheetsToSend'), to: mySpace('hours'), loading: space.loading })
   // ADR-962.11 — requesting an absence opens its form directly (was 3 clicks through the menu)
-  if (space.can('leave') && isEmployee.value)
+  // MF-2 (J-03) — offered only when a request is possible (days usable now) ; otherwise « Mes absences » says why
+  if (space.can('leave') && isEmployee.value && clock.leaveBalances.some(b => (b.usable ?? b.available ?? 0) > 0))
     out.push({ key: 'request-leave', icon: 'tabler-plus', color: 'primary', value: null, label: t('workforceMe.requestLeave'), to: { name: 'company-my-space-tab', params: { tab: 'absences' }, query: { action: 'request-leave' } }, loading: false })
   if (space.can('leave') && isEmployee.value)
     out.push({ key: 'leaves', icon: 'tabler-beach', color: 'info', value: emp.pendingLeaves, label: t('employeeHome.cards.leavesPending'), to: mySpace('absences'), loading: emp.loadingWorkforce })
@@ -121,6 +122,12 @@ const heroSentences = computed(() => {
 
 const heroActions = computed(() => {
   const out = []
+  // MF-2 (M-E J-04) — « N demandes vous attendent » is never a counter without destination : the first action leads to them
+  // in « Mon espace » (documents to provide first, else signatures), where they are answered with the existing flows
+  if (myTodo.value > 0) {
+    const docs = canDocuments.value && (space.counts.document_requests ?? 0) > 0
+    out.push({ key: 'my-requests', label: t('l3.personal.seeRequests', myTodo.value), icon: docs ? 'tabler-upload' : 'tabler-writing-sign', to: { name: 'company-my-space-tab', params: { tab: docs ? 'documents' : 'signatures' } } })
+  }
   if (canDeliveries.value) out.push({ key: 'my-deliveries', label: t('l3.personal.myDeliveries'), icon: 'tabler-truck-delivery', to: '/company/my-deliveries' })
   if (canWorkforce.value && isEmployee.value && space.can('planning')) out.push({ key: 'my-planning', label: t('l3.personal.myPlanning'), icon: 'tabler-calendar-week', to: { name: 'company-my-space-tab', params: { tab: 'today' } } })
   if (out.length < 2 && space.can('personal_space')) out.push({ key: 'my-space', label: t('l3.personal.mySpace'), icon: 'tabler-user-circle', to: { name: 'company-my-space-tab', params: { tab: 'overview' } } })

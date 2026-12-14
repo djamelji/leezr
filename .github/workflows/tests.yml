@@ -28,7 +28,7 @@ jobs:
   phpunit:
     name: PHPUnit (${{ matrix.engine }})
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.engine == 'mariadb' && 120 || 90 }} # MF-2 (GO ChatGPT) : the MariaDB runner varies from 47 to 90+ min
     strategy:
       fail-fast: false
       matrix:

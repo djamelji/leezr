@@ -35,7 +35,7 @@ class CompanyUserProfileReadModel
             : array_values(array_filter($resolved, fn ($f) => in_array($f['code'], self::DIRECTORY_FIELDS, true)));
     }
 
-    public static function get(User $user, Company $company, ?string $roleKey = null, bool $canReadSensitive = true, ?string $category = null, ?User $viewer = null): array
+    public static function get(User $user, Company $company, ?string $roleKey = null, bool $canReadSensitive = true, ?string $category = null, ?User $viewer = null, bool $self = false): array
     {
         $resolved = FieldResolverService::resolve(
             model: $user,
@@ -49,8 +49,19 @@ class CompanyUserProfileReadModel
         );
 
         $resolved = self::canonical($resolved, $user, $company, $canReadSensitive);
-        $required = array_filter($resolved, fn ($f) => $f['required']);
-        $filled = array_filter($required, fn ($f) => $f['value'] !== null && $f['value'] !== '');
+        $isFilled = fn ($f) => $f['value'] !== null && $f['value'] !== '';
+        // MF-2 (M-E J-02) — the person's own profile counts only what the person can fill ; what the employer keeps
+        // (hire date, status, vehicle…) is listed apart, read-only, and reported to HR as an incomplete file.
+        // A field the contract locks for the person (ADR-787) is completed by the company too : same treatment.
+        $lockedForMe = $self ? \App\Core\Workforce\ContractualIdentityLock::describe($user)['fields'] : [];
+        $personal = fn ($f) => ! $self || (($f['owner'] ?? \App\Core\Fields\FieldOwnership::PERSON) === \App\Core\Fields\FieldOwnership::PERSON
+            && ! in_array($f['code'], $lockedForMe, true));
+        $required = array_filter($resolved, fn ($f) => $f['required'] && $personal($f));
+        $filled = array_filter($required, $isFilled);
+        $employerMissing = $self
+            ? array_values(array_map(fn ($f) => ['code' => $f['code'], 'label' => $f['label']],
+                array_filter($resolved, fn ($f) => $f['required'] && ! $personal($f) && ! $isFilled($f))))
+            : null;
 
         return [
             'base_fields' => [
@@ -68,7 +79,7 @@ class CompanyUserProfileReadModel
                 'total' => count($required),
                 'complete' => count($required) === 0 || count($filled) === count($required),
             ],
-        ];
+        ] + ($self ? ['employer_missing' => $employerMissing] : []);
     }
 
     /**

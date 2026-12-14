@@ -76,8 +76,11 @@ onMounted(async () => {
 
     // ADR-935 — opened from the global search (« Déclarer une absence ») : shows the request form, never submits it
     if (is('absences') && router.currentRoute.value.query.action === 'request-leave') {
-      if (hasLeaveModule.value && employee.value) openLeaveDrawer()
-      router.replace({ query: {}, hash: '#me-leave' })
+      // MF-2 (J-03) — the URL is cleaned FIRST : a route change closes a temporary drawer (Vuetify), so the form opened
+      // before it was closed at once. Then opened as soon as the balances say a request is possible (they may arrive
+      // after this mount) ; never when it is not : the block says why
+      await router.replace({ query: {}, hash: '#me-leave' })
+      if (hasLeaveModule.value && employee.value) openWhenPossible.value = true
     }
   }
   catch {
@@ -141,7 +144,8 @@ const leaveBalances = computed(() => clockStore.leaveBalances)
 const moduleStore = useModuleStore()
 const hasLeaveModule = computed(() => moduleStore.isActive('workforce_leave')) // ADR-804 : mêmes gardes que l'API
 // Soldes stockés en CENTIÈMES de jour (1 j = 100) — conversion en jours pour l'affichage.
-const toDays = v => (Number(v) || 0) / 100
+// MF-2 (J-03) — a balance reads in the person's locale (« 12,5 j », never « 12.5 j »)
+const toDays = v => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format((Number(v) || 0) / 100)
 
 const employeeName = computed(() => {
   if (!employee.value) return ''
@@ -158,8 +162,37 @@ const isLeaveDrawerOpen = ref(false)
 const leaveSubmitting = ref(false)
 const leaveForm = ref({ leave_type_id: null, date_from: '', date_to: '', days: 1, reason: '' })
 
+// MF-2 (J-03) — only a type with days usable now can be requested (the server refuses beyond the usable balance) :
+// no impossible action is offered ; the reason is shown in the block instead.
+const usableOf = b => b.usable ?? b.available ?? 0
+
 const leaveTypeOptions = computed(() =>
-  leaveBalances.value.map(b => ({ title: b.leave_type_name, value: b.leave_type_id })))
+  leaveBalances.value.filter(b => usableOf(b) > 0).map(b => ({ title: b.leave_type_name, value: b.leave_type_id })))
+
+const canRequestLeave = computed(() => leaveTypeOptions.value.length > 0)
+const beingAcquiredTotal = computed(() => leaveBalances.value.reduce((s, b) => s + (b.being_acquired || 0), 0))
+const leaveRightsPending = computed(() => clockStore.leaveRightsPending)
+
+const openWhenPossible = ref(false)
+
+watch(() => openWhenPossible.value && canRequestLeave.value, go => {
+  if (!go) return
+  openWhenPossible.value = false
+  openLeaveDrawer()
+})
+setTimeout(() => { openWhenPossible.value = false }, 15000) // a late answer never opens a form out of the blue
+
+
+// why no request is possible, in the person's words (none when it is possible)
+const leaveUnavailable = computed(() => {
+  if (canRequestLeave.value || leaveRightsPending.value) return null // a take-over in progress is explained on its own
+  if (!leaveBalances.value.length) return t('workforceMe.noLeaveBalance')
+  if (beingAcquiredTotal.value > 0) return t('workforceMe.noDaysYetAcquiring')
+
+  return t('workforceMe.noDaysYet')
+})
+
+const monthYear = p => new Date(`${p}-01T12:00:00`).toLocaleDateString(locale.value, { month: 'long', year: 'numeric' })
 
 function openLeaveDrawer() {
   leaveForm.value = { leave_type_id: leaveTypeOptions.value[0]?.value ?? null, date_from: '', date_to: '', days: 1, reason: '' }
@@ -828,6 +861,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
               {{ t('workforceMe.leaveBalances') }}
             </h6>
             <VBtn
+              v-if="canRequestLeave"
               variant="text"
               size="small"
               prepend-icon="tabler-plus"
@@ -837,15 +871,26 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
               {{ t('workforceMe.requestLeave') }}
             </VBtn>
           </div>
+          <!-- MF-2 (J-03) — why a request is not possible now, in the person's words (never a refused button) -->
           <p
-            v-if="!leaveBalances.length"
+            v-if="leaveUnavailable"
             class="me-empty"
+            data-test="me-leave-unavailable"
           >
-            {{ t('workforceMe.noLeaveBalances') }}
+            {{ leaveUnavailable }}
           </p>
+          <VAlert
+            v-if="leaveRightsPending"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mx-4 my-2"
+            data-test="me-leave-rights-pending"
+          >
+            {{ t('workforceMe.rightsPending', { from: monthYear(leaveRightsPending.from), to: monthYear(leaveRightsPending.to) }) }}
+          </VAlert>
           <div
             v-for="balance in leaveBalances"
-            v-else
             :key="balance.leave_type_id"
             class="me-row"
           >
@@ -854,7 +899,9 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
                 {{ balance.leave_type_name }}
               </div>
               <div class="me-row__sub">
-                {{ t('workforceMe.hours.leaveDetail', { consumed: t('workforceMe.daysUnit', { count: toDays(balance.consumed) }), accrued: t('workforceMe.daysUnit', { count: toDays(balance.accrued) }) }) }}
+                {{ t('workforceMe.hours.leaveDetail', { consumed: t('workforceMe.daysUnit', { count: toDays(balance.consumed) }), accrued: t('workforceMe.daysUnit', { count: toDays(balance.accrued) }) }) }}<template v-if="balance.adjusted">
+                  · {{ t('workforceMe.adjustedDetail', { days: t('workforceMe.daysUnit', { count: toDays(balance.adjusted) }) }) }}
+                </template>
               </div>
               <!-- ADR-897 — this year's rights vs what is left from previous years ; the value is what a request uses -->
               <div

@@ -15,6 +15,7 @@ import MyPayslips from '@/views/pages/my-space/MyPayslips.vue'
 import MySignatures from '@/views/pages/my-space/MySignatures.vue'
 import MyExitDocuments from '@/views/pages/my-space/MyExitDocuments.vue'
 import MyWork from '@/views/pages/my-space/MyWork.vue'
+import MyHours from '@/views/pages/my-space/MyHours.vue'
 import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 import { useAuthStore } from '@/core/stores/auth'
 import { $api } from '@/utils/api'
@@ -42,6 +43,7 @@ const docBadge = v => ({ documents: space.counts.document_requests, signatures: 
 // ── Sections (ordre ADR-947 ; la première disponible est la section par défaut) ──
 const SECTIONS = [
   { value: 'today', icon: 'tabler-clock-play', available: () => space.can('employment') },
+  { value: 'hours', icon: 'tabler-clock-hour-4', available: () => space.can('employment') }, // MF-2 (J-09) : mes heures
   { value: 'absences', icon: 'tabler-beach', available: () => space.can('employment') },
   { value: 'documents', icon: 'tabler-files', available: () => docTabs.value.length > 0 },
   { value: 'overview', icon: 'tabler-user', available: () => space.can('profile') }, // « Mon profil »
@@ -147,6 +149,10 @@ const profileLinks = [
         v-if="activeTab === 'today'"
         part="today"
         data-test="my-space-today"
+      />
+      <MyHours
+        v-else-if="activeTab === 'hours'"
+        data-test="my-space-hours"
       />
       <MyWork
         v-else-if="activeTab === 'absences'"

@@ -29,4 +29,9 @@ return [
         'unknown' => "Ce mois n'est pas à régulariser.",
         'period_closed' => 'Cette période de congés est déjà clôturée : le mois ne peut plus être crédité, seulement constaté.',
     ],
+    'self_no_active_contract' => "Vous n'avez pas de contrat en cours : une demande d'absence n'est pas possible pour le moment. Contactez votre service RH.",
+    'takeover' => [
+        'nothing_pending' => "Aucune reprise de droits n'est en attente pour ce collaborateur.",
+        'unknown_type' => "Ce type de congé n'est pas acquis mensuellement : il ne fait pas l'objet d'une reprise.",
+    ],
 ];

@@ -6,6 +6,7 @@ import AbsencePolicyFields from './_AbsencePolicyFields.vue'
 import PaidLeaveBasis from './_PaidLeaveBasis.vue'
 import LeaveClosingPreview from './_LeaveClosingPreview.vue'
 import LeaveAccrualRegularisations from './_LeaveAccrualRegularisations.vue'
+import LeaveRightsTakeOver from './_LeaveRightsTakeOver.vue'
 import LeaveReferenceReview from './_LeaveReferenceReview.vue'
 import DeclareAbsenceDialog from '@/components/workforce/DeclareAbsenceDialog.vue'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
@@ -651,6 +652,7 @@ onMounted(async () => {
     activeTab.value = ['requests', 'files', 'calendar', 'balances', 'config'].includes(alias) ? alias : 'requests'
   }
   if (route.query.employee) calEmployee.value = Number(route.query.employee)
+  if (route.query.employee && activeTab.value === 'balances') balancesEmployee.value = Number(route.query.employee) // MF-2 : from the person's file alert
 
   await Promise.all([
     fetchData(),
@@ -1216,6 +1218,12 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
           <VDivider />
 
           <template v-if="balancesEmployee">
+            <!-- MF-2 (J-03) — a backdated contract : rights HR takes over explicitly -->
+            <LeaveRightsTakeOver
+              v-if="canWrite('workforce.leave_manage')"
+              :employee-id="balancesEmployee"
+              @done="fetchBalances"
+            />
             <VDataTableServer
               :headers="balancesHeaders"
               :items="store.balances"

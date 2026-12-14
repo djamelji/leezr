@@ -28,4 +28,9 @@ return [
         'unknown' => 'This month is not to be regularised.',
         'period_closed' => 'This leave period is already closed: the month can no longer be credited, only acknowledged.',
     ],
+    'self_no_active_contract' => 'You have no current contract: an absence request is not possible for now. Contact your HR department.',
+    'takeover' => [
+        'nothing_pending' => 'No rights take-over is pending for this employee.',
+        'unknown_type' => 'This leave type is not acquired monthly: it is not part of a take-over.',
+    ],
 ];

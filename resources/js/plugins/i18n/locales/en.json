@@ -2144,7 +2144,8 @@
     "alerts": {
       "no_active_contract": "No active contract for this employee.",
       "contract_to_activate": "A draft contract needs activation.",
-      "pending_leave": "{count} pending leave request(s)."
+      "pending_leave": "{count} pending leave request(s).",
+      "leave_rights_to_take_over": "Backdated contract: leave rights are to be taken over (Leave › Balances)."
     },
     "openCalendar": "Calendar",
     "scheduleShift": "Schedule a shift",
@@ -6471,7 +6472,9 @@
     "documents": "Documents",
     "lockedIntro": "Your contract is established: your identity and HR record can no longer be changed here. You can still update your contact details (phone, address, emergency contacts). For anything else, contact your company.",
     "lockedByContract": "Part of your contract — ask your company",
-    "lockedByContractSave": "Some information is part of your contract and cannot be changed here. Nothing was saved."
+    "lockedByContractSave": "Some information is part of your contract and cannot be changed here. Nothing was saved.",
+    "keptByEmployer": "Managed by your company",
+    "employerMissing": "Your company still has to fill in: {fields}. Nothing to do on your side; your own details save normally."
   },
   "audience": {
     "confirmingSubscription": "Confirming your subscription...",
@@ -10462,7 +10465,7 @@
     "noDocuments": "No documents",
     "noLeaveBalances": "No leave balances available",
     "requestLeave": "Request Leave",
-    "noLeaveBalance": "No leave balance is open for you yet. It opens once your contract is active and your company has configured leave types; contact your manager if your contract is already active.",
+    "noLeaveBalance": "You cannot request leave yet: no rights are open for you. Your rights open with your contract; if your contract has already started, contact your HR department.",
     "leaveRequested": "Leave request submitted",
     "leaveRequestFailed": "Leave request failed",
     "viewAllDocuments": "View all documents",
@@ -10530,7 +10533,11 @@
     "leaveSplit": "{year} rights: {yearDays} · carried over from previous years: {carried}",
     "usable": "usable",
     "usableHint": "What you can take: this year’s rights + carry-over, minus leave already booked.",
-    "beingAcquired": "+ {days} being acquired this month (projection, not acquired yet)"
+    "beingAcquired": "+ {days} being acquired this month (projection, not acquired yet)",
+    "noDaysYet": "You have no leave day available right now: a request is not possible.",
+    "noDaysYetAcquiring": "You have no leave day available yet: this month's days are being acquired (detail below). You can request them once acquired, at the start of next month.",
+    "rightsPending": "Your contract started before it was recorded: your rights from {from} to {to} are being taken over by your HR department. Your balance will be completed once they are.",
+    "adjustedDetail": "taken over or adjusted by HR {days}"
   },
   "employees": {
     "title": "Employees",
@@ -12875,13 +12882,15 @@
       "today": "Today",
       "absences": "My absences",
       "documents": "My documents",
-      "overview": "My profile"
+      "overview": "My profile",
+      "hours": "My hours"
     },
     "sectionsShort": {
       "today": "Today",
       "absences": "Absences",
       "documents": "Documents",
-      "overview": "Profile"
+      "overview": "Profile",
+      "hours": "Hours"
     },
     "docTabs": {
       "documents": "To provide",
@@ -15962,7 +15971,8 @@
       "mySpace": "My space",
       "clockIn": "Clock in",
       "deliveriesPending": "Access to deliveries pending: your company still has to allow your access to this feature.",
-      "accessPending": "Some of your access still awaits your company's approval."
+      "accessPending": "Some of your access still awaits your company's approval.",
+      "seeRequests": "See my request | See my requests"
     }
   },
   "l5": {
@@ -18618,7 +18628,15 @@
     "title": "My absences",
     "expected": "{n} document(s) expected",
     "before": "before {date}",
-    "open": "File"
+    "open": "File",
+    "toJustifyTitle": "Documents to provide",
+    "toJustifyHint": "Send the document for these absences before the date shown.",
+    "send": "Send",
+    "leavesTitle": "My leave requests",
+    "leavesHint": "Deducted from your balance, once approved.",
+    "othersTitle": "My other absences",
+    "othersHint": "Sickness, family events…: no balance, a document may be requested.",
+    "justification": "Document: {state}"
   },
   "payrollDecisions": {
     "title": "Decisions and history",
@@ -21445,5 +21463,64 @@
     "saved": "DPAE recorded.",
     "uploadUnavailable": "No antivirus analysis is configured: proof upload is unavailable. No file is accepted unanalysed.",
     "proofNotScanned": "Proof not analysed"
+  },
+  "myHours": {
+    "week": "Week",
+    "month": "Month",
+    "rangeKind": "Range shown",
+    "previous": "Previous range",
+    "next": "Next range",
+    "today": "Today",
+    "weekOf": "{from} to {to}",
+    "loadError": "Your hours could not be loaded.",
+    "planned": "Planned",
+    "worked": "Worked",
+    "variance": "Variance",
+    "breaks": "Breaks",
+    "daysTitle": "Day by day",
+    "daysHint": "Worked time comes from your clockings, or from your timesheet once established. Tap a day for its detail.",
+    "empty": "No planned or worked time in this range.",
+    "workedOfPlanned": "{worked} worked · {planned} planned",
+    "absence": "Absence",
+    "overtimeShort": "{overtime} overtime established",
+    "running": "running",
+    "breakOf": "break {breaks}",
+    "noClocking": "No clocking",
+    "nothingPlanned": "Nothing planned",
+    "periodsTitle": "Validation of my hours",
+    "periodsHint": "Your timesheets and what has been established. Nothing is estimated here.",
+    "periodRange": "{from} to {to}",
+    "periodWorked": "{worked} worked",
+    "rejectedBecause": "Sent back: {reason}",
+    "establishedTimesheet": "Overtime established by the timesheet: {overtime}",
+    "establishedPayroll": "Overtime retained in payroll: {overtime}",
+    "establishedPayrollC4": "Retained in payroll: {overtime} overtime and {complementary} complementary hours",
+    "validation": {
+      "none": "No timesheet yet",
+      "draft": "Being prepared",
+      "submitted": "Submitted",
+      "approved": "Approved",
+      "locked": "Closed",
+      "rejected": "Sent back"
+    },
+    "submit": "Send for approval",
+    "submitted": "Your timesheet was sent for approval.",
+    "submitFailed": "Sending failed.",
+    "provisional": "Provisional figures: {n} day is not validated yet. | Provisional figures: {n} days are not validated yet.",
+    "notEstablished": "Overtime and complementary hours: not established yet for this period. They are at the timesheet's validation, then by payroll.",
+    "notReady": "Being prepared by your company before sending"
+  },
+  "leaveTakeOver": {
+    "pending": "Backdated contract (starting {start}): leave rights from {from} to {to} were not acquired automatically. Take them over.",
+    "action": "Take over rights",
+    "title": "Leave rights take-over",
+    "subtitle": "Months not acquired: {from} → {to}",
+    "hint": "Enter the days taken over per type (previous employer's statement, payslips…). Leave empty if there is nothing to take over: nothing is computed or credited automatically.",
+    "reason": "Reason",
+    "reasonHint": "Required, kept in the history.",
+    "credit": "Credit the days taken over",
+    "nothing": "Nothing to take over",
+    "doneCredited": "Rights taken over and credited",
+    "doneNothing": "Take-over recorded: nothing to take over"
   }
 }

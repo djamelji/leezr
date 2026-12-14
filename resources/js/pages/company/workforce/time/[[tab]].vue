@@ -18,6 +18,7 @@ import { formatMinutes } from '@/utils/workUnits'
 // (cockpit prévu/réel) + Présences + Feuilles de temps. Le PLANNING PRÉVISIONNEL n'est plus un onglet
 // ici : il a sa propre entrée de premier niveau (company-workforce-planning). Pas de 2ᵉ moteur.
 import { useCan } from '@/composables/useCan'
+import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 
 // ADR-820 — l'activité est dans le CHEMIN (ADR-475) : /company/workforce/time/{entries|timesheets} ; le nom de
 // route historique est conservé (liens existants), un ancien `?tab=` est réécrit en chemin.
@@ -44,6 +45,17 @@ const tabAccess = computed(() => ({ cockpit: canTimesheet.value && managesTime.v
 // (sans lecture pointage) vers la page Planning autonome → favoris/notifications préservés, zéro lien mort.
 if (route.query.tab === 'planning' || route.params.tab === 'planning' || (canPlanning.value && !canTimesheet.value)) {
   router.replace({ name: 'company-workforce-planning' })
+}
+
+// MF-2 (M-E J-09) — someone who follows only their OWN time (no « see all », no direct report) is served their personal
+// page, « Mon espace › Mes heures » (clockings, breaks, variances, validation, sending their timesheet), never this team
+// page with an « Employé » filter. A timesheet detail (/time/:id, e.g. from a notification) stays reachable.
+const personalSpace = usePersonalSpaceStore()
+if (!managesTime.value) {
+  personalSpace.load().then(() => {
+    if (personalSpace.can('employment') && !personalSpace.can('team_time'))
+      router.replace({ name: 'company-my-space-tab', params: { tab: 'hours' } })
+  }).catch(() => {})
 }
 
 // PRODUCT-UX-2 / LOT C2 — context preservation : when reached from the payroll

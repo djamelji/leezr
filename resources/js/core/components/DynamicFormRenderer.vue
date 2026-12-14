@@ -1,6 +1,4 @@
 <script setup>
-defineOptions({ name: 'DynamicFormRenderer' })
-
 const props = defineProps({
   fields: {
     type: Array,
@@ -22,23 +20,29 @@ const props = defineProps({
     type: String,
     default: '+33',
   },
+
   // ADR-785 : messages par champ (code → texte), ex. champs à compléter ou erreurs serveur.
   errors: {
     type: Object,
     default: () => ({}),
   },
+
   // ADR-787 : champs en lecture seule pour CET utilisateur (ex. verrouillés par le contrat) + explication.
   readonlyCodes: {
     type: Array,
     default: () => [],
   },
+
+  // A string for every read-only field, or a function of the field code (MF-2 : « kept by your employer » vs « contract »).
   readonlyHint: {
-    type: String,
+    type: [String, Function],
     default: '',
   },
 })
 
 const emit = defineEmits(['update:modelValue'])
+
+defineOptions({ name: 'DynamicFormRenderer' })
 
 const isPhone = field => field.pattern === 'phone'
 
@@ -50,6 +54,7 @@ const formatPhoneDisplay = digits => {
 
   // Group in pairs after the first digit
   const parts = []
+
   parts.push(d[0])
   for (let i = 1; i < d.length; i += 2)
     parts.push(d.substring(i, i + 2))
@@ -109,6 +114,8 @@ const { t: tGroup, te: teGroup } = useI18n()
 const groupLabel = key => (teGroup(`fields.group.${key}`) ? tGroup(`fields.group.${key}`) : key.charAt(0).toUpperCase() + key.slice(1))
 
 // ADR-164: Group fields by `group` property (optional)
+const hintFor = code => (typeof props.readonlyHint === 'function' ? props.readonlyHint(code) : props.readonlyHint)
+
 const hasGroups = computed(() => props.fields.some(f => f.group))
 
 const groupedFields = computed(() => {
@@ -154,9 +161,9 @@ const groupedFields = computed(() => {
             :model-value="getPhoneDisplay(field.code)"
             :label="fieldLabel(field)"
             :error-messages="errors?.[field.code] || []"
-          :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
-          :persistent-hint="readonlyCodes.includes(field.code)"
+            :readonly="readonlyCodes.includes(field.code)"
+            :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
+            :persistent-hint="readonlyCodes.includes(field.code)"
             :placeholder="formatPhoneDisplay('612345678')"
             :prefix="dialCode"
             :disabled="disabled"
@@ -170,9 +177,9 @@ const groupedFields = computed(() => {
             :model-value="getFieldValue(field.code)"
             :label="fieldLabel(field)"
             :error-messages="errors?.[field.code] || []"
-          :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
-          :persistent-hint="readonlyCodes.includes(field.code)"
+            :readonly="readonlyCodes.includes(field.code)"
+            :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
+            :persistent-hint="readonlyCodes.includes(field.code)"
             :placeholder="field.label"
             :disabled="disabled"
             :append-inner-icon="field.mandatory ? 'tabler-alert-circle' : undefined"
@@ -185,9 +192,9 @@ const groupedFields = computed(() => {
             :model-value="getFieldValue(field.code)"
             :label="fieldLabel(field)"
             :error-messages="errors?.[field.code] || []"
-          :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
-          :persistent-hint="readonlyCodes.includes(field.code)"
+            :readonly="readonlyCodes.includes(field.code)"
+            :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
+            :persistent-hint="readonlyCodes.includes(field.code)"
             :placeholder="field.label"
             type="number"
             :disabled="disabled"
@@ -201,9 +208,9 @@ const groupedFields = computed(() => {
             :model-value="!!getFieldValue(field.code)"
             :label="fieldLabel(field)"
             :error-messages="errors?.[field.code] || []"
-          :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
-          :persistent-hint="readonlyCodes.includes(field.code)"
+            :readonly="readonlyCodes.includes(field.code)"
+            :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
+            :persistent-hint="readonlyCodes.includes(field.code)"
             :disabled="disabled"
             @update:model-value="updateField(field.code, $event)"
           />
@@ -214,9 +221,9 @@ const groupedFields = computed(() => {
             :model-value="getFieldValue(field.code)"
             :label="fieldLabel(field)"
             :error-messages="errors?.[field.code] || []"
-          :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
-          :persistent-hint="readonlyCodes.includes(field.code)"
+            :readonly="readonlyCodes.includes(field.code)"
+            :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
+            :persistent-hint="readonlyCodes.includes(field.code)"
             :placeholder="field.label"
             :disabled="disabled"
             :append-inner-icon="field.mandatory ? 'tabler-alert-circle' : undefined"
@@ -229,9 +236,9 @@ const groupedFields = computed(() => {
             :model-value="getFieldValue(field.code)"
             :label="fieldLabel(field)"
             :error-messages="errors?.[field.code] || []"
-          :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
-          :persistent-hint="readonlyCodes.includes(field.code)"
+            :readonly="readonlyCodes.includes(field.code)"
+            :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
+            :persistent-hint="readonlyCodes.includes(field.code)"
             :items="field.options || []"
             :placeholder="`Select ${field.label}`"
             :disabled="disabled"
@@ -245,9 +252,9 @@ const groupedFields = computed(() => {
             :model-value="getFieldValue(field.code)"
             :label="fieldLabel(field)"
             :error-messages="errors?.[field.code] || []"
-          :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
-          :persistent-hint="readonlyCodes.includes(field.code)"
+            :readonly="readonlyCodes.includes(field.code)"
+            :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
+            :persistent-hint="readonlyCodes.includes(field.code)"
             :placeholder="field.label"
             :disabled="disabled"
             rows="3"
@@ -273,9 +280,9 @@ const groupedFields = computed(() => {
           v-if="isPhone(field)"
           :model-value="getPhoneDisplay(field.code)"
           :label="fieldLabel(field)"
-            :error-messages="errors?.[field.code] || []"
+          :error-messages="errors?.[field.code] || []"
           :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
+          :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
           :persistent-hint="readonlyCodes.includes(field.code)"
           :placeholder="formatPhoneDisplay('612345678')"
           :prefix="dialCode"
@@ -289,9 +296,9 @@ const groupedFields = computed(() => {
           v-else-if="field.type === 'string'"
           :model-value="getFieldValue(field.code)"
           :label="fieldLabel(field)"
-            :error-messages="errors?.[field.code] || []"
+          :error-messages="errors?.[field.code] || []"
           :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
+          :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
           :persistent-hint="readonlyCodes.includes(field.code)"
           :placeholder="field.label"
           :disabled="disabled"
@@ -304,9 +311,9 @@ const groupedFields = computed(() => {
           v-else-if="field.type === 'number'"
           :model-value="getFieldValue(field.code)"
           :label="fieldLabel(field)"
-            :error-messages="errors?.[field.code] || []"
+          :error-messages="errors?.[field.code] || []"
           :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
+          :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
           :persistent-hint="readonlyCodes.includes(field.code)"
           :placeholder="field.label"
           type="number"
@@ -320,9 +327,9 @@ const groupedFields = computed(() => {
           v-else-if="field.type === 'boolean'"
           :model-value="!!getFieldValue(field.code)"
           :label="fieldLabel(field)"
-            :error-messages="errors?.[field.code] || []"
+          :error-messages="errors?.[field.code] || []"
           :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
+          :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
           :persistent-hint="readonlyCodes.includes(field.code)"
           :disabled="disabled"
           @update:model-value="updateField(field.code, $event)"
@@ -333,9 +340,9 @@ const groupedFields = computed(() => {
           v-else-if="field.type === 'date'"
           :model-value="getFieldValue(field.code)"
           :label="fieldLabel(field)"
-            :error-messages="errors?.[field.code] || []"
+          :error-messages="errors?.[field.code] || []"
           :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
+          :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
           :persistent-hint="readonlyCodes.includes(field.code)"
           :placeholder="field.label"
           :disabled="disabled"
@@ -348,9 +355,9 @@ const groupedFields = computed(() => {
           v-else-if="field.type === 'select'"
           :model-value="getFieldValue(field.code)"
           :label="fieldLabel(field)"
-            :error-messages="errors?.[field.code] || []"
+          :error-messages="errors?.[field.code] || []"
           :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
+          :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
           :persistent-hint="readonlyCodes.includes(field.code)"
           :items="field.options || []"
           :placeholder="`Select ${field.label}`"
@@ -364,9 +371,9 @@ const groupedFields = computed(() => {
           v-else-if="field.type === 'json'"
           :model-value="getFieldValue(field.code)"
           :label="fieldLabel(field)"
-            :error-messages="errors?.[field.code] || []"
+          :error-messages="errors?.[field.code] || []"
           :readonly="readonlyCodes.includes(field.code)"
-          :hint="readonlyCodes.includes(field.code) ? readonlyHint : undefined"
+          :hint="readonlyCodes.includes(field.code) ? hintFor(field.code) : undefined"
           :persistent-hint="readonlyCodes.includes(field.code)"
           :placeholder="field.label"
           :disabled="disabled"

@@ -71,7 +71,12 @@ class LeaveBalanceReadModel
             $employee = \App\Core\Workforce\Employee::withoutGlobalScopes()->where('company_id', $companyId)->find($employeeId);
             $types = \App\Core\Workforce\LeaveType::withoutCompanyScope()->where('company_id', $companyId)->enabled()->where('accrual_mode', \App\Core\Workforce\LeaveType::ACCRUAL_MONTHLY)->get();
             $month = now()->format('Y-m');
-            $f = $employee && $employee->isSalaried() && $types->isNotEmpty() ? \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $month)['factor'] : 0; // R6 : salaried only
+            // MF-2 (J-03) — no contract of employment covering the month : nothing is shown « being acquired » (a projection
+            // is never a right the person does not have) ; the accrual engine itself is unchanged
+            $contracted = $employee && \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+                ->whereIn('status', [\App\Core\Workforce\EmploymentContract::STATUS_ACTIVE, \App\Core\Workforce\EmploymentContract::STATUS_SUSPENDED])
+                ->whereDate('start_date', '<=', now()->endOfMonth()->toDateString())->exists();
+            $f = $contracted && $employee->isSalaried() && $types->isNotEmpty() ? \App\Modules\Workforce\Leave\LeaveAcquisitionFactor::forMonth($employee, $month)['factor'] : 0; // R6 : salaried only
             foreach ($types as $t) {
                 $base = (int) floor($t->annual_entitlement_hundredths / 12);
                 $base = (int) now()->format('n') === 12 ? $t->annual_entitlement_hundredths - 11 * $base : $base;

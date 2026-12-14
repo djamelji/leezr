@@ -52,4 +52,5 @@ return [
     'payroll_night_rest_due' => ':hours h of rest owed for night work (conventional counterpart in rest).',
     'payroll_quota_exceeded' => 'Annual quota of :quota h exceeded by :beyond h (prior CSE opinion required).',
     'payroll_quota_rest' => 'Mandatory compensatory rest owed: :rest h (:percent %).',
+    'me_hours_range_too_long' => 'Choose a range of at most :days days.', // MF-2 (J-09)
 ];

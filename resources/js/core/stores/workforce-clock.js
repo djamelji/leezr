@@ -19,6 +19,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
   // ADR-779 — pointage resté ouvert un jour précédent (bloque « Commencer » côté serveur).
   const openEntry = ref(null)
   const leaveBalances = ref([])
+  const leaveRightsPending = ref(null) // MF-2 (J-03) : months of a backdated contract HR still has to take over
   const breakRules = ref(null) // resolved by the backend WorkforceRuleResolver (never Vue constants)
   const loading = ref(false)
   const error = ref(null)
@@ -213,6 +214,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
       day.value = data.day ?? null
       openEntry.value = data.open_entry ?? null
       leaveBalances.value = data.leave_balances || []
+      leaveRightsPending.value = data.leave_rights_pending || null
       breakRules.value = data.break_rules || null
       timePolicy.value = data.time_policy || null
       lastFailedAt = 0
@@ -352,6 +354,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
     day.value = null
     openEntry.value = null
     leaveBalances.value = []
+    leaveRightsPending.value = null
     loading.value = false
     error.value = null
   }
@@ -366,6 +369,7 @@ export const useWorkforceClockStore = defineStore('workforce-clock', () => {
     periods,
     canStartPeriod,
     leaveBalances,
+    leaveRightsPending,
     loading,
     error,
 

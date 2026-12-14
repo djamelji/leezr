@@ -56,6 +56,8 @@ class EmployeeSelfController
             ...TimeEntryReadModel::selfClockState($companyId, $employee->id),
             'employee' => EmployeeReadModel::detail($companyId, $employee->id, withAccount: true), // son propre compte
             'leave_balances' => LeaveBalanceReadModel::forEmployee($companyId, $employee->id),
+            // MF-2 (J-03) — rights of a backdated contract that HR has still to take over (months only, never an amount)
+            'leave_rights_pending' => \Illuminate\Support\Arr::only(\App\Modules\Workforce\Leave\LeaveRightsTakeOver::pending($employee) ?? [], ['from', 'to']) ?: null,
             // Resolved break rules (WorkforceRuleResolver §2): the UI countdown/policy come from
             // the server + rules engine, never from Vue constants. Flattened for the client.
             'break_rules' => BreakResumeGuard::rules($companyId),
@@ -160,6 +162,7 @@ class EmployeeSelfController
             'days_count_hundredths' => 'required|integer|min:50',
             'reason' => 'nullable|string|max:500',
         ]);
+        abort_unless($employee->currentContract?->status === \App\Core\Workforce\EmploymentContract::STATUS_ACTIVE, 422, __('leave.self_no_active_contract')); // MF-2 : in the person's words
 
         return $this->domain(fn () => \App\Modules\Workforce\Absences\LeaveNotice::guard($request, $employee, (int) $validated['leave_type_id'], $validated['date_from'], fn () => app(RequestLeaveUseCase::class)->execute(
             employee: $employee,
@@ -189,7 +192,7 @@ class EmployeeSelfController
 
         $contract = $employee->currentContract;
         if (! $contract) {
-            return response()->json(['message' => 'Employee has no active contract.'], 422);
+            return response()->json(['message' => __('leave.self_no_active_contract')], 422); // MF-2 : in the person's words
         }
 
         return response()->json(app(\App\Modules\Workforce\Services\LeaveDeductionCalculator::class)->suggest(

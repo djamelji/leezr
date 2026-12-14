@@ -14,11 +14,16 @@ class FieldValidationService
      *   - Fields IN field_config get their required override applied
      *   - Fields NOT in field_config remain with their activation defaults
      *
+     * MF-2 (M-E J-02) — `$requiredOwner` (FieldOwnership::PERSON for the person's own profile) : « required » only
+     * applies to the fields that owner may write. A field kept by the employer (hire date, status, vehicle…) is
+     * never demanded from the employee — it could not be written there anyway (PersonFieldWriter: fields.hr_only) —
+     * so it can no longer block the save of personal data. It is reported to HR as missing (file completeness).
+     *
      * Returns a separate array — never mutates base rules.
      *
      * @return array<string, array<string>>
      */
-    public static function rules(string $scope, ?int $companyId = null, ?string $roleKey = null, ?string $marketKey = null, ?string $category = null, ?array $functionTags = null): array
+    public static function rules(string $scope, ?int $companyId = null, ?string $roleKey = null, ?string $marketKey = null, ?string $category = null, ?array $functionTags = null, ?string $requiredOwner = null): array
     {
         $definitions = FieldDefinition::where('scope', $scope)
             ->where(fn ($q) => $q->whereNull('company_id')
@@ -85,6 +90,9 @@ class FieldValidationService
             $isRequired = $activation->required_override
                 || ($definition->validation_rules['required'] ?? false)
                 || $mandatory;
+            if ($requiredOwner !== null && FieldOwnership::of($definition) !== $requiredOwner) {
+                $isRequired = false;
+            }
 
             $fieldRules[] = $isRequired ? 'required' : 'nullable';
 
@@ -124,6 +132,9 @@ class FieldValidationService
                     $definition = $definitions->first(fn ($d) => $d->code === $code);
                     $mandatory = $definition ? MandatoryContext::isMandatory($definition, $mandatoryContext, $roleRequiredTags, $functionTags) : false;
                     $effectiveRequired = $mandatory || $config['required'];
+                    if ($requiredOwner !== null && $definition && FieldOwnership::of($definition) !== $requiredOwner) {
+                        $effectiveRequired = false;
+                    }
 
                     $ruleValue = array_map(function ($r) use ($effectiveRequired) {
                         if ($r === 'required' || $r === 'nullable') {

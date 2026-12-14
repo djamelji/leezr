@@ -2144,7 +2144,8 @@
     "alerts": {
       "no_active_contract": "Aucun contrat actif pour ce collaborateur.",
       "contract_to_activate": "Un contrat en brouillon est à activer.",
-      "pending_leave": "{count} demande(s) de congé en attente."
+      "pending_leave": "{count} demande(s) de congé en attente.",
+      "leave_rights_to_take_over": "Contrat antidaté : des droits à congés sont à reprendre (Congés › Soldes)."
     },
     "openCalendar": "Calendrier",
     "scheduleShift": "Programmer un créneau",
@@ -6471,7 +6472,9 @@
     "documents": "Documents",
     "lockedIntro": "Votre contrat est établi : votre identité et votre dossier RH ne se modifient plus ici. Vous pouvez toujours mettre à jour vos coordonnées (téléphone, adresse, contacts d'urgence). Pour toute autre correction, adressez-vous à votre entreprise.",
     "lockedByContract": "Figure à votre contrat — à demander à votre entreprise",
-    "lockedByContractSave": "Certaines informations figurent à votre contrat et ne peuvent pas être modifiées ici. Rien n'a été enregistré."
+    "lockedByContractSave": "Certaines informations figurent à votre contrat et ne peuvent pas être modifiées ici. Rien n'a été enregistré.",
+    "keptByEmployer": "Géré par votre entreprise",
+    "employerMissing": "Votre entreprise doit encore renseigner : {fields}. Vous n'avez rien à faire ; vos propres informations s'enregistrent normalement."
   },
   "audience": {
     "confirmingSubscription": "Confirmation de votre inscription...",
@@ -10466,7 +10469,7 @@
     "noDocuments": "Aucun document",
     "noLeaveBalances": "Aucun solde de congés disponible",
     "requestLeave": "Demander un congé",
-    "noLeaveBalance": "Aucun solde de congés n'est encore ouvert pour vous. Il s'ouvre dès que votre contrat est actif et que votre entreprise a configuré les types de congés ; contactez votre responsable si votre contrat est déjà actif.",
+    "noLeaveBalance": "Vous ne pouvez pas encore demander de congé : aucun droit n'est ouvert pour vous. Vos droits s'ouvrent avec votre contrat ; si votre contrat a déjà commencé, contactez votre service RH.",
     "leaveRequested": "Demande de congé envoyée",
     "leaveRequestFailed": "Échec de la demande de congé",
     "viewAllDocuments": "Voir tous mes documents",
@@ -10534,7 +10537,11 @@
     "leaveSplit": "Droits {year} : {yearDays} · report des années précédentes : {carried}",
     "usable": "utilisable",
     "usableHint": "Ce que vous pouvez poser : droits de l’année + report, moins les congés déjà posés.",
-    "beingAcquired": "+ {days} en cours d'acquisition ce mois (projection, pas encore acquis)"
+    "beingAcquired": "+ {days} en cours d'acquisition ce mois (projection, pas encore acquis)",
+    "noDaysYet": "Vous n'avez pas de jour de congé disponible pour le moment : une demande n'est pas possible.",
+    "noDaysYetAcquiring": "Vous n'avez pas encore de jour de congé disponible : vos jours de ce mois sont en cours d'acquisition (détail ci-dessous). Vous pourrez les demander une fois acquis, au début du mois prochain.",
+    "rightsPending": "Votre contrat a commencé avant son enregistrement : vos droits de {from} à {to} sont repris par votre service RH. Votre solde sera complété dès leur reprise.",
+    "adjustedDetail": "repris ou ajusté par les RH {days}"
   },
   "employees": {
     "title": "Collaborateurs",
@@ -12879,13 +12886,15 @@
       "today": "Aujourd'hui",
       "absences": "Mes absences",
       "documents": "Mes documents",
-      "overview": "Mon profil"
+      "overview": "Mon profil",
+      "hours": "Mes heures"
     },
     "sectionsShort": {
       "today": "Aujourd'hui",
       "absences": "Absences",
       "documents": "Documents",
-      "overview": "Profil"
+      "overview": "Profil",
+      "hours": "Heures"
     },
     "docTabs": {
       "documents": "À fournir",
@@ -15991,7 +16000,8 @@
       "mySpace": "Mon espace",
       "clockIn": "Pointer l'arrivée",
       "deliveriesPending": "Accès aux livraisons en attente : votre entreprise doit encore autoriser votre accès à cette fonctionnalité.",
-      "accessPending": "Une partie de vos accès attend encore l'accord de votre entreprise."
+      "accessPending": "Une partie de vos accès attend encore l'accord de votre entreprise.",
+      "seeRequests": "Voir ma demande | Voir mes demandes"
     }
   },
   "l5": {
@@ -18647,7 +18657,15 @@
     "title": "Mes absences",
     "expected": "{n} justificatif(s) attendu(s)",
     "before": "avant le {date}",
-    "open": "Dossier"
+    "open": "Dossier",
+    "toJustifyTitle": "Justificatifs à fournir",
+    "toJustifyHint": "Envoyez le justificatif de ces absences avant la date indiquée.",
+    "send": "Envoyer",
+    "leavesTitle": "Mes demandes de congés",
+    "leavesHint": "Décomptées de votre solde, après accord.",
+    "othersTitle": "Mes autres absences",
+    "othersHint": "Maladie, événements familiaux… : pas de solde, un justificatif peut être demandé.",
+    "justification": "Justificatif : {state}"
   },
   "payrollDecisions": {
     "title": "Décisions et historique",
@@ -21494,5 +21512,64 @@
     "saved": "DPAE enregistrée.",
     "uploadUnavailable": "Aucune analyse antivirus n'est configurée : le dépôt de preuve est indisponible. Aucun fichier n'est accepté sans analyse.",
     "proofNotScanned": "Preuve non analysée"
+  },
+  "myHours": {
+    "week": "Semaine",
+    "month": "Mois",
+    "rangeKind": "Période affichée",
+    "previous": "Période précédente",
+    "next": "Période suivante",
+    "today": "Aujourd'hui",
+    "weekOf": "Du {from} au {to}",
+    "loadError": "Vos heures n'ont pas pu être chargées.",
+    "planned": "Planifié",
+    "worked": "Travaillé",
+    "variance": "Écart",
+    "breaks": "Pauses",
+    "daysTitle": "Jour par jour",
+    "daysHint": "Le travaillé vient de vos pointages, ou de votre feuille de temps une fois établie. Touchez un jour pour son détail.",
+    "empty": "Aucune heure planifiée ni travaillée sur cette période.",
+    "workedOfPlanned": "{worked} travaillé · {planned} planifié",
+    "absence": "Absence",
+    "overtimeShort": "{overtime} supp. établies",
+    "running": "en cours",
+    "breakOf": "pause {breaks}",
+    "noClocking": "Aucun pointage",
+    "nothingPlanned": "Rien de planifié",
+    "periodsTitle": "Validation de mes heures",
+    "periodsHint": "Vos feuilles de temps et ce qui a été établi. Rien n'est estimé ici.",
+    "periodRange": "Du {from} au {to}",
+    "periodWorked": "{worked} travaillé",
+    "rejectedBecause": "Renvoyée : {reason}",
+    "establishedTimesheet": "Heures supplémentaires établies par la feuille de temps : {overtime}",
+    "establishedPayroll": "Heures supplémentaires retenues en paie : {overtime}",
+    "establishedPayrollC4": "Retenu en paie : {overtime} d'heures supplémentaires et {complementary} d'heures complémentaires",
+    "validation": {
+      "none": "Pas encore de feuille",
+      "draft": "En préparation",
+      "submitted": "Soumise",
+      "approved": "Validée",
+      "locked": "Clôturée",
+      "rejected": "Renvoyée"
+    },
+    "submit": "Envoyer pour validation",
+    "submitted": "Votre feuille de temps est envoyée pour validation.",
+    "submitFailed": "L'envoi a échoué.",
+    "provisional": "Chiffres provisoires : {n} jour n'est pas encore validé. | Chiffres provisoires : {n} jours ne sont pas encore validés.",
+    "notEstablished": "Heures supplémentaires et complémentaires : pas encore établies pour cette période. Elles le sont à la validation de la feuille de temps, puis par la paie.",
+    "notReady": "Préparée par votre entreprise avant envoi"
+  },
+  "leaveTakeOver": {
+    "pending": "Contrat antidaté (début le {start}) : les droits à congés de {from} à {to} n'ont pas été acquis automatiquement. Reprenez-les.",
+    "action": "Reprendre les droits",
+    "title": "Reprise des droits à congés",
+    "subtitle": "Mois non acquis : {from} → {to}",
+    "hint": "Saisissez les jours repris par type (relevé de l'employeur précédent, bulletins…). Laissez vide s'il n'y a rien à reprendre : rien n'est calculé ni crédité automatiquement.",
+    "reason": "Motif",
+    "reasonHint": "Obligatoire, conservé dans l'historique.",
+    "credit": "Créditer les jours repris",
+    "nothing": "Rien à reprendre",
+    "doneCredited": "Droits repris et crédités",
+    "doneNothing": "Reprise enregistrée : rien à reprendre"
   }
 }

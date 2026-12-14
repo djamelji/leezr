@@ -49,9 +49,16 @@ class PersonalSpaceReadModel
             'exit_documents' => $employee && $employee->status === Employee::STATUS_TERMINATED && ModuleGate::isActive($company, 'workforce_documents'),
         ];
 
+        // MF-2 (M-E J-09) — does the person follow OTHERS' time ? (same perimeter rule as the time controllers : « see all »
+        // in the time domain, or direct reports). Someone who only sees their own time is served « Mon espace › Mes heures »
+        // rather than the team page. Not a capability of « Mon espace » itself (kept out of `personal_space`).
+        $teamTime = $workforce && (\App\Modules\Workforce\Security\WorkforceAccess::viewAllWith(fn (string $p) => $user->hasCompanyPermission($company, $p), 'time')
+            || ($employee && Employee::withoutGlobalScopes()->where('company_id', $company->id)->where('manager_id', $employee->id)->exists()));
+
         // ADR-962.8 (H3) — « Mon espace » is offered when it holds something of the person's own beyond the profile
         // (documents, payslips, signatures, employment, exit documents…) ; the profile alone lives in « Mon compte ».
         $capabilities['personal_space'] = collect($capabilities)->except('profile')->contains(true);
+        $capabilities['team_time'] = $teamTime;
 
         // ADR-982 (D4) — an exceptional archive delivered to them and still downloadable (gone once it expires or is withdrawn) :
         // « Company data » is offered to them too (the menu is a convenience, never a security : the endpoints decide). Not
@@ -73,6 +80,8 @@ class PersonalSpaceReadModel
                 'timesheets_to_send' => $activeEmployee ? \App\Core\Workforce\TimesheetPeriod::withoutGlobalScopes()
                     ->where('company_id', $company->id)->where('employee_id', $employee->id)
                     ->where('status', \App\Core\Workforce\TimesheetPeriod::STATUS_DRAFT)
+                    // MF-2 — only a sheet that can really be sent (an empty one is HR's to generate) : no counter without action
+                    ->whereHas('lines', fn ($q) => $q->withoutGlobalScopes())
                     ->whereDate('period_end', '<', now()->toDateString())->count() : 0,
             ],
         ];
