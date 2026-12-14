@@ -16457,7 +16457,8 @@
       "establishment_id": "Establishment",
       "forfait_reference_start": "Package: reference period start (MM-DD)",
       "forfait_hours_volume": "Package: hours volume",
-      "forfait_hours_period": "Package: volume period"
+      "forfait_hours_period": "Package: volume period",
+      "benefits": "Benefits"
     },
     "workModels": {
       "horaire": "Hourly",
@@ -16492,6 +16493,23 @@
         "employee": "Electronic signature: waiting for the employee.",
         "company": "The employee signed: waiting for the employer’s signature (in « My signatures »)."
       }
+    },
+    "benefits": {
+      "edit": "Change the benefits",
+      "hint": "For each benefit state its monthly amount (your valuation) and its three characteristics. Leezr proposes no value: a scale is applied only once validated.",
+      "label": "Label",
+      "amount": "Monthly amount (€)",
+      "nature": "Nature",
+      "inKind": "In kind",
+      "cash": "In money",
+      "subject": "Subject to contributions",
+      "taxable": "Taxable",
+      "yes": "Yes",
+      "no": "No",
+      "choose": "To state",
+      "add": "Add a benefit",
+      "remove": "Remove",
+      "incomplete": "Each benefit needs a label, an amount and its three characteristics stated."
     }
   },
   "live": {

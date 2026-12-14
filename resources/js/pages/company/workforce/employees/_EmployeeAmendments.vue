@@ -84,6 +84,8 @@ const formatValue = (field, v) => {
   if (field === 'time_basis') return t(`c2.timeBasis.${v}`)
   if (field === 'forfait_days') return t('c2.daysPerYear', { n: v })
   if (field === 'establishment_id') return establishments.value.find(e => e.id === Number(v))?.name || `#${v}`
+  if (field === 'benefits') // M-D.2 : « Véhicule 150,00 € (en nature) »
+    return Array.isArray(v) && v.length ? v.map(b => `${b.label} ${money(b.amount_cents)} (${t(b.is_cash ? 'amendments.benefits.cash' : 'amendments.benefits.inKind')})`).join(' ; ') : '—'
 
   return String(v)
 }
@@ -108,7 +110,7 @@ watch(date, load)
 const drawer = ref(false)
 
 const EMPTY_FORM = () => ({ type: 'working_time', effective_date: '', weekly_hours: null, work_model_key: null, base_salary_cents: null, job_role_id: null, end_date: null, reason: '',
-  time_basis: null, forfait_days: null, forfait_reference_start: null, forfait_hours_volume: null, forfait_hours_period: null, professional_category: null, classification_coefficient: null, establishment_id: null }) // C2 + Lot 4
+  time_basis: null, forfait_days: null, forfait_reference_start: null, forfait_hours_volume: null, forfait_hours_period: null, professional_category: null, classification_coefficient: null, establishment_id: null, benefits: null }) // C2 + Lot 4 ; M-D.2 : benefits null = unchanged
 const form = ref(EMPTY_FORM())
 
 // C2 (ADR-907) — establishments for the establishment change
@@ -134,7 +136,29 @@ const showField = f => ({
   professional_category: ['classification', 'mixed'],
   classification_coefficient: ['classification', 'mixed'],
   establishment_id: ['establishment', 'mixed'],
-})[f].includes(form.value.type) && (f !== 'base_salary_cents' || canComp.value)
+  benefits: ['compensation', 'mixed'],
+})[f].includes(form.value.type) && (!['base_salary_cents', 'benefits'].includes(f) || canComp.value)
+
+// M-D.2 — benefits : the company states each line (amount and the three facts) ; Leezr proposes no value, no default
+const benefitFacts = ['is_cash', 'subject_to_contributions', 'taxable']
+const yesNo = computed(() => [{ value: true, title: t('amendments.benefits.yes') }, { value: false, title: t('amendments.benefits.no') }])
+const natureItems = computed(() => [{ value: false, title: t('amendments.benefits.inKind') }, { value: true, title: t('amendments.benefits.cash') }])
+const benefitError = ref('')
+
+watch(() => form.value.benefits, () => { benefitError.value = '' }, { deep: true })
+
+const addBenefit = () => form.value.benefits.push({ label: '', amount: null, is_cash: null, subject_to_contributions: null, taxable: null })
+
+const editBenefits = () => {
+  form.value.benefits = (before.value?.values?.benefits ?? []).map(b => ({ ...b, amount: b.amount_cents / 100 }))
+  if (!form.value.benefits.length)
+    addBenefit()
+}
+
+const benefitsPayload = () => (form.value.benefits ?? []).map(b => ({ label: (b.label || '').trim(), amount_cents: Math.round(Number(b.amount) * 100),
+  is_cash: b.is_cash, subject_to_contributions: b.subject_to_contributions, taxable: b.taxable }))
+
+const benefitsIncomplete = () => benefitsPayload().some(b => !b.label || !(b.amount_cents > 0) || benefitFacts.some(f => typeof b[f] !== 'boolean'))
 
 // ADR-894 — the manager picks the DISPOSITIONS that change (one or several → « mixed ») and sees before → after at the
 // effective date (the server's situation at that date), never a blind form.
@@ -147,8 +171,13 @@ watch(() => [drawer.value, form.value.effective_date], async ([open, d]) => {
   try { before.value = (await $api(`/workforce/employees/${props.employee.id}/amendments`, { query: { date: d || today } })).situation }
   catch { before.value = null }
 })
-const newValueOf = f => (f === 'base_salary_cents' && form.value.base_salary_cents !== null && form.value.base_salary_cents !== '' ? Math.round(Number(form.value.base_salary_cents) * 100) : form.value[f])
-const diffRows = computed(() => ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'establishment_id', 'base_salary_cents', 'job_role_id', 'end_date']
+const newValueOf = f => {
+  if (f === 'benefits')
+    return form.value.benefits === null ? null : benefitsPayload()
+
+  return f === 'base_salary_cents' && form.value.base_salary_cents !== null && form.value.base_salary_cents !== '' ? Math.round(Number(form.value.base_salary_cents) * 100) : form.value[f]
+}
+const diffRows = computed(() => ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'establishment_id', 'base_salary_cents', 'benefits', 'job_role_id', 'end_date']
   .filter(f => showField(f))
   .map(f => {
     const after = newValueOf(f)
@@ -179,6 +208,15 @@ async function create() {
     if (showField(f) && form.value[f] !== null && form.value[f] !== '') changes[f] = form.value[f]
   if (showField('base_salary_cents') && form.value.base_salary_cents !== null && form.value.base_salary_cents !== '')
     changes.base_salary_cents = Math.round(Number(form.value.base_salary_cents) * 100)
+  benefitError.value = ''
+  if (showField('benefits') && form.value.benefits !== null) {
+    if (benefitsIncomplete()) {
+      benefitError.value = t('amendments.benefits.incomplete')
+
+      return
+    }
+    changes.benefits = benefitsPayload()
+  }
   busy.value = 'create'
   try {
     await $api(`/workforce/employees/${props.employee.id}/contracts/${currentContract.value.id}/amendments`, {
@@ -222,7 +260,7 @@ const situationRows = computed(() => {
   const s = data.value.situation
   if (!s) return []
   const keys = ['weekly_hours', 'work_model_key', 'time_basis', 'forfait_days', 'forfait_reference_start', 'forfait_hours_volume', 'forfait_hours_period', 'professional_category', 'classification_coefficient', 'establishment_id', 'job_role_id', 'end_date']
-  if (canReadComp.value) keys.push('base_salary_cents')
+  if (canReadComp.value) keys.push('base_salary_cents', 'benefits')
 
   return keys.map(k => ({ key: k, value: formatValue(k, s.values[k]), origin: s.origins[k] }))
 })
@@ -612,6 +650,50 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
             :label="t('amendments.salaryEuros')"
             data-test="amendment-salary"
           />
+          <!-- M-D.2 — benefits (in kind or cash) : every line stated by the company -->
+          <div v-if="showField('benefits')" data-test="amendment-benefits">
+            <VBtn v-if="form.benefits === null" variant="tonal" size="small" prepend-icon="tabler-gift" data-test="amendment-benefits-edit" @click="editBenefits">
+              {{ t('amendments.benefits.edit') }}
+            </VBtn>
+            <template v-else>
+              <div class="text-body-2 font-weight-medium mb-1">
+                {{ t('amendments.fields.benefits') }}
+              </div>
+              <p class="text-caption text-medium-emphasis mb-3">
+                {{ t('amendments.benefits.hint') }}
+              </p>
+              <VCard v-for="(b, i) in form.benefits" :key="i" variant="outlined" class="pa-3 mb-3" :data-test="`amendment-benefit-${i}`">
+                <VRow dense>
+                  <VCol cols="12">
+                    <AppTextField v-model="b.label" :label="t('amendments.benefits.label')" data-test="benefit-label" />
+                  </VCol>
+                  <VCol cols="12">
+                    <AppTextField v-model="b.amount" type="number" min="0" step="0.01" :label="t('amendments.benefits.amount')" data-test="benefit-amount" />
+                  </VCol>
+                  <VCol cols="12">
+                    <AppSelect v-model="b.is_cash" :items="natureItems" :label="t('amendments.benefits.nature')" :placeholder="t('amendments.benefits.choose')" persistent-placeholder data-test="benefit-is-cash" />
+                  </VCol>
+                  <VCol cols="12">
+                    <AppSelect v-model="b.subject_to_contributions" :items="yesNo" :label="t('amendments.benefits.subject')" :placeholder="t('amendments.benefits.choose')" persistent-placeholder data-test="benefit-subject" />
+                  </VCol>
+                  <VCol cols="12">
+                    <AppSelect v-model="b.taxable" :items="yesNo" :label="t('amendments.benefits.taxable')" :placeholder="t('amendments.benefits.choose')" persistent-placeholder data-test="benefit-taxable" />
+                  </VCol>
+                </VRow>
+                <div class="d-flex justify-end">
+                  <VBtn variant="text" color="error" size="small" prepend-icon="tabler-trash" @click="form.benefits.splice(i, 1)">
+                    {{ t('amendments.benefits.remove') }}
+                  </VBtn>
+                </div>
+              </VCard>
+              <VBtn variant="text" size="small" prepend-icon="tabler-plus" data-test="amendment-benefit-add" @click="addBenefit">
+                {{ t('amendments.benefits.add') }}
+              </VBtn>
+              <VAlert v-if="benefitError" type="error" variant="tonal" density="compact" class="mt-2" data-test="amendment-benefits-error">
+                {{ benefitError }}
+              </VAlert>
+            </template>
+          </div>
           <AppSelect
             v-if="showField('job_role_id')"
             v-model="form.job_role_id"

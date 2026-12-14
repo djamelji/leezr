@@ -192,4 +192,5 @@ return [
     'dsn_resolution_decision_invalid' => 'Décision invalide : indiquez si l\'organisme a reçu la déclaration ou non.',
     'dsn_resolution_note_required' => 'Expliquez ce qui établit l\'issue (au moins 10 caractères).',
     'dsn_resolution_not_applicable' => 'L\'issue de la déclaration DSN #:p1 n\'est pas à établir (elle est connue, simulée ou remplacée).',
+    'dsn_benefits_not_mapped' => 'DSN refusée : la paie contient des avantages (en nature ou en espèces) dont la déclaration en DSN n\'est pas encore prise en charge par Leezr. Déclarez cette période avec votre logiciel de paie.',
 ];

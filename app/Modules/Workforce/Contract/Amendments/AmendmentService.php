@@ -211,7 +211,7 @@ final class AmendmentService
                 $current = CompensationPlan::withoutGlobalScopes()->where('contract_id', $contract->id)
                     ->where(fn ($q) => $q->whereNull('effective_until')->orWhereDate('effective_until', '>=', $day->toDateString()))
                     ->orderByDesc('effective_from')->orderByDesc('id')->first();
-                $base = $current ? $current->only(['compensation_type', 'base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'currency', 'pay_frequency', 'overtime_rate_bps']) : ['currency' => \App\Core\Markets\MarketCurrency::ofCompany((int) $contract->company_id), 'pay_frequency' => 'monthly', 'compensation_type' => 'monthly'];
+                $base = $current ? $current->only(['compensation_type', 'base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'currency', 'pay_frequency', 'overtime_rate_bps', 'benefits']) : ['currency' => \App\Core\Markets\MarketCurrency::ofCompany((int) $contract->company_id), 'pay_frequency' => 'monthly', 'compensation_type' => 'monthly'];
                 if ($current) {
                     $current->forceFill(['effective_until' => $day->subDay()->toDateString()])->save();
                 }
@@ -338,6 +338,14 @@ final class AmendmentService
         if ($after === '') {
             $after = null;
         }
+        if ($field === 'benefits') { // M-D.2 : every line complete, every fact stated by the company ; none → no benefit
+            try {
+                return \App\Core\Workforce\Services\BenefitLines::normalize($after);
+            } catch (\InvalidArgumentException $e) {
+                [$what, $line] = array_pad(explode(':', $e->getMessage()), 2, null);
+                throw new AmendmentException(__('amendments.benefit_invalid', ['line' => $line ?? '—', 'what' => __('amendments.benefit_facts.'.$what)]), 'changes');
+            }
+        }
         if ($after === null) {
             return null;
         }
@@ -389,6 +397,9 @@ final class AmendmentService
 
     private function same(mixed $a, mixed $b): bool
     {
+        if (is_array($a) || is_array($b)) { // M-D.2 : benefits — no line on either side is the same as none
+            return json_encode($a ?: []) === json_encode($b ?: []);
+        }
         if (is_numeric($a) && is_numeric($b)) {
             return (float) $a === (float) $b;
         }

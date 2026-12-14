@@ -20,6 +20,11 @@ final class CompensationExtract
 {
     private const PAY_CHANGES = ['amendment_id', 'employee', 'effective_date', 'status', 'field', 'before', 'after'];
 
+    private static function raw(mixed $v): mixed
+    {
+        return is_scalar($v) ? $v : (is_array($v) && $v !== [] ? json_encode($v, JSON_UNESCAPED_UNICODE) : '');
+    }
+
     /** @return list<DatasetDefinition> */
     public static function datasets(): array
     {
@@ -54,7 +59,8 @@ final class CompensationExtract
                 foreach ((array) json_decode((string) $a->changes, true) as $c) {
                     if (is_array($c) && in_array($c['field'] ?? null, EmploymentContractAmendment::COMPENSATION_FIELDS, true)) {
                         yield ['amendment_id' => $a->id, 'employee' => $employees[$a->employee_id] ?? '', 'effective_date' => $a->effective_date, 'status' => $a->status,
-                            'field' => $c['field'], 'before' => is_scalar($c['before'] ?? null) ? $c['before'] : '', 'after' => is_scalar($c['after'] ?? null) ? $c['after'] : ''];
+                            // M-D.2 : a list of benefits is kept whole (JSON), never dropped
+                            'field' => $c['field'], 'before' => self::raw($c['before'] ?? null), 'after' => self::raw($c['after'] ?? null)];
                     }
                 }
             }
@@ -68,7 +74,7 @@ final class CompensationExtract
             'compensation_type' => 'compensation_type', 'base_salary_cents' => 'base_salary_cents', 'hourly_rate_cents' => 'hourly_rate_cents',
             'daily_rate_cents' => 'daily_rate_cents', 'currency' => 'currency', 'pay_frequency' => 'pay_frequency', 'overtime_rate_bps' => 'overtime_rate_bps',
             'effective_from' => 'effective_from', 'effective_until' => 'effective_until', 'metadata' => ['metadata', fn ($v) => $json->keep($v, [], 'compensation_plans.metadata')],
-            'benefits' => ['benefits', fn ($v) => $json->keep($v, ['*.code', '*.label', '*.amount_cents', '*.frequency', '*.taxable', '*.is_cash'], 'compensation_plans.benefits')],
+            'benefits' => ['benefits', fn ($v) => $json->keep($v, ['*.code', '*.label', '*.amount_cents', '*.frequency', '*.taxable', '*.is_cash', '*.subject_to_contributions'], 'compensation_plans.benefits')],
             'created_at' => 'created_at', 'updated_at' => 'updated_at'], ['contract_id', 'effective_from', 'id']);
     }
 }

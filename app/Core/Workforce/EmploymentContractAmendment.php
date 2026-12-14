@@ -37,6 +37,7 @@ class EmploymentContractAmendment extends Model
         'forfait_reference_start' => 'contract', 'forfait_hours_volume' => 'contract', 'forfait_hours_period' => 'contract', // Lot 4
         'professional_category' => 'contract', 'classification_coefficient' => 'contract', 'establishment_id' => 'contract',
         'category_ref_id' => 'contract', // C2.1
+        'benefits' => 'compensation', // M-D.2 : benefits (in kind or cash), as the company states them
     ];
 
     /** C2 — contract columns frozen in `original_terms` when the first amendment is applied. */
@@ -44,7 +45,7 @@ class EmploymentContractAmendment extends Model
         'professional_category', 'classification_coefficient', 'establishment_id', 'category_ref_id'];
 
     /** Fields whose change requires the compensation right (ADR-767). */
-    public const COMPENSATION_FIELDS = ['base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'compensation_type'];
+    public const COMPENSATION_FIELDS = ['base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'compensation_type', 'benefits'];
 
     protected $fillable = [
         'company_id', 'contract_id', 'employee_id', 'type', 'effective_date', 'status', 'changes', 'reason', 'signature_mode',

@@ -238,6 +238,13 @@ class DocumentVariableResolver
                 return '—';
             }
 
+            if ($field === 'benefits') { // M-D.2 : « Véhicule — 150,00 € / mois (en nature, soumis à cotisations, imposable) »
+                return $v === [] ? '—' : collect($v)->map(fn ($b) => ($b['label'] ?? '').' — '.number_format(($b['amount_cents'] ?? 0) / 100, 2, ',', ' ').' € / '.__('amendments.benefit_doc.month')
+                    .' ('.implode(', ', [__('amendments.benefit_doc.'.(($b['is_cash'] ?? true) ? 'cash' : 'in_kind')),
+                        __('amendments.benefit_doc.'.(($b['subject_to_contributions'] ?? false) ? 'subject' : 'not_subject')),
+                        __('amendments.benefit_doc.'.(($b['taxable'] ?? false) ? 'taxable' : 'not_taxable'))]).')')->implode(' ; ');
+            }
+
             return match (true) {
                 in_array($field, \App\Core\Workforce\EmploymentContractAmendment::COMPENSATION_FIELDS, true) && is_numeric($v) => number_format($v / 100, 2, ',', ' ').' €',
                 $field === 'weekly_hours' => rtrim(rtrim(number_format((float) $v, 2, ',', ''), '0'), ',').' h',

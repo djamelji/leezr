@@ -27,6 +27,7 @@ return [
     'employee_email_required' => 'Le collaborateur n\'a pas d\'adresse e-mail : la signature électronique est impossible (utilisez la signature papier).',
     'no_template' => 'Aucun modèle d\'avenant publié.',
     'fields' => [
+        'benefits' => 'avantages',
         'weekly_hours' => 'durée hebdomadaire',
         'work_model_key' => 'modèle de travail',
         'end_date' => 'date de fin',
@@ -50,4 +51,23 @@ return [
     ],
     'invalid_value' => 'Valeur invalide pour « :field ».',
     'convention_reason_required' => "Une convention propre au contrat est une exception : indiquez son motif (activité réelle, accord…).",
+    'benefit_invalid' => 'Avantage n° :line : :what.',
+    'benefit_facts' => [
+        'list' => 'la liste est invalide (20 avantages au plus)',
+        'line' => 'la ligne est invalide',
+        'label' => 'libellé manquant, trop long ou en double',
+        'amount' => 'montant mensuel manquant ou invalide',
+        'is_cash' => 'indiquez s\'il est versé en argent ou reçu en nature',
+        'subject_to_contributions' => 'indiquez s\'il est soumis à cotisations',
+        'taxable' => 'indiquez s\'il est imposable',
+    ],
+    'benefit_doc' => [
+        'month' => 'mois',
+        'cash' => 'en argent',
+        'in_kind' => 'en nature',
+        'subject' => 'soumis à cotisations',
+        'not_subject' => 'non soumis à cotisations',
+        'taxable' => 'imposable',
+        'not_taxable' => 'non imposable',
+    ],
 ];

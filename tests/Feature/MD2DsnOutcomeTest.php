@@ -181,6 +181,17 @@ class MD2DsnOutcomeTest extends TestCase
         $this->assertStringNotContainsString('resolutions/', (string) $show->getContent(), 'the proof path never leaves the server');
     }
 
+    public function test_a_payroll_with_benefits_is_not_declared_without_their_detail(): void
+    {
+        // the DSN detail of benefits (S21.G00.54, per nature) is not mapped : refused, never a remuneration without it
+        \App\Core\Workforce\PayrollCalculation::withoutGlobalScopes()->where('company_id', $this->company->id)->get()->each(fn ($c) => $c->forceFill([
+            'benefit_lines' => ['lines' => [['code' => 'vehicule', 'label' => 'Véhicule (fictif)', 'amount_cents' => 15000, 'is_cash' => false,
+                'subject_to_contributions' => true, 'taxable' => true]]]])->saveQuietly());
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage(__('workforce_errors.dsn_benefits_not_mapped'));
+        app(ExportPayrollDsnUseCase::class)->execute($this->payrollRun, $this->user->id);
+    }
+
     // ── helpers ─────────────────────────────────────────────────────
 
     private function exported(): DsnDeclaration

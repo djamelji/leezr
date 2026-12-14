@@ -334,6 +334,14 @@ class ExportPayrollDsnUseCase
             ];
         }
 
+        // M-D.2 — a benefit is part of the pay but its DSN declaration (S21.G00.54, types per nature) is not mapped nor
+        // validated : the export is refused rather than declaring a remuneration without its detail
+        $benefitLines = \App\Core\Workforce\PayrollCalculation::withoutGlobalScopes()->where('payroll_line_id', $line->id)->value('benefit_lines');
+        $benefitLines = is_string($benefitLines) ? json_decode($benefitLines, true) : $benefitLines;
+        if (collect($benefitLines['lines'] ?? [])->contains(fn ($b) => (int) ($b['amount_cents'] ?? 0) > 0)) {
+            throw new \DomainException(__('workforce_errors.dsn_benefits_not_mapped'));
+        }
+
         // C2.3.1 — hours beyond an inherited threshold are not qualified overtime before C4 : they are never declared
         // as overtime (types 002 / 003 / 010) ; the export is refused instead of presenting them as reliable
         if (($breakdown['counting_engine'] ?? 'legacy') === 'c4' && (int) ($breakdown['overtime_cents'] ?? 0) > 0) {

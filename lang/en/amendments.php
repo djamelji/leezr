@@ -27,6 +27,7 @@ return [
     'employee_email_required' => 'The employee has no e-mail address: electronic signature is impossible (use the paper signature).',
     'no_template' => 'No published amendment template.',
     'fields' => [
+        'benefits' => 'benefits',
         'weekly_hours' => 'weekly hours',
         'work_model_key' => 'work model',
         'end_date' => 'end date',
@@ -50,4 +51,23 @@ return [
     ],
     'invalid_value' => 'Invalid value for “:field”.',
     'convention_reason_required' => "A convention specific to the contract is an exception: state its reason (actual activity, agreement…).",
+    'benefit_invalid' => 'Benefit no. :line: :what.',
+    'benefit_facts' => [
+        'list' => 'the list is invalid (20 benefits at most)',
+        'line' => 'the line is invalid',
+        'label' => 'label missing, too long or duplicated',
+        'amount' => 'monthly amount missing or invalid',
+        'is_cash' => 'state whether it is paid in money or received in kind',
+        'subject_to_contributions' => 'state whether it is subject to contributions',
+        'taxable' => 'state whether it is taxable',
+    ],
+    'benefit_doc' => [
+        'month' => 'month',
+        'cash' => 'in money',
+        'in_kind' => 'in kind',
+        'subject' => 'subject to contributions',
+        'not_subject' => 'not subject to contributions',
+        'taxable' => 'taxable',
+        'not_taxable' => 'not taxable',
+    ],
 ];

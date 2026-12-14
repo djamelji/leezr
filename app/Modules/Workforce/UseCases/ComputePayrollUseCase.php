@@ -514,6 +514,8 @@ class ComputePayrollUseCase
                     'overtime_rate_status' => $compensation->overtimeRateStatus(),
                     'currency' => $compensation->currency,
                     'pay_frequency' => $compensation->pay_frequency,
+                    // M-D.2 : the benefits in force, frozen with the period (the engine reads them from here only)
+                    'benefits' => \App\Core\Workforce\Services\BenefitLines::normalize($compensation->benefits ?? []),
                     'effective_from' => $compensation->effective_from?->format('Y-m-d'),
                     'contract_id' => $contract->id,
                     'contract_type' => $contract->contract_type,

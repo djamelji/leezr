@@ -16486,7 +16486,8 @@
       "establishment_id": "Établissement",
       "forfait_reference_start": "Forfait : début de la période de référence (MM-JJ)",
       "forfait_hours_volume": "Forfait : volume d'heures",
-      "forfait_hours_period": "Forfait : période du volume"
+      "forfait_hours_period": "Forfait : période du volume",
+      "benefits": "Avantages"
     },
     "workModels": {
       "horaire": "Horaire",
@@ -16521,6 +16522,23 @@
         "employee": "Signature électronique : en attente du collaborateur.",
         "company": "Le collaborateur a signé : en attente de la signature de l’employeur (dans « Mes signatures »)."
       }
+    },
+    "benefits": {
+      "edit": "Modifier les avantages",
+      "hint": "Indiquez pour chaque avantage son montant mensuel (votre évaluation) et ses trois caractéristiques. Leezr ne propose aucune valeur : un barème n'est appliqué que s'il est validé.",
+      "label": "Libellé",
+      "amount": "Montant mensuel (€)",
+      "nature": "Nature",
+      "inKind": "En nature",
+      "cash": "En argent",
+      "subject": "Soumis à cotisations",
+      "taxable": "Imposable",
+      "yes": "Oui",
+      "no": "Non",
+      "choose": "À indiquer",
+      "add": "Ajouter un avantage",
+      "remove": "Retirer",
+      "incomplete": "Chaque avantage doit avoir un libellé, un montant et ses trois caractéristiques indiquées."
     }
   },
   "live": {

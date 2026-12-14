@@ -84,7 +84,7 @@ final class ContractSituation
             ->where(fn ($q) => $q->whereNull('effective_from')->orWhereDate('effective_from', '<=', $day))
             ->where(fn ($q) => $q->whereNull('effective_until')->orWhereDate('effective_until', '>=', $day))
             ->orderByDesc('effective_from')->orderByDesc('id')->first();
-        foreach (['compensation_type', 'base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents'] as $k) {
+        foreach (['compensation_type', 'base_salary_cents', 'hourly_rate_cents', 'daily_rate_cents', 'benefits'] as $k) {
             $values[$k] = $plan?->{$k};
             $origins[$k] = $plan ? ($plan->metadata['amendment_id'] ?? null ? 'amendment:'.$plan->metadata['amendment_id'] : $origin) : $origin;
         }

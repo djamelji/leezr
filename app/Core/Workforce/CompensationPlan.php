@@ -29,6 +29,7 @@ class CompensationPlan extends Model
         'effective_from',
         'effective_until',
         'metadata',
+        'benefits', // M-D.2 : the company's benefits (BenefitLines), frozen into each payroll's snapshot
     ];
 
     protected $casts = [
@@ -39,6 +40,7 @@ class CompensationPlan extends Model
         'effective_from' => 'date',
         'effective_until' => 'date',
         'metadata' => 'array',
+        'benefits' => 'array',
     ];
 
     // ── Relationships ──
