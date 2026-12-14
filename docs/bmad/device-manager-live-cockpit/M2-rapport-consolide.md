@@ -312,17 +312,34 @@ Constat (14 décembre 2026) :
 - une requête WebSocket (Upgrade) sur `https://dev.leezr.com/app/...` est servie par Apache comme une page de l'application (200 text/html) : aucun proxy WebSocket, aucun processus Reverb ;
 - ce n'est donc pas un défaut du client : la TV, l'iPhone et le portable passent correctement en polling (15 s), et les célébrations et les « +N » y fonctionnent.
 
-Prérequis pour activer Reverb sur DEV (DM-0 §9.3, toujours ouvert). Tous sont des interventions serveur ou secrets, hors du mandat de CC2, à piloter par le propriétaire ou CC1 :
-1. un processus `php artisan reverb:start` supervisé (systemd ou supervisor), redémarré à chaque déploiement (`reverb:restart`) ;
-2. un proxy WebSocket Apache (`mod_proxy_wstunnel`) de `/app` et `/apps` vers le port local de Reverb, en TLS ;
-3. dans l'environnement DEV : `BROADCAST_CONNECTION=reverb`, les identifiants `REVERB_APP_*` générés pour DEV, `LIVE_COCKPIT_REALTIME=true`, `LIVE_COCKPIT_WS_HOST=dev.leezr.com` (port 443, https) ;
-4. une recette distante : rejouer `adr96710-command-center` contre DEV (LIVE, coupure et reprise, Reverb arrêté puis polling).
+Intégration de Reverb : **responsabilité de CC1** (infrastructure), par décision du propriétaire du 14 décembre 2026. CC2 lui a transmis les seuls prérequis **applicatifs** :
+- noms des variables : `BROADCAST_CONNECTION`, `REVERB_*`, `LIVE_COCKPIT_WS_*`, et `LIVE_COCKPIT_REALTIME` en dernier ;
+- protocole Pusher sur `wss://<hôte>/app/<clé>?protocol=7` ;
+- canaux privés et leurs deux points d'autorisation (appareil, opérateur) ;
+- publication synchrone ;
+- processus `reverb:start` de longue durée, redémarré après chaque déploiement ;
+- délai d'inactivité ≥ 120 s ;
+- repli automatique au polling, et retour arrière par le drapeau.
+
+CC2 n'impose aucune architecture serveur. La recette distante (`adr96710-command-center` contre DEV) sera rejouée à la demande de CC1.
 
 Le code est prêt et qualifié en local (p95 393 ms).
 
-**4. CI documentaire**
+**4. CI finale**
 
-`6b68dcc0` : Tests 49189140532 et Build & Deploy 49189140569 (résultat ci-dessous dès la fin).
+- `6b68dcc0` … `365017e0` (documentation, libellé « Célébrations », orientation) : un seul échec, MariaDB sur la CI 49190523764. C'était un aléa d'horloge dans le test Adr9673 (une seconde d'écart), sans défaut applicatif. Corrigé en `8de74186` (test uniquement).
+- **Référence de clôture : `728aea90`** (inclut `8de74186` et P4 de CC1). Tests 49197773395 : MariaDB, SQLite et JS **verts**. Build & Deploy 49197773423 : **vert**. DEV sert `728aea90`.
+
+**5. Clôture (14 décembre 2026)**
+
+- **Mission 2 clôturée techniquement**, acceptée par ChatGPT. La **validation finale du propriétaire reste en attente** : elle n'est pas considérée comme acquise.
+- **Suite :** Mission 3 (LC-6 + RC-1), puis la PROD (décision du propriétaire), puis LC-7 (natif, ESP32). Rien n'est démarré.
+- **Reprise :**
+  - worktree `leezr-live-cockpit`, branche `feature/device-manager-live-cockpit`, alignée sur `dev` ;
+  - recettes sous `tests/e2e/` (`m2-*`, `adr967*`) ;
+  - captures dans `comparaison-tv/` et `captures/` ;
+  - fiche Reverb : `LC-2-reverb-fiche-deploiement.md`, prérequis applicatifs uniquement.
+- **Données de test DEV conservées** : entreprise « Célébration Test TV 3 », active, à ne modifier qu'avec l'accord du propriétaire. Flotte : 2 appareils actifs et 1 révoqué.
 
 # B. Historique : lot immersif précédent (nuit du 13 décembre 2026)
 
