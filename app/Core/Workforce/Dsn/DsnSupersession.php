@@ -78,6 +78,9 @@ final class DsnSupersession
         if ($declaration->hasUncertainOutcome()) { // accepted perhaps : a successor would be a second filing
             throw new \DomainException(__('workforce_errors.dsn_outcome_uncertain', ['p1' => $declaration->id]));
         }
+        if ($declaration->establishedReceived()) { // M-D.2 : the organisation holds it — a successor would be a second filing
+            throw new \DomainException(__('workforce_errors.dsn_established_received', ['p1' => $declaration->id]));
+        }
         if (in_array($declaration->status, [DsnDeclaration::STATUS_SUBMITTED, DsnDeclaration::STATUS_ACCEPTED], true)) {
             throw new \DomainException(__('workforce_errors.dsn_cannot_regenerate', ['p1' => $declaration->status]));
         }

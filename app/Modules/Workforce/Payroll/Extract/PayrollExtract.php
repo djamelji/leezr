@@ -53,6 +53,10 @@ final class PayrollExtract implements DataExtractProvider
 
     private const DSN_CONVENTIONS = ['workforce/dsn/{company}/', 'workforce/dsn/returns/{company}/', 'workforce/dsn/transmitted/{company}/'];
 
+    /** M-D.2 — the answers and decisions of each declaration (append-only history) */
+    private const DSN_RETURN_COLUMNS = ['return_id', 'declaration_id', 'kind', 'late', 'source', 'gateway_status', 'decision', 'reference', 'note',
+        'report_file', 'report_file_status', 'proof_file', 'proof_file_status', 'actor', 'received_at', 'created_at'];
+
     public function datasets(): array
     {
         $p = self::projections(new JsonProjection, fn () => '', fn () => '');
@@ -111,6 +115,16 @@ final class PayrollExtract implements DataExtractProvider
                     'gateway_metadata' => 'technical transport data (transmitted copy path, raw gateway answer)', 'last_polled_at' => 'technical polling schedule',
                     'next_poll_at' => 'technical polling schedule']],
                 produce: fn (Company $c, ExtractSink $sink) => self::produceDsn($c, $sink)),
+            // M-D.2 — what the organisation answered (late included) and what an operator established, with its proof
+            new DatasetDefinition(key: 'workforce_payroll:dsn_returns', scope: 'company', order: 412, format: 'csv', paths: ['workforce/payroll/dsn_returns.csv', 'workforce/payroll/dsn_returns/*'],
+                columns: self::DSN_RETURN_COLUMNS, sensitivity: 'confidential', permission: 'workforce.payroll_export', tables: ['workforce_dsn_gateway_returns'], withFiles: true,
+                sourceColumns: ['workforce_dsn_gateway_returns' => ['id', 'dsn_declaration_id', 'kind', 'late', 'source', 'gateway_status', 'decision', 'reference', 'note',
+                    'report_path', 'proof_path', 'actor_id', 'received_at', 'created_at']],
+                columnTypes: ['return_id,declaration_id' => 'integer', 'late' => 'boolean', 'kind,source' => 'code', 'gateway_status,decision,report_file_status,proof_file_status' => 'code?',
+                    'reference,report_file,proof_file' => 'identifier?', 'note,actor' => 'text?', 'received_at' => 'datetime_utc', 'created_at' => 'datetime_utc?'],
+                references: ['declaration_id' => 'workforce/payroll/dsn_declarations.csv#declaration_id'],
+                excludedColumns: ['workforce_dsn_gateway_returns' => self::TENANT],
+                produce: fn (Company $c, ExtractSink $sink) => self::produceDsnReturns($c, $sink)),
             // P1c-6 (ADR-980) — the full context of each calculation : CONFIDENTIAL, for who reads pay AND calculations (the right
             // every calculation screen requires, routes /workforce/payroll/*/calculations : payroll_prepare)
             new DatasetDefinition(key: 'workforce_payroll:calculation_snapshots', scope: 'company', order: 405, format: 'csv', paths: ['workforce/payroll/calculation_snapshots.csv'],
@@ -225,6 +239,33 @@ final class PayrollExtract implements DataExtractProvider
         })());
         $files->declare('dsn', 'DSN file', 'workforce/payroll/dsn_declarations.csv');
         $json->declareDropped($sink);
+    }
+
+    private static function produceDsnReturns(Company $company, ExtractSink $sink): void
+    {
+        $id = $company->id;
+        [, $user] = self::resolvers($id);
+        $files = new FileInclusion($sink, $id, [...self::DSN_CONVENTIONS, 'workforce/dsn/resolutions/{company}/']);
+        $file = function (?string $path, string $target) use ($files): array {
+            if (! $path) {
+                return ['', ''];
+            }
+            $state = $files->include($path, null, $target);
+
+            return [$state === FileInclusion::INCLUDED ? $target : '', $state];
+        };
+        $sink->csv('workforce/payroll/dsn_returns.csv', 'payroll_dsn_returns', self::DSN_RETURN_COLUMNS, (function () use ($id, $user, $file) {
+            foreach (DB::table('workforce_dsn_gateway_returns')->where('company_id', $id)->orderBy('id')->cursor() as $r) {
+                $dir = "workforce/payroll/dsn_returns/{$r->id}/";
+                [$report, $reportState] = $file($r->report_path, $dir.'report_'.basename((string) $r->report_path));
+                [$proof, $proofState] = $file($r->proof_path, $dir.'proof_'.basename((string) $r->proof_path));
+                yield ['return_id' => $r->id, 'declaration_id' => $r->dsn_declaration_id, 'kind' => $r->kind, 'late' => (bool) $r->late, 'source' => $r->source,
+                    'gateway_status' => $r->gateway_status, 'decision' => $r->decision, 'reference' => $r->reference, 'note' => $r->note,
+                    'report_file' => $report, 'report_file_status' => $reportState, 'proof_file' => $proof, 'proof_file_status' => $proofState,
+                    'actor' => $user($r->actor_id), 'received_at' => $r->received_at, 'created_at' => $r->created_at];
+            }
+        })());
+        $files->declare('dsn_return', 'DSN answer or resolution proof', 'workforce/payroll/dsn_returns.csv');
     }
 
     /**

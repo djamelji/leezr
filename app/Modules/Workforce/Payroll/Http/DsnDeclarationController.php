@@ -10,6 +10,7 @@ use App\Modules\Workforce\ReadModels\DsnDeclarationReadModel;
 use App\Modules\Workforce\Security\PayrollConfidentiality;
 use App\Modules\Workforce\UseCases\ExportPayrollDsnUseCase;
 use App\Modules\Workforce\UseCases\PollDsnDeclarationUseCase;
+use App\Modules\Workforce\UseCases\ResolveDsnOutcomeUseCase;
 use App\Modules\Workforce\UseCases\SubmitDsnDeclarationUseCase;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +49,7 @@ class DsnDeclarationController extends Controller
             'validation_summary' => DsnDeclarationReadModel::validationSummary($declaration->id),
             'audit_history' => DsnAuditReadModel::historyForDeclaration($declaration->id),
             'chain' => DsnDeclarationReadModel::chain($declaration), // ADR-981 : the run's declarations, current and replaced
+            'returns' => DsnDeclarationReadModel::returns($declaration), // M-D.2 : answers and decisions, append-only
         ], PayrollConfidentiality::canRead($request)));
     }
 
@@ -154,6 +156,26 @@ class DsnDeclarationController extends Controller
             'result' => $result['result'],
             'gateway_status' => $result['gateway_status'],
         ], PayrollConfidentiality::canRead($request)));
+    }
+
+    // ── M-D.2 : establish the outcome of an uncertain transmission (decision + proof + explanation, audited) ──
+    public function resolve(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:received,not_received'],
+            'note' => ['required', 'string', 'min:10', 'max:2000'],
+            'reference' => ['nullable', 'string', 'max:120'],
+            'proof' => ['required', 'file', 'mimes:'.ResolveDsnOutcomeUseCase::PROOF_MIMES, 'max:10240'],
+        ]);
+        $declaration = DsnDeclaration::withoutGlobalScopes()->where('company_id', $request->attributes->get('company_id'))->findOrFail($id);
+
+        try {
+            app(ResolveDsnOutcomeUseCase::class)->resolve($declaration, $request->user()->id, $data['decision'], $request->file('proof'), $data['note'], $data['reference'] ?? null);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['returns' => DsnDeclarationReadModel::returns($declaration)]);
     }
 
     // ── Validation errors ───────────────────────────────────────────

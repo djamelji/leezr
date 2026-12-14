@@ -9,6 +9,7 @@ export const useDsnStore = defineStore('workforceDsn', {
     _currentValidation: null,
     _currentHistory: [],
     _currentChain: [],
+    _currentReturns: null,
     _statistics: null,
     _capability: null,
     _loading: false,
@@ -21,6 +22,7 @@ export const useDsnStore = defineStore('workforceDsn', {
     currentValidation: state => state._currentValidation,
     currentHistory: state => state._currentHistory,
     currentChain: state => state._currentChain,
+    currentReturns: state => state._currentReturns,
     statistics: state => state._statistics,
     capability: state => state._capability,
     loading: state => state._loading,
@@ -70,6 +72,9 @@ export const useDsnStore = defineStore('workforceDsn', {
 
         // ADR-981 : every declaration of the same payroll run, oldest first (current and replaced ones)
         this._currentChain = data?.chain ?? []
+
+        // M-D.2 : the organisation's answers and the decisions taken (append-only), and whether an outcome is to establish
+        this._currentReturns = data?.returns ?? null
 
         return data
       } finally {
@@ -145,6 +150,24 @@ export const useDsnStore = defineStore('workforceDsn', {
       }
     },
 
+    // M-D.2 — establish the outcome of an uncertain transmission : decision + proof + explanation (final, audited)
+    async resolveOutcome(id, { decision, note, reference, proof }) {
+      const body = new FormData()
+
+      body.append('decision', decision)
+      body.append('note', note)
+      if (reference)
+        body.append('reference', reference)
+
+      body.append('proof', proof)
+
+      const data = await $api(`/workforce/dsn/${id}/resolve`, { method: 'POST', body })
+
+      this._currentReturns = data?.returns ?? this._currentReturns
+
+      return data
+    },
+
     // ── Validation & History ────────────────────────────────
     async fetchValidation(id) {
       this._loading = true
@@ -178,6 +201,7 @@ export const useDsnStore = defineStore('workforceDsn', {
       this._currentValidation = null
       this._currentHistory = []
       this._currentChain = []
+      this._currentReturns = null
     },
   },
 })

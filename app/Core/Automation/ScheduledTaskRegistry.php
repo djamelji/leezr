@@ -260,6 +260,15 @@ class ScheduledTaskRegistry
             'expected_interval_minutes' => 5,
         ],
         // W-HR-UX-5 (P3) — cycle de vie des congés
+        // M-D.2 — DSN answers : due polls, late answers after a timeout (asked only when real sending is on), simulations
+        'dsn:poll-pending' => [
+            'command' => 'dsn:poll-pending',
+            'description' => 'automations.tasks.dsnPollPending',
+            'category' => 'workforce',
+            'frequency' => 'every15min',
+            'cron' => '*/15 * * * *',
+            'expected_interval_minutes' => 15,
+        ],
         'leave:accrue' => [
             'command' => 'leave:accrue',
             'description' => 'automations.tasks.leaveAccrue',

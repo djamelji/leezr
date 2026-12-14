@@ -9191,7 +9191,8 @@
       "reconcileSpendIntents": "Rapprochement des règlements immédiats",
       "sendBillingReminders": "Rappels de facturation (échéance proche, identité incomplète pendant l'essai)",
       "cockpitRefresh": "Battement du Live Cockpit (événements en attente, indicateurs affichés, rétention)",
-      "companyClosuresRun": "Fin de contrat : clôtures et rappels"
+      "companyClosuresRun": "Fin de contrat : clôtures et rappels",
+      "dsnPollPending": "Réponses DSN : suivi des dépôts et réponses tardives (aucun envoi)"
     },
     "categories": {
       "documents": "Documents",
@@ -12344,7 +12345,8 @@
       "exported": "Exporte",
       "submitted": "Transmis",
       "accepted": "Accepte",
-      "rejected": "Rejete"
+      "rejected": "Rejete",
+      "noAnswer": "Sans réponse (issue non établie)"
     },
     "detail": {
       "periodLabel": "Période",
@@ -12369,7 +12371,8 @@
       "nextPollAt": "Prochaine interrogation",
       "technicalReceipt": "Accuse technique",
       "businessReport": "Bilan metier",
-      "auditHistory": "Historique"
+      "auditHistory": "Historique",
+      "noAnswerInDelay": "Aucune réponse de l'organisme dans le délai de suivi. Ce n'est pas un refus : l'issue reste à établir (voir « Réponses de l'organisme »)."
     },
     "poll": {
       "statusChanged": "Le statut a ete mis a jour",
@@ -12413,6 +12416,48 @@
       "supersededTitle": "Déclaration remplacée le {date}",
       "supersededDescription": "Elle reste consultable telle qu'elle a été déposée et rejetée ; aucune action n'est plus possible sur elle.",
       "openSuccessor": "Voir la déclaration n° {id} qui la remplace"
+    },
+    "returns": {
+      "title": "Réponses de l'organisme",
+      "description": "Chaque accusé, réponse (y compris tardive) et décision est ajouté ici ; rien n'y est jamais modifié ni supprimé.",
+      "toEstablish": "L'issue de cette transmission n'est pas établie : l'organisme l'a peut-être reçue. Aucun nouveau dépôt n'est possible tant qu'elle ne l'est pas.",
+      "establish": "Établir l'issue",
+      "established": {
+        "received": "Établie : l'organisme détient cette déclaration. Elle ne sera jamais déposée à nouveau.",
+        "not_received": "Établie : l'organisme ne détient pas cette déclaration (ou l'a refusée). Un nouveau dépôt est possible."
+      },
+      "kinds": {
+        "aee": "Accusé de réception",
+        "cco": "Conforme (CCO)",
+        "ban": "Refusée (BAN)",
+        "pending": "En traitement",
+        "transmission_uncertain": "Transmission incertaine",
+        "poll_timeout": "Aucune réponse dans le délai de suivi"
+      },
+      "lateSuffix": "— réponse tardive",
+      "decisions": {
+        "received": "Reçue par l'organisme",
+        "not_received": "Non reçue par l'organisme",
+        "accepted": "Acceptée",
+        "rejected": "Refusée"
+      },
+      "proofKept": "Preuve conservée",
+      "reference": "Référence de l'organisme",
+      "recorded": "Issue enregistrée avec sa preuve.",
+      "dialogIntro": "Indiquez ce que montre l'organisme (portail Net-Entreprises, courrier). Cette décision est définitive, signée de votre nom et journalisée.",
+      "decisionLabel": "Ce que montre l'organisme",
+      "noteLabel": "Ce qui établit l'issue",
+      "noteHint": "Par exemple : « Dépôt visible sur le portail avec son certificat, le 12/01 ».",
+      "referenceLabel": "Référence de l'organisme (facultatif)",
+      "referenceHint": "Telle qu'affichée par l'organisme ; Leezr n'en invente jamais.",
+      "proofLabel": "Preuve (PDF ou image)",
+      "final": "Une décision ne se modifie pas : elle s'ajoute à l'historique.",
+      "record": "Enregistrer l'issue",
+      "rules": {
+        "decision": "Choisissez ce que montre l'organisme.",
+        "note": "Expliquez ce qui établit l'issue (10 caractères minimum).",
+        "proof": "Joignez la preuve."
+      }
     }
   },
   "workforceClock": {

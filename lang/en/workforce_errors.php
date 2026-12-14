@@ -188,4 +188,8 @@ return [
     'payroll_references_changed' => 'Cannot generate :what: the validated version of :rules is not the one the calculation used. Recompute the payroll before any official issuance.',
     'payroll_document_official_payslips' => 'official payslips',
     'payroll_document_dsn' => 'the DSN',
+    'dsn_established_received' => 'DSN declaration #:p1 is established as received by the organisation: no other declaration can replace it.',
+    'dsn_resolution_decision_invalid' => 'Invalid decision: state whether the organisation received the declaration or not.',
+    'dsn_resolution_note_required' => 'Explain what establishes the outcome (at least 10 characters).',
+    'dsn_resolution_not_applicable' => 'The outcome of DSN declaration #:p1 is not to be established (known, simulated or replaced).',
 ];

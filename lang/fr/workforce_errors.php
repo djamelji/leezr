@@ -188,4 +188,8 @@ return [
     'payroll_references_changed' => "Génération :what impossible : la version validée de :rules n'est pas celle utilisée par le calcul. Relancez le calcul de la paie avant toute émission officielle.",
     'payroll_document_official_payslips' => 'des bulletins officiels',
     'payroll_document_dsn' => 'de la DSN',
+    'dsn_established_received' => 'La déclaration DSN #:p1 est établie comme reçue par l\'organisme : aucune autre déclaration ne peut la remplacer.',
+    'dsn_resolution_decision_invalid' => 'Décision invalide : indiquez si l\'organisme a reçu la déclaration ou non.',
+    'dsn_resolution_note_required' => 'Expliquez ce qui établit l\'issue (au moins 10 caractères).',
+    'dsn_resolution_not_applicable' => 'L\'issue de la déclaration DSN #:p1 n\'est pas à établir (elle est connue, simulée ou remplacée).',
 ];

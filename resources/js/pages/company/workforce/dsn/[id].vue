@@ -19,6 +19,51 @@ const history = computed(() => store.currentHistory)
 // ADR-981 — a replaced declaration stays readable, without any action ; the run's declarations, oldest first
 const chain = computed(() => store.currentChain)
 const isSuperseded = computed(() => !!declaration.value?.superseded_at)
+
+// M-D.2 — the organisation's answers (late included) and the decisions taken ; the way out of an uncertain transmission
+const returns = computed(() => store.currentReturns)
+const resolveDialog = ref(false)
+const resolveForm = ref()
+const resolving = ref(false)
+const resolution = ref({ decision: null, note: '', reference: '', proof: null })
+
+const resolutionRules = {
+  decision: [v => !!v || t('dsn.returns.rules.decision')],
+  note: [v => (v || '').trim().length >= 10 || t('dsn.returns.rules.note')],
+  proof: [v => !!(Array.isArray(v) ? v[0] : v) || t('dsn.returns.rules.proof')],
+}
+
+const returnLabel = row => {
+  if (row.kind === 'resolution')
+    return t(`dsn.returns.decisions.${row.decision}`)
+
+  return t(`dsn.returns.kinds.${row.kind}`) + (row.late ? ` ${t('dsn.returns.lateSuffix')}` : '')
+}
+
+const returnColor = row => ({ cco: 'success', ban: 'error', aee: 'info', poll_timeout: 'warning', transmission_uncertain: 'warning' }[row.kind]
+  ?? (row.decision === 'received' ? 'success' : 'secondary'))
+
+const submitResolution = async () => {
+  const { valid } = await resolveForm.value.validate()
+  if (!valid)
+    return
+
+  resolving.value = true
+  try {
+    const proof = Array.isArray(resolution.value.proof) ? resolution.value.proof[0] : resolution.value.proof
+
+    await store.resolveOutcome(declaration.value.id, { ...resolution.value, proof })
+    resolveDialog.value = false
+    toast(t('dsn.returns.recorded'), 'success')
+  }
+  catch (error) {
+    toast(error?.data?.message || t('common.error'), 'error')
+  }
+  finally {
+    resolving.value = false
+  }
+}
+
 const successorId = computed(() => declaration.value?.successor?.id ?? chain.value.find(d => d.supersedes_id === declaration.value?.id)?.id ?? null)
 
 // Honest gateway capability (ADR-681) — never present a simulated submit as real.
@@ -47,7 +92,10 @@ const workflowSteps = computed(() => {
     { key: 'submitted', label: t('dsn.workflow.submitted'), icon: 'tabler-send', color: 'primary' },
   ]
 
-  if (isFinalRejected)
+  // M-D.2 : no answer in the follow-up delay is not a refusal by the organisation
+  if (isFinalRejected && declaration.value.gateway_status === 'poll_timeout')
+    steps.push({ key: 'rejected', label: t('dsn.workflow.noAnswer'), icon: 'tabler-clock-question', color: 'warning' })
+  else if (isFinalRejected)
     steps.push({ key: 'rejected', label: t('dsn.workflow.rejected'), icon: 'tabler-circle-x', color: 'error' })
   else
     steps.push({ key: 'accepted', label: t('dsn.workflow.accepted'), icon: 'tabler-circle-check', color: 'success' })
@@ -335,8 +383,12 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
           </VCol>
         </VRow>
 
+        <!-- M-D.2 : no answer in the follow-up delay is not an error of the organisation -->
+        <VAlert v-if="declaration.gateway_status === 'poll_timeout'" type="warning" variant="tonal" class="mt-4" data-test="dsn-no-answer">
+          {{ $t('dsn.detail.noAnswerInDelay') }}
+        </VAlert>
         <VAlert
-          v-if="declaration.gateway_error_code || declaration.gateway_error_message"
+          v-else-if="declaration.gateway_error_code || declaration.gateway_error_message"
           type="error" variant="tonal" class="mt-4"
         >
           <div v-if="declaration.gateway_error_code">
@@ -388,7 +440,10 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
           >
             <div class="d-flex align-center gap-2 flex-wrap">
               <span class="font-weight-medium">{{ $t('dsn.history.declarationNumber', { id: entry.id }) }}</span>
-              <StatusChip domain="dsn" :status="entry.status">
+              <VChip v-if="entry.status === 'rejected' && entry.gateway_status === 'poll_timeout'" size="small" color="warning" variant="tonal">
+                {{ $t('dsn.workflow.noAnswer') }}
+              </VChip>
+              <StatusChip v-else domain="dsn" :status="entry.status">
                 {{ $t(`dsn.statuses.${entry.status}`) }}
               </StatusChip>
               <VChip v-if="entry.is_current" size="small" color="primary" variant="tonal">
@@ -403,7 +458,7 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
               {{ $t('dsn.history.generatedAt', { date: formatDate(entry.generated_at || entry.created_at) }) }}
               <template v-if="entry.superseded_at"> · {{ $t('dsn.history.supersededAt', { date: formatDate(entry.superseded_at) }) }}</template>
             </div>
-            <div v-if="entry.gateway_error_code || entry.gateway_error_message" class="text-body-2 mt-1">
+            <div v-if="entry.gateway_status !== 'poll_timeout' && (entry.gateway_error_code || entry.gateway_error_message)" class="text-body-2 mt-1">
               <span class="text-error font-weight-medium">{{ $t('dsn.history.rejectionReason') }} :</span>
               <code v-if="entry.gateway_error_code" class="text-body-2 mx-1">{{ entry.gateway_error_code }}</code>
               {{ entry.gateway_error_message }}
@@ -412,6 +467,82 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
         </VList>
       </VCardText>
     </VCard>
+
+    <!-- M-D.2 — answers of the organisation and decisions (append-only) ; establishing an uncertain outcome -->
+    <VCard v-if="returns?.rows?.length || returns?.resolvable" class="mb-6" data-test="dsn-returns-card">
+      <VCardTitle class="d-flex align-center gap-2">
+        <VIcon icon="tabler-mail-check" size="22" aria-hidden="true" />
+        {{ $t('dsn.returns.title') }}
+      </VCardTitle>
+      <VCardSubtitle class="text-wrap">
+        {{ $t('dsn.returns.description') }}
+      </VCardSubtitle>
+      <VCardText>
+        <VAlert v-if="returns?.resolvable" type="warning" variant="tonal" class="mb-4" data-test="dsn-outcome-to-establish">
+          {{ $t('dsn.returns.toEstablish') }}
+          <template #append>
+            <VBtn color="warning" variant="elevated" size="small" data-test="dsn-resolve-open" @click="resolution = { decision: null, note: '', reference: '', proof: null }; resolveDialog = true">
+              {{ $t('dsn.returns.establish') }}
+            </VBtn>
+          </template>
+        </VAlert>
+        <VAlert v-else-if="returns?.established" :type="returns.established === 'received' ? 'success' : 'info'" variant="tonal" class="mb-4" data-test="dsn-outcome-established">
+          {{ $t(`dsn.returns.established.${returns.established}`) }}
+        </VAlert>
+        <VList density="compact" class="py-0" :aria-label="$t('dsn.returns.title')">
+          <VListItem v-for="row in returns?.rows ?? []" :key="row.id" class="px-0" :data-test="`dsn-return-${row.kind}`">
+            <div class="d-flex align-center gap-2 flex-wrap">
+              <VChip size="small" :color="returnColor(row)" variant="tonal">
+                {{ returnLabel(row) }}
+              </VChip>
+              <span class="text-body-2 text-medium-emphasis">{{ formatDate(row.received_at) }}</span>
+              <span v-if="row.actor" class="text-body-2 text-medium-emphasis">— {{ row.actor }}</span>
+              <VChip v-if="row.has_proof" size="x-small" variant="outlined" prepend-icon="tabler-paperclip">
+                {{ $t('dsn.returns.proofKept') }}
+              </VChip>
+            </div>
+            <div v-if="row.reference" class="text-body-2 mt-1">
+              {{ $t('dsn.returns.reference') }} : <code>{{ row.reference }}</code>
+            </div>
+            <div v-if="row.note && ['resolution', 'ban'].includes(row.kind)" class="text-body-2 text-medium-emphasis mt-1">
+              {{ row.note }}
+            </div>
+          </VListItem>
+        </VList>
+      </VCardText>
+    </VCard>
+
+    <VDialog v-model="resolveDialog" max-width="600" persistent>
+      <VCard :title="$t('dsn.returns.establish')" data-test="dsn-resolve-dialog">
+        <DialogCloseBtn @click="resolveDialog = false" />
+        <VForm ref="resolveForm" @submit.prevent="submitResolution">
+          <VCardText class="d-flex flex-column gap-4">
+            <p class="text-body-2 mb-0">
+              {{ $t('dsn.returns.dialogIntro') }}
+            </p>
+            <VRadioGroup v-model="resolution.decision" :rules="resolutionRules.decision" :label="$t('dsn.returns.decisionLabel')" data-test="dsn-resolve-decision">
+              <VRadio value="received" :label="$t('dsn.returns.decisions.received')" />
+              <VRadio value="not_received" :label="$t('dsn.returns.decisions.not_received')" />
+            </VRadioGroup>
+            <AppTextarea v-model="resolution.note" :rules="resolutionRules.note" :label="$t('dsn.returns.noteLabel')" :hint="$t('dsn.returns.noteHint')" persistent-hint rows="3" data-test="dsn-resolve-note" />
+            <AppTextField v-model="resolution.reference" :label="$t('dsn.returns.referenceLabel')" :hint="$t('dsn.returns.referenceHint')" persistent-hint data-test="dsn-resolve-reference" />
+            <VFileInput v-model="resolution.proof" :rules="resolutionRules.proof" :label="$t('dsn.returns.proofLabel')" accept=".pdf,.png,.jpg,.jpeg" prepend-icon="" prepend-inner-icon="tabler-paperclip" data-test="dsn-resolve-proof" />
+            <VAlert type="info" variant="tonal" density="compact">
+              {{ $t('dsn.returns.final') }}
+            </VAlert>
+          </VCardText>
+          <VCardActions>
+            <VSpacer />
+            <VBtn variant="tonal" color="secondary" @click="resolveDialog = false">
+              {{ $t('common.cancel') }}
+            </VBtn>
+            <VBtn type="submit" color="primary" variant="elevated" :loading="resolving" data-test="dsn-resolve-submit">
+              {{ $t('dsn.returns.record') }}
+            </VBtn>
+          </VCardActions>
+        </VForm>
+      </VCard>
+    </VDialog>
 
     <!-- F. Audit history card -->
     <VCard v-if="history?.length">

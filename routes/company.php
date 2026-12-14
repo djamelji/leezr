@@ -1334,6 +1334,7 @@ Route::prefix('workforce/dsn')->middleware('company.access:use-module,workforce_
     Route::get('{id}', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'show'])->middleware([$perm('workforce.payroll_export'), $history]);
     Route::post('{id}/submit', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'submit'])->middleware($perm('workforce.payroll_export'));
     Route::post('{id}/poll', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'poll'])->middleware($perm('workforce.payroll_export'));
+    Route::post('{id}/resolve', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'resolve'])->middleware($perm('workforce.payroll_export')); // M-D.2
     Route::get('{id}/validation', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'validationErrors'])->middleware([$perm('workforce.payroll_export'), $history]);
     Route::get('{id}/history', [\App\Modules\Workforce\Payroll\Http\DsnDeclarationController::class, 'history'])->middleware([$perm('workforce.payroll_export'), $history]);
 });

@@ -33,6 +33,9 @@ const capabilityBanner = computed(() => {
 // M-D.1 : the ROW says how it was filed (transmission_kind) — a simulated acceptance stays a simulation even after the
 // platform switches to real sending ; the global setting is only a fallback for a row filed before M-D.1 without it.
 const statusLabel = item => {
+  // M-D.2 : no answer in the follow-up delay is not a refusal by the organisation
+  if (item.status === 'rejected' && item.gateway_status === 'poll_timeout')
+    return t('dsn.workflow.noAnswer')
   const base = t(`dsn.statuses.${item.status}`)
   if (!['submitted', 'accepted'].includes(item.status))
     return base

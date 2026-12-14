@@ -319,6 +319,11 @@ class DsnDeclaration extends Model
      */
     public function hasUncertainOutcome(): bool
     {
+        // M-D.2 — an uncertain outcome lasts until it is ESTABLISHED : an explicit answer of the organisation (the row
+        // leaves the uncertain state) or a controlled resolution with its proof, recorded in the append-only history
+        if ($this->outcomeResolved() || $this->simulatedTimeout()) {
+            return false; // M-D.2 : established, or a simulation that « timed out » (it reached no organisation)
+        }
         if (in_array($this->gateway_status, ['poll_timeout', self::GATEWAY_TRANSMISSION_UNCERTAIN], true)) {
             return true;
         }
@@ -327,6 +332,57 @@ class DsnDeclaration extends Model
             ->where('company_id', $this->company_id)->where('target_type', 'dsn_declaration')->where('target_id', (string) $this->id)
             ->where('action', 'dsn_declaration.retry_rejected')->get(['metadata'])
             ->contains(fn ($log) => ($log->metadata['previous_gateway_status'] ?? null) === 'poll_timeout');
+    }
+
+    /** M-D.2 — the outcome is established : a controlled resolution, or a late explicit answer of the organisation */
+    public function outcomeResolved(): bool
+    {
+        return $this->establishedOutcome() !== null;
+    }
+
+    /**
+     * M-D.2 — what the history establishes about a declaration whose outcome was uncertain : 'received' (the organisation
+     * holds it : never filed again) | 'not_received' (refiling allowed) | null (still uncertain). A late CCO is « received »,
+     * a late BAN « not_received » for the purpose of refiling (it was refused) ; an operator's decision carries its proof.
+     */
+    public function establishedOutcome(): ?string
+    {
+        if (! $this->exists || ! \Illuminate\Support\Facades\Schema::hasTable('workforce_dsn_gateway_returns')) {
+            return null;
+        }
+        $last = \App\Core\Workforce\Dsn\DsnGatewayReturn::query()->where('company_id', $this->company_id)->where('dsn_declaration_id', $this->id)
+            ->where(fn ($q) => $q->where('kind', 'resolution')->orWhere(fn ($q) => $q->where('late', true)->whereIn('kind', ['cco', 'ban'])))
+            ->orderByDesc('id')->first();
+        if (! $last) {
+            return null;
+        }
+
+        return match (true) {
+            $last->kind === 'cco', in_array($last->decision, ['received', 'accepted'], true) => 'received',
+            default => 'not_received',
+        };
+    }
+
+    /** M-D.2 — an uncertain transmission whose outcome is not established yet (a decision may still be recorded) */
+    public function outcomeToEstablish(): bool
+    {
+        return in_array($this->gateway_status, ['poll_timeout', self::GATEWAY_TRANSMISSION_UNCERTAIN], true)
+            && ! $this->isSuperseded() && ! $this->simulatedTimeout() && $this->establishedOutcome() === null;
+    }
+
+    /**
+     * M-D.2 — a simulated declaration past the polling delay (before M-D.2 it could be timed out) : no organisation was asked,
+     * nothing can have been accepted. An uncertainty REPORTED by a gateway is never waived this way.
+     */
+    private function simulatedTimeout(): bool
+    {
+        return $this->gateway_status === 'poll_timeout' && $this->wasSimulated();
+    }
+
+    /** M-D.2 — the organisation holds this declaration (established afterwards) : no other filing may replace it */
+    public function establishedReceived(): bool
+    {
+        return in_array($this->gateway_status, ['poll_timeout', self::GATEWAY_TRANSMISSION_UNCERTAIN], true) && $this->establishedOutcome() === 'received';
     }
 
     /** M-D.1 — filed by a simulation (Null / file gateway), whatever the platform setting is today */
@@ -362,8 +418,9 @@ class DsnDeclaration extends Model
     /** ADR-981 — is any declaration of this run (current or replaced) of unknown outcome ? */
     public static function runHasUncertainOutcome(int $companyId, int $payrollRunId): bool
     {
+        // M-D.2 : a declaration the organisation is established to hold blocks a new filing of the run just the same
         return self::withoutGlobalScopes()->where('company_id', $companyId)->where('payroll_run_id', $payrollRunId)->get()
-            ->contains(fn (self $d) => $d->hasUncertainOutcome());
+            ->contains(fn (self $d) => $d->hasUncertainOutcome() || $d->establishedReceived());
     }
 
     /** ADR-981 — the operational declaration of each run (a replaced one stays readable by its id and in the history) */

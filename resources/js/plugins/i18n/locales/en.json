@@ -9191,7 +9191,8 @@
       "reconcileSpendIntents": "Reconcile immediate settlements",
       "sendBillingReminders": "Billing reminders (due soon, incomplete identity during a trial)",
       "cockpitRefresh": "Live Cockpit beat (pending events, displayed metrics, retention)",
-      "companyClosuresRun": "End of contract: closures and reminders"
+      "companyClosuresRun": "End of contract: closures and reminders",
+      "dsnPollPending": "DSN answers: deposit follow-up and late answers (nothing is sent)"
     },
     "categories": {
       "documents": "Documents",
@@ -12340,7 +12341,8 @@
       "exported": "Exported",
       "submitted": "Submitted",
       "accepted": "Accepted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "noAnswer": "No answer (outcome not established)"
     },
     "detail": {
       "periodLabel": "Period",
@@ -12365,7 +12367,8 @@
       "nextPollAt": "Next poll at",
       "technicalReceipt": "Technical receipt",
       "businessReport": "Business report",
-      "auditHistory": "History"
+      "auditHistory": "History",
+      "noAnswerInDelay": "No answer from the organisation within the follow-up delay. This is not a refusal: the outcome remains to be established (see \"Organisation's answers\")."
     },
     "poll": {
       "statusChanged": "Status has been updated",
@@ -12409,6 +12412,48 @@
       "supersededTitle": "Declaration replaced on {date}",
       "supersededDescription": "It stays readable as it was filed and rejected; no action is possible on it any more.",
       "openSuccessor": "See declaration #{id} that replaces it"
+    },
+    "returns": {
+      "title": "Organisation's answers",
+      "description": "Every receipt, answer (late ones included) and decision is added here; nothing is ever changed or deleted.",
+      "toEstablish": "The outcome of this transmission is not established: the organisation may have received it. No new filing is possible until it is.",
+      "establish": "Establish the outcome",
+      "established": {
+        "received": "Established: the organisation holds this declaration. It will never be filed again.",
+        "not_received": "Established: the organisation does not hold this declaration (or refused it). A new filing is possible."
+      },
+      "kinds": {
+        "aee": "Receipt",
+        "cco": "Compliant (CCO)",
+        "ban": "Refused (BAN)",
+        "pending": "Being processed",
+        "transmission_uncertain": "Uncertain transmission",
+        "poll_timeout": "No answer within the follow-up delay"
+      },
+      "lateSuffix": "— late answer",
+      "decisions": {
+        "received": "Received by the organisation",
+        "not_received": "Not received by the organisation",
+        "accepted": "Accepted",
+        "rejected": "Refused"
+      },
+      "proofKept": "Proof kept",
+      "reference": "Organisation's reference",
+      "recorded": "Outcome recorded with its proof.",
+      "dialogIntro": "State what the organisation shows (Net-Entreprises portal, letter). This decision is final, signed with your name and logged.",
+      "decisionLabel": "What the organisation shows",
+      "noteLabel": "What establishes the outcome",
+      "noteHint": "For example: \"Filing visible on the portal with its certificate, on 12/01\".",
+      "referenceLabel": "Organisation's reference (optional)",
+      "referenceHint": "As shown by the organisation; Leezr never invents one.",
+      "proofLabel": "Proof (PDF or image)",
+      "final": "A decision is never changed: it is added to the history.",
+      "record": "Record the outcome",
+      "rules": {
+        "decision": "Choose what the organisation shows.",
+        "note": "Explain what establishes the outcome (10 characters minimum).",
+        "proof": "Attach the proof."
+      }
     }
   },
   "workforceClock": {

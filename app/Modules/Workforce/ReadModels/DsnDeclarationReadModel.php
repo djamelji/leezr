@@ -206,6 +206,26 @@ class DsnDeclarationReadModel
     }
 
     /**
+     * M-D.2 — the declaration's answers and decisions (append-only), and whether its outcome still has to be established.
+     *
+     * @return array{rows: list<array<string, mixed>>, resolvable: bool, established: ?string}
+     */
+    public static function returns(DsnDeclaration $declaration): array
+    {
+        $rows = \App\Core\Workforce\Dsn\DsnGatewayReturn::historyOf($declaration);
+        $names = \App\Core\Models\User::query()->whereIn('id', $rows->pluck('actor_id')->filter()->unique())->pluck('name', 'id');
+
+        return [
+            'rows' => $rows->map(fn ($r) => ['id' => $r->id, 'kind' => $r->kind, 'late' => $r->late, 'source' => $r->source,
+                'gateway_status' => $r->gateway_status, 'decision' => $r->decision, 'reference' => $r->reference, 'note' => $r->note,
+                'has_report' => $r->report_path !== null, 'has_proof' => $r->proof_path !== null,
+                'actor' => $r->actor_id ? ($names[$r->actor_id] ?? null) : null, 'received_at' => $r->received_at?->toIso8601String()])->values()->all(),
+            'resolvable' => $declaration->outcomeToEstablish(),
+            'established' => $declaration->establishedOutcome(),
+        ];
+    }
+
+    /**
      * Full detail for a single declaration (ops/support view).
      */
     public static function detail(int $declarationId): ?DsnDeclaration

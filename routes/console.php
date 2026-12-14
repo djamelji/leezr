@@ -27,6 +27,8 @@ Schedule::command('markets:social-model-sync')->dailyAt('05:10')->withoutOverlap
 Schedule::command('workforce:flush-planning-notifications')->everyMinute()->withoutOverlapping();
 // ADR-868 — outbox sweeper: dispatch events whose after-commit dispatch did not complete, prune old ones.
 Schedule::command('live:dispatch-pending')->everyMinute()->withoutOverlapping();
+// M-D.2 — DSN : polls the answers due and asks the late ones (nothing is sent ; with real sending off, nothing is asked)
+Schedule::command('dsn:poll-pending')->everyFifteenMinutes()->withoutOverlapping();
 // ADR-867 — signed contract amendments become effective on their date (idempotent).
 Schedule::command('workforce:apply-amendments')->dailyAt('00:10')->withoutOverlapping();
 Schedule::command('workforce:purge-time-positions')->dailyAt('00:20')->withoutOverlapping(); // ADR-870

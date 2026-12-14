@@ -65,6 +65,7 @@ return [
         'core.documents:document_details' => 'documents.manage — RÉSERVE R2 : gestion documentaire ≠ consultation de tous les dossiers, à trancher avec P1c-1',
         'workforce_payroll:payroll' => 'écrans de paie à l\'échelle de l\'entreprise pour compensation_read (aucun filtre par salarié, vérifié ADR-966.12)',
         'workforce_payroll:dsn' => 'déclarations de l\'entreprise (payroll_export, sans filtre par salarié dans l\'application)',
+        'workforce_payroll:dsn_returns' => 'réponses de l\'organisme et décisions sur les déclarations de l\'entreprise (payroll_export, comme les déclarations)', // M-D.2
         'workforce_payroll:calculation_snapshots' => 'P1c-6 : calculs de paie de l\'entreprise (écrans payroll_prepare + compensation_read, sans filtre par salarié)',
         'workforce_payroll:dsn_snapshots' => 'P1c-6 : contenu déclaré de l\'entreprise, sans identité (payroll_export + compensation_read, sans filtre par salarié)',
         'core.documents:payslip_imports' => 'imports de bulletins de l\'entreprise (payslips.review, sans périmètre dans l\'application)',

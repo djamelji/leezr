@@ -9,7 +9,7 @@
  */
 return [
     'activity' => [
-        'workforce_payroll' => ['workforce_payroll_runs', 'workforce_dsn_declarations'],
+        'workforce_payroll' => ['workforce_payroll_runs', 'workforce_dsn_declarations', 'workforce_dsn_gateway_returns'],
         'workforce_leave' => ['workforce_leave_requests', 'workforce_leave_ledger_entries'],
         'workforce_planning' => ['workforce_shifts', 'workforce_scheduled_activities', 'workforce_shift_swaps'],
         'workforce_contract' => ['workforce_contract_amendments'],

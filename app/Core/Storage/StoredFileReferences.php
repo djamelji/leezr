@@ -30,6 +30,8 @@ final class StoredFileReferences
         'workforce_dsn_declarations.file_path',
         'workforce_dsn_declarations.technical_receipt_path',
         'workforce_dsn_declarations.business_report_path',
+        'workforce_dsn_gateway_returns.report_path', // M-D.2
+        'workforce_dsn_gateway_returns.proof_path',
     ];
 
     /** table => JSON column whose content names paths (searched as text, escaped and unescaped slashes) */

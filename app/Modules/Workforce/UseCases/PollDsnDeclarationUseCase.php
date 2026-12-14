@@ -45,7 +45,8 @@ class PollDsnDeclarationUseCase
         // --- Guard: timeout check (72h default) ---
         $maxHours = (int) config('workforce.dsn.poll_max_duration_hours', 72);
 
-        if ($declaration->submitted_at && $declaration->submitted_at->diffInHours(now()) >= $maxHours) {
+        // M-D.2 : a simulation reached no organisation — no answer is awaited, it is never « timed out » (poll() accepts it as a simulation)
+        if ($declaration->submitted_at && $declaration->submitted_at->diffInHours(now()) >= $maxHours && ! $declaration->wasSimulated()) {
             return $this->applyTimeout($declaration, $actorId, $maxHours);
         }
 
@@ -173,6 +174,9 @@ class PollDsnDeclarationUseCase
             $declaration, $actorId,
             "Polling timeout: no response after {$maxHours}h."
         );
+        // M-D.2 : no answer is not a rejection by the organisation — the history says so ; a late answer is still awaited
+        \App\Core\Workforce\Dsn\DsnGatewayReturn::record($declaration, 'poll_timeout', ['gateway_status' => 'poll_timeout',
+            'reference' => $declaration->submission_reference, 'note' => "No conclusive response after {$maxHours} hours.", 'actor_id' => $actorId]);
 
         app(AuditLogger::class)->logCompany(
             companyId: $declaration->company_id,

@@ -4,6 +4,7 @@ namespace App\Modules\Workforce\UseCases;
 
 use App\Core\Audit\AuditLogger;
 use App\Core\Workforce\DsnDeclaration;
+use App\Core\Workforce\Dsn\DsnGatewayReturn;
 use App\Core\Workforce\Dsn\DsnPreflightChecker;
 use App\Core\Workforce\Dsn\DsnSubmissionLockService;
 use App\Core\Workforce\Dsn\Gateway\DsnGatewayInterface;
@@ -138,6 +139,8 @@ class SubmitDsnDeclarationUseCase
                         }
 
                         $declaration->save();
+                        DsnGatewayReturn::record($declaration, 'aee', ['gateway_status' => 'aee_received', 'reference' => $result->reference,
+                            'report_path' => $declaration->technical_receipt_path, 'actor_id' => $actorId]); // M-D.2
 
                         $this->auditAttempt(
                             $declaration, $actorId, $attempt, $durationMs, 'success', null,
@@ -390,6 +393,8 @@ class SubmitDsnDeclarationUseCase
         $declaration->gateway_environment = $this->resolveEnvironment($gateway);
         $declaration->attempt_count = $attempt;
         $declaration->save();
+        DsnGatewayReturn::record($declaration, 'transmission_uncertain', ['gateway_status' => DsnDeclaration::GATEWAY_TRANSMISSION_UNCERTAIN,
+            'note' => mb_substr($reason, 0, 500), 'actor_id' => $actorId]); // M-D.2
 
         $this->auditAttempt($declaration, $actorId, $attempt, $durationMs, 'uncertain', $reason, null, $gateway, $preflight, false);
 
@@ -469,6 +474,8 @@ class SubmitDsnDeclarationUseCase
             $declaration->next_poll_at = null;
 
             $this->auditPoll($declaration, $actorId, $durationMs, 'accepted');
+            DsnGatewayReturn::record($declaration, 'cco', ['gateway_status' => 'cco_accepted', 'reference' => $declaration->submission_reference,
+                'report_path' => $pollResult->businessReportPath, 'actor_id' => $actorId]); // M-D.2
 
             return $this->markAccepted($declaration, $actorId);
         }
@@ -480,6 +487,9 @@ class SubmitDsnDeclarationUseCase
         $declaration->next_poll_at = null;
 
         $this->auditPoll($declaration, $actorId, $durationMs, 'rejected', $pollResult->errorMessage);
+        DsnGatewayReturn::record($declaration, $pollResult->gatewayStatus === 'poll_timeout' ? 'poll_timeout' : 'ban', ['gateway_status' => $pollResult->gatewayStatus,
+            'reference' => $declaration->submission_reference, 'report_path' => $pollResult->businessReportPath,
+            'note' => $pollResult->errorMessage ? mb_substr($pollResult->errorMessage, 0, 500) : null, 'actor_id' => $actorId]); // M-D.2
 
         return $this->markRejected($declaration, $actorId, $pollResult->errorMessage);
     }

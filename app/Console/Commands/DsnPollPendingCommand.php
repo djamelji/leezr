@@ -38,8 +38,11 @@ class DsnPollPendingCommand extends Command
             ->limit($limit)
             ->get();
 
+        // M-D.2 : a declaration that timed out may still be answered late — asked, appended to its history, never rewritten
+        $late = $dryRun ? 0 : $this->lateAnswers($limit);
+
         if ($declarations->isEmpty()) {
-            $this->info('No declarations due for polling.');
+            $this->info('No declarations due for polling.'.($late ? " {$late} late answer(s) recorded." : ''));
 
             return self::SUCCESS;
         }
@@ -113,5 +116,25 @@ class DsnPollPendingCommand extends Command
         );
 
         return self::SUCCESS;
+    }
+
+    private function lateAnswers(int $limit): int
+    {
+        if (! config('workforce.dsn.submit_enabled', false)) {
+            return 0; // no real exchange : nothing can answer
+        }
+        $useCase = app(\App\Modules\Workforce\UseCases\ResolveDsnOutcomeUseCase::class);
+        $recorded = 0;
+        DsnDeclaration::withoutGlobalScopes()->where('gateway_status', 'poll_timeout')->whereNull('superseded_at')
+            ->whereNotNull('submission_reference')->orderBy('id')->limit($limit)->get()
+            ->each(function (DsnDeclaration $d) use ($useCase, &$recorded) {
+                try {
+                    $recorded += $useCase->lateAnswer($d, 0) === 'recorded' ? 1 : 0;
+                } catch (\Throwable $e) {
+                    $this->warn("  late answer #{$d->id} : ".$e->getMessage()); // nothing recorded, asked again next run
+                }
+            });
+
+        return $recorded;
     }
 }

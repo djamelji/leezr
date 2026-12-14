@@ -317,7 +317,9 @@ class Adr981DsnSupersessionTest extends TestCase
     {
         // submitted, then the polling gives up after 72 h : « rejected », poll_timeout — Net-Entreprises may have accepted it
         $submitted = (new SubmitDsnDeclarationUseCase(new NullDsnGateway))->execute($this->exported(), $this->user->id);
-        DB::table('workforce_dsn_declarations')->where('id', $submitted->id)->update(['submitted_at' => now()->subHours(80)]);
+        // M-D.2 : filed with Net-Entreprises (a simulation reached no organisation and is never timed out)
+        DB::table('workforce_dsn_declarations')->where('id', $submitted->id)->update(['submitted_at' => now()->subHours(80),
+            'gateway_driver' => 'net-entreprises', 'gateway_environment' => 'sandbox']);
         $result = app(PollDsnDeclarationUseCase::class)->execute(DsnDeclaration::withoutGlobalScopes()->find($submitted->id), $this->user->id);
         $timedOut = DsnDeclaration::withoutGlobalScopes()->find($submitted->id);
         $this->assertSame(['rejected', 'poll_timeout'], [$timedOut->status, $timedOut->gateway_status], json_encode($result['result']));
