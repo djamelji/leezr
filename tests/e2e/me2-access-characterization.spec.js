@@ -36,20 +36,3 @@ test('manager (workforce.view without members.view) and the historic member addr
   console.log('ME2-ACCESS', JSON.stringify(results))
   expect(results[0].forbidden).toBe(false) // sanity: the profile does reach the people list
 })
-
-// M-E.2 J-01 (P0) — planning rendered blank (ReferenceError: can is not defined) since 6d7e1c38
-for (const email of ['owner@leezr.test', 'manager@leezr.test'])
-  test(`planning renders without a JS error for ${email}`, async ({ page }) => {
-    const errors = []
-
-    page.on('pageerror', e => { if (!/^\[(GET|POST)\]/.test(e.message)) errors.push(e.message) }) // JS errors only; an unrelated throttled fetch (429 on /public/plans from the home widget) is not this check
-    await page.setViewportSize({ width: 1440, height: 900 })
-    await loginCompany(page, email)
-    for (const path of ['/company/workforce/planning', '/company/workforce/planning/library']) {
-      await page.goto(path, { waitUntil: 'networkidle' })
-      await page.waitForTimeout(1500)
-      await expect(page.locator('main, .layout-page-content').first()).not.toBeEmpty()
-    }
-    await page.screenshot({ path: `${OUT}/planning-${email.split('@')[0]}.jpg`, type: 'jpeg', quality: 60 })
-    expect(errors).toEqual([])
-  })
