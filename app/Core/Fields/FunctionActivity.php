@@ -98,6 +98,21 @@ final class FunctionActivity
         return $userId !== null && in_array($tag, self::memo($companyId)['hints'][$userId] ?? [], true);
     }
 
+    /**
+     * M-D.3 (TRM-0) — what the modules' evidence says about a person, whatever the company's obligation scope : used to
+     * PROPOSE an answer (e.g. « roulant » for who delivered recently), never to decide one.
+     */
+    public static function evidenced(int $companyId, int $userId, string $tag): bool
+    {
+        foreach (self::$providers[$tag] ?? [] as $class) {
+            if (in_array($userId, array_map('intval', $class::holders($companyId)), true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Writes the switch (callers guard WHO may write : clone-only command, explicit company action). Returns the previous value. */
     public static function setScope(int $companyId, string $scope): ?string
     {

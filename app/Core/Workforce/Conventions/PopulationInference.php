@@ -54,7 +54,7 @@ final class PopulationInference
         $employee = $contract?->employee_id ? Employee::withoutGlobalScopes()->where('company_id', $contract->company_id)->with('jobRole:id,title')->find($contract->employee_id) : null;
         $title = trim((string) $employee?->jobRole?->title);
         $out = [];
-        foreach (['staff_group', 'driving_job', 'night_work'] as $k) {
+        foreach (['staff_group', 'driving_job', 'night_work', 'vehicle_class'] as $k) {
             if (isset($declared[$k]) && $declared[$k] !== '') {
                 $out[$k] = ['value' => (string) $declared[$k], 'source' => ($declared['sources'][$k] ?? 'declared'), 'detail' => null];
             }
@@ -74,6 +74,8 @@ final class PopulationInference
             };
         }
         $out['night_work'] ??= ['value' => null, 'source' => 'unknown', 'detail' => null]; // a contract clause : declared, or proposed from the planning
+        // M-D.3 (TRM-0) — the vehicle actually driven (van up to 3.5 t / heavier) : only the company knows it, never deduced
+        $out['vehicle_class'] ??= ['value' => null, 'source' => 'unknown', 'detail' => null];
 
         return $out;
     }

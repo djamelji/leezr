@@ -191,3 +191,47 @@ company-stated facts (the M-D.2 pattern).
 5. Tachograph / telematics data: needed, which provider, at what cost; without it, driving-time compliance stays out of
    scope and said so.
 6. Modulation / annualisation: needed for the target or not.
+
+## 5. TRM-0 delivered (2026-12-14, ChatGPT ruling « GO TRM-0 uniquement »)
+
+### 5.1 Documents (existing catalogue, `DocumentTypeCatalog`)
+
+- New system types, person scope, tag `driving`, **never required**:
+  - `fimo`;
+  - `fco`, `driver_card` and `adr_certificate`, which ask for the end date printed on the document.
+- No validity period is computed anywhere: the date is the one the uploader reads.
+- Offered in the logistique preset (`required: false`). Existing companies activate them from their catalogue.
+- Medical fitness notice (`medical_certificate`, relabelled « Visite médicale (avis d'aptitude) »): `content_extraction: none`.
+  - No OCR text is kept, whatever the write path: model `saving` hook, plus a guard on the two query-builder writes.
+  - The AI analysis is never run, so no medical content is read or kept.
+  - Nothing already stored is purged; a purge would be an owner decision.
+- Help centre: the inexact promises are corrected in the seed and in existing databases. The migration replaces a sentence
+  only where it is still the seeded text, so an article edited on the platform is never overwritten. Corrected claims:
+  - vehicle documents (carte grise, contrôle technique) are not handled;
+  - reminders are 30 and 7 days before expiry by default, not 60/30/7;
+  - the reminder tiers are not set per document type;
+  - the AI does not specialise in transport documents and never reads medical documents.
+- Migration `2027_01_22_000300_trm0_transport_documents` is additive and idempotent.
+
+### 5.2 Populations (existing dimensions, `PopulationSituation` / `PopulationInference` / `ConventionPopulation`)
+
+- `driving_job` gains `messagerie` (parcel / messagerie delivery).
+- New dimension `vehicle_class` (`light` = van up to 3.5 t, `heavy` = over 3.5 t): declared only, never deduced.
+- In a transport company (jobdomain logistique), the company is invited to confirm, per contract:
+  - the staff group;
+  - for a driver, the driving activity and the vehicle class.
+- This status is `to_confirm`: shown with a hint that these answers alone do not decide the applicable regulation. It is
+  never a blocking task, and raises no `population_to_complete` warning.
+- A function title only **proposes** (shown « À confirmer »).
+- Recent deliveries (`FunctionActivity::evidenced`, i.e. ShipmentsDrivingEvidence) propose « roulant » and are never applied
+  before confirmation.
+- Confirmation uses the existing audited `ContractTermsConfirmation` on the chosen contract. A historical contract is never
+  reclassified.
+- No new engine, module, JobDomain or parameter. The vehicle class reaches the existing provision selector (`vehicle_classes`
+  population key) for future validated rules.
+
+### 5.3 Residual points for ChatGPT
+
+- A value read from the title still feeds the existing ADR-928 profile, which only matters for **validated** provisions
+  (none for IDCC 16 today). It is now displayed as « to confirm ».
+- The driver role preset still marks the medical certificate and the driving licence as required (ADR-389, before M-D.3).

@@ -8164,7 +8164,11 @@
     "type": {
       "id_card": "Carte d'identité",
       "driving_license": "Permis de conduire",
-      "medical_certificate": "Certificat médical",
+      "medical_certificate": "Visite médicale (avis d'aptitude)",
+      "fimo": "FIMO",
+      "fco": "FCO",
+      "driver_card": "Carte conducteur",
+      "adr_certificate": "Certificat ADR",
       "kbis": "Extrait K-bis",
       "insurance_certificate": "Attestation d'assurance",
       "transport_license": "Licence de transport",
@@ -19410,16 +19414,19 @@
     "moreFavourable": "Votre droit actuel ({current} jours par an) est plus favorable que la règle ({legal}) : choisissez « Notre droit annuel » pour le conserver."
   },
   "popc": {
+    "transportHint": "À déclarer par l'entreprise selon l'activité réellement exercée. Ces réponses ne déterminent pas à elles seules la réglementation applicable.",
     "title": "Situation pour la convention",
     "confirm": "Confirmer",
     "correct": "Corriger",
     "proposal": "Proposé d'après le planning : {v}",
     "status": {
+      "toConfirm": "À confirmer",
       "confirmed": "Confirmé",
       "deduced": "Déduit",
       "toComplete": "À préciser"
     },
     "keys": {
+      "vehicle_class": "Véhicule conduit",
       "staff_group": "Personnel",
       "driving_job": "Emploi de conduite",
       "night_work": "Travail de nuit au contrat",
@@ -19427,6 +19434,9 @@
       "territory": "Territoire"
     },
     "values": {
+      "heavy": "Poids lourd (plus de 3,5 t)",
+      "light": "Véhicule léger (3,5 t maximum)",
+      "messagerie": "Messagerie / livraison de colis",
       "roulant": "Roulant",
       "sedentaire": "Sédentaire",
       "grand_routier": "Grand routier / longue distance",
@@ -19436,6 +19446,7 @@
       "none": "Non prévu (exceptionnel)"
     },
     "source": {
+      "deliveries": "d'après les livraisons des 90 derniers jours",
       "function": "d'après la fonction « {detail} »",
       "classification": "fonction « {detail} » de la classification",
       "declared": "déclaré",

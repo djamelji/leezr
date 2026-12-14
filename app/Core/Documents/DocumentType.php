@@ -32,6 +32,20 @@ class DocumentType extends Model
     public const SCOPE_COMPANY = 'company';
     public const SCOPE_COMPANY_USER = 'company_user';
 
+    /** M-D.3 (TRM-0) — false : the content of such a document is never extracted (no OCR text kept, no AI analysis) */
+    public function extractsContent(): bool
+    {
+        return (($this->validation_rules ?? [])['content_extraction'] ?? 'full') !== 'none';
+    }
+
+    public static function contentAllowed(?int $typeId): bool
+    {
+        // a type's rules, by its id (a system type has no company : no tenant data is read)
+        $rules = $typeId ? json_decode((string) \Illuminate\Support\Facades\DB::table('document_types')->where('id', $typeId)->value('validation_rules'), true) : null;
+
+        return (((array) $rules)['content_extraction'] ?? 'full') !== 'none';
+    }
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

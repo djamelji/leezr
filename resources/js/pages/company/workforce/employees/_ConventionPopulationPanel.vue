@@ -7,9 +7,12 @@ import AppStatusChip from '@/components/app/AppStatusChip.vue'
 const props = defineProps({ rows: { type: Array, default: () => [] }, canConfirm: { type: Boolean, default: false }, busy: { type: Boolean, default: false } })
 const emit = defineEmits(['confirm'])
 const { t } = useI18n()
-const STATUS = { confirmed: ['success', 'popc.status.confirmed'], deduced: ['info', 'popc.status.deduced'], to_complete: ['warning', 'popc.status.toComplete'] }
+const STATUS = { confirmed: ['success', 'popc.status.confirmed'], deduced: ['info', 'popc.status.deduced'], to_complete: ['warning', 'popc.status.toComplete'], to_confirm: ['primary', 'popc.status.toConfirm'] }
 const visible = computed(() => props.rows.filter(r => !['not_needed', 'deferred'].includes(r.status))) // ADR-954.5 : a deferred question is not shown
-const editable = computed(() => visible.value.filter(r => r.choices && (r.status === 'to_complete' || editing.value[r.key])))
+// M-D.3 (TRM-0) — a transport answer to confirm (proposed from the title or the deliveries) is chosen by the company
+const ASK = ['to_complete', 'to_confirm']
+const editable = computed(() => visible.value.filter(r => r.choices && (ASK.includes(r.status) || editing.value[r.key])))
+const confirmable = computed(() => editable.value.some(r => answers.value[r.key]) && !editable.value.some(r => r.status === 'to_complete' && !answers.value[r.key]))
 const editing = ref({})
 const answers = ref({})
 watch(() => props.rows, rows => { answers.value = Object.fromEntries(rows.filter(r => r.choices).map(r => [r.key, r.value ?? r.proposal ?? null])); editing.value = {} }, { immediate: true })
@@ -33,7 +36,7 @@ const submit = () => emit('confirm', { population: Object.fromEntries(editable.v
       :data-test="`rc-pop-${r.key}`"
     >
       <span class="text-body-2 font-weight-medium" style="min-inline-size: 11rem;">{{ t(`popc.keys.${r.key}`) }}</span>
-      <template v-if="r.choices && (r.status === 'to_complete' || editing[r.key])">
+      <template v-if="r.choices && (ASK.includes(r.status) || editing[r.key])">
         <AppSelect
           v-model="answers[r.key]"
           :items="r.choices.map(c => ({ value: c, title: t(`popc.values.${c}`) }))"
@@ -64,7 +67,7 @@ const submit = () => emit('confirm', { population: Object.fromEntries(editable.v
       />
       <span class="text-caption text-medium-emphasis">{{ source(r) }}</span>
       <VBtn
-        v-if="canConfirm && r.choices && r.status !== 'to_complete' && !editing[r.key]"
+        v-if="canConfirm && r.choices && !ASK.includes(r.status) && !editing[r.key]"
         variant="text"
         size="small"
         :data-test="`rc-pop-edit-${r.key}`"
@@ -73,11 +76,18 @@ const submit = () => emit('confirm', { population: Object.fromEntries(editable.v
         {{ t('popc.correct') }}
       </VBtn>
     </div>
+    <div
+      v-if="visible.some(r => r.status === 'to_confirm')"
+      class="text-caption text-medium-emphasis mb-2"
+      data-test="rc-pop-transport-hint"
+    >
+      {{ t('popc.transportHint') }}
+    </div>
     <VBtn
       v-if="canConfirm && editable.length"
       size="small"
       :loading="busy"
-      :disabled="editable.some(r => !answers[r.key])"
+      :disabled="!confirmable"
       data-test="rc-pop-confirm"
       @click="submit"
     >

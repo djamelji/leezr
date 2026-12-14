@@ -132,6 +132,14 @@ class ProcessDocumentAiJob implements ShouldQueue
             app()->instance('company.context', $document->company ?? Company::withoutGlobalScopes()->find($companyId));
         }
 
+        // M-D.3 (TRM-0) — a type whose content is never extracted (medical notice) is never analysed : nothing read, nothing kept
+        if (! \App\Core\Documents\DocumentType::contentAllowed($document->document_type_id)) {
+            $document->update(['ai_status' => 'completed', 'ai_analysis' => null, 'ai_insights' => null]
+                + ($document instanceof MemberDocument ? ['ai_suggestions' => null] : []));
+
+            return;
+        }
+
         // ADR-422: Set ai_status = processing at start
         $document->update(['ai_status' => 'processing']);
 

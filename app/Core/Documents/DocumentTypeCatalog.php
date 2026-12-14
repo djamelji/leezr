@@ -41,6 +41,9 @@ class DocumentTypeCatalog
                 'scope' => DocumentType::SCOPE_COMPANY_USER,
                 'validation_rules' => [
                     'tags' => [TagDictionary::DRIVING],
+                    // M-D.3 (TRM-0) — the administrative fitness notice only : its content is never extracted (no OCR text
+                    // kept, no AI analysis), so no medical information is collected beyond the file itself
+                    'content_extraction' => 'none',
                     'max_file_size_mb' => 10,
                     'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png'],
                 ],
@@ -112,6 +115,36 @@ class DocumentTypeCatalog
                 ],
             ],
 
+            // M-D.3 (TRM-0) — driver qualifications. Never required by default (no validated rule makes them so) ; the end
+            // date, when the document prints one, is read on it by the uploader — no validity period is computed.
+            [
+                'code' => 'fimo',
+                'label' => 'FIMO (initial driver qualification)',
+                'scope' => DocumentType::SCOPE_COMPANY_USER,
+                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'applicable_markets' => ['FR'], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
+            ],
+            [
+                'code' => 'fco',
+                'label' => 'FCO (continuous driver training)',
+                'scope' => DocumentType::SCOPE_COMPANY_USER,
+                'requires_expiration' => true,
+                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'applicable_markets' => ['FR'], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
+            ],
+            [
+                'code' => 'driver_card',
+                'label' => 'Driver card (tachograph)',
+                'scope' => DocumentType::SCOPE_COMPANY_USER,
+                'requires_expiration' => true,
+                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
+            ],
+            [
+                'code' => 'adr_certificate',
+                'label' => 'ADR certificate (dangerous goods)',
+                'scope' => DocumentType::SCOPE_COMPANY_USER,
+                'requires_expiration' => true,
+                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
+            ],
+
             // ─── Company-scope documents ────────────────────────
             [
                 'code' => 'kbis',
@@ -177,6 +210,7 @@ class DocumentTypeCatalog
                     'label' => $entry['label'],
                     'scope' => $entry['scope'],
                     'validation_rules' => $entry['validation_rules'],
+                    'requires_expiration' => (bool) ($entry['requires_expiration'] ?? false),
                     'is_system' => true,
                 ],
             );

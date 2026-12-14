@@ -55,6 +55,16 @@ class MemberDocument extends Model
         return $this->belongsTo(User::class);
     }
 
+    protected static function booted(): void
+    {
+        // M-D.3 (TRM-0) — a type whose content is never extracted (medical notice) keeps no OCR text, whatever the write path
+        static::saving(function (self $d) {
+            if ($d->ocr_text !== null && ! DocumentType::contentAllowed($d->document_type_id)) {
+                $d->ocr_text = null;
+            }
+        });
+    }
+
     public function documentType(): BelongsTo
     {
         return $this->belongsTo(DocumentType::class);

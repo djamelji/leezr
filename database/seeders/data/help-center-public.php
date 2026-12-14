@@ -25,11 +25,11 @@ return [
                     'excerpt' => 'Leezr centralise documents, conformité et opérations pour les entreprises de transport et logistique.',
                     'content' => '<p>Dans ce guide, vous allez comprendre ce que fait Leezr et décider si la plateforme correspond à votre activité.</p>
 <h2>Situation</h2>
-<p>Vous gérez une entreprise de transport ou de logistique. Vos documents réglementaires (permis, FIMO, contrôles techniques) sont éparpillés entre classeurs, emails et tableurs. Vous perdez du temps à vérifier les échéances et vous risquez des sanctions en cas d\'oubli.</p>
+<p>Vous gérez une entreprise de transport ou de logistique. Vos documents réglementaires (permis, FIMO, FCO, cartes conducteur) sont éparpillés entre classeurs, emails et tableurs. Vous perdez du temps à vérifier les échéances et vous risquez des sanctions en cas d\'oubli.</p>
 <h2>Ce qu\'il faut savoir</h2>
 <ol>
   <li><strong>Plateforme tout-en-un</strong> — Leezr regroupe gestion documentaire, suivi d\'expiration, gestion d\'équipe et automatisation des tâches récurrentes en un seul outil web.</li>
-  <li><strong>Conçue pour le transport</strong> — Suivi des permis, FIMO, contrôles techniques, attestations d\'assurance, licences de transport. Chaque type de document a ses alertes d\'expiration dédiées.</li>
+  <li><strong>Conçue pour le transport</strong> — Suivi des permis, FIMO, FCO, cartes conducteur, certificats ADR, attestations d\'assurance, licences de transport. Les échéances lues sur chaque document déclenchent des relances avant expiration.</li>
   <li><strong>Accessible sans installation</strong> — Leezr fonctionne dans le navigateur. Votre équipe y accède depuis le bureau, l\'entrepôt ou la route, sur ordinateur, tablette ou smartphone.</li>
   <li><strong>IA intégrée</strong> — L\'intelligence artificielle extrait automatiquement les informations clés de vos documents scannés (dates, numéros, titulaire).</li>
 </ol>
@@ -51,7 +51,7 @@ return [
 <p>Vous travaillez dans le transport routier, la logistique ou l\'affrètement. Vous devez gérer des documents réglementaires pour vos chauffeurs, véhicules ou sous-traitants, et vous cherchez un outil adapté à votre secteur.</p>
 <h2>Ce qu\'il faut savoir</h2>
 <ol>
-  <li><strong>Transporteurs routiers (TRM)</strong> — Vous gérez des licences de transport, permis, FIMO, contrôles techniques, assurances. Leezr automatise le suivi de toutes ces échéances pour chaque chauffeur et véhicule.</li>
+  <li><strong>Transporteurs routiers (TRM)</strong> — Vous gérez des licences de transport, permis, FIMO, FCO, cartes conducteur, assurances. Leezr suit les échéances de ces documents pour chaque chauffeur. Les documents des véhicules ne sont pas encore pris en charge.</li>
   <li><strong>Logisticiens et entreposeurs</strong> — Vous coordonnez des flux de marchandises et des équipes. Leezr centralise les documents opérationnels et structure la communication interne.</li>
   <li><strong>Commissionnaires et affréteurs</strong> — Vous travaillez avec des sous-traitants dont vous devez vérifier la conformité. Leezr suit les documents de chaque partenaire et vous alerte avant expiration.</li>
   <li><strong>Artisans et indépendants</strong> — Même avec un seul véhicule, le suivi réglementaire est obligatoire. Le plan d\'entrée de gamme couvre vos besoins sans surcoût.</li>
@@ -95,7 +95,7 @@ return [
 <h2>Ce qu\'il faut savoir</h2>
 <ol>
   <li><strong>5 à 10 heures économisées par semaine</strong> — Les vérifications manuelles de dates d\'expiration, les relances par email et la recherche de documents dans les classeurs sont automatisées.</li>
-  <li><strong>Zéro oubli de conformité</strong> — Les alertes progressives (60, 30, 7 jours avant expiration) garantissent qu\'aucun permis, FIMO ou contrôle technique n\'expire sans action. Vous évitez les sanctions et immobilisations.</li>
+  <li><strong>Zéro oubli de conformité</strong> — Des relances avant expiration (par défaut 30 et 7 jours avant, réglables) vous signalent chaque permis, FCO ou carte conducteur à renouveler.</li>
   <li><strong>Recherche instantanée</strong> — N\'importe quel document est trouvé en moins de 2 secondes par nom, type ou membre. Lors d\'un contrôle DREAL, vous produisez les pièces immédiatement.</li>
   <li><strong>Source de vérité unique</strong> — Fini les versions multiples du même tableur. Toute l\'équipe travaille sur les mêmes données à jour, avec un historique complet des modifications.</li>
 </ol>
@@ -169,7 +169,7 @@ return [
                     'excerpt' => 'Stockez vos documents, configurez les échéances et laissez l\'IA extraire les informations clés automatiquement.',
                     'content' => '<p>Dans ce guide, vous allez comprendre comment Leezr transforme votre gestion documentaire en un processus automatisé assisté par IA.</p>
 <h2>Situation</h2>
-<p>Vous gérez des dizaines de documents réglementaires (permis, FIMO, contrôles techniques, assurances) pour vos chauffeurs et véhicules. Un seul document expiré peut entraîner une sanction, une immobilisation ou la perte d\'un contrat.</p>
+<p>Vous gérez des dizaines de documents réglementaires (permis, FIMO, FCO, cartes conducteur, assurances) pour vos chauffeurs. Un seul document expiré peut entraîner une sanction, une immobilisation ou la perte d\'un contrat.</p>
 <h2>Ce qu\'il faut savoir</h2>
 <ol>
   <li><strong>Stockage centralisé</strong> — Téléchargez tous vos documents dans Leezr. Chaque fichier est associé à un membre ou un véhicule, avec sa date d\'expiration. Formats acceptés : PDF, JPEG, PNG.</li>
@@ -180,7 +180,7 @@ return [
 <p>Vos documents sont centralisés, les échéances sont surveillées automatiquement et la saisie manuelle est réduite grâce à l\'IA.</p>
 <h2>Questions fréquentes</h2>
 <ul>
-  <li><strong>L\'IA fonctionne-t-elle avec tous les documents ?</strong> — Elle est optimisée pour les documents de transport courants (permis, FIMO, cartes conducteur, contrôles techniques) et s\'améliore continuellement.</li>
+  <li><strong>L\'IA fonctionne-t-elle avec tous les documents ?</strong> — Elle reconnaît les documents courants (pièce d\'identité, permis, Kbis, RIB…). Pour les autres, la date d\'échéance est celle que vous lisez sur le document. Les documents médicaux ne sont jamais analysés.</li>
   <li><strong>Peut-on stocker des documents sans date d\'expiration ?</strong> — Oui, la date d\'expiration est optionnelle. Vous pouvez stocker tout type de document comme référence.</li>
 </ul>',
                 ],
@@ -214,7 +214,7 @@ return [
 <p>Vous passez du temps à relancer les chauffeurs pour les documents manquants, à vérifier les échéances une par une et à mettre à jour des statuts manuellement. Ces tâches sont répétitives et sources d\'erreurs.</p>
 <h2>Ce qu\'il faut savoir</h2>
 <ol>
-  <li><strong>Règles "quand... alors..."</strong> — Définissez des automatisations simples : "Quand un contrôle technique expire dans 45 jours, envoyer un rappel au gestionnaire de flotte." Configuration sans code, via une interface visuelle.</li>
+  <li><strong>Règles "quand... alors..."</strong> — Définissez des automatisations simples : "Quand un permis expire dans 45 jours, envoyer un rappel au responsable d\'exploitation." Configuration sans code, via une interface visuelle.</li>
   <li><strong>Actions disponibles</strong> — Notifications, changements de statut, assignation de tâches, rappels programmés. Chaque action est traçable dans l\'historique.</li>
   <li><strong>Modèles prédéfinis</strong> — Des scénarios prêts à l\'emploi pour le transport : suivi d\'expiration, intégration de nouveau chauffeur, checklist de départ en mission. Utilisez-les tels quels ou personnalisez-les.</li>
   <li><strong>Escalade automatique</strong> — Si une action n\'est pas effectuée dans le délai prévu, le workflow escalade vers le niveau supérieur (ex : direction alertée si document non renouvelé à J-15).</li>

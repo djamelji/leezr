@@ -67,7 +67,7 @@ class SelfDocumentController extends Controller
                 expiresAt: $request->input('expires_at'),
             ));
 
-            if ($processed->ocrText) {
+            if ($processed->ocrText && \App\Core\Documents\DocumentType::contentAllowed(MemberDocument::whereKey($result->id)->value('document_type_id'))) { // M-D.3
                 MemberDocument::where('id', $result->id)->update(['ocr_text' => $processed->ocrText]);
             }
         } finally {

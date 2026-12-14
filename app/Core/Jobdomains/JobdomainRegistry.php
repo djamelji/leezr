@@ -85,6 +85,11 @@ class JobdomainRegistry
                     ['code' => 'id_card', 'order' => 0, 'required' => true],
                     ['code' => 'driving_license', 'order' => 10, 'required' => false],
                     ['code' => 'medical_certificate', 'order' => 20, 'required' => false, 'recommended' => true],
+                    // M-D.3 (TRM-0) — driver qualifications offered, never required (no validated rule makes them so)
+                    ['code' => 'fimo', 'order' => 22, 'required' => false],
+                    ['code' => 'fco', 'order' => 24, 'required' => false],
+                    ['code' => 'driver_card', 'order' => 26, 'required' => false],
+                    ['code' => 'adr_certificate', 'order' => 28, 'required' => false],
                     ['code' => 'kbis', 'order' => 30, 'required' => true],
                     ['code' => 'insurance_certificate', 'order' => 40, 'required' => true],
                 ],

@@ -415,11 +415,11 @@ return [
                     'excerpt' => 'Parcourez les catégories de documents (entreprise, véhicules, personnel) et identifiez les statuts d\'un coup d\'oeil.',
                     'content' => '<p>Dans ce guide, vous allez explorer le module Documents pour localiser et filtrer vos documents réglementaires.</p>
 <h2>Situation</h2>
-<p>Vous devez gérer des dizaines de documents : licences de transport, contrôles techniques, permis de conduire, cartes conducteur, certificats ADR. Le module Documents les organise par catégorie avec des indicateurs de statut visuels.</p>
+<p>Vous devez gérer des dizaines de documents : licences de transport, permis de conduire, FIMO, FCO, cartes conducteur, certificats ADR. Le module Documents les organise par catégorie avec des indicateurs de statut visuels.</p>
 <h2>Étapes</h2>
 <ol>
   <li><strong>Ouvrir le module Documents</strong> — Menu latéral → <em>Documents</em>. La vue d\'ensemble affiche un compteur par statut : valides, expirant bientôt, expirés, manquants.</li>
-  <li><strong>Parcourir les catégories</strong> — <em>Entreprise</em> (licence de transport, Kbis, RC pro), <em>Véhicules</em> (carte grise, contrôle technique, assurance) et <em>Personnel</em> (permis, FIMO/FCO, carte conducteur, certificat ADR).</li>
+  <li><strong>Parcourir les catégories</strong> — <em>Entreprise</em> (licence de transport, Kbis, RC pro) et <em>Personnel</em> (permis, FIMO, FCO, carte conducteur, certificat ADR, visite médicale). Les documents des véhicules ne sont pas encore pris en charge.</li>
   <li><strong>Lire les indicateurs de statut</strong> — Vert = valide, orange = expire sous 30 jours, rouge = expiré, gris = manquant.</li>
   <li><strong>Filtrer les documents</strong> — Utilisez les filtres par catégorie, statut ou membre pour retrouver un document spécifique.</li>
 </ol>
@@ -438,11 +438,11 @@ return [
                     'excerpt' => 'Téléchargez un document, renseignez ses métadonnées (type, expiration) et associez-le à un membre ou véhicule.',
                     'content' => '<p>Dans ce guide, vous allez ajouter un document dans Leezr avec toutes ses métadonnées pour activer le suivi automatique.</p>
 <h2>Situation</h2>
-<p>Vous recevez un nouveau contrôle technique, un permis de conduire renouvelé ou une attestation d\'assurance. Vous devez l\'enregistrer dans Leezr avec sa date d\'expiration pour que le système vous alerte avant l\'échéance.</p>
+<p>Vous recevez un permis de conduire renouvelé, une attestation FCO ou une attestation d\'assurance. Vous devez l\'enregistrer dans Leezr avec sa date d\'expiration pour que le système vous alerte avant l\'échéance.</p>
 <h2>Étapes</h2>
 <ol>
   <li><strong>Ouvrir le module Documents</strong> — Menu latéral → <em>Documents</em> → bouton <em>Ajouter un document</em>.</li>
-  <li><strong>Choisir le type</strong> — Sélectionnez dans la liste : permis de conduire, contrôle technique, attestation d\'assurance, licence de transport, FIMO/FCO, etc.</li>
+  <li><strong>Choisir le type</strong> — Sélectionnez dans la liste : permis de conduire, attestation d\'assurance, licence de transport, FIMO, FCO, carte conducteur, etc.</li>
   <li><strong>Renseigner les métadonnées</strong> — Numéro du document, date d\'émission, date d\'expiration. Associez le document à un membre (documents personnels) ou laissez-le au niveau entreprise.</li>
   <li><strong>Télécharger le fichier</strong> — Cliquez sur la zone d\'upload. Formats acceptés : PDF, JPG, PNG. Taille max : 10 Mo.</li>
   <li><strong>Enregistrer</strong> — Cliquez sur <em>Enregistrer</em>. Le document apparaît dans la liste avec son statut calculé automatiquement.</li>
@@ -468,7 +468,7 @@ return [
   <li><strong>Consulter le tableau des expirations</strong> — Page <em>Documents</em> : le compteur en haut affiche les documents valides, expirant bientôt et expirés.</li>
   <li><strong>Vérifier les alertes email</strong> — Leezr envoie des emails automatiques à 30, 15 et 7 jours avant l\'expiration.</li>
   <li><strong>Consulter le Tableau de bord</strong> — Le widget d\'alertes liste les prochaines échéances avec un lien direct vers chaque document.</li>
-  <li><strong>Planifier le renouvellement</strong> — Prenez rendez-vous (contrôle technique, visite médicale) dès la première alerte à 30 jours.</li>
+  <li><strong>Planifier le renouvellement</strong> — Prenez rendez-vous (visite médicale, formation FCO) dès la première relance, 30 jours avant l\'échéance par défaut.</li>
   <li><strong>Mettre à jour le document</strong> — Après renouvellement, ajoutez le nouveau document dans Leezr. L\'ancien est archivé automatiquement.</li>
 </ol>
 <h2>Résultat</h2>
@@ -477,7 +477,7 @@ return [
 <ul>
   <li><strong>Alerte non reçue par email</strong> — Vérifiez que les notifications email sont activées dans les paramètres entreprise et que l\'adresse email est correcte.</li>
   <li><strong>Ancien document toujours affiché comme actif</strong> — Ajoutez le nouveau document avec le même type. L\'ancien passe automatiquement en archive.</li>
-  <li><strong>Délai de renouvellement trop court</strong> — Si 30 jours ne suffisent pas (ex. : contrôle technique avec 6 semaines d\'attente), contactez votre administrateur pour ajuster les seuils d\'alerte.</li>
+  <li><strong>Délai de renouvellement trop court</strong> — Si 30 jours ne suffisent pas (ex. : une formation FCO à planifier), augmentez le délai de renouvellement dans <em>Documents</em> → <em>Paramètres</em>.</li>
 </ul>',
                 ],
                 [
@@ -507,24 +507,22 @@ return [
                 [
                     'title' => 'Configurer les alertes de documents',
                     'slug' => 'configurer-notifications-documents',
-                    'excerpt' => 'Définissez les seuils d\'alerte (60, 30, 15 jours) et les destinataires pour chaque type de document.',
-                    'content' => '<p>Dans ce guide, vous allez paramétrer les seuils et destinataires des alertes d\'expiration pour ne jamais manquer une échéance.</p>
+                    'excerpt' => 'Réglez le délai des demandes de renouvellement et comprenez les relances avant expiration.',
+                    'content' => '<p>Dans ce guide, vous allez régler le délai des demandes de renouvellement et comprendre les relances envoyées avant l\'expiration d\'un document.</p>
 <h2>Situation</h2>
-<p>Les seuils d\'alerte par défaut (30, 15, 7 jours) ne conviennent pas à tous les types de documents. Un contrôle technique nécessite un rendez-vous 6 semaines à l\'avance, une assurance se renouvelle en quelques jours.</p>
+<p>Un document suivi porte une date d\'expiration, celle que vous lisez sur le document lors de son dépôt. Leezr s\'en sert pour vous prévenir à temps.</p>
 <h2>Étapes</h2>
 <ol>
-  <li><strong>Ouvrir les paramètres de notification</strong> — Page <em>Documents</em> → icône engrenage → section <em>Notifications</em>.</li>
-  <li><strong>Définir les seuils par type</strong> — Configurez les paliers d\'alerte pour chaque catégorie : ex. 60 jours pour les contrôles techniques, 30 jours pour les assurances, 45 jours pour les permis.</li>
-  <li><strong>Choisir les destinataires</strong> — Pour chaque catégorie : le membre concerné seul, le gestionnaire, l\'administrateur ou une combinaison.</li>
-  <li><strong>Activer les notifications plateforme</strong> — En plus des emails, activez les alertes dans la cloche de notification. Elles restent visibles jusqu\'au traitement.</li>
+  <li><strong>Ouvrir les paramètres</strong> — Page <em>Documents</em> → onglet <em>Paramètres</em> → section <em>Automatisation</em>.</li>
+  <li><strong>Régler le renouvellement automatique</strong> — Indiquez combien de jours avant l\'expiration la demande de nouveau document est créée (30 jours par défaut).</li>
+  <li><strong>Déposer chaque document avec sa date</strong> — Sans date d\'expiration, aucun rappel n\'est possible.</li>
 </ol>
 <h2>Résultat</h2>
-<p>Chaque type de document a des seuils d\'alerte adaptés à son délai de renouvellement réel. Les bonnes personnes sont alertées au bon moment.</p>
-<h2>Problèmes fréquents</h2>
+<p>Les relances sont envoyées 30 et 7 jours avant l\'expiration, le jour même, puis 7 jours après si rien n\'a été fait. Ces paliers sont les mêmes pour tous les types de documents.</p>
+<h2>Limites actuelles</h2>
 <ul>
-  <li><strong>Seuil trop court pour un contrôle technique</strong> — Les centres de contrôle ont souvent 3-4 semaines de délai. Configurez l\'alerte à 60 jours minimum.</li>
-  <li><strong>Trop de destinataires = personne ne réagit</strong> — Désignez un responsable clair pour chaque catégorie. Si tout le monde reçoit l\'alerte, personne ne se sent responsable.</li>
-  <li><strong>Notifications désactivées par erreur</strong> — Vérifiez que les canaux email et plateforme sont bien cochés. Les deux doivent être actifs pour une couverture complète.</li>
+  <li><strong>Pas de paliers par type de document</strong> — Le délai de renouvellement s\'applique à tous les types.</li>
+  <li><strong>Documents des véhicules</strong> — Carte grise et contrôle technique ne sont pas encore pris en charge.</li>
 </ul>',
                 ],
             ],

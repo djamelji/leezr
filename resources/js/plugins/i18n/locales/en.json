@@ -8164,7 +8164,11 @@
     "type": {
       "id_card": "Identity Card",
       "driving_license": "Driving License",
-      "medical_certificate": "Medical Certificate",
+      "medical_certificate": "Medical fitness notice",
+      "fimo": "FIMO (initial qualification)",
+      "fco": "FCO (continuous training)",
+      "driver_card": "Driver card",
+      "adr_certificate": "ADR certificate",
       "kbis": "K-bis Extract",
       "insurance_certificate": "Insurance Certificate",
       "transport_license": "Transport License",
@@ -19381,16 +19385,19 @@
     "moreFavourable": "Your current right ({current} days a year) is more favourable than the rule ({legal}): choose « Our yearly right » to keep it."
   },
   "popc": {
+    "transportHint": "To be declared by the company according to the activity actually performed. These answers alone do not decide which regulation applies.",
     "title": "Situation for the agreement",
     "confirm": "Confirm",
     "correct": "Correct",
     "proposal": "Proposed from the planning: {v}",
     "status": {
+      "toConfirm": "To confirm",
       "confirmed": "Confirmed",
       "deduced": "Deduced",
       "toComplete": "To specify"
     },
     "keys": {
+      "vehicle_class": "Vehicle driven",
       "staff_group": "Staff",
       "driving_job": "Driving job",
       "night_work": "Night work in the contract",
@@ -19398,6 +19405,9 @@
       "territory": "Territory"
     },
     "values": {
+      "heavy": "Heavy vehicle (over 3.5 t)",
+      "light": "Light vehicle (3.5 t maximum)",
+      "messagerie": "Parcel / messagerie delivery",
       "roulant": "Driving staff",
       "sedentaire": "Sedentary staff",
       "grand_routier": "Long distance",
@@ -19407,6 +19417,7 @@
       "none": "Not in the contract (exceptional)"
     },
     "source": {
+      "deliveries": "from the deliveries of the last 90 days",
       "function": "from the function « {detail} »",
       "classification": "function « {detail} » of the classification",
       "declared": "declared",

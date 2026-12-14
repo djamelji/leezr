@@ -111,14 +111,15 @@ class Adr928OperationalControlsTest extends TestCase
         $unknown = $this->person('Noa', 'Assistant polyvalent');
         $this->assertNull(PopulationInference::for($unknown->currentContract)['staff_group']['value'], 'never guessed');
 
-        // nothing targets the staff group yet : nothing is asked
+        // nothing targets the staff group yet : nothing is required (M-D.3 TRM-0 : a transport company is only invited to confirm it)
         $rows = collect(app(RegulatoryContext::class)->at($unknown, '2026-12-01')['population'])->keyBy('key');
-        $this->assertSame('not_needed', $rows['staff_group']['status']);
+        $this->assertSame(['to_confirm', false], [$rows['staff_group']['status'], $rows['staff_group']['needed']]);
         // an equivalence regime targets drivers : the unknown one is asked, the deduced ones are not
         $this->equivalence();
         $rows = collect(app(RegulatoryContext::class)->at($unknown->fresh(), '2026-12-01')['population'])->keyBy('key');
         $this->assertSame(['to_complete', true], [$rows['staff_group']['status'], $rows['staff_group']['needed']]);
-        $this->assertSame('deduced', collect(app(RegulatoryContext::class)->at($driver->fresh(), '2026-12-01')['population'])->firstWhere('key', 'staff_group')['status']);
+        // M-D.3 (TRM-0) — the title-based answer applies but is never final in a transport company : it stays to confirm
+        $this->assertSame(['to_confirm', 'roulant'], array_values(array_intersect_key(collect(app(RegulatoryContext::class)->at($driver->fresh(), '2026-12-01')['population'])->firstWhere('key', 'staff_group'), ['status' => 1, 'proposal' => 1])));
         // HR answers once (audited)
         app(ContractTermsConfirmation::class)->confirm($unknown->currentContract, ['population' => ['staff_group' => 'sedentaire']], $this->owner);
         $this->assertSame('confirmed', collect(app(RegulatoryContext::class)->at($unknown->fresh(), '2026-12-01')['population'])->firstWhere('key', 'staff_group')['status']);

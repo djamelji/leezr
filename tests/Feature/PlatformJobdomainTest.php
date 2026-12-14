@@ -335,11 +335,13 @@ class PlatformJobdomainTest extends TestCase
         $presets = $response->json('document_presets');
 
         // ADR-389: DocumentTypeCatalog has 14 types (6 original + 8 universal) ; ADR-943 : + the France Travail employer certificate
-        $this->assertCount(15, $presets);
+        // M-D.3 (TRM-0) : + FIMO, FCO, driver card, ADR certificate
+        $this->assertCount(19, $presets);
 
         // 5 are in the logistique preset (id_card, driving_license, medical_certificate, kbis, insurance_certificate)
         $inPreset = collect($presets)->where('is_in_preset', true);
-        $this->assertCount(5, $inPreset);
+        // M-D.3 (TRM-0) : + the 4 driver qualifications, offered and never required
+        $this->assertCount(9, $inPreset);
 
         // Verify structure of each item
         foreach ($presets as $preset) {
