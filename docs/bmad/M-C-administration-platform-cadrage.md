@@ -103,3 +103,35 @@ Each lot:
 2. **Billing disputes:** company disputes **read-only** in the record (no new global page)? Proposed: **yes**.
 3. **Impersonation** ("log in as"): none today. Proposed: **none** (confidentiality); support goes through tickets and the record.
 4. **Fixing the confidentiality defect (M-C.1 point 1):** urgent enough to go to DEV first, before the rest of M-C? Proposed: **yes**.
+
+## 6. Delivery (2026-12-14), after ChatGPT approval (4 arbitrations approved, GO M-C.1 → M-C.3)
+
+**M-C.1 — fixes**
+- Confidentiality: `PlatformCompanyAuditProjection`, a restrictive read-time projection.
+  - Details are shown only for listed administrative events and keys. Any other event is withheld by default.
+  - Company members' IP and user agent are never shown.
+  - Test `MC1PlatformCompanyAuditProjectionTest`: fails before the fix, passes after.
+- Rights in the UI:
+  - the record's actions were already hidden (`v-platform-can`, which corrects M-C.0);
+  - the next-due and deferred-payment cards were no longer to be mounted without `view_billing`;
+  - a forbidden tab in a link now shows the overview **and** its address.
+- Dead code removed after proof:
+  - 7 components with no import (excluded from routing);
+  - 11 route names absent from typed-router.
+  - Contract test `test_platform_route_names_exist`.
+- E2E recipe `mc1-platform-rights` 7/7 (super_admin, administrator, companies reader, finance, support, direct URL, revoked right).
+
+**M-C.2 — Company record = entry point**
+- Header: status chips (lifecycle read once) plus one Actions menu (suspend / reactivate).
+- Overview: "end of contract and data" card.
+- Billing:
+  - "Financial control" panels: ledger, disputes (read only), periods / freeze / drifts. `view_billing`; each panel loads when opened.
+  - Global Ledger tab removed; `/platform/billing/ledger` redirects to Companies.
+  - Billing › Control › Governance keeps the cross-company reconciliation only.
+- Configuration: compatibility with the job domain (component shared with the job domain page).
+- Members & access: start of service, members (`view_companies`), and the blocked owner hand-over (dialog shared with Operations › Alerts). `/onboarding` → `/members`. A direct link to members / activity now loads its data.
+- Support: this company's tickets (same list, filtered, no global SLA figures).
+- Log: two sources kept apart (Platform actions / company log via the M-C.1 projection, `view_audit_logs`).
+- E2E recipe `mc2-company-record` 5/5.
+- Non-regression: P2 3/3, P3 2/2 (fresh clone), P4, M-C.1 7/7.
+- Captures: `docs/bmad/M-C-captures/before` (old build) and `after`.
