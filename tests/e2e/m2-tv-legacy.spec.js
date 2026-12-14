@@ -282,6 +282,14 @@ for (const c of CONFIGS) {
     await expect(op.locator('[data-test="profile-delete"]')).toHaveCount(0)
     await expect(op.locator('[data-test="profile-name"] input')).toBeDisabled()
 
+    // owner : the orientation choice is a Vuexy custom-radio group (labelled cards), not squeezed square toggles
+    const orient = op.locator('[data-test="settings-orientation"]')
+    await orient.scrollIntoViewIfNeeded()
+    await expect(orient.locator('.custom-radio-icon')).toHaveCount(3)
+    for (const label of ['Automatique', 'Portrait', 'Paysage'])
+      await expect(orient.getByText(label, { exact: true })).toBeVisible()
+    await orient.screenshot({ path: `${OUT}/profil-orientation-${c.name}.png` })
+
     // ChatGPT lot 1 : the profile's « Célébrations » section, and a REAL preview of each kind in the stage
     await expect(op.locator('[data-test="settings-celebrations"]')).toBeVisible()
     for (const k of ['company_created', 'payment_succeeded', 'subscription_activated'])

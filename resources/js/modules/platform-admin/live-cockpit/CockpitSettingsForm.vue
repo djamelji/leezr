@@ -52,6 +52,14 @@ const toggleCelebration = (type, on) => {
   set('celebrations', 'types', CELEBRATION_TYPES.filter(k => types.has(k)))
 }
 
+const ORIENTATION_ICONS = { auto: 'tabler-rotate-rectangle', portrait: 'tabler-rectangle-vertical', landscape: 'tabler-rectangle' }
+
+const orientationChoices = computed(() => ORIENTATIONS.map(o => ({
+  value: o,
+  title: t(`liveCockpit.profiles.orientation.${o}`),
+  icon: { icon: ORIENTATION_ICONS[o], size: 28 },
+})))
+
 const set = (group, key, value) => {
   settings.value = { ...settings.value, [group]: { ...(settings.value[group] || {}), [key]: value } }
 }
@@ -280,25 +288,15 @@ const timezones = (() => {
       <p class="text-body-1 mb-1">
         {{ t('liveCockpit.profiles.orientation.label') }}
       </p>
-      <VBtnToggle
-        :model-value="settings.orientation.mode"
-        mandatory
-        divided
-        variant="outlined"
-        density="comfortable"
+      <!-- Vuexy custom radios : a labelled choice (Vuexy's VBtnToggle is made for square icon buttons) -->
+      <CustomRadiosWithIcon
+        :selected-radio="settings.orientation.mode"
+        :radio-content="orientationChoices"
+        :grid-column="{ cols: '12', sm: '4' }"
         :disabled="disabled"
         data-test="settings-orientation-mode"
-        @update:model-value="v => set('orientation', 'mode', v)"
-      >
-        <VBtn
-          v-for="o in ORIENTATIONS"
-          :key="o"
-          :value="o"
-          :data-test="`settings-orientation-${o}`"
-        >
-          {{ t(`liveCockpit.profiles.orientation.${o}`) }}
-        </VBtn>
-      </VBtnToggle>
+        @update:selected-radio="v => set('orientation', 'mode', v)"
+      />
       <p class="text-body-2 text-medium-emphasis mt-2 mb-0">
         {{ t('liveCockpit.profiles.orientation.hint') }}
       </p>
