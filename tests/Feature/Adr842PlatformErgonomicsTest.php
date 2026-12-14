@@ -20,10 +20,14 @@ class Adr842PlatformErgonomicsTest extends TestCase
         $src = $this->page('billing/[tab].vue');
         preg_match_all("/tab: '([a-z-]+)', group: '([a-z_]+)'/", $src, $tabs, PREG_SET_ORDER);
         $pages = array_column($tabs, 2, 1);
-        // ADR-962.45/46 : the 15 historical pages + « approvals » (pre-filtered list) + « settings » (from Paramètres)
-        $historical = ['overview', 'subscriptions', 'invoices', 'payments', 'dunning', 'scheduled-debits', 'credit-notes', 'coupons', 'wallets', 'forensics', 'governance', 'ledger', 'recovery', 'reconciliation', 'tariff-review'];
-        $this->assertEmpty(array_diff($historical, array_keys($pages)), 'the 15 historical pages are all still there');
-        $this->assertCount(17, $pages);
+        // ADR-962.45/46 : the historical pages + « approvals » (pre-filtered list) + « settings » (from Paramètres).
+        // M-C.2 : « ledger » is one company's ledger — it lives in the company record (Facturation › Contrôle financier) ;
+        // its former address redirects there (additional-routes.js), never a page with a typed company id.
+        $historical = ['overview', 'subscriptions', 'invoices', 'payments', 'dunning', 'scheduled-debits', 'credit-notes', 'coupons', 'wallets', 'forensics', 'governance', 'recovery', 'reconciliation', 'tariff-review'];
+        $this->assertEmpty(array_diff($historical, array_keys($pages)), 'the 14 remaining historical pages are all still there');
+        $this->assertArrayNotHasKey('ledger', $pages);
+        $this->assertStringContainsString("path: '/platform/billing/ledger', redirect: '/platform/companies'", file_get_contents(resource_path('js/plugins/1.router/additional-routes.js')));
+        $this->assertCount(16, $pages);
 
         preg_match_all("/\\{ key: '([a-z_]+)', icon: '[a-z-]+', order: \\[([^\\]]+)\\] \\}/", $src, $groups, PREG_SET_ORDER);
         $this->assertSame(['overview', 'to_handle', 'operations', 'control', 'configuration'], array_column($groups, 1)); // ADR-962.45
