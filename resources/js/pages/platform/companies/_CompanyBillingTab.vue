@@ -32,6 +32,7 @@ const widgetLoading = ref(false)
 
 // ADR-919 — the KPI widgets read the dashboard engine (view_dashboard) : not asked without that right (no refused call)
 const platformAuth = usePlatformAuthStore()
+const canReadBilling = computed(() => platformAuth.hasPermission('view_billing') && !platformAuth.isModuleInactive('platform.billing'))
 
 const loadWidgets = async () => {
   if (!platformAuth.hasPermission('view_dashboard')) return
@@ -416,10 +417,17 @@ watch(() => props.billing, val => {
 
     <template v-else-if="billing">
       <!-- ADR-962.50 (F3) : next due date, amount, settlement, state, last attempt (view_billing) -->
-      <CompanyNextDueCard :company-id="companyId" />
+      <!-- M-C.1 : billing reads (view_billing, platform.billing) — never requested by an operator who cannot see them -->
+      <CompanyNextDueCard
+        v-if="canReadBilling"
+        :company-id="companyId"
+      />
 
       <!-- ADR-952 : deferred payment reserved to authorised companies -->
-      <CompanyDeferredPaymentCard :company-id="companyId" />
+      <CompanyDeferredPaymentCard
+        v-if="canReadBilling"
+        :company-id="companyId"
+      />
 
       <!-- ADR-963 addendum 3 : included storage, out-of-quota retention, anomalies (volumes only) -->
       <CompanyStorageCard :company-id="companyId" />

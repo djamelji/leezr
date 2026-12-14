@@ -69,7 +69,7 @@ test('billing reader : renewed, suspended and held companies each say what happe
   await shot(page, 'f3-3-held')
 })
 
-test('companies reader without billing right : no next-due card, the server refuses the data', async ({ page }) => {
+test('companies reader without billing right : no next-due card, its data is never requested', async ({ page }) => {
   test.setTimeout(150000)
   const refused = []
   page.on('response', r => { if (r.url().includes('/next-due')) refused.push(r.status()) })
@@ -77,5 +77,5 @@ test('companies reader without billing right : no next-due card, the server refu
   await page.goto(`/platform/companies/${COMPANY.renewed}/billing`, { waitUntil: 'load' })
   await page.waitForLoadState('networkidle')
   await expect(page.locator('[data-test="company-next-due"]')).toHaveCount(0)
-  expect(refused.every(s => s === 403)).toBe(true)
+  expect(refused, 'M-C.1 : the card is not mounted, so its data is never requested (zero 403)').toEqual([])
 })

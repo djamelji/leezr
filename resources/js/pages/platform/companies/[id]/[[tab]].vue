@@ -150,7 +150,8 @@ onMounted(async () => {
     applyProfile(profileData)
 
     // ADR-820 : arrivée directe sur /billing (ou ancien ?tab=billing) → données de facturation chargées
-    if (route.query.tab) router.replace({ name: 'platform-companies-id', params: { id: route.params.id, tab: activeTab.value === 'overview' ? undefined : activeTab.value } })
+    // M-C.1 : an old `?tab=` link, or a tab the reader may not open (shared link) — the address says the tab shown
+    if (route.query.tab || (route.params.tab && route.params.tab !== activeTab.value)) router.replace({ path: `/platform/companies/${route.params.id}${activeTab.value === 'overview' ? '' : `/${activeTab.value}`}` }) // by path : a named replace keeps an omitted param
     if (activeTab.value === 'billing' || (activeTab.value === 'overview' && tabAllowed('billing')))
       loadBilling() // ADR-962.38 : the overview reads the subscription (same endpoint, same right as the billing tab)
   }
