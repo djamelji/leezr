@@ -7702,7 +7702,8 @@
         "wake_lock": "Anti-veille",
         "views": "Vues",
         "display": "Indicateurs",
-        "orientation": "Orientation"
+        "orientation": "Orientation",
+        "celebrations": "Célébrations"
       },
       "formats": {
         "label": "Format de l'aperçu",
