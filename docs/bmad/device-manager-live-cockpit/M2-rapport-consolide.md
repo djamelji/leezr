@@ -264,6 +264,66 @@ Captures : `comparaison-tv/`, dont `profil-celebrations-apercu-*` et `tv-polling
 - **Entreprise de test.** « Célébration Test TV 3 » reste active sur DEV, en attente de l'ordre du propriétaire.
 - **Avant toute PROD.** La qualification globale de dev (CC1 et CC2) reste requise. Aucune PROD.
 
+### Vérifications finales demandées par l'architecte (gel fonctionnel)
+
+**1. Analyse d'impact ADR-967.15 sur les appareils existants (DEV, 14 décembre 2026, après le déploiement de `0b006259`)**
+
+Parc DEV :
+- deux appareils actifs, tous deux Live Cockpit :
+  - la TV du propriétaire, 13 capacités, en ligne ;
+  - l'iPhone, 6 capacités ;
+- un appareil révoqué.
+
+L'audit plateforme ne contient aucun `device.capabilities_withdrawn` depuis le déploiement. Aucun appareil existant n'a perdu de capacité, car leurs responsables détiennent toujours les droits accordés.
+
+Ce qui change pour un appareil existant :
+- avant ADR-967.15, un droit métier perdu par son responsable refusait l'appareil entier (401, puis suspension) ;
+- désormais, seules les capacités couvertes par ce droit sont retirées et l'appareil reste authentifié.
+
+Ce qui ne change pas :
+- la perte de l'autorisation fondamentale (application, responsable existant et actif) reste stricte ;
+- aucune capacité n'est restaurée automatiquement ;
+- l'anti-rejeu est intact.
+
+Aucune migration, aucun réappairage nécessaire.
+
+**2. L'aperçu reproduit chaque appareil (`0b006259`)**
+
+L'aperçu de la fiche appareil lit, pour CET appareil :
+- ses capacités d'indicateurs ;
+- ses capacités de célébration (les types qu'il reçoit) ;
+- sa présentation effective (profil, puis ses surcharges ; `GET /devices/{id}/presentation`).
+
+Il ordonne comme `DeviceCockpitController` :
+- disposition de l'écran, puis ordre du registre ;
+- masqués retirés ;
+- `ordered`.
+
+Il rend à la résolution déclarée par l'appareil (`telemetry.client.viewport`).
+
+Seule différence assumée : les valeurs sont lues avec les droits de l'OPÉRATEUR qui regarde. Un indicateur qu'il ne peut pas voir est absent et compté (« N indicateurs masqués »). Ce n'est jamais une retransmission de l'écran.
+
+Vérifié sur DEV pour la TV du propriétaire (1536×856, NetCast) : même composition que la TV. Tests JS `device-preview-arrange`.
+
+**3. Temps réel sur DEV distant : diagnostic et prérequis**
+
+Constat (14 décembre 2026) :
+- `GET /api/platform/cockpit/events` sur DEV répond `transport: polling`, `realtime: null` : le serveur n'annonce pas de temps réel ;
+- une requête WebSocket (Upgrade) sur `https://dev.leezr.com/app/...` est servie par Apache comme une page de l'application (200 text/html) : aucun proxy WebSocket, aucun processus Reverb ;
+- ce n'est donc pas un défaut du client : la TV, l'iPhone et le portable passent correctement en polling (15 s), et les célébrations et les « +N » y fonctionnent.
+
+Prérequis pour activer Reverb sur DEV (DM-0 §9.3, toujours ouvert). Tous sont des interventions serveur ou secrets, hors du mandat de CC2, à piloter par le propriétaire ou CC1 :
+1. un processus `php artisan reverb:start` supervisé (systemd ou supervisor), redémarré à chaque déploiement (`reverb:restart`) ;
+2. un proxy WebSocket Apache (`mod_proxy_wstunnel`) de `/app` et `/apps` vers le port local de Reverb, en TLS ;
+3. dans l'environnement DEV : `BROADCAST_CONNECTION=reverb`, les identifiants `REVERB_APP_*` générés pour DEV, `LIVE_COCKPIT_REALTIME=true`, `LIVE_COCKPIT_WS_HOST=dev.leezr.com` (port 443, https) ;
+4. une recette distante : rejouer `adr96710-command-center` contre DEV (LIVE, coupure et reprise, Reverb arrêté puis polling).
+
+Le code est prêt et qualifié en local (p95 393 ms).
+
+**4. CI documentaire**
+
+`6b68dcc0` : Tests 49189140532 et Build & Deploy 49189140569 (résultat ci-dessous dès la fin).
+
 # B. Historique : lot immersif précédent (nuit du 13 décembre 2026)
 
 ### 1. Ce qui est sur DEV (https://dev.leezr.com)
