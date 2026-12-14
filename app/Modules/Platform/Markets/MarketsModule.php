@@ -22,7 +22,7 @@ class MarketsModule implements ModuleDefinition
                     // ADR-962.63 — owner's decision : no Governance entry (ADR-962.62 P2 withdrawn) ; Markets stay in
                     // Paramètres › International
                 ],
-                routeNames: ['platform-international-tab', 'platform-markets-key', 'platform-settings-tab', 'platform-workforce-referentials'],
+                routeNames: ['platform-markets-key', 'platform-settings-tab', 'platform-workforce-referentials'],
             ),
             permissions: [
                 ['key' => 'manage_markets', 'label' => 'Manage markets, languages, legal statuses & FX rates'],

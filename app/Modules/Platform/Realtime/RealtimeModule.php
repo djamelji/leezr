@@ -18,7 +18,7 @@ class RealtimeModule implements ModuleDefinition
             sortOrder: 95,
             capabilities: new Capabilities(
                 navItems: [],
-                routeNames: ['platform-realtime', 'platform-operations-tab'],
+                routeNames: ['platform-operations-tab'],
             ),
             // ADR-597 (LOT 3): removed dead permissions (realtime.view, realtime.manage) —
             // only realtime.metrics.view / realtime.connections.view / realtime.governance are enforced.

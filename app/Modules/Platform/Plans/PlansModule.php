@@ -18,7 +18,7 @@ class PlansModule implements ModuleDefinition
             sortOrder: 15,
             capabilities: new Capabilities(
                 navItems: [],
-                routeNames: ['platform-plans', 'platform-plans-key', 'platform-catalog-tab'],
+                routeNames: ['platform-plans-key', 'platform-catalog-tab'],
             ),
             permissions: [
                 ['key' => 'manage_plans', 'label' => 'Manage Plans'],

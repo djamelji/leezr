@@ -18,7 +18,7 @@ class PlatformDocumentationModule implements ModuleDefinition
             sortOrder: 96,
             capabilities: new Capabilities(
                 navItems: [],
-                routeNames: ['platform-documentation', 'platform-documentation-slug', 'platform-communications-tab'],
+                routeNames: ['platform-documentation-slug', 'platform-communications-tab'],
                 footerLinks: [
                     [
                         'key' => 'footer-help-center',

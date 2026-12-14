@@ -30,7 +30,7 @@ class AlertsModule implements ModuleDefinition
                     // The hub page itself falls back to the first tab the user is allowed to see.
                     ['key' => 'operations', 'title' => 'Operations', 'to' => ['name' => 'platform-operations-tab', 'params' => ['tab' => 'health']], 'icon' => 'tabler-settings-cog', 'anyPermission' => ['view_system_health', 'view_alerts', 'security.alerts.view', 'view_ai', 'view_usage_monitoring', 'manage_automations', 'realtime.metrics.view', 'view_integrations'], 'group' => 'system', 'sort' => 60], // ADR-897 : view_integrations
                 ],
-                routeNames: ['platform-alerts', 'platform-operations-tab'],
+                routeNames: ['platform-operations-tab'],
             ),
             permissions: [
                 ['key' => 'view_alerts', 'label' => 'View Alerts'],

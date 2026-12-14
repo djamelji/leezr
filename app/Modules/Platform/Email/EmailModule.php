@@ -34,7 +34,7 @@ class EmailModule implements ModuleDefinition
                         'sort' => 5,
                     ],
                 ],
-                routeNames: ['platform-email-tab', 'platform-messaging-tab'],
+                routeNames: ['platform-messaging-tab'],
             ),
             permissions: [
                 ['key' => 'manage_email', 'label' => 'Manage Emails'],

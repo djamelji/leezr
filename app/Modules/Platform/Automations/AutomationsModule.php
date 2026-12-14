@@ -18,7 +18,7 @@ class AutomationsModule implements ModuleDefinition
             sortOrder: 97,
             capabilities: new Capabilities(
                 navItems: [],
-                routeNames: ['platform-automations', 'platform-operations-tab'],
+                routeNames: ['platform-operations-tab'],
             ),
             permissions: [
                 ['key' => 'manage_automations', 'label' => 'Manage Automations'],

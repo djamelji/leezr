@@ -167,4 +167,22 @@ class PlatformModuleNavContractTest extends TestCase
             "Duplicate navItem keys:\n" . implode("\n", $duplicates),
         );
     }
+
+    /** M-C.1 (2026-12-14) — a Platform module only names routes that exist (typed-router.d.ts, generated from the pages) */
+    public function test_platform_route_names_exist(): void
+    {
+        preg_match_all("/'(platform[\\w-]*)': RouteRecordInfo/", file_get_contents(base_path('typed-router.d.ts')), $m);
+        $known = array_flip($m[1]);
+        $dead = [];
+        foreach (ModuleRegistry::forScope('admin') as $key => $manifest) {
+            foreach ($manifest->capabilities->routeNames as $name) {
+                if (str_starts_with($name, 'platform') && ! isset($known[$name])) {
+                    $dead[] = "{$key} → {$name}";
+                }
+            }
+        }
+
+        $this->assertNotEmpty($known);
+        $this->assertSame([], $dead, 'Platform modules naming routes that no page provides');
+    }
 }

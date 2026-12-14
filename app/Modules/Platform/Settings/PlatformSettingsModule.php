@@ -29,7 +29,7 @@ class PlatformSettingsModule implements ModuleDefinition
                         'sort' => 71,
                     ],
                 ],
-                routeNames: ['platform-settings-tab', 'platform-feature-flags', 'platform-account-tab'],
+                routeNames: ['platform-settings-tab', 'platform-account-tab'],
             ),
             permissions: [
                 ['key' => 'manage_theme_settings', 'label' => 'Manage Theme Settings'],

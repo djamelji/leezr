@@ -24,7 +24,7 @@ class ActivityModule implements ModuleDefinition
             sortOrder: 98,
             capabilities: new Capabilities(
                 navItems: [],
-                routeNames: ['platform-activity', 'platform-dashboard-tab'],
+                routeNames: ['platform-dashboard-tab'],
             ),
             permissions: [],
             bundles: [],

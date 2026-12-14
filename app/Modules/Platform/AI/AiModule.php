@@ -18,7 +18,7 @@ class AiModule implements ModuleDefinition
             sortOrder: 63,
             capabilities: new Capabilities(
                 navItems: [],
-                routeNames: ['platform-ai-tab', 'platform-operations-tab'],
+                routeNames: ['platform-operations-tab'],
             ),
             permissions: [
                 ['key' => 'view_ai', 'label' => 'View AI'],

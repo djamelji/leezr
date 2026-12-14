@@ -28,7 +28,7 @@ class PlatformSupportModule implements ModuleDefinition
                         'sort' => 40,
                     ],
                 ],
-                routeNames: ['platform-support', 'platform-support-id', 'platform-communications-tab'],
+                routeNames: ['platform-support-id', 'platform-communications-tab'],
                 footerLinks: [
                     [
                         'key' => 'footer-support',
