@@ -175,6 +175,95 @@ Administration depuis la liste des appareils :
 - colonnes Profil et Configuration ;
 - raccourcis : modifier le profil, modifier le contenu, état de la configuration, aperçu.
 
+## A10. Mandat final de clôture Mission 2 (14 décembre 2026)
+
+Publié sur DEV : `0b006259` (https://dev.leezr.com), Build & Deploy 49182738845 vert.
+CI complète 49182738798 sur ce SHA : PHPUnit MariaDB vert, PHPUnit SQLite vert, JS vert.
+C'est le premier résultat MariaDB complet de la série : il couvre aussi `990b1e26` et le P3 de CC1.
+
+### Commits (un par lot)
+
+| Lot | Commit | Contenu |
+|---|---|---|
+| 1 | `7fb8b986` | Section « Célébrations » du profil : types mis en scène, durée 3 à 20 s ; animation et son réutilisent les réglages existants ; surcharge par écran ; aperçu réel dans l'éditeur |
+| 1 | `f0928f9c` | Tolérance de célébration en polling plafonnée à 30 s (un intervalle long ne célèbre jamais un fait ancien) ; c'était aussi la cause du blocage du job CI JS |
+| 2 | `58b93e01` | Mouvements du jour sous les compteurs, par nature : créées, activées, suspensions, inscrits, abonnements activés, résiliations |
+| 3 | `01de1260`, `3e6efa4c` | ADR-967.15, retrait granulaire (cherry-pick de `4af2f066`) ; test : la perte de `view_billing` retire les célébrations de paiement, garde celles des nouvelles entreprises |
+| 4 | `a5ec9fdf` (antérieur) | Multi-devises option A, déjà livrée ; rien à ajouter |
+| 5 | `883e0754` | Batterie : niveau, en charge, source, horodatage serveur, mesure périmée, alertes faible et critique |
+| 6 | — | Raccourcis iOS : annulé par le propriétaire |
+| — | `0b006259` | Correctif propriétaire : l'aperçu de l'appareil compose exactement comme l'écran |
+
+### Décisions de réalisation
+
+**Célébrations.**
+- Recevoir un événement reste une capacité de l'écran.
+- Le profil ne décide que de la mise en scène. Il n'accorde jamais rien : test PHPUnit.
+- Les scènes de démonstration n'existent qu'en aperçu.
+
+**Mouvements du jour.**
+- Ce sont des comptes d'événements, jamais une variation nette du stock.
+- Sources canoniques :
+  - `companies.created_at` ;
+  - audit plateforme `company.suspended` et `company.reactivated` ;
+  - journal `subscription_lifecycle_events` (activated, converted, reactivated, suspended, cancelled hors essai abandonné) ;
+  - `users.created_at`.
+- « Aujourd'hui » commence à minuit dans le fuseau du marché déclaré par défaut, sinon dans celui du cockpit.
+- Toutes les natures sont calculées une seule fois pour la plateforme et mises en cache 30 s sous la clé du jour. Le cache est partagé par tous les compteurs et tous les écrans.
+- Chaque valeur porte son jour : après minuit, la valeur de la veille n'est plus affichée.
+- Une source illisible n'affiche rien, jamais un zéro.
+
+**Batterie.**
+- On n'affiche que ce que l'appareil mesure. « En charge » n'est plus converti en « secteur ».
+- Le contrat est extensible : `battery_source` vaut web, native ou esp32.
+- Alertes :
+  - uniquement hors charge et sur une mesure fraîche (heartbeat écrit) ;
+  - une seule ouverte par appareil, la plus grave remplace la plus légère ;
+  - résolution automatique ;
+  - charge inconnue : ni alerte ni résolution.
+
+**Aperçu de l'appareil (constat du propriétaire).**
+- Avant : l'aperçu prenait l'ordre alphabétique des capacités et la présentation par défaut.
+- Il lit désormais la présentation effective de l'écran et ordonne comme `DeviceCockpitController`.
+- Vérifié sur DEV pour la TV du propriétaire : « Créances clients » en grand, « Entreprises actives » et « Nouvelles entreprises » à droite, comme sur la TV.
+
+### Qualification (lot 7)
+
+Locale :
+- PHPUnit Invariant/Architecture/Boundary/Cockpit/Device/Supervision/Alert : 343 passés ;
+- `M2DailyMovementsTest` : 5 ;
+- `Adr96711RemoteConfigurationTest` : 12 ;
+- `DeviceCoverageIsolationTest` : 9 ;
+- JS : 120/120 ;
+- build Vite : OK ;
+- aucune nouvelle migration.
+
+Recettes Playwright sur la base de recette MySQL :
+
+| Recette | Résultat | Couverture |
+|---|---|---|
+| `m2-tv-legacy` | 4/4 | TV legacy et webOS, iPhone portrait et paysage, aperçu du profil, célébration en polling, « +N » |
+| `adr96710-command-center` (LC-2.3) | 9/9 | Célébration une seule fois, pas de rejeu après rechargement, coupure et reprise réseau, Reverb arrêté puis rétabli, permissions, 200 événements sur trois écrans, journal MySQL concurrent, suspension iPhone |
+| `adr9678-device-cockpit` | 7/7 | Rejouée avec un serveur **configuré sans Reverb** (`LIVE_COCKPIT_REALTIME=false` côté serveur), à ne pas confondre avec Reverb configuré mais arrêté (scénario 5 ci-dessus) ; inclut le retrait granulaire |
+| `m2-remote-config` | 4/4 | Configuration distante, profils |
+| `m2-iphone-compositions` | 5/5 | Compositions adaptatives, multi-devises |
+| `m2-immersive` | 12/12 | Scènes, endurance (34,6 min) |
+| `adr9676-live-cockpit` | 4/4 | Indicateurs |
+
+Latence (200 factures, Reverb, en local) :
+- TV : p50 207 ms, p95 393 ms, p99 404 ms, max 416 ms ;
+- portable : p50 197 ms, p95 387 ms, p99 398 ms, max 422 ms.
+
+Captures : `comparaison-tv/`, dont `profil-celebrations-apercu-*` et `tv-polling-*`, `e2e-lc23/` et `e2e-m2/`.
+
+### Limites matérielles et réserves
+
+- **Batterie.** L'API n'est exposée que par les navigateurs Chromium. Safari (iPhone) et Firefox ne transmettent rien : la fiche affiche « — ». La TV LG du propriétaire déclare 100 % en charge (valeur du navigateur intégré, non vérifiable). Le niveau réel d'un iPhone nécessiterait une application native : hors périmètre.
+- **Reverb distant.** La TV du propriétaire fonctionne en polling (15 s), car le WebSocket échoue sur DEV. Les célébrations et les « +N » y fonctionnent, vérifié par le propriétaire.
+- **Validation finale du propriétaire.** Elle n'est pas acquise : rendu sur sa TV et son iPhone après ces publications.
+- **Entreprise de test.** « Célébration Test TV 3 » reste active sur DEV, en attente de l'ordre du propriétaire.
+- **Avant toute PROD.** La qualification globale de dev (CC1 et CC2) reste requise. Aucune PROD.
+
 # B. Historique : lot immersif précédent (nuit du 13 décembre 2026)
 
 ### 1. Ce qui est sur DEV (https://dev.leezr.com)
