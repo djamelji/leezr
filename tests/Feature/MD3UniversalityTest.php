@@ -92,6 +92,43 @@ class MD3UniversalityTest extends TestCase
         $this->assertSame('to_confirm', $rows['vehicle_class']['status']);
     }
 
+    public function test_logistics_db_preset_with_its_earlier_list_gets_the_qualifications_back(): void
+    {
+        // DEV state found by the M-E audit (U-28): the administered DB copy kept the five pre-TRM-0 codes.
+        $earlier = [['code' => 'id_card', 'order' => 0, 'required' => true], ['code' => 'driving_license', 'order' => 10, 'required' => false],
+            ['code' => 'medical_certificate', 'order' => 20, 'required' => false, 'recommended' => true],
+            ['code' => 'kbis', 'order' => 30, 'required' => true], ['code' => 'insurance_certificate', 'order' => 40, 'required' => true]];
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_documents' => $earlier]);
+        $this->assertEmpty(array_intersect(self::TRANSPORT_DOCS, $this->offered($this->co, $this->owner))); // the defect: hidden from logistics
+
+        $migration = require database_path('migrations/2027_01_22_000500_md3_logistique_sector_documents.php');
+        $migration->up();
+        $migration->up(); // idempotent
+
+        $this->assertEmpty(array_diff(self::TRANSPORT_DOCS, $this->offered($this->co, $this->owner)));
+        $docs = collect(\App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->value('default_documents'));
+        $this->assertCount(9, $docs);
+        $this->assertSame(['fimo' => false, 'kbis' => true], $docs->whereIn('code', ['kbis', 'fimo'])->pluck('required', 'code')->sortKeys()->all()); // administered entries kept, qualifications never required
+        $this->assertSame($earlier, $docs->reject(fn ($e) => isset($e['added_by']))->values()->all()); // the rest of the list untouched
+
+        $migration->down(); // rollback removes only what it added
+        $this->assertSame($earlier, \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->value('default_documents'));
+    }
+
+    public function test_an_administered_choice_on_these_qualifications_is_preserved(): void
+    {
+        // Platform kept FCO only (customised order, required): the list is administered for these qualifications.
+        $administered = [['code' => 'id_card', 'order' => 0, 'required' => true], ['code' => 'fco', 'order' => 5, 'required' => true]];
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_documents' => $administered]);
+
+        $migration = require database_path('migrations/2027_01_22_000500_md3_logistique_sector_documents.php');
+        $migration->up();
+        $this->assertSame($administered, \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->value('default_documents'));
+
+        $migration->down(); // nothing it did not add is removed, even an administered FCO
+        $this->assertSame($administered, \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->value('default_documents'));
+    }
+
     public function test_a_restaurant_salon_or_plain_company_receives_nothing_from_transport(): void
     {
         foreach (['restauration', 'coiffure', 'services'] as $jd) {
