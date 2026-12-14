@@ -11,9 +11,9 @@ class DpaeRecord extends Model
 
     protected $table = 'workforce_dpae_records';
 
-    protected $fillable = ['company_id', 'employee_id', 'onboarding_invitation_id', 'declared_on', 'reference', 'proof_path', 'note', 'corrects_id', 'actor_id'];
+    protected $fillable = ['company_id', 'employee_id', 'onboarding_invitation_id', 'declared_on', 'reference', 'proof_path', 'proof_scan_engine', 'proof_scanned_at', 'note', 'corrects_id', 'actor_id'];
 
-    protected $casts = ['declared_on' => 'date'];
+    protected $casts = ['declared_on' => 'date', 'proof_scanned_at' => 'datetime'];
 
     protected static function booted(): void
     {

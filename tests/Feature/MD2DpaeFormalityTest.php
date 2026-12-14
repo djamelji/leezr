@@ -177,4 +177,40 @@ class MD2DpaeFormalityTest extends TestCase
         $this->assertSame(2, \App\Modules\Workforce\Onboarding\Dpae\DpaeRecord::count());
         \Carbon\Carbon::setTestNow();
     }
+
+    public function test_a_dpae_proof_goes_through_the_antivirus_and_an_unanalysed_one_is_kept_but_never_delivered(): void
+    {
+        $id = $this->file();
+        \Carbon\Carbon::setTestNow('2026-12-20 10:00:00');
+        $post = fn (array $body) => $this->actingAs($this->hr)->withHeaders(['X-Company-Id' => $this->a->id, 'Accept' => 'application/json'])
+            ->post("/api/workforce/onboarding-files/{$id}/dpae", $body);
+        foreach (['infected' => \App\Core\Documents\Scanning\SimulatedScanner::EICAR, 'scan_failed' => \App\Core\Documents\Scanning\SimulatedScanner::FAILURE_MARKER] as $key => $content) {
+            $post(['declared_on' => '2026-12-14', 'proof' => UploadedFile::fake()->createWithContent('accuse.pdf', $content)])
+                ->assertUnprocessable()->assertJsonPath('message', __("scanned_upload.$key"));
+        }
+        config(['documents.scanner.driver' => 'none']);
+        $this->assertFalse($this->api($this->hr, 'GET', "/workforce/onboarding-files/{$id}/file")->json('dpae.proof_upload_available'));
+        $post(['declared_on' => '2026-12-14', 'proof' => UploadedFile::fake()->create('accuse.pdf', 20, 'application/pdf')])
+            ->assertUnprocessable()->assertJsonPath('message', __('scanned_upload.unavailable'));
+        $this->assertSame(0, \App\Modules\Workforce\Onboarding\Dpae\DpaeRecord::count(), 'nothing recorded');
+        $this->assertSame([], Storage::disk('local')->allFiles('workforce/dpae'));
+        $this->assertSame([], Storage::disk('quarantine')->allFiles());
+
+        // a statement recorded before the analysis : shown as such, its proof kept, never downloaded nor exported
+        $inv = OnboardingInvitation::withoutGlobalScopes()->findOrFail($id);
+        Storage::disk('local')->put("workforce/dpae/{$this->a->id}/{$inv->employee_id}/old.pdf", '%PDF-1.4 fictif');
+        $old = \App\Modules\Workforce\Onboarding\Dpae\DpaeRecord::query()->create(['company_id' => $this->a->id, 'employee_id' => $inv->employee_id,
+            'onboarding_invitation_id' => $id, 'declared_on' => '2026-12-14', 'proof_path' => "workforce/dpae/{$this->a->id}/{$inv->employee_id}/old.pdf", 'actor_id' => $this->hr->id]);
+        $this->assertSame('not_scanned', $this->api($this->hr, 'GET', "/workforce/onboarding-files/{$id}/file")->json('dpae.current.proof_status'));
+        $this->actingAs($this->hr)->withHeaders(['X-Company-Id' => $this->a->id, 'Accept' => 'application/json'])->get("/api/workforce/onboarding-files/{$id}/dpae/{$old->id}/proof")->assertNotFound();
+        Storage::disk('local')->assertExists($old->proof_path);
+
+        config(['documents.scanner.driver' => 'simulated']);
+        $res = $post(['declared_on' => '2026-12-14', 'note' => 'Accusé analysé déposé à nouveau', 'proof' => UploadedFile::fake()->create('accuse.pdf', 20, 'application/pdf')])->assertOk();
+        $this->assertSame(['clean', 'not_scanned'], array_column($res->json('dpae.history'), 'proof_status'));
+        $new = \App\Modules\Workforce\Onboarding\Dpae\DpaeRecord::query()->latest('id')->firstOrFail();
+        $this->assertSame('simulated', $new->proof_scan_engine);
+        $this->actingAs($this->hr)->withHeaders(['X-Company-Id' => $this->a->id])->get("/api/workforce/onboarding-files/{$id}/dpae/{$new->id}/proof")->assertOk();
+        \Carbon\Carbon::setTestNow();
+    }
 }

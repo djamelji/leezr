@@ -20,9 +20,15 @@ class DsnGatewayReturn extends Model
     protected $table = 'workforce_dsn_gateway_returns';
 
     protected $fillable = ['company_id', 'dsn_declaration_id', 'kind', 'late', 'source', 'gateway_status', 'decision', 'reference',
-        'report_path', 'proof_path', 'note', 'actor_id', 'received_at'];
+        'report_path', 'proof_path', 'proof_scan_engine', 'proof_scanned_at', 'note', 'actor_id', 'received_at'];
 
-    protected $casts = ['late' => 'boolean', 'received_at' => 'datetime'];
+    protected $casts = ['late' => 'boolean', 'received_at' => 'datetime', 'proof_scanned_at' => 'datetime'];
+
+    /** M-D.2 — an operator's decision counts only with a proof the antivirus declared clean (recorded with the row) */
+    public function proofCleared(): bool
+    {
+        return $this->proof_path !== null && $this->proof_scanned_at !== null;
+    }
 
     protected static function booted(): void
     {

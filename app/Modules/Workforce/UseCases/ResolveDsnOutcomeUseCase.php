@@ -5,7 +5,6 @@ namespace App\Modules\Workforce\UseCases;
 use App\Core\Audit\AuditLogger;
 use App\Core\Models\Company;
 use App\Core\Storage\StoragePurpose;
-use App\Core\Storage\TenantStorage;
 use App\Core\Workforce\Dsn\DsnGatewayReturn;
 use App\Core\Workforce\Dsn\Gateway\DsnPollingInterface;
 use App\Core\Workforce\Dsn\Gateway\DsnGatewayInterface;
@@ -48,8 +47,9 @@ class ResolveDsnOutcomeUseCase
         }
 
         $company = Company::query()->findOrFail($declaration->company_id);
-        $stored = app(TenantStorage::class)->putFile($company, 'local', "workforce/dsn/resolutions/{$declaration->company_id}/{$declaration->id}",
-            $proof, 'dsn', StoragePurpose::SystemMandatory);
+        // M-D.2 — the proof is analysed BEFORE anything is decided : infected, failed or unanalysable → no decision at all
+        $stored = \App\Core\Documents\Scanning\ScannedUpload::store($company, $proof, "workforce/dsn/resolutions/{$declaration->company_id}/{$declaration->id}",
+            'dsn', StoragePurpose::SystemMandatory, ['type' => 'dsn_declaration', 'id' => (string) $declaration->id, 'actor' => $actorId, 'label' => 'dsn_resolution']);
 
         return DB::transaction(function () use ($declaration, $actorId, $decision, $stored, $note, $reference) {
             // re-read under lock : two operators deciding at once — the second one is refused, never two decisions
@@ -60,7 +60,7 @@ class ResolveDsnOutcomeUseCase
 
             $row = DsnGatewayReturn::record($fresh, 'resolution', ['source' => 'operator', 'decision' => $decision,
                 'gateway_status' => $fresh->gateway_status, 'reference' => $reference ? mb_substr($reference, 0, 120) : null,
-                'proof_path' => $stored->path, 'note' => mb_substr(trim($note), 0, 2000), 'actor_id' => $actorId]);
+                'proof_path' => $stored['path'], 'proof_scan_engine' => $stored['engine'], 'proof_scanned_at' => $stored['scanned_at'], 'note' => mb_substr(trim($note), 0, 2000), 'actor_id' => $actorId]);
 
             app(AuditLogger::class)->logCompany(companyId: $fresh->company_id, action: 'dsn_declaration.outcome_resolved', targetType: 'dsn_declaration',
                 targetId: (string) $fresh->id, options: ['actorId' => $actorId, 'metadata' => ['category' => 'workforce.dsn', 'decision' => $decision,

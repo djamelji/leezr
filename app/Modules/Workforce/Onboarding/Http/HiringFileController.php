@@ -58,7 +58,7 @@ class HiringFileController
         $company = $request->attributes->get('company');
         $inv = (new OnboardingInvitationService($company, $request->user()))->find($id);
         $row = DpaeRecord::query()->where('company_id', $company->id)->where('employee_id', $inv->employee_id)->findOrFail($record);
-        abort_unless(Storage::disk('local')->exists($row->proof_path), 404);
+        abort_unless($row->proof_scanned_at !== null && Storage::disk('local')->exists($row->proof_path), 404); // M-D.2 : never an unanalysed proof
 
         return Storage::disk('local')->download($row->proof_path, 'dpae-'.$row->id.'.'.pathinfo($row->proof_path, PATHINFO_EXTENSION));
     }

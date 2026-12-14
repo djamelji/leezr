@@ -119,11 +119,11 @@ final class PayrollExtract implements DataExtractProvider
             new DatasetDefinition(key: 'workforce_payroll:dsn_returns', scope: 'company', order: 412, format: 'csv', paths: ['workforce/payroll/dsn_returns.csv', 'workforce/payroll/dsn_returns/*'],
                 columns: self::DSN_RETURN_COLUMNS, sensitivity: 'confidential', permission: 'workforce.payroll_export', tables: ['workforce_dsn_gateway_returns'], withFiles: true,
                 sourceColumns: ['workforce_dsn_gateway_returns' => ['id', 'dsn_declaration_id', 'kind', 'late', 'source', 'gateway_status', 'decision', 'reference', 'note',
-                    'report_path', 'proof_path', 'actor_id', 'received_at', 'created_at']],
+                    'report_path', 'proof_path', 'proof_scanned_at', 'actor_id', 'received_at', 'created_at']],
                 columnTypes: ['return_id,declaration_id' => 'integer', 'late' => 'boolean', 'kind,source' => 'code', 'gateway_status,decision,report_file_status,proof_file_status' => 'code?',
                     'reference,report_file,proof_file' => 'identifier?', 'note,actor' => 'text?', 'received_at' => 'datetime_utc', 'created_at' => 'datetime_utc?'],
                 references: ['declaration_id' => 'workforce/payroll/dsn_declarations.csv#declaration_id'],
-                excludedColumns: ['workforce_dsn_gateway_returns' => self::TENANT],
+                excludedColumns: ['workforce_dsn_gateway_returns' => self::TENANT + ['proof_scan_engine' => 'technical antivirus data']],
                 produce: fn (Company $c, ExtractSink $sink) => self::produceDsnReturns($c, $sink)),
             // P1c-6 (ADR-980) — the full context of each calculation : CONFIDENTIAL, for who reads pay AND calculations (the right
             // every calculation screen requires, routes /workforce/payroll/*/calculations : payroll_prepare)
@@ -254,12 +254,14 @@ final class PayrollExtract implements DataExtractProvider
 
             return [$state === FileInclusion::INCLUDED ? $target : '', $state];
         };
-        $sink->csv('workforce/payroll/dsn_returns.csv', 'payroll_dsn_returns', self::DSN_RETURN_COLUMNS, (function () use ($id, $user, $file) {
+        $sink->csv('workforce/payroll/dsn_returns.csv', 'payroll_dsn_returns', self::DSN_RETURN_COLUMNS, (function () use ($id, $user, $file, $files) {
             foreach (DB::table('workforce_dsn_gateway_returns')->where('company_id', $id)->orderBy('id')->cursor() as $r) {
                 $dir = "workforce/payroll/dsn_returns/{$r->id}/";
                 [$report, $reportState] = $file($r->report_path, $dir.'report_'.basename((string) $r->report_path));
-                [$proof, $proofState] = $file($r->proof_path, $dir.'proof_'.basename((string) $r->proof_path));
-                yield ['return_id' => $r->id, 'declaration_id' => $r->dsn_declaration_id, 'kind' => $r->kind, 'late' => (bool) $r->late, 'source' => $r->source,
+                // M-D.2 : a proof without antivirus verdict is never delivered (counted as withheld by policy)
+                [$proof, $proofState] = $r->proof_path && ! $r->proof_scanned_at ? ['', $files->withhold(FileInclusion::POLICY)]
+                    : $file($r->proof_path, $dir.'proof_'.basename((string) $r->proof_path));
+                yield ['return_id' => $r->id, 'declaration_id' => $r->dsn_declaration_id, 'kind' => $r->kind, 'late' => $r->late ? 'yes' : 'no', 'source' => $r->source, // M-D.2 : the archive's boolean
                     'gateway_status' => $r->gateway_status, 'decision' => $r->decision, 'reference' => $r->reference, 'note' => $r->note,
                     'report_file' => $report, 'report_file_status' => $reportState, 'proof_file' => $proof, 'proof_file_status' => $proofState,
                     'actor' => $user($r->actor_id), 'received_at' => $r->received_at, 'created_at' => $r->created_at];

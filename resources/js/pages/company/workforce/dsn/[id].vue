@@ -480,8 +480,12 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
       <VCardText>
         <VAlert v-if="returns?.resolvable" type="warning" variant="tonal" class="mb-4" data-test="dsn-outcome-to-establish">
           {{ $t('dsn.returns.toEstablish') }}
+          <!-- M-D.2 : no antivirus configured → no proof accepted, so no decision possible (said, never hidden) -->
+          <div v-if="!returns.proof_upload_available" class="text-body-2 mt-2" data-test="dsn-proof-upload-unavailable">
+            {{ $t('dsn.returns.proofUploadUnavailable') }}
+          </div>
           <template #append>
-            <VBtn color="warning" variant="elevated" size="small" data-test="dsn-resolve-open" @click="resolution = { decision: null, note: '', reference: '', proof: null }; resolveDialog = true">
+            <VBtn color="warning" variant="elevated" size="small" :disabled="!returns.proof_upload_available" data-test="dsn-resolve-open" @click="resolution = { decision: null, note: '', reference: '', proof: null }; resolveDialog = true">
               {{ $t('dsn.returns.establish') }}
             </VBtn>
           </template>
@@ -497,8 +501,12 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
               </VChip>
               <span class="text-body-2 text-medium-emphasis">{{ formatDate(row.received_at) }}</span>
               <span v-if="row.actor" class="text-body-2 text-medium-emphasis">— {{ row.actor }}</span>
-              <VChip v-if="row.has_proof" size="x-small" variant="outlined" prepend-icon="tabler-paperclip">
+              <VChip v-if="row.has_proof && row.proof_status !== 'not_scanned'" size="x-small" variant="outlined" prepend-icon="tabler-paperclip">
                 {{ $t('dsn.returns.proofKept') }}
+              </VChip>
+              <!-- M-D.2 : recorded before the antivirus analysis — kept, never the basis of the outcome -->
+              <VChip v-if="row.proof_status === 'not_scanned'" size="x-small" color="warning" variant="tonal" prepend-icon="tabler-shield-question" :data-test="`dsn-proof-not-scanned-${row.id}`">
+                {{ $t('dsn.returns.proofNotScanned') }}
               </VChip>
             </div>
             <div v-if="row.reference" class="text-body-2 mt-1">

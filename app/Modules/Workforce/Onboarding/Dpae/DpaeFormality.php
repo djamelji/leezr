@@ -6,7 +6,7 @@ use App\Core\Audit\AuditLogger;
 use App\Core\Models\Company;
 use App\Core\Models\User;
 use App\Core\Storage\StoragePurpose;
-use App\Core\Storage\TenantStorage;
+use App\Core\Documents\Scanning\ScannedUpload;
 use App\Core\Workforce\Employee;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -39,10 +39,11 @@ final class DpaeFormality
         $view = fn (DpaeRecord $r) => ['id' => $r->id, 'declared_on' => $r->declared_on->toDateString(), 'reference' => $r->reference, 'note' => $r->note,
             'corrects_id' => $r->corrects_id, 'by' => $names[$r->actor_id] ?? null, 'at' => $r->created_at?->toIso8601String(),
             'proof_name' => basename((string) $r->proof_path),
+            'proof_status' => $r->proof_scanned_at ? 'clean' : 'not_scanned', // M-D.2 : recorded before the analysis — kept, never downloaded
             // a FACT, not a legal assessment : the stated day is after the hire date the file holds
             'after_hire_date' => $hire !== null && $r->declared_on->toDateString() > $hire];
 
-        return ['status' => $rows->isEmpty() ? 'to_do' : 'recorded', 'hire_date' => $hire,
+        return ['status' => $rows->isEmpty() ? 'to_do' : 'recorded', 'hire_date' => $hire, 'proof_upload_available' => ScannedUpload::available(),
             'current' => $rows->isEmpty() ? null : $view($rows->first()), 'history' => $rows->map($view)->values()->all()];
     }
 
@@ -53,7 +54,9 @@ final class DpaeFormality
         if ($declaredOn > now()->toDateString()) {
             throw new \DomainException(__('hiring_dpae.future_date'));
         }
-        $stored = app(TenantStorage::class)->putFile($company, 'local', "workforce/dpae/{$company->id}/{$employeeId}", $proof, 'documents', StoragePurpose::SystemMandatory);
+        // M-D.2 — analysed BEFORE anything is recorded : infected, failed or unanalysable → nothing recorded
+        $stored = ScannedUpload::store($company, $proof, "workforce/dpae/{$company->id}/{$employeeId}", 'documents', StoragePurpose::SystemMandatory,
+            ['type' => 'employee', 'id' => (string) $employeeId, 'actor' => $actorId, 'label' => 'dpae']);
 
         return DB::transaction(function () use ($company, $employeeId, $invitationId, $actorId, $declaredOn, $stored, $reference, $note) {
             // under lock : the statement it corrects is the one seen now, never a stale one
@@ -63,7 +66,7 @@ final class DpaeFormality
             }
             $row = DpaeRecord::query()->create(['company_id' => $company->id, 'employee_id' => $employeeId, 'onboarding_invitation_id' => $invitationId,
                 'declared_on' => $declaredOn, 'reference' => $reference !== null && trim($reference) !== '' ? mb_substr(trim($reference), 0, 120) : null,
-                'proof_path' => $stored->path, 'note' => $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 2000) : null,
+                'proof_path' => $stored['path'], 'proof_scan_engine' => $stored['engine'], 'proof_scanned_at' => $stored['scanned_at'], 'note' => $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 2000) : null,
                 'corrects_id' => $previous?->id, 'actor_id' => $actorId]);
             app(AuditLogger::class)->logCompany(companyId: $company->id, action: $previous ? 'hiring.dpae_corrected' : 'hiring.dpae_recorded', targetType: 'employee',
                 targetId: (string) $employeeId, options: ['actorId' => $actorId, 'metadata' => ['category' => 'workforce.hiring', 'record_id' => $row->id,

@@ -12457,7 +12457,9 @@
         "decision": "Choisissez ce que montre l'organisme.",
         "note": "Expliquez ce qui établit l'issue (10 caractères minimum).",
         "proof": "Joignez la preuve."
-      }
+      },
+      "proofUploadUnavailable": "Aucune analyse antivirus n'est configurée : une preuve ne peut pas être déposée, l'issue ne peut donc pas être établie pour l'instant.",
+      "proofNotScanned": "Preuve non analysée — décision non retenue"
     }
   },
   "workforceClock": {
@@ -21478,6 +21480,8 @@
     "reasonRequired": "Expliquez la correction (10 caractères minimum).",
     "futureDate": "La date ne peut pas être dans le futur.",
     "save": "Enregistrer",
-    "saved": "DPAE enregistrée."
+    "saved": "DPAE enregistrée.",
+    "uploadUnavailable": "Aucune analyse antivirus n'est configurée : le dépôt de preuve est indisponible. Aucun fichier n'est accepté sans analyse.",
+    "proofNotScanned": "Preuve non analysée"
   }
 }

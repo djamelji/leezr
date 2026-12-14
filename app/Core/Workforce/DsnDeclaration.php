@@ -351,7 +351,9 @@ class DsnDeclaration extends Model
             return null;
         }
         $last = \App\Core\Workforce\Dsn\DsnGatewayReturn::query()->where('company_id', $this->company_id)->where('dsn_declaration_id', $this->id)
-            ->where(fn ($q) => $q->where('kind', 'resolution')->orWhere(fn ($q) => $q->where('late', true)->whereIn('kind', ['cco', 'ban'])))
+            // M-D.2 : a resolution whose proof was not declared clean by the antivirus establishes nothing (kept, never deleted)
+            ->where(fn ($q) => $q->where(fn ($q) => $q->where('kind', 'resolution')->whereNotNull('proof_path')->whereNotNull('proof_scanned_at'))
+                ->orWhere(fn ($q) => $q->where('late', true)->whereIn('kind', ['cco', 'ban'])))
             ->orderByDesc('id')->first();
         if (! $last) {
             return null;

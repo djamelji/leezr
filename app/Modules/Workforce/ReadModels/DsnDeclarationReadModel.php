@@ -219,9 +219,12 @@ class DsnDeclarationReadModel
             'rows' => $rows->map(fn ($r) => ['id' => $r->id, 'kind' => $r->kind, 'late' => $r->late, 'source' => $r->source,
                 'gateway_status' => $r->gateway_status, 'decision' => $r->decision, 'reference' => $r->reference, 'note' => $r->note,
                 'has_report' => $r->report_path !== null, 'has_proof' => $r->proof_path !== null,
+                // M-D.2 : a proof without antivirus verdict (recorded before the analysis) is shown as such, never retained
+                'proof_status' => $r->proof_path === null ? null : ($r->proof_scanned_at ? 'clean' : 'not_scanned'),
                 'actor' => $r->actor_id ? ($names[$r->actor_id] ?? null) : null, 'received_at' => $r->received_at?->toIso8601String()])->values()->all(),
             'resolvable' => $declaration->outcomeToEstablish(),
             'established' => $declaration->establishedOutcome(),
+            'proof_upload_available' => \App\Core\Documents\Scanning\ScannedUpload::available(),
         ];
     }
 

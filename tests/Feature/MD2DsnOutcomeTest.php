@@ -36,6 +36,8 @@ class MD2DsnOutcomeTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        Storage::fake('quarantine');
+        config(['documents.scanner.driver' => 'simulated']); // M-D.2 : proofs go through the antivirus pipeline
         $this->seedDsnCompany();
         $this->seedFullPayrollFixtures();
     }
@@ -193,6 +195,53 @@ class MD2DsnOutcomeTest extends TestCase
     }
 
     // ── helpers ─────────────────────────────────────────────────────
+
+    public function test_a_proof_the_antivirus_refuses_or_cannot_analyse_decides_nothing(): void
+    {
+        $timedOut = $this->timedOut(real: true);
+        $useCase = app(ResolveDsnOutcomeUseCase::class);
+        $note = 'Le portail montre le dépôt avec un certificat de conformité.';
+        $cases = [['infected', \App\Core\Documents\Scanning\SimulatedScanner::EICAR], ['scan_failed', \App\Core\Documents\Scanning\SimulatedScanner::FAILURE_MARKER]];
+        foreach ($cases as [$key, $content]) {
+            try {
+                $useCase->resolve($timedOut, $this->user->id, 'received', UploadedFile::fake()->createWithContent('preuve.pdf', $content), $note);
+                $this->fail("a proof was accepted : $key");
+            } catch (\DomainException $e) {
+                $this->assertSame(__("scanned_upload.$key"), $e->getMessage());
+            }
+        }
+        config(['documents.scanner.driver' => 'none']);
+        try {
+            $useCase->resolve($timedOut, $this->user->id, 'received', UploadedFile::fake()->create('preuve.pdf', 20, 'application/pdf'), $note);
+            $this->fail('a proof was accepted unanalysed');
+        } catch (\DomainException $e) {
+            $this->assertSame(__('scanned_upload.unavailable'), $e->getMessage());
+        }
+        $this->assertNotContains('resolution', DsnGatewayReturn::historyOf($timedOut)->pluck('kind')->all(), 'no decision recorded');
+        $this->assertSame([], Storage::disk('local')->allFiles('workforce/dsn/resolutions'), 'no proof kept');
+        $this->assertSame([], Storage::disk('quarantine')->allFiles(), 'quarantine emptied');
+        $this->assertSame(2, CompanyAuditLog::where('action', 'proof.upload_refused')->count());
+        $this->assertTrue($timedOut->fresh()->outcomeToEstablish());
+    }
+
+    public function test_a_resolution_recorded_before_the_analysis_establishes_nothing_and_its_proof_is_kept_not_delivered(): void
+    {
+        $timedOut = $this->timedOut(real: true);
+        Storage::disk('local')->put('workforce/dsn/resolutions/'.$timedOut->company_id.'/'.$timedOut->id.'/old.pdf', '%PDF-1.4 fictif');
+        DsnGatewayReturn::record($timedOut, 'resolution', ['source' => 'operator', 'decision' => 'received', 'actor_id' => $this->user->id,
+            'proof_path' => 'workforce/dsn/resolutions/'.$timedOut->company_id.'/'.$timedOut->id.'/old.pdf', 'note' => 'Décision antérieure à l\'analyse']);
+        $fresh = $timedOut->fresh();
+        $this->assertNull($fresh->establishedOutcome(), 'an unanalysed proof is never the basis of a decision');
+        $this->assertTrue($fresh->outcomeToEstablish(), 'it can be established again, with an analysed proof');
+        $returns = \App\Modules\Workforce\ReadModels\DsnDeclarationReadModel::returns($fresh);
+        $this->assertSame('not_scanned', collect($returns['rows'])->firstWhere('kind', 'resolution')['proof_status']);
+        Storage::disk('local')->assertExists('workforce/dsn/resolutions/'.$timedOut->company_id.'/'.$timedOut->id.'/old.pdf'); // kept, never deleted
+
+        $row = app(ResolveDsnOutcomeUseCase::class)->resolve($fresh, $this->user->id, 'received', UploadedFile::fake()->create('preuve.pdf', 20, 'application/pdf'),
+            'Le portail montre le dépôt avec un certificat de conformité.');
+        $this->assertSame('simulated', $row->proof_scan_engine);
+        $this->assertSame('received', $timedOut->fresh()->establishedOutcome());
+    }
 
     private function exported(): DsnDeclaration
     {

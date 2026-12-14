@@ -118,6 +118,8 @@ return [
         'incident_files' => 'pièce d\'incident',
         'absence_files' => 'justificatif d\'absence',
         'expense_receipts' => 'justificatif de note de frais',
+        'dsn_return' => 'compte rendu ou preuve de résolution DSN', // M-D.2
+        'dpae' => 'preuve de DPAE',
     ],
     'exclusions' => [
         'security_secrets' => [

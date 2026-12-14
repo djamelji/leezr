@@ -114,6 +114,37 @@ class Adr981DsnHistoryArchiveTest extends TestCase
         $this->assertStringNotContainsString('current_run_key', ArchiveText::of($f));
     }
 
+    public function test_m_d2_a_resolution_proof_without_antivirus_verdict_is_never_delivered(): void
+    {
+        config(['data_extract.exposure' => ['workforce_payroll:payroll' => ['decision' => 'owner, test'], 'workforce_payroll:dsn' => ['decision' => 'owner, test'],
+            'workforce_payroll:dsn_returns' => ['decision' => 'owner, test'], 'workforce:dpae' => ['decision' => 'owner, test']]]);
+        $c = $this->company->id;
+        $employee = DB::table('workforce_employees')->insertGetId(['company_id' => $c, 'first_name' => 'Nadia', 'last_name' => 'Fictive', 'employee_number' => 'E-981',
+            'status' => 'active', 'hire_date' => '2026-02-01', 'created_at' => now(), 'updated_at' => now()]);
+        foreach (['scanned' => now(), 'unscanned' => null] as $name => $at) {
+            Storage::disk('local')->put("workforce/dpae/{$c}/{$employee}/{$name}.pdf", "%PDF-1.4 dpae {$name}");
+            DB::table('workforce_dpae_records')->insert(['company_id' => $c, 'employee_id' => $employee, 'declared_on' => '2026-01-30', 'reference' => "DPAE-{$name}",
+                'proof_path' => "workforce/dpae/{$c}/{$employee}/{$name}.pdf", 'proof_scanned_at' => $at, 'proof_scan_engine' => $at ? 'simulated' : null,
+                'actor_id' => $this->owner->id, 'created_at' => now()]);
+        }
+        foreach (['scanned' => now(), 'unscanned' => null] as $name => $at) {
+            Storage::disk('local')->put("workforce/dsn/resolutions/{$c}/{$this->chain[2]}/{$name}.pdf", "%PDF-1.4 {$name}");
+            DB::table('workforce_dsn_gateway_returns')->insert(['company_id' => $c, 'dsn_declaration_id' => $this->chain[2], 'kind' => 'resolution', 'source' => 'operator',
+                'decision' => 'received', 'proof_path' => "workforce/dsn/resolutions/{$c}/{$this->chain[2]}/{$name}.pdf", 'proof_scanned_at' => $at,
+                'proof_scan_engine' => $at ? 'simulated' : null, 'note' => "Résolution fictive {$name}", 'actor_id' => $this->owner->id, 'received_at' => now(), 'created_at' => now()]);
+        }
+        $f = $this->archive();
+        $rows = collect($this->keyed($f, 'workforce/payroll/dsn_returns.csv'))->keyBy('note');
+        $this->assertSame('included', $rows['Résolution fictive scanned']['proof_file_status']);
+        $this->assertArrayHasKey($rows['Résolution fictive scanned']['proof_file'], $f);
+        $this->assertSame(['excluded_by_policy', ''], [$rows['Résolution fictive unscanned']['proof_file_status'], $rows['Résolution fictive unscanned']['proof_file']]);
+        $this->assertStringNotContainsString('unscanned.pdf', implode("\n", array_keys($f)), 'never in the archive');
+        $dpae = collect($this->keyed($f, 'workforce/hr/dpae.csv'))->keyBy('reference');
+        $this->assertSame(['included', 'E-981'], [$dpae['DPAE-scanned']['proof_file_status'], $dpae['DPAE-scanned']['employee']]);
+        $this->assertArrayHasKey($dpae['DPAE-scanned']['proof_file'], $f);
+        $this->assertSame(['excluded_by_policy', ''], [$dpae['DPAE-unscanned']['proof_file_status'], $dpae['DPAE-unscanned']['proof_file']]);
+    }
+
     /** @return array<string, string> */
     private function archive(): array
     {

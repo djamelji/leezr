@@ -12453,7 +12453,9 @@
         "decision": "Choose what the organisation shows.",
         "note": "Explain what establishes the outcome (10 characters minimum).",
         "proof": "Attach the proof."
-      }
+      },
+      "proofUploadUnavailable": "No antivirus analysis is configured: no proof can be uploaded, so the outcome cannot be established for now.",
+      "proofNotScanned": "Proof not analysed — decision not retained"
     }
   },
   "workforceClock": {
@@ -21429,6 +21431,8 @@
     "reasonRequired": "Explain the correction (10 characters minimum).",
     "futureDate": "The date cannot be in the future.",
     "save": "Save",
-    "saved": "DPAE recorded."
+    "saved": "DPAE recorded.",
+    "uploadUnavailable": "No antivirus analysis is configured: proof upload is unavailable. No file is accepted unanalysed.",
+    "proofNotScanned": "Proof not analysed"
   }
 }

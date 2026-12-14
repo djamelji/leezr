@@ -81,6 +81,7 @@ const proof = r => openApiFile(`/workforce/onboarding-files/${props.fileId}/dpae
         <VBtn
           :variant="correction ? 'tonal' : 'flat'"
           :prepend-icon="correction ? 'tabler-edit' : 'tabler-file-certificate'"
+          :disabled="!dpae.proof_upload_available"
           data-test="hiring-dpae-open"
           @click="openDialog"
         >
@@ -89,6 +90,17 @@ const proof = r => openApiFile(`/workforce/onboarding-files/${props.fileId}/dpae
       </template>
     </VCardItem>
     <VCardText>
+      <!-- M-D.2 : no antivirus configured → no proof accepted (said, never hidden) -->
+      <VAlert
+        v-if="!dpae.proof_upload_available"
+        type="info"
+        variant="tonal"
+        density="compact"
+        class="mb-3"
+        data-test="hiring-dpae-upload-unavailable"
+      >
+        {{ t('hiringDpae.uploadUnavailable') }}
+      </VAlert>
       <VAlert
         v-if="dpae.status === 'to_do'"
         type="warning"
@@ -132,7 +144,18 @@ const proof = r => openApiFile(`/workforce/onboarding-files/${props.fileId}/dpae
             :subtitle="r.note || (r.corrects_id ? '' : t('hiringDpae.firstStatement'))"
           >
             <template #append>
+              <VChip
+                v-if="r.proof_status === 'not_scanned'"
+                size="small"
+                color="warning"
+                variant="tonal"
+                prepend-icon="tabler-shield-question"
+                :data-test="`hiring-dpae-not-scanned-${r.id}`"
+              >
+                {{ t('hiringDpae.proofNotScanned') }}
+              </VChip>
               <VBtn
+                v-else
                 size="small"
                 variant="text"
                 prepend-icon="tabler-paperclip"
