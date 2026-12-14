@@ -135,3 +135,14 @@ Each lot:
 - E2E recipe `mc2-company-record` 5/5.
 - Non-regression: P2 3/3, P3 2/2 (fresh clone), P4, M-C.1 7/7.
 - Captures: `docs/bmad/M-C-captures/before` (old build) and `after`.
+
+**M-C.3 — navigation (NavBuilder + manifests remain the source)**
+- 5 groups, 10 entries for a super_admin: Cockpit (Dashboard, Messaging, Live Cockpit) · Clients (Companies, Communications) · Finance (Billing) · Governance (Catalog) · System (Access, Operations, Settings).
+- Settings joins System. The single-entry "Configuration" group is removed.
+- Contract templates become a Catalog › Trades tab, next to the job domains.
+- The users of every company leave Companies for Access › People (`view_company_users`, which now also opens Access).
+- Live Cockpit: already a single entry (ADR-967.9), unchanged (DM/LC maintenance only).
+- **Markets stay in Settings › International.** That is the owner's decision ADR-962.63; the move to Catalog proposed in §2 is withdrawn.
+- Old addresses redirected: `/platform/contract-templates`, `/platform/companies?tab=members`, `/platform/billing/ledger`; `/platform/markets` is kept.
+- E2E recipe `mc3-navigation` 4/4 (counts, tabs, old addresses, `view_company_users`-only reader).
+- Cumulative M-C.1 + M-C.2 + M-C.3 run: 16/16.
