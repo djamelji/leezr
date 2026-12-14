@@ -18774,7 +18774,9 @@
     "acquisitionFromHint": "Le mois depuis lequel votre accord ou votre organisation ouvre ce droit (peut précéder aujourd’hui) : les mois écoulés depuis cette date sont crédités une seule fois.",
     "entitlementHint": "Le nombre de jours par an prévu par votre accord ou votre organisation du temps de travail. 0 = aucun jour acquis. Une modification s'applique aux mois suivants, sans réécrire les soldes.",
     "entitlementToReview": "Ce nombre de jours vient de l'ancienne proposition de Leezr et n'a jamais été confirmé par l'entreprise. Les soldes déjà acquis ne sont pas modifiés : vérifiez le chiffre de votre accord puis enregistrez pour le confirmer ou le corriger.",
-    "entitlementToReviewShort": "Nombre de jours à confirmer (jamais décidé)"
+    "entitlementToReviewShort": "Nombre de jours à confirmer (jamais décidé)",
+    "entitlementRequired": "Indiquez le nombre de jours prévu par votre accord (0 si aucun jour n'est acquis).",
+    "entitlementToDecideShort": "À renseigner"
   },
   "a11y": {
     "skipToContent": "Aller au contenu"

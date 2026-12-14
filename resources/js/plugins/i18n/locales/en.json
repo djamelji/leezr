@@ -18745,7 +18745,9 @@
     "acquisitionFromHint": "The month your agreement or organisation opens this right from (may precede today): the months elapsed since then are credited once.",
     "entitlementHint": "The number of days per year set by your agreement or working-time organisation. 0 = no day acquired. A change applies to the following months, balances are not rewritten.",
     "entitlementToReview": "This number of days comes from Leezr's former proposal and was never confirmed by the company. Balances already acquired are not changed: check your agreement's figure, then save to confirm or correct it.",
-    "entitlementToReviewShort": "Number of days to confirm (never decided)"
+    "entitlementToReviewShort": "Number of days to confirm (never decided)",
+    "entitlementRequired": "Enter the number of days set by your agreement (0 if none is acquired).",
+    "entitlementToDecideShort": "To state"
   },
   "a11y": {
     "skipToContent": "Skip to content"

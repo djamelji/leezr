@@ -531,10 +531,21 @@ const openEditType = leaveType => {
   isTypeDrawerOpen.value = true
 }
 
+// M-D.1 — an agreement type (RTT…) : its figure is the Company's ; still to decide, it is asked before anything is sent
+const entitlementError = ref([])
+
+watch(() => typeFormData.value.annual_entitlement_days, () => { entitlementError.value = [] })
+
 const submitLeaveType = async () => {
   // ADR-910 R3 (GA-10) — a policy is a DECISION : the category and the document rule are chosen, never left to a default
   if (!typeFormData.value.policy?.category || !typeFormData.value.policy?.justification_policy) {
     toast(t('policyReview.chooseFirst'), 'warning')
+
+    return
+  }
+  if (editingType.value?.policy_review?.entitlement?.status === 'to_decide' && (typeFormData.value.annual_entitlement_days === null || typeFormData.value.annual_entitlement_days === '')) {
+    entitlementError.value = [t('policyReview.entitlementRequired')]
+    document.querySelector('[data-test="leave-type-entitlement"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
 
     return
   }
@@ -1429,7 +1440,11 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
             <!-- Annual Days -->
             <template #item.annual_entitlement_hundredths="{ item }">
               <!-- ADR-824 : « — » pour un congé sans acquisition (« 0 jour » laissait croire à un droit nul) -->
-              {{ item.annual_entitlement_hundredths && item.accrual_mode !== 'none' ? formatDuration(item.annual_entitlement_hundredths) : '\u2014' }}
+              <!-- M-D.1 : an agreement type still to decide shows no figure (the stored one was never the Company's) -->
+              <span v-if="item.policy_review?.entitlement?.status === 'to_decide'" class="text-warning" :data-test="`entitlement-to-decide-${item.code}`">{{ $t('policyReview.entitlementToDecideShort') }}</span>
+              <template v-else>
+                {{ item.annual_entitlement_hundredths && item.accrual_mode !== 'none' ? formatDuration(item.annual_entitlement_hundredths) : '\u2014' }}
+              </template>
             </template>
 
             <!-- Requires Approval -->
@@ -1762,6 +1777,7 @@ if (Number(route.query.file)) { absenceFileId.value = Number(route.query.file); 
                 :disabled="!!editingType?.is_system && !editingType?.policy_review?.entitlement?.editable"
                 :label="$t('leaves.config.fields.annualDays')"
                 :hint="editingType?.policy_review?.entitlement ? $t('policyReview.entitlementHint') : $t('leaves.config.fields.annualDaysHint')"
+                :error-messages="entitlementError"
                 persistent-hint
                 type="number"
                 step="0.5"
