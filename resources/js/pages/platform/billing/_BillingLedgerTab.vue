@@ -3,12 +3,13 @@ import { billingLabel } from '@/utils/billingLabels'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatDate } from '@/utils/datetime'
 
+// M-C.2 (2026-12-14) — a company's ledger is read from its record (no identifier typed by hand) : the company is given
+const props = defineProps({ companyId: { type: [Number, String], required: true } })
 const { t, te } = useI18n()
 const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
 
-// ── Company selector ───────────────────────────────────
-const companyId = ref('')
+const companyId = computed(() => String(props.companyId))
 
 // ── Trial Balance ──────────────────────────────────────
 const balanceLoading = ref(false)
@@ -105,7 +106,7 @@ watch(companyId, val => {
     loadBalance()
     loadLedger()
   }
-})
+}, { immediate: true })
 
 // ── Helpers ────────────────────────────────────────────
 
@@ -136,26 +137,6 @@ const entryTypeColor = type => {
 
 <template>
   <div>
-    <!-- Company selector -->
-    <VCard class="mb-6">
-      <VCardText>
-        <VRow>
-          <VCol
-            cols="12"
-            md="4"
-          >
-            <AppTextField
-              v-model="companyId"
-              :label="t('platformBilling.ledger.companyId')"
-              type="number"
-              :placeholder="t('platformBilling.ledger.companyIdPlaceholder')"
-              density="compact"
-            />
-          </VCol>
-        </VRow>
-      </VCardText>
-    </VCard>
-
     <!-- ═══ Trial Balance ═══ -->
     <VCard class="mb-6">
       <VCardTitle class="d-flex align-center">
@@ -377,7 +358,10 @@ const entryTypeColor = type => {
                     <h6 class="text-subtitle-2 mb-2">
                       {{ t('platformBilling.labels.technicalDetails') }} · {{ item.entry_type }}
                     </h6>
-                    <pre class="text-caption bg-surface pa-3 rounded" style="max-height: 200px; overflow: auto;">{{ JSON.stringify(item.metadata || {}, null, 2) }}</pre>
+                    <pre
+                      class="text-caption bg-surface pa-3 rounded"
+                      style="max-height: 200px; overflow: auto;"
+                    >{{ JSON.stringify(item.metadata || {}, null, 2) }}</pre>
                     <div
                       v-if="item.correlation_id"
                       class="mt-2"

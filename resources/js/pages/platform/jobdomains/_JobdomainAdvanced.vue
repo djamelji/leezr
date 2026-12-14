@@ -3,6 +3,7 @@
 // configuration, compatibilité d'une société existante (lecture), configuration historique (lecture),
 // comparaison ancienne / nouvelle création (simulation annulée). Hors parcours courant.
 import { $platformApi } from '@/utils/platformApi'
+import CompanyJobdomainReport from '@/modules/platform-admin/jobdomains/CompanyJobdomainReport.vue'
 import { useAppToast } from '@/composables/useAppToast'
 
 const props = defineProps({ profile: { type: Object, required: true }, jobdomainId: { type: Number, required: true } })
@@ -16,10 +17,7 @@ const plan = ref(null)
 const planLoading = ref(false)
 const drafting = ref(null)
 const reportCompany = ref(null)
-const report = ref(null)
-const reportLoading = ref(false)
 const fromLegacy = ref(false)
-const companyReq = ref(null)
 
 const draftFromLegacy = async kind => {
   drafting.value = kind
@@ -37,19 +35,6 @@ const loadPlan = async () => {
   try { plan.value = await $platformApi(`/jobdomains/${id.value}/initialization-plan?from_legacy=${fromLegacy.value ? 1 : 0}`) }
   finally { planLoading.value = false }
 }
-const loadReport = async cid => {
-  report.value = null
-  if (!cid) return
-  reportLoading.value = true
-  try {
-    [report.value, companyReq.value] = await Promise.all([
-      $platformApi(`/companies/${cid}/jobdomain-compatibility`),
-      $platformApi(`/companies/${cid}/company-requirements`).catch(() => null),
-    ])
-  }
-  finally { reportLoading.value = false }
-}
-watch(reportCompany, loadReport)
 const counts = f => profile.value.compatibility.families[f].counts
 const classTone = { certain: 'text-success', partial: 'text-warning', legacy_only: 'text-info', preset_only: 'text-info' }
 </script>
@@ -142,79 +127,11 @@ const classTone = { certain: 'text-success', partial: 'text-warning', legacy_onl
         <AppSelect
           v-model="reportCompany"
           :items="profile.company_list.map(c => ({ value: c.id, title: `${c.name} (#${c.id})` }))"
-          :loading="reportLoading"
           clearable
           :label="t('jobdomainProfile.reportCompany')"
           data-test="jd-report-company"
         />
-        <template v-if="report">
-          <div class="d-flex flex-wrap gap-4 mt-4">
-            <div
-              v-for="(n, c) in report.summary"
-              :key="c"
-              class="jd-stat"
-            >
-              <div class="text-h5">
-                {{ n }}
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                {{ t(`jobdomainProfile.summary.${c}`) }}
-              </div>
-            </div>
-          </div>
-          <div class="jd-row mt-2">
-            <div class="flex-grow-1 text-body-2">
-              <div>{{ t('jobdomainProfile.reportPeople', report.people) }}</div>
-              <div v-if="report.people.position_role_pairs.length">
-                {{ t('jobdomainProfile.reportPairs') }} {{ report.people.position_role_pairs.map(p => `${p.pair} (${p.count})`).join(' · ') }}
-              </div>
-              <div>{{ t('jobdomainProfile.reportRequirements', { historical: report.requirements.historical, parallel: report.requirements.parallel_required, matches: report.requirements.matches, differences: report.requirements.differences }) }}</div>
-              <div v-if="report.modules.ambiguous.length">
-                {{ t('jobdomainProfile.reportModules', { list: report.modules.ambiguous.join(', ') }) }}
-              </div>
-            </div>
-          </div>
-          <VAlert
-            type="info"
-            variant="tonal"
-            density="compact"
-            class="mt-2"
-          >
-            {{ t('jobdomainProfile.reportGuarantee') }}
-          </VAlert>
-          <template v-if="companyReq">
-            <div
-              class="text-overline mt-4"
-              data-test="jd-company-requirements"
-            >
-              {{ t('jobdomainProfile.companyReqTitle') }}
-            </div>
-            <div class="text-body-2 text-medium-emphasis mb-1">
-              {{ companyReq.legal_representative ? t('jobdomainProfile.legalRep', { name: companyReq.legal_representative.name }) : t('jobdomainProfile.legalRepNone') }}
-            </div>
-            <div
-              v-for="it in companyReq.items"
-              :key="it.subject + it.kind + it.code"
-              class="jd-row"
-            >
-              <div class="flex-grow-1">
-                <div class="text-body-2">
-                  {{ it.label }}<span
-                    v-if="it.required"
-                    class="text-error"
-                  > *</span> · {{ t(`presetEditor.subject.${it.subject}`) }} · {{ it.kind === 'document' ? t('presetEditor.document') : t('presetEditor.field') }}
-                </div>
-                <div class="text-body-2 text-medium-emphasis">
-                  {{ t('jobdomainProfile.why') }} {{ it.sources.map(src => src.type === 'registry' ? `${src.source} ${src.ref || ''} ${src.version ? 'v' + src.version : ''}`.trim() : t('jobdomainProfile.historicalActivation')).join(' · ') }}
-                </div>
-              </div>
-              <AppStatusText
-                :tone="it.state === 'provided' ? 'success' : (it.required ? 'warning' : 'info')"
-                :text="t(`jobdomainProfile.reqState.${it.state}`)"
-              />
-            </div>
-          </template>
-        </template>
+        <CompanyJobdomainReport :company-id="reportCompany" />
       </VCardText>
     </VCard>
 

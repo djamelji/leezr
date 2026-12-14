@@ -3,6 +3,9 @@ import { usePlatformSupportStore } from '@/modules/platform-admin/support/suppor
 import { formatDate } from '@/utils/datetime'
 
 // Sub-component — no definePage — hub: platform/communications/[tab].vue
+// M-C.2 (2026-12-14) — also the Company record's Support tab : given a company, its tickets only (same list, same
+// ticket page), without the platform-wide SLA figures nor a company column
+const props = defineProps({ companyId: { type: [Number, String], default: null } })
 
 const { t } = useI18n()
 const router = useRouter()
@@ -16,7 +19,7 @@ const page = ref(1)
 const headers = computed(() => [
   { title: '#', key: 'id', width: 60 },
   { title: t('support.subject'), key: 'subject' },
-  { title: t('support.company'), key: 'company.name', width: 160 },
+  ...(props.companyId ? [] : [{ title: t('support.company'), key: 'company.name', width: 160 }]),
   { title: t('support.status'), key: 'status', width: 140 },
   { title: t('support.priority'), key: 'priority', width: 120 },
   { title: t('support.sla'), key: 'sla_status', width: 140, sortable: false },
@@ -89,6 +92,8 @@ const formatHours = hours => {
 const loadTickets = () => {
   const params = { page: page.value }
 
+  if (props.companyId) params.company_id = props.companyId
+
   if (statusFilter.value) params.status = statusFilter.value
   if (priorityFilter.value) params.priority = priorityFilter.value
   if (search.value) params.search = search.value
@@ -107,7 +112,7 @@ watch([statusFilter, priorityFilter, search], () => {
 })
 
 onMounted(() => {
-  store.fetchMetrics()
+  if (!props.companyId) store.fetchMetrics()
   loadTickets()
 })
 </script>
@@ -116,7 +121,7 @@ onMounted(() => {
   <div>
     <!-- SLA KPI Cards -->
     <VRow
-      v-if="store.metrics"
+      v-if="store.metrics && !companyId"
       class="mb-4"
     >
       <VCol

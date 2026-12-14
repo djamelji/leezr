@@ -11,7 +11,8 @@ import { usePlatformAuditStore } from '@/modules/platform-admin/audit/audit.stor
 import { formatDateTime } from '@/utils/datetime'
 
 // ADR-962.36 — opened on one company from its page (`company-id`) ; the filter can be cleared
-const props = defineProps({ companyId: { type: Number, default: null } })
+// M-C.2 : `embedded` — inside the Company record's Log tab : the company is fixed (no chip to clear, no company column)
+const props = defineProps({ companyId: { type: Number, default: null }, embedded: { type: Boolean, default: false } })
 const router = useRouter()
 const route = useRoute()
 const clearCompany = () => router.replace({ query: { ...route.query, company: undefined } })
@@ -33,7 +34,7 @@ const severityOptions = [
 
 const headers = computed(() => [
   { title: t('audit.timestamp'), key: 'created_at', width: '180px' },
-  { title: t('audit.companyId'), key: 'company_id', width: '100px' },
+  ...(props.embedded ? [] : [{ title: t('audit.companyId'), key: 'company_id', width: '100px' }]),
   { title: t('audit.action'), key: 'action' },
   { title: t('audit.actorType'), key: 'actor_type', width: '100px' },
   { title: t('audit.target'), key: 'target_type', width: '120px' },
@@ -82,7 +83,7 @@ const actionOptions = computed(() => [
 <template>
   <section>
     <VChip
-      v-if="companyId"
+      v-if="companyId && !embedded"
       closable
       color="primary"
       variant="tonal"

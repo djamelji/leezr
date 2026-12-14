@@ -25,6 +25,7 @@ export const redirects = [
   // ADR-962.2 — tabbed hubs reached without a tab (invoice back button, payment notification) land on their default tab, never a 404
   { path: '/platform/billing', redirect: '/platform/billing/overview' },
   { path: '/platform/settings', redirect: '/platform/settings/general' },
+  { path: '/platform/billing/ledger', redirect: '/platform/companies' }, // M-C.2 : a company's ledger is read from its record (Abonnement et facturation)
   { path: '/platform/settings/billing', redirect: '/platform/billing/settings' }, // ADR-962.46 : billing settings moved to Facturation › Configuration
   { path: '/platform/markets', redirect: '/platform/settings/markets' }, // ADR-962.63 : Markets back in Paramètres (the ADR-962.62 address kept)
   { path: '/platform/messaging/notifications', redirect: '/platform/account/inbox' }, // ADR-962.61 : « Mes notifications » in Mon compte

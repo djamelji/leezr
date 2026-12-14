@@ -11,7 +11,6 @@ import BillingCouponsTab from './_BillingCouponsTab.vue'
 import BillingWalletsTab from './_BillingWalletsTab.vue'
 import BillingForensicsTab from './_BillingForensicsTab.vue'
 import BillingGovernanceTab from './_BillingGovernanceTab.vue'
-import BillingLedgerTab from './_BillingLedgerTab.vue'
 import BillingRecovery from './_BillingRecovery.vue'
 import BillingReconciliationTab from './_BillingReconciliationTab.vue'
 import BillingTariffReviewTab from './_BillingTariffReviewTab.vue'
@@ -56,7 +55,6 @@ const tabs = computed(() => [
   { title: t('platformBilling.tabs.wallets'), icon: 'tabler-wallet', tab: 'wallets', group: 'operations' },
   { title: t('platformBilling.tabs.forensics'), icon: 'tabler-history', tab: 'forensics', group: 'control' },
   { title: t('platformBilling.tabs.governance'), icon: 'tabler-shield-check', tab: 'governance', group: 'control' },
-  { title: t('platformBilling.tabs.ledger'), icon: 'tabler-book', tab: 'ledger', group: 'control' },
   { title: t('platformBilling.tabs.recovery'), icon: 'tabler-first-aid-kit', tab: 'recovery', group: 'to_handle' },
   { title: t('platformBilling.tabs.reconciliation'), icon: 'tabler-scale', tab: 'reconciliation', group: 'control' },
   { title: t('platformBilling.tabs.tariffReview'), icon: 'tabler-shield-dollar', tab: 'tariff-review', group: 'to_handle', permission: 'manage_billing' },
@@ -74,7 +72,7 @@ const GROUPS = [
   { key: 'overview', icon: 'tabler-layout-dashboard', order: ['overview'] },
   { key: 'to_handle', icon: 'tabler-bell-ringing', order: ['dunning', 'recovery', 'approvals', 'tariff-review'] },
   { key: 'operations', icon: 'tabler-file-invoice', order: ['invoices', 'payments', 'subscriptions', 'scheduled-debits', 'credit-notes', 'wallets'] },
-  { key: 'control', icon: 'tabler-shield-search', order: ['reconciliation', 'ledger', 'forensics', 'governance'] },
+  { key: 'control', icon: 'tabler-shield-search', order: ['reconciliation', 'forensics', 'governance'] }, // M-C.2 : a company's ledger is in its record
   { key: 'configuration', icon: 'tabler-adjustments', order: ['coupons'] }, // ADR-962.57 — Coupons directly ; settings via « Paramètres »
 ]
 
@@ -296,10 +294,6 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
 
       <VWindowItem value="governance">
         <BillingGovernanceTab />
-      </VWindowItem>
-
-      <VWindowItem value="ledger">
-        <BillingLedgerTab />
       </VWindowItem>
 
       <VWindowItem value="recovery">

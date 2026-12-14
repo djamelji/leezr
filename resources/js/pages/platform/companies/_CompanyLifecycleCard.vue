@@ -4,22 +4,24 @@ import { formatMoney } from '@/utils/money'
 
 // ADR-845 (Leezr 4.2 M8) — Platform supervision of a company's end of relationship : commercial / operational state,
 // open obligations. ADR-982 (P2-b) : the data extractions are followed in the company's Extractions tab (linked).
-const props = defineProps({ companyId: { type: [Number, String], required: true } })
-const { t, locale } = useI18n()
+// M-C.2 : the Company record reads the lifecycle once (header chips + this card) and passes it ; alone, the card loads it
+const props = defineProps({
+  companyId: { type: [Number, String], required: true },
+  lifecycle: { type: Object, default: undefined },
+})
 
-// P4 (D-P4-1) — the recovery deadline is shown explicitly, as it was frozen when the contract ended
-const date = d => (d ? new Date(d).toLocaleDateString(locale.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
-const life = ref(null)
+const { t } = useI18n()
+
+const own = ref(null)
+const life = computed(() => (props.lifecycle !== undefined ? props.lifecycle : own.value))
 const error = ref('')
 
-const STATE_COLOR = { active: 'success', trial: 'info', 'pending_payment': 'warning', 'payment_overdue': 'error', 'cancellation_scheduled': 'warning', ended: 'secondary', none: 'secondary' }
-
 const load = async () => {
-  try { life.value = await $platformApi(`/companies/${props.companyId}/lifecycle`); error.value = '' }
+  try { own.value = await $platformApi(`/companies/${props.companyId}/lifecycle`); error.value = '' }
   catch { error.value = t('companyClosure.loadError') }
 }
 
-onMounted(load)
+onMounted(() => { if (props.lifecycle === undefined) load() })
 </script>
 
 <template>
@@ -44,28 +46,7 @@ onMounted(load)
       </VAlert>
       <template v-if="life">
         <div class="d-flex flex-wrap gap-2 mb-4">
-          <VChip
-            :color="STATE_COLOR[life.commercial.state]"
-            label
-            data-testid="lifecycle-commercial"
-          >
-            {{ t('platformLifecycle.commercial') }} : {{ t(`companyClosure.states.${life.commercial.state}`) }}
-          </VChip>
-          <VChip
-            :color="life.operational.state === 'suspended' ? 'error' : 'success'"
-            label
-            data-testid="lifecycle-operational"
-          >
-            {{ t('platformLifecycle.operational') }} : {{ t(`platformLifecycle.operationalStates.${life.operational.state}`) }}
-          </VChip>
-          <VChip
-            v-if="life.closure"
-            :color="life.closure.phase === 'closed' ? 'secondary' : 'warning'"
-            label
-            data-testid="lifecycle-closure"
-          >
-            {{ t(`platformLifecycle.closure.${life.closure.phase}`, { date: date(life.closure.recovery_until), days: life.closure.days_left }) }}
-          </VChip>
+          <!-- M-C.2 : commercial / operational / closure chips sit in the record's header -->
           <VChip
             label
             color="secondary"

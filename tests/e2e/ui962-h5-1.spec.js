@@ -42,9 +42,13 @@ for (const device of ['desktop', 'mobile']) {
     await expect(page.locator('[data-test="companies-header"]')).toBeVisible({ timeout: 20000 })
     await expect(page.locator('.v-tab').filter({ hasText: /Logs|Journal/i })).toHaveCount(0)
 
+    // M-C.2 : the company's own log is read inside its record (Log tab, « Company log » source) ; the platform-wide
+    // journal still opens on one company from its address
     await page.goto(`/platform/companies/${companyId}/activity`, { waitUntil: 'load' })
-    await page.locator('[data-test="company-audit-link"]').click()
-    await page.waitForURL(new RegExp(`/platform/access/logs\\?scope=companies&company=${companyId}`))
+    await page.locator('[data-test="company-log-source-company"]').click()
+    await expect(page.locator('[data-test="audit-company-filter"]')).toHaveCount(0)
+    await expect(page.getByText(/Chargement des éléments|Loading items/)).toHaveCount(0, { timeout: 20000 })
+    await page.goto(`/platform/access/logs?scope=companies&company=${companyId}`, { waitUntil: 'load' })
     await expect(page.locator('[data-test="audit-company-filter"]')).toContainText(String(companyId))
     await expect(page.getByText(/Chargement des éléments|Loading items/)).toHaveCount(0, { timeout: 20000 })
     if (device === 'desktop') await shot(page, '2-journal-one-company')
@@ -69,12 +73,12 @@ test('menu : Accès sits under Système', async ({ page }) => {
   expect(system?.items?.map(i => i.key)).toContain('platform-access')
 })
 
-test('operator without view_audit_logs : company activity kept, no journal link, journal refused', async ({ page }) => {
+test('operator without view_audit_logs : company activity kept, no company log source, journal refused', async ({ page }) => {
   test.setTimeout(120000)
   await loginPlatform(page, OPERATOR, FIXTURE_PASSWORD)
   await page.goto(`/platform/companies/${companyId}/activity`, { waitUntil: 'load' })
   await page.waitForTimeout(2500)
-  await expect(page.locator('[data-test="company-audit-link"]')).toHaveCount(0)
+  await expect(page.locator('[data-test="company-log-source"]')).toHaveCount(0)
   await shot(page, '3-operator-company-activity')
   const status = await page.evaluate(async () => (await fetch('/api/platform/audit/companies', { credentials: 'include', headers: { Accept: 'application/json' } })).status)
 

@@ -5,6 +5,9 @@ import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDate } from '@/utils/datetime'
 
+// M-C.2 (2026-12-14) — two places, one component : Billing › Control runs the cross-company reconciliation ; a company's
+// accounting periods, financial freeze and drift history are read from its record (given company, no typed identifier)
+const props = defineProps({ companyId: { type: [Number, String], default: null } })
 const { t, te } = useI18n()
 const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
@@ -13,8 +16,7 @@ const { toast } = useAppToast()
 
 const canManage = computed(() => authStore.hasPermission('manage_billing'))
 
-// ── Company selector ───────────────────────────────────
-const companyId = ref('')
+const companyId = computed(() => (props.companyId ? String(props.companyId) : ''))
 
 // ── Reconciliation ─────────────────────────────────────
 const reconcileResult = ref(null)
@@ -111,6 +113,7 @@ const toggleFreeze = async () => {
     const data = await store.toggleFinancialFreeze(Number(companyId.value), !freezeState.value)
 
     freezeState.value = data.financial_freeze
+
     const key = data.financial_freeze
       ? 'platformBilling.governance.freezeEnabled'
       : 'platformBilling.governance.freezeDisabled'
@@ -159,32 +162,11 @@ watch(companyId, val => {
     loadDriftHistory()
     loadFreezeState()
   }
-})
-
+}, { immediate: true })
 </script>
 
 <template>
   <div>
-    <!-- Company selector -->
-    <VCard class="mb-6">
-      <VCardText>
-        <VRow>
-          <VCol
-            cols="12"
-            md="4"
-          >
-            <AppTextField
-              v-model="companyId"
-              :label="t('platformBilling.governance.companyId')"
-              type="number"
-              :placeholder="t('platformBilling.governance.companyIdPlaceholder')"
-              density="compact"
-            />
-          </VCol>
-        </VRow>
-      </VCardText>
-    </VCard>
-
     <!-- ═══ Reconciliation ═══ -->
     <VCard class="mb-6">
       <VCardTitle class="d-flex align-center">
@@ -281,7 +263,10 @@ watch(companyId, val => {
                 </template>
                 <VCard max-width="520">
                   <VCardText>
-                    <pre class="text-caption" style="max-height: 300px; overflow: auto;">{{ JSON.stringify(item.details || {}, null, 2) }}</pre>
+                    <pre
+                      class="text-caption"
+                      style="max-height: 300px; overflow: auto;"
+                    >{{ JSON.stringify(item.details || {}, null, 2) }}</pre>
                   </VCardText>
                 </VCard>
               </VMenu>
@@ -305,181 +290,187 @@ watch(companyId, val => {
       </VCardText>
     </VCard>
 
-    <!-- ═══ Financial Periods ═══ -->
-    <VCard class="mb-6">
-      <VCardTitle class="d-flex align-center">
-        <VIcon
-          icon="tabler-calendar-event"
-          class="me-2"
-        />
-        {{ t('platformBilling.governance.accountingPeriods') }}
-        <VSpacer />
-        <VBtn
-          v-if="canManage && companyId"
-          size="small"
-          color="primary"
-          variant="tonal"
-          @click="closePeriodDialog = true"
-        >
+    <!-- M-C.2 : the company's own periods, freeze and drift — only inside its record -->
+    <template v-if="companyId">
+      <!-- ═══ Financial Periods ═══ -->
+      <VCard class="mb-6">
+        <VCardTitle class="d-flex align-center">
           <VIcon
-            icon="tabler-lock"
-            class="me-1"
+            icon="tabler-calendar-event"
+            class="me-2"
           />
-          {{ t('platformBilling.governance.closePeriod') }}
-        </VBtn>
-      </VCardTitle>
-      <VCardText>
-        <div
-          v-if="!companyId"
-          class="text-center pa-4 text-disabled"
-        >
-          {{ t('platformBilling.governance.selectCompanyFirst') }}
-        </div>
-        <VDataTable
-          v-else
-          :headers="periodHeaders"
-          :items="store.financialPeriods"
-          :loading="periodsLoading"
-          density="compact"
-          :items-per-page="10"
-        >
-          <template #item.start_date="{ item }">
-            {{ formatDate(item.start_date) }}
-          </template>
-          <template #item.end_date="{ item }">
-            {{ formatDate(item.end_date) }}
-          </template>
-          <template #item.is_closed="{ item }">
-            <VChip
-              :color="item.is_closed ? 'error' : 'success'"
-              size="small"
-            >
-              {{ item.is_closed ? t('platformBilling.governance.closed') : t('platformBilling.governance.open') }}
-            </VChip>
-          </template>
-          <template #item.closed_at="{ item }">
-            {{ formatDate(item.closed_at) }}
-          </template>
-        </VDataTable>
-      </VCardText>
-    </VCard>
-
-    <!-- ═══ Financial Freeze ═══ -->
-    <VCard class="mb-6">
-      <VCardTitle class="d-flex align-center">
-        <VIcon
-          icon="tabler-snowflake"
-          class="me-2"
-        />
-        {{ t('platformBilling.governance.financialFreeze') }}
-      </VCardTitle>
-      <VCardText>
-        <div
-          v-if="!companyId"
-          class="text-center pa-4 text-disabled"
-        >
-          {{ t('platformBilling.governance.selectCompanyFirst') }}
-        </div>
-        <template v-else>
-          <VAlert
-            v-if="freezeState"
-            type="error"
+          {{ t('platformBilling.governance.accountingPeriods') }}
+          <VSpacer />
+          <VBtn
+            v-if="canManage && companyId"
+            size="small"
+            color="primary"
             variant="tonal"
-            class="mb-4"
+            @click="closePeriodDialog = true"
           >
-            {{ t('platformBilling.governance.freezeWarning') }}
-          </VAlert>
-          <VSwitch
-            v-if="canManage"
-            :model-value="freezeState"
-            :label="freezeState ? t('platformBilling.governance.frozen') : t('platformBilling.governance.unfrozen')"
-            :loading="freezeLoading"
-            color="error"
-            @update:model-value="toggleFreeze"
-          />
+            <VIcon
+              icon="tabler-lock"
+              class="me-1"
+            />
+            {{ t('platformBilling.governance.closePeriod') }}
+          </VBtn>
+        </VCardTitle>
+        <VCardText>
           <div
-            v-else
-            class="d-flex align-center gap-2"
+            v-if="!companyId"
+            class="text-center pa-4 text-disabled"
           >
-            <VChip :color="freezeState ? 'error' : 'success'">
-              {{ freezeState ? t('platformBilling.governance.frozen') : t('platformBilling.governance.unfrozen') }}
-            </VChip>
+            {{ t('platformBilling.governance.selectCompanyFirst') }}
           </div>
-        </template>
-      </VCardText>
-    </VCard>
+          <VDataTable
+            v-else
+            :headers="periodHeaders"
+            :items="store.financialPeriods"
+            :loading="periodsLoading"
+            density="compact"
+            :items-per-page="10"
+          >
+            <template #item.start_date="{ item }">
+              {{ formatDate(item.start_date) }}
+            </template>
+            <template #item.end_date="{ item }">
+              {{ formatDate(item.end_date) }}
+            </template>
+            <template #item.is_closed="{ item }">
+              <VChip
+                :color="item.is_closed ? 'error' : 'success'"
+                size="small"
+              >
+                {{ item.is_closed ? t('platformBilling.governance.closed') : t('platformBilling.governance.open') }}
+              </VChip>
+            </template>
+            <template #item.closed_at="{ item }">
+              {{ formatDate(item.closed_at) }}
+            </template>
+          </VDataTable>
+        </VCardText>
+      </VCard>
 
-    <!-- ═══ Drift History ═══ -->
-    <VCard>
-      <VCardTitle class="d-flex align-center">
-        <VIcon
-          icon="tabler-history"
-          class="me-2"
-        />
-        {{ t('platformBilling.governance.driftHistory') }}
-      </VCardTitle>
-      <VCardText>
-        <div
-          v-if="!companyId"
-          class="text-center pa-4 text-disabled"
-        >
-          {{ t('platformBilling.governance.selectCompanyFirst') }}
-        </div>
-        <div
-          v-else-if="store.driftHistory.length === 0 && !driftLoading"
-          class="text-center pa-4 text-disabled"
-        >
-          {{ t('platformBilling.governance.noDriftHistory') }}
-        </div>
-        <VTable
-          v-else
-          density="compact"
-        >
-          <thead>
-            <tr>
-              <th>{{ t('platformBilling.governance.date') }}</th>
-              <th>{{ t('platformBilling.governance.severity') }}</th>
-              <th>{{ t('platformBilling.governance.details') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="drift in store.driftHistory"
-              :key="drift.id"
+      <!-- ═══ Financial Freeze ═══ -->
+      <VCard class="mb-6">
+        <VCardTitle class="d-flex align-center">
+          <VIcon
+            icon="tabler-snowflake"
+            class="me-2"
+          />
+          {{ t('platformBilling.governance.financialFreeze') }}
+        </VCardTitle>
+        <VCardText>
+          <div
+            v-if="!companyId"
+            class="text-center pa-4 text-disabled"
+          >
+            {{ t('platformBilling.governance.selectCompanyFirst') }}
+          </div>
+          <template v-else>
+            <VAlert
+              v-if="freezeState"
+              type="error"
+              variant="tonal"
+              class="mb-4"
             >
-              <td>{{ formatDate(drift.created_at) }}</td>
-              <td>
-                <VChip
-                  :color="drift.severity === 'critical' ? 'error' : 'warning'"
-                  size="small"
-                >
-                  {{ bl('severity', drift.severity) }}
-                </VChip>
-              </td>
-              <td>
-                <VMenu location="start">
-                <template #activator="{ props: menuProps }">
-                  <VBtn
-                    v-bind="menuProps"
-                    size="x-small"
-                    variant="text"
-                    prepend-icon="tabler-code"
+              {{ t('platformBilling.governance.freezeWarning') }}
+            </VAlert>
+            <VSwitch
+              v-if="canManage"
+              :model-value="freezeState"
+              :label="freezeState ? t('platformBilling.governance.frozen') : t('platformBilling.governance.unfrozen')"
+              :loading="freezeLoading"
+              color="error"
+              @update:model-value="toggleFreeze"
+            />
+            <div
+              v-else
+              class="d-flex align-center gap-2"
+            >
+              <VChip :color="freezeState ? 'error' : 'success'">
+                {{ freezeState ? t('platformBilling.governance.frozen') : t('platformBilling.governance.unfrozen') }}
+              </VChip>
+            </div>
+          </template>
+        </VCardText>
+      </VCard>
+
+      <!-- ═══ Drift History ═══ -->
+      <VCard>
+        <VCardTitle class="d-flex align-center">
+          <VIcon
+            icon="tabler-history"
+            class="me-2"
+          />
+          {{ t('platformBilling.governance.driftHistory') }}
+        </VCardTitle>
+        <VCardText>
+          <div
+            v-if="!companyId"
+            class="text-center pa-4 text-disabled"
+          >
+            {{ t('platformBilling.governance.selectCompanyFirst') }}
+          </div>
+          <div
+            v-else-if="store.driftHistory.length === 0 && !driftLoading"
+            class="text-center pa-4 text-disabled"
+          >
+            {{ t('platformBilling.governance.noDriftHistory') }}
+          </div>
+          <VTable
+            v-else
+            density="compact"
+          >
+            <thead>
+              <tr>
+                <th>{{ t('platformBilling.governance.date') }}</th>
+                <th>{{ t('platformBilling.governance.severity') }}</th>
+                <th>{{ t('platformBilling.governance.details') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="drift in store.driftHistory"
+                :key="drift.id"
+              >
+                <td>{{ formatDate(drift.created_at) }}</td>
+                <td>
+                  <VChip
+                    :color="drift.severity === 'critical' ? 'error' : 'warning'"
+                    size="small"
                   >
-                    {{ t('platformBilling.labels.technicalDetails') }}
-                  </VBtn>
-                </template>
-                <VCard max-width="520">
-                  <VCardText>
-                    <pre class="text-caption" style="max-height: 300px; overflow: auto;">{{ JSON.stringify(drift.metadata || {}, null, 2) }}</pre>
-                  </VCardText>
-                </VCard>
-              </VMenu>
-              </td>
-            </tr>
-          </tbody>
-        </VTable>
-      </VCardText>
-    </VCard>
+                    {{ bl('severity', drift.severity) }}
+                  </VChip>
+                </td>
+                <td>
+                  <VMenu location="start">
+                    <template #activator="{ props: menuProps }">
+                      <VBtn
+                        v-bind="menuProps"
+                        size="x-small"
+                        variant="text"
+                        prepend-icon="tabler-code"
+                      >
+                        {{ t('platformBilling.labels.technicalDetails') }}
+                      </VBtn>
+                    </template>
+                    <VCard max-width="520">
+                      <VCardText>
+                        <pre
+                          class="text-caption"
+                          style="max-height: 300px; overflow: auto;"
+                        >{{ JSON.stringify(drift.metadata || {}, null, 2) }}</pre>
+                      </VCardText>
+                    </VCard>
+                  </VMenu>
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
+        </VCardText>
+      </VCard>
+    </template>
 
     <!-- ═══ Close Period Dialog ═══ -->
     <VDialog

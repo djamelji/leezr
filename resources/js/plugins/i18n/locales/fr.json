@@ -4490,6 +4490,45 @@
     "planChange": {
       "title": "Changer d'offre",
       "hint": "Choisissez la nouvelle offre : un aperçu chiffré (prorata, date d'effet, périodicité conservée) est présenté avant toute confirmation."
+    },
+    "financialControl": {
+      "title": "Contrôle financier",
+      "hint": "Écritures comptables, périodes clôturées, gel financier et écarts avec le prestataire de paiement pour cette entreprise.",
+      "ledger": "Grand livre",
+      "governance": "Périodes, gel et écarts"
+    },
+    "jobdomainReport": {
+      "title": "Domaine d'activité : compatibilité",
+      "hint": "Ce que le domaine d'activité attend de cette entreprise et ce qu'elle fournit déjà. Lecture seule : rien n'est appliqué."
+    },
+    "supportTab": "Assistance",
+    "logSource": {
+      "platform": "Actions Platform",
+      "company": "Journal de l'entreprise",
+      "label": "Source"
+    },
+    "membersAccessTab": "Membres et accès",
+    "disputes": {
+      "panel": "Litiges de paiement",
+      "none": "Aucun litige de paiement pour cette entreprise.",
+      "openedAt": "Ouvert le",
+      "amount": "Montant",
+      "state": "État",
+      "evidenceDue": "Preuves attendues avant",
+      "withdrawn": "Retenu",
+      "unknown": "État inconnu",
+      "status": {
+        "needs_response": "Réponse attendue",
+        "warning_needs_response": "Réponse attendue (alerte)",
+        "under_review": "En cours d'examen",
+        "warning_under_review": "En cours d'examen (alerte)",
+        "warning_closed": "Alerte close"
+      },
+      "outcome": {
+        "won": "Gagné",
+        "lost": "Perdu",
+        "warning_closed": "Alerte close"
+      }
     }
   },
   "platformCompanyUsers": {

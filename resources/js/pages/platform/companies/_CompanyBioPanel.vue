@@ -10,11 +10,7 @@ const props = defineProps({
   owner: { type: Object, default: null },
   membersCount: { type: Number, default: 0 },
   incompleteProfilesCount: { type: Number, default: 0 },
-  actionLoading: { type: Boolean, default: false },
-  canManage: { type: Boolean, default: true }, // ADR-834 : suspend / reactivate = manage_companies
 })
-
-const emit = defineEmits(['suspend', 'reactivate'])
 
 const { t, te } = useI18n()
 
@@ -213,35 +209,5 @@ const subscriptionStatus = computed(() => {
       </VList>
     </VCardText>
 
-    <VDivider />
-
-    <!-- Actions -->
-    <VCardActions
-      v-if="canManage"
-      class="justify-center pa-4"
-    >
-      <VBtn
-        v-if="company.status === 'active'"
-        color="warning"
-        variant="tonal"
-        :loading="actionLoading"
-        block
-        @click="emit('suspend')"
-      >
-        <VIcon icon="tabler-ban" class="me-1" />
-        {{ t('companies.suspend') }}
-      </VBtn>
-      <VBtn
-        v-else
-        color="success"
-        variant="tonal"
-        :loading="actionLoading"
-        block
-        @click="emit('reactivate')"
-      >
-        <VIcon icon="tabler-check" class="me-1" />
-        {{ t('companies.reactivate') }}
-      </VBtn>
-    </VCardActions>
   </VCard>
 </template>

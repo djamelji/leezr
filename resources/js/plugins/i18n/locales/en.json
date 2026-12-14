@@ -4490,6 +4490,45 @@
     "planChange": {
       "title": "Change plan",
       "hint": "Pick the new plan: a priced preview (proration, effective date, interval kept) is shown before anything is confirmed."
+    },
+    "financialControl": {
+      "title": "Financial control",
+      "hint": "Ledger entries, closed periods, financial freeze and payment provider drifts for this company.",
+      "ledger": "Ledger",
+      "governance": "Periods, freeze and drifts"
+    },
+    "jobdomainReport": {
+      "title": "Job domain: compatibility",
+      "hint": "What the job domain expects from this company and what it already provides. Read only: nothing is applied."
+    },
+    "supportTab": "Support",
+    "logSource": {
+      "platform": "Platform actions",
+      "company": "Company log",
+      "label": "Source"
+    },
+    "membersAccessTab": "Members & access",
+    "disputes": {
+      "panel": "Payment disputes",
+      "none": "No payment dispute for this company.",
+      "openedAt": "Opened on",
+      "amount": "Amount",
+      "state": "State",
+      "evidenceDue": "Evidence due by",
+      "withdrawn": "Withheld",
+      "unknown": "Unknown state",
+      "status": {
+        "needs_response": "Response needed",
+        "warning_needs_response": "Response needed (warning)",
+        "under_review": "Under review",
+        "warning_under_review": "Under review (warning)",
+        "warning_closed": "Warning closed"
+      },
+      "outcome": {
+        "won": "Won",
+        "lost": "Lost",
+        "warning_closed": "Warning closed"
+      }
     }
   },
   "platformCompanyUsers": {
