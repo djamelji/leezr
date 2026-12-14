@@ -7148,7 +7148,8 @@
         "profile_deleted": "Display profile deleted"
       }
     },
-    "actionCode": "Technical code"
+    "actionCode": "Technical code",
+    "detailsWithheld": "The details of this event stay with the company: they may contain confidential HR data."
   },
   "security": {
     "alertsTab": "Alerts",

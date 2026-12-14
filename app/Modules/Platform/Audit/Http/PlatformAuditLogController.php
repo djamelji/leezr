@@ -4,6 +4,7 @@ namespace App\Modules\Platform\Audit\Http;
 
 use App\Core\Audit\CompanyAuditLog;
 use App\Core\Audit\PlatformAuditLog;
+use App\Modules\Platform\Audit\PlatformCompanyAuditProjection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -89,7 +90,8 @@ class PlatformAuditLogController
         }
 
         $perPage = min((int) $request->query('per_page', 25), 100);
-        $logs = $query->paginate($perPage);
+        // M-C.1 : never the raw row — Platform reads a company's log through its explicit projection (HR details withheld)
+        $logs = $query->paginate($perPage)->through(fn (CompanyAuditLog $log) => PlatformCompanyAuditProjection::row($log));
 
         return response()->json($logs);
     }

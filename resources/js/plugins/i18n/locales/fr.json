@@ -7148,7 +7148,8 @@
         "profile_deleted": "Profil d'affichage supprimé"
       }
     },
-    "actionCode": "Code technique"
+    "actionCode": "Code technique",
+    "detailsWithheld": "Les détails de cet événement restent réservés à l'entreprise : ils peuvent contenir des données RH confidentielles."
   },
   "security": {
     "alertsTab": "Alertes",

@@ -153,10 +153,20 @@ const actionOptions = computed(() => [
           <tr>
             <td :colspan="columns.length">
               <div class="pa-4">
-                <div class="d-flex gap-4 flex-wrap mb-2">
-                  <span class="text-caption"><strong>{{ t('audit.ipAddress') }}:</strong> {{ item.ip_address ?? '\u2014' }}</span>
-                  <span class="text-caption"><strong>{{ t('audit.userAgent') }}:</strong> {{ item.user_agent ?? '\u2014' }}</span>
-                </div>
+                <!--
+                  M-C.1 : Platform reads a company's log through an explicit projection \u2014 the details of an HR or
+                  unlisted event stay the company's own (no network trace of its members either)
+                -->
+                <VAlert
+                  v-if="item.details_withheld"
+                  type="info"
+                  variant="tonal"
+                  density="compact"
+                  class="mb-2"
+                  data-test="audit-details-withheld"
+                >
+                  {{ t('audit.detailsWithheld') }}
+                </VAlert>
                 <div
                   v-if="item.diff_before || item.diff_after"
                   class="d-flex gap-4"
