@@ -30,6 +30,8 @@ no legal value introduced. ChatGPT validated the four scopes and the arbitration
 7. **Proof uploads need an antivirus engine.** With no engine configured (driver `none`, the fail-closed default), DPAE
    and DSN resolution proofs cannot be uploaded and the screens say so. The production environment needs ClamAV (or
    another supported engine) for these features; the simulated engine is refused in production.
+   DEV had no `DOCUMENT_SCANNER` at the 5.0 preflight (ADR record, `04-decisions.md`): on DEV these uploads show as
+   unavailable, like expense receipts. Installing ClamAV on a server is an owner / infra action.
 8. **Proofs recorded before the antivirus fix** (DEV only, before d216af81) are kept but never downloaded, exported or
    used as the basis of a decision. A DSN outcome resting on such a proof has to be established again.
 9. **DSN generally.** Real sending stays switched off; the 22 references still need validation (unchanged by M-D.2).
