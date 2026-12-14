@@ -20,13 +20,12 @@ final class PopulationSituation
     public const VALUES = ['staff_group' => ['roulant', 'sedentaire'], 'driving_job' => ['grand_routier', 'courte_distance', 'messagerie', 'autre'], 'night_work' => ['contractual', 'none'],
         'vehicle_class' => ['light', 'heavy']];
 
-    /**
-     * M-D.3 (TRM-0) — in a transport company, who drives what is asked of the company whatever the convention's validated
-     * provisions : staff group, driving activity (incl. messagerie / parcel delivery) and vehicle class (van ≤ 3.5 t or
-     * heavier). A FACT the company confirms per contract (status `to_confirm`, never a blocking task) ; a value read from
-     * the function's title or from the deliveries is only a proposal ; nothing here decides which regulation applies.
+    /*
+     * M-D.3 (K1/K2) — the dimensions the company's JobDomain declares in its population_capability are asked of the
+     * company per contract, whatever the convention's validated provisions (status `to_confirm`, never a blocking task).
+     * A value read from the function's title or from a module's activity evidence is only a proposal : the provisions
+     * targeting it apply once confirmed. No sector is named here ; a JobDomain without the capability asks nothing.
      */
-    private const TRANSPORT_DOMAINS = ['logistique'];
 
     /** @return list<array{key: string, value: ?string, status: string, source: string, detail: ?string, needed: bool, proposal?: ?string, choices?: list<string>}> */
     public static function of(Company $company, EmploymentContract $contract, string $day): array
@@ -34,23 +33,25 @@ final class PopulationSituation
         $needed = PopulationInference::neededDimensions($company, $contract, $day);
         $inf = PopulationInference::for($contract, $company);
         $declared = (array) (($contract->metadata ?? [])['population'] ?? []);
-        $transport = in_array($company->jobdomain_key, self::TRANSPORT_DOMAINS, true);
-        $drives = $transport && ! isset($declared['staff_group']) ? self::drivesNow($company, $contract) : false;
+        $cap = \App\Core\Jobdomains\JobdomainRegistry::capability($company->jobdomain_key, 'population_capability');
+        $confirm = (array) ($cap['confirm'] ?? []);
+        $evidence = $confirm ? self::evidenceProposals($company, $contract, (array) ($cap['activity_evidence'] ?? [])) : [];
         $rows = [];
         foreach (['staff_group', 'driving_job', 'night_work', 'vehicle_class'] as $k) {
             $i = $inf[$k];
             $need = in_array($k, $needed, true) && ($k !== 'driving_job' || ($inf['staff_group']['value'] ?? null) === 'roulant');
             $row = ['key' => $k, 'value' => $i['value'], 'source' => $i['source'], 'detail' => $i['detail'], 'needed' => $need, 'choices' => self::VALUES[$k],
                 'status' => isset($declared[$k]) ? 'confirmed' : ($i['value'] !== null ? 'deduced' : ($need ? 'to_complete' : 'not_needed'))];
-            $roulant = ($declared['staff_group'] ?? $inf['staff_group']['value'] ?? ($drives ? 'roulant' : null)) === 'roulant';
-            if ($transport && ! isset($declared[$k]) && $row['status'] !== 'to_complete'
-                && ($k === 'staff_group' || (in_array($k, ['driving_job', 'vehicle_class'], true) && $roulant))) {
-                // shown for confirmation : a title-based value is a proposal, the deliveries propose « roulant »
-                $row['status'] = 'to_confirm';
-                $row['proposal'] = $i['value'] ?? ($k === 'staff_group' && $drives ? 'roulant' : null);
+            if (in_array($k, $confirm, true) && ! isset($declared[$k])) {
+                // a suggestion, never applied before confirmation
+                $row['value'] = null;
+                $row['proposal'] = $i['value'] ?? ($evidence[$k] ?? null);
                 if ($i['value'] === null && $row['proposal'] !== null) {
-                    $row['source'] = 'deliveries';
+                    $row['source'] = 'activity';
                 }
+                $asked = collect((array) (($cap['depends_on'] ?? [])[$k] ?? []))
+                    ->every(fn ($v, $dim) => ($declared[$dim] ?? $inf[$dim]['value'] ?? $evidence[$dim] ?? null) === $v);
+                $row['status'] = $need ? 'to_complete' : ($asked ? 'to_confirm' : 'not_needed');
             }
             if ($k === 'night_work' && ! isset($declared[$k]) && $need) {
                 [$row['proposal'], $anyNight] = self::nightFromPlanning($company, $contract, $day);
@@ -72,12 +73,23 @@ final class PopulationSituation
         return $rows;
     }
 
-    /** the module evidence says the person drives (e.g. deliveries assigned in the last 90 days) : a hint, never a source */
-    private static function drivesNow(Company $company, EmploymentContract $contract): bool
+    /**
+     * what the modules' activity evidence (e.g. deliveries of the last 90 days, when that module is active) proposes for
+     * this person, per the JobDomain's mapping activity tag → dimension value : a hint, never a source
+     *
+     * @return array<string, string>
+     */
+    private static function evidenceProposals(Company $company, EmploymentContract $contract, array $mapping): array
     {
-        $uid = \App\Core\Workforce\Employee::withoutGlobalScopes()->where('company_id', $company->id)->whereKey($contract->employee_id)->value('user_id');
+        $uid = $mapping ? \App\Core\Workforce\Employee::withoutGlobalScopes()->where('company_id', $company->id)->whereKey($contract->employee_id)->value('user_id') : null;
+        $out = [];
+        foreach ($uid ? $mapping : [] as $tag => $values) {
+            if (\App\Core\Fields\FunctionActivity::evidenced((int) $company->id, (int) $uid, (string) $tag)) {
+                $out += (array) $values;
+            }
+        }
 
-        return $uid && \App\Core\Fields\FunctionActivity::evidenced((int) $company->id, (int) $uid, \App\Core\Fields\TagDictionary::DRIVING);
+        return $out;
     }
 
     private static function sectorLabel(Company $company, EmploymentContract $contract, string $slug): string

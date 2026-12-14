@@ -19414,7 +19414,7 @@
     "moreFavourable": "Votre droit actuel ({current} jours par an) est plus favorable que la règle ({legal}) : choisissez « Notre droit annuel » pour le conserver."
   },
   "popc": {
-    "transportHint": "À déclarer par l'entreprise selon l'activité réellement exercée. Ces réponses ne déterminent pas à elles seules la réglementation applicable.",
+    "confirmHint": "À déclarer par l'entreprise selon l'activité réellement exercée. Tant qu'une réponse n'est pas confirmée, les dispositions propres à cette population ne s'appliquent pas ; les règles générales continuent de s'appliquer. Ces réponses ne déterminent pas à elles seules la réglementation applicable.",
     "title": "Situation pour la convention",
     "confirm": "Confirmer",
     "correct": "Corriger",
@@ -19446,7 +19446,7 @@
       "none": "Non prévu (exceptionnel)"
     },
     "source": {
-      "deliveries": "d'après les livraisons des 90 derniers jours",
+      "activity": "d'après l'activité enregistrée (90 derniers jours)",
       "function": "d'après la fonction « {detail} »",
       "classification": "fonction « {detail} » de la classification",
       "declared": "déclaré",

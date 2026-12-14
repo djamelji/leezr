@@ -104,7 +104,15 @@ final class FunctionActivity
      */
     public static function evidenced(int $companyId, int $userId, string $tag): bool
     {
+        $company = null;
         foreach (self::$providers[$tag] ?? [] as $class) {
+            // a provider tied to a module says nothing for a company where that module is not active
+            if (defined($class.'::MODULE')) {
+                $company ??= \App\Core\Models\Company::query()->find($companyId);
+                if (! $company || ! \App\Core\Modules\ModuleGate::isActive($company, constant($class.'::MODULE'))) {
+                    continue;
+                }
+            }
             if (in_array($userId, array_map('intval', $class::holders($companyId)), true)) {
                 return true;
             }

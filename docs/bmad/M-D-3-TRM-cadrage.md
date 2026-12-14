@@ -235,3 +235,46 @@ company-stated facts (the M-D.2 pattern).
 - A value read from the title still feeds the existing ADR-928 profile, which only matters for **validated** provisions
   (none for IDCC 16 today). It is now displayed as « to confirm ».
 - The driver role preset still marks the medical certificate and the driving licence as required (ADR-389, before M-D.3).
+
+## 6. Universality correction (K1–K4, 2026-12-14, owner rectification relayed by ChatGPT)
+
+Leezr is a universal multi-JobDomain SaaS: logistics is the first specialisation, never the foundation. TRM-1, TRM-2
+and TRM-3 are suspended but stay in the logistics roadmap.
+
+- **K1, sector capability.**
+  - The JobDomain declares `population_capability` in `JobdomainRegistry` (code only, not persisted):
+    - `confirm`: the dimensions the company confirms;
+    - `title_hints`: title pattern → suggested value;
+    - `activity_evidence`: activity tag → suggested value;
+    - `depends_on`: a dimension asked only once another one is a given value.
+  - `PopulationSituation` and `PopulationInference` read it. No slug or transport pattern is left in Workforce or Core.
+  - A JobDomain without the capability asks nothing and deduces nothing of this kind.
+- **K2, suggestions.**
+  - For a declared dimension, any deduction is a suggestion. `ConventionPopulation::profile` keeps the confirmed answer
+    only, so a specific provision needs a confirmed population **and** a validated rule. General rules still apply.
+  - The panel states the consequence.
+  - A module's evidence counts only when that module is active for the company (`FunctionActivity::evidenced`,
+    `MODULE` constant).
+- **K3, sector documents.**
+  - `fimo`, `fco`, `driver_card` and `adr_certificate` carry `sectoral: true`.
+  - `SectorDocuments` offers them only where the company's JobDomain proposes them (default documents), or where the
+    company already uses them (activation or document held: never hidden).
+  - Applied to:
+    - the activation catalogue API;
+    - the Catalogues page;
+    - the requirements catalogue, which also guards its writes;
+    - the activation write, which returns 422.
+  - Migration `2027_01_22_000400_md3_sectoral_document_types` marks the types; nothing else changes.
+- **K4, driver role preset.** The driving licence and the medical certificate are visible but not required. Existing roles
+  are never rewritten.
+- **Multi-JobDomain proof** (`MD3UniversalityTest`), each case checked through the APIs:
+  - logistics;
+  - a restaurant with a « Chauffeur »;
+  - a beauty salon;
+  - a company with no capability;
+  - a restaurant already using FIMO;
+  - logistics without Shipments.
+- **For the M-E audit:**
+  - C5: `ActPresets` (sector act suggestions) lives in Workforce rather than in `JobdomainRegistry`.
+  - C6: the population values (roulant / sédentaire, driving jobs, vehicle class) are Workforce constants; they should
+    become declarative per JobDomain.

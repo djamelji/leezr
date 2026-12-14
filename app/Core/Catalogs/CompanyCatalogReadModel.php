@@ -154,6 +154,7 @@ final class CompanyCatalogReadModel
             ->where(fn ($q) => $q->where('is_system', true)->orWhere('company_id', $company->id))
             ->orderBy('default_order')->get()
             ->filter(fn ($t) => $inMarket($t->validation_rules ?? []))
+            ->filter(\App\Core\Documents\SectorDocuments::offeredTo($company)) // M-D.3 (K3)
             ->map(function (DocumentType $t) use ($company, $activeDocs, $docActivations, $jdDocs, $moduleRefs, $origins, $status, $usedBy, $provable) {
                 $jd = $jdDocs->get($t->code);
                 $mods = $moduleRefs['documents'][$t->code] ?? [];

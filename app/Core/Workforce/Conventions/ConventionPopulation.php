@@ -42,8 +42,12 @@ final class ConventionPopulation
 
         // ADR-928 — the declared answers, else what Leezr deduces RELIABLY (function, classification) ; unknown stays null
         $inferred = $contract ? PopulationInference::for($contract, $company) : [];
+        // M-D.3 (K2) — a dimension the company's JobDomain asks to confirm is a SUGGESTION until confirmed : a provision
+        // targeting it applies to a confirmed answer only (it is « unverifiable » before ; the general rules still apply)
+        $confirm = (array) (\App\Core\Jobdomains\JobdomainRegistry::capability($company?->jobdomain_key, 'population_capability')['confirm'] ?? []);
+        $suggested = fn (string $dim) => in_array($dim, $confirm, true) ? null : ($inferred[$dim]['value'] ?? null);
 
-        return ['staff_group' => $declared['staff_group'] ?? ($inferred['staff_group']['value'] ?? null), 'driving_job' => $declared['driving_job'] ?? ($inferred['driving_job']['value'] ?? null),
+        return ['staff_group' => $declared['staff_group'] ?? $suggested('staff_group'), 'driving_job' => $declared['driving_job'] ?? $suggested('driving_job'),
             'night_work' => $declared['night_work'] ?? null, 'vehicle_class' => $declared['vehicle_class'] ?? null, 'sub_sector' => $sub, 'territory' => $territory,
             'category' => $cat ? mb_strtolower($cat) : null, 'work_model' => $contract?->work_model_key, // a package has no full / part time base : « not applicable » (a part-time provision EXCLUDES it, never « unknown »)
             'time_basis' => $contract === null ? null : ($contract->work_model_key === 'horaire' ? $contract->time_basis : 'not_applicable')];

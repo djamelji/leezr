@@ -41,6 +41,22 @@ class JobdomainRegistry
                 'landing_route' => '/',
                 'nav_profile' => 'logistique',
                 'default_modules' => ['core.theme', 'core.members', 'core.settings', 'core.documents', 'logistics_shipments', 'core.documentation'],
+                // M-D.3 (K1) — the sector's population capability, read by the universal Workforce engines (no slug in them) :
+                //  - confirm  : the dimensions the company confirms per contract (a deduction is only a suggestion ; a
+                //               provision targeting them applies only to a confirmed answer) ;
+                //  - title_hints : what a function title SUGGESTS (pattern → value) ;
+                //  - activity_evidence : what a module's evidence suggests (activity tag → dimension value).
+                // A JobDomain without it asks nothing and deduces nothing of this kind.
+                'population_capability' => [
+                    'confirm' => ['staff_group', 'driving_job', 'vehicle_class'],
+                    'title_hints' => [
+                        'staff_group' => ['roulant' => '/\b(conducteurs?|chauffeurs?|routiers?|ambulanciers?|convoyeurs?|livreurs?[- ]chauffeurs?)\b/iu'],
+                        'driving_job' => ['grand_routier' => '/grands? routiers?|longue distance/iu', 'courte_distance' => '/courtes? distances?|régional|livraison/iu'],
+                    ],
+                    'activity_evidence' => [TagDictionary::DRIVING => ['staff_group' => 'roulant']],
+                    // a dimension asked only once another one is (or is proposed as) this value
+                    'depends_on' => ['driving_job' => ['staff_group' => 'roulant'], 'vehicle_class' => ['staff_group' => 'roulant']],
+                ],
                 // ADR-169: default_fields only control activation + order.
                 // ADR-819 (Company 2.0) : socle MINIMAL — `recommended` = proposé dans le catalogue, jamais activé d'office.
                 // Mandatory is handled exclusively by FieldDefinitionCatalog required_by_*.
@@ -292,8 +308,10 @@ class JobdomainRegistry
                         ],
                         'doc_config' => [
                             ['code' => 'id_card', 'visible' => true, 'order' => 0],
-                            ['code' => 'driving_license', 'visible' => true, 'required' => true, 'order' => 10],
-                            ['code' => 'medical_certificate', 'visible' => true, 'required' => true, 'order' => 20],
+                            // M-D.3 (K4) — proposed to the driver, not imposed : no validated rule makes them mandatory yet
+                            // (the company may require them ; roles already created are never rewritten)
+                            ['code' => 'driving_license', 'visible' => true, 'order' => 10],
+                            ['code' => 'medical_certificate', 'visible' => true, 'order' => 20],
                         ],
                     ],
                     'ops_manager' => [
@@ -352,6 +370,12 @@ class JobdomainRegistry
     /**
      * Get a single definition by key.
      */
+    /** M-D.3 (K1) — a sector capability declared by the company's JobDomain ([] when it declares none) */
+    public static function capability(?string $key, string $name): array
+    {
+        return $key ? (array) ((static::definitions()[$key] ?? [])[$name] ?? []) : [];
+    }
+
     public static function get(string $key): ?array
     {
         $definition = static::definitions()[$key] ?? null;

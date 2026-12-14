@@ -118,8 +118,9 @@ class Adr928OperationalControlsTest extends TestCase
         $this->equivalence();
         $rows = collect(app(RegulatoryContext::class)->at($unknown->fresh(), '2026-12-01')['population'])->keyBy('key');
         $this->assertSame(['to_complete', true], [$rows['staff_group']['status'], $rows['staff_group']['needed']]);
-        // M-D.3 (TRM-0) — the title-based answer applies but is never final in a transport company : it stays to confirm
-        $this->assertSame(['to_confirm', 'roulant'], array_values(array_intersect_key(collect(app(RegulatoryContext::class)->at($driver->fresh(), '2026-12-01')['population'])->firstWhere('key', 'staff_group'), ['status' => 1, 'proposal' => 1])));
+        // M-D.3 (K2) — in a JobDomain that asks to confirm the staff group, the title only SUGGESTS : a needed answer is asked,
+        // with the suggestion pre-filled, and nothing specific applies before
+        $this->assertSame([null, 'to_complete', 'roulant'], array_values(array_intersect_key(collect(app(RegulatoryContext::class)->at($driver->fresh(), '2026-12-01')['population'])->firstWhere('key', 'staff_group'), ['value' => 1, 'status' => 1, 'proposal' => 1])));
         // HR answers once (audited)
         app(ContractTermsConfirmation::class)->confirm($unknown->currentContract, ['population' => ['staff_group' => 'sedentaire']], $this->owner);
         $this->assertSame('confirmed', collect(app(RegulatoryContext::class)->at($unknown->fresh(), '2026-12-01')['population'])->firstWhere('key', 'staff_group')['status']);
@@ -132,7 +133,16 @@ class Adr928OperationalControlsTest extends TestCase
         $long = $this->person('Long', 'Conducteur grand routier');
         $driver = $this->person('Inconnu', 'Conducteur');
         $clerk = $this->person('Bureau', 'Agent administratif');
-        $hours = fn (Employee $e) => CountingRules::read($this->co->fresh(), $e->currentContract, '2026-11-30', 'weekly_hours_legal');
+        $hours = fn (Employee $e) => CountingRules::read($this->co->fresh(), $e->currentContract->fresh(), '2026-11-30', 'weekly_hours_legal');
+        // M-D.3 (K2) — the titles only suggest : the regime applies once the company confirms who drives what
+        $this->assertSame('equivalence_regime_unknown', $hours($short)['status'], 'a suggested population is never applied');
+        PopulationInference::flush();
+        app(ContractTermsConfirmation::class)->confirm($short->currentContract, ['population' => ['staff_group' => 'roulant', 'driving_job' => 'courte_distance']], $this->owner);
+        app(ContractTermsConfirmation::class)->confirm($long->currentContract, ['population' => ['staff_group' => 'roulant', 'driving_job' => 'grand_routier']], $this->owner);
+        app(ContractTermsConfirmation::class)->confirm($driver->currentContract, ['population' => ['staff_group' => 'roulant']], $this->owner);
+        $short = $short->fresh();
+        $long = $long->fresh();
+        $driver = $driver->fresh();
         $this->assertSame(39.0, CountingRules::hours($hours($short)));
         $this->assertSame(43.0, CountingRules::hours($hours($long)));
         $this->assertSame('equivalence_regime_unknown', $hours($driver)['status'], 'a driver whose job is unknown : never 35 h assumed');

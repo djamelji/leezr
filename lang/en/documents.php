@@ -49,4 +49,6 @@ return [
         'employee_full_name' => "Employee name",
         'employee_employee_number' => "Employee number",
     ],
+    // M-D.3 (K3)
+    'sector_not_offered' => 'This document belongs to another line of business: it is not offered for your activity.',
 ];

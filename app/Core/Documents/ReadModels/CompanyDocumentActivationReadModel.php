@@ -36,6 +36,9 @@ class CompanyDocumentActivationReadModel
             });
         }
 
+        // M-D.3 (K3) — a sector document is offered only where the company's JobDomain proposes it (or it is already used)
+        $types = \App\Core\Documents\SectorDocuments::filter($types, $company);
+
         if ($types->isEmpty()) {
             return [
                 'company_user_documents' => [],

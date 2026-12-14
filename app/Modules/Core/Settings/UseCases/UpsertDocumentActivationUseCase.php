@@ -41,6 +41,13 @@ class UpsertDocumentActivationUseCase
             ]);
         }
 
+        // 4b. M-D.3 (K3) — a sector document the company's JobDomain does not propose (and that it does not use yet)
+        if (! (\App\Core\Documents\SectorDocuments::offeredTo($data->company))($type)) {
+            throw ValidationException::withMessages([
+                'document_code' => [__('documents.sector_not_offered')],
+            ]);
+        }
+
         // 5. Upsert activation
         $activation = DocumentTypeActivation::updateOrCreate(
             [

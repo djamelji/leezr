@@ -9,7 +9,7 @@ const emit = defineEmits(['confirm'])
 const { t } = useI18n()
 const STATUS = { confirmed: ['success', 'popc.status.confirmed'], deduced: ['info', 'popc.status.deduced'], to_complete: ['warning', 'popc.status.toComplete'], to_confirm: ['primary', 'popc.status.toConfirm'] }
 const visible = computed(() => props.rows.filter(r => !['not_needed', 'deferred'].includes(r.status))) // ADR-954.5 : a deferred question is not shown
-// M-D.3 (TRM-0) — a transport answer to confirm (proposed from the title or the deliveries) is chosen by the company
+// M-D.3 (K1/K2) — an answer the JobDomain asks to confirm (proposed from the title or the activity) is chosen by the company
 const ASK = ['to_complete', 'to_confirm']
 const editable = computed(() => visible.value.filter(r => r.choices && (ASK.includes(r.status) || editing.value[r.key])))
 const confirmable = computed(() => editable.value.some(r => answers.value[r.key]) && !editable.value.some(r => r.status === 'to_complete' && !answers.value[r.key]))
@@ -79,9 +79,9 @@ const submit = () => emit('confirm', { population: Object.fromEntries(editable.v
     <div
       v-if="visible.some(r => r.status === 'to_confirm')"
       class="text-caption text-medium-emphasis mb-2"
-      data-test="rc-pop-transport-hint"
+      data-test="rc-pop-confirm-hint"
     >
-      {{ t('popc.transportHint') }}
+      {{ t('popc.confirmHint') }}
     </div>
     <VBtn
       v-if="canConfirm && editable.length"

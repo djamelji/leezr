@@ -117,32 +117,33 @@ class DocumentTypeCatalog
 
             // M-D.3 (TRM-0) — driver qualifications. Never required by default (no validated rule makes them so) ; the end
             // date, when the document prints one, is read on it by the uploader — no validity period is computed.
+            // K3 — `sectoral` : offered to a company only when its JobDomain proposes it (SectorDocuments)
             [
                 'code' => 'fimo',
                 'label' => 'FIMO (initial driver qualification)',
                 'scope' => DocumentType::SCOPE_COMPANY_USER,
-                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'applicable_markets' => ['FR'], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
+                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'sectoral' => true, 'applicable_markets' => ['FR'], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
             ],
             [
                 'code' => 'fco',
                 'label' => 'FCO (continuous driver training)',
                 'scope' => DocumentType::SCOPE_COMPANY_USER,
                 'requires_expiration' => true,
-                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'applicable_markets' => ['FR'], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
+                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'sectoral' => true, 'applicable_markets' => ['FR'], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
             ],
             [
                 'code' => 'driver_card',
                 'label' => 'Driver card (tachograph)',
                 'scope' => DocumentType::SCOPE_COMPANY_USER,
                 'requires_expiration' => true,
-                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
+                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'sectoral' => true, 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
             ],
             [
                 'code' => 'adr_certificate',
                 'label' => 'ADR certificate (dangerous goods)',
                 'scope' => DocumentType::SCOPE_COMPANY_USER,
                 'requires_expiration' => true,
-                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
+                'validation_rules' => ['tags' => [TagDictionary::DRIVING], 'sectoral' => true, 'max_file_size_mb' => 10, 'accepted_types' => ['pdf', 'jpg', 'jpeg', 'png']],
             ],
 
             // ─── Company-scope documents ────────────────────────

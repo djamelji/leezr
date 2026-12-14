@@ -16,9 +16,11 @@ test('M-D.3 TRM-0 : the company confirms a last-mile van driver, nothing is dedu
   await loginCompany(page, 'owner@leezr.test')
   await page.goto(`/company/people/employee-${EMPLOYEE}?tab=contract`, { waitUntil: 'load' })
   await page.waitForLoadState('networkidle')
+
   const panel = page.locator('[data-test="rc-population"]')
+
   await panel.scrollIntoViewIfNeeded()
-  await expect(panel.locator('[data-test="rc-pop-transport-hint"]')).toContainText('ne déterminent pas à elles seules')
+  await expect(panel.locator('[data-test="rc-pop-confirm-hint"]')).toContainText('ne déterminent pas à elles seules')
   await expect(panel.locator('[data-test="rc-pop-staff_group"]')).toContainText('À confirmer')
   await expect(panel.locator('[data-test="rc-pop-vehicle_class"]'), 'the vehicle is asked of a driver only').toHaveCount(0)
   await page.screenshot({ path: `${SHOTS}/md3-trm0-population-to-confirm.png` })

@@ -49,4 +49,6 @@ return [
         'employee_full_name' => "Nom du salarié",
         'employee_employee_number' => "Matricule",
     ],
+    // M-D.3 (K3)
+    'sector_not_offered' => 'Ce document est propre à un autre secteur d\'activité : il n\'est pas proposé pour votre activité.',
 ];

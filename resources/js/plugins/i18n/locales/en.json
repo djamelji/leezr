@@ -19385,7 +19385,7 @@
     "moreFavourable": "Your current right ({current} days a year) is more favourable than the rule ({legal}): choose « Our yearly right » to keep it."
   },
   "popc": {
-    "transportHint": "To be declared by the company according to the activity actually performed. These answers alone do not decide which regulation applies.",
+    "confirmHint": "To be declared by the company according to the activity actually performed. Until an answer is confirmed, the provisions specific to that population do not apply; the general rules still do. These answers alone do not decide which regulation applies.",
     "title": "Situation for the agreement",
     "confirm": "Confirm",
     "correct": "Correct",
@@ -19417,7 +19417,7 @@
       "none": "Not in the contract (exceptional)"
     },
     "source": {
-      "deliveries": "from the deliveries of the last 90 days",
+      "activity": "from the recorded activity (last 90 days)",
       "function": "from the function « {detail} »",
       "classification": "function « {detail} » of the classification",
       "declared": "declared",

@@ -67,6 +67,7 @@ final class RequirementConfigService
             'documents' => DocumentType::where('scope', DocumentType::SCOPE_COMPANY_USER)->whereNull('archived_at')
                 ->where(fn ($q) => $q->where('is_system', true)->orWhere('company_id', $this->company->id))
                 ->get()->filter(fn ($t) => $inMarket($t->validation_rules ?? []))
+                ->filter(\App\Core\Documents\SectorDocuments::offeredTo($this->company)) // M-D.3 (K3) : also guards the writes (catalog check)
                 ->map(fn ($t) => ['code' => $t->code, 'label' => $t->label, 'requires_expiration' => (bool) $t->requires_expiration])
                 ->sortBy('label')->values()->all(),
         ];

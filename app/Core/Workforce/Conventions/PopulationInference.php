@@ -18,7 +18,22 @@ use App\Core\Workforce\EmploymentContract;
  */
 final class PopulationInference
 {
-    private const DRIVING = '/\b(conducteurs?|chauffeurs?|routiers?|ambulanciers?|convoyeurs?|livreurs?[- ]chauffeurs?)\b/iu';
+    /** M-D.3 (K1) — the title patterns are the JobDomain's (population_capability.title_hints), never a sector list in Core */
+    private static function hints(?Company $company): array
+    {
+        return (array) (\App\Core\Jobdomains\JobdomainRegistry::capability($company?->jobdomain_key, 'population_capability')['title_hints'] ?? []);
+    }
+
+    private static function hinted(array $hints, string $dim, string $title): ?string
+    {
+        foreach ((array) ($hints[$dim] ?? []) as $value => $pattern) {
+            if ($title !== '' && @preg_match($pattern, $title)) {
+                return (string) $value;
+            }
+        }
+
+        return null;
+    }
 
     /** @return array<string, array{value: ?string, source: string, detail: ?string}> */
     private static array $memo = [];
@@ -53,6 +68,8 @@ final class PopulationInference
         $declared = (array) (($contract?->metadata ?? [])['population'] ?? []);
         $employee = $contract?->employee_id ? Employee::withoutGlobalScopes()->where('company_id', $contract->company_id)->with('jobRole:id,title')->find($contract->employee_id) : null;
         $title = trim((string) $employee?->jobRole?->title);
+        $company ??= $contract?->company_id ? Company::withoutGlobalScopes()->find($contract->company_id) : null;
+        $hints = self::hints($company);
         $out = [];
         foreach (['staff_group', 'driving_job', 'night_work', 'vehicle_class'] as $k) {
             if (isset($declared[$k]) && $declared[$k] !== '') {
@@ -60,18 +77,16 @@ final class PopulationInference
             }
         }
         if (! isset($out['staff_group'])) {
+            $fromTitle = self::hinted($hints, 'staff_group', $title);
             $out['staff_group'] = match (true) {
-                $title !== '' && (bool) preg_match(self::DRIVING, $title) => ['value' => 'roulant', 'source' => 'function', 'detail' => $title],
-                $title !== '' && self::isClassifiedNonDriving($title, $contract, $company) => ['value' => 'sedentaire', 'source' => 'classification', 'detail' => $title],
+                $fromTitle !== null => ['value' => $fromTitle, 'source' => 'function', 'detail' => $title],
+                $title !== '' && self::isClassifiedNonDriving($title, $contract, $company, $hints) => ['value' => 'sedentaire', 'source' => 'classification', 'detail' => $title],
                 default => ['value' => null, 'source' => 'unknown', 'detail' => $title ?: null],
             };
         }
         if (! isset($out['driving_job'])) {
-            $out['driving_job'] = match (true) {
-                (bool) preg_match('/grands? routiers?|longue distance/iu', $title) => ['value' => 'grand_routier', 'source' => 'function', 'detail' => $title],
-                (bool) preg_match('/courtes? distances?|régional|livraison/iu', $title) && ($out['staff_group']['value'] ?? null) === 'roulant' => ['value' => 'courte_distance', 'source' => 'function', 'detail' => $title],
-                default => ['value' => null, 'source' => 'unknown', 'detail' => null],
-            };
+            $job = ($out['staff_group']['value'] ?? null) === 'roulant' ? self::hinted($hints, 'driving_job', $title) : null;
+            $out['driving_job'] = $job !== null ? ['value' => $job, 'source' => 'function', 'detail' => $title] : ['value' => null, 'source' => 'unknown', 'detail' => null];
         }
         $out['night_work'] ??= ['value' => null, 'source' => 'unknown', 'detail' => null]; // a contract clause : declared, or proposed from the planning
         // M-D.3 (TRM-0) — the vehicle actually driven (van up to 3.5 t / heavier) : only the company knows it, never deduced
@@ -81,7 +96,7 @@ final class PopulationInference
     }
 
     /** the title is one of the convention's classified jobs, and not a driving one */
-    private static function isClassifiedNonDriving(string $title, ?EmploymentContract $contract, ?Company $company): bool
+    private static function isClassifiedNonDriving(string $title, ?EmploymentContract $contract, ?Company $company, array $hints = []): bool
     {
         $company ??= $contract?->company_id ? Company::withoutGlobalScopes()->find($contract->company_id) : null;
         $cc = $company ? (ApplicableConvention::resolve($company, $contract)['id'] ?? null) : null;
@@ -92,7 +107,7 @@ final class PopulationInference
 
         return ConventionCollectiveRule::where('convention_collective_id', $cc)->where('rule_type', 'classification')->get(['value'])
             ->flatMap(fn ($r) => collect((array) ($r->value['levels'] ?? []))->flatMap(fn ($l) => (array) ($l['jobs'] ?? [])))
-            ->contains(fn ($job) => mb_strtolower((string) $job) === $needle && ! preg_match(self::DRIVING, (string) $job));
+            ->contains(fn ($job) => mb_strtolower((string) $job) === $needle && self::hinted($hints, 'staff_group', (string) $job) !== 'roulant');
     }
 
     /**

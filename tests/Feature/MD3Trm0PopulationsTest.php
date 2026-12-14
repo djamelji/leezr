@@ -67,22 +67,25 @@ class MD3Trm0PopulationsTest extends TestCase
         $this->assertSame(['to_confirm', null], [$rows['staff_group']['status'], $rows['staff_group']['proposal']]);
         $this->assertSame('not_needed', $rows['vehicle_class']['status']);
 
-        // outside transport nothing is asked
+        // outside transport nothing is asked, and a « Chauffeur » title deduces nothing (no sector pattern in the generic engine)
         $this->co->forceFill(['jobdomain_key' => 'services'])->save();
+        PopulationInference::flush();
         [$rows] = $this->rows($e);
-        $this->assertSame('deduced', $rows['staff_group']['status']);
+        $this->assertSame(['not_needed', null], [$rows['staff_group']['status'], $rows['staff_group']['value']]);
         $this->assertSame('not_needed', $rows['vehicle_class']['status']);
     }
 
     public function test_recent_deliveries_propose_roulant(): void
     {
+        \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning', 'logistics_shipments']]); // a real logistics offer includes Shipments
+        \App\Core\Modules\CompanyModuleActivationReason::firstOrCreate(['company_id' => $this->co->id, 'module_key' => 'logistics_shipments'], ['reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);
         $user = User::factory()->create();
         $e = $this->presenceEmployee('Yan', null, true, $user);
         Shipment::create(['company_id' => $this->co->id, 'created_by_user_id' => $this->owner->id, 'reference' => 'SHP-TRM0-1', 'status' => 'planned',
             'origin_address' => 'A', 'destination_address' => 'B', 'scheduled_at' => now(), 'assigned_employee_id' => $e->id, 'assigned_to_user_id' => $user->id]);
         [$rows] = $this->rows($e);
 
-        $this->assertSame(['to_confirm', 'roulant', 'deliveries'], [$rows['staff_group']['status'], $rows['staff_group']['proposal'], $rows['staff_group']['source']]);
+        $this->assertSame(['to_confirm', 'roulant', 'activity'], [$rows['staff_group']['status'], $rows['staff_group']['proposal'], $rows['staff_group']['source']]);
         $this->assertNull($rows['staff_group']['value'], 'a proposal, never applied before confirmation');
         $this->assertSame('to_confirm', $rows['vehicle_class']['status']);
         $this->assertNull(ConventionPopulation::profile($e->currentContract, $this->co)['staff_group']);

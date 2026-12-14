@@ -13,6 +13,9 @@ final class ShipmentsDrivingEvidence implements FunctionActivityEvidence
 {
     public const WINDOW_DAYS = 90;
 
+    /** M-D.3 — the evidence counts only for a company where this module is active */
+    public const MODULE = 'logistics_shipments';
+
     public static function holders(int $companyId): array
     {
         // ADR-956 — the employee is the reference : its CURRENT account (if any), else the legacy account mirror
