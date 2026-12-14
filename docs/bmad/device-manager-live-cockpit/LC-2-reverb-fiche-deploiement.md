@@ -1,5 +1,7 @@
 # Fiche de déploiement — Reverb (temps réel Live Cockpit) sur un serveur distant
 
+> **Correction CC1 (2026-12-14) :** DEV et PROD répondent `server: Apache` (Server1 ISPConfig), pas nginx. Les étapes « nginx » de cette fiche (location /app/, proxy_read_timeout, nginx -t) sont remplacées par la procédure Apache : `M-B-reverb-activation-apache.md`. Les prérequis applicatifs restent valables.
+
 > Statut : **activation distante reportée** (décision 2026-12-13, option C, validée par ChatGPT).
 > Le DEV distant reste en **polling** (`LIVE_COCKPIT_REALTIME=false`), transport opérationnel. Reverb n'est utilisé
 > qu'en environnement local isolé (`LC-2-3-recette.md`). Cette fiche prépare une activation future ; elle ne

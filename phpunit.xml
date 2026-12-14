@@ -41,6 +41,10 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <!-- The suite's browser requests come from http://localhost/ (Referer) and https://leezr.test (Origin, the CI's APP_URL):
+             both must be stateful whatever a developer's local .env sets (same list as the CI : Sanctum's default + leezr.test).
+             A checkout whose .env narrowed SANCTUM_STATEFUL_DOMAINS got no session → 45 false failures (2026-12-14) -->
+        <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1,leezr.test" force="true"/>
         <env name="PULSE_ENABLED" value="false"/>
         <!-- ADR-969.6 — tests use an isolated Redis database (the key prefix is per run : tests/bootstrap.php), never flushed -->
         <env name="REDIS_DB" value="14" force="true"/>

@@ -38829,3 +38829,57 @@ Until a reliable mechanism lifts this uncertainty (an append-only record of late
 Les tests Adr9671, Adr9678 et Adr96710 sont adaptés à la nouvelle règle, et la recette `adr9678` (scénario 6) aussi : l'écran garde `companies.total`, sans réappairage, et le droit rendu ne restaure rien.
 
 **À arbitrer.** Faut-il qu'une permission de base par application (par exemple `view_live_cockpit` pour le Live Cockpit) fasse partie de l'autorisation fondamentale ? Aujourd'hui, le contrat `DeviceApplication` ne déclare aucune permission de base. L'ajouter imposerait cette permission à tous les responsables d'écrans existants.
+
+### ADR-983 — P3: universal module lifecycle without a second state machine (2026-12-13, closed 2026-12-14)
+
+**Context.** Deactivating a module cut access before the contractual date (premature cut-off), an archived module was
+indistinguishable from a never-used one, and its data became unreachable. Scoping: `docs/bmad/P3-cadrage-cycle-de-vie-modules.md`
+(§7 ChatGPT review, §8 final arbitrations delegated by the owner).
+
+**Decision.**
+- `ModuleActivationEngine` and its canonical reasons stay the single source of truth. Displayed states (active, scheduled for
+  deactivation, archived, never used) are **derived** from reasons, scheduled intents and the existence of history.
+- Scheduled intents (`module_lifecycle_intents`) follow `plan_change_intents`: idempotent, cancellable, locked per company,
+  effective date, failure reason, audit. A due intent is **re-checked**, never replayed blindly; a failed one is never silent (P3-d).
+- Premature cut-off fixed in P3-a: access is kept until the contractual date, and a module scheduled for deactivation is never renewed.
+- Historical access through an **explicit policy of allowed historical operations, fail closed** (P3-b). HTTP method is not a
+  policy; dormant permissions are not reactivated; legitimate security/financial/legal finalisations are not blocked.
+- UX: Company › Settings › Modules is the entry point (history, extraction via P2, reactivation, cancel a scheduled deactivation);
+  Platform › company › Modules tab mirrors it with Platform permissions and audit (P3-c).
+- D-P3-1 A (history without arbitrary limit, subject to retention rules), D-P3-2 A (custom date only for modules not billed
+  individually), D-P3-3 A (scheduled activation, re-checked when due), D-P3-4 (cut-off fixed in P3-a).
+
+**Proof.** Lots P3-a…P3-d (a9c70d7a, 6d7e1c38, 274b5bdc, 728a180b, 5a336bb7, 3a4db3b0, 26777071). Full suites SQLite + MySQL, JS,
+E2E on a marked clone, upgrade migrate/rollback/replay. MariaDB reserve lifted by Tests 49182738798 (contains 26777071). Closed by
+ChatGPT 2026-12-14.
+
+### ADR-984 — P4: end of contract and reversibility, frozen recovery window (2026-12-13, closed 2026-12-14)
+
+**Context.** A subscription cancelled at the end of its period left the company fully operational with no deadline, no reminder and
+no final handover. Decisions D-P4-1…D-P4-6 (ChatGPT GO 2026-12-13).
+
+**Decision.**
+- **Opening.** A closure (`company_contract_closures`) opens only when a subscription is cancelled with lifecycle reason
+  `end_of_period` (`billing:renew`, with a 3-day catch-up from `subscription_lifecycle_events` in `company-closures:run`, never
+  retroactive). A dunning suspension never opens one: contractual closure ≠ suspension for non-payment.
+- **Frozen window (D-P4-1).** Deadline = effective end + `markets.recovery_window_days` (default config 30), **stored on the closure
+  at opening**: a later Market change never shortens rights already granted. `companies.contract_recovery_until` mirrors it for a
+  zero-query gate.
+- **During the window.** Recurring billing stopped; operational automations paused (`WorkflowDispatcher`, `WebhookService`,
+  `DocumentLifecycleOrchestrator`, `StandingOrderService`); history readable under existing permissions; extraction via P2.
+- **After the window (D-P4-2).** Middleware `contract.open` (after `business.access`) answers 403 `contract_closed` on every company
+  API except billing, plan, support, notifications, 2FA, realtime stream and the archive downloads/list; a new extraction request is
+  409; `DownloadAdmission` refuses an export created after the deadline (except the exceptional origin). The SPA treats the account
+  as restricted (billing + support), including a person logged in when the deadline passes. Nothing is deleted.
+- **Reopening.** A new subscription with business access reopens the closure, clears the gate and resolves pending notices.
+- **Notifications (D-P4-3).** Topics `billing.contract_ending` (J-30/J-7/J-1, nearest due threshold only), `billing.contract_ended`
+  (once), `billing.recovery_ending` (J-7/J-1). Idempotent markers; undoing the cancellation clears and resolves them.
+- **Final extraction (D-P4-4)** proposed to the owner, generated only on explicit confirmation, P2 reused (7-day availability).
+- **Reserved to the owner:** D-P4-5 (legal retention: no deletion, no anonymisation, nothing invented) and D-P4-6 (locked datasets
+  unchanged, no unlocking at cancellation).
+- Data Extract decisions for the new table/columns; scheduled task `company-closures:run` (08:15) classified platform_or_core.
+
+**Proof.** df8e46ef + 728aea90 (recipe fixes: in-session redirect, no "if you cancel" once ended). Proof on 77522599 (tree = 728aea90
+except one line of a CC2 test): SQLite 6543, MySQL 6543, JS 122, build, upgrade applied/rolled back/replayed. E2E 3/3 on a fresh
+marked clone. Remote CI Tests 49197773395 on 728aea90 fully green (MariaDB, SQLite, JS); Build & Deploy 49197773423 green, DEV
+serves 728aea90. Closed by ChatGPT 2026-12-14.
