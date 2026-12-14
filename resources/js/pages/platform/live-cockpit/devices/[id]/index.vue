@@ -186,6 +186,7 @@ const canPreview = computed(() => !!view.value?.preview
   && (!view.value.previewModule || !auth.isModuleInactive(view.value.previewModule)))
 
 const previewHidden = ref(0)
+const previewConfig = ref({}) // the presentation the screen applies (profile + its overrides) : same composition
 const previewNow = ref(Date.now())
 let previewClock = null
 
@@ -193,7 +194,12 @@ onMounted(() => { previewClock = setInterval(() => { previewNow.value = Date.now
 onBeforeUnmount(() => clearInterval(previewClock))
 
 const previewRequest = computed(() => canPreview.value && device.value
-  ? view.value.preview(device.value, $platformApi, info => { previewHidden.value = info.hidden })
+  ? view.value.preview(device.value, $platformApi, info => {
+    if ('hidden' in info)
+      previewHidden.value = info.hidden
+    if (info.config)
+      previewConfig.value = info.config
+  })
   : null)
 
 // the preview at the device's OWN resolution (its last telemetry : CSS viewport), scaled to the card — automatic (owner)
@@ -532,6 +538,7 @@ const confirmAction = async () => {
                   :is="view.component"
                   :key="`${device.id}-${device.config_version}`"
                   :request="previewRequest"
+                  :config="previewConfig"
                   connection="connected"
                   :config-version="device.config_version"
                   :now="previewNow"
