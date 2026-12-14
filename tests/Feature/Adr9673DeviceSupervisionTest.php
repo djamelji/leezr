@@ -142,6 +142,7 @@ class Adr9673DeviceSupervisionTest extends TestCase
     public function test_rotation_does_not_open_a_session_silence_closes_it_and_reconnection_opens_a_new_one(): void
     {
         [$device, $access] = $this->device();
+        $this->freezeSecond(); // the heartbeat and the expectation read the SAME second (MariaDB CI : a boundary crossed in between)
         $this->beat($access)->assertOk();
         $first = DeviceSession::where('device_id', $device->id)->sole();
         $lastBeat = now()->getTimestamp();
