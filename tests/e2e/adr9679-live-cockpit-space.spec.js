@@ -128,11 +128,40 @@ test('3. old addresses and printed QR codes land on the canonical pages ; the QR
   const code = (await screen.locator('[data-test="display-user-code"]').innerText()).trim()
 
 
-  // a QR code printed before LC-1.3 : old address with the code
+  // a QR code printed before LC-1.3 : old address with the code → the pairing page, code read, address cleaned
   await op.goto(`/platform/devices/pair?code=${encodeURIComponent(code)}`, { waitUntil: 'networkidle' })
-  await expect(op).toHaveURL(new RegExp(`/platform/live-cockpit/devices/pair/${code}$`)) // clean : the code is a path segment
+  await expect(op).toHaveURL(/\/platform\/live-cockpit\/devices\/pair$/)
   await expect(op.locator('[data-test="pair-from-link"]')).toBeVisible()
-  await op.reload({ waitUntil: 'networkidle' }) // direct load of the clean QR address
+
+  // M-A (2026-12-14) : the QR now carries the code in the FRAGMENT — a browser never sends it : no request URL (hence no
+  // web-server, proxy or monitoring log, no Referer) ever contains it ; the page reads it then cleans the address
+  const urls = []
+  const record = r => urls.push(r.url())
+  await op.goto('/platform/live-cockpit/devices', { waitUntil: 'networkidle' })
+  op.on('request', record)
+  await op.goto(`/platform/live-cockpit/devices/pair#${encodeURIComponent(code)}`, { waitUntil: 'networkidle' })
+  await expect(op.locator('[data-test="pair-from-link"]')).toBeVisible()
+  await expect(op).toHaveURL(/\/platform\/live-cockpit\/devices\/pair$/) // read, then gone from the address bar
+  op.off('request', record)
+  expect(urls.length).toBeGreaterThan(0)
+  expect(urls.filter(u => u.includes(code))).toEqual([])
+
+  // … also when the operator scanned it signed out : the login brings them back to it, the code never in a URL
+  const outCtx = await newContext(browser, { viewport: { width: 1280, height: 800 } })
+  const out = await outCtx.newPage()
+  const outUrls = []
+  out.on('request', r => outUrls.push(r.url()))
+  await out.goto(`/platform/live-cockpit/devices/pair#${encodeURIComponent(code)}`, { waitUntil: 'networkidle' })
+  await expect(out).toHaveURL(/\/platform\/login$/)
+  await login(out, FIX, 'f')
+  await expect(out.locator('[data-test="pair-from-link"]')).toBeVisible()
+  await expect(out).toHaveURL(/\/platform\/live-cockpit\/devices\/pair$/)
+  expect(outUrls.filter(u => u.includes(code))).toEqual([])
+  await outCtx.close()
+  await op.reload({ waitUntil: 'networkidle' }) // the clean address alone carries no code : manual entry
+  await expect(op.locator('[data-test="pair-from-link"]')).toHaveCount(0)
+  await op.goto('/platform/live-cockpit/devices', { waitUntil: 'networkidle' }) // another path : a real load of the QR address
+  await op.goto(`/platform/live-cockpit/devices/pair#${encodeURIComponent(code)}`, { waitUntil: 'networkidle' })
   await expect(op.locator('[data-test="pair-from-link"]')).toBeVisible()
 
   // approve as a GENERIC screen (an installed screen from before the Live Cockpit)

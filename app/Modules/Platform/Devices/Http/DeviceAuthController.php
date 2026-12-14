@@ -66,9 +66,10 @@ class DeviceAuthController
         $uri = rtrim((string) config('app.url'), '/').'/platform/live-cockpit/devices/pair'; // LC-1.3 canonical ; /platform/devices/pair still redirects (printed QR)
 
         // RFC 8628 §3.3.1 : the complete URI (QR code on the device) ; the operator still checks the request and
-        // confirms with a fresh second factor (ADR-967.5)
+        // confirms with a fresh second factor (ADR-967.5). M-A (2026-12-14) : the code travels in the FRAGMENT — a browser
+        // never sends it, so it is in no access log (web server, proxy, monitoring) ; the page reads it then cleans the address
         return self::json([...$started, 'auth_mode' => $mode, 'verification_uri' => $uri,
-            'verification_uri_complete' => $uri.'/'.rawurlencode($started['user_code'])]); // clean URL : the code is a path segment (LC-1.3)
+            'verification_uri_complete' => $uri.'#'.rawurlencode($started['user_code'])]);
     }
 
     public function token(Request $request): JsonResponse

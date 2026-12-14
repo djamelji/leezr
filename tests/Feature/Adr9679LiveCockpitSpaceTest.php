@@ -210,8 +210,10 @@ class Adr9679LiveCockpitSpaceTest extends TestCase
     {
         $started = $this->postJson('/api/device/pair/start', ['device' => ['kind' => 'web', 'model' => 'TV', 'app_version' => '1.0.0']])->assertOk()->json();
         $this->assertStringEndsWith('/platform/live-cockpit/devices/pair', $started['verification_uri']);
-        $this->assertStringEndsWith('/platform/live-cockpit/devices/pair/'.rawurlencode($started['user_code']), $started['verification_uri_complete']);
+        // M-A (2026-12-14) : the code travels in the FRAGMENT — never sent by a browser, so in no access log nor Referer
+        $this->assertSame($started['verification_uri'].'#'.rawurlencode($started['user_code']), $started['verification_uri_complete']);
         $this->assertStringNotContainsString('?', $started['verification_uri_complete'], 'clean URL : no query string');
+        $this->assertStringNotContainsString('/pair/', $started['verification_uri_complete'], 'never a path segment any more');
 
         // the page carrying the code never sends anything to another site (same-origin : the SPA's own API calls keep the
         // Referer Sanctum needs to recognise the cookie session) ; other pages keep the default policy
@@ -225,7 +227,15 @@ class Adr9679LiveCockpitSpaceTest extends TestCase
         foreach (["path: '/platform/devices'", "path: '/platform/devices/pair'", "path: '/platform/devices/:id'", "path: '/platform/live-cockpit'"] as $legacy) {
             $this->assertStringContainsString($legacy, $routes, 'printed QR codes and bookmarks keep working');
         }
-        $this->assertStringContainsString('pairPath(to.query.code)', $routes, 'an old « ?code= » QR lands on the clean /pair/:code');
+        $this->assertStringContainsString('pairPath(to.query.code)', $routes, 'an old « ?code= » QR lands on the clean page');
+        $link = file_get_contents(resource_path('js/modules/platform-admin/devices/pairingLink.js'));
+        $this->assertStringContainsString('hash: `#${encodeURIComponent(code)}`', $link, '… with the code in the fragment only');
+        $guards = file_get_contents(resource_path('js/plugins/1.router/guards.js'));
+        $this->assertStringContainsString('rememberPairingCode(codeFromRoute(to))', $guards, 'signed out : the code waits in session storage');
+        $this->assertStringContainsString("{ name: 'platform403', query: { reason: 'module', from: safeFrom(to) } }", $guards, 'a Platform refusal never records a pairing code in a query');
+        $this->assertStringContainsString("{ name: 'platform403', query: { from: safeFrom(to) } }", $guards);
+        $this->assertStringNotContainsString("name: 'platform403', query: { reason: 'module', from: to.fullPath", $guards);
+        $this->assertStringContainsString('takePairingReturn()', file_get_contents(resource_path('js/pages/platform/login.vue')));
         $this->assertStringContainsString("path: '/platform/live-cockpit/devices/pair/:code?'", file_get_contents(resource_path('js/pages/platform/live-cockpit/devices/pair.vue')));
     }
 

@@ -6,6 +6,7 @@ import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { useModuleStore } from '@/core/stores/module'
 import { useWorldStore } from '@/core/stores/world'
 import { refusalFor, takeRestored } from '@/utils/postLoginLanding'
+import { codeFromRoute, rememberPairingCode, safeFrom } from '@/modules/platform-admin/devices/pairingLink'
 
 // ADR-847 : route names (and their children) open to a suspended company
 const SUSPENDED_ROUTES = ['company-billing', 'company-support', 'company403', 'company-data'] // ADR-982 : recover one's data
@@ -76,6 +77,10 @@ export const setupGuards = router => {
       }
 
       if (!platformAuth.isLoggedIn) {
+        // M-A : a device's QR scanned while signed out — its code waits in this tab's session storage (never a URL) and
+        // the login brings the operator back to it
+        rememberPairingCode(codeFromRoute(to))
+
         return { path: '/platform/login' }
       }
 
@@ -83,7 +88,7 @@ export const setupGuards = router => {
       // ADR-801 : `/platform` is the dispatcher (fallback of every refusal) — never bounce it onto itself.
       // ADR-839 (M3, UXP-04) : an explicit page, never a silent bounce.
       if (to.meta.module && to.path !== '/platform' && platformAuth.isModuleInactive(to.meta.module))
-        return { name: 'platform403', query: { reason: 'module', from: to.fullPath } }
+        return { name: 'platform403', query: { reason: 'module', from: safeFrom(to) } } // never a pairing code in a query
 
       // ADR-801 (P0-2) — tabbed hubs declare `anyPermission` (union of their tabs' permissions), same
       // contract as the company branch. A forbidden page sends back to `/platform`, which dispatches to
@@ -91,7 +96,7 @@ export const setupGuards = router => {
       const deniedPermission = to.meta.permission && !platformAuth.hasPermission(to.meta.permission)
       const deniedAny = Array.isArray(to.meta.anyPermission) && !to.meta.anyPermission.some(p => platformAuth.hasPermission(p))
       if (deniedPermission || deniedAny)
-        return to.path === '/platform' ? false : { name: 'platform403', query: { from: to.fullPath } }
+        return to.path === '/platform' ? false : { name: 'platform403', query: { from: safeFrom(to) } }
 
       return
     }

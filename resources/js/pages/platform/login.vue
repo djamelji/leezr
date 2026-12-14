@@ -4,6 +4,7 @@ const { t } = useI18n()
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { useAppName } from '@/composables/useAppName'
 import { checkVersionOnMount } from '@/utils/versionCheck'
+import { takePairingReturn } from '@/modules/platform-admin/devices/pairingLink'
 import { useGenerateImageVariant } from '@core/composable/useGenerateImageVariant'
 import authV2LoginIllustrationBorderedDark from '@images/pages/auth-v2-login-illustration-bordered-dark.png'
 import authV2LoginIllustrationBorderedLight from '@images/pages/auth-v2-login-illustration-bordered-light.png'
@@ -66,7 +67,7 @@ const handleLogin = async () => {
     return
   }
 
-  window.location.href = '/platform'
+  window.location.href = takePairingReturn() || '/platform' // M-A : back to a device's QR scanned while signed out
 }
 
 const handleVerify2fa = async () => {
@@ -84,7 +85,7 @@ const handleVerify2fa = async () => {
     return
   }
 
-  window.location.href = '/platform'
+  window.location.href = takePairingReturn() || '/platform' // M-A : back to a device's QR scanned while signed out
 }
 
 const authThemeImg = useGenerateImageVariant(authV2LoginIllustrationLight, authV2LoginIllustrationDark, authV2LoginIllustrationBorderedLight, authV2LoginIllustrationBorderedDark, true)

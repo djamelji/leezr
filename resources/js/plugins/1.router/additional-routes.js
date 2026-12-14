@@ -1,3 +1,5 @@
+import { pairingTarget } from '@/modules/platform-admin/devices/pairingLink'
+
 // ADR-864 — the former HR list filters understood by Personnes (q, status, dept, role, manager, contract)
 const PEOPLE_FILTERS = ['q', 'status', 'dept', 'role', 'manager', 'contract']
 
@@ -5,13 +7,12 @@ const keepPeopleFilters = query => Object.fromEntries(
   PEOPLE_FILTERS.filter(k => query[k] != null && query[k] !== '').map(k => [k, query[k]]),
 )
 
-// LC-1.3 (ADR-967.9) — a pairing code (user code, never an authentication secret) as a path segment
-// (Vue Router carries the old query over unless told otherwise : `clean` drops it — no « ?code= » left behind)
+// LC-1.3 (ADR-967.9) — clean addresses (Vue Router carries the old query over unless told otherwise : `clean` drops it).
+// M-A (2026-12-14) : an old « ?code= » QR lands on the pairing page with the code in the FRAGMENT only (never sent to the
+// server again, never in a Referer) — see pairingLink.js
 const clean = path => ({ path, query: {}, hash: '' })
 
-const pairPath = code => clean((typeof code === 'string' && /^[\w-]{1,20}$/.test(code))
-  ? `/platform/live-cockpit/devices/pair/${encodeURIComponent(code)}`
-  : '/platform/live-cockpit/devices/pair')
+const pairPath = code => pairingTarget(code)
 
 // 👉 Redirects
 export const redirects = [

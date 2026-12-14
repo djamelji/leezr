@@ -14,6 +14,7 @@ import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDateTime } from '@/utils/datetime'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { errorKey } from '@/modules/platform-admin/devices/presentation'
+import { PAIR_PATH, codeFromRoute } from '@/modules/platform-admin/devices/pairingLink'
 
 // clean URL (owner's requirement, LC-1.3) : the code of a QR is a path segment, /…/devices/pair/ABCD-EFGH
 definePage({
@@ -34,8 +35,9 @@ const auth = usePlatformAuthStore()
 
 // RFC 8628 verification_uri_complete (QR code shown by the device) : the code arrives by link, so the operator is
 // asked to check it against the screen in front of them (a link can be sent from afar : remote phishing)
-const linked = typeof route.params.code === 'string' ? route.params.code : ''
-const fromLink = ref(linked.length > 0 && linked.length <= 20)
+// M-A : the code arrives in the fragment (#CODE, never sent to the server) — or, from an older link, as a path segment
+const linked = codeFromRoute(route)
+const fromLink = ref(linked.length > 0)
 const userCode = ref(fromLink.value ? linked : '')
 const pairing = ref(null)
 const lookupError = ref('')
@@ -52,6 +54,8 @@ const submitting = ref(false)
 const done = ref(null)
 
 onMounted(async () => {
+  forgetCodeInUrl() // read above : the address bar and the history entry never keep it (bookmark, share, « back »)
+
   const [apps, list] = await Promise.all([
     $platformApi('/devices/applications').catch(() => ({ applications: [] })),
     $platformApi('/devices?per_page=100').catch(() => ({ devices: [] })),
@@ -213,8 +217,8 @@ const deny = async () => {
 // once used (approved, denied) or abandoned, the code leaves the address bar and the history entry : a spent code is
 // never bookmarked, shared or replayed by « back » (it is single use, expires and locks after failed attempts anyway)
 const forgetCodeInUrl = () => {
-  if (route.params.code)
-    router.replace({ path: '/platform/live-cockpit/devices/pair' }) // a path : a named route would inherit the current :code
+  if (route.params.code || route.hash)
+    router.replace({ path: PAIR_PATH, query: {}, hash: '' }) // a path : a named route would inherit the current :code
 }
 
 const restart = () => {

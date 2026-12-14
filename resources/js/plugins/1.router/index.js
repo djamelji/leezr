@@ -1,6 +1,7 @@
 import { setupLayouts } from 'virtual:meta-layouts'
 import { createRouter, createWebHistory } from 'vue-router/auto'
 import { redirects, routes } from './additional-routes'
+import { PAIR_PATH } from '@/modules/platform-admin/devices/pairingLink'
 import { setupGuards } from './guards'
 
 function recursiveLayouts(route) {
@@ -17,7 +18,7 @@ function recursiveLayouts(route) {
 const router = createRouter({
   history: createWebHistory('/'),
   scrollBehavior(to) {
-    if (to.hash)
+    if (to.hash && !to.path.startsWith(PAIR_PATH)) // M-A : on the pairing page the fragment is a code, not an anchor
       return { el: to.hash, behavior: 'smooth', top: 60 }
     
     return { top: 0 }
