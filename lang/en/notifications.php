@@ -90,6 +90,18 @@ return [
         'title' => 'Payment Method Expiring',
         'body' => 'Your payment method ending in :last4 expires soon.',
     ],
+    'billing_contract_ending' => [
+        'title' => 'Contract ends on :date',
+        'body' => 'Your contract ends on :date (in :days day(s)). You can still undo the cancellation.',
+    ],
+    'billing_contract_ended' => [
+        'title' => 'Contract ended',
+        'body' => 'Your contract has ended. Retrieve your data before :date: a final extraction is offered to you.',
+    ],
+    'billing_recovery_ending' => [
+        'title' => 'Data recovery',
+        'body' => 'Only :days day(s) left to retrieve your data (until :date).',
+    ],
     'billing_account_suspended' => [
         'title' => 'Account Suspended',
         'body' => 'Your account has been suspended due to unpaid invoices.',

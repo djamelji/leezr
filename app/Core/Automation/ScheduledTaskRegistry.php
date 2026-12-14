@@ -385,6 +385,15 @@ class ScheduledTaskRegistry
             'expected_interval_minutes' => 60,
         ],
         // ADR-796.1 — dossiers d'intégration : expiration constatée, reprise des analyses, rétention (simulation)
+        // P4 — end of contract : closures reconciled, notices due sent (access is decided live, never by this run)
+        'company-closures:run' => [
+            'command' => 'company-closures:run',
+            'description' => 'automations.tasks.companyClosuresRun',
+            'category' => 'billing',
+            'frequency' => 'daily',
+            'cron' => '15 8 * * *',
+            'expected_interval_minutes' => 1440,
+        ],
         // ADR-845 — company data export archives : expiry
         'company-exports:prune' => [
             'command' => 'company-exports:prune',

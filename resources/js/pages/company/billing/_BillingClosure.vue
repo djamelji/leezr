@@ -44,7 +44,9 @@ const load = async () => {
     error.value = ''
 
     // ADR-847 : the suspension flag of /my-companies is cached — resync it when the server state differs
-    if ((life.value.operational.state === 'suspended') !== auth.isCompanySuspended) {
+    // (P4-a : a recovery window that is over is the same restricted shell — never mistaken for a reactivation)
+    const restricted = life.value.operational.state === 'suspended' || life.value.closure?.phase === 'closed'
+    if (restricted !== auth.isCompanySuspended) {
       const reactivated = auth.isCompanySuspended
 
       cacheRemove('auth:companies')
@@ -113,6 +115,49 @@ const undoCancel = async () => {
         @click:close="message = null"
       >
         {{ message.text }}
+      </VAlert>
+
+      <!-- P4 (D-P4-1, D-P4-4) : the contract has ended — the recovery deadline, the days left, the final extraction -->
+      <VAlert
+        v-if="life.closure?.phase === 'recovery'"
+        type="warning"
+        variant="tonal"
+        class="mb-4"
+        :title="t('companyClosure.window.recoveryTitle', { date: date(life.closure.recovery_until) })"
+        data-test="closure-window-recovery"
+      >
+        <p class="mb-3">
+          {{ t('companyClosure.window.recoveryText', { ended: date(life.closure.ended_at), date: date(life.closure.recovery_until), days: life.closure.days_left }) }}
+        </p>
+        <VBtn
+          v-if="life.can_export"
+          color="warning"
+          prepend-icon="tabler-database-export"
+          :to="{ name: 'company-data' }"
+          data-test="closure-final-extract"
+        >
+          {{ t('companyClosure.window.finalExtract') }}
+        </VBtn>
+      </VAlert>
+      <VAlert
+        v-else-if="life.closure?.phase === 'closed'"
+        type="info"
+        variant="tonal"
+        class="mb-4"
+        :title="t('companyClosure.window.closedTitle')"
+        data-test="closure-window-closed"
+      >
+        <p class="mb-3">
+          {{ t('companyClosure.window.closedText', { date: date(life.closure.recovery_until) }) }}
+        </p>
+        <VBtn
+          color="primary"
+          prepend-icon="tabler-refresh"
+          :to="{ name: 'company-billing-tab', params: { tab: 'plan' } }"
+          data-test="closure-subscribe-again"
+        >
+          {{ t('companyClosure.window.subscribeAgain') }}
+        </VBtn>
       </VAlert>
 
       <VAlert

@@ -25,7 +25,7 @@ final class CompanyProfileExtract implements DataExtractProvider
                 'created_at', 'updated_at']],
             excludedColumns: ['companies' => ['id' => 'technical id (the archive is one company)',
                 'onboarding_dismissed_at' => 'technical : interface state (the onboarding panel was dismissed)']
-                + array_fill_keys(['suspension_reason', 'financial_freeze', 'deferred_payment_allowed', 'deferred_payment_override', 'deferred_max_outstanding_cents'],
+                + array_fill_keys(['suspension_reason', 'financial_freeze', 'deferred_payment_allowed', 'deferred_payment_override', 'deferred_max_outstanding_cents', 'contract_recovery_until'],
                     'platform internal : a commercial or risk decision of the Platform about the company (its own record, not the company\'s data)')
                 + array_fill_keys(['default_convention_collective_id', 'convention_confirmed_at', 'convention_confirmed_by', 'convention_scope', 'convention_justification', 'convention_basis'],
                     'decided by workforce:conventions_acts (workforce/organisation/company_convention.csv)')],

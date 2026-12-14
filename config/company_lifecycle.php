@@ -69,6 +69,13 @@ return [
         'enabled' => (bool) env('COMPANY_EXCEPTIONAL_EXPORT_ENABLED', false),
         'min_justification_chars' => 30,
     ],
+    // P4-a (D-P4-1) — after the effective end of a contract, the recovery window (history readable, extraction) ; a Market
+    // may set its own (markets.recovery_window_days). The deadline is frozen on each closure when it opens.
+    'closure' => [
+        'recovery_window_days' => 30,
+        'ending_reminder_days' => [30, 7, 1],   // D-P4-3 : before the end of the contract
+        'recovery_reminder_days' => [7, 1],     // D-P4-3 : before the recovery window closes
+    ],
     'retention' => [
         'markets' => [],
     ],

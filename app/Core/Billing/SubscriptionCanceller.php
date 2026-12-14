@@ -116,6 +116,7 @@ class SubscriptionCanceller
                 return null;
             }
             $subscription->update(['cancel_at_period_end' => false]);
+            \App\Core\Billing\Closure\ContractClosureReminders::forgetCancellation($subscription); // P4-b : obsolete reminders
 
             return $subscription->fresh();
         });

@@ -66,6 +66,7 @@ class MarketCrudController
             'flag_svg' => ['nullable', 'string', 'max:50000'],
             'is_active' => ['boolean'],
             'sort_order' => ['integer', 'min:0'],
+            'recovery_window_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:365'], // P4 (D-P4-1) : null → default (30)
             'language_keys' => ['nullable', 'array'],
             'language_keys.*' => ['string', 'exists:languages,key'],
         ]);

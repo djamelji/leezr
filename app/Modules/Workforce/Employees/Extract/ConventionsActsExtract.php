@@ -28,7 +28,7 @@ final class ConventionsActsExtract
 
     private const COMPANY_COLUMNS = ['id', 'name', 'siret', 'naf_code', 'address_street', 'address_complement', 'address_postal_code', 'address_city', 'address_insee_code',
         'address_country_code', 'average_headcount', 'slug', 'status', 'suspension_reason', 'financial_freeze', 'deferred_payment_allowed', 'plan_key', 'market_key', 'jobdomain_key',
-        'org_profile_key', 'week_start_day', 'legal_status_key', 'created_at', 'updated_at', 'onboarding_dismissed_at', 'deferred_payment_override', 'deferred_max_outstanding_cents'];
+        'org_profile_key', 'week_start_day', 'legal_status_key', 'created_at', 'updated_at', 'onboarding_dismissed_at', 'deferred_payment_override', 'deferred_max_outstanding_cents', 'contract_recovery_until'];
 
     /** @return list<DatasetDefinition> */
     public static function datasets(): array

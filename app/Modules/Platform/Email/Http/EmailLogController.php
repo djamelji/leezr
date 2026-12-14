@@ -90,6 +90,9 @@ class EmailLogController
             ['key' => 'billing.trial_converted', 'name' => 'Trial Converted', 'trigger' => 'Trial expiration', 'description' => 'Confirmation when trial converts to paid'],
             ['key' => 'billing.payment_received', 'name' => 'Payment Received', 'trigger' => 'Invoice finalization', 'description' => 'Payment confirmation with amount'],
             ['key' => 'billing.payment_failed', 'name' => 'Payment Failed', 'trigger' => 'Dunning process', 'description' => 'Alert when payment cannot be processed'],
+            ['key' => 'billing.contract_ending', 'name' => 'Contract Ending', 'trigger' => 'Daily cron (company-closures:run)', 'description' => 'Reminder 30, 7 and 1 day before a cancelled contract ends'], // P4
+            ['key' => 'billing.contract_ended', 'name' => 'Contract Ended', 'trigger' => 'Daily cron (company-closures:run)', 'description' => 'Recovery deadline and final extraction offer'],
+            ['key' => 'billing.recovery_ending', 'name' => 'Data Recovery Ending', 'trigger' => 'Daily cron (company-closures:run)', 'description' => 'Reminder 7 and 1 day before the recovery window closes'],
             ['key' => 'billing.payment_method_expiring', 'name' => 'Payment Method Expiring', 'trigger' => 'Daily cron (billing:check-expiring-cards)', 'description' => 'Reminder to update expiring card'],
             ['key' => 'billing.invoice_created', 'name' => 'Invoice Created', 'trigger' => 'Invoice finalization', 'description' => 'New invoice notification with amount'],
             ['key' => 'billing.plan_changed', 'name' => 'Plan Changed', 'trigger' => 'Plan change execution', 'description' => 'Confirmation of plan upgrade/downgrade'],

@@ -510,6 +510,13 @@ class BillingRenewCommand extends Command implements Isolatable
                 $stats['cancelled']++;
                 $this->line("  Cancelled: company #{$subscription->company_id} — {$subscription->plan_key}");
 
+                // P4-a — the contract has ended : its recovery window opens (a failure here is caught up by company-closures:run)
+                try {
+                    \App\Core\Billing\Closure\ContractClosureService::openFor($subscription->fresh());
+                } catch (\Throwable $e) {
+                    Log::channel('billing')->error('[billing:renew] closure not opened, left to the daily catch-up', ['subscription_id' => $subscription->id, 'error' => $e->getMessage()]);
+                }
+
                 Log::channel('billing')->info('[billing:renew] Subscription cancelled at period end', [
                     'subscription_id' => $subscription->id,
                     'company_id' => $subscription->company_id,

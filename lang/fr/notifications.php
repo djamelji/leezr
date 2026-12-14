@@ -90,6 +90,18 @@ return [
         'title' => 'Moyen de paiement expirant',
         'body' => 'Votre moyen de paiement se terminant par :last4 expire bientôt.',
     ],
+    'billing_contract_ending' => [
+        'title' => 'Fin de contrat le :date',
+        'body' => 'Votre contrat prend fin le :date (dans :days jour(s)). Vous pouvez encore annuler la résiliation.',
+    ],
+    'billing_contract_ended' => [
+        'title' => 'Contrat terminé',
+        'body' => 'Votre contrat est terminé. Récupérez vos données avant le :date : une extraction finale vous est proposée.',
+    ],
+    'billing_recovery_ending' => [
+        'title' => 'Récupération de vos données',
+        'body' => "Plus que :days jour(s) pour récupérer vos données (jusqu'au :date).",
+    ],
     'billing_account_suspended' => [
         'title' => 'Compte suspendu',
         'body' => 'Votre compte a été suspendu en raison de factures impayées.',

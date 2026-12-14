@@ -23,6 +23,10 @@ class UpsertMarketUseCase
             'is_active' => $data->isActive,
             'sort_order' => $data->sortOrder,
         ];
+        if ($data->setsRecoveryWindow) {
+            // P4 (D-P4-1) — applies to the contracts that END from now on : a closure already open keeps its frozen deadline
+            $attributes['recovery_window_days'] = $data->recoveryWindowDays;
+        }
 
         // Atomicité : flip du défaut + create/update + sync des langues ensemble.
         // Sinon un échec partiel peut laisser zéro marché par défaut ou un marché sans langues.

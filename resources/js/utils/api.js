@@ -125,10 +125,11 @@ export const $api = ofetch.create({
     if (status === 403) {
       // ADR-847 (M8.2) : a suspended company gets ONE translated explanation, never the raw server sentence —
       // and the suspension flag is refreshed so the menu and routes switch to the suspended mode.
-      if (response._data?.code === 'company_suspended') {
+      // P4-a : the recovery window after the end of the contract is over — the same switch, its own words
+      if (['company_suspended', 'contract_closed'].includes(response._data?.code)) {
         if (!suspendedNoticeShown) {
           suspendedNoticeShown = true
-          toast(getI18n().global.t('companySuspended.toast'), 'warning')
+          toast(getI18n().global.t(response._data.code === 'contract_closed' ? 'contractClosed.toast' : 'companySuspended.toast'), 'warning')
         }
         Promise.all([import('@/core/runtime/cache'), import('@/core/stores/auth')])
           .then(([{ cacheRemove }, { useAuthStore }]) => {

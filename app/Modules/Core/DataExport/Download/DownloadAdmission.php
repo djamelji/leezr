@@ -55,6 +55,13 @@ final class DownloadAdmission
         if (! $export->isDownloadable()) {
             return self::refuse(410, 'expired', 'companyExport.expired');
         }
+        // P4-a (D-P4-4) — after the recovery window, only an archive requested BEFORE the deadline is still handed over (for
+        // its normal availability) ; an authorised exceptional handover from Platform stays its own procedure
+        if ($company->contract_recovery_until !== null && $export->origin !== CompanyDataExport::ORIGIN_EXCEPTIONAL
+            && $export->created_at->gt($company->contract_recovery_until)
+            && \App\Core\Billing\Closure\ContractClosureService::phase($company) === \App\Core\Billing\Closure\ContractClosure::CLOSED) {
+            return self::refuse(403, 'contract_closed', 'contractClosure.export_after_deadline');
+        }
         $published = $export->volumes()->get();
         if ($published->contains(fn ($v) => $v->integrity_failed_at !== null)) {
             return self::refuse(409, 'archive_damaged', 'companyExport.archive_damaged');

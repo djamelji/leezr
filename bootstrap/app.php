@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
-            Route::middleware(['api', 'auth:sanctum', 'company.context', 'business.access', 'session.governance'])
+            Route::middleware(['api', 'auth:sanctum', 'company.context', 'business.access', 'contract.open', 'session.governance'])
                 ->prefix('api')
                 ->group(base_path('routes/company.php'));
 
@@ -45,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.idempotency' => \App\Modules\Integrations\Api\Http\ApiIdempotency::class, // ADR-871
             'device.auth' => \App\Modules\Platform\Devices\Http\AuthenticateDevice::class, // ADR-967.1
             'business.access' => \App\Company\Http\Middleware\EnsureBusinessAccess::class,
+            'contract.open' => \App\Company\Http\Middleware\EnsureContractOpen::class, // P4-a
             'company.access' => \App\Company\Http\Middleware\EnsureCompanyAccess::class,
             'module.active' => \App\Http\Middleware\EnsureModuleActive::class,
             'module.history' => \App\Http\Middleware\MarkModuleHistoryRead::class, // P3-b : a declared historical read

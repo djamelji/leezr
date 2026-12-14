@@ -6596,7 +6596,9 @@
         "published": "Published",
         "draft": "Draft"
       }
-    }
+    },
+    "recoveryWindowDays": "Recovery window (days)",
+    "recoveryWindowHint": "After the end of a contract. Empty: 30 days. A change applies only to contracts ending afterwards."
   },
   "legalStatuses": {
     "title": "Legal Statuses",
@@ -9147,7 +9149,8 @@
       "storageReconcile": "Storage reconciliation",
       "reconcileSpendIntents": "Reconcile immediate settlements",
       "sendBillingReminders": "Billing reminders (due soon, incomplete identity during a trial)",
-      "cockpitRefresh": "Live Cockpit beat (pending events, displayed metrics, retention)"
+      "cockpitRefresh": "Live Cockpit beat (pending events, displayed metrics, retention)",
+      "companyClosuresRun": "End of contract: closures and reminders"
     },
     "categories": {
       "documents": "Documents",
@@ -9438,6 +9441,27 @@
         "until": "",
         "action": "View my subscription",
         "line2": "You can make the request again at any time from the Billing page."
+      },
+      "contract_ending": {
+        "subject": "Your Leezr contract ends on {date}",
+        "greeting": "Hello {name},",
+        "line1": "You asked to cancel your subscription. Your contract ends on {date}, in {days} day(s).",
+        "line2": "After that date you will have {window} days to view your history and retrieve your data. You can still undo the cancellation until then.",
+        "action": "View my subscription"
+      },
+      "contract_ended": {
+        "subject": "Your Leezr contract has ended: retrieve your data before {date}",
+        "greeting": "Hello {name},",
+        "line1": "Your contract has ended. Billing has stopped and operations are paused; your history remains viewable.",
+        "line2": "You have until {date} to retrieve your data. We offer you a complete final extraction: it is generated only once you confirm it.",
+        "action": "Prepare my final extraction"
+      },
+      "recovery_ending": {
+        "subject": "{days} day(s) left to retrieve your Leezr data",
+        "greeting": "Hello {name},",
+        "line1": "The period to retrieve your data ends on {date}, in {days} day(s).",
+        "line2": "After that date only your invoices, payments and support remain available. An archive requested before the deadline stays downloadable for its normal duration.",
+        "action": "Retrieve my data"
       }
     },
     "inbox": "Inbox",
@@ -15464,7 +15488,15 @@
       "stepUpLocked": "Too many attempts: try again in a few minutes.",
       "allExtractions": "Open Company data"
     },
-    "suspended": "Your company is suspended: features are closed. Billing and retrieving your data remain available from this page."
+    "suspended": "Your company is suspended: features are closed. Billing and retrieving your data remain available from this page.",
+    "window": {
+      "recoveryTitle": "Retrieve your data before {date}",
+      "recoveryText": "Your contract ended on {ended}. Billing has stopped and operations are paused; your history remains viewable. You have until {date} ({days} day(s) left) to retrieve your data. An archive requested before that date stays downloadable for its normal duration.",
+      "finalExtract": "Prepare my final extraction",
+      "closedTitle": "Recovery period over",
+      "closedText": "The period to retrieve your data ended on {date}. Your invoices, payments and support remain available, as do the archives requested before that date. Subscribing again restores access to your data.",
+      "subscribeAgain": "Subscribe again"
+    }
   },
   "platformLifecycle": {
     "title": "End of contract & data",
@@ -15498,7 +15530,11 @@
       "row": "Exceptional, delivered to {name}",
       "disabled": "Execution disabled pending validation: checking a representative's authority is not validated yet. Requests are recorded and audited, but no archive is produced."
     },
-    "extractions": "View data extractions"
+    "extractions": "View data extractions",
+    "closure": {
+      "recovery": "Data recovery until {date} ({days} d)",
+      "closed": "Recovery ended on {date}"
+    }
   },
   "companySuspended": {
     "toast": "Your company is suspended: this feature is not available. Billing, support and retrieving your data remain available.",
@@ -21228,5 +21264,11 @@
       "owner": "owner",
       "recorded": "The request is recorded: another operator must approve it."
     }
+  },
+  "contractClosed": {
+    "toast": "The period to retrieve your data is over: this feature is no longer available. Your invoices, payments and support remain available.",
+    "title": "Contract ended",
+    "message": "Your contract has ended and the period to retrieve your data is over.",
+    "hint": "Your invoices, payments and support remain available. Subscribing again restores access to your data."
   }
 }

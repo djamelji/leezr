@@ -23,8 +23,11 @@ class CompanyLifecycleController
     {
         $company = $request->attributes->get('company');
         $owner = $request->user()->isOwnerOf($company);
+        $model = CompanyLifecycleReadModel::for($company);
+        // P4-a — after the recovery window no new extraction (the archives already requested stay listed and downloadable)
+        $canExport = $owner && ($model['closure']['phase'] ?? null) !== \App\Core\Billing\Closure\ContractClosure::CLOSED;
 
-        return response()->json(CompanyLifecycleReadModel::for($company) + ['can_export' => $owner, 'exports' => $this->visibleExports($request, $owner)]);
+        return response()->json($model + ['can_export' => $canExport, 'exports' => $this->visibleExports($request, $owner)]);
     }
 
     /** ADR-966.23 — the archives delivered to the requester, without any billing data (no billing right needed) */

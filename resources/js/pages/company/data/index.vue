@@ -22,7 +22,8 @@ const { t, te, locale } = useI18n()
 const { can } = useCompanyPermissionContext()
 const auth = useAuthStore()
 
-const canRequest = computed(() => can('data_extract.request') && (!auth.isCompanySuspended || auth.isOwner)) // ADR-846 : suspended, the owner only
+// ADR-846 : suspended, the owner only ; P4-a : once the recovery window is over, no new extraction (the archives requested stay)
+const canRequest = computed(() => can('data_extract.request') && !auth.isContractClosed && (!auth.isCompanySuspended || auth.isOwner))
 
 const items = ref([])
 const meta = ref({ 'page': 1, 'per_page': 20, 'total': 0 })

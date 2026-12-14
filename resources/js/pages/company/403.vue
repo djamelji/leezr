@@ -47,8 +47,19 @@ const home = computed(() =>
 
 <template>
   <!-- ADR-847 (M8.2) : suspended company, a member without billing / support rights — say WHY, offer nothing that would bounce -->
+  <!-- P4-a : the contract has ended and its recovery window is over — not a suspension, its own words -->
   <AppAccessState
-    v-if="auth.isCompanySuspended"
+    v-if="auth.isContractClosed"
+    icon="tabler-file-off"
+    color="secondary"
+    :title="t('contractClosed.title')"
+    :message="t('contractClosed.message')"
+    :hint="t('contractClosed.hint')"
+    :actions="[]"
+    testid="company-access-contract-closed"
+  />
+  <AppAccessState
+    v-else-if="auth.isCompanySuspended"
     icon="tabler-building-off"
     color="warning"
     :title="t('companySuspended.title')"

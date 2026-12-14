@@ -5,7 +5,10 @@ import { formatMoney } from '@/utils/money'
 // ADR-845 (Leezr 4.2 M8) — Platform supervision of a company's end of relationship : commercial / operational state,
 // open obligations. ADR-982 (P2-b) : the data extractions are followed in the company's Extractions tab (linked).
 const props = defineProps({ companyId: { type: [Number, String], required: true } })
-const { t } = useI18n()
+const { t, locale } = useI18n()
+
+// P4 (D-P4-1) — the recovery deadline is shown explicitly, as it was frozen when the contract ended
+const date = d => (d ? new Date(d).toLocaleDateString(locale.value, { day: 'numeric', month: 'long', year: 'numeric' }) : '—')
 const life = ref(null)
 const error = ref('')
 
@@ -54,6 +57,14 @@ onMounted(load)
             data-testid="lifecycle-operational"
           >
             {{ t('platformLifecycle.operational') }} : {{ t(`platformLifecycle.operationalStates.${life.operational.state}`) }}
+          </VChip>
+          <VChip
+            v-if="life.closure"
+            :color="life.closure.phase === 'closed' ? 'secondary' : 'warning'"
+            label
+            data-testid="lifecycle-closure"
+          >
+            {{ t(`platformLifecycle.closure.${life.closure.phase}`, { date: date(life.closure.recovery_until), days: life.closure.days_left }) }}
           </VChip>
           <VChip
             label

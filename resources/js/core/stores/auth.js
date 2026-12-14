@@ -25,7 +25,9 @@ export const useAuthStore = defineStore('auth', {
     currentCompany: state => state._companies.find(c => c.id === Number(state._currentCompanyId)),
 
     // ADR-847 (M8.2) : suspended company — only billing, support and data recovery are reachable (server-enforced)
-    isCompanySuspended() { return Boolean(this.currentCompany?.suspended) },
+    // P4-a — a company whose recovery window is over gets the same restricted shell (billing, support, data recovery)
+    isCompanySuspended() { return Boolean(this.currentCompany?.suspended || this.currentCompany?.contract_closed) },
+    isContractClosed() { return Boolean(this.currentCompany?.contract_closed) && !this.currentCompany?.suspended },
     isOwner: state => {
       const company = state._companies.find(c => c.id === Number(state._currentCompanyId))
 

@@ -42,6 +42,11 @@ final class WorkflowDispatcher
                 ->forTrigger($envelope->topic)
                 ->get();
 
+            // P4-a (D-P4-2) — a company whose contract has ended runs no operational automation (checked only when it has rules)
+            if ($rules->isNotEmpty() && \App\Core\Billing\Closure\ContractClosureService::pausesOperations((int) $envelope->companyId)) {
+                return;
+            }
+
             foreach ($rules as $rule) {
                 if ($rule->canExecute()) {
                     ProcessWorkflowJob::dispatch(

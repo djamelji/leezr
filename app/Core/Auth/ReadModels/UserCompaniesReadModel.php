@@ -37,6 +37,8 @@ class UserCompaniesReadModel
                 'slug' => $membership->company->slug,
                 // ADR-847 : the SPA opens only billing / support / data recovery while suspended (server stays the authority)
                 'suspended' => $membership->company->status === 'suspended',
+                // P4-a (D-P4-2) — the recovery window after the end of the contract is over : same restricted shell, its own words
+                'contract_closed' => \App\Core\Billing\Closure\ContractClosureService::phase($membership->company) === \App\Core\Billing\Closure\ContractClosure::CLOSED,
                 'role' => $membership->role,
                 'is_administrative' => $isAdministrative,
                 'plan_key' => CompanyEntitlements::planKey($membership->company),

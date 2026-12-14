@@ -79,6 +79,11 @@ class DocumentLifecycleOrchestrator
                 if ($company === null) {
                     continue; // réglage orphelin : aucune entreprise à traiter
                 }
+                if (\App\Core\Billing\Closure\ContractClosureService::pausesOperations($company)) {
+                    $stats['skipped']++; // P4-a (D-P4-2) : contrat terminé, aucune relance ni renouvellement automatique
+
+                    continue;
+                }
 
                 CompanyContext::runFor($company, function (Company $company) use (&$stats, $phases, $dryRun) {
                     $setting = CompanyDocumentSetting::where('company_id', $company->id)->first();

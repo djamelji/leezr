@@ -67,6 +67,10 @@ final class WebhookService
         $subs = WebhookSubscription::query()->withoutGlobalScopes()->where('company_id', $event->company_id)->where('status', '!=', 'paused')->get()
             ->filter(fn ($s) => WebhookEvents::matches($s->events ?? [], $event->type))
             ->reject(fn ($s) => $s->integration_connection_id && $origin === 'connection:'.$s->integration_connection_id); // anti-loop
+        // P4-a (D-P4-2) — nothing leaves for a company whose contract has ended (checked only when it has subscriptions)
+        if ($subs->isNotEmpty() && \App\Core\Billing\Closure\ContractClosureService::pausesOperations((int) $event->company_id)) {
+            return;
+        }
         foreach ($subs as $s) {
             $d = WebhookDelivery::query()->withoutGlobalScopes()->firstOrCreate(
                 ['webhook_subscription_id' => $s->id, 'domain_event_id' => $event->id],

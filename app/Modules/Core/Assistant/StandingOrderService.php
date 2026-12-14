@@ -41,7 +41,7 @@ final class StandingOrderService
             $settings = AiAssistantSetting::query()->withoutGlobalScopes()->where('company_id', $o->company_id)->get()->first();
             $company = Company::query()->where('id', $o->company_id)->first();
             $actor = $o->created_by ? User::query()->where('id', $o->created_by)->first() : null;
-            if (! $company || ! $settings?->enabled || $settings->orders_suspended || ! $actor || ! $actor->isMemberOf($company)
+            if (! $company || \App\Core\Billing\Closure\ContractClosureService::pausesOperations($company) || ! $settings?->enabled || $settings->orders_suspended || ! $actor || ! $actor->isMemberOf($company)
                 || ($o->last_run_at && $o->last_run_at->gt(now()->subDays(6)) && ! $force)) {
                 continue;
             }

@@ -64,6 +64,24 @@ class CompanyLifecycleReadModel
                 'payroll_runs_open' => $payroll,
             ],
             'closing' => in_array($commercial, ['cancellation_scheduled', 'ended'], true),
+            'closure' => self::closure($company),
+        ];
+    }
+
+    /** P4-a — the end of contract in force : phase, frozen deadline, days left (null when the contract runs or was reopened) */
+    private static function closure(Company $company): ?array
+    {
+        $closure = \App\Core\Billing\Closure\ContractClosureService::currentFor($company);
+        if ($closure === null) {
+            return null;
+        }
+
+        return [
+            'phase' => \App\Core\Billing\Closure\ContractClosureService::phase($company),
+            'ended_at' => $closure->ended_at->toIso8601String(),
+            'recovery_until' => $closure->recovery_until->toIso8601String(),
+            'window_days' => $closure->window_days,
+            'days_left' => max(0, (int) ceil(now()->diffInSeconds($closure->recovery_until, false) / 86400)),
         ];
     }
 

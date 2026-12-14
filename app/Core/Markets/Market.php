@@ -23,6 +23,7 @@ class Market extends Model
         'is_active',
         'is_default',
         'is_eu',
+        'recovery_window_days', // P4-a (D-P4-1) : null → config default
         'sort_order',
     ];
 
@@ -32,6 +33,7 @@ class Market extends Model
         'is_default' => 'boolean',
         'is_eu' => 'boolean',
         'sort_order' => 'integer',
+        'recovery_window_days' => 'integer',
         'admitted_timezones' => 'array',
     ];
 

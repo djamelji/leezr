@@ -139,6 +139,7 @@ return [
         'payslip_quota_usage' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Documents', 'reason' => 'quota commercial'],
         'personal_access_tokens' => ['status' => 'definitive', 'category' => 'secret', 'owner' => 'Core', 'reason' => 'jeton'],
         'plan_change_intents' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Billing', 'reason' => 'intention commerciale'],
+        'company_contract_closures' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Billing', 'reason' => 'P4 : fin de contrat (échéance de récupération, rappels envoyés) — trace contractuelle de la Platform, pas une donnée de l\'entreprise ; l\'abonnement et ses factures restent exportés'],
         'module_lifecycle_intents' => ['status' => 'definitive', 'category' => 'technical', 'owner' => 'Core/Modules', 'reason' => 'P3 : programmation d\'activation / désactivation (état transitoire ; la décision reste dans l\'audit de l\'entreprise)'],
         'platform_alerts' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Core/Alerts', 'reason' => 'alerte Platform'],
         'platform_company_creations' => ['status' => 'definitive', 'category' => 'platform_internal', 'owner' => 'Platform/Companies', 'reason' => 'trace de création Platform'],

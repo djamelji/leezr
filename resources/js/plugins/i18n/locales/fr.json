@@ -6596,7 +6596,9 @@
         "published": "Publié",
         "draft": "Brouillon"
       }
-    }
+    },
+    "recoveryWindowDays": "Fenêtre de récupération (jours)",
+    "recoveryWindowHint": "Après la fin d'un contrat. Vide : 30 jours. Une modification ne s'applique qu'aux contrats qui se terminent ensuite."
   },
   "legalStatuses": {
     "title": "Statuts juridiques",
@@ -9147,7 +9149,8 @@
       "storageReconcile": "Réconciliation du stockage",
       "reconcileSpendIntents": "Rapprochement des règlements immédiats",
       "sendBillingReminders": "Rappels de facturation (échéance proche, identité incomplète pendant l'essai)",
-      "cockpitRefresh": "Battement du Live Cockpit (événements en attente, indicateurs affichés, rétention)"
+      "cockpitRefresh": "Battement du Live Cockpit (événements en attente, indicateurs affichés, rétention)",
+      "companyClosuresRun": "Fin de contrat : clôtures et rappels"
     },
     "categories": {
       "documents": "Documents",
@@ -9438,6 +9441,27 @@
         "until": "",
         "action": "Voir mon abonnement",
         "line2": "Vous pouvez refaire la demande à tout moment depuis la page Facturation."
+      },
+      "contract_ending": {
+        "subject": "Votre contrat Leezr prend fin le {date}",
+        "greeting": "Bonjour {name},",
+        "line1": "Vous avez demandé la résiliation de votre abonnement. Votre contrat prend fin le {date}, dans {days} jour(s).",
+        "line2": "Après cette date, vous disposerez de {window} jours pour consulter votre historique et récupérer vos données. Vous pouvez encore annuler la résiliation d'ici là.",
+        "action": "Voir mon abonnement"
+      },
+      "contract_ended": {
+        "subject": "Votre contrat Leezr est terminé : récupérez vos données avant le {date}",
+        "greeting": "Bonjour {name},",
+        "line1": "Votre contrat a pris fin. La facturation est arrêtée et les opérations sont suspendues ; votre historique reste consultable.",
+        "line2": "Vous avez jusqu'au {date} pour récupérer vos données. Nous vous proposons une extraction finale complète : elle ne sera générée qu'après votre confirmation.",
+        "action": "Préparer mon extraction finale"
+      },
+      "recovery_ending": {
+        "subject": "Plus que {days} jour(s) pour récupérer vos données Leezr",
+        "greeting": "Bonjour {name},",
+        "line1": "La période de récupération de vos données se termine le {date}, dans {days} jour(s).",
+        "line2": "Après cette date, seuls vos factures, vos paiements et le support resteront accessibles. Une archive demandée avant l'échéance restera téléchargeable pendant sa durée normale.",
+        "action": "Récupérer mes données"
       }
     },
     "inbox": "Inbox",
@@ -15493,7 +15517,15 @@
       "stepUpLocked": "Trop de tentatives : réessayez dans quelques minutes.",
       "allExtractions": "Ouvrir Données de l'entreprise"
     },
-    "suspended": "Votre entreprise est suspendue : les fonctionnalités sont fermées. La facturation et la récupération de vos données restent accessibles depuis cette page."
+    "suspended": "Votre entreprise est suspendue : les fonctionnalités sont fermées. La facturation et la récupération de vos données restent accessibles depuis cette page.",
+    "window": {
+      "recoveryTitle": "Récupérez vos données avant le {date}",
+      "recoveryText": "Votre contrat a pris fin le {ended}. La facturation est arrêtée et les opérations sont suspendues ; votre historique reste consultable. Vous avez jusqu'au {date} (encore {days} jour(s)) pour récupérer vos données. Une archive demandée avant cette date restera téléchargeable pendant sa durée normale.",
+      "finalExtract": "Préparer mon extraction finale",
+      "closedTitle": "Période de récupération terminée",
+      "closedText": "La période de récupération de vos données a pris fin le {date}. Vos factures, vos paiements et le support restent accessibles, ainsi que les archives demandées avant cette date. Souscrire à nouveau rétablit l'accès à vos données.",
+      "subscribeAgain": "Souscrire à nouveau"
+    }
   },
   "platformLifecycle": {
     "title": "Fin de contrat et données",
@@ -15527,7 +15559,11 @@
       "row": "Exceptionnel, remis à {name}",
       "disabled": "Exécution désactivée en attente de validation : la vérification de l'autorité d'un représentant n'est pas encore validée. Les demandes sont enregistrées et journalisées, mais aucune archive n'est produite."
     },
-    "extractions": "Voir les extractions de données"
+    "extractions": "Voir les extractions de données",
+    "closure": {
+      "recovery": "Récupération des données jusqu'au {date} ({days} j)",
+      "closed": "Récupération terminée le {date}"
+    }
   },
   "companySuspended": {
     "toast": "Votre entreprise est suspendue : cette fonctionnalité n'est pas disponible. La facturation, le support et la récupération de vos données restent accessibles.",
@@ -21277,5 +21313,11 @@
       "owner": "propriétaire",
       "recorded": "La demande est enregistrée : un autre opérateur doit l'approuver."
     }
+  },
+  "contractClosed": {
+    "toast": "La période de récupération de vos données est terminée : cette fonctionnalité n'est plus disponible. Vos factures, vos paiements et le support restent accessibles.",
+    "title": "Contrat terminé",
+    "message": "Votre contrat a pris fin et la période de récupération de vos données est terminée.",
+    "hint": "Vos factures, vos paiements et le support restent accessibles. Souscrire à nouveau rétablit l'accès à vos données."
   }
 }

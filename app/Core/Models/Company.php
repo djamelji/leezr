@@ -62,6 +62,7 @@ class Company extends Model
             'onboarding_dismissed_at' => 'datetime',
             'convention_confirmed_at' => 'datetime',
             'convention_basis' => 'array', // ADR-938 : the evidence seen when the company confirmed
+            'contract_recovery_until' => 'datetime', // P4-a : deadline of the recovery window in force (ContractClosure)
         ];
     }
 

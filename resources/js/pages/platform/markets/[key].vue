@@ -44,6 +44,7 @@ const form = reactive({
   is_active: true,
   is_default: false,
   sort_order: 0,
+  recovery_window_days: '', // P4 (D-P4-1) : empty → the default (30 days)
 })
 
 // Legal status dialog
@@ -81,6 +82,7 @@ const loadMarket = async () => {
       is_active: data.market.is_active,
       is_default: data.market.is_default,
       sort_order: data.market.sort_order,
+      recovery_window_days: data.market.recovery_window_days ?? '',
     })
   }
   catch {
@@ -101,6 +103,7 @@ const saveGeneral = async () => {
   try {
     const data = await marketsStore.updateMarket(marketsStore.currentMarket.id, {
       ...form,
+      recovery_window_days: form.recovery_window_days === '' || form.recovery_window_days === null ? null : Number(form.recovery_window_days),
       language_keys: marketsStore.currentMarket?.languages?.map(l => l.key) || [],
     })
 
@@ -387,6 +390,23 @@ const legalHeaders = [
                   v-model="form.sort_order"
                   :label="t('markets.sortOrder')"
                   type="number"
+                />
+              </VCol>
+              <!-- P4 (D-P4-1) : the data recovery window after the end of a contract ; a change applies to the contracts ending from now on -->
+              <VCol
+                cols="12"
+                md="6"
+              >
+                <AppTextField
+                  v-model="form.recovery_window_days"
+                  :label="t('markets.recoveryWindowDays')"
+                  :hint="t('markets.recoveryWindowHint')"
+                  persistent-hint
+                  type="number"
+                  min="1"
+                  max="365"
+                  placeholder="30"
+                  data-test="market-recovery-window"
                 />
               </VCol>
               <VCol
