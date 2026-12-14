@@ -38,6 +38,14 @@ class DsnDeclaration extends Model
     const STATUS_ACCEPTED = 'accepted';
     const STATUS_REJECTED = 'rejected';
 
+    /** M-D.1 — sent perhaps, no conclusive answer : blocks the run like a polling timeout (ADR-981) */
+    const GATEWAY_TRANSMISSION_UNCERTAIN = 'transmission_uncertain';
+
+    /** M-D.1 — a Null / file gateway : never an organisation ; its « accepted » is a simulated acceptance */
+    const ENVIRONMENT_SIMULATION = 'simulation';
+
+    const GATEWAY_SIMULATED_ACCEPTED = 'simulated_accepted';
+
     protected $fillable = [
         'company_id',
         'payroll_run_id',
@@ -85,6 +93,9 @@ class DsnDeclaration extends Model
 
         return $array;
     }
+
+    /** M-D.1 — simulation / sandbox / production, from the row */
+    protected $appends = ['transmission_kind'];
 
     protected $casts = [
         'validation_errors' => 'array',
@@ -308,7 +319,7 @@ class DsnDeclaration extends Model
      */
     public function hasUncertainOutcome(): bool
     {
-        if ($this->gateway_status === 'poll_timeout') {
+        if (in_array($this->gateway_status, ['poll_timeout', self::GATEWAY_TRANSMISSION_UNCERTAIN], true)) {
             return true;
         }
 
@@ -316,6 +327,28 @@ class DsnDeclaration extends Model
             ->where('company_id', $this->company_id)->where('target_type', 'dsn_declaration')->where('target_id', (string) $this->id)
             ->where('action', 'dsn_declaration.retry_rejected')->get(['metadata'])
             ->contains(fn ($log) => ($log->metadata['previous_gateway_status'] ?? null) === 'poll_timeout');
+    }
+
+    /** M-D.1 — filed by a simulation (Null / file gateway), whatever the platform setting is today */
+    public function wasSimulated(): bool
+    {
+        return in_array($this->gateway_driver, ['null', 'file'], true) || $this->gateway_environment === self::ENVIRONMENT_SIMULATION;
+    }
+
+    /**
+     * M-D.1 — what a « submitted / accepted » status means for THIS row : simulation | sandbox | production ; null before
+     * any submission. Read from the row (driver, environment), never from the platform's current setting.
+     */
+    public function getTransmissionKindAttribute(): ?string
+    {
+        if (! array_key_exists('gateway_driver', $this->attributes) || $this->attributes['gateway_driver'] === null) {
+            return null;
+        }
+        if ($this->wasSimulated() || $this->attributes['gateway_driver'] !== 'net-entreprises') {
+            return 'simulation';
+        }
+
+        return ($this->attributes['gateway_environment'] ?? null) === 'production' ? 'production' : 'sandbox';
     }
 
     /** ADR-981 — is any declaration of this run (current or replaced) of unknown outcome ? */

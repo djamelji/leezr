@@ -195,15 +195,22 @@ class DsnSubmitIntegrationTest extends TestCase
         $this->assertNull($this->declaration->submission_reference);
     }
 
-    public function test_submit_network_timeout_retryable_throws(): void
+    public function test_submit_network_timeout_is_an_uncertain_outcome(): void
     {
-        config(['workforce.dsn.max_attempts' => 1]);
+        config(['workforce.dsn.max_attempts' => 3]);
         $uc = $this->makeUseCase('network_timeout');
 
-        $this->expectException(\DomainException::class);
-        $this->expectExceptionMessage('failed after 1 attempts');
-
-        $uc->execute($this->declaration, $this->user->id);
+        try {
+            $uc->execute($this->declaration, $this->user->id);
+            $this->fail('expected an uncertain outcome');
+        } catch (\DomainException $e) {
+            // M-D.1 : a timeout may hide a receipt — recorded as uncertain, never retried (was : 3 deposits)
+            $this->assertSame(__('workforce_errors.dsn_transmission_uncertain', ['p1' => $this->declaration->id]), $e->getMessage());
+        }
+        $this->declaration->refresh();
+        $this->assertSame(DsnDeclaration::GATEWAY_TRANSMISSION_UNCERTAIN, $this->declaration->gateway_status);
+        $this->assertSame(1, $this->declaration->attempt_count);
+        $this->assertSame('net-entreprises', $this->declaration->gateway_driver);
     }
 
     public function test_submit_technical_rejection_does_not_transition(): void

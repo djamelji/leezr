@@ -12297,7 +12297,14 @@
       "processing": "En cours",
       "success": "Reussi",
       "error": "Erreur",
-      "timeout": "Expire"
+      "timeout": "Expire",
+      "aee_received": "Accusé technique reçu",
+      "cco_accepted": "Accepté par l'organisme",
+      "ban_rejected": "Rejeté par l'organisme",
+      "are_rejected": "Rejet technique",
+      "poll_timeout": "Sans réponse (issue incertaine)",
+      "transmission_uncertain": "Transmission incertaine",
+      "simulated_accepted": "Accepté (simulation)"
     },
     "stats": {
       "total": "Total déclarations",
@@ -12387,7 +12394,8 @@
       "file": "Mode fichier local — le fichier DSN est copié localement, sans transmission à Net-Entreprises.",
       "sandbox": "Environnement bac à sable Net-Entreprises (test) — pas une déclaration officielle de production.",
       "production": "Transmission réelle activée (production).",
-      "simulatedSuffix": "(simulation)"
+      "simulatedSuffix": "(simulation)",
+      "sandboxSuffix": "(environnement de test)"
     },
     "submittedSimulated": "Déclaration enregistrée en SIMULATION — aucune transmission réelle aux organismes.",
     "identityIncomplete": "Des informations légales de l'entreprise manquent ou sont invalides (SIRET, code APE/NAF, adresse). Complétez le profil pour préparer la DSN ; aucune déclaration n'a été créée.",

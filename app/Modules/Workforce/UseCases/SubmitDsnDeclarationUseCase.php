@@ -123,7 +123,7 @@ class SubmitDsnDeclarationUseCase
                         $declaration->submitted_by = $actorId;
                         $declaration->submitted_at = now();
                         $declaration->gateway_driver = $this->resolveDriverName($effectiveGateway);
-                        $declaration->gateway_environment = config('workforce.dsn.ne_environment', 'sandbox');
+                        $declaration->gateway_environment = $this->resolveEnvironment($effectiveGateway); // M-D.1 : simulation recorded on the row
                         $declaration->gateway_status = 'aee_received';
                         $declaration->attempt_count = $attempt;
                         $declaration->next_poll_at = now()->addSeconds(
@@ -147,6 +147,11 @@ class SubmitDsnDeclarationUseCase
                         return $declaration;
                     }
 
+                    // --- M-D.1 : sent perhaps, no conclusive answer — recorded, never retried ---
+                    if ($result->uncertain) {
+                        $this->recordUncertain($declaration, $actorId, $attempt, $durationMs, (string) $result->error, $effectiveGateway, $preflight);
+                    }
+
                     // --- Gateway returned failure ---
                     $this->auditAttempt(
                         $declaration, $actorId, $attempt, $durationMs, 'gateway_failure', $result->error,
@@ -163,8 +168,8 @@ class SubmitDsnDeclarationUseCase
                 } catch (\DomainException $e) {
                     // DomainException = non-retryable, propagate immediately
                     throw $e;
-                } catch (\Throwable $e) {
-                    // Network/timeout errors = retryable
+                } catch (\App\Core\Workforce\Dsn\Gateway\DsnNotTransmittedException $e) {
+                    // M-D.1 : the ONLY retryable failure — the file certainly did not leave
                     $durationMs = (int) ((hrtime(true) - $startTime) / 1_000_000);
 
                     $this->auditAttempt(
@@ -173,6 +178,10 @@ class SubmitDsnDeclarationUseCase
                     );
 
                     $lastException = $e;
+                } catch (\Throwable $e) {
+                    // M-D.1 : any other failure during the deposit may hide a receipt — uncertain, never retried
+                    $durationMs = (int) ((hrtime(true) - $startTime) / 1_000_000);
+                    $this->recordUncertain($declaration, $actorId, $attempt, $durationMs, $e->getMessage(), $effectiveGateway, $preflight);
                 }
 
                 // Backoff before next attempt (skip on last attempt)
@@ -217,12 +226,25 @@ class SubmitDsnDeclarationUseCase
             throw new \DomainException(__('workforce_errors.cannot_poll_dsndeclaration_no_submission_reference'));
         }
 
+        // M-D.1 : a declaration filed by a simulation is accepted AS A SIMULATION — never polled at an organisation,
+        // never shown as an organisation's acceptance, whatever the platform setting is today
+        if ($declaration->wasSimulated()) {
+            return $this->markAccepted($declaration, $actorId, simulated: true);
+        }
+
         // --- Resolve polling gateway ---
         $effectiveGateway = $this->resolveGateway();
 
         if (! $effectiveGateway instanceof DsnPollingInterface) {
-            // NullDsnGateway doesn't implement polling — auto-accept
-            return $this->markAccepted($declaration, $actorId);
+            if ($declaration->gateway_driver === 'net-entreprises') {
+                // M-D.1 : really filed, sending switched off since — its answer is unknown : never accepted by default
+                $this->auditPoll($declaration, $actorId, 0, 'skipped_transmission_disabled');
+
+                return $declaration;
+            }
+
+            // a gateway without polling (Null / file) : simulated acceptance
+            return $this->markAccepted($declaration, $actorId, simulated: true);
         }
 
         // --- Poll ---
@@ -261,14 +283,14 @@ class SubmitDsnDeclarationUseCase
     /**
      * Mark a submitted declaration as accepted.
      */
-    public function markAccepted(DsnDeclaration $declaration, int $actorId): DsnDeclaration
+    public function markAccepted(DsnDeclaration $declaration, int $actorId, bool $simulated = false): DsnDeclaration
     {
         if ($declaration->status === DsnDeclaration::STATUS_ACCEPTED) {
             return $declaration;
         }
 
         $declaration->transitionTo(DsnDeclaration::STATUS_ACCEPTED);
-        $declaration->gateway_status = 'cco_accepted';
+        $declaration->gateway_status = $simulated ? DsnDeclaration::GATEWAY_SIMULATED_ACCEPTED : 'cco_accepted'; // M-D.1
         $declaration->save();
 
         app(AuditLogger::class)->logCompany(
@@ -356,6 +378,34 @@ class SubmitDsnDeclarationUseCase
         }
 
         return $this->gateway;
+    }
+
+    /**
+     * M-D.1 — the deposit may have reached the organisation : record it on the declaration (still « exported », no
+     * reference invented), audit it, and stop. hasUncertainOutcome() then blocks any new submission of the run (ADR-981).
+     *
+     * @throws \DomainException always
+     */
+    private function recordUncertain(DsnDeclaration $declaration, int $actorId, int $attempt, int $durationMs, string $reason, DsnGatewayInterface $gateway, $preflight): never
+    {
+        $declaration->gateway_status = DsnDeclaration::GATEWAY_TRANSMISSION_UNCERTAIN;
+        $declaration->gateway_error_message = mb_substr($reason, 0, 500);
+        $declaration->gateway_driver = $this->resolveDriverName($gateway);
+        $declaration->gateway_environment = $this->resolveEnvironment($gateway);
+        $declaration->attempt_count = $attempt;
+        $declaration->save();
+
+        $this->auditAttempt($declaration, $actorId, $attempt, $durationMs, 'uncertain', $reason, null, $gateway, $preflight, false);
+
+        throw new \DomainException(__('workforce_errors.dsn_transmission_uncertain', ['p1' => $declaration->id]));
+    }
+
+    /** M-D.1 — where the declaration went : a Null / file gateway is a simulation, never an organisation */
+    private function resolveEnvironment(DsnGatewayInterface $gateway): string
+    {
+        return $gateway instanceof \App\Core\Workforce\Dsn\Gateway\NetEntreprises\NetEntreprisesDsnGateway
+            ? (string) config('workforce.dsn.ne_environment', 'sandbox')
+            : DsnDeclaration::ENVIRONMENT_SIMULATION;
     }
 
     /**

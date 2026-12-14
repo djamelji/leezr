@@ -31,7 +31,6 @@ class NetEntreprisesHttpClient implements NetEntreprisesClientInterface
 
         $depositUrl = config('workforce.dsn.ne_deposit_url');
         $timeout = config('workforce.dsn.ne_timeout_seconds', 30);
-        $retries = config('workforce.dsn.ne_retry_attempts', 2);
 
         // Gzip the payload
         $gzipped = gzencode($payload, 9);
@@ -48,18 +47,16 @@ class NetEntreprisesHttpClient implements NetEntreprisesClientInterface
                 'User-Agent' => 'Leezr-DSN/1.0',
             ])
                 ->timeout($timeout)
-                ->retry($retries, 1000, function (\Exception $e) {
-                    // Only retry on transport errors, not 4xx
-                    return $e instanceof \Illuminate\Http\Client\ConnectionException;
-                })
+                // M-D.1 : NO automatic retry of a deposit — a timeout after sending may hide a receipt (double filing)
                 ->withBody($gzipped, 'text/plain')
                 ->post($depositUrl);
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
-            throw new \RuntimeException(
-                "Transport error during DSN deposit: {$e->getMessage()}",
-                0,
-                $e,
-            );
+            // only « could not resolve / could not connect » proves nothing left ; any other transport failure is uncertain
+            if (self::neverConnected($e)) {
+                throw new \App\Core\Workforce\Dsn\Gateway\DsnNotTransmittedException("Transport error before the DSN deposit (not sent): {$e->getMessage()}", 0, $e);
+            }
+
+            throw new \App\Core\Workforce\Dsn\Gateway\DsnTransmissionUncertainException("Transport error during DSN deposit (outcome uncertain): {$e->getMessage()}", 0, $e);
         }
 
         // 401 = token expired or invalid credentials
@@ -82,11 +79,20 @@ class NetEntreprisesHttpClient implements NetEntreprisesClientInterface
                     ?? $this->extractFromXml($body, 'id-flux');
             }
 
+            if (! $reference) { // M-D.1 : a reference is never invented — accepted without one = an uncertain outcome
+                return NetEntreprisesSubmitResponse::uncertain('no_flow_reference: the deposit answer carries no idFlux', $rawResponse);
+            }
+
             return NetEntreprisesSubmitResponse::accepted(
-                reference: $reference ?? ('NE-' . substr(md5($body), 0, 20)),
+                reference: $reference,
                 receipt: $body,
                 rawResponse: $rawResponse,
             );
+        }
+
+        // M-D.1 : a server error after the file was sent proves nothing either way
+        if ($response->serverError()) {
+            return NetEntreprisesSubmitResponse::uncertain("server_error: HTTP {$response->status()}", $rawResponse);
         }
 
         // Non-retryable rejection (ARE)
@@ -184,7 +190,7 @@ class NetEntreprisesHttpClient implements NetEntreprisesClientInterface
                 ->withBody($xml, 'application/xml')
                 ->post($authUrl);
         } catch (\Illuminate\Http\Client\ConnectionException $e) {
-            throw new \RuntimeException(
+            throw new \App\Core\Workforce\Dsn\Gateway\DsnNotTransmittedException( // M-D.1 : before the deposit — nothing sent
                 "Transport error during NE authentication: {$e->getMessage()}",
                 0,
                 $e,
@@ -367,19 +373,17 @@ XML;
             }
         }
 
-        // Check for CCO/BAN/ARS markers in raw response
-        $lowerBody = strtolower($rawBody);
-
-        if (str_contains($lowerBody, 'certificat') || str_contains($lowerBody, 'cco') || str_contains($lowerBody, 'conforme')) {
-            return 'cco_accepted';
-        }
-
-        if (str_contains($lowerBody, 'bilan') && (str_contains($lowerBody, 'anomalie') || str_contains($lowerBody, 'rejet'))) {
-            return 'ban_rejected';
-        }
+        // M-D.1 : NO status is deduced from words found in the body (« certificat », « cco », « conforme »…) — an answer
+        // without an explicit status stays « pending » and is never taken for an acceptance.
 
         // Default: still processing
         return 'pending';
+    }
+
+    /** M-D.1 — cURL 6 (host not resolved) / 7 (connection refused) : the request never left */
+    private static function neverConnected(\Illuminate\Http\Client\ConnectionException $e): bool
+    {
+        return (bool) preg_match('/cURL error (6|7)\b/', $e->getMessage());
     }
 
     /**

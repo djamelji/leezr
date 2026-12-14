@@ -30,12 +30,18 @@ const capabilityBanner = computed(() => {
   }
   return map[mode] ?? map.disabled
 })
-// Suffix transmission-related statuses with "(simulation)" unless truly transmitted.
-const statusLabel = status => {
-  const base = t(`dsn.statuses.${status}`)
-  if (!realTransmission.value && ['submitted', 'accepted'].includes(status)) {
+// M-D.1 : the ROW says how it was filed (transmission_kind) — a simulated acceptance stays a simulation even after the
+// platform switches to real sending ; the global setting is only a fallback for a row filed before M-D.1 without it.
+const statusLabel = item => {
+  const base = t(`dsn.statuses.${item.status}`)
+  if (!['submitted', 'accepted'].includes(item.status))
+    return base
+  const kind = item.transmission_kind ?? (realTransmission.value ? 'production' : 'simulation')
+  if (kind === 'simulation')
     return `${base} ${t('dsn.capability.simulatedSuffix')}`
-  }
+  if (kind === 'sandbox')
+    return `${base} ${t('dsn.capability.sandboxSuffix')}`
+
   return base
 }
 
@@ -329,7 +335,7 @@ function goToDeclaration(id) {
               :status="item.status"
               domain="dsn"
             >
-              {{ statusLabel(item.status) }}
+              {{ statusLabel(item) }}
             </StatusChip>
             <!-- ADR-981 : kept in the list (history), marked replaced -->
             <VChip

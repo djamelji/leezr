@@ -50,6 +50,14 @@ readonly class NetEntreprisesSubmitResponse
     }
 
     /**
+     * M-D.1 — sent, but no conclusive answer (no flow reference, server error) : never retried, never given a reference.
+     */
+    public static function uncertain(string $reason, array $rawResponse = []): self
+    {
+        return new self(success: false, errorCode: 'transmission_uncertain', errorMessage: $reason, retryable: false, rawResponse: $rawResponse);
+    }
+
+    /**
      * Transport/network error — retryable.
      */
     public static function transportError(string $errorMessage, array $rawResponse = []): self

@@ -69,7 +69,8 @@ function truncateHash(hash) {
   return hash.length > 20 ? `${hash.substring(0, 20)}\u2026` : hash
 }
 
-const gwColors = { pending: 'warning', processing: 'info', success: 'success', error: 'error', timeout: 'secondary' }
+// M-D.1 : the backend's real gateway statuses ; an uncertain outcome is never shown as a rejection nor an acceptance
+const gwColors = { pending: 'warning', processing: 'info', success: 'success', error: 'error', timeout: 'secondary', aee_received: 'info', cco_accepted: 'success', ban_rejected: 'error', are_rejected: 'error', poll_timeout: 'warning', transmission_uncertain: 'warning', simulated_accepted: 'secondary' }
 function gatewayColor(status) { return gwColors[status] || 'secondary' }
 
 const auditIcons = { created: 'tabler-file-plus', validated: 'tabler-check', exported: 'tabler-download', submitted: 'tabler-send', polled: 'tabler-refresh', accepted: 'tabler-circle-check', rejected: 'tabler-circle-x' }
@@ -180,6 +181,9 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
             <div class="d-flex align-center gap-3 flex-wrap">
               <StatusChip domain="dsn" :status="declaration.status">
                 {{ $t(`dsn.statuses.${declaration.status}`) }}
+                <template v-if="['submitted', 'accepted'].includes(declaration.status) && declaration.transmission_kind && declaration.transmission_kind !== 'production'">
+                  {{ declaration.transmission_kind === 'sandbox' ? $t('dsn.capability.sandboxSuffix') : $t('dsn.capability.simulatedSuffix') }}
+                </template>
               </StatusChip>
               <VChip
                 v-if="declaration.gateway_status"
@@ -321,7 +325,7 @@ onBeforeUnmount(() => store.clearCurrentDeclaration())
           <VCol cols="12" sm="6" md="3">
             <div class="text-body-2 text-medium-emphasis">{{ $t('dsn.detail.gatewayStatusLabel') }}</div>
             <VChip v-if="declaration.gateway_status" size="small" variant="tonal" :color="gatewayColor(declaration.gateway_status)">
-              {{ declaration.gateway_status }}
+              {{ $t(`dsn.gatewayStatuses.${declaration.gateway_status}`, declaration.gateway_status) }}
             </VChip>
             <span v-else class="text-medium-emphasis">&mdash;</span>
           </VCol>

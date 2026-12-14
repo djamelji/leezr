@@ -254,8 +254,8 @@ class DsnPreflightTest extends TestCase
                 $this->callCount++;
                 $this->counter = $this->callCount;
 
-                if ($this->callCount < 3) {
-                    throw new \RuntimeException('Connection timeout');
+                if ($this->callCount < 3) { // M-D.1 : only a failure CERTAIN to be before sending is retried
+                    throw new \App\Core\Workforce\Dsn\Gateway\DsnNotTransmittedException('cURL error 7: Failed to connect');
                 }
 
                 return DsnSubmissionResult::success('RETRY-OK-' . $this->callCount);
@@ -268,6 +268,54 @@ class DsnPreflightTest extends TestCase
         $this->assertSame(DsnDeclaration::STATUS_SUBMITTED, $result->status);
         $this->assertStringStartsWith('RETRY-OK-', $result->submission_reference);
         $this->assertEquals(3, $attemptCounter);
+    }
+
+    public function test_m_d1_a_timeout_during_the_deposit_is_uncertain_never_retried_and_blocks_the_run(): void
+    {
+        Storage::fake('local');
+        $this->seedFullPayrollFixtures();
+        config(['workforce.dsn.submit_enabled' => true, 'workforce.dsn.max_attempts' => 3, 'workforce.dsn.backoff_base_seconds' => 0]);
+
+        $declaration = (new ExportPayrollDsnUseCase())->execute($this->payrollRun, $this->user->id);
+        $declaration->transitionTo(DsnDeclaration::STATUS_EXPORTED);
+        $declaration->exported_by = $this->user->id;
+        $declaration->exported_at = now();
+        $declaration->save();
+
+        $gateway = new class implements DsnGatewayInterface {
+            public int $calls = 0;
+
+            public function submit(string $filePath, array $metadata): DsnSubmissionResult
+            {
+                $this->calls++;
+
+                throw new \RuntimeException('cURL error 28: Operation timed out');
+            }
+        };
+        $submitUC = new SubmitDsnDeclarationUseCase($gateway);
+
+        try {
+            $submitUC->execute($declaration, $this->user->id);
+            $this->fail('expected an uncertain outcome');
+        } catch (\DomainException $e) {
+            $this->assertSame(__('workforce_errors.dsn_transmission_uncertain', ['p1' => $declaration->id]), $e->getMessage());
+        }
+
+        $this->assertSame(1, $gateway->calls, 'never deposited twice');
+        $declaration->refresh();
+        $this->assertSame(DsnDeclaration::STATUS_EXPORTED, $declaration->status);
+        $this->assertSame(DsnDeclaration::GATEWAY_TRANSMISSION_UNCERTAIN, $declaration->gateway_status);
+        $this->assertNull($declaration->submission_reference, 'no reference invented');
+        $this->assertTrue($declaration->hasUncertainOutcome());
+
+        // a second click : refused before any deposit (ADR-981 run guard)
+        try {
+            $submitUC->execute($declaration, $this->user->id);
+            $this->fail('expected a refusal');
+        } catch (\DomainException $e) {
+            $this->assertSame(__('workforce_errors.dsn_run_outcome_uncertain', ['p1' => $declaration->period_month]), $e->getMessage());
+        }
+        $this->assertSame(1, $gateway->calls);
     }
 
     public function test_retry_stops_after_max_attempts(): void
@@ -547,7 +595,8 @@ class DsnPreflightTest extends TestCase
             $submitUC->execute($declaration, $this->user->id);
             $this->fail('Expected DomainException');
         } catch (\DomainException $e) {
-            $this->assertStringContainsString('failed after 1 attempts', $e->getMessage());
+            // M-D.1 : an exception during the deposit is an uncertain outcome, not a retryable failure
+            $this->assertSame(__('workforce_errors.dsn_transmission_uncertain', ['p1' => $declaration->id]), $e->getMessage());
         }
 
         // Lock MUST be released after exception (finally block)

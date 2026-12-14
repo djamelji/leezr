@@ -88,6 +88,10 @@ class NetEntreprisesDsnGateway implements DsnGatewayInterface, DsnPollingInterfa
             );
         }
 
+        if ($response->errorCode === 'transmission_uncertain') { // M-D.1
+            return DsnSubmissionResult::uncertain((string) $response->errorMessage, $this->filterSecrets($response->rawResponse));
+        }
+
         // Non-retryable failure
         if (! $response->retryable) {
             return DsnSubmissionResult::failure(

@@ -12293,7 +12293,14 @@
       "processing": "Processing",
       "success": "Success",
       "error": "Error",
-      "timeout": "Timed out"
+      "timeout": "Timed out",
+      "aee_received": "Technical receipt",
+      "cco_accepted": "Accepted by the organisation",
+      "ban_rejected": "Rejected by the organisation",
+      "are_rejected": "Technical rejection",
+      "poll_timeout": "No answer (outcome uncertain)",
+      "transmission_uncertain": "Transmission uncertain",
+      "simulated_accepted": "Accepted (simulation)"
     },
     "stats": {
       "total": "Total declarations",
@@ -12383,7 +12390,8 @@
       "file": "Local file mode — the DSN file is copied locally, no transmission to Net-Entreprises.",
       "sandbox": "Net-Entreprises sandbox (test) — not an official production filing.",
       "production": "Real transmission enabled (production).",
-      "simulatedSuffix": "(simulated)"
+      "simulatedSuffix": "(simulated)",
+      "sandboxSuffix": "(test environment)"
     },
     "submittedSimulated": "Declaration recorded in SIMULATION — no real transmission to authorities.",
     "identityIncomplete": "Some legal company information is missing or invalid (SIRET, APE/NAF code, address). Complete the profile to prepare the DSN; no declaration was created.",

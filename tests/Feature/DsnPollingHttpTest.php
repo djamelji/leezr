@@ -461,4 +461,33 @@ XML;
         $this->assertSame('SIRET_MISMATCH', $result->errorCode);
         $this->assertStringContainsString('SIRET does not match', $result->errorMessage);
     }
+
+    // ─── M-D.1 : simulation recorded per declaration ───
+
+    public function test_m_d1_a_simulated_declaration_is_accepted_as_a_simulation_never_polled_at_an_organisation(): void
+    {
+        config(['workforce.dsn.submit_enabled' => true]); // the platform sends for real today…
+        Http::fake(); // …but nothing may leave for a declaration filed by a simulation
+        $declaration = $this->makeSubmittedDeclaration(['gateway_driver' => 'null', 'gateway_environment' => 'simulation', 'submission_reference' => 'NULL-1']);
+
+        $result = (new SubmitDsnDeclarationUseCase($this->makeGateway()))->poll($declaration, $this->user->id);
+
+        Http::assertNothingSent();
+        $this->assertSame(DsnDeclaration::STATUS_ACCEPTED, $result->status);
+        $this->assertSame(DsnDeclaration::GATEWAY_SIMULATED_ACCEPTED, $result->gateway_status);
+        $this->assertSame('simulation', $result->transmission_kind);
+    }
+
+    public function test_m_d1_a_real_declaration_is_never_accepted_by_default_when_sending_is_switched_off(): void
+    {
+        config(['workforce.dsn.submit_enabled' => false]);
+        Http::fake();
+        $declaration = $this->makeSubmittedDeclaration(); // filed at Net-Entreprises (sandbox)
+
+        $result = (new SubmitDsnDeclarationUseCase($this->makeGateway()))->poll($declaration, $this->user->id);
+
+        Http::assertNothingSent();
+        $this->assertSame(DsnDeclaration::STATUS_SUBMITTED, $result->status, 'its answer is unknown : it stays submitted');
+        $this->assertSame('sandbox', $result->transmission_kind);
+    }
 }
