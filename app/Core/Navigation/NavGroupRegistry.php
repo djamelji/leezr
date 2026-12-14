@@ -28,7 +28,6 @@ class NavGroupRegistry
             'clients' => 20,       // companies, support
             'finance' => 30,       // billing
             'governance' => 40,    // module catalog, plans, jobdomains, access/roles
-            'configuration' => 50, // settings, international/markets
             'system' => 60,        // operations: health, alerts, security, ai, usage, automations, realtime
             'management' => 900,   // default bucket for admin items without an explicit group
         ],

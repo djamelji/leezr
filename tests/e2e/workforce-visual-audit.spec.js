@@ -67,7 +67,7 @@ test('capture responsive (mobile 390 / tablette 768) sur écrans corrigés', asy
 
 test('capture Platform contract catalogue', async ({ page }) => {
   await loginPlatform(page)
-  await page.goto('/platform/contract-templates', { waitUntil: 'networkidle' })
+  await page.goto('/platform/catalog/contract-templates', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1000)
   await page.screenshot({ path: shot(`audit-platform-catalog.png`), fullPage: false })
 })

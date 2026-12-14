@@ -779,7 +779,8 @@
       "fields": "Fields",
       "documents": "Documents",
       "plans": "Plans",
-      "presets": "Presets"
+      "presets": "Presets",
+      "contractTemplates": "Contract templates"
     }
   },
   "platformCommunications": {

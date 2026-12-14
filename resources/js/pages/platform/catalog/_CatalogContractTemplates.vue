@@ -1,5 +1,4 @@
 <script setup>
-import AppPageHeader from '@/components/app/AppPageHeader.vue'
 // W-CONTRACT-3B (ADR-650) — catalogue PLATFORM des modèles de contrat : liste filtrable, cycle de
 // vie (brouillon/publié/archivé), éditeur Tiptap partagé avec la Company (_ContractEditor), aperçu
 // PDF fidèle, et GOUVERNANCE JURIDIQUE distincte de la publication technique.
@@ -7,8 +6,7 @@ import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
 import ContractEditor from '@/pages/company/workforce/contract/_ContractEditor.vue'
 
-definePage({ meta: { layout: 'platform', platform: true, module: 'platform.jobdomains', permission: ['manage_jobdomains', 'view_jobdomains'] } })
-
+// Sub-component — no definePage — hub: platform/catalog/[tab].vue (M-C.3)
 const { t } = useI18n()
 const { toast } = useAppToast()
 
@@ -125,22 +123,20 @@ const saveEdit = async () => {
 
 <template>
   <div>
-    <AppPageHeader
-      :eyebrow="t('l7.catalog.family')"
-      :title="t('platformContract.title')"
-      :description="t('platformContract.subtitle')"
-    >
-      <template #actions>
-        <VBtn
-          v-platform-can="'manage_jobdomains'"
-          color="primary"
-          prepend-icon="tabler-plus"
-          @click="createOpen = true"
-        >
-          {{ t('platformContract.create') }}
-        </VBtn>
-      </template>
-    </AppPageHeader>
+    <!-- M-C.3 : a Catalog tab, next to the job domains (was its own menu entry) — the hub carries the page header -->
+    <div class="d-flex flex-wrap align-center gap-4 mb-4">
+      <p class="text-body-2 text-medium-emphasis mb-0 flex-grow-1">
+        {{ t('platformContract.subtitle') }}
+      </p>
+      <VBtn
+        v-platform-can="'manage_jobdomains'"
+        color="primary"
+        prepend-icon="tabler-plus"
+        @click="createOpen = true"
+      >
+        {{ t('platformContract.create') }}
+      </VBtn>
+    </div>
 
     <VAlert
       type="info"

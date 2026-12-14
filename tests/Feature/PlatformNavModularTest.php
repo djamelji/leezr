@@ -46,9 +46,8 @@ class PlatformNavModularTest extends TestCase
         $this->assertSame(['dashboard', 'platform-messaging', 'liveCockpit'], $t['cockpit']); // ADR-967.6 : Live Cockpit ; ADR-967.9 : one entry, offered by the Device Manager
         $this->assertSame(['platform-companies', 'communications'], $t['clients']);
         $this->assertSame(['platform-billing'], $t['finance']);
-        $this->assertSame(['catalog', 'contract-templates'], $t['governance']); // ADR-962.63 : no Markets entry (owner's decision) // ADR-638 (W-E2) + ADR-650 (W-CONTRACT-3B) ; ADR-802 : presets d'organisation via le JobDomain
-        $this->assertSame(['settings'], $t['configuration']); // ADR-919 : conventions are read in JobDomain › Conventions (no autonomous referentials entry)
-        $this->assertSame(['platform-access', 'operations'], $t['system']); // ADR-962.36 : Système › Accès ; ADR-967.9 : the devices live in Cockpit › Live Cockpit (no Système › Appareils)
+        $this->assertSame(['catalog'], $t['governance']); // M-C.3 : contract templates = Catalog tab ; // ADR-962.63 : no Markets entry (owner's decision) // ADR-638 (W-E2) + ADR-650 (W-CONTRACT-3B) ; ADR-802 : presets d'organisation via le JobDomain
+        $this->assertSame(['platform-access', 'operations', 'settings'], $t['system']); // M-C.3 : Paramètres joins Système (5 groups, 10 entries) ; // ADR-962.36 : Système › Accès ; ADR-967.9 : the devices live in Cockpit › Live Cockpit (no Système › Appareils)
     }
 
     public function test_no_internal_hub_tab_is_rendered_as_a_sidebar_item(): void

@@ -9,6 +9,7 @@ import PlatformLogsTab from './_PlatformLogsTab.vue'
 import CompanyLogsTab from '../companies/_CompanyLogsTab.vue'
 import RolesTab from './_RolesTab.vue'
 import UsersTab from './_UsersTab.vue'
+import PeopleTab from './_PeopleTab.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 definePage({
@@ -16,7 +17,7 @@ definePage({
     layout: 'platform',
     platform: true,
     module: 'platform.users',
-    anyPermission: ['manage_platform_users', 'manage_roles', 'view_audit_logs'], // ADR-801 : union des onglets
+    anyPermission: ['manage_platform_users', 'manage_roles', 'view_audit_logs', 'view_company_users'], // M-C.3 : + People // ADR-801 : union des onglets
     navActiveLink: 'platform-access-tab',
   },
 })
@@ -30,7 +31,8 @@ const tabs = computed(() => [
   { title: t('platformUsers.title'), icon: 'tabler-user-shield', tab: 'users', permission: 'manage_platform_users' },
   { title: t('platformRoles.title'), icon: 'tabler-shield-lock', tab: 'roles', permission: 'manage_roles' },
   { title: t('audit.journalTab'), icon: 'tabler-file-search', tab: 'logs', permission: 'view_audit_logs' },
-].filter(item => !item.permission || auth.hasPermission(item.permission)))
+  { title: t('platformCompanyUsers.title'), icon: 'tabler-users-group', tab: 'people', permission: 'view_company_users', module: 'platform.companies' }, // M-C.3 : every user account across the companies (was Entreprises › Membres)
+].filter(item => (!item.permission || auth.hasPermission(item.permission)) && !(item.module && auth.isModuleInactive(item.module))))
 
 const activeTab = computed({
   get: () => {
@@ -76,6 +78,10 @@ const groups = computed(() => [{ key: 'access', icon: 'tabler-user-shield', titl
 
       <VWindowItem value="roles">
         <RolesTab />
+      </VWindowItem>
+
+      <VWindowItem value="people">
+        <PeopleTab />
       </VWindowItem>
 
       <VWindowItem value="logs">

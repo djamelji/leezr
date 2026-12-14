@@ -21,10 +21,9 @@ class JobdomainsModule implements ModuleDefinition
                 navItems: [
                     // ADR-802 : plus d'entrée de menu « Presets d'organisation » — l'éditeur dédié reste ouvert depuis
                     // JobDomain → onglet Organisation et depuis le catalogue (un seul point d'entrée : le JobDomain).
-                    // W-CONTRACT-3B (ADR-650) : catalogue des modèles de contrat.
-                    ['key' => 'contract-templates', 'title' => 'Contract Templates', 'to' => ['name' => 'platform-contract-templates'], 'icon' => 'tabler-file-text', 'anyPermission' => ['manage_jobdomains', 'view_jobdomains'], 'group' => 'governance', 'sort' => 61],
+                    // M-C.3 : the contract templates are a Catalog tab (Métiers), no menu entry of their own.
                 ],
-                routeNames: ['platform-jobdomains-id', 'platform-jobdomains-id-tab', 'platform-catalog-tab', 'platform-organization-presets', 'platform-organization-presets-id', 'platform-contract-templates'],
+                routeNames: ['platform-jobdomains-id', 'platform-jobdomains-id-tab', 'platform-catalog-tab', 'platform-organization-presets', 'platform-organization-presets-id'],
             ),
             permissions: [
                 ['key' => 'manage_jobdomains', 'label' => 'Manage Job Domains'],

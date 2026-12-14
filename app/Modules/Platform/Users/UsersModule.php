@@ -18,7 +18,7 @@ class UsersModule implements ModuleDefinition
             sortOrder: 20,
             capabilities: new Capabilities(
                 navItems: [
-                    ['key' => 'platform-access', 'title' => 'Access Management', 'to' => ['name' => 'platform-access-tab', 'params' => ['tab' => 'users']], 'icon' => 'tabler-user-shield', 'anyPermission' => ['manage_platform_users', 'manage_roles', 'view_audit_logs'] /* ADR-801.1 : = page meta */, 'group' => 'system', 'sort' => 10], // ADR-962.36 (H5.1) : Accès = Système › Accès (who, rights, audit journal)
+                    ['key' => 'platform-access', 'title' => 'Access Management', 'to' => ['name' => 'platform-access-tab', 'params' => ['tab' => 'users']], 'icon' => 'tabler-user-shield', 'anyPermission' => ['manage_platform_users', 'manage_roles', 'view_audit_logs', 'view_company_users'] /* ADR-801.1 : = page meta ; M-C.3 : + People */, 'group' => 'system', 'sort' => 10], // ADR-962.36 (H5.1) : Accès = Système › Accès (who, rights, audit journal)
                 ],
                 routeNames: ['platform-access-tab', 'platform-users-id'],
             ),

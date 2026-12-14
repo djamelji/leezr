@@ -88,8 +88,8 @@ class NavGroupRegistryContractTest extends TestCase
         $this->assertTrue($pos['cockpit'] < $pos['clients'], 'cockpit before clients');
         $this->assertTrue($pos['clients'] < $pos['finance'], 'clients before finance');
         $this->assertTrue($pos['finance'] < $pos['governance'], 'finance before governance');
-        $this->assertTrue($pos['governance'] < $pos['configuration'], 'governance before configuration');
-        $this->assertTrue($pos['configuration'] < $pos['system'], 'configuration before system');
+        $this->assertTrue($pos['governance'] < $pos['system'], 'governance before system'); // M-C.3 : no configuration group (Paramètres in Système)
+        $this->assertArrayNotHasKey('configuration', $pos);
     }
 
     public function test_dead_product_group_is_not_registered(): void

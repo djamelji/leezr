@@ -7,7 +7,6 @@
  * without `view_companies`) sees the companies he created and their start of service, nothing else.
  */
 import CompaniesTab from './_CompaniesTab.vue'
-import MembersTab from './_MembersTab.vue'
 import MyCreatedCompanies from './_MyCreatedCompanies.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
@@ -29,11 +28,12 @@ const platformAuth = usePlatformAuthStore()
 const canViewAll = computed(() => platformAuth.hasPermission('view_companies'))
 
 const route = useRoute()
+// M-C.3 : the users of every company are in Accès › Personnes — an old ?tab=members link goes there
+if (route.query.tab === 'members') useRouter().replace('/platform/access/people')
 const currentTab = ref(route.query.tab === 'extractions' ? 'extractions' : 'companies') // ADR-982 : a deep link to the extractions
 
 const tabs = computed(() => [
   { title: t('companies.title'), icon: 'tabler-building', value: 'companies', permission: 'view_companies' },
-  { title: t('platformCompanyUsers.title'), icon: 'tabler-users-group', value: 'members', permission: 'view_company_users' },
   { title: t('platformExtracts.tab'), icon: 'tabler-database-export', value: 'extractions', permission: 'view_companies' }, // ADR-982 (P2-b)
 ].filter(tab => platformAuth.hasPermission(tab.permission)))
 
@@ -99,12 +99,6 @@ watchEffect(() => {
         <CompaniesTab />
       </VWindowItem>
 
-      <VWindowItem
-        v-if="tabs.some(tab => tab.value === 'members')"
-        value="members"
-      >
-        <MembersTab />
-      </VWindowItem>
 
       <VWindowItem
         v-if="tabs.some(tab => tab.value === 'extractions')"

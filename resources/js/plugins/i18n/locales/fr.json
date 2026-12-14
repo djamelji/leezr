@@ -779,7 +779,8 @@
       "fields": "Champs",
       "documents": "Documents",
       "plans": "Plans",
-      "presets": "Presets"
+      "presets": "Presets",
+      "contractTemplates": "Modèles de contrat"
     }
   },
   "platformCommunications": {

@@ -5,6 +5,7 @@ import CatalogFields from './_CatalogFields.vue'
 import CatalogDocuments from '../documents/_CatalogDocuments.vue'
 import CatalogPlans from './_CatalogPlans.vue'
 import CatalogPresets from './_CatalogPresets.vue'
+import CatalogContractTemplates from './_CatalogContractTemplates.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import AppTabFamily from '@/components/app/AppTabFamily.vue'
 
@@ -29,6 +30,7 @@ const tabs = computed(() => [
   { title: t('platformCatalog.tabs.modules'), icon: 'tabler-puzzle', tab: 'modules', permission: ['manage_modules', 'view_modules'] },
   { title: t('platformCatalog.tabs.jobdomains'), icon: 'tabler-briefcase', tab: 'jobdomains', permission: ['manage_jobdomains', 'view_jobdomains', 'review_market_rules_legal'] },
   { title: t('platformCatalog.tabs.presets'), icon: 'tabler-stack-2', tab: 'presets', permission: ['manage_jobdomains', 'presets.view', 'view_jobdomains'] }, // ADR-797/798 : droit complet ou droit fin
+  { title: t('platformCatalog.tabs.contractTemplates'), icon: 'tabler-file-certificate', tab: 'contract-templates', permission: ['manage_jobdomains', 'view_jobdomains'] }, // M-C.3 : was its own menu entry
   { title: t('platformCatalog.tabs.fields'), icon: 'tabler-forms', tab: 'fields', permission: 'manage_field_definitions' },
   { title: t('platformCatalog.tabs.documents'), icon: 'tabler-file-text', tab: 'documents', permission: ['manage_document_catalog', 'view_document_catalog'] },
   { title: t('platformCatalog.tabs.plans'), icon: 'tabler-chart-bar', tab: 'plans', permission: 'manage_plans' },
@@ -47,7 +49,7 @@ const activeTab = computed({
 // ADR-861 (L7.7) — 6 tabs → 3 groups : what is sold, which trades, which data is asked
 const GROUPS = [
   { key: 'offer', icon: 'tabler-puzzle', pages: ['modules', 'plans'] },
-  { key: 'trades', icon: 'tabler-briefcase', pages: ['jobdomains', 'presets'] },
+  { key: 'trades', icon: 'tabler-briefcase', pages: ['jobdomains', 'presets', 'contract-templates'] },
   { key: 'data', icon: 'tabler-forms', pages: ['fields', 'documents'] },
 ]
 const groups = computed(() => GROUPS.map(g => ({ ...g, title: t(`l7.catalog.group.${g.key}`), items: g.pages.map(k => tabs.value.find(x => x.tab === k)).filter(Boolean) })))
@@ -81,6 +83,10 @@ const hints = computed(() => ({ plans: t('plans.subtitle') }))
 
       <VWindowItem value="presets">
         <CatalogPresets />
+      </VWindowItem>
+
+      <VWindowItem value="contract-templates">
+        <CatalogContractTemplates />
       </VWindowItem>
 
       <VWindowItem value="fields">

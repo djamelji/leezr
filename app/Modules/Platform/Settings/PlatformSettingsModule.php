@@ -25,7 +25,7 @@ class PlatformSettingsModule implements ModuleDefinition
                         'icon' => 'tabler-settings',
                         // ADR-897 — the menu entry follows the page (any of its tabs), as the route meta (ADR-801)
                         'anyPermission' => ['manage_theme_settings', 'manage_session_settings', 'manage_maintenance', 'manage_notifications', 'manage_markets', 'manage_translations', 'view_markets', 'publish_market_rules'], // ADR-962.63 : market readers reach Paramètres › International › Marchés (the only page they see there)
-                        'group' => 'configuration',
+                        'group' => 'system', // M-C.3 : Système = Accès, Opérations, Paramètres (5 groups)
                         'sort' => 71,
                     ],
                 ],
