@@ -55,6 +55,14 @@ final class PlanningComplianceEngine
     /** Why a check is not verifiable : missing data, no rule, a rule not validated, a reading to settle, the contract regime. */
     public const CAUSES = ['data', 'rule', 'validation', 'interpretation', 'regime'];
 
+    /**
+     * M-D.1 — the duration limits of the common law that the road-crew regime (TRM : service time, equivalences, décret
+     * 83-40, EU driving times) derogates from. For a road-crew person they are NOT shown as certain infringements while
+     * Leezr does not cover that regime (ADR-957.4) : still computed and shown, as warnings whose applicability is not
+     * established ; a provision of the convention aimed at its population keeps its full force. Nothing is disabled.
+     */
+    private const ROAD_CREW_DEROGABLE = ['daily_max', 'weekly_max', 'weekly_hours_avg', 'daily_rest'];
+
     public function __construct(private WorkforceRuleResolver $resolver) {}
 
     /**
@@ -140,11 +148,24 @@ final class PlanningComplianceEngine
         }
         $at = fn (CarbonImmutable $d) => $this->rulesAt($ctx, $company, $employee, $d);
         $first = $at($fromD);
+        $ctx->roadCrewDowngraded = [];
+        if ($first['road_crew'] || $at($toD)['road_crew']) { // M-D.1 : the coverage limit is SAID, with or without a finding
+            $this->unverifiable($ctx, 'road_crew_regime', __('planning_compliance.road_crew_regime'), [], 'regime');
+        }
         $rollWeeks = (int) min(26, max(0, (int) ($first['limits']['weekly_hours_avg_weeks']['value'] ?? 0)));
         $items = $this->items($company->id, $employee->id, $fromD->subDays(7 * max(2, $rollWeeks) + 8), $toD->addDays(8), $opts, $zone);
         $inRange = fn (string $date) => $date >= $fromD->toDateString() && $date <= $toD->toDateString();
         $touch = fn (array $ids) => $batch === [] || array_intersect($ids, $batch) !== [] || in_array(null, $ids, true);
-        $add = function (array $f) use ($ctx, $touch) {
+        $add = function (array $f) use ($ctx, $touch, $at, $zone) {
+            // M-D.1 : a common-law duration limit for a road-crew person — its applicability is not established
+            if (($f['kind'] ?? null) === 'rule' && in_array($f['check'], self::ROAD_CREW_DEROGABLE, true) && ($f['rule']['source'] ?? null) !== 'convention'
+                && isset($f['dates'][0]) && ($at(CarbonImmutable::parse($f['dates'][0], $zone))['road_crew'] ?? false)) {
+                $f['severity'] = in_array($f['severity'], [self::BLOCKING, self::APPROVAL], true) ? self::WARNING : $f['severity'];
+                $f['message'] .= ' '.__('planning_compliance.road_crew_not_established');
+                $f['rule']['applicability'] = 'not_established_road_crew';
+                $f['rule']['derogation'] = null;
+                $ctx->roadCrewDowngraded[$f['check']] = true;
+            }
             $f['in_batch'] = $touch($f['shift_ids']);
             $f['shift_ids'] = array_values(array_filter($f['shift_ids'], fn ($id) => $id !== null));
             $ctx->findings[] = $f;
@@ -287,6 +308,11 @@ final class PlanningComplianceEngine
                 $status = $f['severity'];
             }
         }
+        foreach (array_keys($ctx->roadCrewDowngraded) as $check) { // M-D.1 : not a certain violation for road crew
+            if (($ctx->checks[$check] ?? null) === 'violation' && ! collect($ctx->findings)->contains(fn ($f) => $f['check'] === $check && ($f['rule']['applicability'] ?? null) === null)) {
+                $ctx->checks[$check] = 'not_verifiable';
+            }
+        }
         usort($ctx->findings, fn ($a, $b) => [self::RANK[$b['severity']], $a['dates'][0] ?? ''] <=> [self::RANK[$a['severity']], $b['dates'][0] ?? '']);
 
         return [
@@ -319,6 +345,8 @@ final class PlanningComplianceEngine
                 'work' => $this->resolver->resolveWorkTimeRules($company, $at, $contract),
                 'org' => $this->resolver->resolveOrganizationRules($company, $at, $contract),
                 'limits' => $this->resolver->resolvePlanningLimits($company, $at, $contract),
+                // M-D.1 — road crew (declared, or deduced from the function) : the TRM regime is not covered
+                'road_crew' => $contract !== null && ((\App\Core\Workforce\Conventions\PopulationInference::for($contract, $company)['staff_group']['value'] ?? null) === 'roulant'),
             ];
         }
 

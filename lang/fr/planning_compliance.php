@@ -99,4 +99,6 @@ return [
     'sunday_work_action' => 'Vérifiez la dérogation qui l\'autorise (accord, arrêté, activité dérogatoire) et ses contreparties.',
     'may_first' => 'Travail planifié le 1er mai (:day), jour férié chômé.',
     'may_first_action' => 'Seules les activités qui ne peuvent interrompre le travail l\'autorisent ; le 1er mai travaillé est payé double.',
+    'road_crew_regime' => 'Personnel roulant : le régime propre au transport routier (temps de service, équivalences, temps de conduite) n\'est pas couvert par Leezr. Les durées maximales et repos de droit commun sont signalés sans être des infractions établies ; les temps de conduite ne sont pas contrôlés.', // M-D.1
+    'road_crew_not_established' => '(Personnel roulant : applicabilité non établie — régime TRM non couvert.)',
 ];

@@ -90,4 +90,6 @@ return [
     'sunday_work_action' => 'Check the derogation that allows it (agreement, order, derogatory activity) and its counterparts.',
     'may_first' => 'Work planned on 1 May (:day), a public holiday off.',
     'may_first_action' => 'Only activities that cannot stop allow it; 1 May worked is paid double.',
+    'road_crew_regime' => 'Road crew: the road-transport regime (service time, equivalences, driving times) is not covered by Leezr. Common-law maximum durations and rests are flagged without being established infringements; driving times are not checked.', // M-D.1
+    'road_crew_not_established' => '(Road crew: applicability not established — road-transport regime not covered.)',
 ];
