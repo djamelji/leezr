@@ -83,6 +83,13 @@ foreach ($classes as $class) {
         if (! $row->getIncrementing()) { // replicate() drops the key : a non-incrementing (string) key must be given back
             $copy->setAttribute($row->getKeyName(), substr((string) $row->getKey(), 0, 40).'-rehearsal');
         }
+        if (! $row->usesTimestamps()) { // replicate() always drops created_at/updated_at ; such a model never sets them back
+            foreach ([$row->getCreatedAtColumn(), $row->getUpdatedAtColumn()] as $col) {
+                if ($col && array_key_exists($col, $row->getAttributes())) {
+                    $copy->setAttribute($col, $row->getAttributes()[$col]);
+                }
+            }
+        }
         $copy->saveQuietly();
         echo "OK         $class\n";
     } catch (Illuminate\Database\UniqueConstraintViolationException $e) {
