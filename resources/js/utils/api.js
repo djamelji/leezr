@@ -132,10 +132,18 @@ export const $api = ofetch.create({
           toast(getI18n().global.t(response._data.code === 'contract_closed' ? 'contractClosed.toast' : 'companySuspended.toast'), 'warning')
         }
         Promise.all([import('@/core/runtime/cache'), import('@/core/stores/auth')])
-          .then(([{ cacheRemove }, { useAuthStore }]) => {
+          .then(async ([{ cacheRemove }, { useAuthStore }]) => {
             cacheRemove('auth:companies')
 
-            return useAuthStore().fetchMyCompanies()
+            const auth = useAuthStore()
+
+            await auth.fetchMyCompanies()
+
+            // P4 : the switch can happen while a refused screen is open (the window closed during the session) —
+            // leave it for the screen that says where the company stands, never an empty business page
+            const open = ['/company/billing', '/company/support', '/company/data'].some(p => window.location.pathname.startsWith(p))
+            if (auth.isCompanySuspended && !open)
+              window.location.assign(auth.hasPermission('billing.manage') ? '/company/billing/closure' : '/company/support')
           })
           .catch(() => {})
 

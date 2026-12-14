@@ -204,10 +204,15 @@ const undoCancel = async () => {
                   :subtitle="date(life.commercial.trial_ends_at)"
                 />
               </VList>
-              <div class="text-subtitle-2 mt-3 mb-1">
+              <!-- « if you cancel » : only while the contract still runs (P4 : once ended, the window card above says what applies) -->
+              <div
+                v-if="!life.closure"
+                class="text-subtitle-2 mt-3 mb-1"
+              >
                 {{ t('companyClosure.effects.title') }}
               </div>
               <ul
+                v-if="!life.closure"
                 class="text-body-2 ps-5"
                 data-test="closure-effects"
               >

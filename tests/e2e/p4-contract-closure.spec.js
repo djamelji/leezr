@@ -63,15 +63,20 @@ test('company : the contract has ended — deadline, history readable, final ext
 })
 
 test('company : the window is over — only billing, support and the handover remain, a subscription reopens', async ({ page }) => {
+  // logged in BEFORE the window closes : the session's cached state is the running window (the real case of a person
+  // working when the deadline passes)
+  await loginCompany(page, OWNER)
+  await page.goto('/company/billing/closure', { waitUntil: 'networkidle' })
+  await expect(page.locator('[data-test="closure-window-recovery"]')).toBeVisible()
+
   // the window runs out : the clone's deadline is moved (the rights a real company had are never shortened by Leezr)
   recipeEval(`
     $past = now()->subMinute();
     App\\Core\\Billing\\Closure\\ContractClosure::where('company_id', 1)->update(['recovery_until' => $past]);
     App\\Core\\Models\\Company::where('id', 1)->update(['contract_recovery_until' => $past]);
   `)
-  await loginCompany(page, OWNER)
-  await page.goto('/company/members', { waitUntil: 'networkidle' })
-  await page.waitForURL(/\/company\/billing\/closure/)
+  await page.goto('/company/members', { waitUntil: 'load' })
+  await page.waitForURL(/\/company\/billing\/closure/, { timeout: 20000 })
 
   const closed = page.locator('[data-test="closure-window-closed"]')
 
