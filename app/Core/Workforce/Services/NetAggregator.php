@@ -14,9 +14,9 @@ class NetAggregator
      * Aggregate gross → net payable.
      *
      * Formula (no double-counting):
-     *   net_before_tax = gross_total - contributions_employee - deductions
+     *   net_before_tax = gross_total - contributions_employee - deductions - in_kind_in_gross + cash_exempt (M-D.1)
      *   net_payable = net_before_tax - tax
-     *   total_cost_employer = gross_total + contributions_employer
+     *   total_cost_employer = gross_total + contributions_employer + cash_exempt
      *
      * Benefits are ALREADY included in gross_total — never re-added here.
      * Pure — no DB access.
@@ -28,9 +28,12 @@ class NetAggregator
         BenefitResult $benefits,
         DeductionResult $deductions
     ): NetResult {
-        $netBeforeTax = $grossTotalCents - $contributions->totalEmployeeCents - $deductions->totalCents;
+        // M-D.1 : an in-kind benefit is in the gross (contributions, tax) but already received — it is not paid again ;
+        // a cash allowance outside the gross is paid on top. Every other benefit is already in the gross, never re-added.
+        $netBeforeTax = $grossTotalCents - $contributions->totalEmployeeCents - $deductions->totalCents
+            - $benefits->inKindInGrossCents + $benefits->cashExemptCents;
         $netPayable = $netBeforeTax - $tax->taxCents;
-        $totalCostEmployer = $grossTotalCents + $contributions->totalEmployerCents;
+        $totalCostEmployer = $grossTotalCents + $contributions->totalEmployerCents + $benefits->cashExemptCents;
 
         return new NetResult(
             netBeforeTaxCents: $netBeforeTax,

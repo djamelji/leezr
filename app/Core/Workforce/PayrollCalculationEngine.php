@@ -80,7 +80,7 @@ class PayrollCalculationEngine
         // Step 5: Tax (PAS) — progressive regularization (Phase 4.3)
         // TaxRegularizationCalculator delegates to TaxCalculator when priorCumuls is null
         $tax = TaxRegularizationCalculator::compute(
-            $grossTotal,
+            $grossTotal + $benefits->taxBaseAdjustmentCents, // M-D.1 : 0 unless a benefit's tax and contribution status differ
             $contributions->totalEmployeeCents,
             $contributions->csgNonDeductibleCents,
             $taxRateBps,

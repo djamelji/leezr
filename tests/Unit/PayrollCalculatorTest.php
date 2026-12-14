@@ -213,26 +213,25 @@ class PayrollCalculatorTest extends TestCase
         $this->assertEquals(0, $result->taxableBenefitsCents);
     }
 
-    // ── T14: No double-counting of benefits ──
+    // ── T14: No double-counting of benefits ; an in-kind benefit is not paid out (M-D.1 — the former assertion paid it) ──
 
     public function test_no_double_counting_benefits(): void
     {
-        $taxableBenefits = 15000;
         $grossBasis = 350000;
-        $grossTotal = $grossBasis + $taxableBenefits; // 365000
+        $benefits = BenefitCalculator::compute([
+            ['code' => 'car', 'label' => 'Voiture', 'amount_cents' => 15000, 'taxable' => true, 'is_cash' => false],
+        ]);
+        $grossTotal = $grossBasis + $benefits->taxableBenefitsCents; // 365000 : the car is in the gross, once
 
         $contributions = new ContributionResult([], 80000, 150000, 900);
         $tax = new TaxResult(285900, 1100, 31449);
-        $benefits = new BenefitResult($taxableBenefits, $taxableBenefits, 0, []);
         $deductions = new DeductionResult(0, []);
 
         $net = NetAggregator::aggregate($grossTotal, $contributions, $tax, $benefits, $deductions);
 
-        // Benefits are ALREADY in grossTotal — NetAggregator must NOT add them again
-        // net_before_tax = grossTotal - contributions_employee - deductions = 365000 - 80000 = 285000
-        $this->assertEquals(365000 - 80000 - 0, $net->netBeforeTaxCents);
-        // net_payable = net_before_tax - tax = 285000 - 31449 = 253551
-        $this->assertEquals(285000 - 31449, $net->netPayableCents);
+        // net_before_tax = 365000 - 80000 - 15000 (the car, already received in kind) = 270000 — never re-added, never paid
+        $this->assertEquals(365000 - 80000 - 15000, $net->netBeforeTaxCents);
+        $this->assertEquals(270000 - 31449, $net->netPayableCents);
     }
 
     // ── T15: CSG multiplier comes from parameter, not hardcoded ──
