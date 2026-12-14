@@ -3013,7 +3013,7 @@ provide(PLANNING_CTX, {
   calSelected,
   calStatus,
   calStatusOptions,
-  can,
+  can: canWrite, // P3-c — the grid's `can(...)` gates writes (new shift, coverage): hidden when planning is read as history
   canEditShifts,
   canManageCoverage,
   canRedo,
