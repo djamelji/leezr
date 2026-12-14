@@ -29,6 +29,11 @@ Nothing below has been done. Answer item by item ("A1 oui, A2 je le fais moi-mê
   `grep -E '^(APP_ENV|REGULATORY_AUTO_APPLY|STORAGE_CANONICAL|LIVE_COCKPIT_REALTIME)=' <prod path>/shared/.env ; df -h <prod path>`
 - **Option 2:** you authorise me to run it myself, read only.
 
+## A2bis — Shipment times conversion (added 2026-12-14, was missing from this request)
+- **Finding:** one of the 59 migrations, `2026_12_31_000050` (ADR-956), **rewrites existing data**: each shipment's planned time, stored as the company's wall-clock time, becomes a UTC instant. It is the only migration that changes existing values.
+- **What its runbook requires before PROD** (`docs/bmad/RUNBOOK-956-SCHEDULED-AT.md`): three **read-only** SQL counts on PROD (volume per Market, values with seconds — must be 0, hours around the clock changes), then the conversion checked on the A1 copy (displayed time identical before and after, exact round trip).
+- **Question:** do you authorise these three read-only counts (or will you run them and paste the result), and the conversion as part of A4 once they are clean?
+
 ## A3 — File backups (in addition to the database)
 - **Finding:** each deployment backs up and checks the **database**. Files (`shared/storage`: documents, archives, exports) are not touched by a deployment, but I have not seen them covered by any backup.
 - **Question:**

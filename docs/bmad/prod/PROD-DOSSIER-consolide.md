@@ -19,6 +19,7 @@ Prepared by CC1 (sole active agent since 2026-12-14, infrastructure owner). **No
   - `2026_12_11_120000` — `subscriptions.plan_price_source` widened (`->change()`, string(40)). Widening only.
   - `2026_12_11_120100` — `invoices.renewal_key`, nullable and unique. Every existing row is NULL, so there is no collision.
   - `2027_01_16_000100` (DSN) — drops and recreates triggers, adds a VIRTUAL generated column with unique indexes, and drops a unique index. It is the most delicate on MariaDB. It is covered by the MariaDB 11.8 CI.
+  - **`2026_12_31_000050` (ADR-956) — REWRITES existing data**: `shipments.scheduled_at` converted from the company's wall clock to UTC (minute values only). Not idempotent outside `migrate`; rollback converts back. Runbook `docs/bmad/RUNBOOK-956-SCHEDULED-AT.md` requires a **read-only PROD audit** (`with_seconds = 0`, timezone per Market, DST hours) and **the owner's GO** before it runs. *(Missing from this file until 2026-12-14, found by the M-D.0 inventory.)*
   - Data inserts:
     - `market_rule_proposals`: rule proposals, never applied automatically;
     - `platform_billing_policies`: one update;
