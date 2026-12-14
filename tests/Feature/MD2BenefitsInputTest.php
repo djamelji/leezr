@@ -91,9 +91,21 @@ class MD2BenefitsInputTest extends TestCase
             'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']);
         app(ComputePayrollUseCase::class)->execute($run, $this->user->id);
         $line = PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $employee->id)->firstOrFail();
-        $this->assertSame(BenefitLines::normalize([self::CAR]), $line->compensation_snapshot['benefits'], 'frozen with the period');
+        // compared key by key : a JSON column may store the keys in its own order (MariaDB)
+        $this->assertEquals(BenefitLines::normalize([self::CAR]), $line->compensation_snapshot['benefits'], 'frozen with the period');
         $result = BenefitCalculator::compute($line->compensation_snapshot['benefits']);
         $this->assertSame([15000, 15000, 0], [$result->taxableBenefitsCents, $result->inKindInGrossCents, $result->cashExemptCents]);
+
+        // an amendment of benefits that already exist : the stored ones (key order of the JSON column) are recognised
+        try {
+            $service->create($contract->fresh(), 'compensation', '2026-06-01', ['benefits' => [array_reverse(self::CAR, true)]], $this->user, 'Régularisation fictive', true);
+            $this->fail('the same benefits in another key order were taken for a change');
+        } catch (AmendmentException $e) {
+            $this->assertSame(__('amendments.nothing_changes'), $e->getMessage());
+        }
+        $c = $service->create($contract->fresh(), 'compensation', '2026-07-01', ['benefits' => [array_replace(self::CAR, ['amount_cents' => 18000])]], $this->user, 'Régularisation fictive', true);
+        $this->sign($c);
+        $this->assertSame(18000, CompensationPlan::withoutGlobalScopes()->where('contract_id', $contract->id)->whereNull('effective_until')->first()->benefits[0]['amount_cents']);
 
         // the plan changes afterwards : the computed period keeps what it froze
         CompensationPlan::withoutGlobalScopes()->whereKey($plan->id)->update(['benefits' => json_encode([])]);

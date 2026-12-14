@@ -398,7 +398,19 @@ final class AmendmentService
     private function same(mixed $a, mixed $b): bool
     {
         if (is_array($a) || is_array($b)) { // M-D.2 : benefits — no line on either side is the same as none
-            return json_encode($a ?: []) === json_encode($b ?: []);
+            // key by key, whatever order a JSON column stored the keys in (MariaDB reorders them) ; the lines keep their order
+            $canon = function ($v) use (&$canon) {
+                if (! is_array($v)) {
+                    return $v;
+                }
+                if (! array_is_list($v)) {
+                    ksort($v);
+                }
+
+                return array_map($canon, $v);
+            };
+
+            return json_encode($canon($a ?: [])) === json_encode($canon($b ?: []));
         }
         if (is_numeric($a) && is_numeric($b)) {
             return (float) $a === (float) $b;
