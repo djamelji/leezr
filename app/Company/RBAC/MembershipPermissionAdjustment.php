@@ -32,6 +32,13 @@ class MembershipPermissionAdjustment extends Model
 
     protected $casts = ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'revoked_at' => 'datetime', 'expiry_notified_at' => 'datetime'];
 
+    protected static function booted(): void
+    {
+        $forget = fn (self $a) => app(AdjustedPermissionKeys::class)->forget((int) $a->membership_id);
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     public function membership(): BelongsTo
     {
         return $this->belongsTo(Membership::class);

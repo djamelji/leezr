@@ -104,7 +104,7 @@ class Membership extends Model
         if (! $this->companyRole) {
             return false;
         }
-        if (! MembershipPermissionAdjustment::withoutGlobalScopes()->where('membership_id', $this->id)->where('permission_key', $key)->exists()) {
+        if (! app(\App\Company\RBAC\AdjustedPermissionKeys::class)->has((int) $this->id, $key)) {
             return $this->companyRole->hasPermission($key); // the common case : no individual exception on this key
         }
 

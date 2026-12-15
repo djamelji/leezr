@@ -291,6 +291,8 @@ class CompanyMemberProfileTest extends TestCase
         // ADR-787 : +1 requête CONSTANTE — le lecteur gère-t-il les membres ? (annuaire ≠ dossier RH).
         // ADR-795.1 : +6 requêtes CONSTANTES — résolution canonique (fiche RH de la société, valeurs fiche et
         // compte, registre de divulgation, appartenances) ; toujours aucun N+1.
-        $this->assertLessThanOrEqual(27, $queryCount, "ReadModel generated {$queryCount} queries — check for N+1");
+        // MF-5 : +1 requête CONSTANTE — les exceptions d'accès individuelles du lecteur, lues une fois par requête
+        // (AdjustedPermissionKeys), quel que soit le nombre de contrôles de permission.
+        $this->assertLessThanOrEqual(28, $queryCount, "ReadModel generated {$queryCount} queries — check for N+1");
     }
 }
