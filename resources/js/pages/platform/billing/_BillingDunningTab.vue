@@ -1,4 +1,5 @@
 <script setup>
+import AppStatStrip from '@/components/app/AppStatStrip.vue'
 import StatusChip from '@/core/components/StatusChip.vue'
 import EmptyState from '@/core/components/EmptyState.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
@@ -15,15 +16,13 @@ const dunningStatusFilter = ref('')
 const actionLoading = ref({})
 
 const headers = computed(() => [
-  { title: t('platformBilling.company'), key: 'company', sortable: false },
-  { title: t('platformBilling.invoiceNumber'), key: 'number' },
-  { title: t('platformBilling.status'), key: 'status', width: '140px' },
-  { title: t('platformBilling.amountDue'), key: 'amount_due', align: 'end' },
-  { title: t('platformBilling.dueAt'), key: 'due_at' },
-  { title: t('platformBilling.dunning.daysOverdue'), key: 'days_overdue', width: '100px', align: 'center' },
-  { title: t('platformBilling.retryCount'), key: 'retry_count', align: 'center', width: '100px' },
-  { title: t('platformBilling.nextRetry'), key: 'next_retry_at' },
-  { title: t('platformBilling.actions'), key: 'actions', sortable: false, align: 'center', width: '200px' },
+  // M-F list template — 9 columns → 5 : the invoice (number, company), state (days late under it), what is owed,
+  // the retries (next one under it), actions (retry first ; escalate / write off in the menu).
+  { title: t('platformBilling.invoices.invoiceColumn'), key: 'number', minWidth: '280px' },
+  { title: t('platformBilling.status'), key: 'status', width: '180px' },
+  { title: t('platformBilling.amountDue'), key: 'amount_due', align: 'end', width: '150px' },
+  { title: t('platformBilling.retryCount'), key: 'retry_count', width: '220px' },
+  { title: '', key: 'actions', sortable: false, align: 'end', width: '170px' },
 ])
 
 const dunningStatusOptions = computed(() => [
@@ -54,6 +53,20 @@ const dunningStats = computed(() => {
     totalAtRisk: total,
     currency: invoices[0]?.currency || 'EUR',
   }
+})
+
+// M-F — the page opens on what is at stake (one strip), not a red banner
+const stakes = computed(() => {
+  const items = store.dunningInvoices || []
+  const late30 = items.filter(i => daysOverdue(i.due_at) > 30).length
+  const exhausted = items.filter(i => (i.retry_count || 0) >= 3).length
+
+  return [
+    { key: 'at_risk', label: t('platformBilling.dunning.totalAtRisk'), value: formatMoney(dunningStats.value.totalAtRisk, { currency: dunningStats.value.currency }), tone: 'error' },
+    { key: 'count', label: t('platformBilling.dunning.invoicesLabel'), value: String(dunningStats.value.count) },
+    { key: 'late30', label: t('platformBilling.dunning.lateOver30'), value: String(late30), tone: late30 ? 'warning' : 'muted' },
+    { key: 'exhausted', label: t('platformBilling.dunning.retriesExhausted'), value: String(exhausted), tone: exhausted ? 'warning' : 'muted' },
+  ]
 })
 
 const filteredInvoices = computed(() => {
@@ -183,69 +196,34 @@ onMounted(() => load())
 
 <template>
 
-  <!-- Summary card — total at risk -->
-  <VCard
+  <AppStatStrip
     v-if="dunningStats.count > 0"
+    :items="stakes"
     class="mb-4"
-    variant="tonal"
-    color="error"
-  >
-    <VCardText class="d-flex align-center gap-4 py-3">
-      <VAvatar
-        color="error"
-        variant="tonal"
-        size="42"
-        rounded
-      >
-        <VIcon icon="tabler-alert-triangle" />
-      </VAvatar>
-      <div>
-        <div class="text-h6">
-          {{ formatMoney(dunningStats.totalAtRisk, { currency: dunningStats.currency }) }}
-        </div>
-        <div class="text-body-2">
-          {{ t('platformBilling.dunning.totalAtRisk') }} · {{ t('platformBilling.dunning.invoiceCount', { count: dunningStats.count }) }}
-        </div>
-      </div>
-    </VCardText>
-  </VCard>
+    data-testid="dunning-stakes"
+  />
 
   <VCard>
-    <VCardTitle>
-      <VIcon
-        icon="tabler-alert-triangle"
-        class="me-2"
+    <!-- M-F list template : the tools on one line, no title repeating the page's -->
+    <div class="d-flex flex-wrap align-center gap-3 pa-4">
+      <AppTextField
+        v-model="search"
+        :placeholder="t('common.search')"
+        density="compact"
+        prepend-inner-icon="tabler-search"
+        clearable
+        class="flex-grow-1"
+        style="min-inline-size: 220px; max-inline-size: 420px;"
       />
-      {{ t('platformBilling.tabs.dunning') }}
-    </VCardTitle>
-
-    <VCardText class="pb-0">
-      <VRow>
-        <VCol
-          cols="12"
-          md="3"
-        >
-          <AppSelect
-            v-model="dunningStatusFilter"
-            :items="dunningStatusOptions"
-            :label="t('platformBilling.status')"
-            density="compact"
-          />
-        </VCol>
-        <VCol
-          cols="12"
-          md="4"
-        >
-          <AppTextField
-            v-model="search"
-            :label="t('common.search')"
-            density="compact"
-            prepend-inner-icon="tabler-search"
-            clearable
-          />
-        </VCol>
-      </VRow>
-    </VCardText>
+      <VSpacer />
+      <AppSelect
+        v-model="dunningStatusFilter"
+        :items="dunningStatusOptions"
+        density="compact"
+        style="inline-size: 220px;"
+      />
+    </div>
+    <VDivider />
 
     <VCardText class="pa-0">
       <VSkeletonLoader
@@ -267,18 +245,25 @@ onMounted(() => load())
         :items-per-page="store.dunningPagination.per_page"
         hide-default-footer
       >
-        <template #item.company="{ item }">
-          <RouterLink
-            v-if="item.company?.id"
-            :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
-            class="font-weight-medium text-high-emphasis text-decoration-none"
-          >
-            {{ item.company.name }}
-          </RouterLink>
-          <span
-            v-else
-            class="font-weight-medium"
-          >—</span>
+        <template #item.number="{ item }">
+          <div class="py-2">
+            <RouterLink
+              :to="`/platform/billing/invoices/${item.id}`"
+              class="font-weight-medium text-primary text-decoration-none text-no-wrap"
+            >
+              {{ item.number || `#${item.id}` }}
+            </RouterLink>
+            <div class="text-body-2 text-medium-emphasis">
+              <RouterLink
+                v-if="item.company?.id"
+                :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
+                class="text-medium-emphasis text-decoration-none"
+              >
+                {{ item.company.name }}
+              </RouterLink>
+              <span v-else>—</span>
+            </div>
+          </div>
         </template>
 
         <template #item.status="{ item }">
@@ -288,86 +273,80 @@ onMounted(() => load())
           >
             {{ statusLabel(item.status) }}
           </StatusChip>
+          <div
+            class="text-body-2 mt-1 text-no-wrap"
+            :class="daysOverdue(item.due_at) > 30 ? 'text-error' : 'text-warning'"
+          >
+            {{ t('platformBilling.dunning.daysLate', { days: daysOverdue(item.due_at) }) }}
+          </div>
         </template>
 
         <template #item.amount_due="{ item }">
-          <span class="text-error font-weight-medium">
+          <span class="font-weight-medium">
             {{ formatMoney(item.amount_due, { currency: item.currency }) }}
           </span>
         </template>
 
-        <template #item.due_at="{ item }">
-          {{ formatDate(item.due_at) }}
-        </template>
-
-        <template #item.days_overdue="{ item }">
-          <VChip
-            :color="daysOverdue(item.due_at) > 30 ? 'error' : 'warning'"
-            size="small"
-          >
-            {{ daysOverdue(item.due_at) }}j
-          </VChip>
-        </template>
-
         <template #item.retry_count="{ item }">
-          <VChip
-            size="small"
-            :color="item.retry_count >= 3 ? 'error' : 'warning'"
-            variant="tonal"
-          >
-            {{ item.retry_count }}
-          </VChip>
-        </template>
-
-        <template #item.next_retry_at="{ item }">
-          {{ formatDateTime(item.next_retry_at) }}
+          <div :class="item.retry_count >= 3 ? 'text-error' : ''">
+            {{ t('platformBilling.dunning.retriesDone', { n: item.retry_count || 0 }) }}
+          </div>
+          <div class="text-body-2 text-medium-emphasis text-no-wrap">
+            {{ item.next_retry_at ? t('platformBilling.dunning.nextOn', { date: formatDateTime(item.next_retry_at) }) : t('platformBilling.dunning.noNextRetry') }}
+          </div>
         </template>
 
         <template #item.actions="{ item }">
-          <div class="d-flex gap-1 justify-center">
+          <div class="d-flex gap-1 justify-end align-center">
             <VBtn
-              v-platform-can="'manage_billing'"
-              :aria-label="$t('common.refresh')"
               v-if="item.status === 'overdue'"
-              size="x-small"
+              v-platform-can="'manage_billing'"
+              size="small"
               color="primary"
               variant="tonal"
-              icon="tabler-refresh"
+              prepend-icon="tabler-refresh"
               :loading="actionLoading[item.id] === 'retry'"
               :disabled="!!actionLoading[item.id]"
               @click="confirmRetry(item)"
-            />
-            <VBtn
-              v-platform-can="'manage_billing'"
-              :aria-label="$t('l7.a11y.escalate')"
-              v-if="item.status === 'overdue'"
-              size="x-small"
-              color="warning"
-              variant="tonal"
-              icon="tabler-arrow-up"
-              :loading="actionLoading[item.id] === 'escalate'"
-              :disabled="!!actionLoading[item.id]"
-              @click="confirmEscalate(item)"
-            />
-            <VBtn
-              v-platform-can="'manage_billing'"
-              :aria-label="$t('l7.a11y.writeOff')"
-              v-if="item.status === 'overdue'"
-              size="x-small"
-              color="error"
-              variant="text"
-              icon="tabler-file-off"
-              :disabled="!!actionLoading[item.id]"
-              @click="confirmWriteOff(item)"
-            />
-            <VBtn
-              :aria-label="$t('l7.a11y.openCompany')"
-              v-if="item.company?.id"
-              size="x-small"
-              variant="text"
-              icon="tabler-building"
-              :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
-            />
+            >
+              {{ t('platformBilling.dunning.retryNow') }}
+            </VBtn>
+            <VMenu v-if="item.status === 'overdue' || item.company?.id">
+              <template #activator="{ props }">
+                <VBtn
+                  v-bind="props"
+                  :aria-label="$t('common.actions')"
+                  icon="tabler-dots-vertical"
+                  size="small"
+                  variant="text"
+                />
+              </template>
+              <VList density="compact">
+                <VListItem
+                  v-if="item.status === 'overdue'"
+                  v-platform-can="'manage_billing'"
+                  prepend-icon="tabler-arrow-up"
+                  :title="$t('l7.a11y.escalate')"
+                  :disabled="!!actionLoading[item.id]"
+                  @click="confirmEscalate(item)"
+                />
+                <VListItem
+                  v-if="item.status === 'overdue'"
+                  v-platform-can="'manage_billing'"
+                  prepend-icon="tabler-file-off"
+                  base-color="error"
+                  :title="$t('l7.a11y.writeOff')"
+                  :disabled="!!actionLoading[item.id]"
+                  @click="confirmWriteOff(item)"
+                />
+                <VListItem
+                  v-if="item.company?.id"
+                  prepend-icon="tabler-building"
+                  :title="$t('l7.a11y.openCompany')"
+                  :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
+                />
+              </VList>
+            </VMenu>
           </div>
         </template>
 

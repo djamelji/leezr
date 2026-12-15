@@ -943,7 +943,15 @@
       "writeOffTitle": "Passer en perte",
       "writeOffConfirm": "Passer cette facture en perte ? Cette action est irréversible.",
       "writeOffImpact": "La créance de {amount} (facture {number}) sera retirée des montants recouvrables et enregistrée en perte au grand livre.",
-      "writeOff": "Passer en perte"
+      "writeOff": "Passer en perte",
+      "invoicesLabel": "Factures en retard",
+      "lateOver30": "Plus de 30 jours",
+      "retriesExhausted": "Tentatives épuisées",
+      "daysLate": "{days} j de retard",
+      "retriesDone": "{n} tentative(s)",
+      "nextOn": "Prochaine : {date}",
+      "noNextRetry": "Aucune tentative prévue",
+      "retryNow": "Relancer"
     },
     "scheduledDebits": {
       "headerTitle": "Prélèvements programmés",

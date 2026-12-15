@@ -943,7 +943,15 @@
       "writeOffTitle": "Write Off Invoice",
       "writeOffConfirm": "Write off this invoice as uncollectible? This action is irreversible.",
       "writeOffImpact": "The {amount} receivable (invoice {number}) will be removed from recoverable amounts and recorded as a loss in the ledger.",
-      "writeOff": "Write Off"
+      "writeOff": "Write Off",
+      "invoicesLabel": "Overdue invoices",
+      "lateOver30": "Over 30 days",
+      "retriesExhausted": "Retries exhausted",
+      "daysLate": "{days} days late",
+      "retriesDone": "{n} attempt(s)",
+      "nextOn": "Next: {date}",
+      "noNextRetry": "No retry scheduled",
+      "retryNow": "Retry"
     },
     "scheduledDebits": {
       "headerTitle": "Scheduled Debits",
