@@ -102,7 +102,14 @@ const outstandingColor = computed(() => (inFlight.value >= (props.outstandingCen
               {{ money(amountTaken) }}
               <span class="text-body-2 text-medium-emphasis">{{ t('companyBilling.ttc') }}</span>
             </h4>
-            <span class="text-body-1">{{ t('companyBilling.summaryCard.on', { date: nextBillingDate }) }}</span>
+            <span
+              v-if="preview?.renewal_overdue"
+              class="text-body-1"
+            >{{ t('companyPlan.renewalPending') }}</span>
+            <span
+              v-else
+              class="text-body-1"
+            >{{ t('companyBilling.summaryCard.on', { date: nextBillingDate }) }}</span>
             <span
               v-if="walletUsed > 0"
               class="text-body-2 text-medium-emphasis"
@@ -166,6 +173,19 @@ const outstandingColor = computed(() => (inFlight.value >= (props.outstandingCen
             class="text-body-2 text-info"
             data-test="cards-in-flight"
           >{{ t('companyBilling.inFlight.cardsNote', { amount: money(inFlight) }) }}</span>
+          <div v-if="outstandingCents > inFlight">
+            <VBtn
+              v-can="'billing.manage'"
+              size="small"
+              color="error"
+              variant="tonal"
+              prepend-icon="tabler-credit-card-pay"
+              to="/company/billing/pay"
+              data-test="summary-pay"
+            >
+              {{ t('companyBilling.invoicePay') }}
+            </VBtn>
+          </div>
         </VCol>
       </VRow>
     </VCardText>

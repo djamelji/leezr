@@ -2576,6 +2576,23 @@
       "noInvoice": "No invoice yet",
       "settled": "Settled",
       "hint": "Settled: paid by card, by your balance or by a credit note. Each movement is detailed under « Operations »."
+    },
+    "invoiceHtVat": "{ht} excl. tax + VAT {vat}",
+    "glance": {
+      "contentsTitle": "Your subscription",
+      "contentsSubtitle": "What the next bill will include, line by line",
+      "manageOptions": "Manage options",
+      "noCharge": "No extra charge",
+      "totalHt": "Total excl. tax",
+      "paymentMethod": "Payment method",
+      "noPaymentMethod": "No payment method",
+      "change": "Change",
+      "add": "Add",
+      "latestInvoices": "Latest invoices",
+      "allInvoices": "All invoices",
+      "noInvoice": "No invoice yet.",
+      "includedInOffer": "Part of your plan",
+      "included": "Included"
     }
   },
   "subscriptionStatus": {

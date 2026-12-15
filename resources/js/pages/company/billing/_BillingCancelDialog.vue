@@ -11,7 +11,6 @@ defineProps({
 const emit = defineEmits(['update:isVisible', 'confirm'])
 
 const { t } = useI18n()
-
 </script>
 
 <template>

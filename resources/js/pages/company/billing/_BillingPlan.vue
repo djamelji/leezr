@@ -270,6 +270,7 @@ const confirmPlanChange = async () => {
     if (sub.value) {
       // Existing subscription → use plan-change endpoint (PlanChangeExecutor)
       const idempotencyKey = `plan-change-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+
       const result = await $api('/billing/plan-change', {
         method: 'POST',
         body: {
@@ -827,14 +828,19 @@ const estimatedInvoice = computed(() => {
               </h3>
             </div>
 
-            <VAlert
+            <!-- MF-3B : a fixed fact, not a warning — said once, quietly -->
+            <p
               v-if="jobdomainStore.assigned"
-              type="warning"
-              variant="tonal"
-              icon="tabler-lock"
+              class="d-flex gap-2 text-body-2 text-medium-emphasis mb-0"
+              data-test="jobdomain-locked-note"
             >
+              <VIcon
+                icon="tabler-lock"
+                size="16"
+                class="mt-1 flex-shrink-0"
+              />
               {{ t('jobdomain.immutableNotice') }}
-            </VAlert>
+            </p>
 
             <VAlert
               v-else
@@ -1062,7 +1068,10 @@ const estimatedInvoice = computed(() => {
           </VAvatar>
         </template>
         <VCardTitle>{{ t('companyPlan.estimatedInvoice') }}</VCardTitle>
-        <VCardSubtitle v-if="estimatedInvoice.renewalOverdue" class="text-warning">
+        <VCardSubtitle
+          v-if="estimatedInvoice.renewalOverdue"
+          class="text-warning"
+        >
           {{ t('companyPlan.renewalPending') }}
         </VCardSubtitle>
         <VCardSubtitle v-else-if="estimatedInvoice.nextBillingDate">
@@ -1108,7 +1117,11 @@ const estimatedInvoice = computed(() => {
           <!-- Coupon discount -->
           <VListItem v-if="estimatedInvoice.coupon">
             <VListItemTitle class="font-weight-medium text-success">
-              <VIcon icon="tabler-ticket" size="16" start />
+              <VIcon
+                icon="tabler-ticket"
+                size="16"
+                start
+              />
               {{ t('companyBilling.nextInvoice.couponLabel') }}: {{ estimatedInvoice.coupon.code }}
             </VListItemTitle>
 
@@ -1216,29 +1229,77 @@ const estimatedInvoice = computed(() => {
           {{ t('companyPlan.planChangePreview.title') }}
         </VCardTitle>
 
-        <VCardText v-if="previewLoading" class="text-center pa-8">
-          <VProgressCircular indeterminate color="primary" class="mb-3" />
-          <p class="text-body-1">{{ t('companyPlan.planChangePreview.loading') }}</p>
+        <VCardText
+          v-if="previewLoading"
+          class="text-center pa-8"
+        >
+          <VProgressCircular
+            indeterminate
+            color="primary"
+            class="mb-3"
+          />
+          <p class="text-body-1">
+            {{ t('companyPlan.planChangePreview.loading') }}
+          </p>
         </VCardText>
 
-        <VCardText v-else-if="previewError" class="text-center pa-8">
-          <VIcon icon="tabler-alert-triangle" color="error" size="48" class="mb-3" />
-          <p class="text-body-1">{{ t('companyPlan.planChangePreview.errorLoading') }}</p>
+        <VCardText
+          v-else-if="previewError"
+          class="text-center pa-8"
+        >
+          <VIcon
+            icon="tabler-alert-triangle"
+            color="error"
+            size="48"
+            class="mb-3"
+          />
+          <p class="text-body-1">
+            {{ t('companyPlan.planChangePreview.errorLoading') }}
+          </p>
         </VCardText>
 
-        <VCardText v-else-if="changePreview" class="pa-5 pt-0">
+        <VCardText
+          v-else-if="changePreview"
+          class="pa-5 pt-0"
+        >
           <!-- From → To -->
-          <div class="d-flex align-center justify-space-between mb-4 pa-3 rounded" style="background: rgba(var(--v-theme-on-surface), 0.04);">
+          <div
+            class="d-flex align-center justify-space-between mb-4 pa-3 rounded"
+            style="background: rgba(var(--v-theme-on-surface), 0.04);"
+          >
             <div class="text-center">
-              <p class="text-caption text-disabled mb-1">{{ t('companyPlan.planChangePreview.from') }}</p>
-              <VChip color="secondary" label size="small">{{ changePreview.from_plan.name }}</VChip>
-              <p class="text-caption mt-1">{{ formatMoney(changePreview.from_plan.price, { currency: changePreview.currency }) }}/{{ changePreview.from_plan.interval === 'yearly' ? t('common.annually').toLowerCase() : t('common.monthly').toLowerCase() }}</p>
+              <p class="text-caption text-disabled mb-1">
+                {{ t('companyPlan.planChangePreview.from') }}
+              </p>
+              <VChip
+                color="secondary"
+                label
+                size="small"
+              >
+                {{ changePreview.from_plan.name }}
+              </VChip>
+              <p class="text-caption mt-1">
+                {{ formatMoney(changePreview.from_plan.price, { currency: changePreview.currency }) }}/{{ changePreview.from_plan.interval === 'yearly' ? t('common.annually').toLowerCase() : t('common.monthly').toLowerCase() }}
+              </p>
             </div>
-            <VIcon icon="tabler-arrow-right" size="20" />
+            <VIcon
+              icon="tabler-arrow-right"
+              size="20"
+            />
             <div class="text-center">
-              <p class="text-caption text-disabled mb-1">{{ t('companyPlan.planChangePreview.to') }}</p>
-              <VChip :color="changePreview.is_upgrade ? 'success' : 'warning'" label size="small">{{ changePreview.to_plan.name }}</VChip>
-              <p class="text-caption mt-1">{{ formatMoney(changePreview.to_plan.price, { currency: changePreview.currency }) }}/{{ changePreview.to_plan.interval === 'yearly' ? t('common.annually').toLowerCase() : t('common.monthly').toLowerCase() }}</p>
+              <p class="text-caption text-disabled mb-1">
+                {{ t('companyPlan.planChangePreview.to') }}
+              </p>
+              <VChip
+                :color="changePreview.is_upgrade ? 'success' : 'warning'"
+                label
+                size="small"
+              >
+                {{ changePreview.to_plan.name }}
+              </VChip>
+              <p class="text-caption mt-1">
+                {{ formatMoney(changePreview.to_plan.price, { currency: changePreview.currency }) }}/{{ changePreview.to_plan.interval === 'yearly' ? t('common.annually').toLowerCase() : t('common.monthly').toLowerCase() }}
+              </p>
             </div>
           </div>
 
@@ -1293,21 +1354,33 @@ const estimatedInvoice = computed(() => {
           <!-- Timing + Fiscal context -->
           <div class="d-flex flex-column gap-2 mb-4">
             <div class="d-flex align-center gap-2">
-              <VIcon icon="tabler-clock" size="18" />
+              <VIcon
+                icon="tabler-clock"
+                size="18"
+              />
               <span class="text-body-2">
                 {{ t('companyPlan.planChangePreview.timing') }}:
                 <strong>{{ changePreview.timing === 'immediate' ? t('companyPlan.planChangePreview.immediate') : t('companyPlan.planChangePreview.endOfPeriod') }}</strong>
               </span>
             </div>
             <div class="d-flex align-center gap-2">
-              <VIcon icon="tabler-receipt-tax" size="18" />
+              <VIcon
+                icon="tabler-receipt-tax"
+                size="18"
+              />
               <span class="text-body-2">
                 {{ t('companyPlan.planChangePreview.taxInfo') }}:
                 <strong>{{ t('companyPlan.planChangePreview.taxRate', { rate: (changePreview.tax_rate_bps / 100).toFixed(1), mode: changePreview.tax_mode }) }}</strong>
               </span>
             </div>
-            <div v-if="changePreview.tax_exemption_reason" class="d-flex align-center gap-2">
-              <VIcon icon="tabler-certificate" size="18" />
+            <div
+              v-if="changePreview.tax_exemption_reason"
+              class="d-flex align-center gap-2"
+            >
+              <VIcon
+                icon="tabler-certificate"
+                size="18"
+              />
               <VChip
                 color="info"
                 variant="tonal"
@@ -1316,8 +1389,14 @@ const estimatedInvoice = computed(() => {
                 {{ t('billing.tax_exemption.' + changePreview.tax_exemption_reason) }}
               </VChip>
             </div>
-            <div v-if="changePreview.market_name || changePreview.legal_status_name" class="d-flex align-center gap-2">
-              <VIcon icon="tabler-map-pin" size="18" />
+            <div
+              v-if="changePreview.market_name || changePreview.legal_status_name"
+              class="d-flex align-center gap-2"
+            >
+              <VIcon
+                icon="tabler-map-pin"
+                size="18"
+              />
               <span class="text-body-2 text-disabled">
                 {{ [changePreview.market_name, changePreview.legal_status_name].filter(Boolean).join(' · ') }}
               </span>
@@ -1333,7 +1412,10 @@ const estimatedInvoice = computed(() => {
             class="mb-4"
           >
             <div class="d-flex align-center gap-2">
-              <VIcon icon="tabler-ticket" size="18" />
+              <VIcon
+                icon="tabler-ticket"
+                size="18"
+              />
               <span class="text-body-2">
                 {{ t('companyPlan.planChangePreview.couponKept', { code: changePreview.active_coupon.code }) }}
               </span>
@@ -1463,15 +1545,32 @@ const estimatedInvoice = computed(() => {
           <!-- Addon impact -->
           <template v-if="changePreview.addons?.length">
             <VDivider class="my-3" />
-            <p class="text-subtitle-2 font-weight-medium mb-2">{{ t('companyPlan.planChangePreview.addonsImpact') }}</p>
-            <VList density="compact" class="pa-0">
-              <VListItem v-for="addon in changePreview.addons" :key="addon.module_key">
-                <VListItemTitle class="text-body-2">{{ addon.name }}</VListItemTitle>
+            <p class="text-subtitle-2 font-weight-medium mb-2">
+              {{ t('companyPlan.planChangePreview.addonsImpact') }}
+            </p>
+            <VList
+              density="compact"
+              class="pa-0"
+            >
+              <VListItem
+                v-for="addon in changePreview.addons"
+                :key="addon.module_key"
+              >
+                <VListItemTitle class="text-body-2">
+                  {{ addon.name }}
+                </VListItemTitle>
                 <template #append>
-                  <span v-if="addon.difference !== 0" class="text-body-2" :class="addon.difference > 0 ? '' : 'text-success'">
+                  <span
+                    v-if="addon.difference !== 0"
+                    class="text-body-2"
+                    :class="addon.difference > 0 ? '' : 'text-success'"
+                  >
                     {{ formatMoney(addon.current_amount, { currency: changePreview.currency }) }} → {{ formatMoney(addon.new_amount, { currency: changePreview.currency }) }}
                   </span>
-                  <span v-else class="text-body-2 text-disabled">{{ formatMoney(addon.current_amount, { currency: changePreview.currency }) }}</span>
+                  <span
+                    v-else
+                    class="text-body-2 text-disabled"
+                  >{{ formatMoney(addon.current_amount, { currency: changePreview.currency }) }}</span>
                 </template>
               </VListItem>
             </VList>
@@ -1480,10 +1579,17 @@ const estimatedInvoice = computed(() => {
           <!-- Due now (immediate) -->
           <template v-if="changePreview.timing === 'immediate'">
             <VDivider class="my-3" />
-            <p class="text-subtitle-2 font-weight-medium mb-2">{{ t('companyPlan.planChangePreview.dueNow') }}</p>
-            <VList density="compact" class="pa-0">
+            <p class="text-subtitle-2 font-weight-medium mb-2">
+              {{ t('companyPlan.planChangePreview.dueNow') }}
+            </p>
+            <VList
+              density="compact"
+              class="pa-0"
+            >
               <VListItem>
-                <VListItemTitle class="text-body-2">{{ t('companyPlan.planChangePreview.subtotal') }}</VListItemTitle>
+                <VListItemTitle class="text-body-2">
+                  {{ t('companyPlan.planChangePreview.subtotal') }}
+                </VListItemTitle>
                 <template #append>
                   <span class="text-body-2">{{ formatMoney(changePreview.immediate.subtotal, { currency: changePreview.currency }) }}</span>
                 </template>
@@ -1501,7 +1607,9 @@ const estimatedInvoice = computed(() => {
 
               <!-- Wallet deduction (upgrade: wallet pays part of amount due) -->
               <VListItem v-if="changePreview.immediate.wallet_deduction > 0">
-                <VListItemTitle class="text-body-2 text-success">{{ t('companyPlan.planChangePreview.walletDeduction') }}</VListItemTitle>
+                <VListItemTitle class="text-body-2 text-success">
+                  {{ t('companyPlan.planChangePreview.walletDeduction') }}
+                </VListItemTitle>
                 <template #append>
                   <span class="text-body-2 text-success">-{{ formatMoney(changePreview.immediate.wallet_deduction, { currency: changePreview.currency }) }}</span>
                 </template>
@@ -1509,7 +1617,9 @@ const estimatedInvoice = computed(() => {
 
               <!-- Credit to wallet (downgrade: unused credit goes to wallet) -->
               <VListItem v-if="changePreview.immediate.wallet_credit_added > 0">
-                <VListItemTitle class="text-body-2 text-success">{{ t('companyPlan.planChangePreview.walletCreditAdded') }}</VListItemTitle>
+                <VListItemTitle class="text-body-2 text-success">
+                  {{ t('companyPlan.planChangePreview.walletCreditAdded') }}
+                </VListItemTitle>
                 <template #append>
                   <span class="text-body-2 text-success">+{{ formatMoney(changePreview.immediate.wallet_credit_added, { currency: changePreview.currency }) }}</span>
                 </template>
@@ -1518,7 +1628,9 @@ const estimatedInvoice = computed(() => {
               <VDivider />
 
               <VListItem>
-                <VListItemTitle class="text-h6 font-weight-bold">{{ t('companyPlan.planChangePreview.estimatedAmountDue') }}</VListItemTitle>
+                <VListItemTitle class="text-h6 font-weight-bold">
+                  {{ t('companyPlan.planChangePreview.estimatedAmountDue') }}
+                </VListItemTitle>
                 <template #append>
                   <span class="text-h6 font-weight-bold">{{ formatMoney(changePreview.immediate.estimated_amount_due, { currency: changePreview.currency }) }}</span>
                 </template>
@@ -1529,7 +1641,12 @@ const estimatedInvoice = computed(() => {
           <!-- No charge (end_of_period) -->
           <template v-else>
             <VDivider class="my-3" />
-            <VAlert type="info" variant="tonal" icon="tabler-info-circle" density="compact">
+            <VAlert
+              type="info"
+              variant="tonal"
+              icon="tabler-info-circle"
+              density="compact"
+            >
               {{ t('companyPlan.planChangePreview.noImmediateCharge') }}
             </VAlert>
           </template>
@@ -1537,7 +1654,11 @@ const estimatedInvoice = computed(() => {
           <!-- Wallet balance (always shown if > 0) -->
           <template v-if="changePreview.wallet_balance > 0">
             <div class="d-flex align-center gap-2 mt-3">
-              <VIcon icon="tabler-wallet" size="18" color="success" />
+              <VIcon
+                icon="tabler-wallet"
+                size="18"
+                color="success"
+              />
               <span class="text-body-2">
                 {{ t('companyPlan.planChangePreview.walletBalance') }}:
                 <strong class="text-success">{{ formatMoney(changePreview.wallet_balance, { currency: changePreview.currency }) }}</strong>
@@ -1547,10 +1668,17 @@ const estimatedInvoice = computed(() => {
 
           <!-- Next period preview -->
           <VDivider class="my-3" />
-          <p class="text-subtitle-2 font-weight-medium mb-2">{{ t('companyPlan.planChangePreview.nextPeriod') }}</p>
-          <VList density="compact" class="pa-0">
+          <p class="text-subtitle-2 font-weight-medium mb-2">
+            {{ t('companyPlan.planChangePreview.nextPeriod') }}
+          </p>
+          <VList
+            density="compact"
+            class="pa-0"
+          >
             <VListItem>
-              <VListItemTitle class="text-body-2">{{ t('companyPlan.planChangePreview.subtotalHT') }}</VListItemTitle>
+              <VListItemTitle class="text-body-2">
+                {{ t('companyPlan.planChangePreview.subtotalHT') }}
+              </VListItemTitle>
               <template #append>
                 <span class="text-body-2">{{ formatMoney(changePreview.next_period.subtotal, { currency: changePreview.currency }) }}</span>
               </template>
@@ -1594,7 +1722,11 @@ const estimatedInvoice = computed(() => {
 
         <VCardActions class="pa-5 pt-2">
           <VSpacer />
-          <VBtn variant="tonal" color="secondary" @click="cancelPreview">
+          <VBtn
+            variant="tonal"
+            color="secondary"
+            @click="cancelPreview"
+          >
             {{ t('companyPlan.planChangePreview.cancel') }}
           </VBtn>
           <VBtn
@@ -1605,7 +1737,10 @@ const estimatedInvoice = computed(() => {
             data-test="plan-change-confirm"
             @click="confirmPlanChange"
           >
-            <VIcon icon="tabler-check" class="me-1" />
+            <VIcon
+              icon="tabler-check"
+              class="me-1"
+            />
             {{ changePreview?.is_upgrade ? t('companyPlan.planChangePreview.confirm') : t('companyPlan.planChangePreview.confirmDowngrade') }}
           </VBtn>
         </VCardActions>

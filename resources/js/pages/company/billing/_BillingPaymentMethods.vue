@@ -547,8 +547,10 @@ const executeDelete = async () => {
       </VCard>
 
       <!-- ═══ Payment Methods Grid ═══ -->
-      <!-- the picker / forms live in this grid : it is also shown when a company has no method yet (was : clicking
-           « Ajouter » hid the empty state and opened the picker in a grid that was not rendered — nothing on screen) -->
+      <!--
+        the picker / forms live in this grid : it is also shown when a company has no method yet (was : clicking
+        « Ajouter » hid the empty state and opened the picker in a grid that was not rendered — nothing on screen) 
+      -->
       <VRow
         v-if="store.savedCards.length > 0 || showMethodPicker || showCardForm || showSepaForm"
         align="start"

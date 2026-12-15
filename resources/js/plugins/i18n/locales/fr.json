@@ -2576,6 +2576,23 @@
       "noInvoice": "Aucune facture pour le moment",
       "settled": "Réglé",
       "hint": "Réglé : payé par carte, par votre solde ou par un avoir. Le détail de chaque mouvement est dans « Opérations »."
+    },
+    "invoiceHtVat": "{ht} HT + TVA {vat}",
+    "glance": {
+      "contentsTitle": "Votre abonnement",
+      "contentsSubtitle": "Ce qui sera facturé à la prochaine échéance, ligne par ligne",
+      "manageOptions": "Gérer les options",
+      "noCharge": "Sans supplément",
+      "totalHt": "Total hors taxes",
+      "paymentMethod": "Moyen de paiement",
+      "noPaymentMethod": "Aucun moyen de paiement",
+      "change": "Modifier",
+      "add": "Ajouter",
+      "latestInvoices": "Dernières factures",
+      "allInvoices": "Toutes les factures",
+      "noInvoice": "Aucune facture pour l'instant.",
+      "includedInOffer": "Compris dans votre offre",
+      "included": "Inclus"
     }
   },
   "subscriptionStatus": {

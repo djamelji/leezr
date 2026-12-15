@@ -18,16 +18,14 @@ const statusFilter = ref('')
 // (Stripe). internal/null providers cannot self-service pay → no misleading button.
 const canPayOnline = computed(() => store.overview?.can_pay_online === true)
 
+// MF-3B — 9 columns → 6 : the period reads under the number, HT and VAT under the amount (Stripe invoice list)
 const headers = computed(() => [
   { title: t('companyBilling.invoiceNumber'), key: 'number' },
-  { title: t('companyBilling.invoiceStatus'), key: 'status', width: '130px' },
-  { title: t('companyBilling.invoicePeriod'), key: 'period', sortable: false },
-  { title: t('companyBilling.invoiceSubtotal'), key: 'subtotal', align: 'end' },
-  { title: t('companyBilling.invoiceTax'), key: 'tax_amount', align: 'end' },
+  { title: t('companyBilling.invoiceIssuedAt'), key: 'issued_at' },
   { title: t('companyBilling.invoiceAmount'), key: 'amount', align: 'end' },
   { title: t('companyBilling.invoiceAmountDue'), key: 'amount_due', align: 'end' },
-  { title: t('companyBilling.invoiceIssuedAt'), key: 'issued_at' },
-  { title: t('companyBilling.invoiceActions'), key: 'actions', align: 'center', width: '120px', sortable: false },
+  { title: t('companyBilling.invoiceStatus'), key: 'status', width: '130px' },
+  { title: '', key: 'actions', align: 'end', width: '120px', sortable: false },
 ])
 
 const statusOptions = computed(() => [
@@ -219,6 +217,12 @@ watch(statusFilter, () => loadInvoices(1))
           >
             {{ item.display_number || item.number }}
           </RouterLink>
+          <div
+            v-if="item.period_start && item.period_end"
+            class="text-body-2 text-medium-emphasis"
+          >
+            {{ formatPeriod(item) }}
+          </div>
         </template>
 
         <template #item.status="{ item }">
@@ -240,20 +244,19 @@ watch(statusFilter, () => loadInvoices(1))
           </StatusChip>
         </template>
 
-        <template #item.period="{ item }">
-          {{ formatPeriod(item) }}
-        </template>
 
-        <template #item.subtotal="{ item }">
-          {{ formatMoney(item.subtotal, { currency: item.currency }) }}
-        </template>
 
-        <template #item.tax_amount="{ item }">
-          {{ formatMoney(item.tax_amount, { currency: item.currency }) }}
-        </template>
 
         <template #item.amount="{ item }">
-          {{ formatMoney(item.amount, { currency: item.currency }) }}
+          <div class="font-weight-medium">
+            {{ formatMoney(item.amount, { currency: item.currency }) }}
+          </div>
+          <div
+            v-if="item.tax_amount"
+            class="text-caption text-medium-emphasis text-no-wrap"
+          >
+            {{ t('companyBilling.invoiceHtVat', { ht: formatMoney(item.subtotal, { currency: item.currency }), vat: formatMoney(item.tax_amount, { currency: item.currency }) }) }}
+          </div>
         </template>
 
         <template #item.amount_due="{ item }">
@@ -267,7 +270,7 @@ watch(statusFilter, () => loadInvoices(1))
         </template>
 
         <template #item.actions="{ item }">
-          <div class="d-flex gap-1 justify-center">
+          <div class="d-flex gap-1 justify-end">
             <IconBtn
               size="small"
               :title="t('companyBilling.invoiceDownloadPdf')"

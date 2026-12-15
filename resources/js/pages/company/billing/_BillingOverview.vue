@@ -6,6 +6,7 @@ import { useAnalytics } from '@/composables/useAnalytics'
 import EmptyState from '@/core/components/EmptyState.vue'
 import BillingAlerts from './_BillingAlerts.vue'
 import BillingSummary from './_BillingSummary.vue'
+import BillingAtAGlance from './_BillingAtAGlance.vue'
 
 const { t } = useI18n()
 const { toast } = useAppToast()
@@ -203,9 +204,11 @@ const cancelScheduledPlanChange = async () => {
         {{ t('companyBilling.renewalReview.desc') }}
       </VAlert>
 
-      <!-- ADR-618 (LOT 6): owner overview hierarchy — contextual alerts, THEN subscription,
-           THEN next due estimate, THEN financial situation. The owner reads top-down what they
-           have, what's coming, and where they stand. -->
+      <!--
+        ADR-618 (LOT 6): owner overview hierarchy — contextual alerts, THEN subscription,
+        THEN next due estimate, THEN financial situation. The owner reads top-down what they
+        have, what's coming, and where they stand. 
+      -->
       <BillingAlerts
         :overview="overview"
         :has-payment-issue="hasPaymentIssue"
@@ -237,6 +240,11 @@ const cancelScheduledPlanChange = async () => {
         :outstanding-cents="financeSummary ? financeSummary.outstanding_cents : null"
         :currency="overview?.currency ?? 'EUR'"
       />
+      <BillingAtAGlance
+        v-if="overview.subscription"
+        :preview="preview"
+        :payment-method-label="paymentMethodLabel"
+      />
     </template>
 
     <VCard v-else>
@@ -248,6 +256,5 @@ const cancelScheduledPlanChange = async () => {
         :cta-to="{ name: 'company-billing-tab', params: { tab: 'plan' }, query: { change: '1' }, hash: '#compare-plans' }"
       />
     </VCard>
-
   </div>
 </template>
