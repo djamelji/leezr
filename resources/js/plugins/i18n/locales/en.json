@@ -1005,8 +1005,27 @@
           "dead_letters": "dead letters",
           "overdue_confirmations": "confirmations",
           "stuck_checkouts": "stuck checkouts",
-          "pending_approvals": "approval requests"
+          "pending_approvals": "approval requests",
+          "anomalies": "reconciliation"
+        },
+        "anomalies": "{count} reconciliation anomaly(ies) to review"
+      },
+      "aging": {
+        "title": "Receivables by age",
+        "open": "Dunning",
+        "overdue": "{amount} overdue",
+        "buckets": {
+          "not_due": "Not due",
+          "d0_30": "1–30 d",
+          "d31_60": "31–60 d",
+          "d61_90": "61–90 d",
+          "d90_plus": "90+ d"
         }
+      },
+      "upcoming": {
+        "title": "Upcoming debits (30 d)",
+        "open": "See all ({count})",
+        "none": "No debit scheduled in the next 30 days."
       }
     },
     "recovery": {

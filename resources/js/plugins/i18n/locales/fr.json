@@ -1005,8 +1005,27 @@
           "dead_letters": "lettres mortes",
           "overdue_confirmations": "confirmations",
           "stuck_checkouts": "paiements bloqués",
-          "pending_approvals": "demandes d'approbation"
+          "pending_approvals": "demandes d'approbation",
+          "anomalies": "rapprochement"
+        },
+        "anomalies": "{count} anomalie(s) de rapprochement à examiner"
+      },
+      "aging": {
+        "title": "Créances par ancienneté",
+        "open": "Relances",
+        "overdue": "{amount} en retard",
+        "buckets": {
+          "not_due": "Non échu",
+          "d0_30": "1–30 j",
+          "d31_60": "31–60 j",
+          "d61_90": "61–90 j",
+          "d90_plus": "+ 90 j"
         }
+      },
+      "upcoming": {
+        "title": "Prélèvements à venir (30 j)",
+        "open": "Tout voir ({count})",
+        "none": "Aucun prélèvement programmé dans les 30 prochains jours."
       }
     },
     "recovery": {

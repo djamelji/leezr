@@ -4,6 +4,7 @@ import AppMetricHelp from '@/components/app/AppMetricHelp.vue'
 import ApexChartRevenueTrend from '../../../../ui/presets/charts/apex-chart/ApexChartRevenueTrend.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatMoney } from '@/utils/money'
+import { formatDate } from '@/utils/datetime'
 import { $api } from '@/utils/api'
 
 const emit = defineEmits(['switchTab'])
@@ -50,16 +51,48 @@ const isLoading = ref(true)
 const metricsError = ref(false)
 const recoveryError = ref(false)
 const lastRefreshed = ref(null)
+const agingData = ref(null)
+const upcomingDebits = ref(null)
+const anomalies = ref(null)
+
+// receivables by age : one bar per currency, segments proportional to the amounts (not due → over 90 days)
+const AGING_BUCKETS = [
+  { key: 'not_due', color: 'success' },
+  { key: 'd0_30', color: 'info' },
+  { key: 'd31_60', color: 'warning' },
+  { key: 'd61_90', color: 'error', opacity: 0.55 },
+  { key: 'd90_plus', color: 'error' },
+]
+const agingRows = computed(() => (agingData.value || []).map(c => {
+  const total = AGING_BUCKETS.reduce((n, b) => n + (c.buckets?.[b.key] || 0), 0)
+
+  return { currency: c.currency, total, overdue: c.overdue_cents || 0, segments: AGING_BUCKETS.map(b => ({ ...b, amount: c.buckets?.[b.key] || 0, pct: total ? ((c.buckets?.[b.key] || 0) / total) * 100 : 0 })) }
+}).filter(r => r.total > 0))
+const anomalyErrors = computed(() => (anomalies.value || []).filter(a => a.severity === 'error').length)
 
 async function loadData() {
   isLoading.value = true
   metricsError.value = false
   recoveryError.value = false
 
+  const today = new Date().toISOString().slice(0, 10)
+  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+
   const results = await Promise.allSettled([
     store.fetchMetrics(),
     store.fetchRecoveryStatus(),
   ])
+
+  // MF-3B A — the cockpit uses what the backend already knows : receivables by age (ADR-968.3), the debits to come,
+  // the reconciliation anomalies (each optional : a failing source hides its panel, never the page)
+  const [aging, debits, recon] = await Promise.allSettled([
+    $api('/platform/billing/aging'),
+    $api(`/platform/billing/scheduled-debits?status=pending&from=${today}&to=${in30}&per_page=5`),
+    $api('/platform/billing/reconciliation'),
+  ])
+  agingData.value = aging.status === 'fulfilled' ? (aging.value?.by_currency || []) : null
+  upcomingDebits.value = debits.status === 'fulfilled' ? debits.value : null
+  anomalies.value = recon.status === 'fulfilled' ? (recon.value?.anomalies || []) : null
 
   if (results[0].status === 'rejected') metricsError.value = true
   if (results[1].status === 'rejected') recoveryError.value = true
@@ -133,6 +166,7 @@ const attention = computed(() => {
     { key: 'dead_letters', n: r.dead_letters, color: 'error', icon: 'tabler-mail-off', label: t('platformBilling.dashboard.deadLettersAlert', { count: r.dead_letters }), tab: 'recovery' },
     { key: 'overdue_confirmations', n: r.overdue_confirmations, color: 'warning', icon: 'tabler-clock-off', label: t('platformBilling.dashboard.overdueConfirmationsAlert', { count: r.overdue_confirmations }), tab: 'recovery' },
     { key: 'stuck_checkouts', n: r.stuck_checkouts, color: 'warning', icon: 'tabler-shopping-cart-off', label: t('platformBilling.dashboard.stuckCheckoutsAlert', { count: r.stuck_checkouts }), tab: 'recovery' },
+    { key: 'anomalies', n: anomalyErrors.value, color: 'error', icon: 'tabler-scale', label: t('platformBilling.dashboard.attention.anomalies', { count: anomalyErrors.value }), tab: 'reconciliation' },
     { key: 'pending_approvals', n: r.pending_approvals, color: 'info', icon: 'tabler-clock-check', label: t('platformBilling.dashboard.pendingApprovalsAlert', { count: r.pending_approvals }), tab: 'approvals' },
   ]
 })
@@ -559,6 +593,128 @@ const refreshLabel = computed(() => {
           </VCardText>
         </template>
       </VCard>
+
+      <!-- MF-3B A — what is owed and what comes in : receivables by age, debits of the next 30 days -->
+      <VRow
+        v-if="agingRows.length || upcomingDebits"
+        class="mb-2"
+      >
+        <VCol
+          v-if="agingRows.length"
+          cols="12"
+          md="7"
+        >
+          <VCard
+            class="h-100"
+            data-test="billing-aging"
+          >
+            <VCardItem>
+              <VCardTitle>{{ t('platformBilling.dashboard.aging.title') }}</VCardTitle>
+              <template #append>
+                <VBtn
+                  size="small"
+                  variant="text"
+                  append-icon="tabler-arrow-right"
+                  @click="emit('switchTab', 'dunning')"
+                >
+                  {{ t('platformBilling.dashboard.aging.open') }}
+                </VBtn>
+              </template>
+            </VCardItem>
+            <VCardText>
+              <div
+                v-for="row in agingRows"
+                :key="row.currency"
+                class="mb-4"
+              >
+                <div class="d-flex align-baseline justify-space-between mb-2">
+                  <span class="text-h5 font-weight-semibold">{{ formatMoney(row.total, { currency: row.currency }) }}</span>
+                  <span class="text-body-2 text-error">{{ t('platformBilling.dashboard.aging.overdue', { amount: formatMoney(row.overdue, { currency: row.currency }) }) }}</span>
+                </div>
+                <div
+                  class="d-flex rounded overflow-hidden mb-3"
+                  style="block-size: 10px; background: var(--lz-band);"
+                  role="img"
+                  :aria-label="row.segments.map(sg => `${t(`platformBilling.dashboard.aging.buckets.${sg.key}`)} ${formatMoney(sg.amount, { currency: row.currency })}`).join(', ')"
+                >
+                  <div
+                    v-for="sg in row.segments.filter(x => x.pct > 0)"
+                    :key="sg.key"
+                    :class="`bg-${sg.color}`"
+                    :style="{ inlineSize: `${sg.pct}%`, opacity: sg.opacity || 1 }"
+                  />
+                </div>
+                <div class="d-flex flex-wrap gap-x-6 gap-y-2">
+                  <div
+                    v-for="sg in row.segments"
+                    :key="sg.key"
+                    class="text-body-2"
+                  >
+                    <VIcon
+                      icon="tabler-circle-filled"
+                      size="10"
+                      :color="sg.color"
+                      :style="{ opacity: sg.opacity || 1 }"
+                      class="me-1"
+                    />
+                    <span class="text-medium-emphasis">{{ t(`platformBilling.dashboard.aging.buckets.${sg.key}`) }}</span>
+                    <span class="ms-1 font-weight-medium">{{ formatMoney(sg.amount, { currency: row.currency }) }}</span>
+                  </div>
+                </div>
+              </div>
+            </VCardText>
+          </VCard>
+        </VCol>
+        <VCol
+          v-if="upcomingDebits"
+          cols="12"
+          :md="agingRows.length ? 5 : 12"
+        >
+          <VCard
+            class="h-100"
+            data-test="billing-upcoming-debits"
+          >
+            <VCardItem>
+              <VCardTitle>{{ t('platformBilling.dashboard.upcoming.title') }}</VCardTitle>
+              <template #append>
+                <VBtn
+                  size="small"
+                  variant="text"
+                  append-icon="tabler-arrow-right"
+                  @click="emit('switchTab', 'scheduled-debits')"
+                >
+                  {{ t('platformBilling.dashboard.upcoming.open', { count: upcomingDebits.total || 0 }) }}
+                </VBtn>
+              </template>
+            </VCardItem>
+            <VDivider />
+            <VList
+              v-if="upcomingDebits.data?.length"
+              class="py-0"
+              density="compact"
+            >
+              <VListItem
+                v-for="d in upcomingDebits.data"
+                :key="d.id"
+              >
+                <VListItemTitle class="font-weight-medium">
+                  {{ d.company?.name || '—' }}
+                </VListItemTitle>
+                <VListItemSubtitle>{{ formatDate(d.debit_date) }}<template v-if="d.invoice?.number"> · {{ d.invoice.number }}</template></VListItemSubtitle>
+                <template #append>
+                  <span class="font-weight-medium">{{ formatMoney(d.amount, { currency: d.currency }) }}</span>
+                </template>
+              </VListItem>
+            </VList>
+            <VCardText
+              v-else
+              class="text-body-2 text-medium-emphasis"
+            >
+              {{ t('platformBilling.dashboard.upcoming.none') }}
+            </VCardText>
+          </VCard>
+        </VCol>
+      </VRow>
 
       <!-- MRR Trend Chart -->
       <VCard
