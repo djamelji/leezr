@@ -22432,6 +22432,20 @@
       "error": "Not saved"
     },
     "properties": "Template properties",
-    "market": "Country (code)"
+    "market": "Country (code)",
+    "review": {
+      "action": "Review with the assistant",
+      "title": "Assistant review",
+      "note": "AI suggestions to be checked: nothing changes without you, and the legal validation stays human.",
+      "none": "No remark on this template.",
+      "insert": "Insert",
+      "inserted": "Inserted",
+      "ignore": "Ignore",
+      "kind": {
+        "missing": "Mention to check",
+        "wording": "Wording",
+        "consistency": "Consistency"
+      }
+    }
   }
 }

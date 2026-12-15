@@ -124,6 +124,33 @@ const stateLabel = computed(() => ({
 const previewUrl = ref(null)
 const previewing = ref(false)
 
+// ── MF-5 review assistant : suggestions only, the person inserts or ignores each one ──
+const editorRef = ref(null)
+const suggestions = ref(null)
+const reviewing = ref(false)
+const reviewAvailable = ref(false)
+
+onMounted(async () => {
+  if (props.adapter.reviewStatus)
+    reviewAvailable.value = !!(await props.adapter.reviewStatus().catch(() => null))?.available
+})
+
+const review = async () => {
+  reviewing.value = true
+  previewUrl.value = null
+  try {
+    const labels = Object.fromEntries(fields.value.map(f => [f.key, f.label]))
+    const res = await props.adapter.review(id.value, doc.value, labels)
+
+    suggestions.value = (res?.data || []).map((s, i) => ({ ...s, i, done: false }))
+  }
+  catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
+  finally { reviewing.value = false }
+}
+
+const acceptSuggestion = s => { editorRef.value?.insertText(s.proposed_text); s.done = true }
+const dropSuggestion = s => { suggestions.value = suggestions.value.filter(x => x !== s) }
+
 const preview = async () => {
   previewing.value = true
   try {
@@ -211,6 +238,16 @@ const canManage = computed(() => props.adapter.canManage !== false)
           >{{ stateLabel }}</span>
           <VSpacer />
           <VBtn
+            v-if="adapter.review && reviewAvailable && canManage && isDraft"
+            variant="text"
+            prepend-icon="tabler-sparkles"
+            :loading="reviewing"
+            data-test="doc-template-review"
+            @click="review"
+          >
+            {{ t('docEditor.review.action') }}
+          </VBtn>
+          <VBtn
             variant="text"
             prepend-icon="tabler-file-type-pdf"
             :loading="previewing"
@@ -280,16 +317,86 @@ const canManage = computed(() => props.adapter.canManage !== false)
 
       <div
         class="lz-tpl__work"
-        :class="{ 'lz-tpl__work--preview': previewUrl }"
+        :class="{ 'lz-tpl__work--preview': previewUrl || suggestions }"
       >
         <LzDocumentEditor
+          ref="editorRef"
           v-model="doc"
           :fields="fields"
           :clauses="clauses"
           :readonly="!isDraft"
-          :hide-fields="!!previewUrl"
+          :hide-fields="!!previewUrl || !!suggestions"
           @error="m => toast(m, 'warning')"
         />
+        <section
+          v-if="suggestions && !previewUrl"
+          class="lz-tpl__preview lz-tpl__review"
+          :aria-label="t('docEditor.review.title')"
+          data-test="doc-template-review-panel"
+        >
+          <div class="lz-tpl__preview-head">
+            <span>{{ t('docEditor.review.title') }}</span>
+            <VBtn
+              icon="tabler-x"
+              size="small"
+              variant="text"
+              :aria-label="t('common.close')"
+              @click="suggestions = null"
+            />
+          </div>
+          <div class="lz-tpl__review-body">
+            <p class="lz-tpl__review-note">
+              {{ t('docEditor.review.note') }}
+            </p>
+            <p
+              v-if="!suggestions.length"
+              class="lz-tpl__review-note"
+              data-test="doc-template-review-empty"
+            >
+              {{ t('docEditor.review.none') }}
+            </p>
+            <article
+              v-for="s in suggestions"
+              :key="s.i"
+              class="lz-tpl__sugg"
+              :class="{ 'lz-tpl__sugg--done': s.done }"
+              :data-test="`doc-template-suggestion-${s.i}`"
+            >
+              <span class="lz-tpl__sugg-kind">{{ t(`docEditor.review.kind.${s.kind}`) }}</span>
+              <h4>{{ s.title }}</h4>
+              <p v-if="s.detail">
+                {{ s.detail }}
+              </p>
+              <blockquote v-if="s.proposed_text">
+                {{ s.proposed_text }}
+              </blockquote>
+              <div class="d-flex gap-2 mt-2">
+                <VBtn
+                  v-if="s.proposed_text && !s.done"
+                  size="small"
+                  color="primary"
+                  variant="flat"
+                  :data-test="`doc-template-suggestion-insert-${s.i}`"
+                  @click="acceptSuggestion(s)"
+                >
+                  {{ t('docEditor.review.insert') }}
+                </VBtn>
+                <span
+                  v-else-if="s.done"
+                  class="lz-tpl__review-note"
+                >{{ t('docEditor.review.inserted') }}</span>
+                <VBtn
+                  size="small"
+                  variant="text"
+                  :data-test="`doc-template-suggestion-drop-${s.i}`"
+                  @click="dropSuggestion(s)"
+                >
+                  {{ t('docEditor.review.ignore') }}
+                </VBtn>
+              </div>
+            </article>
+          </div>
+        </section>
         <section
           v-if="previewUrl"
           class="lz-tpl__preview"
@@ -413,4 +520,13 @@ const canManage = computed(() => props.adapter.canManage !== false)
     &__preview iframe { min-block-size: 70vh; }
   }
 }
+
+.lz-tpl__review-body { overflow: auto; padding: 0.75rem 1rem 1rem; }
+.lz-tpl__review-note { margin: 0 0 0.75rem; color: rgba(var(--v-theme-on-surface), 0.7); font-size: 0.8125rem; }
+.lz-tpl__sugg { padding: 0.75rem 0; border-block-start: 1px solid rgba(var(--v-theme-on-surface), 0.08); }
+.lz-tpl__sugg h4 { margin: 0.25rem 0; font-size: 0.9375rem; font-weight: 600; }
+.lz-tpl__sugg p { margin: 0; color: rgba(var(--v-theme-on-surface), 0.78); font-size: 0.875rem; }
+.lz-tpl__sugg blockquote { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-inline-start: 3px solid rgb(var(--v-theme-primary)); border-radius: 4px; background: rgba(var(--v-theme-primary), 0.06); font-size: 0.875rem; }
+.lz-tpl__sugg--done { opacity: 0.6; }
+.lz-tpl__sugg-kind { color: rgba(var(--v-theme-on-surface), 0.7); font-size: 0.75rem; font-weight: 500; }
 </style>

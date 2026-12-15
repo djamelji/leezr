@@ -11,5 +11,9 @@
     "If you did not request a password reset, no further action is required.": "Si vous n'êtes pas à l'origine de cette demande, aucune action n'est nécessaire.",
     "(and :count more error)": "(et :count autre erreur)",
     "(and :count more errors)": "(et :count autres erreurs)",
-    "Copy of :name": "Copie de :name"
+    "Copy of :name": "Copie de :name",
+    "The review assistant is not available.": "L'assistant de relecture n'est pas disponible.",
+    "The review assistant did not answer. Try again later.": "L'assistant de relecture n'a pas répondu. Réessayez plus tard.",
+    "employment contract": "contrat de travail",
+    "trade: :key": "métier : :key"
 }

@@ -28,6 +28,9 @@ const adapter = {
   newVersion: id => $platformApi(`/contract-templates/${id}/version`, { method: 'POST' }),
   preview: (id, doc) => $platformApi('/contract-templates/preview-pdf', { method: 'POST', responseType: 'blob', body: { template_id: id, ...doc } }),
   editPath: id => `/platform/contract-templates/${id}`,
+  // MF-5 — review assistant (AI gateway ; suggestions only)
+  reviewStatus: () => $platformApi('/contract-templates/review-status'),
+  review: (id, doc, labels) => $platformApi(`/contract-templates/${id}/review`, { method: 'POST', body: { ...doc, field_labels: labels } }),
   backTo: route.query.from || '/platform/catalog/contract-templates',
   get canManage() { return auth.hasPermission('manage_jobdomains') },
   properties: [

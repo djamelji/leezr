@@ -36,7 +36,7 @@ class HtmlSanitizer
         //    peut porter du script, jamais ailleurs que dans src).
         $html = preg_replace_callback('#\b(href|src|xlink:href)\s*=\s*("|\')\s*(javascript|vbscript|data)\s*:([^"\']*)\2#is', function ($m) {
             $isRasterImage = strtolower($m[1]) === 'src' && strtolower($m[3]) === 'data'
-                && preg_match('#^image/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$#i', $m[4]);
+                && strlen($m[4]) <= 1_400_000 && preg_match('#^image/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+$#i', $m[4]);
 
             return $isRasterImage ? $m[0] : '';
         }, $html) ?? $html;

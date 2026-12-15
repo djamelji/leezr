@@ -22481,6 +22481,20 @@
       "error": "Non enregistré"
     },
     "properties": "Propriétés du modèle",
-    "market": "Pays (code)"
+    "market": "Pays (code)",
+    "review": {
+      "action": "Relire avec l'assistant",
+      "title": "Relecture par l'assistant",
+      "note": "Suggestions de l'IA, à vérifier : rien n'est modifié sans vous, et la validation juridique reste humaine.",
+      "none": "Aucune remarque sur ce modèle.",
+      "insert": "Insérer",
+      "inserted": "Inséré",
+      "ignore": "Ignorer",
+      "kind": {
+        "missing": "Mention à vérifier",
+        "wording": "Formulation",
+        "consistency": "Cohérence"
+      }
+    }
   }
 }

@@ -806,12 +806,16 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         // W-CONTRACT-3B (ADR-650) — catalogue Platform des modèles de contrat (gated manage_jobdomains).
         $pc = \App\Modules\Platform\Contract\Http\PlatformContractController::class;
         Route::get('/contract-templates/variables', [$pc, 'variables']);
+        $tr = \App\Modules\Platform\Contract\Http\PlatformTemplateReviewController::class; // MF-5 review assistant
+        Route::get('/contract-templates/review-status', [$tr, 'status']);
         Route::get('/contract-templates', [$pc, 'index']);
         Route::get('/contract-templates/{id}', [$pc, 'show']);
         Route::post('/contract-templates', [$pc, 'store']);
         Route::put('/contract-templates/{id}', [$pc, 'update']);
         Route::post('/contract-templates/{id}/version', [$pc, 'version']);
         Route::post('/contract-templates/{id}/duplicate', [$pc, 'duplicate'])->whereNumber('id'); // MF-5
+        // MF-5 (plan §7) — review assistant (AI gateway, suggestions only, never edits the template)
+        Route::post('/contract-templates/{id}/review', [$tr, 'review'])->whereNumber('id')->middleware('throttle:12,1');
         Route::post('/contract-templates/{id}/publish', [$pc, 'publish']);
         Route::post('/contract-templates/{id}/archive', [$pc, 'archive']);
         Route::post('/contract-templates/{id}/legal-status', [$pc, 'legalStatus']);

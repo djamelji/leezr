@@ -161,7 +161,10 @@ const onImage = e => {
   reader.readAsDataURL(file)
 }
 
-defineExpose({ insertField, focus: () => body.value?.commands.focus() })
+// MF-5 — an assistant suggestion accepted by the person : a plain paragraph at the cursor of the body
+const insertText = text => body.value?.chain().focus().insertContent({ type: 'paragraph', content: [{ type: 'text', text }] }).run()
+
+defineExpose({ insertField, insertText, focus: () => body.value?.commands.focus() })
 </script>
 
 <template>
