@@ -77,3 +77,25 @@ HEAD build too (recipe `adr9641-registration-recipe`). The validation button now
   limit of the clone, handled by the product as designed (account created, nothing charged, `checkout_pending`).
 - Open product finding (not in this lot, billing domain): after a `checkout_pending` signup, the Billing page shows no
   plan and no « reprendre le paiement » action — the resumable checkout promised by MF-3A is not visible.
+
+## Theme governance (owner's request, 2026-12-15)
+
+The desk and the sheet were decided by the page (ink mixed locally, sheet always white): in dark mode the desk stayed
+night-blue and the sheet white. The existing theme engine (Platform › Paramètres › Thème, `PlatformSetting.theme`,
+`applyTheme`, Vuetify themes) is extended, no second engine:
+
+- **Two palettes, one brand colour.** `resources/js/core/theme/palette.js` generates light and dark palettes from the
+  brand colour: light keeps the brand as chosen; dark derives the nearest nuance readable on the dark surface. Tokens:
+  primary, background, surface, contrasted panel, text, borders, success, info, warning, error.
+- **Simple by default, advanced on demand.** Per mode: the primary (automatic or chosen); a switch opens the other
+  tokens. Only choices are stored (`theme.palettes.{light,dark}`), everything else stays generated, so Leezr default
+  updates reach every platform that kept them. Live preview (the whole app, plus a miniature), reset per mode and to
+  the Leezr defaults, WCAG checks (text 4.5:1, status icons 3:1).
+- **ADR-743 fixed at the source.** `applyTheme` used to write the brand colour into both modes, so the dark primary
+  failed contrast. Each mode now gets its own palette (cookies, Vuetify, and a stored copy so the first frame already
+  wears it).
+- **/register uses tokens only.** Desk = `contrast` / `on-contrast`, sheet = `surface` / `on-surface`, accents =
+  `primary`. Dark theme axe: 0 violations, with no exception.
+- **Owner decision pending.** In light mode the status colours inherited from Vuexy (success 2.2:1, info 2.4:1,
+  warning 2.0:1 on white) stay below 3:1 for icons. The settings screen shows this. Darkening them would change chips
+  and alerts across the whole app, a visual generalisation left to the owner.

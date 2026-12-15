@@ -1389,19 +1389,20 @@ const dossier = computed(() => {
 <style lang="scss">
 // ─────────────────────────────────────────────────────────────────────────────
 // MF-6 — /register, the entry into Leezr. Direction contract : docs/bmad/M-F/MF6-REGISTER-DIRECTION.md
-//   world     : the company file being opened — an ink desk (tinted from the brand colour, so any Platform brand
-//               keeps it), a paper sheet that fills itself, the Leezr dot as the stops of a route
+//   world     : the company file being opened — the theme's contrasted panel as the desk, the surface as the sheet
+//               that fills itself, the Leezr dot as the stops of a route. Every colour is a theme token (Platform ›
+//               Paramètres › Thème, light and dark palettes) : nothing decorative is decided here.
 //   moment    : the sheet (the only rich surface) ; everything around it stays quiet
 // ─────────────────────────────────────────────────────────────────────────────
 .lzr-register {
-  --lzr-ink: color-mix(in oklab, rgb(var(--v-theme-primary)) 14%, #0e0d17);
-  --lzr-on-ink: #f4f3f9;
-  --lzr-on-ink-2: rgba(244, 243, 249, 72%);
-  --lzr-paper: #fff;
-  --lzr-text: #1c1a29;
-  --lzr-text-2: rgba(28, 26, 41, 64%);
-  --lzr-text-3: rgba(28, 26, 41, 62%);
-  --lzr-rule: rgba(28, 26, 41, 10%);
+  --lzr-ink: rgb(var(--v-theme-contrast));
+  --lzr-on-ink: rgb(var(--v-theme-on-contrast));
+  --lzr-on-ink-2: rgba(var(--v-theme-on-contrast), 0.76);
+  --lzr-paper: rgb(var(--v-theme-surface));
+  --lzr-text: rgb(var(--v-theme-on-surface));
+  --lzr-text-2: rgba(var(--v-theme-on-surface), 0.7);
+  --lzr-text-3: rgba(var(--v-theme-on-surface), 0.66);
+  --lzr-rule: rgba(var(--v-theme-on-surface), 0.1);
   --lzr-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   display: grid;
@@ -1421,13 +1422,8 @@ const dossier = computed(() => {
   > .lzr-flow { grid-column: 2; grid-row: 1; }
 }
 
-// dark theme : the desk goes deeper than the dark surface, and a hairline marks the edge (the sheet stays paper)
-.v-theme--dark .lzr-register,
-.lzr-register.v-theme--dark {
-  --lzr-ink: color-mix(in oklab, rgb(var(--v-theme-primary)) 10%, #07060c);
-}
-
-.v-theme--dark .lzr-dossier { border-inline-end: 1px solid rgba(255, 255, 255, 8%); }
+// the desk's edge : a hairline in its own text colour (visible when the panel is close to the surface, as in dark)
+.lzr-dossier { border-inline-end: 1px solid rgba(var(--v-theme-on-contrast), 0.08); }
 
 // ── the desk and its sheet ──────────────────────────────────────────────────
 .lzr-dossier {
@@ -1545,7 +1541,7 @@ const dossier = computed(() => {
   padding: 16px;
   border-radius: 10px;
   margin-block-start: 16px;
-  background: color-mix(in oklab, rgb(var(--v-theme-primary)) 7%, #fff);
+  background: color-mix(in oklab, rgb(var(--v-theme-primary)) 7%, rgb(var(--v-theme-surface)));
 }
 
 .lzr-sheet__offer-head {
@@ -1585,7 +1581,7 @@ const dossier = computed(() => {
   }
 
   > span:last-child {
-    color: color-mix(in oklab, rgb(var(--v-theme-primary)) 80%, #000);
+    color: rgb(var(--v-theme-primary));
     font-size: 1.5rem;
     font-weight: 600;
   }
@@ -1604,7 +1600,7 @@ const dossier = computed(() => {
   padding: 0;
   border: 0;
   background: none;
-  color: color-mix(in oklab, rgb(var(--v-theme-primary)) 80%, #000);
+  color: rgb(var(--v-theme-primary));
   cursor: pointer;
   font: inherit;
   text-decoration: underline;

@@ -2,6 +2,7 @@ import { useStorage } from '@vueuse/core'
 import { useConfigStore } from '@core/stores/config'
 import { cookieRef, namespaceConfig, useLayoutConfigStore } from '@layouts/stores/config'
 import { vuetifyInstance } from '@/plugins/vuetify'
+import { buildPalette } from '@/core/theme/palette'
 
 /**
  * Apply a platform-governed UI theme to the frontend.
@@ -63,26 +64,30 @@ export function applyTheme(payload, userThemePreference = null) {
     layoutStore.appContentWidth = payload.content_width
   }
 
-  // Primary colors — cookies + direct Vuetify mutation + loader sync
-  if (payload.primary_color) {
-    cookieRef('lightThemePrimaryColor', payload.primary_color).value = payload.primary_color
-    cookieRef('darkThemePrimaryColor', payload.primary_color).value = payload.primary_color
+  // MF-6 — light and dark palettes, each generated from the brand colour and the platform's per-mode overrides
+  // (Platform › Paramètres › Thème). Before : the brand colour was written as-is into BOTH modes, so the dark primary
+  // failed contrast on dark surfaces (ADR-743) and nothing else (surfaces, contrasted panels) followed the platform.
+  if (payload.primary_color || payload.palettes) {
+    const brand = payload.primary_color || vuetifyInstance?.theme.themes.value.light.colors.primary
 
-    if (vuetifyInstance) {
-      vuetifyInstance.theme.themes.value.light.colors.primary = payload.primary_color
-      vuetifyInstance.theme.themes.value.dark.colors.primary = payload.primary_color
+    const palettes = {
+      light: buildPalette('light', brand, payload.palettes?.light),
+      dark: buildPalette('dark', brand, payload.palettes?.dark),
     }
 
-    useStorage(namespaceConfig('initial-loader-color'), null).value = payload.primary_color
-  }
+    for (const mode of ['light', 'dark']) {
+      const { border, ...colors } = palettes[mode]
 
-  if (payload.primary_darken_color) {
-    cookieRef('lightThemePrimaryDarkenColor', payload.primary_darken_color).value = payload.primary_darken_color
-    cookieRef('darkThemePrimaryDarkenColor', payload.primary_darken_color).value = payload.primary_darken_color
-
-    if (vuetifyInstance) {
-      vuetifyInstance.theme.themes.value.light.colors['primary-darken-1'] = payload.primary_darken_color
-      vuetifyInstance.theme.themes.value.dark.colors['primary-darken-1'] = payload.primary_darken_color
+      cookieRef(`${mode}ThemePrimaryColor`, colors.primary).value = colors.primary
+      cookieRef(`${mode}ThemePrimaryDarkenColor`, colors['primary-darken-1']).value = colors['primary-darken-1']
+      if (vuetifyInstance) {
+        Object.assign(vuetifyInstance.theme.themes.value[mode].colors, colors)
+        vuetifyInstance.theme.themes.value[mode].variables['border-color'] = border
+      }
     }
+
+    // the next boot starts with these palettes (no flash of the defaults before /me or /public/theme answers)
+    useStorage(namespaceConfig('theme-palettes'), null, undefined, { serializer: { read: JSON.parse, write: JSON.stringify } }).value = palettes
+    useStorage(namespaceConfig('initial-loader-color'), null).value = palettes.light.primary
   }
 }

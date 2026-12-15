@@ -4784,7 +4784,7 @@
     "theme": {
       "title": "Platform Theme Settings",
       "subtitle": "Configure the global UI appearance for all users. Changes are previewed live.",
-      "primaryColor": "Primary Color",
+      "primaryColor": "Brand colour",
       "themeMode": "Theme Mode",
       "light": "Light",
       "dark": "Dark",
@@ -4804,7 +4804,53 @@
       "navCollapsed": "Nav collapsed",
       "failedToSave": "Failed to save theme settings.",
       "resetSuccess": "Theme reset to defaults.",
-      "livePreviewNotice": "Changes are previewed live. Click Save to persist for all users."
+      "livePreviewNotice": "Changes are previewed live. Click Save to persist for all users.",
+      "palettes": {
+        "title": "Light and dark colours",
+        "lead": "The brand colour generates both palettes; the dark mode nuance is adjusted to stay readable. Choose a colour per mode if needed.",
+        "previewPanel": "Contrasted panel",
+        "previewTitle": "Surface",
+        "previewLink": "Link and accent",
+        "previewAction": "Action",
+        "tokens": {
+          "primary": "Primary colour",
+          "background": "Background",
+          "surface": "Surfaces",
+          "contrast": "Contrasted panel",
+          "text": "Text",
+          "border": "Borders",
+          "success": "Success",
+          "info": "Information",
+          "warning": "Warning",
+          "error": "Error"
+        },
+        "auto": {
+          "light": "Automatic: the brand colour",
+          "dark": "Automatic: readable nuance of the brand colour"
+        },
+        "automatic": "automatic",
+        "backToAuto": "Back to automatic",
+        "advanced": "Advanced customisation",
+        "resetMode": {
+          "light": "Set everything back to automatic (light)",
+          "dark": "Set everything back to automatic (dark)"
+        },
+        "checksOk": "WCAG AA contrasts met",
+        "checksFailing": "{n} insufficient contrast(s)",
+        "checks": {
+          "text-background": "Text on the background",
+          "text-surface": "Text on surfaces",
+          "primary-surface": "Primary colour on surfaces",
+          "on-primary": "Primary button text",
+          "on-contrast": "Contrasted panel text",
+          "success-surface": "Success (icons, 3:1)",
+          "info-surface": "Information (icons, 3:1)",
+          "warning-surface": "Warning (icons, 3:1)",
+          "error-surface": "Error (icons, 3:1)"
+        },
+        "pass": "Sufficient contrast",
+        "fail": "Insufficient contrast (minimum {min}:1)"
+      }
     },
     "maintenance": {
       "title": "Maintenance Mode",

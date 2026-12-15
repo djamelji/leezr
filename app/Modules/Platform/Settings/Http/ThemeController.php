@@ -30,7 +30,12 @@ class ThemeController
             'semi_dark' => 'required|boolean',
             'navbar_blur' => 'required|boolean',
             'content_width' => 'required|in:boxed,fluid',
+            // MF-6 : optional per-mode overrides of the generated palettes (null / absent token = generated)
+            'palettes' => 'sometimes|nullable|array:light,dark',
+            'palettes.*' => 'nullable|array:'.implode(',', ThemePayload::PALETTE_TOKENS),
+            'palettes.*.*' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
+        $validated['palettes'] = ThemePayload::cleanPalettes($validated['palettes'] ?? []);
 
         // Explicit boolean cast (never trust request casting)
         $validated['nav_collapsed'] = (bool) $validated['nav_collapsed'];

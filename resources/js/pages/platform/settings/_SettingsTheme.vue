@@ -8,13 +8,16 @@ import { reactive } from 'vue'
 const _defaults = {
   theme: 'system',
   skin: 'default',
-  primary_color: '#7367F0',
-  primary_darken_color: '#675DD8',
+
+  // ADR-743 / MF-6 : the Leezr brand (AA on white) ; the dark nuance is generated
+  primary_color: '#5D50E6',
+  primary_darken_color: '#4C40D0',
   layout: 'vertical',
   nav_collapsed: false,
   semi_dark: false,
   navbar_blur: true,
   content_width: 'boxed',
+  palettes: { light: {}, dark: {} },
 }
 
 const _form = reactive({ ..._defaults })
@@ -23,6 +26,7 @@ let _fetched = false
 
 <script setup>
 import SettingsTypography from './_SettingsTypography.vue'
+import SettingsThemePalettes from './_SettingsThemePalettes.vue'
 import { usePlatformSettingsStore } from '@/modules/platform-admin/settings/settings.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { applyTheme } from '@/composables/useApplyTheme'
@@ -41,6 +45,7 @@ const isLoading = ref(!_fetched)
 const isSaving = ref(false)
 
 const presetColors = [
+  { main: '#5D50E6', darken: '#4C40D0' },
   { main: '#7367F0', darken: '#675DD8' },
   { main: '#0D9394', darken: '#0C8485' },
   { main: '#FFB400', darken: '#E6A200' },
@@ -88,7 +93,9 @@ const applyCustomColor = val => {
 }
 
 const loadSettings = data => {
-  Object.assign(form, data)
+  // palettes : only overrides are stored ; an empty set arrives as [] from the JSON column
+  const p = data?.palettes && !Array.isArray(data.palettes) ? data.palettes : {}
+  Object.assign(form, data, { palettes: { light: { ...(p.light || {}) }, dark: { ...(p.dark || {}) } } })
 }
 
 // Live preview — all fields including layout (reactive via configStore)
@@ -102,6 +109,7 @@ const previewPayload = computed(() => ({
   navbar_blur: form.navbar_blur,
   nav_collapsed: form.nav_collapsed,
   content_width: form.content_width,
+  palettes: form.palettes,
 }))
 
 watch(previewPayload, val => {
@@ -143,7 +151,7 @@ const save = async () => {
 const resetToDefaults = async () => {
   isSaving.value = true
   try {
-    const data = await settingsStore.updateThemeSettings({ ..._defaults })
+    const data = await settingsStore.updateThemeSettings({ ..._defaults, palettes: {} })
 
     toast(t('platformSettings.theme.resetSuccess'), 'success')
     loadSettings(data.theme)
@@ -315,6 +323,14 @@ const resetToDefaults = async () => {
             </CustomRadiosWithImage>
           </div>
         </div>
+
+        <VDivider class="mb-6" />
+
+        <SettingsThemePalettes
+          v-model="form.palettes"
+          :brand="form.primary_color"
+          class="mb-6"
+        />
 
         <VDivider class="mb-6" />
 

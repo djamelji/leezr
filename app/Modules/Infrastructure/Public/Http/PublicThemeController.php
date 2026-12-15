@@ -32,6 +32,7 @@ class PublicThemeController
             'app_name' => $settings->general['app_name'] ?? 'Leezr',
             'primary_color' => $theme->primaryColor,
             'primary_darken_color' => $theme->primaryDarkenColor,
+            'palettes' => (object) $theme->palettes,
             'typography' => [
                 'active_source' => $typo['active_source'],
                 'active_family_name' => $typo['active_family_name'],

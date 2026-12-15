@@ -4784,7 +4784,7 @@
     "theme": {
       "title": "Paramètres du thème de la plateforme",
       "subtitle": "Configurez l'apparence globale de l'interface pour tous les utilisateurs. Les modifications sont prévisualisées en temps réel.",
-      "primaryColor": "Couleur principale",
+      "primaryColor": "Couleur de marque",
       "themeMode": "Mode du thème",
       "light": "Clair",
       "dark": "Sombre",
@@ -4804,7 +4804,53 @@
       "navCollapsed": "Navigation repliée",
       "failedToSave": "Échec de l'enregistrement des paramètres du thème.",
       "resetSuccess": "Thème réinitialisé aux valeurs par défaut.",
-      "livePreviewNotice": "Les modifications sont prévisualisées en temps réel. Cliquez sur Enregistrer pour les appliquer à tous les utilisateurs."
+      "livePreviewNotice": "Les modifications sont prévisualisées en temps réel. Cliquez sur Enregistrer pour les appliquer à tous les utilisateurs.",
+      "palettes": {
+        "title": "Couleurs claires et sombres",
+        "lead": "La couleur de marque génère les deux palettes ; la nuance du mode sombre est ajustée pour rester lisible. Choisissez une couleur par mode si besoin.",
+        "previewPanel": "Panneau contrasté",
+        "previewTitle": "Surface",
+        "previewLink": "Lien et accent",
+        "previewAction": "Action",
+        "tokens": {
+          "primary": "Couleur principale",
+          "background": "Fond",
+          "surface": "Surfaces",
+          "contrast": "Panneau contrasté",
+          "text": "Texte",
+          "border": "Bordures",
+          "success": "Succès",
+          "info": "Information",
+          "warning": "Avertissement",
+          "error": "Erreur"
+        },
+        "auto": {
+          "light": "Automatique : la couleur de marque",
+          "dark": "Automatique : nuance lisible de la couleur de marque"
+        },
+        "automatic": "automatique",
+        "backToAuto": "Revenir à l'automatique",
+        "advanced": "Personnalisation avancée",
+        "resetMode": {
+          "light": "Tout remettre en automatique (clair)",
+          "dark": "Tout remettre en automatique (sombre)"
+        },
+        "checksOk": "Contrastes WCAG AA respectés",
+        "checksFailing": "{n} contraste(s) insuffisant(s)",
+        "checks": {
+          "text-background": "Texte sur le fond",
+          "text-surface": "Texte sur les surfaces",
+          "primary-surface": "Couleur principale sur les surfaces",
+          "on-primary": "Texte des boutons principaux",
+          "on-contrast": "Texte du panneau contrasté",
+          "success-surface": "Succès (pictogrammes, 3 : 1)",
+          "info-surface": "Information (pictogrammes, 3 : 1)",
+          "warning-surface": "Avertissement (pictogrammes, 3 : 1)",
+          "error-surface": "Erreur (pictogrammes, 3 : 1)"
+        },
+        "pass": "Contraste suffisant",
+        "fail": "Contraste insuffisant (minimum {min} : 1)"
+      }
     },
     "maintenance": {
       "title": "Mode maintenance",

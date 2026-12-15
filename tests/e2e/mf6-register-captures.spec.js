@@ -1,5 +1,6 @@
 import { test, expect } from './support/guarded.js'
 import AxeBuilder from '@axe-core/playwright'
+import { FIXTURE_PASSWORD, loginPlatform } from './helpers.js'
 
 /*
  * MF-6 — /register as the entry into Leezr : captures (before / after) of the real signup path, desktop and phone, on
@@ -73,9 +74,29 @@ test('register dark — desktop', async ({ page }) => {
   await page.waitForTimeout(800)
   await page.screenshot({ path: `${OUT}/${TAG}-reg-desktop-dark.jpg`, type: 'jpeg', quality: 70 })
   const res = await new AxeBuilder({ page }).include('.lzr-register').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-  // reported, not blocking : the focused field label takes the brand colour of the theme (theme-level finding, ADR-743,
-  // open in MF6-ART-DIRECTION.md) ; what this screen owns must pass
+  // MF-6 theme : the dark primary is generated readable on dark surfaces (ADR-743 fixed at the theme's source)
   const found = res.violations.flatMap(v => v.nodes.map(n => `${v.id} ${n.target.join(' ')}`))
-  console.log(`[dark] axe: ${found.length ? found.join(' | ') : 'no violation'}`)
-  expect(found.filter(f => !/label\[for=/.test(f)), found.join('\n')).toHaveLength(0)
+  expect(found, found.join('\n')).toHaveLength(0)
+})
+
+// Platform › Paramètres › Thème : the light / dark colours, simple then advanced, with their WCAG checks
+test('theme settings — light and dark colours', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await loginPlatform(page, 'admin@leezr.com', FIXTURE_PASSWORD)
+  await page.goto('/platform/settings/theme', { waitUntil: 'networkidle' })
+  const section = page.locator('[data-test="theme-palettes"]')
+  await expect(section).toBeVisible()
+  // light : every text contrast passes ; the inherited status colours (success, info, warning) stay below 3 : 1 on white
+  // and are SAID (changing them app-wide is a visual decision left to the owner) ; dark : everything passes
+  await expect(page.locator('[data-test="theme-palettes-checks"]')).toContainText('3 contraste(s) insuffisant(s)')
+  await section.scrollIntoViewIfNeeded()
+  await page.screenshot({ path: `${OUT}/${TAG}-theme-settings-light.jpg`, type: 'jpeg', quality: 70 })
+  await page.locator('[data-test="theme-palettes-mode"]').getByRole('button', { name: 'Sombre' }).click()
+  await expect(page.locator('[data-test="theme-palettes-checks"]')).toContainText('Contrastes WCAG AA respectés')
+  await page.locator('[data-test="theme-palettes-advanced"]').locator('input').check()
+  await expect(page.locator('[data-test="theme-palettes-contrast"]')).toBeAttached()
+  await page.screenshot({ path: `${OUT}/${TAG}-theme-settings-dark-advanced.jpg`, type: 'jpeg', quality: 70 })
+  const res = await new AxeBuilder({ page }).include('[data-test="theme-palettes"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  const found = res.violations.flatMap(v => v.nodes.map(n => `${v.id} ${n.target.join(' ')}`))
+  expect(found, found.join('\n')).toHaveLength(0)
 })

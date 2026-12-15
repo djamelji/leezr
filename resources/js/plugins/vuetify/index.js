@@ -11,7 +11,7 @@ import { themeConfig } from '@themeConfig'
 import { getI18n } from '@/plugins/i18n/index'
 
 // Styles
-import { cookieRef } from '@/@layouts/stores/config'
+import { cookieRef, namespaceConfig } from '@/@layouts/stores/config'
 import '@core-scss/template/libs/vuetify/index.scss'
 import 'vuetify/styles'
 
@@ -38,7 +38,24 @@ export default function (app) {
     },
   }
 
-  const optionTheme = deepMerge({ themes }, cookieThemeValues)
+  // MF-6 — the platform's last palettes (light / dark), saved by applyTheme : the first frame already wears them
+  let saved = null
+  try {
+    saved = JSON.parse(localStorage.getItem(namespaceConfig('theme-palettes')) || 'null')
+  }
+  catch {
+    saved = null
+  }
+  const savedThemes = {}
+  for (const mode of ['light', 'dark']) {
+    if (saved?.[mode]?.primary) {
+      const { border, ...colors } = saved[mode]
+
+      savedThemes[mode] = { colors, variables: border ? { 'border-color': border } : {} }
+    }
+  }
+
+  const optionTheme = deepMerge({ themes }, cookieThemeValues, { themes: savedThemes })
 
   const vuetify = createVuetify({
     aliases: {

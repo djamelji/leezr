@@ -30,6 +30,7 @@ export function usePublicTheme() {
         applyTheme({
           primary_color: data.primary_color,
           primary_darken_color: data.primary_darken_color,
+          palettes: data.palettes,
         })
       }
       if (data.typography) {

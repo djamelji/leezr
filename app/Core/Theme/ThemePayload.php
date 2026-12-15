@@ -18,14 +18,39 @@ final class ThemePayload
         public readonly bool $semiDark,
         public readonly bool $navbarBlur,
         public readonly string $contentWidth,
+        // MF-6 : per-mode overrides of the generated palettes ({light: {token: #hex}, dark: {…}}) — only what the
+        // platform chose ; the rest is generated from the brand colour (resources/js/core/theme/palette.js)
+        public readonly array $palettes = [],
     ) {}
+
+    /** The tokens a platform may set per mode (mirror of PALETTE_TOKENS in palette.js). */
+    public const PALETTE_TOKENS = ['primary', 'background', 'surface', 'contrast', 'text', 'border', 'success', 'info', 'warning', 'error'];
+
+    /** Keeps valid overrides only (#RRGGBB, known token, light/dark). */
+    public static function cleanPalettes(mixed $palettes): array
+    {
+        $out = [];
+        foreach (['light', 'dark'] as $mode) {
+            $kept = [];
+            foreach ((array) (is_array($palettes) ? ($palettes[$mode] ?? []) : []) as $token => $hex) {
+                if (in_array($token, self::PALETTE_TOKENS, true) && is_string($hex) && preg_match('/^#[0-9A-Fa-f]{6}$/', $hex)) {
+                    $kept[$token] = strtoupper($hex);
+                }
+            }
+            if ($kept) {
+                $out[$mode] = $kept;
+            }
+        }
+
+        return $out;
+    }
 
     public static function defaults(): self
     {
         // ADR-332: Read platform colors from PlatformSetting when available.
         // Uses first() instead of instance() to avoid singleton violation in tests.
-        $primary = '#7367F0';
-        $darken = '#675DD8';
+        $primary = '#5D50E6';
+        $darken = '#4C40D0';
 
         try {
             $settings = \App\Platform\Models\PlatformSetting::query()->first();
@@ -63,6 +88,7 @@ final class ThemePayload
             'semi_dark' => $this->semiDark,
             'navbar_blur' => $this->navbarBlur,
             'content_width' => $this->contentWidth,
+            'palettes' => (object) $this->palettes,
         ];
     }
 }

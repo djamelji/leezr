@@ -30,6 +30,7 @@ class UIResolverService
             semiDark: $dbTheme['semi_dark'] ?? $defaults->semiDark,
             navbarBlur: $dbTheme['navbar_blur'] ?? $defaults->navbarBlur,
             contentWidth: $dbTheme['content_width'] ?? $defaults->contentWidth,
+            palettes: ThemePayload::cleanPalettes($dbTheme['palettes'] ?? []),
         );
     }
 

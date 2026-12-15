@@ -50,6 +50,9 @@ export const themes = {
       'on-background': '#2F2B3D',
       'surface': '#fff',
       'on-surface': '#2F2B3D',
+      // MF-6 : the contrasted panel (auth desk, hero bands) — generated from the brand, set in Platform › Thème
+      'contrast': '#191634',
+      'on-contrast': '#FFFFFF',
       'grey-50': '#FAFAFA',
       'grey-100': '#F5F5F5',
       'grey-200': '#EEEEEE',
@@ -123,6 +126,8 @@ export const themes = {
       'on-background': '#E1DEF5',
       'surface': '#2F3349',
       'on-surface': '#E1DEF5',
+      'contrast': '#131126',
+      'on-contrast': '#E1DEF5',
       'grey-50': '#26293A',
       'grey-100': '#2F3349',
       'grey-200': '#26293A',
