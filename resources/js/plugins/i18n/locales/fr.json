@@ -6545,7 +6545,8 @@
       "includedIntro": "Inclus avec votre métier, dans toutes les formules :",
       "optionsTitle": "Options",
       "optionsSubtitle": "Prix avec l'offre {plan}. À ajouter à l'inscription ou plus tard, depuis votre espace.",
-      "requires": "Nécessite : {modules}"
+      "requires": "Nécessite : {modules}",
+      "announcedRate": "Tarif annoncé, pas encore appliqué : gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois."
     },
     "forLogistics": "Pour la livraison et la logistique",
     "seo": {

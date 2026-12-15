@@ -53,10 +53,14 @@ const optionPrice = o => {
   if (o.price > 0) return t('landing.pricing.perMonth', { price: formatMoney(o.price) })
 
   // OD-02 open : the per-employee price is announced (ADR-951) but not billed today — said as such, never as a charge
-  if (o.seat_pricing) return t('register.addonNoChargeTodayAnnounced', { n: o.seat_pricing.included, price: formatMoney(o.seat_pricing.then_cents) })
+  if (o.seat_pricing) return t('register.addonNoChargeToday')
 
   return t('landing.pricing.free')
 }
+
+// the announced (not applied) per-employee rate, said under the description — never in the price column
+const optionNote = o => (o.price > 0 || !o.seat_pricing) ? null
+  : t('landing.pricing.announcedRate', { n: o.seat_pricing.included, price: formatMoney(o.seat_pricing.then_cents) })
 
 const signupLink = plan => ({ path: '/register', query: { plan: plan.key, ...(yearly.value ? { interval: 'yearly' } : {}) } })
 </script>
@@ -251,6 +255,13 @@ const signupLink = plan => ({ path: '/register', query: { plan: plan.key, ...(ye
                         {{ moduleDescription(o.key, o.description) }}
                       </div>
                       <div
+                        v-if="optionNote(o)"
+                        class="text-body-2 text-medium-emphasis"
+                        :data-test="`landing-option-note-${o.key}`"
+                      >
+                        {{ optionNote(o) }}
+                      </div>
+                      <div
                         v-if="o.requires?.length"
                         class="text-body-2 text-primary"
                       >
@@ -258,8 +269,7 @@ const signupLink = plan => ({ path: '/register', query: { plan: plan.key, ...(ye
                       </div>
                     </div>
                     <div
-                      class="text-body-2 font-weight-medium text-sm-end flex-shrink-0"
-                      style="max-inline-size: 260px;"
+                      class="text-body-2 font-weight-medium text-sm-end text-no-wrap flex-shrink-0"
                     >
                       {{ optionPrice(o) }}
                     </div>

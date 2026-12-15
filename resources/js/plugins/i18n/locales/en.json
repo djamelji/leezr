@@ -6545,7 +6545,8 @@
       "includedIntro": "Included with your trade, in every plan:",
       "optionsTitle": "Options",
       "optionsSubtitle": "Prices with the {plan} plan. Add them at signup or later, from your workspace.",
-      "requires": "Requires: {modules}"
+      "requires": "Requires: {modules}",
+      "announcedRate": "Announced rate, not applied yet: free up to {n} employees, then {price} per employee per month."
     },
     "forLogistics": "For delivery and logistics",
     "seo": {
