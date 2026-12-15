@@ -50,3 +50,9 @@ test('platform', async ({ page }) => {
     ['pl-company-modules', '/platform/companies/1/modules']])
     await capture(page, n, p)
 })
+
+// MF-DS — the design-system templates on a phone (rail → strip, stakes strip, list)
+test('platform mobile', async ({ page }) => {
+  await loginPlatform(page)
+  await capture(page, 'm-billing-dunning', '/platform/billing/dunning', 390)
+})
