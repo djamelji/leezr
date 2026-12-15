@@ -31,11 +31,21 @@ class Adr842PlatformErgonomicsTest extends TestCase
 
         preg_match_all("/\\{ key: '([a-z_]+)', icon: '[a-z-]+', order: \\[([^\\]]+)\\] \\}/", $src, $groups, PREG_SET_ORDER);
         $this->assertSame(['overview', 'to_handle', 'operations', 'control', 'configuration'], array_column($groups, 1)); // ADR-962.45
+        // MF-3B A — a group entry may be a merged page whose former pages are its VIEWS (each keeps its address)
+        preg_match('/const VIEWS = \{(.*?)\n\}/s', $src, $viewsBlock);
+        preg_match_all("/'([a-z-]+)': \[([^\]]+)\]/", $viewsBlock[1] ?? '', $viewDecl, PREG_SET_ORDER);
+        $views = [];
+        foreach ($viewDecl as [, $parent, $list]) {
+            $views[$parent] = array_map(fn ($x) => trim($x, " '"), explode(',', $list));
+        }
+        $this->assertSame(['payments', 'approvals', 'control'], array_keys($views), 'merged pages : Paiements, Approbations, Contrôle financier');
         $inGroups = [];
         foreach ($groups as [, $key, $order]) {
-            foreach (array_map(fn ($x) => trim($x, " '"), explode(',', $order)) as $tab) {
-                $this->assertSame($key, $pages[$tab] ?? null, "« $tab » is declared in group $key");
-                $inGroups[] = $tab;
+            foreach (array_map(fn ($x) => trim($x, " '"), explode(',', $order)) as $entry) {
+                foreach ($views[$entry] ?? [$entry] as $tab) {
+                    $this->assertSame($key, $pages[$tab] ?? null, "« $tab » is declared in group $key");
+                    $inGroups[] = $tab;
+                }
             }
         }
         // ADR-962.57 — « settings » is reached by the header « Paramètres » button, not by a sub-tab
