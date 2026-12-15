@@ -13071,7 +13071,18 @@
     "previewPdf": "PDF preview",
     "setDefault": "Set default",
     "default": "Default",
-    "defaultSet": "Default template set"
+    "defaultSet": "Default template set",
+    "common": "Common",
+    "serves": "Serves: {list}",
+    "servesNone": "Not attached to any role of this trade",
+    "otherTrades": "also used by {n} other trade(s)",
+    "scope": {
+      "trade": "Specific to this trade",
+      "common": "Common to several trades"
+    },
+    "moved": "Contract templates are now managed in each trade's studio (« Trade roles » section). This list finds any template, history and common ones included.",
+    "openStudio": "Manage in {trade}",
+    "commonUnused": "Common template not attached to any trade"
   },
   "generateContract": {
     "none": "No published contract template is available yet.",
@@ -21952,20 +21963,18 @@
       "identity": "Identity and offer",
       "modules": "Modules",
       "population": "Activities and populations",
-      "functions": "Functions and roles",
       "file": "Employee file",
-      "contracts": "Contract templates",
-      "rules": "Work rules"
+      "rules": "Work rules",
+      "roles": "Trade roles"
     },
     "intro": {
       "overview": "How far this trade is, what is missing, and what a company choosing it receives.",
       "identity": "The name and description shown to companies, their vocabulary, and the trade's commercial availability.",
       "modules": "Modules compatible with this trade, those enabled at start and those recommended. Commercial rights come from the plan.",
       "population": "What is specific to the trade, declared without development: its staff populations, activities and suggested acts.",
-      "functions": "The jobs offered to the trade's companies, their requirements and the suggested access role.",
       "file": "Fields and documents requested from companies and their employees.",
-      "contracts": "Each function's contract template, with its legal review.",
-      "rules": "The trade's collective agreements and the regulatory configuration computed from official sources."
+      "rules": "The trade's collective agreements and the regulatory configuration computed from official sources.",
+      "roles": "Each person in a company of this trade holds a role: their job (duties, information and documents asked, contracts) and their access to the software, configured in one place."
     },
     "state": {
       "done": "Done",
@@ -22004,17 +22013,15 @@
       "modules": "{start} module(s) enabled at start, {compatible} compatible.",
       "population": "{d} population(s), {x} activity(ies) and {a} act(s) declared.",
       "populationNone": "No specific population: the universal base applies. Optional.",
-      "functions": "{n} function(s) published.",
-      "functionsDraft": "{n} function(s), unpublished changes.",
-      "functionsNone": "No function: companies start without suggested jobs.",
       "file": "Requirements published (version {v}).",
       "fileDraft": "Version {v} published, a draft awaits publication.",
       "fileNone": "No published requirement: only the legal base is requested.",
-      "contracts": "{n} contract template(s) published for {total} function(s).",
-      "contractsNone": "Define the functions first.",
       "rules": "{n} agreement(s) identified, provisions validated.",
       "rulesReview": "{n} agreement(s) identified, {r} provision(s) awaiting legal review.",
-      "rulesNone": "No agreement identified: only national rules apply."
+      "rulesNone": "No agreement identified: only national rules apply.",
+      "roles": "{p} job role(s), {a} administrative · {c}/{j} with a published contract · {x} to complete",
+      "rolesDraft": "{p} job role(s), {a} administrative · changes to publish",
+      "rolesNone": "Only {a} administrative role(s): no job offered to companies"
     },
     "receives": {
       "title": "What a new company receives",
@@ -22131,5 +22138,105 @@
     "ready": "Trade ready",
     "attention": "Action needed",
     "steps": "{done} of {total} steps ready"
+  },
+  "jdRoles": {
+    "summary": "{professional} job role(s) · {administrative} administrative role(s)",
+    "toComplete": "{n} to complete",
+    "add": "Add a role",
+    "addHint": "A job role gets its job sheet (duties, documents, contract); an administrative role only gives access.",
+    "create": "Create the role",
+    "created": "Role created.",
+    "saved": "Role saved.",
+    "removed": "Role removed.",
+    "publish": "Publish the roles",
+    "published": "Roles published: companies created from now on receive them.",
+    "group": {
+      "professional": "Job roles",
+      "administrative": "Administrative roles"
+    },
+    "empty": {
+      "professional": "No job role: companies of this trade start without any job offered.",
+      "administrative": "No administrative role."
+    },
+    "kind": {
+      "professional": "Job role",
+      "administrative": "Administrative role"
+    },
+    "kindHint": {
+      "professional": "A job: job sheet, documents asked, contract templates and access.",
+      "administrative": "Access only: no contract, qualification or population asked."
+    },
+    "complete": "Complete",
+    "missing": {
+      "function": "Job sheet to write",
+      "access": "Access to choose",
+      "contract": "Contract template to plan",
+      "access_link": "Proposed access to confirm"
+    },
+    "contractsCount": "{n} contract template(s)",
+    "requirementsCount": "{n} requirement(s)",
+    "unlinked": "Items without a role (created elsewhere): {list}. Open a role to attach them, or create the matching role.",
+    "sheet": {
+      "nature": "Kind of role",
+      "access": "Software access",
+      "function": "Job sheet",
+      "contracts": "Contract templates",
+      "work": "Work organisation"
+    },
+    "access": {
+      "hint": "Proposed to whoever takes this role; it never changes a contract.",
+      "label": "Main access",
+      "none": "No access proposed",
+      "sets": "{n} permission set(s)",
+      "shared": "shared with {n} other role(s)",
+      "line": "Access: {name}",
+      "missing": "No access proposed",
+      "proposed": "Access matched automatically (same name). It is used only once confirmed.",
+      "confirm": "Confirm",
+      "edit": "Edit the access rights"
+    },
+    "accessEditor": {
+      "title": "Access rights",
+      "subtitle": "The permission sets of each access of the trade. A changed access applies to the roles using it; no contract is touched."
+    },
+    "coefficient": "coefficient {c}",
+    "functionBare": "Classification not set",
+    "asks": "Asks: {list}",
+    "asksNothing": "No specific information or document asked (the legal base applies).",
+    "functionEdit": "Edit the job sheet",
+    "functionMissing": "This role has no job sheet yet: without it, no contract template or requirement can be attached.",
+    "functionWrite": "Write the job sheet",
+    "functionSaved": "Job sheet saved (to publish).",
+    "contract": {
+      "own": "Template of this trade",
+      "ownOther": "Template of this trade · {n} role(s)",
+      "common": "Common template · used by {n} other trade(s)",
+      "state": {
+        "published": "Published",
+        "published_unvalidated": "Published, not legally validated",
+        "draft": "Draft",
+        "archived": "Archived"
+      },
+      "edit": "Open",
+      "view": "View",
+      "detach": "Remove this template from the role",
+      "none": "No contract template for this role.",
+      "create": "Create the contract template",
+      "reuse": "Reuse an existing template",
+      "attach": "Attach",
+      "attached": "Template attached to the role, without a copy.",
+      "detached": "Template removed from the role.",
+      "commonAlone": "Common template"
+    },
+    "workGo": "Open the work rules",
+    "remove": "Remove this role",
+    "f": {
+      "label": "Role name"
+    },
+    "library": {
+      "title": "Contract templates of the trade",
+      "intro": "Templates of this trade and reusable common ones. A changed common template applies to every trade using it."
+    },
+    "toPublish": "To publish"
   }
 }

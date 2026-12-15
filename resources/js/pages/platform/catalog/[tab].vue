@@ -49,7 +49,9 @@ const activeTab = computed({
 // ADR-861 (L7.7) — 6 tabs → 3 groups : what is sold, which trades, which data is asked
 const GROUPS = [
   { key: 'offer', icon: 'tabler-puzzle', pages: ['modules', 'plans'] },
-  { key: 'trades', icon: 'tabler-briefcase', pages: ['jobdomains', 'presets', 'contract-templates'] },
+  // MF-5 : contract templates are managed in each trade's studio ; the former tab stays reachable by its address only, as a
+  // read-only index (history and common models stay findable, each leads to the studio managing it)
+  { key: 'trades', icon: 'tabler-briefcase', pages: ['jobdomains', 'presets'] },
   { key: 'data', icon: 'tabler-forms', pages: ['fields', 'documents'] },
 ]
 const groups = computed(() => GROUPS.map(g => ({ ...g, title: t(`l7.catalog.group.${g.key}`), items: g.pages.map(k => tabs.value.find(x => x.tab === k)).filter(Boolean) })))
@@ -86,7 +88,7 @@ const hints = computed(() => ({ plans: t('plans.subtitle') }))
       </VWindowItem>
 
       <VWindowItem value="contract-templates">
-        <CatalogContractTemplates />
+        <CatalogContractTemplates index-only />
       </VWindowItem>
 
       <VWindowItem value="fields">

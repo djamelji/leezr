@@ -41,6 +41,8 @@ class ContractTemplateService
             // ADR-934 — the smart contract of a job function : the functions it serves, the contract types its conditional
             // clauses cover, and what each type requires before the document is final
             'function_keys' => array_values((array) ($m['function_keys'] ?? [])),
+            // MF-5 — a COMMON template (no trade) explicitly associated with trade roles : « trade:function » entries
+            'serves' => array_values((array) ($m['serves'] ?? [])),
             'contract_types' => array_values((array) ($m['contract_types'] ?? (isset($m['contract_type']) ? [$m['contract_type']] : []))),
             'requires' => (array) ($m['requires'] ?? []),
         ];
@@ -106,7 +108,7 @@ class ContractTemplateService
             'platform_template_id' => $t->platform_template_id,
             'effective_date' => $a['effective_date'],
             'jurisdiction' => $a['jurisdiction'],
-            'function_keys' => $a['function_keys'], 'contract_types' => $a['contract_types'], 'requires' => $a['requires'], // ADR-934
+            'function_keys' => $a['function_keys'], 'serves' => $a['serves'], 'contract_types' => $a['contract_types'], 'requires' => $a['requires'], // ADR-934 ; MF-5 serves
             'legal_review' => ($t->metadata ?? [])['legal_review'] ?? null, // ADR-934.2
             'updated_at' => $t->updated_at?->toIso8601String(),
         ];

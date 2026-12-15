@@ -38,15 +38,29 @@ final class SmartContract
         return $employee?->job_role_id ? JobRole::withoutGlobalScopes()->where('company_id', $contract->company_id)->find($employee->job_role_id) : null;
     }
 
-    /** the published Platform template of a job function in a trade (latest published version of its code) */
+    /**
+     * The published Platform template of a job function in a trade (latest published version of its code) : the trade's
+     * own template first ; else a COMMON template (no trade) explicitly associated with this trade role (MF-5 `serves`) —
+     * one model serves several roles and trades without being duplicated.
+     */
     public static function platformTemplate(string $jobdomainKey, string $functionKey, ?string $market = null): ?DocumentTemplate
     {
-        return DocumentTemplate::query()->whereNull('company_id')->where('subject_type', ContractTemplateService::SUBJECT)->where('is_active', true)->get()
-            ->first(function (DocumentTemplate $t) use ($jobdomainKey, $functionKey, $market) {
-                $a = ContractTemplateService::attrs($t);
+        $rows = DocumentTemplate::query()->whereNull('company_id')->where('subject_type', ContractTemplateService::SUBJECT)->where('is_active', true)->get()
+            ->filter(function (DocumentTemplate $t) use ($market) {
+                $m = ContractTemplateService::attrs($t)['market_key'];
 
-                return $a['jobdomain_key'] === $jobdomainKey && in_array($functionKey, $a['function_keys'], true) && ($a['market_key'] === null || $market === null || $a['market_key'] === $market);
+                return $m === null || $market === null || $m === $market;
             });
+
+        return $rows->first(function (DocumentTemplate $t) use ($jobdomainKey, $functionKey) {
+            $a = ContractTemplateService::attrs($t);
+
+            return $a['jobdomain_key'] === $jobdomainKey && in_array($functionKey, $a['function_keys'], true);
+        }) ?? $rows->first(function (DocumentTemplate $t) use ($jobdomainKey, $functionKey) {
+            $a = ContractTemplateService::attrs($t);
+
+            return $a['jobdomain_key'] === null && in_array($jobdomainKey.':'.$functionKey, $a['serves'], true);
+        });
     }
 
     /** the template a company uses for a function : its own published personalisation of the Platform template, else it */

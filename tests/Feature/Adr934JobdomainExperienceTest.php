@@ -371,9 +371,13 @@ class Adr934JobdomainExperienceTest extends TestCase
     public function test_the_trade_page_is_five_spaces_and_verify_opens_in_place(): void
     {
         $page = file_get_contents(resource_path('js/pages/platform/jobdomains/[id]/[tab].vue'));
-        foreach (['overview', 'identity', 'modules', 'population', 'functions', 'contracts', 'rules', 'file'] as $s) {
+        // MF-5 : job functions and contract templates are one « roles » section ; their former addresses lead to it
+        foreach (['overview', 'identity', 'modules', 'population', 'roles', 'rules', 'file'] as $s) {
             $this->assertStringContainsString("{ key: '$s'", $page);
         }
+        $this->assertStringContainsString("functions: 'roles', contracts: 'roles'", $page);
+        $this->assertFileDoesNotExist(resource_path('js/pages/platform/jobdomains/_JobdomainFunctions.vue'));
+        $this->assertFileDoesNotExist(resource_path('js/pages/platform/jobdomains/_JobdomainContracts.vue'));
         $this->assertStringContainsString('lz-section-rail', $page);
         $this->assertStringNotContainsString('<VTabs', $page, 'no tab layer : the Leezr section rail');
         $this->assertStringContainsString('<JobdomainCompanyPreview', $page);

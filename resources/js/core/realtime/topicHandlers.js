@@ -71,6 +71,11 @@ export const TOPIC_HANDLERS = {
     ux: 'silent',
     description: 'Automation rule changed',
   },
+  'jobdomain.updated': {
+    invalidates: [],
+    ux: 'silent',
+    description: 'Trade configuration changed (platform scope) — open studios refresh',
+  },
   'automation.run.completed': {
     invalidates: [],
     ux: 'silent',

@@ -739,6 +739,18 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::post('/jobdomains/{id}/functions/publish', [$fc, 'publish'])->whereNumber('id');
         Route::post('/jobdomains/{id}/functions/{key}/contract', [$fc, 'contract'])->whereNumber('id')->where('key', '[a-z0-9_]+');
     });
+    // MF-5 — « Rôles du métier » : one list, one sheet per role (canonical identity linking job function and main access)
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains|view_jobdomains'])
+        ->get('/jobdomains/{id}/roles', [\App\Modules\Platform\Jobdomains\Http\JobdomainRolesController::class, 'index'])->whereNumber('id');
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains|view_jobdomains|review_market_rules_legal'])
+        ->get('/jobdomains/{id}/contract-library', [\App\Modules\Platform\Jobdomains\Http\JobdomainRolesController::class, 'library'])->whereNumber('id');
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains'])->group(function () {
+        $rc = \App\Modules\Platform\Jobdomains\Http\JobdomainRolesController::class;
+        Route::post('/jobdomains/{id}/roles', [$rc, 'store'])->whereNumber('id');
+        Route::put('/jobdomains/{id}/roles/{roleId}', [$rc, 'update'])->whereNumber(['id', 'roleId']);
+        Route::delete('/jobdomains/{id}/roles/{roleId}', [$rc, 'destroy'])->whereNumber(['id', 'roleId']);
+        Route::post('/jobdomains/{id}/roles/{roleId}/contracts', [$rc, 'contract'])->whereNumber(['id', 'roleId']);
+    });
     // ADR-921 — automatic preparation of a trade and an immediate convention watch : operator actions, trade write right
     Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains'])->group(function () {
         Route::post('/jobdomains/{id}/prepare', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'prepare'])->whereNumber('id');

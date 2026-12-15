@@ -20,8 +20,8 @@ test('Platform : the trade opens on ONE screen (activities → convention → co
   await expect(page.locator('[data-test="compliance-configuration"]')).toBeVisible({ timeout: 30000 })
   // ADR-934 : the former settings drawer is dissolved into five spaces (one level of tabs)
   await expect(page.locator('[data-test="jd-spaces"]')).toBeVisible()
-  await page.locator('[data-test="jd-space-functions"]').click()
-  await expect(page.locator('[data-test="jd-functions"]')).toBeVisible()
+  await page.locator('[data-test="jd-space-roles"]').click() // MF-5
+  await expect(page.locator('[data-test="jd-roles"]')).toBeVisible()
   await page.goto('/platform/jobdomains/1/exceptions', { waitUntil: 'networkidle' })
   await expect(page.locator('[data-test="jd-exceptions"]')).toBeVisible()
   expect(bad).toEqual([])

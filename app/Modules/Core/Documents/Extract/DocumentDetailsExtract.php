@@ -49,7 +49,7 @@ final class DocumentDetailsExtract
     /** ADR-974.7 — the version metadata keys exported : how it became a version, and its DEMONSTRATED upload date (ADR-975) */
     private const VERSION_META_KEYS = ['archived_from', 'file_stored_at'];
 
-    private const TEMPLATE_META_KEYS = ['contract_type', 'contract_types', 'effective_date', 'function_keys', 'is_default', 'jobdomain_key', 'jurisdiction', 'legal_status', 'market_key', 'requires', 'status'];
+    private const TEMPLATE_META_KEYS = ['contract_type', 'contract_types', 'effective_date', 'function_keys', 'is_default', 'jobdomain_key', 'jurisdiction', 'legal_status', 'market_key', 'requires', 'serves', 'status'];
 
     /** @return list<DatasetDefinition> */
     public static function datasets(): array

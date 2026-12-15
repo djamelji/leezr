@@ -89,7 +89,8 @@ test('JobDomain modernisé et administration des presets', async ({ page }) => {
     // Configuration initiale › avancé › family › « use a shared preset » (no manual version choice any more).
     await page.locator('[data-test="jd-save-general"]').click()
     await expect(page.getByText('Enregistré.').first()).toBeVisible()
-    await page.locator('[data-test="jd-space-functions"]').click() // ADR-920 : roles in « Fonctions et classifications »
+    await page.locator('[data-test="jd-space-roles"]').click() // MF-5 : access rights opened from « Rôles du métier »
+    await page.locator('[data-test="jd-roles-access"]').click()
     await page.locator('[data-test="jd-share-rbac"] .v-field').first().click()
     await page.getByRole('option', { name: new RegExp(`E2E RBAC ${stamp}`) }).click()
     await page.locator('[data-test="jd-share-rbac"]').getByRole('button', { name: 'Associer' }).click()

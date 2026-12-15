@@ -37,15 +37,16 @@ class Mf4JobdomainStudioProgressTest extends TestCase
             ->assertOk()->json('jobdomain.id');
 
         $p = $this->actingAs($admin, 'platform')->getJson("/api/platform/jobdomains/{$id}/studio")->assertOk()->json();
-        $this->assertSame(['identity', 'modules', 'population', 'functions', 'file', 'contracts', 'rules'], array_column($p['steps'], 'key'));
-        $this->assertSame(7, $p['total']);
+        $this->assertSame(['identity', 'modules', 'population', 'roles', 'file', 'rules'], array_column($p['steps'], 'key'));
+        $this->assertSame(6, $p['total']); // MF-5 : functions, access and contracts are one « Rôles du métier » step
         $steps = collect($p['steps'])->keyBy('key');
         $this->assertSame('todo', $steps['identity']['state']);
         $this->assertSame(['description', 'sector'], $steps['identity']['counts']['missing']);
         $this->assertSame('optional', $steps['population']['state'], 'no specific population : the universal base applies');
-        $this->assertSame('todo', $steps['functions']['state']);
+        $this->assertSame('todo', $steps['roles']['state'], 'only administrative roles (owner, manager) : no job yet');
+        $this->assertSame(2, $steps['roles']['counts']['administrative']);
         $this->assertSame($p['done'], collect($p['steps'])->whereIn('state', ['done', 'optional'])->count());
-        $this->assertSame(['identity', 'modules', 'functions'], collect($p['steps'])->where('required', true)->pluck('key')->all());
+        $this->assertSame(['identity', 'modules', 'roles'], collect($p['steps'])->where('required', true)->pluck('key')->all());
         $this->assertSame('incomplete', $p['state'], 'prerequisites missing');
         $this->assertFalse($p['commercial']['signup_available'], 'a configured trade is not offered at signup by itself');
 

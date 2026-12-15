@@ -9,19 +9,20 @@ use App\Modules\Workforce\Conventions\JobdomainReadiness;
 
 /**
  * MF-4 — how far a trade is from ready, step by step, in the order a trade is built (identity, modules, activities and
- * populations, functions, employee file, contracts, work rules). Computed from the real configuration — the same
+ * populations, roles of the trade — MF-5 : job function, access and contracts of each role in ONE step —, employee file,
+ * work rules). Computed from the real configuration — the same
  * sources the studio's sections edit — so the catalogue card and the studio overview say the same thing. Only counts
  * and states : the wording is the interface's. « optional » counts as ready (a trade without specific populations runs
  * on the universal base).
  */
 final class JobdomainStudioProgress
 {
-    public const STEPS = ['identity', 'modules', 'population', 'functions', 'file', 'contracts', 'rules'];
+    public const STEPS = ['identity', 'modules', 'population', 'roles', 'file', 'rules'];
 
     /** prerequisites : without them a company of the trade starts without a usable setup ; the others are recommendations */
-    public const REQUIRED = ['identity', 'modules', 'functions'];
+    public const REQUIRED = ['identity', 'modules', 'roles'];
 
-    public function __construct(private JobdomainReadiness $readiness, private JobdomainFunctions $functions) {}
+    public function __construct(private JobdomainReadiness $readiness, private JobdomainFunctions $functions, private JobdomainRoles $roles) {}
 
     /** @return array{steps: list<array{key: string, state: string, counts: array}>, done: int, total: int, readiness: array} */
     public function for(Jobdomain $jd, string $market = 'FR'): array
@@ -31,8 +32,11 @@ final class JobdomainStudioProgress
         $caps = JobdomainCapabilities::for($jd->key);
         $requirements = JobdomainPresetWorkspace::state($jd)['requirements'] ?? [];
 
-        $fns = collect($f['functions'] ?? []);
-        $contracts = $fns->filter(fn ($x) => ($x['contract']['published_id'] ?? null) || ($x['contract']['published_version'] ?? null))->count();
+        $roles = collect($this->roles->list($jd)['roles']);
+        $professional = $roles->where('kind', 'professional');
+        $withJob = $professional->filter(fn ($x) => $x['function'] !== null);
+        $toComplete = $roles->filter(fn ($x) => $x['missing'] !== [])->count();
+        $covered = $withJob->filter(fn ($x) => collect($x['contracts'])->contains(fn ($c) => $c['is_active']))->count();
         $conventions = collect($r['conventions'] ?? [])->where('found', true);
         $toReview = (int) $conventions->sum('to_review');
         $missing = array_values(array_filter(['description', 'sector'], fn ($k) => blank($jd->{$k})));
@@ -46,12 +50,17 @@ final class JobdomainStudioProgress
                 'counts' => ['start' => count($r['modules']['start'] ?? []), 'compatible' => (int) ($r['modules']['compatible'] ?? 0)]],
             ['key' => 'population', 'state' => $dimensions || $acts || $activities ? 'done' : 'optional',
                 'counts' => ['dimensions' => $dimensions, 'acts' => $acts, 'activities' => $activities]],
-            ['key' => 'functions', 'state' => $fns->isEmpty() ? 'todo' : (($f['published_version'] ?? null) && ! ($f['draft'] ?? false) ? 'done' : 'draft'),
-                'counts' => ['functions' => $fns->count(), 'published' => (bool) ($f['published_version'] ?? null)]],
+            // a trade needs at least one professional role with its job function ; every role complete (access confirmed, a
+            // contract for each job) and published makes the step done
+            ['key' => 'roles', 'state' => match (true) {
+                $withJob->isEmpty() => 'todo',
+                ! ($f['published_version'] ?? null) || ($f['draft'] ?? false) => 'draft',
+                $toComplete > 0 => 'partial',
+                default => 'done',
+            }, 'counts' => ['roles' => $roles->count(), 'professional' => $professional->count(), 'administrative' => $roles->where('kind', 'administrative')->count(),
+                'to_complete' => $toComplete, 'contracts' => $covered, 'jobs' => $withJob->count(), 'published' => (bool) ($f['published_version'] ?? null)]],
             ['key' => 'file', 'state' => ($requirements['published'] ?? null) ? (($requirements['draft'] ?? null) ? 'draft' : 'done') : 'todo',
                 'counts' => ['version' => $requirements['published']['version'] ?? null]],
-            ['key' => 'contracts', 'state' => $fns->isEmpty() ? 'todo' : ($contracts === $fns->count() ? 'done' : ($contracts ? 'partial' : 'todo')),
-                'counts' => ['published' => $contracts, 'functions' => $fns->count()]],
             ['key' => 'rules', 'state' => $conventions->isEmpty() ? 'todo' : ($toReview ? 'partial' : 'done'),
                 'counts' => ['conventions' => $conventions->count(), 'to_review' => $toReview]],
         ];

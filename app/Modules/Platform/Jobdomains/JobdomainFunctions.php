@@ -112,6 +112,7 @@ final class JobdomainFunctions
             $this->startFamily('requirements', $jd, $by, ['items' => $items->all()]);
         }
 
+        JobdomainRoles::broadcast($jd, 'functions_changed'); // MF-5 realtime
         return $this->show($jd);
     }
 
@@ -126,6 +127,7 @@ final class JobdomainFunctions
             }
         }
 
+        JobdomainRoles::broadcast($jd, 'functions_changed'); // MF-5 realtime
         return $this->show($jd);
     }
 
@@ -276,6 +278,25 @@ final class JobdomainFunctions
     private function link(string $kind, Jobdomain $jd): ?JobdomainPresetLink
     {
         return JobdomainPresetLink::where('jobdomain_key', $jd->key)->where('kind', $kind)->orderBy('sort_order')->first();
+    }
+
+    /**
+     * MF-5 — the trade's ACCESS roles (its RBAC preset : latest non-archived version), read for the unified « Rôles du
+     * métier » : key, name, administrative flag, number of permission sets.
+     *
+     * @return list<array{key: string, name: string, is_administrative: bool, bundles: int}>
+     */
+    public function accessRoles(Jobdomain $jd): array
+    {
+        $rbac = $this->latest('rbac', $jd);
+        // a trade without its own access preset yet : the access roles its companies receive (its default roles)
+        $roles = $rbac ? (array) (($rbac->content ?? [])['roles'] ?? [])
+            : collect((array) $jd->default_roles)->map(fn ($r, $k) => ['key' => $k] + (array) $r)->values()->all();
+
+        return collect($roles)->map(fn ($r) => [
+            'key' => (string) $r['key'], 'name' => (string) ($r['name'] ?? $r['key']),
+            'is_administrative' => (bool) ($r['is_administrative'] ?? false), 'bundles' => count((array) ($r['bundles'] ?? [])),
+        ])->values()->all();
     }
 
     private function versions(string $kind, Jobdomain $jd)

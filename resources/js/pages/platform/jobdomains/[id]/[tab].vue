@@ -1,4 +1,5 @@
 <script setup>
+import { useRealtimeSubscription } from '@/core/realtime/useRealtimeSubscription'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 
 // ADR-821 — fiche MÉTIER simple, trois sections routées (ADR-475) :
@@ -17,8 +18,8 @@ import ConventionLegal from '../_ConventionLegal.vue'
 import JobdomainClassifications from '../_JobdomainClassifications.vue'
 import JobdomainConfigurator from '../_JobdomainConfigurator.vue'
 import JobdomainExceptions from '../_JobdomainExceptions.vue'
-import JobdomainFunctions from '../_JobdomainFunctions.vue'
-import JobdomainContracts from '../_JobdomainContracts.vue'
+import JobdomainRoles from '../_JobdomainRoles.vue'
+import CatalogContractTemplates from '../../catalog/_CatalogContractTemplates.vue'
 import JobdomainCompanyPreview from '../_JobdomainCompanyPreview.vue'
 import JobdomainStudioOverview from '../_JobdomainStudioOverview.vue'
 import JobdomainPopulation from '../_JobdomainPopulation.vue'
@@ -66,19 +67,18 @@ const STUDIO = [
   { key: 'identity', icon: 'tabler-briefcase' },
   { key: 'modules', icon: 'tabler-puzzle' },
   { key: 'population', icon: 'tabler-users' },
-  { key: 'functions', icon: 'tabler-hierarchy-2' },
+  { key: 'roles', icon: 'tabler-users-group' }, // MF-5 : job function, access and contracts of each role, in one section
   { key: 'file', icon: 'tabler-folder' },
-  { key: 'contracts', icon: 'tabler-file-certificate' },
   { key: 'rules', icon: 'tabler-scale' },
 ]
 
 const SPACE_OF = { overview: 'overview', identity: 'identity', general: 'identity', setup: 'identity', publication: 'identity', experience: 'identity',
-  modules: 'modules', population: 'population', activities: 'population', functions: 'functions', contracts: 'contracts',
+  modules: 'modules', population: 'population', activities: 'population', roles: 'roles', functions: 'roles', contracts: 'roles',
   rules: 'rules', references: 'rules', presets: 'rules', configuration: 'rules', automatic: 'rules', conventions: 'rules', exceptions: 'overview', file: 'file', fields: 'file' }
 
-const SECTIONS_OF = { identity: ['general', 'setup'], modules: ['modules'], functions: ['functions'], contracts: [], rules: ['references', 'presets'], file: ['fields'] }
+const SECTIONS_OF = { identity: ['general', 'setup'], modules: ['modules'], roles: [], rules: ['references', 'presets'], file: ['fields'] }
 const SECTIONS = ALL_SECTIONS
-const visibleSpaces = computed(() => canTrade.value ? STUDIO : STUDIO.filter(s => ['contracts', 'rules'].includes(s.key)))
+const visibleSpaces = computed(() => canTrade.value ? STUDIO : STUDIO.filter(s => ['roles', 'rules'].includes(s.key)))
 
 // Anciennes sections (ADR-820) → nouvelles
 const readiness = ref(null)
@@ -119,10 +119,28 @@ const FAMILY_ICON = { catalog: 'tabler-books', requirements: 'tabler-checklist',
 const TERMS = ['employee', 'position', 'team', 'site']
 
 const id = computed(() => Number(route.params.id))
-const space = computed(() => (canTrade.value ? (SPACE_OF[route.params.tab] || 'overview') : (route.params.tab === 'contracts' ? 'contracts' : 'rules')))
+const space = computed(() => (canTrade.value ? (SPACE_OF[route.params.tab] || 'overview') : (['contracts', 'roles', 'functions'].includes(route.params.tab) ? 'roles' : 'rules')))
 const section = space // the page title
 const shows = key => (SECTIONS_OF[space.value] || []).includes(key) && (canTrade.value || key === 'references') // a legal reviewer : the legal referential only
 const exceptionsOpen = ref(route.params.tab === 'exceptions')
+// MF-5 — the access editor (opened from a role's sheet), the roles list key (reloaded when the library changes) and the
+// library's usage (roles served, other trades) computed by the server
+const accessOpen = ref(false)
+const rolesKey = ref(0)
+const libraryUsage = ref({})
+const loadLibrary = async () => {
+  const [lib, roles] = await Promise.all([
+    $platformApi(`/jobdomains/${id.value}/contract-library`).catch(() => ({ templates: [] })),
+    canTrade.value ? $platformApi(`/jobdomains/${id.value}/roles`).catch(() => ({ roles: [] })) : Promise.resolve({ roles: [] }),
+  ])
+  const usage = {}
+  for (const tpl of lib.templates || [])
+    usage[tpl.id] = { other_trades: tpl.other_trades, roles: (roles.roles || []).filter(r => r.contracts.some(c => c.id === tpl.id)).map(r => r.label) }
+  libraryUsage.value = usage
+}
+watch(() => [space.value, id.value], ([s]) => { if (s === 'roles') loadLibrary() }, { immediate: true })
+watch(accessOpen, (v, was) => { if (was && !v) rolesKey.value++ })
+useRealtimeSubscription('jobdomain.updated', e => { if (space.value === 'roles' && (!e?.payload?.jobdomain_id || Number(e.payload.jobdomain_id) === Number(id.value))) { loadLibrary(); loadStudio() } })
 const previewOpen = ref(false)
 
 // a former address is replaced by its space (one address per space)
@@ -231,9 +249,8 @@ const DETAIL = {
   identity: c => (c.missing.length ? t('jdStudio.detail.identityMissing', { fields: c.missing.map(k => t(`jdStudio.field.${k}`)).join(', ') }) : t('jdStudio.detail.identityDone', { sector: c.sector })),
   modules: c => t('jdStudio.detail.modules', { start: c.start, compatible: c.compatible }),
   population: c => (c.dimensions || c.acts || c.activities ? t('jdStudio.detail.population', { d: c.dimensions, a: c.acts, x: c.activities }) : t('jdStudio.detail.populationNone')),
-  functions: c => (!c.functions ? t('jdStudio.detail.functionsNone') : t(c.published ? 'jdStudio.detail.functions' : 'jdStudio.detail.functionsDraft', { n: c.functions })),
+  roles: (c, s) => (!c.jobs ? t('jdStudio.detail.rolesNone', { a: c.administrative }) : t(s === 'draft' ? 'jdStudio.detail.rolesDraft' : 'jdStudio.detail.roles', { p: c.professional, a: c.administrative, c: c.contracts, j: c.jobs, x: c.to_complete })),
   file: (c, s) => (c.version ? t(s === 'draft' ? 'jdStudio.detail.fileDraft' : 'jdStudio.detail.file', { v: c.version }) : t('jdStudio.detail.fileNone')),
-  contracts: c => (c.functions ? t('jdStudio.detail.contracts', { n: c.published, total: c.functions }) : t('jdStudio.detail.contractsNone')),
   rules: c => (!c.conventions ? t('jdStudio.detail.rulesNone') : t(c.to_review ? 'jdStudio.detail.rulesReview' : 'jdStudio.detail.rules', { n: c.conventions, r: c.to_review })),
 }
 
@@ -513,21 +530,42 @@ const advanced = ref(null)
           @changed="loadStudio"
         />
 
-        <!-- ── Fonctions métier (ADR-934) ── -->
-        <JobdomainFunctions
-          v-if="space === 'functions'"
-          :jobdomain-id="id"
-          :can-manage="auth.hasPermission('manage_jobdomains')"
-          :can-review="auth.hasPermission('review_market_rules_legal')"
-          class="mb-6"
-        />
-        <!-- ── Contrats (ADR-934) ── -->
-        <JobdomainContracts
-          v-if="space === 'contracts'"
-          :jobdomain-id="id"
-          :can-manage="auth.hasPermission('manage_jobdomains')"
-          :can-review="auth.hasPermission('review_market_rules_legal')"
-        />
+        <!-- ── MF-5 Rôles du métier : one list, one sheet per role ; then the trade's contract library (its models and the
+             common ones it uses — the only place they are managed) ── -->
+        <template v-if="space === 'roles'">
+          <JobdomainRoles
+            v-if="canTrade"
+            :key="`roles-${rolesKey}`"
+            :jobdomain-id="id"
+            :can-manage="auth.hasPermission('manage_jobdomains')"
+            :can-review="auth.hasPermission('review_market_rules_legal')"
+            @edit-access="accessOpen = true"
+            @go="go"
+            @changed="loadStudio(); loadLibrary()"
+          />
+          <div
+            class="mt-8"
+            data-test="jd-contract-library"
+          >
+            <h3 class="text-h5 mb-1">
+              {{ t('jdRoles.library.title') }}
+            </h3>
+            <p class="text-body-2 text-medium-emphasis">
+              {{ t('jdRoles.library.intro') }}
+            </p>
+            <CatalogContractTemplates
+              v-if="profile"
+              :jobdomain-key="profile.identity.key"
+              :usage="libraryUsage"
+              @changed="rolesKey++"
+            />
+          </div>
+          <JobdomainClassifications
+            v-if="canTrade"
+            :ids="relevantIds"
+            class="mt-8"
+          />
+        </template>
 
         <!-- ── Règles de travail : the trade's activities, its convention, the configuration computed ── -->
         <template v-if="space === 'rules'">
@@ -1170,8 +1208,13 @@ const advanced = ref(null)
           </VCard>
         </template>
 
-        <!-- ── Fonctions et classifications ── -->
-        <template v-if="shows('functions')">
+        <!-- ── MF-5 : the access profiles' permission sets, opened from a role's sheet (never a second list of roles) ── -->
+        <AppDialog
+          v-model="accessOpen"
+          :title="t('jdRoles.accessEditor.title')"
+          :subtitle="t('jdRoles.accessEditor.subtitle')"
+          :max-width="1100"
+        >
           <VCard
             v-for="k in FAMILIES.functions"
             :key="k"
@@ -1246,8 +1289,7 @@ const advanced = ref(null)
               />
             </VCardText>
           </VCard>
-          <JobdomainClassifications :ids="relevantIds" />
-        </template>
+        </AppDialog>
 
         <!-- ── Presets : variantes par convention, catégorie et territoire ── -->
         <template v-if="shows('presets')">

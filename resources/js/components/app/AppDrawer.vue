@@ -24,6 +24,25 @@ watch(() => props.modelValue, (open, was) => {
   }
 }, { immediate: true })
 onBeforeUnmount(() => { if (props.modelValue) openDrawers = Math.max(0, openDrawers - 1) })
+
+// MF-5 — Escape closes the TOP drawer only (stacked drawers close one by one), never when a dialog or menu sits above it
+const me = Symbol('drawer')
+watch(() => props.modelValue, open => {
+  const i = escapeStack.indexOf(me)
+  if (open && i < 0) escapeStack.push(me)
+  if (!open && i >= 0) escapeStack.splice(i, 1)
+}, { immediate: true })
+const onKey = e => {
+  if (e.key !== 'Escape' || !props.modelValue || escapeStack.at(-1) !== me) return
+  if (document.querySelector('.v-overlay--active.v-dialog, .v-overlay--active.v-menu')) return
+  emit('update:modelValue', false)
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  const i = escapeStack.indexOf(me)
+  if (i >= 0) escapeStack.splice(i, 1)
+})
 const { width: viewport } = useDisplay()
 const drawerWidth = computed(() => Math.min(props.width, viewport.value || props.width))
 </script>
@@ -33,6 +52,7 @@ const drawerWidth = computed(() => Math.min(props.width, viewport.value || props
 // own layering (untouched) ; a drawer opened while another Leezr drawer is open goes just above the highest open one.
 // Vuetify overlays (menus, dialogs : 2000+) stay above both.
 let openDrawers = 0
+const escapeStack = []
 const highestOpenLayer = () => Math.max(0, ...[...document.querySelectorAll('.app-drawer.v-navigation-drawer--active')]
   .map(el => Number.parseInt(getComputedStyle(el).zIndex, 10) || 0))
 </script>

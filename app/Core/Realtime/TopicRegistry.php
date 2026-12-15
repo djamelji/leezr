@@ -126,6 +126,14 @@ final class TopicRegistry
             'targeting' => 'company',
             'version' => 2,
         ],
+        // MF-5 — a trade's roles, job sheets, access links or contract templates changed : open studios refresh
+        'jobdomain.updated' => [
+            'description' => 'A job domain configuration (roles, job sheets, contracts) changed',
+            'invalidates' => [],
+            'categories' => ['domain'],
+            'targeting' => 'platform',
+            'version' => 2,
+        ],
         'automation.run.completed' => [
             'description' => 'Scheduled task run completed (success or failure)',
             'invalidates' => [],

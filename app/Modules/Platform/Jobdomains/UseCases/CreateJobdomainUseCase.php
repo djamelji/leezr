@@ -29,6 +29,9 @@ class CreateJobdomainUseCase
             'default_roles' => $baseline['default_roles'],
         ]);
 
+        // MF-5 — its roles are proposed at once from what it starts with (owner, manager : administrative roles)
+        app(\App\Modules\Platform\Jobdomains\JobdomainRoles::class)->backfill($jobdomain);
+
         $jobdomain->loadCount('companies');
 
         return $jobdomain;

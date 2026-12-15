@@ -13075,7 +13075,18 @@
     "previewPdf": "Aperçu PDF",
     "setDefault": "Par défaut",
     "default": "Défaut",
-    "defaultSet": "Modèle défini par défaut"
+    "defaultSet": "Modèle défini par défaut",
+    "common": "Commun",
+    "serves": "Sert : {list}",
+    "servesNone": "N'est associé à aucun rôle de ce métier",
+    "otherTrades": "utilisé aussi par {n} autre(s) métier(s)",
+    "scope": {
+      "trade": "Propre à ce métier",
+      "common": "Commun à plusieurs métiers"
+    },
+    "moved": "Les modèles de contrat se gèrent désormais dans le studio de chaque métier (section « Rôles du métier »). Cette liste permet de retrouver tout modèle, y compris l'historique et les modèles communs.",
+    "openStudio": "Gérer dans {trade}",
+    "commonUnused": "Modèle commun associé à aucun métier"
   },
   "generateContract": {
     "none": "Aucun modèle de contrat publié n'est disponible pour l'instant.",
@@ -22001,20 +22012,18 @@
       "identity": "Identité et offre",
       "modules": "Modules",
       "population": "Activités et populations",
-      "functions": "Fonctions et rôles",
       "file": "Dossier salarié",
-      "contracts": "Contrats types",
-      "rules": "Règles de travail"
+      "rules": "Règles de travail",
+      "roles": "Rôles du métier"
     },
     "intro": {
       "overview": "Où en est ce métier, ce qu'il manque, et ce que reçoit une entreprise qui le choisit.",
       "identity": "Le nom et la description présentés aux entreprises, leur vocabulaire, et la disponibilité commerciale du métier.",
       "modules": "Les modules compatibles avec ce métier, ceux activés au démarrage et ceux recommandés. Les droits commerciaux viennent du plan.",
       "population": "Ce qui est propre au métier, déclaré sans développement : ses populations de salariés, ses activités et les actes qu'il propose.",
-      "functions": "Les emplois proposés aux entreprises du métier, leurs exigences et le rôle d'accès suggéré.",
       "file": "Les champs et documents demandés aux entreprises et à leurs salariés.",
-      "contracts": "Le contrat type de chaque fonction, avec sa validation juridique.",
-      "rules": "Les conventions collectives du métier et la configuration réglementaire calculée à partir des sources officielles."
+      "rules": "Les conventions collectives du métier et la configuration réglementaire calculée à partir des sources officielles.",
+      "roles": "Chaque personne d'une entreprise de ce métier tient un rôle : son emploi (missions, informations et documents demandés, contrats) et son accès au logiciel, configurés au même endroit."
     },
     "state": {
       "done": "Terminé",
@@ -22053,17 +22062,15 @@
       "modules": "{start} module(s) activé(s) au démarrage, {compatible} compatible(s).",
       "population": "{d} population(s), {x} activité(s) et {a} acte(s) déclarés.",
       "populationNone": "Aucune population propre : le socle universel s'applique. Facultatif.",
-      "functions": "{n} fonction(s) publiée(s).",
-      "functionsDraft": "{n} fonction(s), modifications non publiées.",
-      "functionsNone": "Aucune fonction : les entreprises démarrent sans emplois proposés.",
       "file": "Exigences publiées (version {v}).",
       "fileDraft": "Version {v} publiée, un brouillon attend sa publication.",
       "fileNone": "Aucune exigence publiée : seul le socle légal est demandé.",
-      "contracts": "{n} contrat(s) type publié(s) sur {total} fonction(s).",
-      "contractsNone": "Définir d'abord les fonctions.",
       "rules": "{n} convention(s) identifiée(s), dispositions validées.",
       "rulesReview": "{n} convention(s) identifiée(s), {r} disposition(s) à valider juridiquement.",
-      "rulesNone": "Aucune convention identifiée : seules les règles nationales s'appliquent."
+      "rulesNone": "Aucune convention identifiée : seules les règles nationales s'appliquent.",
+      "roles": "{p} rôle(s) métier, {a} administratif(s) · {c}/{j} avec un contrat publié · {x} à compléter",
+      "rolesDraft": "{p} rôle(s) métier, {a} administratif(s) · modifications à publier",
+      "rolesNone": "Seulement {a} rôle(s) administratif(s) : aucun emploi proposé aux entreprises"
     },
     "receives": {
       "title": "Ce que reçoit une nouvelle entreprise",
@@ -22180,5 +22187,105 @@
     "ready": "Métier prêt",
     "attention": "Intervention nécessaire",
     "steps": "{done} étapes prêtes sur {total}"
+  },
+  "jdRoles": {
+    "summary": "{professional} rôle(s) métier · {administrative} rôle(s) administratif(s)",
+    "toComplete": "{n} à compléter",
+    "add": "Ajouter un rôle",
+    "addHint": "Un rôle métier reçoit sa fiche emploi (missions, documents, contrat) ; un rôle administratif ne donne qu'un accès.",
+    "create": "Créer le rôle",
+    "created": "Rôle créé.",
+    "saved": "Rôle enregistré.",
+    "removed": "Rôle retiré.",
+    "publish": "Publier les rôles",
+    "published": "Rôles publiés : les entreprises créées à partir de maintenant les reçoivent.",
+    "group": {
+      "professional": "Rôles métier",
+      "administrative": "Rôles administratifs"
+    },
+    "empty": {
+      "professional": "Aucun rôle métier : les entreprises de ce métier démarrent sans emploi proposé.",
+      "administrative": "Aucun rôle administratif."
+    },
+    "kind": {
+      "professional": "Rôle métier",
+      "administrative": "Rôle administratif"
+    },
+    "kindHint": {
+      "professional": "Un emploi : fiche métier, documents demandés, contrats types et accès.",
+      "administrative": "Un accès seulement : ni contrat, ni qualification, ni population demandés."
+    },
+    "complete": "Complet",
+    "missing": {
+      "function": "Fiche emploi à rédiger",
+      "access": "Accès à choisir",
+      "contract": "Contrat type à prévoir",
+      "access_link": "Accès proposé à confirmer"
+    },
+    "contractsCount": "{n} contrat(s) type",
+    "requirementsCount": "{n} exigence(s)",
+    "unlinked": "Éléments sans rôle (créés ailleurs) : {list}. Ouvrez un rôle pour les rattacher, ou créez le rôle correspondant.",
+    "sheet": {
+      "nature": "Nature du rôle",
+      "access": "Accès au logiciel",
+      "function": "Fiche emploi",
+      "contracts": "Contrats types",
+      "work": "Organisation du travail"
+    },
+    "access": {
+      "hint": "Proposé à qui prend ce rôle ; il ne modifie jamais un contrat.",
+      "label": "Accès principal",
+      "none": "Aucun accès proposé",
+      "sets": "{n} ensemble(s) de droits",
+      "shared": "partagé avec {n} autre(s) rôle(s)",
+      "line": "Accès : {name}",
+      "missing": "Aucun accès proposé",
+      "proposed": "Accès rapproché automatiquement (même nom). Il ne sera utilisé qu'une fois confirmé.",
+      "confirm": "Confirmer",
+      "edit": "Modifier les droits des accès"
+    },
+    "accessEditor": {
+      "title": "Droits des accès",
+      "subtitle": "Les ensembles de droits de chaque accès du métier. Un accès modifié s'applique aux rôles qui l'utilisent ; aucun contrat n'est touché."
+    },
+    "coefficient": "coefficient {c}",
+    "functionBare": "Classification non renseignée",
+    "asks": "Demande : {list}",
+    "asksNothing": "Aucune information ni aucun document spécifique demandé (le socle légal s’applique).",
+    "functionEdit": "Modifier la fiche emploi",
+    "functionMissing": "Ce rôle n'a pas encore de fiche emploi : sans elle, ni contrat type ni exigence ne peuvent lui être associés.",
+    "functionWrite": "Rédiger la fiche emploi",
+    "functionSaved": "Fiche emploi enregistrée (à publier).",
+    "contract": {
+      "own": "Modèle de ce métier",
+      "ownOther": "Modèle de ce métier · {n} rôle(s)",
+      "common": "Modèle commun · utilisé par {n} autre(s) métier(s)",
+      "state": {
+        "published": "Publié",
+        "published_unvalidated": "Publié, non validé juridiquement",
+        "draft": "Brouillon",
+        "archived": "Archivé"
+      },
+      "edit": "Ouvrir",
+      "view": "Consulter",
+      "detach": "Retirer ce modèle du rôle",
+      "none": "Aucun contrat type pour ce rôle.",
+      "create": "Créer le contrat type",
+      "reuse": "Réutiliser un modèle existant",
+      "attach": "Associer",
+      "attached": "Modèle associé au rôle, sans copie.",
+      "detached": "Modèle retiré du rôle.",
+      "commonAlone": "Modèle commun"
+    },
+    "workGo": "Ouvrir les règles de travail",
+    "remove": "Retirer ce rôle",
+    "f": {
+      "label": "Nom du rôle"
+    },
+    "library": {
+      "title": "Modèles de contrat du métier",
+      "intro": "Modèles propres à ce métier et modèles communs réutilisables. Un modèle commun modifié s'applique à tous les métiers qui l'utilisent."
+    },
+    "toPublish": "À publier"
   }
 }

@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Modules\Workforce\Contract\Services\ContractTemplateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 
 /**
  * W-CONTRACT-3B (ADR-650) — administration PLATFORM du catalogue de modèles de contrat.
@@ -18,8 +20,21 @@ use Illuminate\Http\Request;
  * une publication n'accorde jamais « validé juridiquement ». Gated par `manage_jobdomains`
  * (permission Platform réelle, pas de superadmin implicite). N'expose pas les contrats des Companies.
  */
-class PlatformContractController extends Controller
+class PlatformContractController extends Controller implements HasMiddleware
 {
+    /** MF-5 realtime : a successful template change refreshes the open trade studios (their libraries and role sheets). */
+    public static function middleware(): array
+    {
+        return [new Middleware(function (Request $request, \Closure $next) {
+            $response = $next($request);
+            if (! $request->isMethodSafe() && $response->isSuccessful() && ! $request->routeIs('*preview*')) {
+                \App\Modules\Platform\Jobdomains\JobdomainRoles::broadcast(null, 'contract_template_changed');
+            }
+
+            return $response;
+        }, except: ['index', 'show', 'variables', 'previewPdf'])];
+    }
+
     private function actorId(Request $request): int
     {
         return $request->user()?->id ?? 0;

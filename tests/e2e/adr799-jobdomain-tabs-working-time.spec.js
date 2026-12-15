@@ -37,7 +37,8 @@ test('A — JobDomain en six onglets, preset publié depuis son onglet', async (
     await page.screenshot({ path: `${OUT}/jobdomain-general.jpg`, type: 'jpeg', quality: 65 })
 
     // Rôles : création depuis l'onglet (aucun choix de version, aucune association manuelle), puis publication.
-    await page.locator('[data-test="jd-space-functions"]').click() // ADR-920 : roles in « Fonctions et classifications »
+    await page.locator('[data-test="jd-space-roles"]').click() // MF-5 : access rights opened from « Rôles du métier »
+    await page.locator('[data-test="jd-roles-access"]').click()
     await page.locator('[data-test="jd-edit-rbac"]').click()
     await expect(page.locator('[data-test="preset-editor"]')).toBeVisible({ timeout: 60000 })
     await page.locator('[data-test="preset-editor-label"] input').fill('Rôles E2E')
