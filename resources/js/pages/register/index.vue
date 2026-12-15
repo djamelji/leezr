@@ -1239,6 +1239,7 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               :display-price="displayPrice"
               :has-trial="hasTrial"
               :selected-addons="selectedAddons"
+              :unavailable-addons="unavailableAddons"
               :addons="addons"
               :selected-jobdomain-key="selectedJobdomain"
               :selected-addon-labels="selectedAddonLabels"

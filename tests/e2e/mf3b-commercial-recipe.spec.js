@@ -68,8 +68,8 @@ test('signup : size + needs give ONE recommendation, applied on click, its requi
 
 const OUT = process.env.E2E_OUT || '/tmp'
 
-const toNeeds = async (page, name) => {
-  await page.goto('/register?plan=starter', { waitUntil: 'networkidle' })
+const toNeeds = async (page, name, plan = 'starter') => {
+  await page.goto(`/register?plan=${plan}`, { waitUntil: 'networkidle' })
   await page.getByText('Logistique', { exact: false }).first().click()
   await page.getByLabel('Nom de l\'entreprise').fill(name)
 
@@ -154,4 +154,31 @@ test('signup and pricing : no technical module presented', async ({ page }) => {
   chips = await page.locator('.v-chip').allInnerTexts()
   for (const b of BASE) expect(chips.some(c => c.trim() === b), `${b} in the funnel`).toBe(false)
   await page.screenshot({ path: `${OUT}/funnel-no-base-modules.jpg`, type: 'jpeg', quality: 60, fullPage: true })
+})
+
+// Retour propriétaire — a plan that does not offer an option asked for : said, never a silently incomplete subscription.
+// No sellable module has a minimum plan today, so the Starter offer is simulated without Planning (the server's own
+// refusal of an unoffered option is covered by the MF-3A feature tests).
+test('signup : an option the chosen plan does not offer is said, and comes back with a plan that offers it', async ({ page }) => {
+  await page.route(/\/api\/public\/addons\?.*plan=starter/, async route => {
+    const res = await route.fetch()
+    const body = await res.json()
+
+    await route.fulfill({ response: res, json: { ...body, addons: body.addons.filter(a => a.key !== 'workforce_planning') } })
+  })
+  await toNeeds(page, 'Recette Funnel Indisponible', 'pro')
+  await page.locator('[data-test="register-needs-size-m"]').click()
+  await page.locator('[data-test="register-need-planning"]').click()
+  await page.locator('[data-test="register-recommendation-apply"]').click()
+
+  const offer = page.locator('[data-test="register-live-offer"]')
+
+  await expect(offer).toContainText('Planning')
+  await page.locator('[data-test="register-plan-starter"]').click()
+  await expect(page.locator('[data-test="register-options-unavailable"]')).toContainText('Planning')
+  await expect(offer).not.toContainText('Planning')
+  await page.screenshot({ path: `${OUT}/funnel-option-unavailable.jpg`, type: 'jpeg', quality: 60, fullPage: true })
+  await page.locator('[data-test="register-plan-pro"]').click()
+  await expect(offer).toContainText('Planning')
+  await expect(page.locator('[data-test="register-options-unavailable"]')).toHaveCount(0)
 })

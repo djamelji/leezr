@@ -6463,7 +6463,8 @@
       "why": "Based on your team size and needs. Options required by others are added, with their price shown below.",
       "apply": "Apply"
     },
-    "optionsUnavailable": "The {plan} plan does not offer: {list}. Your needs are kept: these options come back with a plan that offers them."
+    "optionsUnavailable": "The {plan} plan does not offer: {list}. Your needs are kept: these options come back with a plan that offers them.",
+    "summaryUnavailable": "Not included in this subscription: {list} (the {plan} plan does not offer them). Go back to the plan choice to add them."
   },
   "onboarding": {
     "title": "Employee onboarding",

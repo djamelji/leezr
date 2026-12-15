@@ -39,7 +39,9 @@ const matchesFilter = (m, f) => f === 'all' || (FILTER_STATES[f] || []).includes
 // Same for a business feature INCLUDED in the offer and in service (e.g. Expéditions for a transport company) : it is used
 // from its own tools, never presented as a product (owner's rule relayed by the reviewer, ADR-962.29 bis). An included
 // module that is not in service stays listed so it can be put back in service.
-const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core' && !(m.display_state === 'included' && m.is_active)))
+// The server decides what is an offer (ModuleCommercialPolicy::presentable, the same rule as the public pages) : a module
+// not commercially available is not offered — unless the company already runs it (it stays manageable).
+const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core' && (m.presentable !== false || m.is_active) && !(m.display_state === 'included' && m.is_active)))
 const filterCount = f => offerModules.value.filter(m => matchesFilter(m, f)).length
 
 const catalogModules = computed(() => {

@@ -4,12 +4,10 @@ import TrustBadges from '@/core/components/TrustBadges.vue'
 import { $api } from '@/utils/api'
 import { useCatalogText } from '@/composables/useCatalogText'
 
-const { t } = useI18n()
-const { moduleName } = useCatalogText() // the same catalogue names as the options step
-
 const props = defineProps({
   // Summary data
   selectedJobdomainLabel: { type: String, default: '—' },
+
   // ADR-950.2 : the convention chosen or proposed, recalled with its status (never shown as validated)
   conventionLabel: { type: String, default: null },
   conventionConfirmed: { type: Boolean, default: false },
@@ -18,6 +16,9 @@ const props = defineProps({
   displayPrice: { type: String, default: '' },
   hasTrial: { type: Boolean, default: false },
   selectedAddons: { type: Array, default: () => [] },
+
+  // owner's feedback — options asked for that the chosen plan does not offer : said before consent, never dropped silently
+  unavailableAddons: { type: Array, default: () => [] },
 
   // MF-3A : the offer (to say which option a needed module comes with) and the trade (the commercial authority needs it)
   addons: { type: Array, default: () => [] },
@@ -30,6 +31,7 @@ const props = defineProps({
   selectedMarketLabel: { type: String, default: '—' },
   selectedMarketKey: { type: String, default: null },
   filledDynamicFields: { type: Array, default: () => [] },
+
   // Pricing
   hasCost: { type: Boolean, default: false },
   planPrice: { type: Number, default: 0 },
@@ -37,6 +39,7 @@ const props = defineProps({
   immediatePaymentAmount: { type: Number, default: 0 },
   trialChargeImmediate: { type: Boolean, default: false },
   needsPayment: { type: Boolean, default: false },
+
   // State
   errorMessage: { type: String, default: '' },
   paymentPhase: { type: Boolean, default: false },
@@ -44,6 +47,7 @@ const props = defineProps({
   paymentSuccess: { type: Boolean, default: false },
   isConfirmingPayment: { type: Boolean, default: false },
   isLoading: { type: Boolean, default: false },
+
   // Payment method
   selectedPaymentMethod: { type: String, default: 'card' },
   sepaName: { type: String, default: '' },
@@ -61,6 +65,9 @@ const emit = defineEmits([
   'update:sepaName',
   'update:sepaEmail',
 ])
+
+const { t } = useI18n()
+const { moduleName } = useCatalogText() // the same catalogue names as the options step
 
 // ─── Coupon code ─────────────────────────────────────────
 // ADR-964.5 — the server estimate is for the chosen cycle : a yearly total reads « /an », never « /mois »
@@ -139,6 +146,7 @@ const fetchEstimate = async () => {
   const marketKey = props.selectedMarketKey
   if (!planKey || !marketKey) {
     pricingEstimate.value = null
+    
     return
   }
 
@@ -155,6 +163,7 @@ const fetchEstimate = async () => {
         'jobdomain_key': props.selectedJobdomainKey || undefined,
       },
     })
+
     pricingEstimate.value = data
     estimateError.value = ''
   }
@@ -414,6 +423,17 @@ defineExpose({
         </span>
       </div>
 
+      <VAlert
+        v-if="unavailableAddons.length"
+        type="warning"
+        variant="tonal"
+        density="compact"
+        class="my-3"
+        data-test="register-summary-unavailable"
+      >
+        {{ t('register.summaryUnavailable', { plan: selectedPlanData?.name || '', list: unavailableAddons.map(a => a.name).join(', ') }) }}
+      </VAlert>
+
       <!-- MF-3A — included with the trade, then each billed module : a chosen option, or a module an option needs -->
       <template v-if="includedModules.length">
         <VDivider class="my-2" />
@@ -458,7 +478,10 @@ defineExpose({
 
       <!-- Coupon code -->
       <VDivider class="my-2" />
-      <div v-if="!couponResult" class="d-flex gap-2 align-center">
+      <div
+        v-if="!couponResult"
+        class="d-flex gap-2 align-center"
+      >
         <AppTextField
           v-model="couponCode"
           :label="t('register.couponCode')"
@@ -559,8 +582,15 @@ defineExpose({
       </div>
 
       <!-- Loading indicator -->
-      <div v-if="pricingLoading" class="text-center mt-2">
-        <VProgressLinear indeterminate color="primary" height="2" />
+      <div
+        v-if="pricingLoading"
+        class="text-center mt-2"
+      >
+        <VProgressLinear
+          indeterminate
+          color="primary"
+          height="2"
+        />
       </div>
 
       <!-- Trial: "0€ today" prominent message -->

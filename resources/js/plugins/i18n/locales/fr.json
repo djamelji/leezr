@@ -6463,7 +6463,8 @@
       "why": "Selon la taille de votre équipe et vos besoins. Les options nécessaires aux autres sont ajoutées, avec leur prix affiché ci-dessous.",
       "apply": "Appliquer"
     },
-    "optionsUnavailable": "Le plan {plan} ne propose pas : {list}. Vos besoins sont conservés : ces options reviennent avec un plan qui les propose."
+    "optionsUnavailable": "Le plan {plan} ne propose pas : {list}. Vos besoins sont conservés : ces options reviennent avec un plan qui les propose.",
+    "summaryUnavailable": "Non inclus dans cette souscription : {list} (le plan {plan} ne les propose pas). Revenez au choix du plan pour les ajouter."
   },
   "onboarding": {
     "title": "Intégration du collaborateur",

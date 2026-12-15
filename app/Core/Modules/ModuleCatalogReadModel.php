@@ -143,6 +143,8 @@ class ModuleCatalogReadModel
                         : (($cm?->is_enabled_for_company ?? false) ? 'requested_not_effective' : 'inactive')),
                     'capabilities' => $capabilities?->toArray() ?? [],
                     'type' => $type,
+                    // owner's rule — what may be presented as an offer (never the Leezr base) : the SAME authority as the public pages
+                    'presentable' => ModuleCommercialPolicy::presentable($pm->key, $company->jobdomain_key),
                     'category' => self::deriveCategory($type, $pm->addon_pricing !== null, $minPlan, $manifest->compatibleJobdomains),
                     'settings_panels' => $capabilities?->settingsPanels ?? [],
                     'is_entitled' => $entitlement['entitled'],
