@@ -69,8 +69,8 @@ const rows = computed(() => {
 <template>
   <VCard
     v-if="rows.length"
-    variant="outlined"
-    class="mb-4"
+    variant="flat"
+    class="mb-4 lz27-panel"
     data-test="person-today"
   >
     <VCardItem>
@@ -86,18 +86,12 @@ const rows = computed(() => {
         :data-test="r.test || `person-today-${r.key}`"
       >
         <template #prepend>
-          <VAvatar
-            :color="r.color"
-            variant="tonal"
-            rounded
-            size="36"
-            class="me-1"
-          >
+          <span class="lz27-glyph me-3">
             <VIcon
               :icon="r.icon"
-              size="20"
+              size="18"
             />
-          </VAvatar>
+          </span>
         </template>
         <VListItemTitle>{{ r.title }}</VListItemTitle>
         <VListItemSubtitle v-if="r.subtitle">

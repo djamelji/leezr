@@ -83,6 +83,7 @@ const steps = computed(() => {
 })
 
 const doneCount = computed(() => steps.value.filter(s => s.done).length)
+const nextStep = computed(() => steps.value.find(s => !s.done && s.can))
 
 // ADR-822 — « Au quotidien » : une ligne par fonction RÉELLEMENT disponible (le serveur n'envoie
 // planning / time / leave / documents que si le module est actif ET la section autorisée).
@@ -140,64 +141,57 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
       </RouterLink>
     </VAlert>
 
-    <VCard
+    <!-- MF-6 : onboarding progress read with the Leezr dot — one dot per step, the next step carries the accent -->
+    <section
       v-if="steps.length && doneCount < steps.length"
-      variant="outlined"
-      class="mb-4 border-s-lg border-primary"
+      class="lz27-panel lz27-onboard mb-4"
       data-test="person-onboarding"
     >
-      <VCardText>
-        <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-3">
-          <div class="text-subtitle-1 font-weight-medium">
-            <VIcon
-              icon="tabler-checklist"
-              start
-              size="20"
-            />
-            {{ t('onboarding.title') }}
-          </div>
-          <span class="text-caption">{{ doneCount }} / {{ steps.length }}</span>
-        </div>
-        <VList class="bg-transparent py-0">
-          <VListItem
+      <header class="lz27-onboard__head">
+        <h3 class="lz27-section-title">
+          {{ t('onboarding.title') }}
+        </h3>
+        <div
+          class="lz27-onboard__track"
+          :aria-label="`${doneCount} / ${steps.length}`"
+        >
+          <span
             v-for="step in steps"
             :key="step.key"
-            class="px-0"
+            class="lz27-onboard__pip"
+            :class="{ 'lz27-onboard__pip--done': step.done }"
+          />
+          <span class="lz27-meta ms-2">{{ doneCount }} / {{ steps.length }}</span>
+        </div>
+      </header>
+      <ol class="lz27-onboard__steps">
+        <li
+          v-for="step in steps"
+          :key="step.key"
+          class="lz27-onboard__step"
+          :class="{ 'lz27-onboard__step--done': step.done }"
+        >
+          <span
+            class="lz27-dot"
+            :class="step.done ? 'lz27-dot--done' : (step === nextStep ? 'lz27-dot--brand-ring' : 'lz27-dot--off')"
+          >{{ t('onboarding.steps.' + step.key) }}</span>
+          <span
+            v-if="step.done"
+            class="lz27-meta"
+          >{{ t('onboarding.ok') }}</span>
+          <VBtn
+            v-else-if="step.can"
+            size="small"
+            :variant="step === nextStep ? 'flat' : 'text'"
+            :color="step === nextStep ? 'primary' : undefined"
+            :data-test="`onboarding-do-${step.key}`"
+            @click="step.action"
           >
-            <template #prepend>
-              <VIcon
-                :icon="step.done ? 'tabler-circle-check-filled' : 'tabler-circle'"
-                :color="step.done ? 'success' : 'disabled'"
-                class="me-3"
-              />
-            </template>
-            <VListItemTitle :class="step.done ? 'text-medium-emphasis' : 'font-weight-medium'">
-              {{ t('onboarding.steps.' + step.key) }}
-            </VListItemTitle>
-            <template #append>
-              <VChip
-                v-if="step.done"
-                size="small"
-                color="success"
-                variant="tonal"
-                label
-              >
-                {{ t('onboarding.ok') }}
-              </VChip>
-              <VBtn
-                v-else-if="step.can"
-                size="small"
-                variant="tonal"
-                :data-test="`onboarding-do-${step.key}`"
-                @click="step.action"
-              >
-                {{ t('onboarding.do') }}
-              </VBtn>
-            </template>
-          </VListItem>
-        </VList>
-      </VCardText>
-    </VCard>
+            {{ t('onboarding.do') }}
+          </VBtn>
+        </li>
+      </ol>
+    </section>
 
     <VRow>
       <!-- Emploi : poste métier, rattachement, contrat (les droits logiciels sont dans « Accès ») -->
@@ -207,7 +201,8 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
       >
         <VCard
           v-if="emp"
-          variant="outlined"
+          variant="flat"
+          class="lz27-panel h-100"
           data-test="person-overview-employment"
         >
           <VCardItem>
@@ -244,13 +239,10 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
                 v-if="contract"
                 #append
               >
-                <VChip
-                  size="small"
-                  label
-                  :color="contract.status === 'active' ? 'success' : 'secondary'"
-                >
-                  {{ contractStatus(contract.status) }}
-                </VChip>
+                <span
+                  class="lz27-dot"
+                  :class="contract.status === 'active' ? 'lz27-dot--done' : 'lz27-dot--off'"
+                >{{ contractStatus(contract.status) }}</span>
               </template>
             </VListItem>
             <VListItem
@@ -313,7 +305,8 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
 
         <VCard
           v-else-if="store.can.create_hr_record"
-          variant="outlined"
+          variant="flat"
+          class="lz27-panel"
           data-test="person-overview-no-hr"
         >
           <VCardItem
@@ -338,7 +331,8 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
         md="5"
       >
         <VCard
-          variant="outlined"
+          variant="flat"
+          class="lz27-panel h-100"
           data-test="person-overview-daily"
         >
           <VCardItem :title="t('personOverview.daily')" />
@@ -350,18 +344,12 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
               @click="emit('go', row.key)"
             >
               <template #prepend>
-                <VAvatar
-                  :color="row.color"
-                  variant="tonal"
-                  rounded
-                  size="36"
-                  class="me-1"
-                >
+                <span class="lz27-glyph me-3">
                   <VIcon
                     :icon="row.icon"
-                    size="20"
+                    size="18"
                   />
-                </VAvatar>
+                </span>
               </template>
               <VListItemTitle>{{ row.title }}</VListItemTitle>
               <VListItemSubtitle>{{ row.value }}</VListItemSubtitle>
@@ -386,18 +374,12 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
               v-on="has('access') ? { click: () => emit('go', 'access') } : {}"
             >
               <template #prepend>
-                <VAvatar
-                  :color="accountMeta.color"
-                  variant="tonal"
-                  rounded
-                  size="36"
-                  class="me-1"
-                >
+                <span class="lz27-glyph me-3">
                   <VIcon
                     icon="tabler-key"
-                    size="20"
+                    size="18"
                   />
-                </VAvatar>
+                </span>
               </template>
               <VListItemTitle>{{ t('people.tabs.access') }}</VListItemTitle>
               <VListItemSubtitle>{{ [accountMeta.label, store.account.role?.name].filter(Boolean).join(' · ') }}</VListItemSubtitle>
@@ -418,3 +400,16 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
     </VRow>
   </div>
 </template>
+
+<style scoped>
+.lz27-onboard { padding: 1.25rem 1.5rem; }
+.lz27-onboard__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-block-end: 0.75rem; }
+.lz27-onboard__track { display: flex; align-items: center; gap: 0.375rem; }
+.lz27-onboard__pip { border-radius: 999px; background: var(--lz27-line-strong); block-size: 0.375rem; inline-size: 1.75rem; transition: background-color 0.25s ease; }
+.lz27-onboard__pip--done { background: rgb(var(--v-theme-success)); }
+.lz27-onboard__steps { padding: 0; margin: 0; list-style: none; }
+.lz27-onboard__step { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-block-size: 2.75rem; border-block-start: 1px solid var(--lz27-line); }
+.lz27-onboard__step .lz27-dot { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); font-size: 0.9375rem; white-space: normal; }
+.lz27-onboard__step--done .lz27-dot { color: var(--lz27-text-3); }
+@media (prefers-reduced-motion: reduce) { .lz27-onboard__pip { transition: none; } }
+</style>

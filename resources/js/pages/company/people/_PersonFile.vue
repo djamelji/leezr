@@ -522,7 +522,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
 </script>
 
 <template>
-  <div>
+  <div class="lz27 lz27-person">
     <!-- loading / error : the way back stays reachable (the header below carries it once the file is loaded) -->
     <VBtn
       v-if="!store.data"
@@ -579,7 +579,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
               <VAvatar
                 color="primary"
                 variant="tonal"
-                size="32"
+                size="40"
+                class="lz27-person__avatar"
               >
                 <VImg
                   v-if="store.identity.avatar"
@@ -592,15 +593,11 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
                   aria-hidden="true"
                 >{{ initials }}</span>
               </VAvatar>
-              <VChip
-                :color="accountMeta.color"
-                size="small"
-                variant="tonal"
-                label
+              <span
+                class="lz27-dot"
+                :class="`lz27-dot--${{ success: 'done', warning: 'todo', error: 'alert' }[accountMeta.color] || 'off'}`"
                 data-test="person-account-state"
-              >
-                {{ accountMeta.label }}
-              </VChip>
+              >{{ accountMeta.label }}</span>
               <VChip
                 v-if="store.employment?.worker_status && store.employment.worker_status.effective !== 'employee'"
                 :color="store.employment.worker_status.effective === 'to_confirm' ? 'error' : 'info'"
@@ -612,26 +609,16 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
               >
                 {{ t(`acts.workerStatus.${store.employment.worker_status.effective}`) }}
               </VChip>
-              <VChip
+              <span
                 v-if="store.account.is_owner"
-                color="primary"
-                size="small"
-                variant="tonal"
-                label
-              >
-                {{ t('people.owner') }}
-              </VChip>
-              <VChip
+                class="lz27-tag"
+              >{{ t('people.owner') }}</span>
+              <span
                 v-else-if="store.account.role"
-                :color="store.account.role.is_administrative ? 'warning' : 'secondary'"
-                size="small"
-                variant="tonal"
-                label
-              >
-                {{ store.account.role.name }}
-              </VChip>
+                class="lz27-tag"
+              >{{ store.account.role.name }}</span>
             </div>
-            <div class="text-body-2 text-medium-emphasis mt-2 d-flex flex-wrap gap-x-4 gap-y-1">
+            <div class="lz27-meta lz27-person__facts mt-2 d-flex flex-wrap gap-x-5 gap-y-1">
               <span v-if="store.identity.login_email"><VIcon
                 icon="tabler-mail"
                 size="14"
@@ -671,7 +658,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
               </VBtn>
               <VBtn
                 v-if="menuActions.length"
-                variant="tonal"
+                variant="outlined"
+                color="secondary"
                 append-icon="tabler-chevron-down"
                 data-test="person-actions-menu"
               >
@@ -850,8 +838,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
       >
         {{ t(`people.groups.${currentGroup.key}`) }}
       </div>
-      <VCard>
-        <VCardText>
+      <div :class="currentTab === 'overview' ? 'lz27-person__overview' : 'lz27-panel pa-4 pa-md-6'">
+        <div>
           <VWindow
             v-model="currentTab"
             class="disable-tab-transition"
@@ -867,6 +855,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
               />
               <VExpansionPanels
                 v-if="has('history')"
+                flat
                 id="person-section-history"
                 v-model="historyOpened"
                 multiple
@@ -1294,8 +1283,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
               />
             </VWindowItem>
           </VWindow>
-        </VCardText>
-      </VCard>
+        </div>
+      </div>
 
       <!-- ADR-941 : « Préparer le départ » — assistant en quatre étapes sur le moteur ADR-940 -->
       <DepartureAssistant
@@ -1469,3 +1458,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
     </template>
   </div>
 </template>
+
+<style scoped>
+.lz27-person__facts :deep(.v-icon) { opacity: 0.7; }
+.lz27-person :deep(#person-section-history) { border: 1px solid var(--lz27-line); border-radius: var(--lz27-radius); overflow: hidden; }
+</style>

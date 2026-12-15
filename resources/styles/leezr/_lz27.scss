@@ -93,6 +93,22 @@
   &--todo::before { border-color: rgb(var(--v-theme-warning)); background: transparent; }
   &--off::before { border-color: var(--lz27-line-strong); background: transparent; }
   &--brand::before { border-color: rgb(var(--v-theme-primary)); background: rgb(var(--v-theme-primary)); }
+  &--brand-ring::before { border-color: rgb(var(--v-theme-primary)); background: transparent; box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.16); }
+  &--alert::before { border-color: rgb(var(--v-theme-error)); background: rgb(var(--v-theme-error)); }
+}
+
+// a neutral tag : a role, a category — information, not a state (no colour)
+.lz27 .lz27-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--lz27-line-strong);
+  border-radius: 6px;
+  color: var(--lz27-text-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  padding-block: 0.3125rem;
+  padding-inline: 0.5rem;
 }
 
 // ── neutral glyph (icons never get their own colours) ───────────────────────

@@ -33,5 +33,7 @@ Context: third owner refusal (2026-12-15) — neither the Vuexy « card everywhe
 
 1. Modules catalogue — first pass done: quiet summary, sections titled in sentence case, in-service modules as one
    panel with the dot status and the accent only on what remains to configure, offers on panels with aligned prices.
-2. Person file — next.
+2. Person file — first pass done: identity header (avatar, access state as a dot, role as a neutral tag, quiet
+   facts line, neutral « Actions »), panels side by side instead of cards nested in a card, onboarding read as a
+   five-pip track with the accent on the NEXT step only, neutral glyphs for « Au quotidien », contract state as a dot.
 3. People list — next (strip and prioritised columns already in place).
