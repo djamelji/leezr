@@ -5245,7 +5245,19 @@
         "desc": "En préparation : visibles pour information, pas encore proposées."
       }
     },
-    "pricingNoChargeToday": "Sans supplément aujourd'hui"
+    "pricingNoChargeToday": "Sans supplément aujourd'hui",
+    "board": {
+      "title": "Votre environnement Leezr",
+      "inService": "en service | en service | en service",
+      "toConfigure": "à configurer",
+      "allSet": "tout est configuré",
+      "resume": "Reprendre : {name}",
+      "plan": "Votre offre",
+      "included": "{n} inclus dans l'offre",
+      "paid": "aucune option payante | {n} option payante | {n} options payantes",
+      "feeds": "Alimente",
+      "needs": "S'appuie sur"
+    }
   },
   "contactSales": {
     "title": "Module premium",

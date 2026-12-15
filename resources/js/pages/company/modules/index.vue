@@ -255,6 +255,9 @@ const activeModules = computed(() =>
   offerModules.value.filter(m => m.display_state === 'active'),
 )
 
+// MF-6 — in service but not configured yet (the control centre's first question)
+const toConfigure = computed(() => (moduleStore.modules || []).filter(m => m.is_active && m.setup_status && !['ready', 'legacy'].includes(m.setup_status)))
+
 const allFilteredModules = computed(() => {
   return offerModules.value.filter(m => {
     if (categoryFilter.value !== 'all' && m.category !== categoryFilter.value)
@@ -679,24 +682,51 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
       :title="t('companyModules.title')"
       :description="t('companyModules.subtitle')"
     >
-      <template #actions>
-        <div
-          v-if="!isLoading"
-          class="lz27-modules__summary"
-          data-test="modules-summary"
-        >
-          <span class="lz27-dot lz27-dot--done">{{ t('companyModules.summaryActive', { n: activeModules.length }) }}</span>
-          <span
-            v-if="includedModules.length"
-            class="lz27-dot lz27-dot--off"
-          >{{ t('companyModules.summaryIncluded', { n: includedModules.length }) }}</span>
-          <span
-            v-if="subscribedCount"
-            class="lz27-dot lz27-dot--brand"
-          >{{ t('companyModules.catalogSubscribed', { n: subscribedCount }) }}</span>
-        </div>
-      </template>
     </AppPageHeader>
+
+
+    <!-- MF-6 (pass 2) — the control centre : what runs, what is left to configure, what the plan covers -->
+    <section
+      v-if="!isLoading"
+      class="lz27-board mb-6"
+      data-test="modules-summary"
+    >
+      <div class="lz27-board__cell">
+        <span class="lz27-board__figure">{{ activeModules.length }}</span>
+        <span class="lz27-dot lz27-dot--done">{{ t('companyModules.board.inService', activeModules.length) }}</span>
+      </div>
+      <div class="lz27-board__cell">
+        <span
+          class="lz27-board__figure"
+          :class="{ 'text-warning': toConfigure.length }"
+        >{{ toConfigure.length }}</span>
+        <span
+          class="lz27-dot"
+          :class="toConfigure.length ? 'lz27-dot--todo lz27-dot--warn-text' : 'lz27-dot--done'"
+        >{{ toConfigure.length ? t('companyModules.board.toConfigure') : t('companyModules.board.allSet') }}</span>
+      </div>
+      <div class="lz27-board__cell">
+        <span class="lz27-board__label">{{ t('companyModules.board.plan') }}</span>
+        <span class="lz27-board__plan">{{ t('companyModules.board.paid', subscribedCount) }}</span>
+        <span
+          v-if="includedModules.length"
+          class="lz27-meta"
+        >{{ t('companyModules.board.included', { n: includedModules.length }) }}</span>
+      </div>
+      <div
+        v-if="toConfigure.length && canManage"
+        class="lz27-board__cta"
+      >
+        <VBtn
+          color="primary"
+          append-icon="tabler-arrow-right"
+          :to="`/company/modules/${toConfigure[0].key}`"
+          data-test="modules-resume-setup"
+        >
+          {{ t('companyModules.board.resume', { name: modName(toConfigure[0]) }) }}
+        </VBtn>
+      </div>
+    </section>
 
     <!-- Barre de recherche d'origine, avec son libellé animé (noms des modules qui défilent) -->
     <div class="search-wrap mb-4">
@@ -810,7 +840,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                   <RouterLink
                     v-if="mod.setup_status"
                     class="lz27-dot text-decoration-none"
-                    :class="['ready', 'legacy'].includes(mod.setup_status) ? 'lz27-dot--done' : 'lz27-dot--todo'"
+                    :class="['ready', 'legacy'].includes(mod.setup_status) ? 'lz27-dot--done' : 'lz27-dot--todo lz27-dot--warn-text'"
                     :to="`/company/modules/${mod.key}`"
                     :data-test="`module-setup-chip-${mod.key}`"
                   >
@@ -835,7 +865,26 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                   </VChip>
                 </div>
                 <div class="lz27-section-desc text-truncate">
-                  {{ dependentNames(mod) ? t('companyModules.usedBy', { list: dependentNames(mod) }) : modDesc(mod) }}
+                  {{ modDesc(mod) }}
+                </div>
+                <div
+                  v-if="mod.dependents?.length"
+                  class="lz27-rel"
+                  :data-test="`module-feeds-${mod.key}`"
+                >
+                  <span class="lz27-rel__label">{{ t('companyModules.board.feeds') }}</span>
+                  <button
+                    v-for="k in mod.dependents"
+                    :key="k"
+                    type="button"
+                    class="lz27-rel__node"
+                    @click="modByKey(k) && openPreviewDrawer(modByKey(k))"
+                  >
+                    <VIcon
+                      icon="tabler-arrow-narrow-right"
+                      size="14"
+                    />{{ quoteName(k) }}
+                  </button>
                 </div>
                 <VAlert
                   v-if="mod.to_regularise && auth.hasPermission(mod.to_regularise.permission)"
@@ -2212,7 +2261,21 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 .modules-summary :deep(.app-status-text) { white-space: nowrap; }
 
 /* Leezr 2027 pilot (art direction : resources/styles/leezr/_lz27.scss) */
-.lz27-modules__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+/* the control-centre band : brand-tinted, the dot grid of the signature fading in on the right */
+.lz27-board { position: relative; display: grid; align-items: center; gap: 1.25rem 2.5rem; grid-template-columns: repeat(3, minmax(0, max-content)) 1fr; overflow: hidden; padding: 1.5rem 1.75rem; border: 1px solid rgba(var(--v-theme-primary), 0.18); border-radius: 16px; background: linear-gradient(120deg, rgba(var(--v-theme-primary), 0.1), rgba(var(--v-theme-primary), 0.03) 60%, rgb(var(--v-theme-surface))); }
+.lz27-board::after { position: absolute; inset: 0 0 0 55%; background-image: radial-gradient(rgba(var(--v-theme-primary), 0.22) 1.5px, transparent 1.6px); background-size: 14px 14px; content: ""; mask-image: linear-gradient(90deg, transparent, #000 70%); pointer-events: none; }
+.lz27-board__cell { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.25rem; }
+.lz27-board__figure { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); font-size: 2rem; font-variant-numeric: tabular-nums; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.lz27-board__label { color: rgba(var(--v-theme-on-surface), 0.56); font-size: 0.8125rem; }
+.lz27-board__plan { font-size: 1rem; font-weight: 600; }
+.lz27-board__plan::first-letter { text-transform: uppercase; }
+.lz27-board__cta { position: relative; z-index: 1; justify-self: end; }
+@media (max-width: 959px) { .lz27-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lz27-board__cta { grid-column: 1 / -1; justify-self: start; } .lz27-board::after { inset: 0 0 0 40%; } }
+.lz27-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-block-start: 0.375rem; }
+.lz27-rel__label { color: rgba(var(--v-theme-on-surface), 0.56); font-size: 0.75rem; }
+.lz27-rel__node { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem 0.125rem 0.375rem; border-radius: 999px; background: rgba(var(--v-theme-primary), 0.08); color: rgb(var(--v-theme-primary)); font-size: 0.75rem; font-weight: 500; transition: background-color 0.15s ease; }
+.lz27-rel__node:hover { background: rgba(var(--v-theme-primary), 0.16); }
+@media (prefers-reduced-motion: reduce) { .lz27-rel__node { transition: none; } }
 .lz27-modules .lz27-row .module-name-link { font-weight: 600; }
 .lz27-offer :deep(.v-card-title) { font-size: 1rem; font-weight: 600; }
 .lz27-offer__price { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); font-size: 1.125rem; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.01em; }

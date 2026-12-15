@@ -5245,7 +5245,19 @@
         "desc": "In preparation: shown for information, not offered yet."
       }
     },
-    "pricingNoChargeToday": "No extra charge today"
+    "pricingNoChargeToday": "No extra charge today",
+    "board": {
+      "title": "Your Leezr environment",
+      "inService": "in service | in service | in service",
+      "toConfigure": "to configure",
+      "allSet": "all configured",
+      "resume": "Resume: {name}",
+      "plan": "Your plan",
+      "included": "{n} included in your plan",
+      "paid": "no paid option | {n} paid option | {n} paid options",
+      "feeds": "Feeds",
+      "needs": "Relies on"
+    }
   },
   "contactSales": {
     "title": "Premium module",

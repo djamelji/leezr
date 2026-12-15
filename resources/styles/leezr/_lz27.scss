@@ -91,6 +91,8 @@
   &--done::before { border-color: rgb(var(--v-theme-success)); background: rgb(var(--v-theme-success)); }
   &--todo { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
   &--todo::before { border-color: rgb(var(--v-theme-warning)); background: transparent; }
+  // a status never rests on the dot alone : the word carries the semantic colour when it needs attention
+  &--warn-text { color: rgb(var(--v-theme-warning)); }
   &--off::before { border-color: var(--lz27-line-strong); background: transparent; }
   &--brand::before { border-color: rgb(var(--v-theme-primary)); background: rgb(var(--v-theme-primary)); }
   &--brand-ring::before { border-color: rgb(var(--v-theme-primary)); background: transparent; box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.16); }
@@ -150,3 +152,12 @@
 @media (prefers-reduced-motion: reduce) {
   .lz27 .lz27-row { transition: none; }
 }
+
+// narrow screens : glyph + text on the first line, the actions under the text (never squeezing the name)
+@media (max-width: 599px) {
+  .lz27 .lz27-row { grid-template-columns: auto minmax(0, 1fr); }
+  .lz27 .lz27-row > :last-child:not(:nth-child(2)) { grid-column: 2; justify-self: start; }
+  .lz27 .lz27-row .text-truncate { white-space: normal !important; }
+}
+
+.lz27 .lz27-row button { text-align: start; }
