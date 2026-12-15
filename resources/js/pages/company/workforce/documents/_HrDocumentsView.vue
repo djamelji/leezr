@@ -545,6 +545,7 @@ const activeTab = ref(props.only || 'documents')
               variant="text"
               size="small"
               :title="$t('workforceDocuments.download')"
+              :data-test="`generated-doc-download-${item.id}`"
               @click.stop="downloadDocument(item, { save: true })"
             >
               <VIcon icon="tabler-download" />

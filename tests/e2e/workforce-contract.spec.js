@@ -92,7 +92,12 @@ test('full generation from the employee file: default pre-selected → faithful 
 
   // Génération réelle (PDF + archivage) → réponse serveur (toast). (L'aperçu PDF fidèle est exercé
   // dans le test « library » via l'ouverture d'un vrai PDF.)
-  await genBtn.click()
+  const [genResp] = await Promise.all([
+    page.waitForResponse(r => r.url().includes('/workforce/contract/generate') && r.request().method() === 'POST', { timeout: 20000 }),
+    genBtn.click(),
+  ])
+  const generated = await genResp.json()
+  const generatedId = generated?.id ?? generated?.data?.id
   await expect(page.locator('.v-snackbar, [role="alert"]').first()).toBeVisible({ timeout: 15000 })
 
   // Téléchargement d'un contrat via la route sécurisée → PDF VALIDE (fichier réel).
@@ -101,7 +106,10 @@ test('full generation from the employee file: default pre-selected → faithful 
   await page.locator('[data-test="documents-people-generated-switch"]').click()
   await page.waitForTimeout(1500)
 
-  const dlBtn = page.locator('.v-data-table tbody .tabler-download, .v-data-table tbody [title*="élécharg"], .v-data-table tbody [title*="ownload"]').first()
+  // the document this test generated (never « the first row » : a recipe clone may hold older rows whose file is not
+  // in its isolated storage)
+  expect(generatedId, 'the generation returned the document id').toBeTruthy()
+  const dlBtn = page.locator(`[data-test="generated-doc-download-${generatedId}"]`)
 
   await expect(dlBtn).toBeVisible({ timeout: 8000 })
 
