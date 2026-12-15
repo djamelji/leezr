@@ -5151,9 +5151,9 @@
     "emailLabel": "Votre email",
     "messageLabel": "Votre message (optionnel)",
     "messagePlaceholder": "Décrivez votre besoin...",
-    "submit": "Être contacté",
+    "submit": "Écrire à l'équipe commerciale",
     "viewPlans": "Voir les plans",
-    "sent": "Demande envoyée ! Nous vous recontacterons rapidement.",
+    "sent": "Votre messagerie s'est ouverte avec votre demande préremplie : envoyez-la pour que l'équipe commerciale vous recontacte. Si elle ne s'est pas ouverte, écrivez à contact@leezr.com.",
     "cancel": "Annuler"
   },
   "modulePreview": {
@@ -5249,14 +5249,14 @@
       "valueProposition": "Conformité et traçabilité totale — auditez sans stress"
     },
     "logistics_shipments": {
-      "tagline": "Gérez toutes vos expéditions de A à Z",
+      "tagline": "Planifiez et suivez vos expéditions jusqu'à la livraison",
       "benefits": [
-        "Créez et suivez vos expéditions depuis un tableau de bord unifié",
-        "Assignez automatiquement les chauffeurs et véhicules",
-        "Générez les bons de livraison et preuves de livraison (ePOD)"
+        "Créez vos expéditions avec adresse de départ, adresse de livraison et date prévue",
+        "Assignez chaque expédition à un chauffeur",
+        "Vos chauffeurs font avancer le statut depuis « Mes livraisons » : planifiée, en route, livrée"
       ],
-      "example": "Le dispatcher crée 20 expéditions, les assigne aux chauffeurs disponibles et suit les livraisons en direct sur la carte.",
-      "valueProposition": "Traitez 2x plus d'expéditions avec le même effectif"
+      "example": "Le dispatcher crée les expéditions du lendemain, les assigne aux chauffeurs, puis voit lesquelles sont en route ou livrées.",
+      "valueProposition": "Toutes vos expéditions et leur statut au même endroit"
     },
     "logistics_tracking": {
       "tagline": "Suivez vos livraisons et véhicules en temps réel",
@@ -6318,7 +6318,13 @@
     },
     "addonSeatPricing": "Gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois",
     "addonsFolded": "{n} options payantes disponibles — {selected} choisie(s)",
-    "billingIdentityRequired": "Votre offre se paie dès aujourd'hui : indiquez l'adresse de facturation (rue, code postal, ville)."
+    "billingIdentityRequired": "Votre offre se paie dès aujourd'hui : indiquez l'adresse de facturation (rue, code postal, ville).",
+    "addonRequires": "Active aussi : {modules} (payant, ajouté au total)",
+    "addonNeededBy": "Nécessaire à : {modules}",
+    "includedWithTrade": "Inclus avec votre métier : {modules}",
+    "included": "Inclus",
+    "neededFor": "nécessaire à {modules}",
+    "checkoutPending": "Votre compte est créé. Le service de paiement n'a pas répondu : rien n'a été prélevé. Reprenez l'enregistrement de votre moyen de paiement depuis la facturation."
   },
   "onboarding": {
     "title": "Intégration du collaborateur",
@@ -6375,7 +6381,7 @@
     "startFree": "Commencer gratuitement",
     "goToDashboard": "Aller au tableau de bord",
     "heroTitle": "Gérez votre entreprise.\nSimplement. Professionnellement.",
-    "heroSubtitle": "Votre équipe, ses contrats, ses horaires, ses documents et vos opérations — au même endroit, avec les règles du droit du travail appliquées pour vous.",
+    "heroSubtitle": "Votre équipe, ses contrats, ses horaires, ses documents et vos opérations — au même endroit.",
     "allInOne": "Tout-en-un",
     "everythingYouNeed": "Tout ce dont vous avez besoin pour gérer votre entreprise",
     "stopJuggling": "Arrêtez de jongler entre les outils. Un seul espace de travail pour gérer votre quotidien, votre équipe et votre croissance.",
@@ -6393,7 +6399,7 @@
     "growWithConfidenceDesc": "Ajoutez des membres, des établissements et des fonctionnalités au fur et à mesure que votre entreprise se développe.",
     "forEveryIndustry": "Pour chaque secteur d'activité",
     "builtForRealBusinesses": "Conçu pour les vraies entreprises",
-    "builtForRealDesc": "Aujourd'hui pour les entreprises de transport et de livraison, et pour les sociétés de services. D'autres métiers arrivent.",
+    "builtForRealDesc": "Aujourd'hui pour les métiers ci-dessous. D'autres arrivent.",
     "deliveryLogistics": "Livraison et logistique",
     "beautyWellness": "Beauté et bien-être",
     "retailCommerce": "Commerce et distribution",
@@ -6410,10 +6416,12 @@
     "designedForGrowth": "Conçu pour la croissance",
     "designedForGrowthDesc": "Commencez petit et grandissez. Ajoutez des personnes, des fonctionnalités et des sites sans repartir de zéro.",
     "readyToTakeControl": "Prêt à prendre le contrôle de votre entreprise ?",
-    "createInMinutes": "Créez votre espace de travail en quelques minutes. Aucune carte bancaire requise.",
+    "createInMinutes": "Créez votre espace de travail en quelques minutes.",
     "createYourWorkspace": "Créer votre espace de travail",
     "allRightsReserved": "Tous droits réservés.",
-    "privacy": "Confidentialité"
+    "privacy": "Confidentialité",
+    "freePlanNoCard": "L'offre {plan} est gratuite, sans carte bancaire.",
+    "trialNoCard": "Essai gratuit sans carte bancaire."
   },
   "errorPage": {
     "pageNotFound": "Page introuvable",

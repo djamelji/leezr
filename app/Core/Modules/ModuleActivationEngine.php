@@ -546,7 +546,7 @@ class ModuleActivationEngine
     }
 
     /** ADR-970.3 — the feature's displayed name (Platform override, then manifest), never the technical key in a message. */
-    private static function label(string $key): string
+    public static function label(string $key): string
     {
         $pm = PlatformModule::where('key', $key)->first(['display_name_override', 'name']);
 

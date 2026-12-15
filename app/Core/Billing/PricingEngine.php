@@ -366,26 +366,20 @@ class PricingEngine
             );
         }
 
-        // Addons
-        foreach ($addonModuleKeys as $moduleKey) {
+        // Addons — MF-3A (R-004, R-047) : what the activation WILL bill, i.e. the dependency closure of the selection (the
+        // same resolver as ModuleActivationEngine::enable), each module once, the requirements marked as such
+        foreach (\App\Core\Modules\SignupOffer::billed($planKey, $addonModuleKeys) as $moduleKey => $amount) {
             $module = PlatformModule::where('key', $moduleKey)->first();
-            if (! $module) {
-                continue;
-            }
-
-            $amount = ModuleQuoteCalculator::computeAmount($module, $planKey);
             if ($interval === 'yearly') {
                 $amount *= 12;
             }
-
-            if ($amount > 0) {
-                $lines[] = new PriceLine(
-                    type: 'addon',
-                    description: $desc->addon($module->display_name_override ?? $moduleKey),
-                    unitAmount: $amount,
-                    moduleKey: $moduleKey,
-                );
-            }
+            $lines[] = new PriceLine(
+                type: 'addon',
+                description: $desc->addon($module->display_name_override ?? $moduleKey),
+                unitAmount: $amount,
+                moduleKey: $moduleKey,
+                metadata: in_array($moduleKey, $addonModuleKeys, true) ? null : ['required' => true],
+            );
         }
 
         // Coupon

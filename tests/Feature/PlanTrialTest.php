@@ -34,6 +34,7 @@ use Tests\TestCase;
 class PlanTrialTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\AcceptsQuotedTerms;
 
     private PlatformUser $admin;
 
@@ -354,6 +355,7 @@ class PlanTrialTest extends TestCase
             companyName: 'Abuse Co 2',
             planKey: 'pro',
             jobdomainKey: 'logistique',
+            quoteHash: $this->signupQuoteHash('logistique', 'pro'),
         );
 
         $gateway = $this->mock(\App\Core\Billing\PaymentGatewayManager::class);
@@ -387,6 +389,7 @@ class PlanTrialTest extends TestCase
             companyName: 'Notify Trial Co',
             planKey: 'pro',
             jobdomainKey: 'logistique',
+            quoteHash: $this->signupQuoteHash('logistique', 'pro'),
         );
 
         $gateway = $this->mock(\App\Core\Billing\PaymentGatewayManager::class);

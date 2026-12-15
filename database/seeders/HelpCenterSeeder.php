@@ -79,7 +79,7 @@ class HelpCenterSeeder extends Seeder
                     'excerpt' => $articleData['excerpt'],
                     'content' => $articleData['content'],
                     'audience' => $audience,
-                    'is_published' => true,
+                    'is_published' => $articleData['is_published'] ?? true, // MF-3A : a withdrawn promise stays unpublished
                     'sort_order' => $articleSort,
                 ]);
             }

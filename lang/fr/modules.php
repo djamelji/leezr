@@ -16,6 +16,21 @@ return [
     // ADR-964.5 (R16) — a paid activation is a billing act
     'billing_permission_required' => 'Cette option est payante : son activation engage une dépense de l\'entreprise et demande le droit « Gérer la facturation ». Demandez-la à une personne qui le possède.',
     // ADR-970.3 — activation / deactivation refusals in the person's language, naming the feature (never a technical key)
+    // MF-3A — server-side financial consent of a paid activation (quote fingerprint)
+    'consent' => [
+        'quote_required' => 'Cette activation a un coût : confirmez d\'abord son devis.',
+        'quote_changed' => 'Le prix de cette activation a changé depuis le devis affiché. Rien n\'a été activé ni facturé : vérifiez le nouveau devis.',
+    ],
+    // MF-3A — signup offer : one commercial authority, consent to every paid term, no silent refusal
+    'signup' => [
+        'unavailable' => 'L\'option « :module » n\'est pas proposée à l\'inscription pour ce métier et cette offre.',
+        'plan_required' => 'L\'option « :module » demande une offre supérieure.',
+        'market_not_ready' => 'L\'option « :module » n\'est pas encore disponible dans votre pays.',
+        'paid_requirement_not_chosen' => 'L\'option « :required_by » a besoin de « :module », qui est payante : cochez-la aussi pour accepter son prix.',
+        'quote_changed' => 'Les conditions de votre inscription ont changé depuis leur affichage. Vérifiez le nouveau récapitulatif avant de confirmer.',
+        'quote_required' => 'Confirmez le récapitulatif de votre inscription avant de la valider.',
+        'activation_refused' => 'L\'option « :module » n\'a pas pu être activée : :reason Rien n\'a été créé.',
+    ],
     'activation' => [
         'not_available' => 'La fonctionnalité « :module » n\'est pas disponible actuellement.',
         'not_commercialisable' => 'La fonctionnalité « :module » n\'est pas proposée à l\'achat pour le moment.',

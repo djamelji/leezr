@@ -21,6 +21,7 @@ use Tests\TestCase;
  */
 class Adr851RegistrationCouponTest extends TestCase
 {
+    use \Tests\Support\AcceptsQuotedTerms;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -40,9 +41,9 @@ class Adr851RegistrationCouponTest extends TestCase
 
     private function register(string $email, ?string $code, string $plan = 'pro', string $interval = 'monthly')
     {
-        return $this->postJson('/api/register', array_filter(['first_name' => 'R', 'last_name' => 'U', 'email' => $email, 'password' => 'P@ssw0rd!Strong',
+        return $this->postJson('/api/register', $this->withAcceptedTerms(array_filter(['first_name' => 'R', 'last_name' => 'U', 'email' => $email, 'password' => 'P@ssw0rd!Strong',
             'password_confirmation' => 'P@ssw0rd!Strong', 'company_name' => 'Promo '.$email, 'jobdomain_key' => 'logistique', 'plan_key' => $plan,
-            'billing_interval' => $interval, 'dynamic_fields' => ['siret' => '12345678901234'], 'coupon_code' => $code]));
+            'billing_interval' => $interval, 'dynamic_fields' => ['siret' => '12345678901234'], 'coupon_code' => $code])));
     }
 
     public function test_a_valid_code_is_attached_to_the_new_subscription_case_insensitively(): void

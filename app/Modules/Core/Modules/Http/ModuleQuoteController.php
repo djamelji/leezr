@@ -26,6 +26,7 @@ class ModuleQuoteController
         $validated = $request->validate([
             'keys' => ['required', 'array', 'min:1'],
             'keys.*' => ['required', 'string'],
+            'effective_at' => ['nullable', 'date'], // MF-3A : the terms of an activation on a chosen date
         ]);
 
         try {
@@ -82,6 +83,11 @@ class ModuleQuoteController
             'tax_amount' => $taxAmount,
             'total_ttc' => $totalTtc,
             'tax_mode' => $policy->tax_mode ?? 'exclusive',
+            // MF-3A — the consent the activation of the requested module (first key) will require : its terms and their hash
+            // (null when it costs nothing) ; sent back with the activation, recomputed and compared under the spend lock
+            'terms' => $terms = \App\Core\Billing\SpendIntents\ModuleSpendQuote::terms($company, $validated['keys'][0],
+                isset($validated['effective_at']) ? \Carbon\CarbonImmutable::parse($validated['effective_at']) : null),
+            'quote_hash' => $terms['hash'] ?? null,
             'already_invoiced' => $alreadyInvoiced,
             'grace_period' => $gracePeriod,
             // ADR-951 / 952 : what blocks a PAID activation, said in the purchase dialog (the enable call refuses the same)

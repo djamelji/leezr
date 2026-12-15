@@ -39,8 +39,14 @@ class ModuleLifecycleController
             && ! $request->user()?->hasCompanyPermission($company, 'billing.manage')) {
             return response()->json(['message' => __('modules.billing_permission_required'), 'code' => 'billing_permission_required'], 403);
         }
-        $result = \App\Core\Modules\ModuleLifecycle::scheduleActivation($company, $key,
-            \Carbon\CarbonImmutable::parse($request->input('effective_at')), $request->user()->id);
+        // MF-3A — the scheduled terms (recurring prices, effective date) are consented like an immediate activation ; a
+        // price that changes before the date fails the intent (P3 « price_changed »), never billed silently
+        $at = \Carbon\CarbonImmutable::parse($request->input('effective_at'));
+        if ($at->gt(now()) && ! \App\Core\Modules\ModuleGate::isActive($company, $key) && ! \App\Core\Modules\ModuleActivationEngine::enableRefusal($company, $key)
+            && ($consent = \App\Core\Billing\SpendIntents\ModuleSpendQuote::consentRefusal($company, $key, $request->input('quote_hash'), $at))) {
+            return response()->json($consent, 409);
+        }
+        $result = \App\Core\Modules\ModuleLifecycle::scheduleActivation($company, $key, $at, $request->user()->id);
         if ($result['success']) {
             $this->publishDomainEvent('modules.changed', $company->id, ['action' => 'module_lifecycle_scheduled', 'module_key' => $key]);
             app(AuditLogger::class)->logCompany($company->id, AuditAction::MODULE_LIFECYCLE_SCHEDULED, 'module', $key,

@@ -24,6 +24,7 @@ use Tests\TestCase;
  */
 class Adr809LogisticsSignupTest extends TestCase
 {
+    use \Tests\Support\AcceptsQuotedTerms;
     use \Tests\Support\PublishesStartingLibrary;
 
     use RefreshDatabase;
@@ -50,8 +51,8 @@ class Adr809LogisticsSignupTest extends TestCase
     {
         $this->app['auth']->forgetGuards();
         $this->app['auth']->setDefaultDriver('web'); // the previous request's guard must not leak (ADR-801.1)
-        $id = $this->postJson('/api/register', ['first_name' => 'R', 'last_name' => 'U', 'email' => $email, 'password' => 'P@ssw0rd!Strong',
-            'password_confirmation' => 'P@ssw0rd!Strong', 'company_name' => 'Reg '.$email, 'jobdomain_key' => $jobdomain, 'plan_key' => 'starter'] + ($jobdomain === 'logistique' ? ['dynamic_fields' => ['siret' => '12345678901234']] : []))->assertCreated()->json('company.id');
+        $id = $this->postJson('/api/register', $this->withAcceptedTerms(['first_name' => 'R', 'last_name' => 'U', 'email' => $email, 'password' => 'P@ssw0rd!Strong',
+            'password_confirmation' => 'P@ssw0rd!Strong', 'company_name' => 'Reg '.$email, 'jobdomain_key' => $jobdomain, 'plan_key' => 'starter'] + ($jobdomain === 'logistique' ? ['dynamic_fields' => ['siret' => '12345678901234']] : [])))->assertCreated()->json('company.id');
 
         return Company::findOrFail($id);
     }
@@ -137,8 +138,8 @@ class Adr809LogisticsSignupTest extends TestCase
         Jobdomain::create(['key' => 'other809', 'label' => 'Autre', 'is_active' => true, 'default_modules' => ['core.members'],
             'default_roles' => ['owner' => ['name' => 'Owner', 'is_administrative' => true, 'bundles' => ['members.team_management']]]]);
         // Logistics Only : a jobdomain not offered for sign-up is refused server-side ; Platform opens it explicitly.
-        $this->postJson('/api/register', ['first_name' => 'R', 'last_name' => 'U', 'email' => 'refused809@example.test', 'password' => 'P@ssw0rd!Strong',
-            'password_confirmation' => 'P@ssw0rd!Strong', 'company_name' => 'Refused', 'jobdomain_key' => 'other809', 'plan_key' => 'starter'])->assertStatus(422)->assertJsonValidationErrors('jobdomain_key');
+        $this->postJson('/api/register', $this->withAcceptedTerms(['first_name' => 'R', 'last_name' => 'U', 'email' => 'refused809@example.test', 'password' => 'P@ssw0rd!Strong',
+            'password_confirmation' => 'P@ssw0rd!Strong', 'company_name' => 'Refused', 'jobdomain_key' => 'other809', 'plan_key' => 'starter']))->assertStatus(422)->assertJsonValidationErrors('jobdomain_key');
         Jobdomain::where('key', 'other809')->update(['signup_available' => true]);
         $o = $this->register('owner809c@example.test', 'other809');
         $this->assertSame(0, PresetApplication::where('company_id', $o->id)->count());

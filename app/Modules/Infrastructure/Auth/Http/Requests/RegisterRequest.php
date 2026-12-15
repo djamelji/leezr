@@ -45,6 +45,7 @@ class RegisterRequest extends FormRequest
             'dynamic_fields.*' => ['sometimes', 'nullable', 'string', 'max:500'],
             'addon_keys' => ['sometimes', 'array'],
             'addon_keys.*' => ['string', 'max:100'],
+            'quote_hash' => ['nullable', 'string', 'size:64'], // MF-3A — the accepted terms (estimate fingerprint)
             'billing_same_as_company' => ['sometimes', 'boolean'],
             'coupon_code' => ['nullable', 'string', 'max:50'],
             'funnel_id' => ['nullable', 'uuid'], // ADR-849 : journey id of the public registration funnel

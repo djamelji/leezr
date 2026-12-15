@@ -28,6 +28,7 @@ use Tests\TestCase;
 class TrialConversionE2ETest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\AcceptsQuotedTerms;
 
     protected function setUp(): void
     {
@@ -51,6 +52,7 @@ class TrialConversionE2ETest extends TestCase
             jobdomainKey: 'logistique',
             planKey: $planKey,
             billingInterval: 'monthly',
+            quoteHash: $this->signupQuoteHash('logistique', $planKey),
         ));
 
         $subscription = Subscription::where('company_id', $result->company->id)

@@ -94,6 +94,10 @@ class CompanyModuleController
         // Billing Lot 6a : the amount checked is what the activation WILL invoice (module + paid requires not active yet,
         // prorata, interval, tax mode — AddonBillingListener's own computation), re-decided here under the spend lock.
         $company = \App\Core\Models\Company::whereKey($company->id)->firstOrFail();
+        // MF-3A — the commercial authority speaks first : a module that cannot be sold is refused as such, never as a payment
+        if ($engineRefusal = ModuleActivationEngine::enableRefusal($company, $key)) {
+            return response()->json($engineRefusal['data'], $engineRefusal['status']);
+        }
         $ttc = \App\Core\Billing\DeferredPaymentPolicy::moduleActivationExposure($company, $key);
         // ADR-964.5 (R16) — a PAID activation spends (wallet, invoice, deferred charge) : a billing act, like /settle —
         // modules.manage alone does not let a member commit the company's money
@@ -103,6 +107,11 @@ class CompanyModuleController
         if ($ttc > 0
             && ($refusal = \App\Core\Billing\PaidActivationGate::refusal($company, $ttc)) !== null) {
             return response()->json(['message' => __('modules.'.$refusal['code']), ...$refusal], 422);
+        }
+        // MF-3A — strict server-side consent : an activation that costs anything (now or at renewal) carries the hash of the
+        // quote accepted ; recomputed here under the spend lock, a missing or different one is refused (nothing done)
+        if (($consent = \App\Core\Billing\SpendIntents\ModuleSpendQuote::consentRefusal($company, $key, $request->input('quote_hash')))) {
+            return response()->json($consent, 409);
         }
         $result = $ttc > 0 ? $this->viaWalletSettlement($request, $company, $key, $ttc) : null;
         $result ??= ModuleActivationEngine::enable($company, $key);

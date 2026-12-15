@@ -2,6 +2,7 @@
 import NavbarThemeSwitcher from '@/layouts/components/NavbarThemeSwitcher.vue'
 import { useAppName } from '@/composables/useAppName'
 import { useAuthStore } from '@/core/stores/auth'
+import { $api } from '@/utils/api'
 
 definePage({
   meta: {
@@ -49,11 +50,26 @@ const capabilities = computed(() => [
   },
 ])
 
-const industries = computed(() => [
-  // ADR-962.4 (B3) — only the trades Leezr actually serves today (one per published job domain)
-  { icon: 'tabler-truck-delivery', label: t('landing.deliveryLogistics') },
-  { icon: 'tabler-tools', label: t('landing.serviceCompanies') },
-])
+// MF-3A (R-013, R-050) — the public promises follow the real offer : the trades open to signup (published JobDomains),
+// and « no credit card » only where it is true (a free plan, or a trial that does not ask for a payment method)
+const offer = ref({ plans: [], jobdomains: [], billing_policy: {} })
+
+onMounted(async () => {
+  try { offer.value = await $api('/public/plans') }
+  catch { /* the page stays readable without the offer */ }
+})
+
+const industries = computed(() => offer.value.jobdomains.map(jd => jd.key === 'logistique'
+  ? { icon: 'tabler-truck-delivery', label: t('landing.deliveryLogistics') }
+  : { icon: 'tabler-building-store', label: jd.label }))
+
+const noCardLine = computed(() => {
+  const free = offer.value.plans.find(p => !p.price_monthly && !p.price_yearly)
+  if (free) return t('landing.freePlanNoCard', { plan: free.name })
+  const trial = offer.value.plans.some(p => p.trial_days > 0)
+
+  return trial && offer.value.billing_policy?.trial_requires_payment_method === false ? t('landing.trialNoCard') : ''
+})
 
 const reasons = computed(() => [
   {
@@ -324,6 +340,9 @@ const reasons = computed(() => [
         </h2>
         <p class="text-h6 text-medium-emphasis mb-8 mx-auto" style="max-inline-size: 480px;">
           {{ t('landing.createInMinutes') }}
+          <template v-if="noCardLine">
+            {{ noCardLine }}
+          </template>
         </p>
         <VBtn
           color="primary"

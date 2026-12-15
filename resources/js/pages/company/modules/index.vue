@@ -574,7 +574,7 @@ const confirmQuoteEnable = async () => {
     return
   }
   if (quoteModuleKey.value) {
-    await doToggle(quoteModuleKey.value, false)
+    await doToggle(quoteModuleKey.value, false, false, null, quoteData.value?.quote_hash ?? null)
   }
 }
 
@@ -594,7 +594,7 @@ const cancelLifecycle = async mod => {
   }
 }
 
-const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = null) => {
+const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = null, quoteHash = null) => {
   togglingKey.value = key
   errorMessage.value = ''
 
@@ -611,7 +611,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
         : t('companyModules.deactivatedSuccess', { module: label }), 'success')
     }
     else {
-      await moduleStore.enableModule(key)
+      await moduleStore.enableModule(key, quoteHash)
       toast(t('companyModules.activatedSuccess', { module: label }), 'success')
       // ADR-803 : un module configurable enchaîne sur son assistant (qui peut faire quoi, réglages, confirmation).
       const enabled = moduleStore.modules.find(m => m.key === key)
@@ -620,6 +620,11 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
   }
   catch (error) {
     errorMessage.value = error?.data?.message || t('companyModules.failedToToggle')
+
+    // MF-3A — the price changed since the quote (or none was accepted) : nothing was activated nor billed ; the new quote
+    // is shown again, to be accepted or not
+    if (!isCurrentlyEnabled && ['quote_changed', 'quote_required'].includes(error?.data?.code) && mod)
+      await activateModule(mod)
   }
   finally {
     togglingKey.value = null
@@ -1907,9 +1912,10 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
             </VChip>
           </div>
 
+          <!-- MF-3A (R-053) — a mailto only OPENS the person's email app : never « sent » -->
           <VAlert
             v-if="contactSent"
-            type="success"
+            type="info"
             variant="tonal"
             class="mb-4"
           >

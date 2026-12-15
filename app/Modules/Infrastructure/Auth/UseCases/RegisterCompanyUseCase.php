@@ -16,6 +16,7 @@ use App\Core\Companies\CompanyProvisioner;
 use App\Core\Fields\CompanyCreationFields;
 use Illuminate\Validation\ValidationException;
 use App\Core\Modules\ModuleActivationEngine;
+use App\Core\Modules\SignupOffer;
 use App\Core\Markets\Market;
 use App\Core\Notifications\NotificationDispatcher;
 use App\Core\Models\Company;
@@ -94,6 +95,19 @@ class RegisterCompanyUseCase
             $preCoupon = $check['coupon'];
         }
 
+        // MF-3A (R-004, R-047) — every check BEFORE anything is created : the options must be offered by the commercial
+        // authority (with their paid requirements chosen), and a paid signup must carry the fingerprint of the very terms
+        // the summary showed (plan, cycle, options, requirements, amounts, tax, coupon) — different terms are refused, never
+        // billed. A free signup (nothing billed) needs no financial confirmation.
+        $marketKey = CompanyProvisioner::resolveMarketKey($data->marketKey);
+        if ($data->addonKeys !== [] && ($refusal = SignupOffer::refusal($data->jobdomainKey, $planKey, $data->addonKeys, $marketKey)) !== null) {
+            throw ValidationException::withMessages(['addon_keys' => [SignupOffer::refusalMessage($refusal)]]);
+        }
+        $quote = $plan ? SignupOffer::quote($data->jobdomainKey, $planKey, $interval, (string) $marketKey, $data->addonKeys, $preCoupon) : null;
+        if ($quote && $quote['breakdown']->total > 0 && ! hash_equals($quote['hash'], (string) $data->quoteHash)) {
+            throw ValidationException::withMessages(['quote_hash' => [__($data->quoteHash ? 'modules.signup.quote_changed' : 'modules.signup.quote_required')]]);
+        }
+
         $result = DB::transaction(function () use ($data, $checkedFields, $planKey, $plan, $isFree, $hasTrial, $interval, $preCoupon) {
             $user = User::create([
                 'first_name' => $data->firstName,
@@ -115,8 +129,14 @@ class RegisterCompanyUseCase
             CompanyProvisioner::applyIdentity($company, $data->legalStatusKey, $checkedFields['values'], $data->billingSameAsCompany);
 
             // ADR-300: Activate selected addon modules at registration
+            // MF-3A — a refusal is never silent : it cancels the whole registration (nothing created, nothing billed)
             foreach ($data->addonKeys as $addonKey) {
-                ModuleActivationEngine::enable($company, $addonKey);
+                $enabled = ModuleActivationEngine::enable($company, $addonKey);
+                if (! $enabled['success']) {
+                    throw ValidationException::withMessages(['addon_keys' => [__('modules.signup.activation_refused', [
+                        'module' => ModuleActivationEngine::label($addonKey), 'reason' => $enabled['data']['message'] ?? '']),
+                    ]]);
+                }
             }
 
             // ADR-918 : the confirmed convention and its presets, AFTER the modules the client chose (same step as the
@@ -197,6 +217,7 @@ class RegisterCompanyUseCase
         // After transaction: paid plan → collect payment method
         // ADR-303: trial_requires_payment_method governs whether we ask for PM during trial
         $checkout = null;
+        $checkoutPending = false;
         if (! $isFree) {
             $policy = PlatformBillingPolicy::instance();
             $skipCheckout = $hasTrial && ! $policy->trial_requires_payment_method;
@@ -204,12 +225,21 @@ class RegisterCompanyUseCase
             // ADR-964.1 — a free trial is never charged before its end (the « immediate » trial charge was retired) : the
             // first invoice is the canonical renewal at the end of the trial
 
+            // MF-3A — the account and the company are committed : a provider failure here must not leave a half-answered
+            // registration (500, not signed in). Nothing was charged ; the checkout is idempotent (ADR-962.89, Stripe
+            // idempotency key), so the company resumes it from its billing page (POST /billing/checkout) without double billing.
             if (! $skipCheckout) {
-                $checkout = $this->gateway->driver()->createCheckout(
-                    $result->company,
-                    $planKey,
-                    $interval,
-                );
+                try {
+                    $checkout = $this->gateway->driver()->createCheckout(
+                        $result->company,
+                        $planKey,
+                        $interval,
+                    );
+                } catch (\Throwable $e) {
+                    $checkoutPending = true;
+                    \Illuminate\Support\Facades\Log::channel('billing')->error('Registration checkout failed — resumable from billing', [
+                        'company_id' => $result->company->id, 'error' => $e->getMessage()]);
+                }
             }
 
             // ADR-320 / ADR-851 : createCheckout may create a NEW current subscription (paid plan without trial, or a trial
@@ -248,6 +278,6 @@ class RegisterCompanyUseCase
             ['actorId' => $result->user->id, 'metadata' => ['email' => $result->user->email]],
         );
 
-        return new RegisterCompanyResult($result->user, $result->company, $checkout);
+        return new RegisterCompanyResult($result->user, $result->company, $checkout, $checkoutPending);
     }
 }

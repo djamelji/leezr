@@ -37,7 +37,7 @@ class JobdomainRegistry
         return [
             'logistique' => [
                 'label' => 'Logistique',
-                'description' => 'Transport, fleet management, dispatch',
+                'description' => 'Transport, delivery, shipments', // MF-3A (R-046) : no fleet management is sold
                 'landing_route' => '/',
                 'nav_profile' => 'logistique',
                 'default_modules' => ['core.theme', 'core.members', 'core.settings', 'core.documents', 'logistics_shipments', 'core.documentation'],

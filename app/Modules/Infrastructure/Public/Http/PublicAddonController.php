@@ -6,8 +6,7 @@ use App\Core\Jobdomains\Jobdomain;
 use App\Core\Markets\Market;
 use App\Core\Modules\ModuleRegistry;
 use App\Core\Modules\PlatformModule;
-use App\Core\Modules\Pricing\ModuleQuoteCalculator;
-use App\Core\Plans\PlanRegistry;
+use App\Core\Modules\SignupOffer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -20,9 +19,7 @@ class PublicAddonController extends Controller
     /**
      * GET /api/public/addons?jobdomain={key}&plan={key}&market={key}
      *
-     * Returns modules with addon_pricing that are available for the given
-     * (jobdomain, plan) combination. Excludes modules already included
-     * in the jobdomain's default_modules.
+     * Returns the modules a company of this (jobdomain, plan) can subscribe to at signup (SignupOffer).
      */
     public function index(Request $request): JsonResponse
     {
@@ -43,51 +40,21 @@ class PublicAddonController extends Controller
             return response()->json(['addons' => [], 'currency' => 'EUR']);
         }
 
-        $defaultModules = $jobdomain->default_modules ?? [];
+        // MF-3A (R-004, R-046) — the SAME commercial authority as the company catalogue (ModuleCommercialPolicy, through
+        // SignupOffer) : a preview, internal, unlisted or unpriced module is never offered ; each option says the paid
+        // modules its activation also activates and bills
+        $definitions = ModuleRegistry::definitions();
         $addons = [];
-
-        foreach (ModuleRegistry::forScope('company') as $key => $manifest) {
-            // Skip core/internal modules
-            if (in_array($manifest->type, ['core', 'internal'], true)) {
-                continue;
-            }
-
-            // Skip modules already included in jobdomain defaults
-            if (in_array($key, $defaultModules, true)) {
-                continue;
-            }
-
-            // Plan check
-            if ($manifest->minPlan !== null) {
-                if (! PlanRegistry::meetsRequirement($planKey, $manifest->minPlan)) {
-                    continue;
-                }
-            }
-
-            // Jobdomain compatibility
-            if ($manifest->compatibleJobdomains !== null) {
-                if (! in_array($jobdomainKey, $manifest->compatibleJobdomains, true)) {
-                    continue;
-                }
-            }
-
-            // Must have addon_pricing and be globally enabled
-            $pm = PlatformModule::where('key', $key)
-                ->where('is_enabled_globally', true)
-                ->first();
-
-            if (! $pm || $pm->addon_pricing === null) {
-                continue;
-            }
-
-            $amount = ModuleQuoteCalculator::computeAmount($pm, $planKey);
-
+        foreach (SignupOffer::offered($jobdomain, (string) $planKey) as $offer) {
+            $manifest = $definitions[$offer['key']];
+            $pm = PlatformModule::where('key', $offer['key'])->first();
             $addons[] = [
-                'key' => $key,
+                'key' => $offer['key'],
                 'name' => $pm->display_name_override ?? $manifest->name,
                 'description' => $manifest->description ?? '',
-                'price' => $amount,
+                'price' => $offer['amount'],
                 'icon' => $manifest->iconRef ?? null,
+                'requires' => $offer['paid_requires'],
                 // ADR-951 — a per-employee price is SAID (« gratuit jusqu'à N salariés, puis X € ») : 0 € today is not free forever
                 'seat_pricing' => self::seatPricing((array) $pm->addon_pricing, (string) $planKey),
             ];

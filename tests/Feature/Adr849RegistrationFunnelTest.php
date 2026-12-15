@@ -25,6 +25,7 @@ use Tests\TestCase;
  */
 class Adr849RegistrationFunnelTest extends TestCase
 {
+    use \Tests\Support\AcceptsQuotedTerms;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -72,9 +73,9 @@ class Adr849RegistrationFunnelTest extends TestCase
         foreach (['started', 'industry', 'plan', 'addons', 'company', 'account'] as $step) {
             $this->track($id, $step)->assertOk();
         }
-        $companyId = $this->postJson('/api/register', ['first_name' => 'R', 'last_name' => 'U', 'email' => 'funnel@example.test', 'password' => 'P@ssw0rd!Strong',
+        $companyId = $this->postJson('/api/register', $this->withAcceptedTerms(['first_name' => 'R', 'last_name' => 'U', 'email' => 'funnel@example.test', 'password' => 'P@ssw0rd!Strong',
             'password_confirmation' => 'P@ssw0rd!Strong', 'company_name' => 'Funnel SA', 'jobdomain_key' => 'logistique', 'dynamic_fields' => ['siret' => '12345678901234'],
-            'funnel_id' => $id])->assertCreated()->json('company.id');
+            'funnel_id' => $id]))->assertCreated()->json('company.id');
 
         $done = RegistrationFunnelEvent::where('funnel_id', $id)->where('step', 'completed')->firstOrFail();
         $this->assertSame($companyId, $done->company_id);

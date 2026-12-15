@@ -16,6 +16,21 @@ return [
     // ADR-964.5 (R16) — a paid activation is a billing act
     'billing_permission_required' => 'This option is paid: activating it commits a company expense and requires the « Manage billing » permission. Ask someone who has it.',
     // ADR-970.3 — activation / deactivation refusals in the person's language, naming the feature (never a technical key)
+    // MF-3A — server-side financial consent of a paid activation (quote fingerprint)
+    'consent' => [
+        'quote_required' => 'This activation has a cost: confirm its quote first.',
+        'quote_changed' => 'The price of this activation changed since the quote was shown. Nothing was activated or billed: check the new quote.',
+    ],
+    // MF-3A — signup offer : one commercial authority, consent to every paid term, no silent refusal
+    'signup' => [
+        'unavailable' => 'The option “:module” is not offered at signup for this trade and plan.',
+        'plan_required' => 'The option “:module” needs a higher plan.',
+        'market_not_ready' => 'The option “:module” is not available in your country yet.',
+        'paid_requirement_not_chosen' => 'The option “:required_by” needs “:module”, which is paid: tick it too to accept its price.',
+        'quote_changed' => 'The terms of your signup changed since they were shown. Check the new summary before confirming.',
+        'quote_required' => 'Confirm the summary of your signup before submitting it.',
+        'activation_refused' => 'The option “:module” could not be activated: :reason Nothing was created.',
+    ],
     'activation' => [
         'not_available' => 'The « :module » feature is not available at the moment.',
         'not_commercialisable' => 'The « :module » feature is not offered for purchase at the moment.',

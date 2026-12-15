@@ -23,6 +23,7 @@ final class RegisterCompanyData
         public readonly ?int $conventionId = null,   // ADR-918 : the convention the company CONFIRMED at signup
         public readonly bool $conventionConfirmed = false,
         public readonly ?string $conventionScope = null,
+        public readonly ?string $quoteHash = null, // MF-3A : fingerprint of the terms the person accepted (estimate)
     ) {}
 
     public static function fromValidated(array $data): self
@@ -46,6 +47,7 @@ final class RegisterCompanyData
             conventionId: isset($data['convention_collective_id']) ? (int) $data['convention_collective_id'] : null,
             conventionConfirmed: (bool) ($data['convention_confirmed'] ?? false),
             conventionScope: $data['convention_scope'] ?? null,
+            quoteHash: $data['quote_hash'] ?? null,
         );
     }
 }

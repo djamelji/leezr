@@ -92,4 +92,27 @@ readonly class PriceBreakdown
             'coupon' => $this->coupon?->toArray(),
         ];
     }
+
+    /**
+     * MF-3A — canonical fingerprint of the financial terms this breakdown states : every billed line (type, module,
+     * amount, required or chosen), subtotal, tax rate and amount, total, currency and coupon, plus the context the caller
+     * adds (plan, billing cycle, Market…). Wording is excluded : the same terms in another language are the same terms.
+     * The server recomputes it at acceptance ; a difference means the client accepted other terms.
+     */
+    public function fingerprint(array $context = []): string
+    {
+        ksort($context);
+        $terms = [
+            'context' => $context,
+            'lines' => array_map(fn (PriceLine $l) => [$l->type, $l->moduleKey, $l->unitAmount, $l->quantity, (bool) ($l->metadata['required'] ?? false)], $this->lines),
+            'subtotal' => $this->subtotal,
+            'tax_rate_bps' => $this->taxRateBps,
+            'tax_amount' => $this->taxAmount,
+            'total' => $this->total,
+            'currency' => $this->currency,
+            'coupon' => $this->coupon?->code,
+        ];
+
+        return hash('sha256', json_encode($terms, JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION));
+    }
 }

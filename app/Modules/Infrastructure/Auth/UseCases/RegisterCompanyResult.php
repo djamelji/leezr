@@ -12,5 +12,6 @@ final class RegisterCompanyResult
         public readonly User $user,
         public readonly Company $company,
         public readonly ?CheckoutResult $checkout = null,
+        public readonly bool $checkoutPending = false, // MF-3A : the payment provider failed after creation — resumable
     ) {}
 }

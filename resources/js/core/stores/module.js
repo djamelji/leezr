@@ -80,9 +80,11 @@ export const useModuleStore = defineStore('module', {
       return data.modules
     },
 
-    async enableModule(key) {
+    // MF-3A — quoteHash : the fingerprint of the quote accepted (required by the server when the activation costs anything)
+    async enableModule(key, quoteHash = null) {
       const data = await $api(`/modules/${key}/enable`, {
         method: 'PUT',
+        body: quoteHash ? { 'quote_hash': quoteHash } : undefined,
         _silent403: true, // ADR-964.5 (R16) : the page shows the refusal's reason itself (paid option = billing permission)
       })
 
@@ -119,8 +121,8 @@ export const useModuleStore = defineStore('module', {
     },
 
     // P3-c — an activation on a chosen date (the server snapshots the price and re-checks everything then)
-    async scheduleActivation(key, effectiveAt) {
-      const data = await $api(`/modules/${key}/schedule-activation`, { method: 'POST', body: { 'effective_at': effectiveAt } })
+    async scheduleActivation(key, effectiveAt, quoteHash = null) {
+      const data = await $api(`/modules/${key}/schedule-activation`, { method: 'POST', body: { 'effective_at': effectiveAt, ...(quoteHash ? { 'quote_hash': quoteHash } : {}) } })
 
       cacheRemove('features:modules')
       await this.fetchModules()

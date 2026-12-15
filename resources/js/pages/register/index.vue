@@ -185,6 +185,19 @@ watch(siret, v => {
 watch(() => dynamicFieldValues.value.siret, v => { if (v && !(siret.value || '').trim()) siret.value = v })
 
 const selectedAddons = ref([])
+
+// MF-3A (R-047) — an option whose activation also activates a PAID module brings it along, ticked and said (« nécessaire
+// à … ») : nothing is billed that was not shown and accepted. Unticking a needed module unticks what needs it.
+const requiresOf = key => addons.value.find(a => a.key === key)?.requires || []
+
+watch(selectedAddons, (now, before) => {
+  const removed = (before || []).filter(k => !now.includes(k))
+  const kept = now.filter(k => !requiresOf(k).some(r => removed.includes(r)))
+  const next = [...new Set(kept.flatMap(k => [k, ...requiresOf(k)]))]
+  if (next.length !== now.length || next.some(k => !now.includes(k)))
+    selectedAddons.value = next
+})
+
 const billingIsSameAsCompany = ref(true)
 
 const form = ref({
@@ -530,6 +543,7 @@ const handleRegister = async () => {
       addon_keys: selectedAddons.value.length > 0 ? selectedAddons.value : undefined,
       billing_same_as_company: billingIsSameAsCompany.value,
       coupon_code: summaryRef.value?.couponCode || undefined,
+      'quote_hash': summaryRef.value?.quoteHash || undefined, // MF-3A : the terms shown and accepted
     }, funnel.journeyId()) // ADR-849 : journey id of the measured funnel
 
     funnel.finished()
@@ -560,6 +574,15 @@ const handleRegister = async () => {
     runtime.teardown()
     await runtime.boot('company')
     toast(t('register.registrationSuccess'), 'success')
+
+    // MF-3A — the account exists but the payment provider did not answer : nothing was charged, the payment is resumed
+    // from the billing page (idempotent checkout)
+    if (data.checkout_pending) {
+      toast(t('register.checkoutPending'), 'warning')
+      await router.replace({ name: 'company-billing-tab', params: { tab: 'plan' } })
+
+      return
+    }
     await router.replace('/home')
   }
   catch (error) {
@@ -577,6 +600,14 @@ const handleRegister = async () => {
       // Show a friendly summary instead of Laravel's generic "(and N more errors)" — ADR-851 : a promo code refused by
       // the server keeps the person on the summary with the server's reason
       errorMessage.value = errors.value.coupon_code ? errors.value.coupon_code[0] : t('register.pleaseCorrectErrors')
+
+      // MF-3A — refused terms (changed since shown, or an option that cannot be chosen) : said as such, the summary is
+      // recomputed — nothing was created
+      const termsError = errors.value.quote_hash?.[0] || errors.value.addon_keys?.[0]
+      if (termsError) {
+        errorMessage.value = termsError
+        summaryRef.value?.refreshEstimate?.()
+      }
     }
     else {
       errorMessage.value = error?.data?.message || t('auth.registrationFailed')
@@ -1078,6 +1109,8 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               :display-price="displayPrice"
               :has-trial="hasTrial"
               :selected-addons="selectedAddons"
+              :addons="addons"
+              :selected-jobdomain-key="selectedJobdomain"
               :selected-addon-labels="selectedAddonLabels"
               :convention-label="summaryConvention"
               :convention-confirmed="effectiveConfirmed"

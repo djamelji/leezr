@@ -27,6 +27,7 @@ use Tests\TestCase;
  */
 class RegistrationConvergenceTest extends TestCase
 {
+    use \Tests\Support\AcceptsQuotedTerms;
     use RefreshDatabase;
 
     private Company $company;
@@ -205,9 +206,9 @@ class RegistrationConvergenceTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->get('/sanctum/csrf-cookie');
 
-        return $this->postJson('/api/register', ['first_name' => 'Paid', 'last_name' => 'Now', 'email' => 'paid-now@example.test',
+        return $this->postJson('/api/register', $this->withAcceptedTerms(['first_name' => 'Paid', 'last_name' => 'Now', 'email' => 'paid-now@example.test',
             'password' => 'P@ssw0rd!Strong', 'password_confirmation' => 'P@ssw0rd!Strong', 'company_name' => 'Paid Now Co',
-            'jobdomain_key' => 'logistique', 'plan_key' => 'pro', 'billing_same_as_company' => $same, 'dynamic_fields' => ['siret' => '73282932000074'] + $fields]);
+            'jobdomain_key' => 'logistique', 'plan_key' => 'pro', 'billing_same_as_company' => $same, 'dynamic_fields' => ['siret' => '73282932000074'] + $fields]));
     }
 
     public function test_a_paid_plan_without_trial_needs_its_billing_identity_before_anything_is_created(): void

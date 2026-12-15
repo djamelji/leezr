@@ -30,6 +30,7 @@ use Tests\TestCase;
  */
 class BillingLot6bSpendIntentTest extends TestCase
 {
+    use \Tests\Support\AcceptsQuotedTerms;
     use RefreshDatabase;
 
     private Company $company;
@@ -132,7 +133,7 @@ class BillingLot6bSpendIntentTest extends TestCase
         $this->assertFalse($q['payment']['allowed']);
         $this->assertTrue($q['payment']['immediate_available']);
         $this->assertSame(64, strlen($q['payment']['quote_hash']));
-        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertStatus(422);
+        $this->api()->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')])->assertStatus(422);
         $this->assertFalse($this->active('workforce_leave'));
     }
 
@@ -294,7 +295,7 @@ class BillingLot6bSpendIntentTest extends TestCase
     public function test_the_wallet_settlement_is_consumed_before_the_activation(): void
     {
         WalletLedger::credit($this->company, 100000, 'admin_adjustment', description: 'prepaid');
-        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertOk()->assertJsonStructure(['spend_intent_id']);
+        $this->api()->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')])->assertOk()->assertJsonStructure(['spend_intent_id']);
         $intent = BillingSpendIntent::sole();
         $this->assertSame(['wallet', 'fulfilled'], [$intent->settlement, $intent->status]);
         $this->assertSame(0, (int) $intent->invoice->amount_due);
@@ -313,7 +314,7 @@ class BillingLot6bSpendIntentTest extends TestCase
             }
         });
 
-        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertStatus(422)->assertJsonPath('reason', 'wallet_insufficient');
+        $this->api()->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')])->assertStatus(422)->assertJsonPath('reason', 'wallet_insufficient');
         $this->assertFalse($this->active('workforce_leave'));
         $this->assertSame(0, BillingSpendIntent::count());
         $this->assertSame(0, $this->moduleInvoices());
@@ -331,7 +332,7 @@ class BillingLot6bSpendIntentTest extends TestCase
         $q = $api()->getJson('/api/modules/quote?keys[]=workforce_leave')->assertOk()->json('payment');
         $this->assertTrue($q['immediate_available'], 'the quote says a payment is needed (the UI asks for a billing manager)');
         $api()->postJson('/api/modules/workforce_leave/settle', ['quote_hash' => $q['quote_hash']])->assertForbidden();
-        $api()->putJson('/api/modules/workforce_leave/enable')->assertForbidden()->assertJsonPath('code', 'billing_permission_required'); // ADR-964.5 R16 : told why, wallet or not
+        $api()->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')])->assertForbidden()->assertJsonPath('code', 'billing_permission_required'); // ADR-964.5 R16 : told why, wallet or not
         $this->assertFalse($this->active('workforce_leave'));
         $this->assertSame(0, BillingSpendIntent::count());
     }
@@ -449,21 +450,21 @@ class BillingLot6bSpendIntentTest extends TestCase
         $balance = WalletLedger::balance($this->company);
 
         $modulesOnly = $this->memberWith(['modules.manage']);
-        $this->actingAs($modulesOnly)->withHeader('X-Company-Id', $this->company->id)->putJson('/api/modules/workforce_leave/enable')
+        $this->actingAs($modulesOnly)->withHeader('X-Company-Id', $this->company->id)->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')])
             ->assertForbidden()->assertJsonPath('code', 'billing_permission_required');
         $this->assertFalse($this->active('workforce_leave'));
         $this->assertSame(0, BillingSpendIntent::count());
         $this->assertSame($balance, WalletLedger::balance($this->company), 'no money committed');
 
         $both = $this->memberWith(['modules.manage', 'billing.manage']);
-        $this->actingAs($both)->withHeader('X-Company-Id', $this->company->id)->putJson('/api/modules/workforce_leave/enable')->assertOk();
+        $this->actingAs($both)->withHeader('X-Company-Id', $this->company->id)->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')])->assertOk();
         $this->assertTrue($this->active('workforce_leave'));
     }
 
     public function test_r16_a_company_never_reaches_another_company_s_billing_objects(): void
     {
         WalletLedger::credit($this->company, 100000, 'admin_adjustment', description: 'prepaid');
-        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertOk();
+        $this->api()->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')])->assertOk();
         $intent = BillingSpendIntent::sole();
         $invoiceId = $intent->invoice_id;
 
@@ -490,7 +491,7 @@ class BillingLot6bSpendIntentTest extends TestCase
         \Illuminate\Support\Facades\Cache::flush();
         $this->assertSame(0, \App\Core\Billing\CompanyPaymentProfile::where('company_id', $this->company->id)->count());
 
-        $r = $this->api()->putJson('/api/modules/workforce_leave/enable');
+        $r = $this->api()->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')]);
         $this->assertSame(200, $r->status(), $r->getContent());
 
         $invoice = Invoice::where('company_id', $this->company->id)->whereHas('lines', fn ($q) => $q->where('module_key', 'workforce_leave'))->sole();
@@ -525,7 +526,7 @@ class BillingLot6bSpendIntentTest extends TestCase
             }
         });
 
-        $this->api()->putJson('/api/modules/workforce_leave/enable')->assertOk();
+        $this->api()->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => $this->termsHash($this->company, 'workforce_leave')])->assertOk();
 
         $invoice = Invoice::where('company_id', $this->company->id)->whereHas('lines', fn ($q) => $q->where('module_key', 'workforce_leave'))->sole();
         $activations = Invoice::where('company_id', $this->company->id)->whereHas('lines', fn ($q) => $q->where('type', 'addon'))->get();

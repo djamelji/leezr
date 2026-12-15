@@ -26,6 +26,7 @@ use Tests\TestCase;
  */
 class P3aModuleLifecycleTest extends TestCase
 {
+    use \Tests\Support\AcceptsQuotedTerms;
     use RefreshDatabase;
 
     private Company $company;
@@ -231,7 +232,8 @@ class P3aModuleLifecycleTest extends TestCase
     {
         PlatformModule::where('key', 'logistics_shipments')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_params' => ['price_monthly' => 29]]]);
         $at = now()->addDays(3)->startOfMinute();
-        $r = $this->actAs()->postJson('/api/modules/logistics_shipments/schedule-activation', ['effective_at' => $at->toIso8601String()]);
+        $r = $this->actAs()->postJson('/api/modules/logistics_shipments/schedule-activation', ['effective_at' => $at->toIso8601String(),
+            'quote_hash' => $this->termsHash($this->company, 'logistics_shipments', $at)]); // MF-3A : the scheduled terms, consented
         $r->assertOk();
         $this->assertNotEmpty(ModuleLifecycleIntent::withoutGlobalScopes()->first()->price_snapshot);
 

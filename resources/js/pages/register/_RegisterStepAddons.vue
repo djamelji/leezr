@@ -11,13 +11,11 @@ const { t } = useI18n()
 const { moduleName, moduleDescription } = useCatalogText() // ADR-934.7 : same catalogue texts as the Modules page
 const selectedAddons = defineModel('selectedAddons', { type: Array })
 
+// MF-3A — a new array on each change : the page brings along (or removes) the paid modules an option needs
 const toggleAddon = key => {
   const idx = selectedAddons.value.indexOf(key)
 
-  if (idx >= 0)
-    selectedAddons.value.splice(idx, 1)
-  else
-    selectedAddons.value.push(key)
+  selectedAddons.value = idx >= 0 ? selectedAddons.value.filter(k => k !== key) : [...selectedAddons.value, key]
 
   const addon = props.addons.find(a => a.key === key)
 
@@ -26,6 +24,15 @@ const toggleAddon = key => {
 
 // ADR-962.7 (H2) — the paid options are folded (none is ticked, the screen was 3 000 px long) ; open when one is chosen
 const panel = ref(selectedAddons.value?.length ? ['options'] : [])
+
+const nameOf = key => {
+  const a = props.addons.find(x => x.key === key)
+
+  return moduleName(key, a?.name || key)
+}
+
+// the selected options that need this one (it is then ticked because of them)
+const neededBy = key => props.addons.filter(a => selectedAddons.value.includes(a.key) && (a.requires || []).includes(key)).map(a => nameOf(a.key))
 
 const addonsTotalPrice = computed(() => {
   return props.addons
@@ -61,6 +68,7 @@ const addonsTotalPrice = computed(() => {
         <VCard
           v-for="addon in addons"
           :key="addon.key"
+          :data-test="`register-addon-${addon.key}`"
           flat
           border
           class="mb-3 cursor-pointer"
@@ -74,6 +82,21 @@ const addonsTotalPrice = computed(() => {
               </h6>
               <p class="text-body-2 text-medium-emphasis mb-0">
                 {{ moduleDescription(addon.key, addon.description) }}
+              </p>
+              <!-- MF-3A : a paid module brought by another option is said, before acceptance -->
+              <p
+                v-if="addon.requires?.length"
+                class="text-body-2 mb-0 mt-1"
+                :data-test="`register-addon-requires-${addon.key}`"
+              >
+                {{ t('register.addonRequires', { modules: addon.requires.map(nameOf).join(', ') }) }}
+              </p>
+              <p
+                v-if="selectedAddons.includes(addon.key) && neededBy(addon.key).length"
+                class="text-body-2 text-primary mb-0 mt-1"
+                :data-test="`register-addon-needed-by-${addon.key}`"
+              >
+                {{ t('register.addonNeededBy', { modules: neededBy(addon.key).join(', ') }) }}
               </p>
             </div>
             <div class="d-flex align-center gap-3">

@@ -5151,9 +5151,9 @@
     "emailLabel": "Your email",
     "messageLabel": "Your message (optional)",
     "messagePlaceholder": "Describe your needs...",
-    "submit": "Get in touch",
+    "submit": "Write to the sales team",
     "viewPlans": "View plans",
-    "sent": "Request sent! We'll get back to you shortly.",
+    "sent": "Your email app opened with your request filled in: send it so the sales team can contact you. If it did not open, write to contact@leezr.com.",
     "cancel": "Cancel"
   },
   "modulePreview": {
@@ -5249,14 +5249,14 @@
       "valueProposition": "Total compliance and traceability — audit stress-free"
     },
     "logistics_shipments": {
-      "tagline": "Manage all your shipments from start to finish",
+      "tagline": "Plan and track your shipments until delivery",
       "benefits": [
-        "Create and track shipments from a unified dashboard",
-        "Automatically assign drivers and vehicles",
-        "Generate delivery notes and electronic proof of delivery (ePOD)"
+        "Create shipments with pickup address, delivery address and planned date",
+        "Assign each shipment to a driver",
+        "Drivers move the status forward from “My deliveries”: planned, in transit, delivered"
       ],
-      "example": "The dispatcher creates 20 shipments, assigns available drivers and tracks deliveries live on the map.",
-      "valueProposition": "Handle 2x more shipments with the same team"
+      "example": "The dispatcher creates tomorrow's shipments, assigns them to drivers, then sees which are in transit or delivered.",
+      "valueProposition": "All your shipments and their status in one place"
     },
     "logistics_tracking": {
       "tagline": "Track your deliveries and vehicles in real time",
@@ -6318,7 +6318,13 @@
     },
     "addonSeatPricing": "Free up to {n} employees, then {price} per employee per month",
     "addonsFolded": "{n} paid options available — {selected} chosen",
-    "billingIdentityRequired": "Your plan is paid today: enter the billing address (street, postal code, city)."
+    "billingIdentityRequired": "Your plan is paid today: enter the billing address (street, postal code, city).",
+    "addonRequires": "Also activates: {modules} (paid, added to the total)",
+    "addonNeededBy": "Needed by: {modules}",
+    "includedWithTrade": "Included with your trade: {modules}",
+    "included": "Included",
+    "neededFor": "needed by {modules}",
+    "checkoutPending": "Your account is created. The payment service did not answer: nothing was charged. Resume saving your payment method from billing."
   },
   "onboarding": {
     "title": "Employee onboarding",
@@ -6375,7 +6381,7 @@
     "startFree": "Start Free",
     "goToDashboard": "Go to Dashboard",
     "heroTitle": "Manage your business.\nSimply. Professionally.",
-    "heroSubtitle": "Your team, its contracts, hours, documents and your operations — in one place, with labour-law rules applied for you.",
+    "heroSubtitle": "Your team, its contracts, schedules and documents, and your operations — in one place.",
     "allInOne": "All-in-one",
     "everythingYouNeed": "Everything you need to run your business",
     "stopJuggling": "Stop juggling between tools. One workspace to manage your day-to-day, your team, and your growth.",
@@ -6393,7 +6399,7 @@
     "growWithConfidenceDesc": "Add members, sites and features as your company grows.",
     "forEveryIndustry": "For every industry",
     "builtForRealBusinesses": "Built for real businesses",
-    "builtForRealDesc": "Today for transport and delivery companies and for service companies. More trades are coming.",
+    "builtForRealDesc": "Today for the trades below. More are coming.",
     "deliveryLogistics": "Delivery & Logistics",
     "beautyWellness": "Beauty & Wellness",
     "retailCommerce": "Retail & Commerce",
@@ -6410,10 +6416,12 @@
     "designedForGrowth": "Designed for growth",
     "designedForGrowthDesc": "Start small and scale up. Add people, features, and locations without starting over.",
     "readyToTakeControl": "Ready to take control of your business?",
-    "createInMinutes": "Create your workspace in minutes. No credit card required.",
+    "createInMinutes": "Create your workspace in minutes.",
     "createYourWorkspace": "Create your workspace",
     "allRightsReserved": "All rights reserved.",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "freePlanNoCard": "The {plan} plan is free, no credit card.",
+    "trialNoCard": "Free trial, no credit card."
   },
   "errorPage": {
     "pageNotFound": "Page Not Found",

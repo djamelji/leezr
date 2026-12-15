@@ -208,6 +208,7 @@ return [
                 [
                     'title' => 'Découvrir l\'automatisation des workflows',
                     'slug' => 'automatisation-des-workflows',
+                    'is_published' => false, // MF-3A (R-009) : sells Workflows / API / modules that do not exist
                     'excerpt' => 'Configurez des règles automatiques pour éliminer les tâches répétitives : alertes, rappels, actions conditionnelles.',
                     'content' => '<p>Dans ce guide, vous allez découvrir comment les workflows de Leezr automatisent vos tâches répétitives sans intervention manuelle.</p>
 <h2>Situation</h2>
@@ -285,6 +286,7 @@ return [
                 [
                     'title' => 'Comparer les plans disponibles',
                     'slug' => 'les-plans-disponibles',
+                    'is_published' => false, // MF-3A (R-009) : sells Workflows / API / modules that do not exist
                     'excerpt' => 'Essai gratuit, Starter, Pro, Entreprise : quel plan choisir selon votre taille et vos besoins.',
                     'content' => '<p>Dans ce guide, vous allez comparer les plans Leezr pour choisir celui qui correspond à votre situation.</p>
 <h2>Situation</h2>
@@ -307,6 +309,7 @@ return [
                 [
                     'title' => 'Choisir les modules complémentaires adaptés',
                     'slug' => 'les-modules-complementaires',
+                    'is_published' => false, // MF-3A (R-009) : sells Workflows / API / modules that do not exist
                     'excerpt' => 'Expéditions avancées, IA, workflows, API : activez uniquement ce que vous utilisez.',
                     'content' => '<p>Dans ce guide, vous allez identifier les modules complémentaires utiles pour votre activité et comprendre comment les activer.</p>
 <h2>Situation</h2>

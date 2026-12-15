@@ -2,8 +2,10 @@
 import { formatMoney } from '@/utils/money'
 import TrustBadges from '@/core/components/TrustBadges.vue'
 import { $api } from '@/utils/api'
+import { useCatalogText } from '@/composables/useCatalogText'
 
 const { t } = useI18n()
+const { moduleName } = useCatalogText() // the same catalogue names as the options step
 
 const props = defineProps({
   // Summary data
@@ -16,6 +18,10 @@ const props = defineProps({
   displayPrice: { type: String, default: '' },
   hasTrial: { type: Boolean, default: false },
   selectedAddons: { type: Array, default: () => [] },
+
+  // MF-3A : the offer (to say which option a needed module comes with) and the trade (the commercial authority needs it)
+  addons: { type: Array, default: () => [] },
+  selectedJobdomainKey: { type: String, default: null },
   selectedAddonLabels: { type: Array, default: () => [] },
   addonsTotalPrice: { type: Number, default: 0 },
   form: { type: Object, required: true },
@@ -107,6 +113,26 @@ const clearCoupon = () => {
 // ─── Server-side pricing estimate (ADR-324) ─────────────
 const pricingEstimate = ref(null)
 const pricingLoading = ref(false)
+const estimateError = ref('')
+
+// MF-3A — what the subscription bills, module by module (the server's lines : options AND the paid modules they need)
+const addonName = key => props.addons.find(a => a.key === key)?.name || key
+const neededBy = key => props.addons.filter(a => props.selectedAddons.includes(a.key) && (a.requires || []).includes(key)).map(a => addonName(a.key))
+const addonLines = computed(() => (pricingEstimate.value?.lines || []).filter(l => l.type === 'addon'))
+
+// the modules the trade includes at no extra cost (public preview of the JobDomain and plan)
+const includedModules = ref([])
+
+watch(() => [props.selectedJobdomainKey, props.selectedPlanData?.key], async ([jd, plan]) => {
+  includedModules.value = []
+  if (!jd || !plan) return
+  try {
+    const data = await $api('/public/plans/preview', { params: { jobdomain: jd, plan } })
+
+    includedModules.value = (data.modules || []).filter(m => m.source === 'jobdomain').map(m => moduleName(m.key, m.name))
+  }
+  catch { includedModules.value = [] }
+}, { immediate: true })
 
 const fetchEstimate = async () => {
   const planKey = props.selectedPlanData?.key
@@ -126,12 +152,15 @@ const fetchEstimate = async () => {
         market_key: marketKey,
         coupon_code: couponResult.value ? couponCode.value : undefined,
         addon_keys: props.selectedAddons.length > 0 ? props.selectedAddons : undefined,
+        'jobdomain_key': props.selectedJobdomainKey || undefined,
       },
     })
     pricingEstimate.value = data
+    estimateError.value = ''
   }
-  catch {
+  catch (error) {
     pricingEstimate.value = null
+    estimateError.value = error?.data?.message || '' // MF-3A : a refused option is said, never totalled
   }
   finally {
     pricingLoading.value = false
@@ -139,7 +168,7 @@ const fetchEstimate = async () => {
 }
 
 watch(
-  () => [props.selectedPlanData?.key, props.annualToggle, props.selectedMarketKey, props.selectedAddons, couponResult.value],
+  () => [props.selectedPlanData?.key, props.annualToggle, props.selectedMarketKey, props.selectedAddons, props.selectedJobdomainKey, couponResult.value],
   fetchEstimate,
   { immediate: true, deep: true },
 )
@@ -159,6 +188,8 @@ defineExpose({
   cardElementRef,
   ibanElementRef,
   couponCode: computed(() => couponResult.value ? couponCode.value : null),
+  quoteHash: computed(() => pricingEstimate.value?.quote_hash ?? null), // MF-3A : the terms accepted
+  refreshEstimate: fetchEstimate,
 })
 </script>
 
@@ -383,18 +414,47 @@ defineExpose({
         </span>
       </div>
 
-      <!-- Addon lines -->
-      <template v-if="addonsTotalPrice > 0">
+      <!-- MF-3A — included with the trade, then each billed module : a chosen option, or a module an option needs -->
+      <template v-if="includedModules.length">
         <VDivider class="my-2" />
-        <div class="d-flex justify-space-between align-center">
+        <div
+          class="d-flex justify-space-between align-center"
+          data-test="register-summary-included"
+        >
+          <span class="text-body-2">{{ t('register.includedWithTrade', { modules: includedModules.join(', ') }) }}</span>
+          <span class="text-body-2">{{ t('register.included') }}</span>
+        </div>
+      </template>
+      <template v-if="addonLines.length">
+        <VDivider class="my-2" />
+        <div
+          v-for="line in addonLines"
+          :key="line.moduleKey"
+          class="d-flex justify-space-between align-center"
+          :data-test="`register-summary-line-${line.moduleKey}`"
+        >
           <span class="text-body-1">
-            {{ t('register.sectionAddons') }} ({{ selectedAddons.length }})
+            {{ line.description }}
+            <span
+              v-if="neededBy(line.moduleKey).length || line.metadata?.required"
+              class="text-body-2 text-medium-emphasis"
+            >· {{ t('register.neededFor', { modules: neededBy(line.moduleKey).join(', ') }) }}</span>
           </span>
           <span class="text-body-1 font-weight-medium">
-            {{ formatMoney(addonsTotalPrice) }}{{ t('common.perMonth') }}
+            {{ formatMoney(line.amount) }}{{ estimatePeriod }}
           </span>
         </div>
       </template>
+      <VAlert
+        v-if="estimateError"
+        type="error"
+        variant="tonal"
+        density="compact"
+        class="mt-2"
+        data-test="register-estimate-error"
+      >
+        {{ estimateError }}
+      </VAlert>
 
       <!-- Coupon code -->
       <VDivider class="my-2" />

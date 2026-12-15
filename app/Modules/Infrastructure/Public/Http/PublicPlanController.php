@@ -7,6 +7,7 @@ use App\Core\Billing\PlatformBillingPolicy;
 use App\Core\Billing\PricingEngine;
 use App\Core\Jobdomains\Jobdomain;
 use App\Core\Modules\ModuleRegistry;
+use App\Core\Modules\SignupOffer;
 use App\Core\Plans\PlanRegistry;
 use App\Modules\Core\Billing\Services\CouponService;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,7 @@ class PublicPlanController extends Controller
             'jobdomains' => $jobdomains,
             'billing_policy' => [
                 'trial_charge_timing' => $policy->trial_charge_timing,
+                'trial_requires_payment_method' => (bool) $policy->trial_requires_payment_method, // MF-3A (R-050) : what the site may promise
             ],
         ]);
     }
@@ -119,6 +121,8 @@ class PublicPlanController extends Controller
             'coupon_code' => ['nullable', 'string'],
             'addon_keys' => ['nullable', 'array'],
             'addon_keys.*' => ['string'],
+            // MF-3A — the options are judged for a JobDomain (the commercial authority needs it)
+            'jobdomain_key' => ['required_with:addon_keys', 'nullable', 'string'],
         ]);
 
         // ADR-851 : the price shown before confirmation uses the SAME rule as the registration itself
@@ -131,14 +135,17 @@ class PublicPlanController extends Controller
 
         $marketLocale = \App\Core\Markets\Market::where('key', $data['market_key'])->value('locale') ?? 'fr-FR';
 
-        $breakdown = PricingEngine::forRegistration(
-            planKey: $data['plan_key'],
-            interval: $data['interval'],
-            marketKey: $data['market_key'],
-            coupon: $coupon,
-            addonModuleKeys: $data['addon_keys'] ?? [],
-            locale: $marketLocale,
-        );
+        // MF-3A (R-004, R-047) — the SAME authority and computation as the registration : a refused option is said
+        // (never totalled), the paid requirements are billed lines, and the terms carry the fingerprint the registration
+        // checks before creating anything
+        $addonKeys = $data['addon_keys'] ?? [];
+        $jobdomainKey = (string) ($data['jobdomain_key'] ?? '');
+        if ($addonKeys !== [] && ($refusal = SignupOffer::refusal($jobdomainKey, $data['plan_key'], $addonKeys, $data['market_key'])) !== null) {
+            return response()->json(['message' => SignupOffer::refusalMessage($refusal), 'refusal' => $refusal,
+                'errors' => ['addon_keys' => [SignupOffer::refusalMessage($refusal)]]], 422);
+        }
+        $quote = SignupOffer::quote($jobdomainKey, $data['plan_key'], $data['interval'], $data['market_key'], $addonKeys, $coupon, $marketLocale);
+        $breakdown = $quote['breakdown'];
 
         // ADR-325: Include allowed payment methods for this context
         $allowedMethods = PaymentPolicy::allowedMethodsForRegistration(
@@ -148,6 +155,7 @@ class PublicPlanController extends Controller
         );
 
         return response()->json(array_merge($breakdown->toArray(), [
+            'quote_hash' => $quote['hash'],
             'allowed_payment_methods' => $allowedMethods,
         ]));
     }

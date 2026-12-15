@@ -44,6 +44,9 @@ class AuthController extends Controller
         if ($result->checkout) {
             $response['checkout'] = $result->checkout->toArray();
         }
+        if ($result->checkoutPending) {
+            $response['checkout_pending'] = true; // MF-3A : resumable from the billing page, nothing charged
+        }
 
         return response()->json($response, 201);
     }

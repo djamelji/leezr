@@ -26,6 +26,7 @@ use Tests\TestCase;
  */
 class BillingLotBTest extends TestCase
 {
+    use \Tests\Support\AcceptsQuotedTerms;
     use RefreshDatabase, GivesFinancialBasis;
 
     private Company $company;
@@ -136,7 +137,7 @@ class BillingLotBTest extends TestCase
     {
         $this->get('/sanctum/csrf-cookie');
 
-        $response = $this->postJson('/api/register', [
+        $response = $this->postJson('/api/register', $this->withAcceptedTerms([
             'first_name' => 'Starter',
             'last_name' => 'User',
             'email' => 'starter@example.com',
@@ -145,7 +146,7 @@ class BillingLotBTest extends TestCase
             'company_name' => 'Starter Co',
             'jobdomain_key' => 'logistique',
             'plan_key' => 'starter',
-        ]);
+        ]));
 
         $response->assertStatus(201);
 
@@ -166,7 +167,7 @@ class BillingLotBTest extends TestCase
 
         $this->get('/sanctum/csrf-cookie');
 
-        $response = $this->postJson('/api/register', [
+        $response = $this->postJson('/api/register', $this->withAcceptedTerms([
             'first_name' => 'Pro',
             'last_name' => 'User',
             'email' => 'pro@example.com',
@@ -176,7 +177,7 @@ class BillingLotBTest extends TestCase
             'jobdomain_key' => 'logistique',
             'plan_key' => 'pro',
             'billing_interval' => 'yearly',
-        ]);
+        ]));
 
         $response->assertStatus(201);
 
@@ -195,7 +196,7 @@ class BillingLotBTest extends TestCase
     {
         $this->get('/sanctum/csrf-cookie');
 
-        $response = $this->postJson('/api/register', [
+        $response = $this->postJson('/api/register', $this->withAcceptedTerms([
             'first_name' => 'Default',
             'last_name' => 'User',
             'email' => 'default@example.com',
@@ -203,7 +204,7 @@ class BillingLotBTest extends TestCase
             'password_confirmation' => 'P@ssw0rd!Strong',
             'company_name' => 'Default Co',
             'jobdomain_key' => 'logistique',
-        ]);
+        ]));
 
         $response->assertStatus(201);
 
@@ -222,7 +223,7 @@ class BillingLotBTest extends TestCase
     {
         $this->get('/sanctum/csrf-cookie');
 
-        $response = $this->postJson('/api/register', [
+        $response = $this->postJson('/api/register', $this->withAcceptedTerms([
             'first_name' => 'Free',
             'last_name' => 'User',
             'email' => 'free@example.com',
@@ -231,7 +232,7 @@ class BillingLotBTest extends TestCase
             'company_name' => 'Free Co',
             'jobdomain_key' => 'logistique',
             'plan_key' => 'starter',
-        ]);
+        ]));
 
         $response->assertStatus(201);
         $response->assertJsonMissing(['checkout']);
@@ -244,7 +245,7 @@ class BillingLotBTest extends TestCase
 
         $this->get('/sanctum/csrf-cookie');
 
-        $response = $this->postJson('/api/register', [
+        $response = $this->postJson('/api/register', $this->withAcceptedTerms([
             'first_name' => 'Trial',
             'last_name' => 'User',
             'email' => 'trial@example.com',
@@ -253,7 +254,7 @@ class BillingLotBTest extends TestCase
             'company_name' => 'Trial Co',
             'jobdomain_key' => 'logistique',
             'plan_key' => 'pro',
-        ]);
+        ]));
 
         $response->assertStatus(201);
         $response->assertJsonMissing(['checkout']);
