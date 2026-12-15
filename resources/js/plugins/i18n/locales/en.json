@@ -16473,7 +16473,9 @@
       "access": "Access",
       "clear": "Reset",
       "contract": "Contract",
-      "manager": "Manager"
+      "manager": "Manager",
+      "more": "More filters",
+      "less": "Fewer filters"
     },
     "col": {
       "person": "Person",

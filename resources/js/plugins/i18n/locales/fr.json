@@ -16502,7 +16502,9 @@
       "access": "Accès",
       "clear": "Réinitialiser",
       "contract": "Contrat",
-      "manager": "Responsable"
+      "manager": "Responsable",
+      "more": "Plus de filtres",
+      "less": "Moins de filtres"
     },
     "col": {
       "person": "Personne",

@@ -145,6 +145,18 @@ const selects = computed(() => {
   ].filter(Boolean)
 })
 
+// MF-6 : the three filters people use first stay in view ; the others open on demand (kept open when one is set)
+// a person is recognised at a glance : a stable, soft hue per name (same person, same colour everywhere)
+const FACE_HUES = [252, 200, 160, 28, 340, 280, 120, 12]
+const faceStyle = name => {
+  const h = FACE_HUES[[...(name || '?')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % FACE_HUES.length]
+  return { '--lz27-face-h': h }
+}
+
+const PRIMARY_FILTERS = 3
+const moreFilters = ref(false)
+const hiddenActive = computed(() => selects.value.slice(PRIMARY_FILTERS).filter(x => filters.value[x.key]).length)
+const shownSelects = computed(() => (moreFilters.value || hiddenActive.value) ? selects.value : selects.value.slice(0, PRIMARY_FILTERS))
 const activeFilters = computed(() => Object.entries(filters.value).filter(([k, v]) => v && !['attention', 'view'].includes(k)).length)
 const clearFilters = () => { filters.value = { ...emptyFilters(), view: filters.value.view }; search.value = '' }
 
@@ -284,7 +296,7 @@ async function exportCsv() {
           data-test="people-search"
         />
         <AppSelect
-          v-for="s in selects"
+          v-for="s in shownSelects"
           :key="s.key"
           v-model="filters[s.key]"
           :items="s.items"
@@ -294,6 +306,20 @@ async function exportCsv() {
           class="lz-toolbar__select"
           :data-test="`people-filter-${s.key}`"
         />
+        <VBtn
+          v-if="selects.length > PRIMARY_FILTERS"
+          variant="text"
+          size="small"
+          color="secondary"
+          :append-icon="moreFilters ? 'tabler-chevron-up' : 'tabler-chevron-down'"
+          data-test="people-filters-more"
+          @click="moreFilters = !moreFilters"
+        >
+          {{ moreFilters ? t('l5.filters.less') : t('l5.filters.more') }}<span
+            v-if="!moreFilters && hiddenActive"
+            class="lz27-count ms-1"
+          >{{ hiddenActive }}</span>
+        </VBtn>
         <VBtn
           v-if="activeFilters || search || filters.attention"
           variant="text"
@@ -410,8 +436,8 @@ async function exportCsv() {
         >
           <VAvatar
             size="40"
-            color="primary"
-            variant="tonal"
+            class="lz27-face"
+            :style="faceStyle(row.name)"
           >
             <VImg
               v-if="row.avatar"
@@ -520,8 +546,8 @@ async function exportCsv() {
           >
             <VAvatar
               size="40"
-              color="primary"
-              variant="tonal"
+              class="lz27-face"
+              :style="faceStyle(item.name)"
             >
               <VImg
                 v-if="item.avatar"
@@ -761,4 +787,7 @@ async function exportCsv() {
 .lz27-next :deep(.v-btn__append) { opacity: 0.5; transition: transform 0.15s ease, opacity 0.15s ease; }
 .lz27-next:hover :deep(.v-btn__append) { opacity: 1; transform: translateX(2px); }
 @media (prefers-reduced-motion: reduce) { .lz27-next :deep(.v-btn__append) { transition: none; } }
+.lz27-count { display: inline-grid; min-inline-size: 1.25rem; block-size: 1.25rem; place-items: center; border-radius: 999px; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); font-size: 0.6875rem; font-weight: 600; padding-inline: 0.25rem; }
+.lz27-face { background: hsl(var(--lz27-face-h) 70% 93%); color: hsl(var(--lz27-face-h) 45% 32%); }
+.v-theme--dark .lz27-face { background: hsl(var(--lz27-face-h) 30% 26%); color: hsl(var(--lz27-face-h) 70% 82%); }
 </style>
