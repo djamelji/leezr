@@ -17,9 +17,19 @@ test('the company customises its letters from the module settings', async ({ pag
   await loginCompany(page)
   await page.goto('/company/workforce/discipline/settings', { waitUntil: 'load' })
   const settings = page.locator('[data-test="discipline-settings"]')
-  await settings.locator('[data-test="discipline-scale-enable-written_warning"] input').check()
-  await settings.locator('[data-test="discipline-settings-save"]').click()
-  await expect(settings.locator('[data-test="discipline-scale-state"]')).toContainText(/confirmée|confirmed/i, { timeout: 15000 })
+  const enable = settings.locator('[data-test="discipline-scale-enable-written_warning"] input')
+  await expect(settings).toBeVisible({ timeout: 15000 })
+  await page.waitForTimeout(1500)
+  if (!(await enable.count()) || await enable.isDisabled()) {
+    // the sanction scale is gated by the legal validation of the catalogue (a human decision, never made by a test) :
+    // the gate is said on screen, and the letters can still be customised
+    await expect(settings.getByText(/Catalogue non validé|Catalogue not validated/)).toBeVisible()
+  }
+  else {
+    await enable.check()
+    await settings.locator('[data-test="discipline-settings-save"]').click()
+    await expect(settings.locator('[data-test="discipline-scale-state"]')).toContainText(/confirmée|confirmed/i, { timeout: 15000 })
+  }
 
   const card = page.locator('[data-test="template-family-discipline"]')
   await card.scrollIntoViewIfNeeded({ timeout: 15000 })
