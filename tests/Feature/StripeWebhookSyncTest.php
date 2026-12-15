@@ -480,4 +480,36 @@ class StripeWebhookSyncTest extends TestCase
             'action' => AuditAction::WEBHOOK_REFUND_SYNCED,
         ]);
     }
+
+    // ADR-MF3B-C (P0) — a partial payment is taken off what is due ONCE ; a replay (same event re-delivered, or a new
+    // event confirming the same payment) never deducts it again nor marks the invoice paid
+    public function test_partial_payment_is_deducted_once_even_when_the_webhook_is_replayed(): void
+    {
+        $due = (int) $this->invoice->amount_due;
+        $part = intdiv($due, 3);
+        $intent = ['id' => 'pi_partial_1', 'amount_received' => $part, 'amount' => $part];
+
+        $first = $this->intentPayload('payment_intent.succeeded', $intent);
+        $this->postStripeWebhook($first)->assertOk();
+        $this->postStripeWebhook($first)->assertOk(); // same event re-delivered
+        $this->postStripeWebhook($this->intentPayload('payment_intent.succeeded', $intent))->assertOk(); // new event, same payment
+
+        $invoice = $this->invoice->fresh();
+        $this->assertSame('open', $invoice->status, 'never « paid » on a partial amount');
+        $this->assertSame($due - $part, (int) $invoice->amount_due, 'deducted once');
+        $this->assertSame(1, Payment::where('provider_payment_id', 'pi_partial_1')->count());
+        $this->assertSame(1, \App\Core\Billing\LedgerEntry::where('account_code', 'CASH')->where('reference_id', Payment::where('provider_payment_id', 'pi_partial_1')->value('id'))->count(), 'card share posted once');
+    }
+
+    public function test_replayed_full_payment_keeps_the_invoice_paid_once(): void
+    {
+        $intent = ['id' => 'pi_full_replay'];
+        $this->postStripeWebhook($this->intentPayload('payment_intent.succeeded', $intent))->assertOk();
+        $this->postStripeWebhook($this->intentPayload('payment_intent.succeeded', $intent))->assertOk();
+
+        $invoice = $this->invoice->fresh();
+        $this->assertSame('paid', $invoice->status);
+        $this->assertSame(0, (int) $invoice->amount_due);
+        $this->assertSame(1, Payment::where('provider_payment_id', 'pi_full_replay')->count());
+    }
 }

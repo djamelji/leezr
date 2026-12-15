@@ -164,6 +164,10 @@ class StripeEventProcessor
         $currency = strtoupper($intent['currency'] ?? config('billing.default_currency', 'EUR'));
         $subscriptionId = $this->resolveSubscriptionId($invoice, $companyId);
 
+        // ADR-MF3B-C (P0) — a payment counts against what is due ONCE : the first time it becomes « succeeded ». A replayed
+        // or re-delivered confirmation of an already succeeded payment never takes it off a second time.
+        $firstConfirmation = ! Payment::where('provider_payment_id', $intentId)->where('status', 'succeeded')->exists();
+
         $payment = Payment::updateOrCreate(
             ['provider_payment_id' => $intentId],
             [
@@ -204,13 +208,19 @@ class StripeEventProcessor
         }
 
         // ADR-MF3B-C (P0) — a payment that does not cover what is due (the card share of a dunning split payment confirmed
-        // before the engine finalizes it) is taken off what is due ; the invoice is never « paid » on a partial amount
-        if (in_array($invoice->status, ['open', 'overdue'], true) && $payment->wasRecentlyCreated && (int) $amount < (int) $invoice->amount_due) {
-            $invoice->update(['amount_due' => (int) $invoice->amount_due - (int) $amount]);
-            $this->audit->logPlatform('billing.partial_payment_received', 'invoice', (string) $invoice->id, [
-                'actorType' => 'system', 'severity' => 'info',
-                'metadata' => ['company_id' => $companyId, 'provider_payment_id' => $intentId, 'amount' => $amount, 'amount_due' => $invoice->amount_due],
-            ]);
+        // before the engine finalizes it) is taken off what is due ; the invoice is never « paid » on a partial amount.
+        // A replay settles only what was really received : succeeded payments + wallet share cover the invoice total.
+        $settles = $firstConfirmation
+            ? (int) $amount >= (int) $invoice->amount_due
+            : (int) Payment::where('invoice_id', $invoice->id)->where('status', 'succeeded')->sum('amount') + (int) $invoice->wallet_credit_applied >= (int) $invoice->amount;
+        if (in_array($invoice->status, ['open', 'overdue'], true) && ! $settles) {
+            if ($firstConfirmation) {
+                $invoice->update(['amount_due' => (int) $invoice->amount_due - (int) $amount]);
+                $this->audit->logPlatform('billing.partial_payment_received', 'invoice', (string) $invoice->id, [
+                    'actorType' => 'system', 'severity' => 'info',
+                    'metadata' => ['company_id' => $companyId, 'provider_payment_id' => $intentId, 'amount' => $amount, 'amount_due' => $invoice->amount_due],
+                ]);
+            }
         }
         // Mark invoice paid (only from open/overdue)
         elseif (in_array($invoice->status, ['open', 'overdue'], true)) {
