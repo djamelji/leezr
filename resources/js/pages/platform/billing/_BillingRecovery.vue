@@ -92,6 +92,19 @@ const handleRecoverWebhooks = async () => {
 // ── Dead letter replay ──
 
 const isReplayAllDialogOpen = ref(false)
+
+// M-F work-queue template — one surface listing each kind of incident : what it is, how many, the action that treats it
+const incidents = computed(() => {
+  const r = recovery.value || {}
+
+  return [
+    { key: 'dead_letters', icon: 'tabler-mail-off', tone: 'error', count: r.dead_letters || 0, title: t('platformBilling.recovery.deadLetters'), desc: t('platformBilling.recovery.deadLettersDesc'), action: t('platformBilling.recovery.replayAll'), loading: actionLoading.value.replayAll, run: () => { isReplayAllDialogOpen.value = true } },
+    { key: 'stuck_checkouts', icon: 'tabler-shopping-cart-off', tone: 'warning', count: r.stuck_checkouts || 0, title: t('platformBilling.recovery.stuckCheckouts'), desc: t('platformBilling.recovery.stuckCheckoutsDesc'), action: t('platformBilling.recovery.recoverCheckouts'), loading: actionLoading.value.checkouts, run: handleRecoverCheckouts },
+    { key: 'overdue_confirmations', icon: 'tabler-clock-off', tone: 'warning', count: r.overdue_confirmations || 0, title: t('platformBilling.recovery.overdueConfirmations'), desc: t('platformBilling.recovery.overdueConfirmationsDesc'), action: t('platformBilling.recovery.recoverWebhooks'), loading: actionLoading.value.webhooks, run: handleRecoverWebhooks },
+    { key: 'stuck_processing', icon: 'tabler-hourglass', tone: 'warning', count: r.stuck_processing_payments || 0, title: t('platformBilling.recovery.stuckProcessingDetail', { count: r.stuck_processing_payments || 0 }), testid: 'recovery-stuck-processing' },
+    { key: 'overpayments', icon: 'tabler-coin', tone: 'warning', count: r.overpayments_to_review || 0, title: t('platformBilling.recovery.overpaymentDetail', { count: r.overpayments_to_review || 0 }), testid: 'recovery-overpayments' },
+  ]
+})
 const replayItemLoading = ref({})
 
 const handleReplayAll = async () => {
@@ -187,175 +200,77 @@ const deadLetterHeaders = computed(() => [
     />
 
     <template v-else-if="recovery">
-      <!-- Overall Status -->
-      <VAlert
-        :type="recovery.status === 'ok' ? 'success' : 'warning'"
-        variant="tonal"
-        :icon="statusIcon(recovery.status)"
-        class="mb-6"
-      >
-        <VAlertTitle>
-          {{ recovery.status === 'ok'
-            ? t('platformBilling.recovery.allOk')
-            : t('platformBilling.recovery.anomaliesDetected', { count: recovery.anomalies })
-          }}
-        </VAlertTitle>
-        <div
-          v-if="recovery.status !== 'ok'"
-          class="mt-1 text-body-2"
-        >
-          <span
-            v-if="recovery.stuck_checkouts > 0"
-            class="me-3"
-          >{{ t('platformBilling.recovery.stuckCheckoutDetail', { count: recovery.stuck_checkouts }) }}</span>
-          <span
-            v-if="recovery.overdue_confirmations > 0"
-            class="me-3"
-          >{{ t('platformBilling.recovery.overdueConfirmationDetail', { count: recovery.overdue_confirmations }) }}</span>
-          <span
-            v-if="recovery.dead_letters > 0"
-            class="me-3"
-          >{{ t('platformBilling.recovery.deadLetterDetail', { count: recovery.dead_letters }) }}</span>
-          <span
-            v-if="recovery.stuck_processing_payments > 0"
-            class="me-3"
-            data-testid="recovery-stuck-processing"
-          >{{ t('platformBilling.recovery.stuckProcessingDetail', { count: recovery.stuck_processing_payments }) }}</span>
-          <span
-            v-if="recovery.overpayments_to_review > 0"
-            data-testid="recovery-overpayments"
-          >{{ t('platformBilling.recovery.overpaymentDetail', { count: recovery.overpayments_to_review }) }}</span>
+      <!-- M-F work queue : every kind of incident on one surface, the action beside it -->
+      <VCard data-testid="recovery-queue">
+        <div class="d-flex align-center gap-3 pa-4">
+          <VIcon
+            :icon="statusIcon(recovery.status)"
+            :color="recovery.status === 'ok' ? 'success' : 'warning'"
+          />
+          <span class="text-body-1 font-weight-medium">
+            {{ recovery.status === 'ok' ? t('platformBilling.recovery.allOk') : t('platformBilling.recovery.anomaliesDetected', { count: recovery.anomalies }) }}
+          </span>
         </div>
-      </VAlert>
-
-      <!-- Counter Cards with Actions -->
-      <VRow>
-        <!-- Dead Letters -->
-        <VCol
-          cols="12"
-          md="4"
+        <VDivider />
+        <div
+          v-for="(i, n) in incidents"
+          :key="i.key"
         >
-          <VCard>
-            <VCardItem>
-              <template #prepend>
-                <VAvatar
-                  :color="recovery.dead_letters > 0 ? 'error' : 'success'"
-                  variant="tonal"
-                  size="40"
-                  rounded
-                >
-                  <VIcon icon="tabler-mail-off" />
-                </VAvatar>
-              </template>
-              <VCardTitle>{{ t('platformBilling.recovery.deadLetters') }}</VCardTitle>
-            </VCardItem>
-            <VCardText>
-              <h4 class="text-h4 mb-2">
-                {{ recovery.dead_letters }}
-              </h4>
-              <p class="text-body-2 text-disabled mb-3">
-                {{ t('platformBilling.recovery.deadLettersDesc') }}
-              </p>
+          <VDivider v-if="n > 0" />
+          <div
+            class="d-flex align-center gap-4 px-4 py-3"
+            :class="{ 'opacity-60': i.count === 0 }"
+            :data-testid="i.count > 0 ? i.testid : undefined"
+          >
+            <VAvatar
+              :color="i.count > 0 ? i.tone : 'success'"
+              variant="tonal"
+              size="36"
+              rounded
+            >
+              <VIcon
+                :icon="i.icon"
+                size="20"
+              />
+            </VAvatar>
+            <div
+              class="flex-grow-1"
+              style="min-inline-size: 0;"
+            >
+              <div class="font-weight-medium">
+                {{ i.title }}
+              </div>
+              <div
+                v-if="i.desc"
+                class="text-body-2 text-medium-emphasis"
+              >
+                {{ i.desc }}
+              </div>
+            </div>
+            <span
+              class="text-h5 font-weight-semibold"
+              style="min-inline-size: 3ch; text-align: end;"
+            >{{ i.count }}</span>
+            <div
+              class="d-none d-sm-block"
+              style="min-inline-size: 170px; text-align: end;"
+            >
               <VBtn
+                v-if="i.action"
                 v-platform-can="'manage_billing'"
                 size="small"
                 variant="tonal"
-                color="error"
-                prepend-icon="tabler-player-play"
-                :loading="actionLoading.replayAll"
-                :disabled="recovery.dead_letters === 0"
-                @click="isReplayAllDialogOpen = true"
+                :color="i.count > 0 ? i.tone : 'secondary'"
+                :loading="i.loading"
+                :disabled="i.count === 0"
+                @click="i.run"
               >
-                {{ t('platformBilling.recovery.replayAll') }}
+                {{ i.action }}
               </VBtn>
-            </VCardText>
-          </VCard>
-        </VCol>
-
-        <!-- Stuck Checkouts -->
-        <VCol
-          cols="12"
-          md="4"
-        >
-          <VCard>
-            <VCardItem>
-              <template #prepend>
-                <VAvatar
-                  :color="recovery.stuck_checkouts > 0 ? 'warning' : 'success'"
-                  variant="tonal"
-                  size="40"
-                  rounded
-                >
-                  <VIcon icon="tabler-shopping-cart-off" />
-                </VAvatar>
-              </template>
-              <VCardTitle>{{ t('platformBilling.recovery.stuckCheckouts') }}</VCardTitle>
-            </VCardItem>
-            <VCardText>
-              <h4 class="text-h4 mb-2">
-                {{ recovery.stuck_checkouts }}
-              </h4>
-              <p class="text-body-2 text-disabled mb-3">
-                {{ t('platformBilling.recovery.stuckCheckoutsDesc') }}
-              </p>
-              <VBtn
-                v-platform-can="'manage_billing'"
-                size="small"
-                variant="tonal"
-                color="warning"
-                prepend-icon="tabler-refresh"
-                :loading="actionLoading.checkouts"
-                :disabled="recovery.stuck_checkouts === 0"
-                @click="handleRecoverCheckouts"
-              >
-                {{ t('platformBilling.recovery.recoverCheckouts') }}
-              </VBtn>
-            </VCardText>
-          </VCard>
-        </VCol>
-
-        <!-- Overdue Confirmations -->
-        <VCol
-          cols="12"
-          md="4"
-        >
-          <VCard>
-            <VCardItem>
-              <template #prepend>
-                <VAvatar
-                  :color="recovery.overdue_confirmations > 0 ? 'warning' : 'success'"
-                  variant="tonal"
-                  size="40"
-                  rounded
-                >
-                  <VIcon icon="tabler-clock-off" />
-                </VAvatar>
-              </template>
-              <VCardTitle>{{ t('platformBilling.recovery.overdueConfirmations') }}</VCardTitle>
-            </VCardItem>
-            <VCardText>
-              <h4 class="text-h4 mb-2">
-                {{ recovery.overdue_confirmations }}
-              </h4>
-              <p class="text-body-2 text-disabled mb-3">
-                {{ t('platformBilling.recovery.overdueConfirmationsDesc') }}
-              </p>
-              <VBtn
-                v-platform-can="'manage_billing'"
-                size="small"
-                variant="tonal"
-                color="warning"
-                prepend-icon="tabler-refresh"
-                :loading="actionLoading.webhooks"
-                :disabled="recovery.overdue_confirmations === 0"
-                @click="handleRecoverWebhooks"
-              >
-                {{ t('platformBilling.recovery.recoverWebhooks') }}
-              </VBtn>
-            </VCardText>
-          </VCard>
-        </VCol>
-      </VRow>
+            </div>
+          </div>
+        </div>
+      </VCard>
 
       <!-- Dead Letters Table -->
       <VCard

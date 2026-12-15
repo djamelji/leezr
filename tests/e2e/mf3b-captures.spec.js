@@ -46,7 +46,7 @@ test('platform', async ({ page }) => {
     ['pl-plan', '/platform/plans/pro'], ['pl-module-commercial', '/platform/modules/workforce_planning/commercial'],
     ['pl-billing-overview', '/platform/billing/overview'], ['pl-billing-subscriptions', '/platform/billing/subscriptions'],
     ['pl-billing-invoices', '/platform/billing/invoices'], ['pl-billing-payments', '/platform/billing/payments'],
-    ['pl-billing-coupons', '/platform/billing/coupons'], ['pl-billing-control', '/platform/billing/reconciliation'], ['pl-billing-forensics', '/platform/billing/forensics'], ['pl-billing-scheduled', '/platform/billing/scheduled-debits'], ['pl-billing-approvals', '/platform/billing/approvals'], ['pl-billing-dunning', '/platform/billing/dunning'], ['pl-billing-credit-notes', '/platform/billing/credit-notes'], ['pl-billing-wallets', '/platform/billing/wallets'], ['pl-invoice-detail', '/platform/billing/invoices/120'], ['pl-company-billing', '/platform/companies/1/billing'],
+    ['pl-billing-coupons', '/platform/billing/coupons'], ['pl-billing-control', '/platform/billing/reconciliation'], ['pl-billing-forensics', '/platform/billing/forensics'], ['pl-billing-scheduled', '/platform/billing/scheduled-debits'], ['pl-billing-approvals', '/platform/billing/approvals'], ['pl-billing-dunning', '/platform/billing/dunning'], ['pl-billing-recovery', '/platform/billing/recovery'], ['pl-billing-credit-notes', '/platform/billing/credit-notes'], ['pl-billing-wallets', '/platform/billing/wallets'], ['pl-invoice-detail', '/platform/billing/invoices/120'], ['pl-company-billing', '/platform/companies/1/billing'],
     ['pl-company-modules', '/platform/companies/1/modules']])
     await capture(page, n, p)
 })
