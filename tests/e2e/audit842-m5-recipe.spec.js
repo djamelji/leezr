@@ -52,7 +52,7 @@ test('Super-admin — Facturation en 5 groupes, adresses conservées, clavier, m
   // ADR-860 (L7) : the page explains itself in its header (eyebrow « Facturation › group », page title, one sentence)
   await expect(page.locator('[data-test="billing-header"]')).toContainText('Factures émises')
   await expect(page.locator('[data-test="page-eyebrow"]')).toContainText('Opérations')
-  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(6)
+  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(5) // MF-3B A : scheduled debits are a view of Paiements
   await page.getByTestId('billing-page-payments').click()
   await page.waitForURL(/\/platform\/billing\/payments/)
   await shot(page, 'A2-factures-et-paiements')
@@ -64,6 +64,12 @@ test('Super-admin — Facturation en 5 groupes, adresses conservées, clavier, m
     await expect(page.getByTestId('platform-tab-forbidden')).toHaveCount(0)
     if (tab === 'coupons')
       await expect(page.getByTestId('billing-offers-plans-link')).toBeVisible() // coupons → link to Catalogue › Plans
+    if (tab === 'scheduled-debits') { // MF-3B A — a merged page keeps its address, as a view of its parent page
+      await expect(page.getByTestId('billing-page-payments')).toHaveAttribute('aria-current', 'page')
+      await expect(page.getByTestId('billing-view-scheduled-debits')).toHaveAttribute('aria-current', 'page')
+    }
+    if (tab === 'reconciliation')
+      await expect(page.getByTestId('billing-views').getByRole('link')).toHaveCount(3) // Contrôle financier : 3 views
   }
 
   // back button returns to the previous page

@@ -291,6 +291,36 @@ html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact
   }
 }
 
+// View switch — the views of one page (merged pages keep their address) : a quiet segmented control
+.lz-view-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--lz-radius-control) + 2px);
+  background: var(--lz-band);
+  border: 1px solid var(--lz-hairline);
+}
+
+.lz-view-switch__item {
+  padding: 0.3125rem 0.875rem;
+  border-radius: var(--lz-radius-control);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  text-decoration: none;
+
+  &:hover { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
+
+  &:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 1px; }
+}
+
+.lz-view-switch__item--active {
+  background: rgb(var(--v-theme-surface));
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  box-shadow: var(--lz-shadow-card);
+}
+
 // ── 7. Motion ───────────────────────────────────────────────────────────────
 @media (prefers-reduced-motion: reduce) {
   .layout-wrapper .layout-navbar .navbar-content-container,

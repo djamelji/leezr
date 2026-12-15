@@ -21,15 +21,12 @@ const pagination = ref({ current_page: 1, per_page: 25, total: 0, last_page: 1 }
 const statusFilter = ref(null)
 const search = ref('')
 
+// M-F list template — 8 columns → 4 : who (company, invoice · method under it), when (date, countdown), amount, state.
 const headers = computed(() => [
   { title: t('platformBilling.scheduledDebits.company'), key: 'company', sortable: false },
-  { title: t('platformBilling.scheduledDebits.amount'), key: 'amount', align: 'end' },
-  { title: t('platformBilling.scheduledDebits.debitDate'), key: 'debit_date' },
-  { title: t('platformBilling.scheduledDebits.daysUntil'), key: 'days_until', width: '100px', align: 'center' },
-  { title: t('platformBilling.scheduledDebits.paymentMethod'), key: 'payment_profile', sortable: false },
-  { title: t('platformBilling.scheduledDebits.invoice'), key: 'invoice', sortable: false },
-  { title: t('platformBilling.scheduledDebits.status'), key: 'status', width: '130px' },
-  { title: t('platformBilling.actions'), key: 'actions', sortable: false, align: 'center', width: '100px' },
+  { title: t('platformBilling.scheduledDebits.debitDate'), key: 'debit_date', width: '220px' },
+  { title: t('platformBilling.scheduledDebits.amount'), key: 'amount', align: 'end', width: '160px' },
+  { title: t('platformBilling.scheduledDebits.status'), key: 'status', width: '160px' },
 ])
 
 const statusOptions = computed(() => [
@@ -92,42 +89,28 @@ onMounted(() => load())
 <template>
 
   <VCard>
-    <VCardTitle>
-      <VIcon
-        icon="tabler-calendar-event"
-        class="me-2"
+    <!-- M-F list template : the tools on one line, no title repeating the page's -->
+    <div class="d-flex flex-wrap align-center gap-3 pa-4">
+      <AppTextField
+        v-model="search"
+        :placeholder="t('common.search')"
+        density="compact"
+        prepend-inner-icon="tabler-search"
+        clearable
+        class="flex-grow-1"
+        style="min-inline-size: 220px; max-inline-size: 420px;"
       />
-      {{ t('platformBilling.tabs.scheduledDebits') }}
-    </VCardTitle>
-
-    <VCardText class="pb-0">
-      <VRow>
-        <VCol
-          cols="12"
-          md="3"
-        >
-          <AppSelect
-            v-model="statusFilter"
-            :items="statusOptions"
-            :label="t('platformBilling.status')"
-            density="compact"
-            clearable
-          />
-        </VCol>
-        <VCol
-          cols="12"
-          md="4"
-        >
-          <AppTextField
-            v-model="search"
-            :label="t('common.search')"
-            density="compact"
-            prepend-inner-icon="tabler-search"
-            clearable
-          />
-        </VCol>
-      </VRow>
-    </VCardText>
+      <VSpacer />
+      <AppSelect
+        v-model="statusFilter"
+        :items="statusOptions"
+        :placeholder="t('platformBilling.status')"
+        density="compact"
+        clearable
+        style="inline-size: 220px;"
+      />
+    </div>
+    <VDivider />
 
     <VCardText class="pa-0">
       <VSkeletonLoader
@@ -151,58 +134,47 @@ onMounted(() => load())
         hide-default-footer
       >
         <template #item.company="{ item }">
-          <RouterLink
-            v-if="item.company?.id"
-            :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
-            class="font-weight-medium text-high-emphasis text-decoration-none"
+          <div class="py-2">
+            <RouterLink
+              v-if="item.company?.id"
+              :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
+              class="font-weight-medium text-high-emphasis text-decoration-none"
+            >
+              {{ item.company.name }}
+            </RouterLink>
+            <span
+              v-else
+              class="font-weight-medium"
+            >—</span>
+            <div class="text-body-2 text-medium-emphasis d-flex align-center gap-1">
+              <span v-if="item.invoice?.number">{{ item.invoice.number }} ·</span>
+              <template v-if="item.payment_profile">
+                <VIcon
+                  :icon="item.payment_profile.method_key === 'sepa_debit' ? 'tabler-building-bank' : 'tabler-credit-card'"
+                  size="14"
+                />
+                {{ item.payment_profile.label || item.payment_profile.method_key }}
+              </template>
+            </div>
+          </div>
+        </template>
+
+        <template #item.debit_date="{ item }">
+          <div class="text-no-wrap">
+            {{ formatDate(item.debit_date) }}
+          </div>
+          <div
+            class="text-body-2"
+            :class="daysUntil(item.debit_date) !== null && daysUntil(item.debit_date) >= 0 && daysUntil(item.debit_date) <= 3 ? 'text-warning' : 'text-medium-emphasis'"
           >
-            {{ item.company.name }}
-          </RouterLink>
-          <span
-            v-else
-            class="font-weight-medium"
-          >—</span>
+            {{ daysUntil(item.debit_date) !== null && daysUntil(item.debit_date) >= 0 ? t('platformBilling.scheduledDebits.inDays', { days: daysUntil(item.debit_date) }) : t('platformBilling.scheduledDebits.past') }}
+          </div>
         </template>
 
         <template #item.amount="{ item }">
           <span class="font-weight-medium">
             {{ formatMoney(item.amount, { currency: item.currency }) }}
           </span>
-        </template>
-
-        <template #item.debit_date="{ item }">
-          {{ formatDate(item.debit_date) }}
-        </template>
-
-        <template #item.days_until="{ item }">
-          <VChip
-            v-if="daysUntil(item.debit_date) !== null && daysUntil(item.debit_date) >= 0"
-            :color="daysUntil(item.debit_date) <= 3 ? 'warning' : 'info'"
-            size="small"
-          >
-            {{ t('platformBilling.scheduledDebits.inDays', { days: daysUntil(item.debit_date) }) }}
-          </VChip>
-          <span
-            v-else
-            class="text-disabled"
-          >{{ t('platformBilling.scheduledDebits.past') }}</span>
-        </template>
-
-        <template #item.payment_profile="{ item }">
-          <template v-if="item.payment_profile">
-            <VIcon
-              :icon="item.payment_profile.method_key === 'sepa_debit' ? 'tabler-building-bank' : 'tabler-credit-card'"
-              size="16"
-              class="me-1"
-            />
-            {{ item.payment_profile.label || item.payment_profile.method_key }}
-          </template>
-          <span v-else>—</span>
-        </template>
-
-        <template #item.invoice="{ item }">
-          <span v-if="item.invoice?.number">{{ item.invoice.number }}</span>
-          <span v-else>—</span>
         </template>
 
         <template #item.status="{ item }">
@@ -212,19 +184,6 @@ onMounted(() => load())
           >
             {{ scheduledStatus(item.status) }}
           </StatusChip>
-        </template>
-
-        <template #item.actions="{ item }">
-          <div class="d-flex gap-1">
-            <VBtn
-              :aria-label="$t('l7.a11y.openCompany')"
-              v-if="item.company?.id"
-              size="x-small"
-              variant="text"
-              icon="tabler-building"
-              :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
-            />
-          </div>
         </template>
 
         <template #bottom>

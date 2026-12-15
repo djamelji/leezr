@@ -115,7 +115,7 @@ test('super admin : five sections, « À traiter » counts the waiting items, ap
     await expect(page.getByTestId('billing-group-count-to_handle')).toHaveCount(0)
   await page.getByTestId('billing-group-to_handle').click()
   await page.waitForURL(/\/platform\/billing\/dunning/)
-  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(4) // relances, reprise, approbations, revue tarifaire
+  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(3) // relances, reprise, approbations (MF-3B A : tariff review is a view of Approbations)
   await page.getByTestId('billing-page-approvals').click()
   await page.waitForURL(/\/platform\/billing\/approvals/)
   await page.waitForLoadState('networkidle')
@@ -156,7 +156,7 @@ test('view_billing only : no « Configuration » section', async ({ page }) => {
   await expect(page.getByTestId('billing-groups')).toBeVisible({ timeout: 20000 })
   expect(await titles(page)).toEqual(["Vue d'ensemble", 'À traiter', 'Opérations', 'Contrôle'])
   await page.getByTestId('billing-group-to_handle').click()
-  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(3) // tariff review needs manage_billing
+  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(3) // relances, reprise, approbations
 })
 
 // ── ADR-962.46 (H5.3a-3) — billing settings inside Facturation › Configuration ; old address redirected ──

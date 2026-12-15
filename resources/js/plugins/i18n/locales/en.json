@@ -910,7 +910,8 @@
       "coupons": "Coupons",
       "scheduledDebits": "Scheduled Debits",
       "approvals": "Approvals",
-      "billingSettings": "Billing rules"
+      "billingSettings": "Billing rules",
+      "control": "Financial control"
     },
     "subscriptions": {
       "headerTitle": "Subscriptions",
@@ -1669,7 +1670,16 @@
       }
     },
     "statusProcessing": "Processing (bank)",
-    "statusCanceled": "Abandoned"
+    "statusCanceled": "Abandoned",
+    "views": {
+      "payments": "Payments received",
+      "scheduled-debits": "Scheduled debits",
+      "approvals": "Sign-ups to approve",
+      "tariff-review": "Prices to check",
+      "reconciliation": "Anomalies & reconciliation",
+      "forensics": "Financial journal",
+      "governance": "Closings & freeze"
+    }
   },
   "orgPreset": {
     "title": "Suggested organization",

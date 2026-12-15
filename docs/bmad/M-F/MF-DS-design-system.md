@@ -30,6 +30,7 @@ Rippling (navigation de domaine à rail latéral).
 |---|---|---|
 | **Domaine à plusieurs pages** | rail de sections à gauche (groupes → pages, compteurs de ce qui attend), page à droite ; bandeau horizontal sous 960px. Classes `lz-section-layout`, `lz-section-rail*`. Remplace les deux barres d'onglets empilées. | Plateforme › Facturation |
 | **Liste / tableau** | outils sur une ligne (recherche à gauche, filtres à droite) ; pas de titre répétant celui de la page ; 4–5 colonnes : *qui* (nom + sous-ligne), *état*, *prochaine chose* (montant aligné à droite + date dessous), actions à droite ; en-têtes en casse de phrase sur bandeau ; chiffres tabulaires. | Facturation › Abonnements |
+| **Vues d'une page** | une page fusionnée garde chaque ancienne page comme *vue* à sa propre adresse ; le rail ne montre que la page parente ; un sélecteur segmenté discret (`lz-view-switch`) passe d'une vue à l'autre. Pas d'onglet par ancienne page, permissions inchangées. | Contrôle financier, Paiements, Approbations |
 | **Page** | `AppPageHeader` : sur-titre (domaine › groupe), titre = la page, une phrase. Pas de bandeau explicatif répété dans le contenu. | toutes les pages Facturation |
 | Tableau de bord, fiche, formulaire, assistant, paramètres, tiroir, vides, chargement, messages | composants `AppKpiTile`, `AppStatStrip`, `AppFormSection`, `AppDrawer`, `AppEmptyState`, `AppAccessState` — règles complétées au fil de l'application aux pages Finance. | à venir (même lot) |
 

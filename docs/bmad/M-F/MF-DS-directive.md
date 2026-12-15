@@ -56,3 +56,24 @@ L'investigation C peut avancer en parallèle, sans mutation de données.
 - Aucun abonnement historique modifié.
 - Aucune suppression destructive.
 - Aucune intervention PROD.
+
+---
+
+## Retour ChatGPT après le point d'étape (P0 d9302d9b + DS étape 1)
+
+- **C** — correctif accepté sous réserve de qualification cumulative ; vérifier qu'un paiement partiel confirmé ne peut
+  pas être déduit deux fois au rejeu d'un webhook (→ démontré défaillant puis corrigé : c509eefb). Aucune réparation
+  des données historiques.
+- **B** — étape 1 acceptée comme *fondation*, pas comme résultat visuel définitif. Transformation profonde attendue :
+  coquille, disposition des pages, navigation contextuelle, hiérarchie de l'information, espaces de travail, actions
+  principales, densité des tableaux, fiches détaillées, interactions modernes, identité Leezr reconnaissable.
+- **A** — GO fusions : Forensique + Gouvernance + Anomalies → **Contrôle financier** ; Prélèvements programmés → **Paiements** ;
+  Abonnements à vérifier → **Approbations**. Préserver capacités, permissions et liens historiques ; ne pas créer un
+  onglet par ancienne page ; exploiter les services backend (échéances, transactions, rapprochements, anomalies,
+  actions financières) ; garder « Paramètres » en en-tête et Configuration pour les coupons ; moderniser aussi fiches,
+  dialogues et actions contextuelles. Benchmark Stripe.
+- Architecture cible indicative : Pilotage · Abonnements · Facturation (factures, avoirs) · Paiements (transactions,
+  prélèvements, portefeuilles) · Recouvrement (impayés, relances) · Contrôle financier (anomalies, rapprochements,
+  journal, approbations) · Configuration — à adapter au backend existant, sans pages artificielles.
+- Livraison : terminer A et B sans validation intermédiaire pour les décisions ordinaires ; captures avant/après, URL
+  DEV, pages fusionnées/supprimées, capacités backend nouvellement exploitées. Puis MF-4.

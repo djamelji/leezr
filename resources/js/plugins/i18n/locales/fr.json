@@ -910,7 +910,8 @@
       "coupons": "Coupons",
       "scheduledDebits": "Prélèvements programmés",
       "approvals": "Approbations",
-      "billingSettings": "Règles de facturation"
+      "billingSettings": "Règles de facturation",
+      "control": "Contrôle financier"
     },
     "subscriptions": {
       "headerTitle": "Abonnements",
@@ -1669,7 +1670,16 @@
       }
     },
     "statusProcessing": "En cours (banque)",
-    "statusCanceled": "Abandonné"
+    "statusCanceled": "Abandonné",
+    "views": {
+      "payments": "Paiements reçus",
+      "scheduled-debits": "Prélèvements programmés",
+      "approvals": "Inscriptions à approuver",
+      "tariff-review": "Tarifs à vérifier",
+      "reconciliation": "Anomalies et rapprochement",
+      "forensics": "Journal financier",
+      "governance": "Clôtures et gel"
+    }
   },
   "orgPreset": {
     "title": "Organisation proposée",

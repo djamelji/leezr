@@ -68,13 +68,40 @@ const tabAllowed = computed(() => tabs.value.some(item => item.tab === activeTab
 // ADR-962.45 (H5.3a-2) — five sections answering the operator's questions : what happens (overview), what needs me
 // (to handle — with the counts of the waiting items), where is an operation (operations), is it right (control),
 // how is it set (configuration, manage_billing). Addresses unchanged ; only the visual grouping moves.
+// MF-3B arbitrage A (ChatGPT) — pages merged into the page they belong to : each former page stays at its address as a
+// VIEW of its parent (bookmarks and links keep working, permissions unchanged), the rail shows only the parent page, and a
+// quiet view switch inside the page moves between them. Contrôle financier = anomalies & reconciliation + forensic
+// journal + governance ; Paiements = payments + scheduled debits ; Approbations = pending subscriptions + tariff review.
+const VIEWS = {
+  'payments': ['payments', 'scheduled-debits'],
+  'approvals': ['approvals', 'tariff-review'],
+  'control': ['reconciliation', 'forensics', 'governance'],
+}
+const PARENT_OF = Object.fromEntries(Object.entries(VIEWS).flatMap(([parent, views]) => views.map(v => [v, parent])))
+
 const GROUPS = [
   { key: 'overview', icon: 'tabler-layout-dashboard', order: ['overview'] },
-  { key: 'to_handle', icon: 'tabler-bell-ringing', order: ['dunning', 'recovery', 'approvals', 'tariff-review'] },
-  { key: 'operations', icon: 'tabler-file-invoice', order: ['invoices', 'payments', 'subscriptions', 'scheduled-debits', 'credit-notes', 'wallets'] },
-  { key: 'control', icon: 'tabler-shield-search', order: ['reconciliation', 'forensics', 'governance'] }, // M-C.2 : a company's ledger is in its record
+  { key: 'to_handle', icon: 'tabler-bell-ringing', order: ['dunning', 'recovery', 'approvals'] },
+  { key: 'operations', icon: 'tabler-file-invoice', order: ['invoices', 'payments', 'subscriptions', 'credit-notes', 'wallets'] },
+  { key: 'control', icon: 'tabler-shield-search', order: ['control'] }, // M-C.2 : a company's ledger is in its record
   { key: 'configuration', icon: 'tabler-adjustments', order: ['coupons'] }, // ADR-962.57 — Coupons directly ; settings via « Paramètres »
 ]
+
+// the allowed views of a parent page (in order) ; a parent page exists when one of its views is allowed
+const allowedViews = key => (VIEWS[key] || [key]).map(v => tabs.value.find(item => item.tab === v)).filter(Boolean)
+
+const PAGE_TITLE = { control: 'platformBilling.tabs.control' }
+
+const pages = computed(() => Object.fromEntries(GROUPS.flatMap(g => g.order).map(key => {
+  const views = allowedViews(key)
+  if (!views.length)
+    return [key, null]
+
+  return [key, { tab: key, to: views[0].tab, title: PAGE_TITLE[key] ? t(PAGE_TITLE[key]) : (tabs.value.find(item => item.tab === key)?.title || views[0].title), icon: views[0].icon, views }]
+})))
+
+const activePageKey = computed(() => PARENT_OF[activeTab.value] || activeTab.value)
+const activeViews = computed(() => pages.value[activePageKey.value]?.views || [])
 
 // ADR-962.45 — waiting items, read from /billing/recovery-status (view_billing, already read by the overview)
 const paymentsStore = usePlatformPaymentsStore()
@@ -97,18 +124,18 @@ const COUNT_LABEL = { 'dunning': 'platformBilling.labels.countDunning', 'recover
 const groupCount = g => g.order.reduce((n, k) => n + (g.pages.some(p => p.tab === k) ? (pendingCount.value[k] || 0) : 0), 0)
 
 const groups = computed(() => GROUPS
-  .map(g => ({ ...g, title: t(`platformBilling.groups.${g.key}.title`), hint: t(`platformBilling.groups.${g.key}.hint`), pages: g.order.map(k => tabs.value.find(item => item.tab === k)).filter(Boolean) }))
+  .map(g => ({ ...g, title: t(`platformBilling.groups.${g.key}.title`), hint: t(`platformBilling.groups.${g.key}.hint`), pages: g.order.map(k => pages.value[k]).filter(Boolean) }))
   .filter(g => g.pages.length))
 
-const activeGroup = computed(() => groups.value.find(g => g.pages.some(p => p.tab === activeTab.value)) || null)
+const activeGroup = computed(() => groups.value.find(g => g.pages.some(p => p.tab === activePageKey.value)) || null)
 
 // ADR-860 (L7) — every billing page says where the user is : eyebrow « Facturation › group », the PAGE as title,
 // one sentence saying what it shows (the group explanation was a banner repeated above 14 pages titled the same).
 const { te } = useI18n()
-const activePage = computed(() => tabs.value.find(item => item.tab === activeTab.value) || null)
+const activePage = computed(() => pages.value[activePageKey.value] || null)
 const pageTitle = computed(() => activePage.value?.title || t('platformBilling.title'))
 const pageEyebrow = computed(() => [t('l7.billing.family'), activeGroup.value?.pages.length > 1 ? activeGroup.value.title : null].filter(Boolean).join(' › '))
-const pageHint = computed(() => (activePage.value && te(`l7.billing.hint.${activePage.value.tab}`)) ? t(`l7.billing.hint.${activePage.value.tab}`) : (activeGroup.value?.hint || t('platformBilling.subtitle')))
+const pageHint = computed(() => te(`l7.billing.hint.${activeTab.value}`) ? t(`l7.billing.hint.${activeTab.value}`) : (activeGroup.value?.hint || t('platformBilling.subtitle')))
 
 watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.family')} · Leezr` }) // distinct browser tab titles
 </script>
@@ -161,7 +188,7 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
             :class="{ 'lz-section-rail__heading--active': g.key === activeGroup?.key }"
             :aria-current="g.key === activeGroup?.key && g.pages.length === 1 ? 'page' : undefined"
             :data-testid="`billing-group-${g.key}`"
-            @click="g.key !== activeGroup?.key && router.push({ name: 'platform-billing-tab', params: { tab: g.pages[0].tab } })"
+            @click="g.key !== activeGroup?.key && router.push({ name: 'platform-billing-tab', params: { tab: g.pages[0].to } })"
           >
             <VIcon
               :icon="g.icon"
@@ -188,10 +215,10 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
             <RouterLink
               v-for="item in g.pages"
               :key="item.tab"
-              :to="{ name: 'platform-billing-tab', params: { tab: item.tab } }"
+              :to="{ name: 'platform-billing-tab', params: { tab: item.to } }"
               class="lz-section-rail__item"
-              :class="{ 'lz-section-rail__item--active': item.tab === activeTab }"
-              :aria-current="item.tab === activeTab ? 'page' : undefined"
+              :class="{ 'lz-section-rail__item--active': item.tab === activePageKey }"
+              :aria-current="item.tab === activePageKey ? 'page' : undefined"
               :data-testid="`billing-page-${item.tab}`"
             >
               <span class="flex-grow-1">{{ item.title }}</span>
@@ -235,8 +262,29 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
           testid="platform-tab-forbidden"
         />
 
+        <!-- MF-3B A — the views of a merged page : one quiet switch, each view keeps its address -->
+        <div
+          v-if="tabAllowed && activeViews.length > 1"
+          class="lz-view-switch mb-4"
+          role="navigation"
+          :aria-label="pageTitle"
+          data-testid="billing-views"
+        >
+          <RouterLink
+            v-for="v in activeViews"
+            :key="v.tab"
+            :to="{ name: 'platform-billing-tab', params: { tab: v.tab } }"
+            class="lz-view-switch__item"
+            :class="{ 'lz-view-switch__item--active': v.tab === activeTab }"
+            :aria-current="v.tab === activeTab ? 'page' : undefined"
+            :data-testid="`billing-view-${v.tab}`"
+          >
+            {{ te(`platformBilling.views.${v.tab}`) ? t(`platformBilling.views.${v.tab}`) : v.title }}
+          </RouterLink>
+        </div>
+
         <VWindow
-          v-else
+          v-if="tabAllowed"
           v-model="activeTab"
           class="disable-tab-transition"
           :touch="false"
