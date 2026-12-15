@@ -64,18 +64,32 @@ class DocumentPdfGenerator
         $body = $this->substituteVariables($template->body_html ?? '', $variables);
         $footer = $this->substituteVariables($template->footer_html ?? '', $variables);
 
+        // MF-5 — the header and the footer repeat on EVERY page : dompdf repeats `position: fixed` elements placed
+        // before the flow, inside the page margin reserved for them (they never overlap the text). A template
+        // without header or footer keeps the plain margins.
+        $hasHeader = trim(strip_tags($header, '<img>')) !== '';
+        $hasFooter = trim(strip_tags($footer, '<img>')) !== '';
+        $top = $hasHeader ? 38 : 20;
+        $bottom = $hasFooter ? 28 : 20;
+        $headerBlock = $hasHeader ? "<div class=\"header\">{$header}</div>" : '';
+        $footerBlock = $hasFooter ? "<div class=\"footer\">{$footer}</div>" : '';
+
         return <<<HTML
         <!DOCTYPE html>
         <html>
         <head>
             <meta charset="utf-8">
             <style>
-                @page { margin: 20mm 15mm 25mm 15mm; }
+                @page { margin: {$top}mm 15mm {$bottom}mm 15mm; }
                 body { font-family: DejaVu Sans, sans-serif; font-size: 11pt; line-height: 1.5; color: #333; }
-                .header { margin-bottom: 20px; }
-                .footer { position: fixed; bottom: 0; left: 0; right: 0; font-size: 9pt; color: #888; text-align: center; }
+                .header { position: fixed; top: -30mm; left: 0; right: 0; height: 26mm; overflow: hidden; }
+                .footer { position: fixed; bottom: -20mm; left: 0; right: 0; height: 16mm; overflow: hidden; font-size: 9pt; color: #888; text-align: center; }
+                .header img, .footer img { max-height: 22mm; }
+                .body img { max-width: 100%; }
                 table { width: 100%; border-collapse: collapse; }
-                th, td { padding: 6px 8px; text-align: left; }
+                th, td { padding: 6px 8px; text-align: left; vertical-align: top; }
+                tr { page-break-inside: avoid; }
+                thead { display: table-header-group; }
                 .text-right { text-align: right; }
                 .text-center { text-align: center; }
                 .font-bold { font-weight: bold; }
@@ -84,9 +98,9 @@ class DocumentPdfGenerator
             </style>
         </head>
         <body>
-            <div class="header">{$header}</div>
+            {$headerBlock}
+            {$footerBlock}
             <div class="body">{$body}</div>
-            <div class="footer">{$footer}</div>
         </body>
         </html>
         HTML;
