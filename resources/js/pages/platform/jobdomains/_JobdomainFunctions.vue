@@ -11,7 +11,7 @@ import JobdomainContractDialog from './_JobdomainContractDialog.vue'
 
 const props = defineProps({ jobdomainId: { type: Number, required: true }, canManage: { type: Boolean, default: false }, canReview: { type: Boolean, default: false } })
 const { t, te } = useI18n()
-const { smAndDown } = useDisplay()
+const { lgAndDown: compact } = useDisplay() // MF-4 : beside the studio rail the table is wide only from xl ; below, one row per function
 const { toast } = useAppToast()
 const data = ref(null)
 const rows = ref([])
@@ -168,7 +168,7 @@ const addDept = () => {
       </VAlert>
       <!-- a phone : one card per function (the table would hide the actions) -->
       <VList
-        v-if="smAndDown"
+        v-if="compact"
         class="pa-0"
         data-test="jd-functions-list"
       >

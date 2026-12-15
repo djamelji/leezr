@@ -54,15 +54,21 @@ final class JobdomainCapabilitiesEditor
         return [
             'capabilities' => $caps,
             'code' => JobdomainCapabilities::code($jd->key),
-            'overlay' => $jd->capabilities ?: null,
+            // MF-4 — the overlay's blocks (null when the trade runs on Leezr's values) and its version (every change and
+            // reset increments it ; the audit log keeps each version's before / after)
+            'overlay' => array_intersect_key((array) ($jd->capabilities ?? []), array_flip(JobdomainCapabilities::BLOCKS)) ?: null,
+            'version' => (int) (($jd->capabilities ?? [])['version'] ?? 0),
             'universal' => ['dimensions' => JobdomainCapabilities::UNIVERSAL_DIMENSIONS, 'activities' => \App\Core\Fields\TagDictionary::ACTIVITIES],
         ];
     }
 
     public function reset(Jobdomain $jd, ?int $actorId): array
     {
-        $jd->forceFill(['capabilities' => null])->save();
-        app(AuditLogger::class)->logPlatform('jobdomain.capabilities_reset', 'jobdomain', $jd->key, ['actorId' => $actorId]);
+        $before = (array) ($jd->capabilities ?? []);
+        $version = (int) ($before['version'] ?? 0) + 1;
+        $jd->forceFill(['capabilities' => ['version' => $version]])->save();
+        app(AuditLogger::class)->logPlatform('jobdomain.capabilities_reset', 'jobdomain', $jd->key, ['actorId' => $actorId,
+            'metadata' => ['version' => $version, 'before' => array_diff_key($before, ['version' => 1])]]);
 
         return $this->payload($jd->fresh());
     }
@@ -78,13 +84,20 @@ final class JobdomainCapabilitiesEditor
             }
             if ($input[$b] === null) {
                 unset($overlay[$b]);
+            } elseif ($b === 'activities') {
+                // the universal activities (contributed by modules) are never the trade's own : not stored in its overlay
+                $own = array_values(array_filter((array) $input[$b], fn ($a) => ! in_array($a['key'] ?? null, \App\Core\Fields\TagDictionary::ACTIVITIES, true)));
+                $overlay[$b] = JobdomainCapabilities::normalize([$b => $own])[$b];
             } else {
                 $overlay[$b] = $b === 'population' ? JobdomainCapabilities::normalize(['population' => $input[$b]])['population'] : JobdomainCapabilities::normalize([$b => $input[$b]])[$b];
             }
         }
-        $jd->forceFill(['capabilities' => $overlay ?: null])->save();
+        $before = array_diff_key((array) ($jd->capabilities ?? []), ['version' => 1]);
+        $version = (int) (($jd->capabilities ?? [])['version'] ?? 0) + 1;
+        $after = array_diff_key($overlay, ['version' => 1]);
+        $jd->forceFill(['capabilities' => $after + ['version' => $version]])->save();
         app(AuditLogger::class)->logPlatform('jobdomain.capabilities_updated', 'jobdomain', $jd->key, ['actorId' => $actorId,
-            'metadata' => ['blocks' => array_values(array_intersect(JobdomainCapabilities::BLOCKS, array_keys($input)))]]);
+            'metadata' => ['blocks' => array_values(array_intersect(JobdomainCapabilities::BLOCKS, array_keys($input))), 'version' => $version, 'before' => $before, 'after' => $after]]);
 
         return $this->payload($jd->fresh());
     }

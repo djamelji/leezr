@@ -20,6 +20,8 @@ import JobdomainExceptions from '../_JobdomainExceptions.vue'
 import JobdomainFunctions from '../_JobdomainFunctions.vue'
 import JobdomainContracts from '../_JobdomainContracts.vue'
 import JobdomainCompanyPreview from '../_JobdomainCompanyPreview.vue'
+import JobdomainStudioOverview from '../_JobdomainStudioOverview.vue'
+import JobdomainPopulation from '../_JobdomainPopulation.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 
 definePage({
@@ -55,23 +57,28 @@ const auth = usePlatformAuthStore()
 const canTrade = computed(() => ['manage_jobdomains', 'view_jobdomains'].some(p => auth.hasPermission(p)))
 const canReadLegal = computed(() => ['view_markets', 'manage_markets', 'publish_market_rules', 'review_market_rules_legal'].some(p => auth.hasPermission(p)))
 
-// ADR-934 — the JobDomain is the centre of the company experience : FIVE functional spaces, one level of tabs —
-// Modules · Fonctions métier · Contrats · Règles de travail · Dossier & documents ; the existing sections live in them,
-// the exceptions open in a dialog and « Aperçu Company » in a panel. A legal reviewer without a trade right : the rules.
-const SPACES = [
+// MF-4 — the trade STUDIO : one rail (Leezr section template) — the overview (progress computed from the backend,
+// what a company receives, availability, sources), then the configuration in the order a trade is built. Every former
+// address (sections ADR-919, spaces ADR-934, configurator ADR-930) lands in its section. A legal reviewer without a trade
+// right : the contracts and the rules.
+const STUDIO = [
+  { key: 'overview', icon: 'tabler-layout-dashboard' },
+  { key: 'identity', icon: 'tabler-briefcase' },
   { key: 'modules', icon: 'tabler-puzzle' },
-  { key: 'functions', icon: 'tabler-users-group' },
+  { key: 'population', icon: 'tabler-users' },
+  { key: 'functions', icon: 'tabler-hierarchy-2' },
+  { key: 'file', icon: 'tabler-folder' },
   { key: 'contracts', icon: 'tabler-file-certificate' },
   { key: 'rules', icon: 'tabler-scale' },
-  { key: 'file', icon: 'tabler-folder' },
 ]
-// every former address (sections ADR-919, views ADR-921, configurator ADR-930) lands in its space
-const SPACE_OF = { modules: 'modules', general: 'modules', setup: 'modules', experience: 'modules', publication: 'modules', functions: 'functions', contracts: 'contracts',
-  rules: 'rules', references: 'rules', presets: 'rules', configuration: 'rules', overview: 'rules', automatic: 'rules', conventions: 'rules', exceptions: 'rules', file: 'file', fields: 'file' }
-const SECTIONS_OF = { modules: ['general', 'modules', 'setup'], functions: ['functions'], contracts: [], rules: ['references', 'presets'], file: ['fields'] }
+
+const SPACE_OF = { overview: 'overview', identity: 'identity', general: 'identity', setup: 'identity', publication: 'identity', experience: 'identity',
+  modules: 'modules', population: 'population', activities: 'population', functions: 'functions', contracts: 'contracts',
+  rules: 'rules', references: 'rules', presets: 'rules', configuration: 'rules', automatic: 'rules', conventions: 'rules', exceptions: 'overview', file: 'file', fields: 'file' }
+
+const SECTIONS_OF = { identity: ['general', 'setup'], modules: ['modules'], functions: ['functions'], contracts: [], rules: ['references', 'presets'], file: ['fields'] }
 const SECTIONS = ALL_SECTIONS
-// a legal reviewer without trade right : the rules and the contracts (to review the smart contracts submitted)
-const visibleSpaces = computed(() => canTrade.value ? SPACES : SPACES.filter(s => ['contracts', 'rules'].includes(s.key)))
+const visibleSpaces = computed(() => canTrade.value ? STUDIO : STUDIO.filter(s => ['contracts', 'rules'].includes(s.key)))
 
 // Anciennes sections (ADR-820) → nouvelles
 const readiness = ref(null)
@@ -102,7 +109,7 @@ const watchNow = async () => {
   finally { busy.value = null }
 }
 
-const go = tab => router.push({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: SPACE_OF[tab] || 'modules' } })
+const go = tab => router.push({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: SPACE_OF[tab] || 'overview' } })
 
 // families of the starting configuration, each in the section of its subject (ADR-919)
 const FAMILIES = { fields: ['catalog', 'requirements'], functions: ['rbac'], presets: ['planning'] } // ADR-934 : the organization (functions) is edited in « Fonctions métier »
@@ -112,18 +119,19 @@ const FAMILY_ICON = { catalog: 'tabler-books', requirements: 'tabler-checklist',
 const TERMS = ['employee', 'position', 'team', 'site']
 
 const id = computed(() => Number(route.params.id))
-const space = computed(() => (canTrade.value ? (SPACE_OF[route.params.tab] || 'modules') : (route.params.tab === 'contracts' ? 'contracts' : 'rules')))
+const space = computed(() => (canTrade.value ? (SPACE_OF[route.params.tab] || 'overview') : (route.params.tab === 'contracts' ? 'contracts' : 'rules')))
 const section = space // the page title
 const shows = key => (SECTIONS_OF[space.value] || []).includes(key) && (canTrade.value || key === 'references') // a legal reviewer : the legal referential only
 const exceptionsOpen = ref(route.params.tab === 'exceptions')
 const previewOpen = ref(false)
+
 // a former address is replaced by its space (one address per space)
 if (route.params.tab !== space.value)
   router.replace({ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: space.value }, query: route.query, hash: route.hash }) // ADR-949 : ?convention= kept
 
 const profile = ref(null)
 
-watchEffect(() => { if (profile.value) document.title = `${profile.value.identity.label} · ${t(`jobdomainSimple.space.${space.value}`)} · ${t('l7.catalog.family')} · Leezr` }) // ADR-861 ; ADR-862 : after `profile` (read before its declaration, the watcher died in the TDZ)
+watchEffect(() => { if (profile.value) document.title = `${profile.value.identity.label} · ${t(`jdStudio.section.${space.value}`)} · ${t('l7.catalog.family')} · Leezr` }) // ADR-861 ; ADR-862 : after `profile` (read before its declaration, the watcher died in the TDZ)
 
 const meta = ref(null)
 const orgFamilies = ref([])
@@ -202,6 +210,37 @@ const load = async () => {
 
 onMounted(load)
 
+// ── Studio (MF-4) : the progress is computed by the server (same as the catalogue card) ; the overview words it ──
+const studio = ref({ progress: null, preview: null })
+
+const loadStudio = async () => {
+  if (!canTrade.value) return
+
+  const [progress, preview] = await Promise.all([
+    $platformApi(`/jobdomains/${id.value}/studio`).catch(() => null),
+    $platformApi(`/jobdomains/${id.value}/start-preview`, { query: { market_key: 'FR' } }).catch(() => null),
+  ])
+
+  studio.value = { progress, preview }
+}
+
+onMounted(loadStudio)
+watch(() => route.params.tab, (n, o) => { if (n === 'overview' && o && o !== 'overview') { loadStudio(); loadReadiness() } })
+
+const DETAIL = {
+  identity: c => (c.missing.length ? t('jdStudio.detail.identityMissing', { fields: c.missing.map(k => t(`jdStudio.field.${k}`)).join(', ') }) : t('jdStudio.detail.identityDone', { sector: c.sector })),
+  modules: c => t('jdStudio.detail.modules', { start: c.start, compatible: c.compatible }),
+  population: c => (c.dimensions || c.acts || c.activities ? t('jdStudio.detail.population', { d: c.dimensions, a: c.acts, x: c.activities }) : t('jdStudio.detail.populationNone')),
+  functions: c => (!c.functions ? t('jdStudio.detail.functionsNone') : t(c.published ? 'jdStudio.detail.functions' : 'jdStudio.detail.functionsDraft', { n: c.functions })),
+  file: (c, s) => (c.version ? t(s === 'draft' ? 'jdStudio.detail.fileDraft' : 'jdStudio.detail.file', { v: c.version }) : t('jdStudio.detail.fileNone')),
+  contracts: c => (c.functions ? t('jdStudio.detail.contracts', { n: c.published, total: c.functions }) : t('jdStudio.detail.contractsNone')),
+  rules: c => (!c.conventions ? t('jdStudio.detail.rulesNone') : t(c.to_review ? 'jdStudio.detail.rulesReview' : 'jdStudio.detail.rules', { n: c.conventions, r: c.to_review })),
+}
+
+const steps = computed(() => (studio.value.progress?.steps || []).map(s => ({ ...s, detail: DETAIL[s.key]?.(s.counts, s.state) || '' })))
+
+const stepState = key => steps.value.find(s => s.key === key)?.state
+
 const errorText = e => e?.data?.message || Object.values(e?.data?.errors || {})[0]?.[0] || t('jobdomainProfile.error')
 
 const run = async (fn, ok) => {
@@ -229,6 +268,7 @@ const saveRefs = () => run(() => put({ convention_refs: refs.value.filter(r => r
 const saveExperience = () => run(() => put({ experience: { group_order: experience.value.group_order, entry_points: experience.value.entry_points.slice(0, 6) } }), t('jobdomainProfile.saved'))
 
 const when = iso => (iso ? new Date(iso).toLocaleString(locale.value, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
+
 const conventionsFor = market => (profile.value?.conventions || []).filter(c => c.market_key === market)
   .map(c => ({ value: c.id, title: `${c.name} (IDCC ${c.idcc})${c.verified ? '' : ` — ${t('jobdomainTabs.unverified')}`}` }))
 
@@ -387,900 +427,910 @@ const advanced = ref(null)
         </VChip>
       </template>
     </AppPageHeader>
-    <!-- ADR-930 : ONE screen — state on one line, the configurator, settings and exceptions in a drawer on demand -->
-    <div
-      class="d-flex flex-wrap align-center gap-2 mb-4"
-      data-test="jd-state"
-    >
-      <VChip
-        v-if="readiness"
-        size="small"
-        label
-        variant="tonal"
-        :color="{ ready: 'success', partial: 'warning', attention: 'error' }[readiness.readiness.state]"
+    <!--
+      MF-4 — the trade studio : the Leezr section rail (below 960px a horizontal strip), each section marked with its
+      state computed from the backend ; the overview says what is missing and opens where it is done.
+    -->
+    <div class="lz-section-layout">
+      <nav
+        class="lz-section-rail"
+        :aria-label="t('jdStudio.rail')"
+        data-test="jd-spaces"
       >
-        {{ t(`jobdomainAuto.state.${readiness.readiness.state}`) }}
-      </VChip>
-      <span
-        v-if="readiness?.automation"
-        class="text-body-2"
-        :class="readiness.automation.automatic ? 'text-success' : (readiness.automation.state === 'failing' ? 'text-error' : 'text-warning')"
-        :data-test="`jd-automation-${readiness.automation.state}`"
-      >{{ t(`jobdomainAuto.automation.${readiness.automation.state}`, { date: readiness.automation.last_success_at ? readiness.automation.last_success_at.slice(0, 10) : '—', h: readiness.automation.max_age_hours }) }}</span>
-      <!-- ADR-932 : the real state of the watch — last success, next run, source, errors -->
-      <span
-        v-if="readiness?.automation?.enabled"
-        class="text-caption text-medium-emphasis w-100"
-        data-test="jd-automation-detail"
-      >{{ [
-        t('jobdomainAuto.watch.last', { d: when(readiness.automation.last_success_at) }),
-        t('jobdomainAuto.watch.next', { d: readiness.automation.next_run_at ? when(readiness.automation.next_run_at) : t('jobdomainAuto.watch.noJob') }),
-        t('jobdomainAuto.watch.source', { s: readiness.automation.source ? t(`jobdomainAuto.watch.sources.${readiness.automation.source}`, readiness.automation.source) : '—', e: readiness.automation.edition || '—' }),
-        readiness.automation.last_error ? t('jobdomainAuto.watch.error', { d: when(readiness.automation.last_error.at), m: readiness.automation.last_error.message }) : t('jobdomainAuto.watch.noError'),
-      ].join(' · ') }}</span>
-      <!-- ADR-933 : the REAL freshness of the official sources, apart from the run's success -->
-      <span
-        v-if="readiness?.automation?.freshness"
-        class="text-caption w-100"
-        :class="{ up_to_date: 'text-success', behind: 'text-warning', check_failed: 'text-error' }[readiness.automation.freshness.state] || 'text-warning'"
-        data-test="jd-source-freshness"
-      >{{ t(`jobdomainAuto.fresh.${readiness.automation.freshness.state}`, { e: readiness.automation.freshness.installed || '—', l: readiness.automation.freshness.latest ? when(readiness.automation.freshness.latest) : '—', c: when(readiness.automation.freshness.checked_at), m: readiness.automation.freshness.error || '' }) }}</span>
-      <VSpacer />
-      <VBtn
-        size="small"
-        variant="tonal"
-        :color="readiness?.exceptions?.length ? 'error' : undefined"
-        prepend-icon="tabler-alert-triangle"
-        data-test="jd-open-exceptions"
-        @click="exceptionsOpen = true"
-      >
-        {{ t('jdConfig.exceptions', { n: readiness?.exceptions?.length || 0 }) }}
-      </VBtn>
-      <VBtn
-        v-if="canTrade"
-        size="small"
-        color="primary"
-        prepend-icon="tabler-eye"
-        data-test="jd-open-preview"
-        @click="previewOpen = true"
-      >
-        {{ t('jdSpace.preview') }}
-      </VBtn>
-    </div>
-
-    <VTabs
-      :model-value="space"
-      class="mb-6"
-      data-test="jd-spaces"
-    >
-      <VTab
-        v-for="s in visibleSpaces"
-        :key="s.key"
-        :value="s.key"
-        :prepend-icon="s.icon"
-        :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: s.key } }"
-        :data-test="`jd-space-${s.key}`"
-      >
-        {{ t(`jobdomainSimple.space.${s.key}`) }}
-      </VTab>
-    </VTabs>
-
-    <!-- ── Fonctions métier (ADR-934) ── -->
-    <JobdomainFunctions
-      v-if="space === 'functions'"
-      :jobdomain-id="id"
-      :can-manage="auth.hasPermission('manage_jobdomains')"
-      :can-review="auth.hasPermission('review_market_rules_legal')"
-      class="mb-6"
-    />
-    <!-- ── Contrats (ADR-934) ── -->
-    <JobdomainContracts
-      v-if="space === 'contracts'"
-      :jobdomain-id="id"
-      :can-manage="auth.hasPermission('manage_jobdomains')"
-      :can-review="auth.hasPermission('review_market_rules_legal')"
-    />
-
-    <!-- ── Règles de travail : the trade's activities, its convention, the configuration computed ── -->
-    <template v-if="space === 'rules'">
-      <div
-        v-if="readiness && auth.hasPermission('manage_jobdomains')"
-        class="d-flex flex-wrap gap-2 mb-4"
-      >
-        <VBtn
-          size="small"
-          variant="tonal"
-          :loading="busy === 'prepare'"
-          data-test="jd-prepare"
-          @click="prepare"
-        >
-          {{ t('jobdomainAuto.prepare') }}
-        </VBtn>
-        <VBtn
-          size="small"
-          variant="tonal"
-          :disabled="!readiness.automation?.enabled"
-          :loading="busy === 'watch'"
-          data-test="jd-watch"
-          @click="watchNow"
-        >
-          {{ t('jobdomainAuto.watchNow') }}
-        </VBtn>
-      </div>
-    <JobdomainConfigurator
-      :jobdomain-id="id"
-      :can-manage="auth.hasPermission('manage_jobdomains')"
-      :can-review="auth.hasPermission('review_market_rules_legal')"
-      :can-structure="canTrade"
-      :conventions="(canTrade ? (profile?.conventions || []).filter(c => c.market_key === 'FR') : (conv?.conventions || [])).map(c => ({ id: c.id, idcc: c.idcc, name: c.name || c.short_name }))"
-    />
-    </template>
-
-    <!-- exceptions : what needs a person, on demand -->
-    <VDialog
-      v-model="exceptionsOpen"
-      max-width="860"
-      scrollable
-    >
-      <VCard
-        :title="t('jobdomainAuto.view.exceptions')"
-        data-test="jd-exceptions-dialog"
-      >
-        <template #append>
-          <IconBtn
-            :aria-label="t('common.close')"
-            @click="exceptionsOpen = false"
+        <div class="lz-section-rail__group">
+          <RouterLink
+            v-for="s in visibleSpaces"
+            :key="s.key"
+            :to="{ name: 'platform-jobdomains-id-tab', params: { id: route.params.id, tab: s.key } }"
+            class="lz-section-rail__item"
+            :class="{ 'lz-section-rail__item--active': s.key === space }"
+            :aria-current="s.key === space ? 'page' : undefined"
+            :data-test="`jd-space-${s.key}`"
           >
-            <VIcon icon="tabler-x" />
-          </IconBtn>
-        </template>
-        <VCardText>
-          <JobdomainExceptions
-            v-if="readiness"
-            :data="readiness"
-            :jobdomain-id="id"
-            @go="tab => { exceptionsOpen = false; go(tab) }"
+            <VIcon
+              :icon="s.icon"
+              size="18"
+            />
+            <span class="flex-grow-1">{{ t(`jdStudio.section.${s.key}`) }}</span>
+            <VIcon
+              v-if="stepState(s.key) === 'done' || stepState(s.key) === 'optional'"
+              icon="tabler-circle-check-filled"
+              color="success"
+              size="16"
+              :aria-label="t('jdStudio.state.done')"
+            />
+            <VIcon
+              v-else-if="stepState(s.key)"
+              icon="tabler-point-filled"
+              :color="stepState(s.key) === 'todo' ? 'secondary' : 'warning'"
+              size="16"
+              :aria-label="t(`jdStudio.state.${stepState(s.key)}`)"
+            />
+          </RouterLink>
+        </div>
+        <button
+          v-if="canTrade"
+          type="button"
+          class="lz-section-rail__item lz-section-rail__item--link"
+          data-test="jd-open-preview"
+          @click="previewOpen = true"
+        >
+          <VIcon
+            icon="tabler-eye"
+            size="16"
           />
-        </VCardText>
-      </VCard>
-    </VDialog>
+          {{ t('jdSpace.preview') }}
+        </button>
+      </nav>
 
-    <!-- « Aperçu Company » : what a company created now receives, each item leading to its space -->
-    <VNavigationDrawer
-      v-model="previewOpen"
-      temporary
-      location="end"
-      :width="640"
-      data-test="jd-preview-drawer"
-    >
-      <JobdomainCompanyPreview
-        v-if="previewOpen"
-        :jobdomain-id="id"
-        @go="tab => { previewOpen = false; go(tab) }"
-        @close="previewOpen = false"
-      />
-    </VNavigationDrawer>
-
-    <!-- ADR-934.1 : the modules first — the purpose of this space ; the trade's identity after -->
-    <template v-if="shows('modules')">
-      <VCard
-        class="mb-6"
-        data-test="jd-modules"
-      >
-        <VCardItem>
-          <VCardTitle>{{ t('jobdomainExperience.modulesTitle') }}</VCardTitle>
-          <template #append>
-            <AppTextField
-              v-model="moduleSearch"
-              prepend-inner-icon="tabler-search"
-              :placeholder="t('jobdomainExperience.search')"
-              style="inline-size: 220px"
-            />
-          </template>
-        </VCardItem>
-        <VCardText class="text-body-2 text-medium-emphasis pb-2">
-          {{ t('jobdomainSimple.modulesHint') }}
-        </VCardText>
-        <VCardText
-          v-if="startNotIncluded.length"
-          class="pt-0"
-        >
-          <VAlert
-            type="info"
-            variant="tonal"
-            density="compact"
-            data-test="jd-start-commercial"
-          >
-            {{ t('jobdomainSimple.startNotIncluded', { list: names(startNotIncluded.map(m => m.key)) }) }}
-          </VAlert>
-        </VCardText>
-        <VDataTable
-          :headers="MODULE_HEADERS"
-          :items="moduleRows"
-          :search="moduleSearch"
-          :items-per-page="-1"
-          hide-default-footer
-          class="text-no-wrap"
-          data-test="jd-modules-table"
-        >
-          <template #item.name="{ item }">
-            <RouterLink
-              :to="`/platform/modules/${item.key}`"
-              class="font-weight-medium"
-            >
-              {{ item.name }}
-            </RouterLink>
-            <div
-              v-if="item.requires.length"
-              class="text-caption text-medium-emphasis"
-            >
-              {{ t('jobdomainSimple.needs', { list: names(item.requires) }) }}
-            </div>
-          </template>
-          <template #item.compatible="{ item }">
-            <VCheckbox
-              v-platform-can:disable="'manage_jobdomains'"
-              :model-value="isCompatible(item.key)"
-              :disabled="isStart(item.key) || isRecommended(item.key)"
-              hide-details
-              :data-test="`jd-compatible-${item.key}`"
-              @update:model-value="v => toggle(compatible, item.key, v)"
-            />
-          </template>
-          <template #item.start="{ item }">
-            <div class="d-flex align-center gap-2">
-              <VCheckbox
-                v-platform-can:disable="'manage_jobdomains'"
-                :model-value="isStart(item.key)"
-                :disabled="!!startDeps[item.key]"
-                hide-details
-                :data-test="`jd-include-${item.key}`"
-                @update:model-value="v => { toggle(start, item.key, v); if (v) toggle(recommended, item.key, false) }"
-              />
-              <VChip
-                v-if="startDeps[item.key]"
-                size="x-small"
-                color="info"
-                variant="tonal"
-                label
-                class="text-wrap h-auto py-1"
-                style="max-inline-size: 170px;"
-                :data-test="`jd-dependency-${item.key}`"
-              >
-                {{ t('jobdomainSimple.requiredBy', { list: names(startDeps[item.key]) }) }}
-              </VChip>
-            </div>
-          </template>
-          <template #item.recommended="{ item }">
-            <VCheckbox
-              v-platform-can:disable="'manage_jobdomains'"
-              :model-value="isRecommended(item.key)"
-              :disabled="isStart(item.key) || !!recommendedDeps[item.key]"
-              hide-details
-              :data-test="`jd-recommend-${item.key}`"
-              @update:model-value="v => toggle(recommended, item.key, v)"
-            />
-          </template>
-          <template #item.commercial="{ item }">
-            <VChip
-              v-if="new Set(Object.values(item.commercial)).size === 1"
-              size="small"
-              label
-              variant="tonal"
-              :color="COMMERCIAL_TONE[Object.values(item.commercial)[0]]"
-            >
-              {{ t(`jobdomainSimple.commercialAll.${Object.values(item.commercial)[0]}`) }}
-            </VChip>
-            <div
-              v-else
-              class="d-flex flex-wrap gap-1"
-            >
-              <VChip
-                v-for="p in composition.plans"
-                :key="p"
-                size="x-small"
-                label
-                variant="tonal"
-                :color="COMMERCIAL_TONE[item.commercial[p]]"
-                :title="t(`jobdomainSimple.commercial.${item.commercial[p]}`)"
-              >
-                {{ p }} · {{ t(`jobdomainSimple.commercialShort.${item.commercial[p]}`) }}
-              </VChip>
-            </div>
-          </template>
-        </VDataTable>
-        <VCardActions class="justify-end">
-          <VBtn
-            v-platform-can="'manage_jobdomains'"
-            color="primary"
-            variant="elevated"
-            :loading="saving"
-            data-test="jd-save-modules"
-            @click="saveModules"
-          >
-            {{ t('jobdomainProfile.save') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-    </template>
-
-    <!-- ── Métier ── -->
-    <template v-if="shows('general')">
-      <VCard data-test="jd-identity">
-        <VCardItem>
-          <VCardTitle>{{ t('jobdomainExperience.identityTitle') }}</VCardTitle>
-          <VCardSubtitle class="text-wrap">
-            {{ t('jobdomainExperience.identityHint') }}
-          </VCardSubtitle>
-        </VCardItem>
-        <VCardText>
-          <VRow>
-            <VCol
-              cols="12"
-              md="6"
-            >
-              <AppTextField
-                v-model="identity.label"
-                :label="t('jobdomainProfile.name')"
-              />
-            </VCol>
-            <VCol
-              cols="12"
-              md="6"
-            >
-              <AppTextField
-                v-model="identity.sector"
-                :label="t('jobdomainProfile.sector')"
-                data-test="jd-sector"
-              />
-            </VCol>
-            <VCol cols="12">
-              <AppTextarea
-                v-model="identity.description"
-                rows="2"
-                :label="t('jobdomainProfile.description')"
-              />
-            </VCol>
-          </VRow>
-          <div class="text-body-1 font-weight-medium mt-4 mb-1">
-            {{ t('jobdomainExperience.vocabulary') }}
-          </div>
-          <p class="text-body-2 text-medium-emphasis">
-            {{ t('jobdomainExperience.vocabularyHint') }}
+      <div class="lz-section-layout__content">
+        <div class="mb-5">
+          <h2 class="text-h5 mb-1">
+            {{ t(`jdStudio.section.${space}`) }}
+          </h2>
+          <p class="text-body-2 text-medium-emphasis mb-0">
+            {{ t(`jdStudio.intro.${space}`) }}
           </p>
-          <VRow>
-            <VCol
-              v-for="term in TERMS"
-              :key="term"
-              cols="12"
-              sm="6"
-              md="3"
-            >
-              <AppTextField
-                v-model="identity.terminology[term]"
-                :label="t(`jobdomainProfile.term.${term}`)"
-                :placeholder="t(`jobdomainProfile.termDefault.${term}`)"
-              />
-            </VCol>
-          </VRow>
-        </VCardText>
-        <VCardActions class="justify-end">
-          <VBtn
-            v-platform-can="'manage_jobdomains'"
-            color="primary"
-            variant="elevated"
-            :loading="saving"
-            data-test="jd-save-general"
-            @click="saveGeneral"
+        </div>
+
+        <JobdomainStudioOverview
+          v-if="space === 'overview'"
+          :profile="profile"
+          :readiness="readiness"
+          :steps="steps"
+          :progress="studio.progress"
+          :preview="studio.preview"
+          :can-manage="auth.hasPermission('manage_jobdomains')"
+          @go="go"
+          @preview="previewOpen = true"
+          @exceptions="exceptionsOpen = true"
+        />
+
+        <JobdomainPopulation
+          v-if="space === 'population'"
+          :jobdomain-id="id"
+          :can-manage="auth.hasPermission('manage_jobdomains')"
+          @changed="loadStudio"
+        />
+
+        <!-- ── Fonctions métier (ADR-934) ── -->
+        <JobdomainFunctions
+          v-if="space === 'functions'"
+          :jobdomain-id="id"
+          :can-manage="auth.hasPermission('manage_jobdomains')"
+          :can-review="auth.hasPermission('review_market_rules_legal')"
+          class="mb-6"
+        />
+        <!-- ── Contrats (ADR-934) ── -->
+        <JobdomainContracts
+          v-if="space === 'contracts'"
+          :jobdomain-id="id"
+          :can-manage="auth.hasPermission('manage_jobdomains')"
+          :can-review="auth.hasPermission('review_market_rules_legal')"
+        />
+
+        <!-- ── Règles de travail : the trade's activities, its convention, the configuration computed ── -->
+        <template v-if="space === 'rules'">
+          <div
+            v-if="readiness && auth.hasPermission('manage_jobdomains')"
+            class="d-flex flex-wrap gap-2 mb-4"
           >
-            {{ t('jobdomainProfile.save') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
+            <VBtn
+              size="small"
+              variant="tonal"
+              :loading="busy === 'prepare'"
+              data-test="jd-prepare"
+              @click="prepare"
+            >
+              {{ t('jobdomainAuto.prepare') }}
+            </VBtn>
+            <VBtn
+              size="small"
+              variant="tonal"
+              :disabled="!readiness.automation?.enabled"
+              :loading="busy === 'watch'"
+              data-test="jd-watch"
+              @click="watchNow"
+            >
+              {{ t('jobdomainAuto.watchNow') }}
+            </VBtn>
+          </div>
+          <JobdomainConfigurator
+            :jobdomain-id="id"
+            :can-manage="auth.hasPermission('manage_jobdomains')"
+            :can-review="auth.hasPermission('review_market_rules_legal')"
+            :can-structure="canTrade"
+            :conventions="(canTrade ? (profile?.conventions || []).filter(c => c.market_key === 'FR') : (conv?.conventions || [])).map(c => ({ id: c.id, idcc: c.idcc, name: c.name || c.short_name }))"
+          />
+        </template>
 
-      <VExpansionPanels class="mt-6">
-        <VExpansionPanel data-test="jd-experience">
-          <VExpansionPanelTitle data-test="jd-experience-toggle">
-            <div>
-              <div class="text-body-1 font-weight-medium">
-                {{ t('jobdomainSimple.experienceTitle') }}
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                {{ t('jobdomainExperience.navHint') }}
-              </div>
-            </div>
-          </VExpansionPanelTitle>
-          <VExpansionPanelText>
-            <AppAutocomplete
-              v-model="experience.group_order"
-              :items="groupItems"
-              multiple
-              chips
-              closable-chips
-              :label="t('jobdomainExperience.groupOrder')"
-              :hint="t('jobdomainExperience.groupOrderHint')"
-              persistent-hint
-              class="mb-6"
-              data-test="jd-group-order"
-            />
-            <AppAutocomplete
-              v-model="experience.entry_points"
-              :items="entryItems"
-              item-props
-              multiple
-              chips
-              closable-chips
-              :counter="6"
-              :label="t('jobdomainExperience.entryPoints')"
-              :hint="t('jobdomainExperience.entryPointsHint')"
-              persistent-hint
-              data-test="jd-entry-points"
-            />
-            <div class="d-flex justify-end mt-4">
-              <VBtn
-                v-platform-can="'manage_jobdomains'"
-                color="primary"
-                :loading="saving"
-                data-test="jd-save-experience"
-                @click="saveExperience"
-              >
-                {{ t('jobdomainProfile.save') }}
-              </VBtn>
-            </div>
-          </VExpansionPanelText>
-        </VExpansionPanel>
-      </VExpansionPanels>
-    </template>
-
-    <!-- ── Métier : pays et territoires (parcours de création par pays) ── -->
-    <template v-if="shows('general')">
-      <VCard
-        class="mt-6"
-        data-test="jd-creation-path"
-      >
-        <VCardItem>
-          <VCardTitle>{{ t('jobdomainExperience.creationTitle') }}</VCardTitle>
-          <VCardSubtitle class="text-wrap">
-            {{ t('jobdomainExperience.creationHint') }}
-          </VCardSubtitle>
-        </VCardItem>
-        <VList density="compact">
-          <VListItem
-            v-for="c in profile.creation"
-            :key="c.market_key"
-            :title="profile.markets.find(m => m.key === c.market_key)?.name || c.market_key"
+        <!-- exceptions : what needs a person, on demand -->
+        <VDialog
+          v-model="exceptionsOpen"
+          max-width="860"
+          scrollable
+        >
+          <VCard
+            :title="t('jobdomainAuto.view.exceptions')"
+            data-test="jd-exceptions-dialog"
           >
             <template #append>
-              <VChip
-                size="small"
-                label
-                :color="c.path === 'versioned' ? 'success' : 'warning'"
-                variant="tonal"
-                :data-test="`jd-creation-${c.market_key}`"
-              >
-                {{ t(`jobdomainExperience.path.${c.path}`) }}
-              </VChip>
-            </template>
-          </VListItem>
-        </VList>
-        <VCardText
-          v-if="profile.creation.some(c => c.path === 'historical')"
-          class="text-body-2 text-medium-emphasis"
-        >
-          {{ t('jobdomainExperience.historicalHint') }}
-        </VCardText>
-      </VCard>
-    </template>
-
-    <!-- ── Modules ── -->
-    <template v-if="shows('setup')">
-      <VRow class="card-grid card-grid-md">
-        <!-- ADR-930 : « what a new company receives » is the configurator itself (no second preview here) -->
-        <VCol cols="12">
-          <VCard
-            class="mb-6"
-            data-test="jd-publication"
-          >
-            <VCardItem>
-              <VCardTitle>{{ t('jobdomainExperience.publicationTitle') }}</VCardTitle>
-              <VCardSubtitle class="text-wrap">
-                {{ t('jobdomainExperience.publicationHint') }}
-              </VCardSubtitle>
-            </VCardItem>
-            <VList>
-              <VListItem :title="t('jobdomainExperience.activeLabel')">
-                <template #append>
-                  <VSwitch
-                    v-platform-can:disable="'manage_jobdomains'"
-                    :model-value="!!profile.identity.is_active"
-                    :disabled="saving"
-                    hide-details
-                    color="success"
-                    data-test="jd-active"
-                    @update:model-value="v => toggleFlag('is_active', v)"
-                  />
-                </template>
-              </VListItem>
-              <VListItem :title="t('jobdomainProfile.signupAvailable')">
-                <template #append>
-                  <VSwitch
-                    v-platform-can:disable="'manage_jobdomains'"
-                    :model-value="!!profile.identity.signup_available"
-                    :disabled="saving || !profile.identity.is_active"
-                    hide-details
-                    color="success"
-                    data-test="jd-signup-available"
-                    @update:model-value="v => toggleFlag('signup_available', v)"
-                  />
-                </template>
-              </VListItem>
-            </VList>
-          </VCard>
-        </VCol>
-      </VRow>
-      <VExpansionPanels
-        v-model="advanced"
-        class="mt-6"
-        data-test="jd-advanced"
-      >
-        <VExpansionPanel value="diagnostics">
-          <VExpansionPanelTitle data-test="jd-advanced-diagnostics">
-            <div>
-              <div class="text-body-1 font-weight-medium">
-                {{ t('jobdomainTabs.advanced') }}
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                {{ t('jobdomainTabs.advancedHint') }}
-              </div>
-            </div>
-          </VExpansionPanelTitle>
-          <VExpansionPanelText>
-            <JobdomainAdvanced
-              :profile="profile"
-              :jobdomain-id="id"
-              @changed="load"
-            />
-          </VExpansionPanelText>
-        </VExpansionPanel>
-      </VExpansionPanels>
-    </template>
-
-    <!-- ── Conventions : découverte, synchronisation, référentiel juridique partagé (lecture / validation) ── -->
-    <template v-if="shows('references')">
-      <VCard
-        v-if="canTrade"
-        class="mb-6"
-        data-test="jd-convention-refs"
-      >
-        <VCardItem
-          :title="t('jobdomainTabs.conventionTitle')"
-          :subtitle="t('jobdomainTabs.conventionHint')"
-        />
-        <VCardText>
-          <div
-            v-for="m in activeMarkets"
-            :key="m.key"
-            class="mb-3"
-            :data-test="`jd-conventions-${m.key}`"
-          >
-            <div
-              v-for="(r, i) in refs.filter(x => x.market_key === m.key)"
-              :key="i"
-              class="d-flex gap-2 align-center mb-2"
-            >
-              <AppSelect
-                v-model="r.convention_collective_id"
-                :items="conventionsFor(m.key)"
-                :label="`${t('jobdomainTabs.convention')} · ${m.name}`"
-                :no-data-text="t('jobdomainTabs.noConvention')"
-                class="flex-grow-1"
-              />
               <IconBtn
-                v-platform-can="'manage_jobdomains'"
-                :aria-label="t('presetEditor.remove')"
-                @click="refs.splice(refs.indexOf(r), 1)"
+                :aria-label="t('common.close')"
+                @click="exceptionsOpen = false"
               >
                 <VIcon icon="tabler-x" />
               </IconBtn>
-            </div>
-            <VBtn
-              v-platform-can="'manage_jobdomains'"
-              size="small"
-              variant="text"
-              prepend-icon="tabler-plus"
-              :disabled="!conventionsFor(m.key).length"
-              @click="refs.push({ market_key: m.key, convention_collective_id: null })"
-            >
-              {{ conventionsFor(m.key).length ? `${t('jobdomainTabs.addConvention')} (${m.name})` : t('jobdomainTabs.noConventionMarket') }}
-            </VBtn>
-          </div>
-          <p class="text-body-2 text-medium-emphasis mb-0">
-            {{ t('jobdomainTabs.notWorkPolicy') }}
-          </p>
-        </VCardText>
-        <VCardActions class="justify-end">
-          <VBtn
-            v-platform-can="'manage_jobdomains'"
-            color="primary"
-            variant="elevated"
-            :loading="saving"
-            data-test="jd-save-refs"
-            @click="saveRefs"
-          >
-            {{ t('jobdomainProfile.save') }}
-          </VBtn>
-        </VCardActions>
-      </VCard>
-      <!-- ADR-930 : the activities (NAF) and their conventions live in the configurator (no duplicate here) -->
-      <VCard
-        v-if="canReadMarketRules && tradeMarkets.length"
-        class="mb-6"
-        data-test="jd-market-rules-links"
-      >
-        <VCardItem
-          :title="t('regulatoryNav.title')"
-          :subtitle="t('regulatoryNav.marketRulesHint')"
-        />
-        <VList class="pt-0">
-          <VListItem
-            v-for="m in tradeMarkets"
-            :key="m"
-            :to="{ name: 'platform-markets-key', params: { key: m }, query: { rule: '' } }"
-            prepend-icon="tabler-world"
-            append-icon="tabler-chevron-right"
-            :title="t('regulatoryNav.marketRules', { market: m })"
-            :data-test="`jd-market-rules-${m}`"
-          />
-        </VList>
-      </VCard>
-      <ConventionLegal
-        v-if="canReadLegal"
-        :ids="relevantIds"
-        :focus="conventionFocus"
-      />
-    </template>
+            </template>
+            <VCardText>
+              <JobdomainExceptions
+                v-if="readiness"
+                :data="readiness"
+                :jobdomain-id="id"
+                @go="tab => { exceptionsOpen = false; go(tab) }"
+              />
+            </VCardText>
+          </VCard>
+        </VDialog>
 
-    <!-- ── Champs et documents : modèles partagés associés au métier ── -->
-    <template v-if="shows('fields')">
-      <JobdomainCompanyFields
-        :jobdomain-id="id"
-        class="mb-6"
-      />
-      <VCard
-        v-for="k in FAMILIES.fields"
-        :key="k"
-        class="mb-6"
-        :data-test="`jd-family-card-${k}`"
-      >
-        <VCardItem>
-          <template #prepend>
-            <VAvatar
-              :icon="FAMILY_ICON[k]"
-              color="primary"
-              variant="tonal"
-              rounded
-            />
-          </template>
-          <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
-          <VCardSubtitle class="text-wrap">
-            {{ t(`jobdomainExperience.familyDetail.${k}`) }}
-          </VCardSubtitle>
-          <template #append>
-            <VChip
-              size="small"
-              label
-              variant="tonal"
-              :color="familyStatus(k).tone"
-            >
-              {{ familyStatus(k).text }}
-            </VChip>
-          </template>
-        </VCardItem>
-        <VCardText>
-          <div
-            v-if="k === 'organization'"
-            class="d-flex flex-wrap gap-2 align-center"
-          >
-            <AppSelect
-              v-model="orgFamily"
-              :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
-              clearable
-              :label="t('jobdomainTabs.organizationModel')"
-              :no-data-text="t('jobdomainTabs.noOrganization')"
-              style="flex: 1 1 280px"
-            />
-            <VBtn
-              v-platform-can="'manage_jobdomains'"
-              color="primary"
-              :loading="saving"
-              @click="saveOrganization"
-            >
-              {{ t('jobdomainProfile.save') }}
-            </VBtn>
-            <VBtn
-              variant="tonal"
-              prepend-icon="tabler-edit"
-              :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
-            >
-              {{ t('jobdomainTabs.openOrganizationEditor') }}
-            </VBtn>
-            <span
-              v-if="orgStructure"
-              class="text-body-2 w-100"
-            >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
-          </div>
-          <JobdomainPresetTab
-            v-else
+        <!-- « Aperçu Company » : what a company created now receives, each item leading to its space -->
+        <VNavigationDrawer
+          v-model="previewOpen"
+          temporary
+          location="end"
+          :width="640"
+          data-test="jd-preview-drawer"
+        >
+          <JobdomainCompanyPreview
+            v-if="previewOpen"
             :jobdomain-id="id"
-            :kind="k"
-            :state="familyState(k)"
-            :meta="meta"
-            @changed="load"
-            @link="fk => linkFamily(k, fk)"
+            @go="tab => { previewOpen = false; go(tab) }"
+            @close="previewOpen = false"
           />
-        </VCardText>
-      </VCard>
-    </template>
+        </VNavigationDrawer>
 
-    <!-- ── Fonctions et classifications ── -->
-    <template v-if="shows('functions')">
-      <VCard
-        v-for="k in FAMILIES.functions"
-        :key="k"
-        class="mb-6"
-        :data-test="`jd-family-card-${k}`"
-      >
-        <VCardItem>
-          <template #prepend>
-            <VAvatar
-              :icon="FAMILY_ICON[k]"
-              color="primary"
-              variant="tonal"
-              rounded
-            />
-          </template>
-          <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
-          <VCardSubtitle class="text-wrap">
-            {{ t(`jobdomainExperience.familyDetail.${k}`) }}
-          </VCardSubtitle>
-          <template #append>
-            <VChip
-              size="small"
-              label
-              variant="tonal"
-              :color="familyStatus(k).tone"
-            >
-              {{ familyStatus(k).text }}
-            </VChip>
-          </template>
-        </VCardItem>
-        <VCardText>
-          <div
-            v-if="k === 'organization'"
-            class="d-flex flex-wrap gap-2 align-center"
+        <!-- ADR-934.1 : the modules first — the purpose of this space ; the trade's identity after -->
+        <template v-if="shows('modules')">
+          <VCard
+            class="mb-6"
+            data-test="jd-modules"
           >
-            <AppSelect
-              v-model="orgFamily"
-              :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
-              clearable
-              :label="t('jobdomainTabs.organizationModel')"
-              :no-data-text="t('jobdomainTabs.noOrganization')"
-              style="flex: 1 1 280px"
-            />
-            <VBtn
-              v-platform-can="'manage_jobdomains'"
-              color="primary"
-              :loading="saving"
-              @click="saveOrganization"
+            <VCardItem>
+              <VCardTitle>{{ t('jobdomainExperience.modulesTitle') }}</VCardTitle>
+              <template #append>
+                <AppTextField
+                  v-model="moduleSearch"
+                  prepend-inner-icon="tabler-search"
+                  :placeholder="t('jobdomainExperience.search')"
+                  style="inline-size: 220px"
+                />
+              </template>
+            </VCardItem>
+            <VCardText class="text-body-2 text-medium-emphasis pb-2">
+              {{ t('jobdomainSimple.modulesHint') }}
+            </VCardText>
+            <VCardText
+              v-if="startNotIncluded.length"
+              class="pt-0"
             >
-              {{ t('jobdomainProfile.save') }}
-            </VBtn>
-            <VBtn
-              variant="tonal"
-              prepend-icon="tabler-edit"
-              :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
+              <VAlert
+                type="info"
+                variant="tonal"
+                density="compact"
+                data-test="jd-start-commercial"
+              >
+                {{ t('jobdomainSimple.startNotIncluded', { list: names(startNotIncluded.map(m => m.key)) }) }}
+              </VAlert>
+            </VCardText>
+            <VDataTable
+              :headers="MODULE_HEADERS"
+              :items="moduleRows"
+              :search="moduleSearch"
+              :items-per-page="-1"
+              hide-default-footer
+              class="text-no-wrap"
+              data-test="jd-modules-table"
             >
-              {{ t('jobdomainTabs.openOrganizationEditor') }}
-            </VBtn>
-            <span
-              v-if="orgStructure"
-              class="text-body-2 w-100"
-            >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
-          </div>
-          <JobdomainPresetTab
-            v-else
-            :jobdomain-id="id"
-            :kind="k"
-            :state="familyState(k)"
-            :meta="meta"
-            @changed="load"
-            @link="fk => linkFamily(k, fk)"
-          />
-        </VCardText>
-      </VCard>
-      <JobdomainClassifications :ids="relevantIds" />
-    </template>
+              <template #item.name="{ item }">
+                <RouterLink
+                  :to="`/platform/modules/${item.key}`"
+                  class="font-weight-medium"
+                >
+                  {{ item.name }}
+                </RouterLink>
+                <div
+                  v-if="item.requires.length"
+                  class="text-caption text-medium-emphasis"
+                >
+                  {{ t('jobdomainSimple.needs', { list: names(item.requires) }) }}
+                </div>
+              </template>
+              <template #item.compatible="{ item }">
+                <VCheckbox
+                  v-platform-can:disable="'manage_jobdomains'"
+                  :model-value="isCompatible(item.key)"
+                  :disabled="isStart(item.key) || isRecommended(item.key)"
+                  hide-details
+                  :data-test="`jd-compatible-${item.key}`"
+                  @update:model-value="v => toggle(compatible, item.key, v)"
+                />
+              </template>
+              <template #item.start="{ item }">
+                <div class="d-flex align-center gap-2">
+                  <VCheckbox
+                    v-platform-can:disable="'manage_jobdomains'"
+                    :model-value="isStart(item.key)"
+                    :disabled="!!startDeps[item.key]"
+                    hide-details
+                    :data-test="`jd-include-${item.key}`"
+                    @update:model-value="v => { toggle(start, item.key, v); if (v) toggle(recommended, item.key, false) }"
+                  />
+                  <VChip
+                    v-if="startDeps[item.key]"
+                    size="x-small"
+                    color="info"
+                    variant="tonal"
+                    label
+                    class="text-wrap h-auto py-1"
+                    style="max-inline-size: 170px;"
+                    :data-test="`jd-dependency-${item.key}`"
+                  >
+                    {{ t('jobdomainSimple.requiredBy', { list: names(startDeps[item.key]) }) }}
+                  </VChip>
+                </div>
+              </template>
+              <template #item.recommended="{ item }">
+                <VCheckbox
+                  v-platform-can:disable="'manage_jobdomains'"
+                  :model-value="isRecommended(item.key)"
+                  :disabled="isStart(item.key) || !!recommendedDeps[item.key]"
+                  hide-details
+                  :data-test="`jd-recommend-${item.key}`"
+                  @update:model-value="v => toggle(recommended, item.key, v)"
+                />
+              </template>
+              <template #item.commercial="{ item }">
+                <VChip
+                  v-if="new Set(Object.values(item.commercial)).size === 1"
+                  size="small"
+                  label
+                  variant="tonal"
+                  :color="COMMERCIAL_TONE[Object.values(item.commercial)[0]]"
+                >
+                  {{ t(`jobdomainSimple.commercialAll.${Object.values(item.commercial)[0]}`) }}
+                </VChip>
+                <div
+                  v-else
+                  class="d-flex flex-wrap gap-1"
+                >
+                  <VChip
+                    v-for="p in composition.plans"
+                    :key="p"
+                    size="x-small"
+                    label
+                    variant="tonal"
+                    :color="COMMERCIAL_TONE[item.commercial[p]]"
+                    :title="t(`jobdomainSimple.commercial.${item.commercial[p]}`)"
+                  >
+                    {{ p }} · {{ t(`jobdomainSimple.commercialShort.${item.commercial[p]}`) }}
+                  </VChip>
+                </div>
+              </template>
+            </VDataTable>
+            <VCardActions class="justify-end">
+              <VBtn
+                v-platform-can="'manage_jobdomains'"
+                color="primary"
+                variant="elevated"
+                :loading="saving"
+                data-test="jd-save-modules"
+                @click="saveModules"
+              >
+                {{ t('jobdomainProfile.save') }}
+              </VBtn>
+            </VCardActions>
+          </VCard>
+        </template>
 
-    <!-- ── Presets : variantes par convention, catégorie et territoire ── -->
-    <template v-if="shows('presets')">
-      <VCard
-        v-for="k in FAMILIES.presets"
-        :key="k"
-        class="mb-6"
-        :data-test="`jd-family-card-${k}`"
-      >
-        <VCardItem>
-          <template #prepend>
-            <VAvatar
-              :icon="FAMILY_ICON[k]"
-              color="primary"
-              variant="tonal"
-              rounded
-            />
-          </template>
-          <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
-          <VCardSubtitle class="text-wrap">
-            {{ t(`jobdomainExperience.familyDetail.${k}`) }}
-          </VCardSubtitle>
-          <template #append>
-            <VChip
-              size="small"
-              label
-              variant="tonal"
-              :color="familyStatus(k).tone"
-            >
-              {{ familyStatus(k).text }}
-            </VChip>
-          </template>
-        </VCardItem>
-        <VCardText>
-          <div
-            v-if="k === 'organization'"
-            class="d-flex flex-wrap gap-2 align-center"
+        <!-- ── Métier ── -->
+        <template v-if="shows('general')">
+          <VCard data-test="jd-identity">
+            <VCardItem>
+              <VCardTitle>{{ t('jobdomainExperience.identityTitle') }}</VCardTitle>
+              <VCardSubtitle class="text-wrap">
+                {{ t('jobdomainExperience.identityHint') }}
+              </VCardSubtitle>
+            </VCardItem>
+            <VCardText>
+              <VRow>
+                <VCol
+                  cols="12"
+                  md="6"
+                >
+                  <AppTextField
+                    v-model="identity.label"
+                    :label="t('jobdomainProfile.name')"
+                  />
+                </VCol>
+                <VCol
+                  cols="12"
+                  md="6"
+                >
+                  <AppTextField
+                    v-model="identity.sector"
+                    :label="t('jobdomainProfile.sector')"
+                    data-test="jd-sector"
+                  />
+                </VCol>
+                <VCol cols="12">
+                  <AppTextarea
+                    v-model="identity.description"
+                    rows="2"
+                    :label="t('jobdomainProfile.description')"
+                  />
+                </VCol>
+              </VRow>
+              <div class="text-body-1 font-weight-medium mt-4 mb-1">
+                {{ t('jobdomainExperience.vocabulary') }}
+              </div>
+              <p class="text-body-2 text-medium-emphasis">
+                {{ t('jobdomainExperience.vocabularyHint') }}
+              </p>
+              <VRow>
+                <VCol
+                  v-for="term in TERMS"
+                  :key="term"
+                  cols="12"
+                  sm="6"
+                  md="3"
+                >
+                  <AppTextField
+                    v-model="identity.terminology[term]"
+                    :label="t(`jobdomainProfile.term.${term}`)"
+                    :placeholder="t(`jobdomainProfile.termDefault.${term}`)"
+                  />
+                </VCol>
+              </VRow>
+            </VCardText>
+            <VCardActions class="justify-end">
+              <VBtn
+                v-platform-can="'manage_jobdomains'"
+                color="primary"
+                variant="elevated"
+                :loading="saving"
+                data-test="jd-save-general"
+                @click="saveGeneral"
+              >
+                {{ t('jobdomainProfile.save') }}
+              </VBtn>
+            </VCardActions>
+          </VCard>
+
+          <VExpansionPanels class="mt-6">
+            <VExpansionPanel data-test="jd-experience">
+              <VExpansionPanelTitle data-test="jd-experience-toggle">
+                <div>
+                  <div class="text-body-1 font-weight-medium">
+                    {{ t('jobdomainSimple.experienceTitle') }}
+                  </div>
+                  <div class="text-body-2 text-medium-emphasis">
+                    {{ t('jobdomainExperience.navHint') }}
+                  </div>
+                </div>
+              </VExpansionPanelTitle>
+              <VExpansionPanelText>
+                <AppAutocomplete
+                  v-model="experience.group_order"
+                  :items="groupItems"
+                  multiple
+                  chips
+                  closable-chips
+                  :label="t('jobdomainExperience.groupOrder')"
+                  :hint="t('jobdomainExperience.groupOrderHint')"
+                  persistent-hint
+                  class="mb-6"
+                  data-test="jd-group-order"
+                />
+                <AppAutocomplete
+                  v-model="experience.entry_points"
+                  :items="entryItems"
+                  item-props
+                  multiple
+                  chips
+                  closable-chips
+                  :counter="6"
+                  :label="t('jobdomainExperience.entryPoints')"
+                  :hint="t('jobdomainExperience.entryPointsHint')"
+                  persistent-hint
+                  data-test="jd-entry-points"
+                />
+                <div class="d-flex justify-end mt-4">
+                  <VBtn
+                    v-platform-can="'manage_jobdomains'"
+                    color="primary"
+                    :loading="saving"
+                    data-test="jd-save-experience"
+                    @click="saveExperience"
+                  >
+                    {{ t('jobdomainProfile.save') }}
+                  </VBtn>
+                </div>
+              </VExpansionPanelText>
+            </VExpansionPanel>
+          </VExpansionPanels>
+        </template>
+
+        <!-- ── Métier : pays et territoires (parcours de création par pays) ── -->
+        <template v-if="shows('general')">
+          <VCard
+            class="mt-6"
+            data-test="jd-creation-path"
           >
-            <AppSelect
-              v-model="orgFamily"
-              :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
-              clearable
-              :label="t('jobdomainTabs.organizationModel')"
-              :no-data-text="t('jobdomainTabs.noOrganization')"
-              style="flex: 1 1 280px"
+            <VCardItem>
+              <VCardTitle>{{ t('jobdomainExperience.creationTitle') }}</VCardTitle>
+              <VCardSubtitle class="text-wrap">
+                {{ t('jobdomainExperience.creationHint') }}
+              </VCardSubtitle>
+            </VCardItem>
+            <VList density="compact">
+              <VListItem
+                v-for="c in profile.creation"
+                :key="c.market_key"
+                :title="profile.markets.find(m => m.key === c.market_key)?.name || c.market_key"
+              >
+                <template #append>
+                  <VChip
+                    size="small"
+                    label
+                    :color="c.path === 'versioned' ? 'success' : 'warning'"
+                    variant="tonal"
+                    :data-test="`jd-creation-${c.market_key}`"
+                  >
+                    {{ t(`jobdomainExperience.path.${c.path}`) }}
+                  </VChip>
+                </template>
+              </VListItem>
+            </VList>
+            <VCardText
+              v-if="profile.creation.some(c => c.path === 'historical')"
+              class="text-body-2 text-medium-emphasis"
+            >
+              {{ t('jobdomainExperience.historicalHint') }}
+            </VCardText>
+          </VCard>
+        </template>
+
+        <!-- ── Modules ── -->
+        <template v-if="shows('setup')">
+          <VRow class="card-grid card-grid-md">
+            <!-- ADR-930 : « what a new company receives » is the configurator itself (no second preview here) -->
+            <VCol cols="12">
+              <VCard
+                class="mb-6"
+                data-test="jd-publication"
+              >
+                <VCardItem>
+                  <VCardTitle>{{ t('jobdomainExperience.publicationTitle') }}</VCardTitle>
+                  <VCardSubtitle class="text-wrap">
+                    {{ t('jobdomainExperience.publicationHint') }}
+                  </VCardSubtitle>
+                </VCardItem>
+                <VList>
+                  <VListItem :title="t('jobdomainExperience.activeLabel')">
+                    <template #append>
+                      <VSwitch
+                        v-platform-can:disable="'manage_jobdomains'"
+                        :model-value="!!profile.identity.is_active"
+                        :disabled="saving"
+                        hide-details
+                        color="success"
+                        data-test="jd-active"
+                        @update:model-value="v => toggleFlag('is_active', v)"
+                      />
+                    </template>
+                  </VListItem>
+                  <VListItem :title="t('jobdomainProfile.signupAvailable')">
+                    <template #append>
+                      <VSwitch
+                        v-platform-can:disable="'manage_jobdomains'"
+                        :model-value="!!profile.identity.signup_available"
+                        :disabled="saving || !profile.identity.is_active"
+                        hide-details
+                        color="success"
+                        data-test="jd-signup-available"
+                        @update:model-value="v => toggleFlag('signup_available', v)"
+                      />
+                    </template>
+                  </VListItem>
+                </VList>
+              </VCard>
+            </VCol>
+          </VRow>
+          <VExpansionPanels
+            v-model="advanced"
+            class="mt-6"
+            data-test="jd-advanced"
+          >
+            <VExpansionPanel value="diagnostics">
+              <VExpansionPanelTitle data-test="jd-advanced-diagnostics">
+                <div>
+                  <div class="text-body-1 font-weight-medium">
+                    {{ t('jobdomainTabs.advanced') }}
+                  </div>
+                  <div class="text-body-2 text-medium-emphasis">
+                    {{ t('jobdomainTabs.advancedHint') }}
+                  </div>
+                </div>
+              </VExpansionPanelTitle>
+              <VExpansionPanelText>
+                <JobdomainAdvanced
+                  :profile="profile"
+                  :jobdomain-id="id"
+                  @changed="load"
+                />
+              </VExpansionPanelText>
+            </VExpansionPanel>
+          </VExpansionPanels>
+        </template>
+
+        <!-- ── Conventions : découverte, synchronisation, référentiel juridique partagé (lecture / validation) ── -->
+        <template v-if="shows('references')">
+          <VCard
+            v-if="canTrade"
+            class="mb-6"
+            data-test="jd-convention-refs"
+          >
+            <VCardItem
+              :title="t('jobdomainTabs.conventionTitle')"
+              :subtitle="t('jobdomainTabs.conventionHint')"
             />
-            <VBtn
-              v-platform-can="'manage_jobdomains'"
-              color="primary"
-              :loading="saving"
-              @click="saveOrganization"
-            >
-              {{ t('jobdomainProfile.save') }}
-            </VBtn>
-            <VBtn
-              variant="tonal"
-              prepend-icon="tabler-edit"
-              :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
-            >
-              {{ t('jobdomainTabs.openOrganizationEditor') }}
-            </VBtn>
-            <span
-              v-if="orgStructure"
-              class="text-body-2 w-100"
-            >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
-          </div>
-          <JobdomainPresetTab
-            v-else
-            :jobdomain-id="id"
-            :kind="k"
-            :state="familyState(k)"
-            :meta="meta"
-            @changed="load"
-            @link="fk => linkFamily(k, fk)"
+            <VCardText>
+              <div
+                v-for="m in activeMarkets"
+                :key="m.key"
+                class="mb-3"
+                :data-test="`jd-conventions-${m.key}`"
+              >
+                <div
+                  v-for="(r, i) in refs.filter(x => x.market_key === m.key)"
+                  :key="i"
+                  class="d-flex gap-2 align-center mb-2"
+                >
+                  <AppSelect
+                    v-model="r.convention_collective_id"
+                    :items="conventionsFor(m.key)"
+                    :label="`${t('jobdomainTabs.convention')} · ${m.name}`"
+                    :no-data-text="t('jobdomainTabs.noConvention')"
+                    class="flex-grow-1"
+                  />
+                  <IconBtn
+                    v-platform-can="'manage_jobdomains'"
+                    :aria-label="t('presetEditor.remove')"
+                    @click="refs.splice(refs.indexOf(r), 1)"
+                  >
+                    <VIcon icon="tabler-x" />
+                  </IconBtn>
+                </div>
+                <VBtn
+                  v-platform-can="'manage_jobdomains'"
+                  size="small"
+                  variant="text"
+                  prepend-icon="tabler-plus"
+                  :disabled="!conventionsFor(m.key).length"
+                  @click="refs.push({ market_key: m.key, convention_collective_id: null })"
+                >
+                  {{ conventionsFor(m.key).length ? `${t('jobdomainTabs.addConvention')} (${m.name})` : t('jobdomainTabs.noConventionMarket') }}
+                </VBtn>
+              </div>
+              <p class="text-body-2 text-medium-emphasis mb-0">
+                {{ t('jobdomainTabs.notWorkPolicy') }}
+              </p>
+            </VCardText>
+            <VCardActions class="justify-end">
+              <VBtn
+                v-platform-can="'manage_jobdomains'"
+                color="primary"
+                variant="elevated"
+                :loading="saving"
+                data-test="jd-save-refs"
+                @click="saveRefs"
+              >
+                {{ t('jobdomainProfile.save') }}
+              </VBtn>
+            </VCardActions>
+          </VCard>
+          <!-- ADR-930 : the activities (NAF) and their conventions live in the configurator (no duplicate here) -->
+          <VCard
+            v-if="canReadMarketRules && tradeMarkets.length"
+            class="mb-6"
+            data-test="jd-market-rules-links"
+          >
+            <VCardItem
+              :title="t('regulatoryNav.title')"
+              :subtitle="t('regulatoryNav.marketRulesHint')"
+            />
+            <VList class="pt-0">
+              <VListItem
+                v-for="m in tradeMarkets"
+                :key="m"
+                :to="{ name: 'platform-markets-key', params: { key: m }, query: { rule: '' } }"
+                prepend-icon="tabler-world"
+                append-icon="tabler-chevron-right"
+                :title="t('regulatoryNav.marketRules', { market: m })"
+                :data-test="`jd-market-rules-${m}`"
+              />
+            </VList>
+          </VCard>
+          <ConventionLegal
+            v-if="canReadLegal"
+            :ids="relevantIds"
+            :focus="conventionFocus"
           />
-        </VCardText>
-      </VCard>
-      <JobdomainConventions
-        :jobdomain-id="id"
-        part="links"
-      />
-    </template>
+        </template>
+
+        <!-- ── Champs et documents : modèles partagés associés au métier ── -->
+        <template v-if="shows('fields')">
+          <JobdomainCompanyFields
+            :jobdomain-id="id"
+            class="mb-6"
+          />
+          <VCard
+            v-for="k in FAMILIES.fields"
+            :key="k"
+            class="mb-6"
+            :data-test="`jd-family-card-${k}`"
+          >
+            <VCardItem>
+              <template #prepend>
+                <VAvatar
+                  :icon="FAMILY_ICON[k]"
+                  color="primary"
+                  variant="tonal"
+                  rounded
+                />
+              </template>
+              <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
+              <VCardSubtitle class="text-wrap">
+                {{ t(`jobdomainExperience.familyDetail.${k}`) }}
+              </VCardSubtitle>
+              <template #append>
+                <VChip
+                  size="small"
+                  label
+                  variant="tonal"
+                  :color="familyStatus(k).tone"
+                >
+                  {{ familyStatus(k).text }}
+                </VChip>
+              </template>
+            </VCardItem>
+            <VCardText>
+              <div
+                v-if="k === 'organization'"
+                class="d-flex flex-wrap gap-2 align-center"
+              >
+                <AppSelect
+                  v-model="orgFamily"
+                  :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
+                  clearable
+                  :label="t('jobdomainTabs.organizationModel')"
+                  :no-data-text="t('jobdomainTabs.noOrganization')"
+                  style="flex: 1 1 280px"
+                />
+                <VBtn
+                  v-platform-can="'manage_jobdomains'"
+                  color="primary"
+                  :loading="saving"
+                  @click="saveOrganization"
+                >
+                  {{ t('jobdomainProfile.save') }}
+                </VBtn>
+                <VBtn
+                  variant="tonal"
+                  prepend-icon="tabler-edit"
+                  :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
+                >
+                  {{ t('jobdomainTabs.openOrganizationEditor') }}
+                </VBtn>
+                <span
+                  v-if="orgStructure"
+                  class="text-body-2 w-100"
+                >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
+              </div>
+              <JobdomainPresetTab
+                v-else
+                :jobdomain-id="id"
+                :kind="k"
+                :state="familyState(k)"
+                :meta="meta"
+                @changed="load"
+                @link="fk => linkFamily(k, fk)"
+              />
+            </VCardText>
+          </VCard>
+        </template>
+
+        <!-- ── Fonctions et classifications ── -->
+        <template v-if="shows('functions')">
+          <VCard
+            v-for="k in FAMILIES.functions"
+            :key="k"
+            class="mb-6"
+            :data-test="`jd-family-card-${k}`"
+          >
+            <VCardItem>
+              <template #prepend>
+                <VAvatar
+                  :icon="FAMILY_ICON[k]"
+                  color="primary"
+                  variant="tonal"
+                  rounded
+                />
+              </template>
+              <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
+              <VCardSubtitle class="text-wrap">
+                {{ t(`jobdomainExperience.familyDetail.${k}`) }}
+              </VCardSubtitle>
+              <template #append>
+                <VChip
+                  size="small"
+                  label
+                  variant="tonal"
+                  :color="familyStatus(k).tone"
+                >
+                  {{ familyStatus(k).text }}
+                </VChip>
+              </template>
+            </VCardItem>
+            <VCardText>
+              <div
+                v-if="k === 'organization'"
+                class="d-flex flex-wrap gap-2 align-center"
+              >
+                <AppSelect
+                  v-model="orgFamily"
+                  :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
+                  clearable
+                  :label="t('jobdomainTabs.organizationModel')"
+                  :no-data-text="t('jobdomainTabs.noOrganization')"
+                  style="flex: 1 1 280px"
+                />
+                <VBtn
+                  v-platform-can="'manage_jobdomains'"
+                  color="primary"
+                  :loading="saving"
+                  @click="saveOrganization"
+                >
+                  {{ t('jobdomainProfile.save') }}
+                </VBtn>
+                <VBtn
+                  variant="tonal"
+                  prepend-icon="tabler-edit"
+                  :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
+                >
+                  {{ t('jobdomainTabs.openOrganizationEditor') }}
+                </VBtn>
+                <span
+                  v-if="orgStructure"
+                  class="text-body-2 w-100"
+                >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
+              </div>
+              <JobdomainPresetTab
+                v-else
+                :jobdomain-id="id"
+                :kind="k"
+                :state="familyState(k)"
+                :meta="meta"
+                @changed="load"
+                @link="fk => linkFamily(k, fk)"
+              />
+            </VCardText>
+          </VCard>
+          <JobdomainClassifications :ids="relevantIds" />
+        </template>
+
+        <!-- ── Presets : variantes par convention, catégorie et territoire ── -->
+        <template v-if="shows('presets')">
+          <VCard
+            v-for="k in FAMILIES.presets"
+            :key="k"
+            class="mb-6"
+            :data-test="`jd-family-card-${k}`"
+          >
+            <VCardItem>
+              <template #prepend>
+                <VAvatar
+                  :icon="FAMILY_ICON[k]"
+                  color="primary"
+                  variant="tonal"
+                  rounded
+                />
+              </template>
+              <VCardTitle>{{ t(`jobdomainExperience.family.${k}`) }}</VCardTitle>
+              <VCardSubtitle class="text-wrap">
+                {{ t(`jobdomainExperience.familyDetail.${k}`) }}
+              </VCardSubtitle>
+              <template #append>
+                <VChip
+                  size="small"
+                  label
+                  variant="tonal"
+                  :color="familyStatus(k).tone"
+                >
+                  {{ familyStatus(k).text }}
+                </VChip>
+              </template>
+            </VCardItem>
+            <VCardText>
+              <div
+                v-if="k === 'organization'"
+                class="d-flex flex-wrap gap-2 align-center"
+              >
+                <AppSelect
+                  v-model="orgFamily"
+                  :items="orgFamilies.map(o => ({ value: o.family_key, title: o.label || o.family_key }))"
+                  clearable
+                  :label="t('jobdomainTabs.organizationModel')"
+                  :no-data-text="t('jobdomainTabs.noOrganization')"
+                  style="flex: 1 1 280px"
+                />
+                <VBtn
+                  v-platform-can="'manage_jobdomains'"
+                  color="primary"
+                  :loading="saving"
+                  @click="saveOrganization"
+                >
+                  {{ t('jobdomainProfile.save') }}
+                </VBtn>
+                <VBtn
+                  variant="tonal"
+                  prepend-icon="tabler-edit"
+                  :to="profile.workspace.organization.published ? `/platform/organization-presets/${profile.workspace.organization.published.id}` : '/platform/organization-presets'"
+                >
+                  {{ t('jobdomainTabs.openOrganizationEditor') }}
+                </VBtn>
+                <span
+                  v-if="orgStructure"
+                  class="text-body-2 w-100"
+                >{{ t('jobdomainExperience.orgSummary', { departments: (orgStructure.departments || []).length, positions: (orgStructure.job_roles || []).length }) }}</span>
+              </div>
+              <JobdomainPresetTab
+                v-else
+                :jobdomain-id="id"
+                :kind="k"
+                :state="familyState(k)"
+                :meta="meta"
+                @changed="load"
+                @link="fk => linkFamily(k, fk)"
+              />
+            </VCardText>
+          </VCard>
+          <JobdomainConventions
+            :jobdomain-id="id"
+            part="links"
+          />
+        </template>
+      </div>
+    </div>
   </div>
 </template>

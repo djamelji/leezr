@@ -21,13 +21,13 @@ test('A — JobDomain en six onglets, preset publié depuis son onglet', async (
     const res = await apiRequest(page, { method: 'POST', path: '/api/platform/jobdomains', body: { key, label: `E2E 799 ${key.slice(-4)}`, description: 'Domaine fictif de recette' } })
     jdId = res.json.jobdomain.id
     await page.goto(`/platform/jobdomains/${jdId}`)
-    // ADR-930 : the trade opens on ONE screen (the configurator) ; the detailed sections open in a drawer on demand
-    await expect(page.locator('[data-test="jd-configurator"]')).toBeVisible({ timeout: 30000 })
+    // MF-4 : the trade opens on its studio overview (progress computed by the server, each step opens its section)
+    await expect(page.locator('[data-test="jd-overview"]')).toBeVisible({ timeout: 30000 })
     await page.goto(`/platform/jobdomains/${jdId}/general`)
     // ADR-821 (49dd8019) : Général · Modules · Configuration initiale ; ADR-835 added « Champs » (creation fields) : four
     // ADR-918 added « Conventions » (activity codes, conventions of the shared referential, conditional presets) : five
     // ADR-920/921 : seven detailed sections on demand ; the recommended conventions live in « Conventions »
-    await expect(page.locator('[data-test^="jd-space-"]')).toHaveCount(5, { timeout: 30000 }) // ADR-934 : five spaces
+    await expect(page.locator('[data-test^="jd-space-"]')).toHaveCount(8, { timeout: 30000 }) // MF-4 : the studio's eight sections
     await expect(page.locator('[data-test="jd-identity"]')).toBeVisible()
     await page.locator('[data-test="jd-space-rules"]').click()
     await expect(page.locator('[data-test="jd-convention-refs"]')).toContainText('Cadre conventionnel recommandé')

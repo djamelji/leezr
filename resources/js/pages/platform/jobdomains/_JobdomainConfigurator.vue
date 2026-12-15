@@ -92,10 +92,11 @@ const openReview = r => {
 </script>
 
 <template>
+  <!-- MF-4 : beside the studio rail, the activities sit above the configuration until the screen is wide (xl) -->
   <VRow data-test="jd-configurator">
     <VCol
       cols="12"
-      md="4"
+      xl="4"
     >
       <VCard>
         <VCardText>
@@ -119,7 +120,7 @@ const openReview = r => {
 
     <VCol
       cols="12"
-      md="8"
+      xl="8"
     >
       <VCard class="mb-4">
         <VCardText>

@@ -366,13 +366,16 @@ class Adr934JobdomainExperienceTest extends TestCase
         $this->assertContains('driving_license', array_column($own->content['items'], 'code'));
     }
 
+    // MF-4 — the five spaces became the sections of the trade studio (one rail, the overview first) ; the former
+    // spaces keep their address
     public function test_the_trade_page_is_five_spaces_and_verify_opens_in_place(): void
     {
         $page = file_get_contents(resource_path('js/pages/platform/jobdomains/[id]/[tab].vue'));
-        foreach (['modules', 'functions', 'contracts', 'rules', 'file'] as $s) {
+        foreach (['overview', 'identity', 'modules', 'population', 'functions', 'contracts', 'rules', 'file'] as $s) {
             $this->assertStringContainsString("{ key: '$s'", $page);
         }
-        $this->assertStringContainsString('<VTabs', $page);
+        $this->assertStringContainsString('lz-section-rail', $page);
+        $this->assertStringNotContainsString('<VTabs', $page, 'no tab layer : the Leezr section rail');
         $this->assertStringContainsString('<JobdomainCompanyPreview', $page);
         $this->assertStringNotContainsString('jd-settings-drawer', $page, 'the settings drawer is dissolved into the spaces');
         $configurator = file_get_contents(resource_path('js/pages/platform/jobdomains/_JobdomainConfigurator.vue'));

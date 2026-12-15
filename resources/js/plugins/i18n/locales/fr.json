@@ -21991,5 +21991,192 @@
   },
   "platformPlans": {
     "companiesCount": "Aucune entreprise | 1 entreprise | {n} entreprises"
+  },
+  "jdStudio": {
+    "rail": "Sections du métier",
+    "section": {
+      "overview": "Vue d'ensemble",
+      "identity": "Identité et offre",
+      "modules": "Modules",
+      "population": "Activités et populations",
+      "functions": "Fonctions et rôles",
+      "file": "Dossier salarié",
+      "contracts": "Contrats types",
+      "rules": "Règles de travail"
+    },
+    "intro": {
+      "overview": "Où en est ce métier, ce qu'il manque, et ce que reçoit une entreprise qui le choisit.",
+      "identity": "Le nom et la description présentés aux entreprises, leur vocabulaire, et la disponibilité commerciale du métier.",
+      "modules": "Les modules compatibles avec ce métier, ceux activés au démarrage et ceux recommandés. Les droits commerciaux viennent du plan.",
+      "population": "Ce qui est propre au métier, déclaré sans développement : ses populations de salariés, ses activités et les actes qu'il propose.",
+      "functions": "Les emplois proposés aux entreprises du métier, leurs exigences et le rôle d'accès suggéré.",
+      "file": "Les champs et documents demandés aux entreprises et à leurs salariés.",
+      "contracts": "Le contrat type de chaque fonction, avec sa validation juridique.",
+      "rules": "Les conventions collectives du métier et la configuration réglementaire calculée à partir des sources officielles."
+    },
+    "state": {
+      "done": "Terminé",
+      "optional": "Facultatif",
+      "partial": "Partiel",
+      "draft": "Brouillon non publié",
+      "todo": "À faire"
+    },
+    "facts": {
+      "progress": "Étapes prêtes",
+      "companies": "Entreprises",
+      "modules": "Modules au démarrage",
+      "compatible": "{n} compatibles",
+      "exceptions": "À examiner",
+      "prerequisites": "Prérequis prêts",
+      "recommendedLabel": "Recommandations suivies"
+    },
+    "steps": {
+      "title": "Mise en route du métier",
+      "subtitle": "Calculée à partir de la configuration réelle. Chaque étape ouvre la section où la terminer.",
+      "progress": "{done} étapes prêtes sur {total}",
+      "open": "Ouvrir",
+      "complete": "Compléter",
+      "required": "Prérequis",
+      "requiredHint": "Sans eux, une entreprise du métier démarre sans configuration utilisable.",
+      "recommended": "Recommandations",
+      "recommendedHint": "Elles enrichissent le démarrage ; le socle universel s'applique sinon."
+    },
+    "field": {
+      "description": "description",
+      "sector": "secteur"
+    },
+    "detail": {
+      "identityMissing": "À renseigner : {fields}.",
+      "identityDone": "Secteur {sector}, description présentée aux entreprises.",
+      "modules": "{start} module(s) activé(s) au démarrage, {compatible} compatible(s).",
+      "population": "{d} population(s), {x} activité(s) et {a} acte(s) déclarés.",
+      "populationNone": "Aucune population propre : le socle universel s'applique. Facultatif.",
+      "functions": "{n} fonction(s) publiée(s).",
+      "functionsDraft": "{n} fonction(s), modifications non publiées.",
+      "functionsNone": "Aucune fonction : les entreprises démarrent sans emplois proposés.",
+      "file": "Exigences publiées (version {v}).",
+      "fileDraft": "Version {v} publiée, un brouillon attend sa publication.",
+      "fileNone": "Aucune exigence publiée : seul le socle légal est demandé.",
+      "contracts": "{n} contrat(s) type publié(s) sur {total} fonction(s).",
+      "contractsNone": "Définir d'abord les fonctions.",
+      "rules": "{n} convention(s) identifiée(s), dispositions validées.",
+      "rulesReview": "{n} convention(s) identifiée(s), {r} disposition(s) à valider juridiquement.",
+      "rulesNone": "Aucune convention identifiée : seules les règles nationales s'appliquent."
+    },
+    "receives": {
+      "title": "Ce que reçoit une nouvelle entreprise",
+      "subtitle": "Calculé maintenant, sans rien enregistrer.",
+      "unavailable": "Aperçu indisponible pour le moment.",
+      "open": "Aperçu complet",
+      "modules": "module | modules",
+      "functions": "fonction | fonctions",
+      "documents": "document | documents",
+      "fields": "champ | champs",
+      "contracts": "contrat type | contrats types",
+      "leave": "congé | congés"
+    },
+    "availability": {
+      "title": "Disponibilité",
+      "active": "Métier actif",
+      "inactive": "Métier inactif",
+      "signup": "Proposé à l'inscription",
+      "noSignup": "Non proposé à l'inscription",
+      "hint": "Le métier recommande et configure ; le plan de l'entreprise détermine ses droits commerciaux.",
+      "edit": "Modifier"
+    },
+    "sources": {
+      "title": "Sources officielles",
+      "edition": "Édition {e}, vérifiée le {d}.",
+      "exceptions": "Aucun point à examiner | 1 point à examiner | {n} points à examiner",
+      "noException": "Aucun point à examiner.",
+      "review": "Examiner"
+    },
+    "status": {
+      "incomplete": "Prérequis à compléter",
+      "ready": "Prêt pour configurer des entreprises",
+      "complete": "Configuration complète",
+      "offered": "Proposé à l’inscription (décision prise dans Identité et offre).",
+      "notOffered": "Pas encore proposé à l'inscription : une configuration complète ne le rend pas commercialisable automatiquement."
+    }
+  },
+  "jdPopulation": {
+    "loadFailed": "Les capacités du métier n'ont pas pu être chargées.",
+    "adjusted": "Ajusté pour ce métier",
+    "defaults": "Valeurs Leezr",
+    "reset": "Revenir aux valeurs Leezr",
+    "resetDone": "Valeurs Leezr rétablies.",
+    "save": "Enregistrer",
+    "saved": "Capacités du métier enregistrées.",
+    "dependsOn": "Demandé seulement si « {dimension} » vaut « {value} ».",
+    "dimensions": {
+      "title": "Populations de salariés",
+      "subtitle": "Les groupes que les entreprises du métier confirment pour chaque contrat (par exemple personnel roulant ou sédentaire). Le moteur réglementaire décide des règles qui s'y appliquent.",
+      "add": "Ajouter une population",
+      "editTitle": "Modifier la population",
+      "dialogHint": "Un nom et au moins deux valeurs. Aucune règle n'est créée ici.",
+      "empty": "Aucune population propre au métier. Les entreprises n'ont rien à confirmer de ce type.",
+      "confirmed": "Confirmée par contrat",
+      "edit": "Modifier {name}",
+      "remove": "Retirer {name}",
+      "universal": "Toujours disponibles pour tous les métiers : {list}.",
+      "label": "Nom de la population",
+      "labelExample": "Par exemple : Zone de service",
+      "values": "Valeurs possibles",
+      "value": "Valeur {n}",
+      "removeValue": "Retirer cette valeur",
+      "addValue": "Ajouter une valeur",
+      "confirm": "Demander à l'entreprise de la confirmer pour chaque contrat",
+      "confirmHint": "Une déduction (intitulé de fonction, activité) reste une suggestion tant qu'elle n'est pas confirmée.",
+      "askOnlyIf": "Demander seulement si",
+      "isValue": "vaut",
+      "apply": "Appliquer"
+    },
+    "activities": {
+      "title": "Activités professionnelles",
+      "subtitle": "Les activités exercées dans ce métier, proposées aux fonctions et lues par les modules.",
+      "empty": "Aucune activité déclarée.",
+      "placeholder": "Nouvelle activité",
+      "add": "Ajouter",
+      "remove": "Retirer {name}",
+      "fromModule": "universel"
+    },
+    "acts": {
+      "title": "Actes proposés",
+      "subtitle": "Les prestations que les entreprises du métier peuvent suivre (nom et unité). Jamais de prix : chaque entreprise fixe ses tarifs.",
+      "empty": "Aucun acte proposé.",
+      "name": "Acte",
+      "unit": "Unité",
+      "add": "Ajouter un acte",
+      "remove": "Retirer {name}"
+    },
+    "version": "Version {v} · chaque modification est conservée dans le journal d'audit ; les réponses déjà confirmées par les entreprises ne sont jamais modifiées."
+  },
+  "jdIndex": {
+    "title": "Métiers",
+    "subtitle": "Chaque métier recommande et configure ce que reçoit une entreprise : modules, fonctions, dossier, contrats et règles.",
+    "search": "Rechercher un métier",
+    "create": "Créer un métier",
+    "noSector": "Secteur non renseigné",
+    "noDescription": "Pas encore de description pour les entreprises.",
+    "more": "Actions pour {name}",
+    "readiness": "Préparation : {n} %",
+    "companies": "Aucune entreprise | 1 entreprise | {n} entreprises",
+    "open": "Ouvrir le studio",
+    "createTitle": "Créer un métier",
+    "createSubtitle": "Il démarre avec le socle universel de Leezr ; le studio indique ensuite ce qu'il reste à configurer.",
+    "name": "Nom du métier",
+    "namePlaceholder": "Par exemple : Restauration",
+    "sector": "Secteur",
+    "sectorPlaceholder": "Par exemple : Hôtellerie-restauration",
+    "description": "Description présentée aux entreprises",
+    "descriptionPlaceholder": "Ce que le métier couvre, en une phrase.",
+    "code": "Code technique",
+    "codeHint": "Déduit du nom ; minuscules, chiffres et _. Il ne change plus ensuite.",
+    "baseline": "Le socle universel donne tout de suite l'identité légale de l'entreprise, les champs et documents universels, et les rôles propriétaire et responsable. Aucune règle de travail n'est inventée : elles viennent des sources officielles.",
+    "createSubmit": "Créer et configurer",
+    "created": "Métier « {name} » créé. Le studio indique les étapes suivantes.",
+    "ready": "Métier prêt",
+    "attention": "Intervention nécessaire",
+    "steps": "{done} étapes prêtes sur {total}"
   }
 }

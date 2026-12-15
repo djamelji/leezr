@@ -125,6 +125,45 @@ class Mf4JobdomainCapabilitiesTest extends TestCase
         $this->assertSame([], JobdomainCapabilities::for('restauration_fiction')['act_presets']);
     }
 
+    // MF-4 (ChatGPT) — changing a trade never degrades its existing companies : the capabilities are read, not copied ;
+    // a value Platform withdraws keeps the answer a company already confirmed (stored, shown, still a choice for it) ;
+    // each change is versioned with its before / after in the audit log
+    public function test_changing_a_trade_keeps_what_its_companies_confirmed_and_is_versioned(): void
+    {
+        $jd = Jobdomain::create(['key' => 'restauration_fiction', 'label' => 'Restauration (fiction)', 'is_active' => true]);
+        $admin = $this->operator(['manage_jobdomains'], 'trade_admin');
+        $res = $this->actingAs($admin, 'platform')->putJson("/api/platform/jobdomains/{$jd->id}/capabilities", $this->restaurantOverlay())->assertOk()->json();
+        $this->assertSame(1, $res['version']);
+
+        $this->co->forceFill(['jobdomain_key' => 'restauration_fiction'])->save();
+        $cook = $this->presenceEmployee('Cook');
+        app(ContractTermsConfirmation::class)->confirm($cook->fresh()->currentContract, ['population' => ['service_zone' => 'cuisine']], $this->owner);
+
+        // Platform withdraws « cuisine » and renames the population
+        $overlay = $this->restaurantOverlay();
+        $overlay['population']['dimensions'][0]['label'] = 'Zone';
+        $overlay['population']['dimensions'][0]['values'] = [['key' => 'salle', 'label' => 'Salle'], ['key' => 'terrasse', 'label' => 'Terrasse']];
+        $overlay['population']['dimensions'][0]['title_hints'] = [];
+        $res = $this->actingAs($admin, 'platform')->putJson("/api/platform/jobdomains/{$jd->id}/capabilities", $overlay)->assertOk()->json();
+        $this->assertSame(2, $res['version']);
+
+        $this->assertSame('cuisine', $cook->fresh()->currentContract->metadata['population']['service_zone'], 'the stored answer is untouched');
+        PopulationInference::flush();
+        app(JobdomainCapabilities::class)->forget();
+        $row = collect(app(RegulatoryContext::class)->at($cook->fresh(), '2026-12-01')['population'])->firstWhere('key', 'service_zone');
+        $this->assertSame(['confirmed', 'cuisine'], [$row['status'], $row['value']]);
+        $this->assertContains('cuisine', $row['choices'], 'the confirmed value stays a choice for this company');
+        $this->assertContains('terrasse', $row['choices']);
+
+        $log = \App\Core\Audit\PlatformAuditLog::where('action', 'jobdomain.capabilities_updated')->latest('id')->first();
+        $this->assertSame(2, $log->metadata['version']);
+        $this->assertSame(['salle', 'cuisine'], array_column($log->metadata['before']['population']['dimensions'][0]['values'], 'key'));
+        $this->assertSame(['salle', 'terrasse'], array_column($log->metadata['after']['population']['dimensions'][0]['values'], 'key'));
+
+        $this->actingAs($admin, 'platform')->putJson("/api/platform/jobdomains/{$jd->id}/capabilities", ['reset' => true])->assertOk()->assertJsonPath('version', 3)->assertJsonPath('overlay', null);
+        $this->assertSame('cuisine', $cook->fresh()->currentContract->metadata['population']['service_zone'], 'a reset does not touch companies either');
+    }
+
     public function test_the_overlay_replaces_a_block_of_the_code_defaults_only(): void
     {
         $jd = Jobdomain::where('key', 'logistique')->firstOrFail();

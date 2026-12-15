@@ -138,7 +138,7 @@ class Adr930JobdomainConfiguratorTest extends TestCase
         $this->assertStringNotContainsString('JobdomainOverview', $page);
         $this->assertStringNotContainsString('JobdomainAutomatic', $page);
         $this->assertStringNotContainsString('JobdomainStartPreview', $page, 'one preview : the configurator');
-        $this->assertStringContainsString('VNavigationDrawer', $page, 'settings and exceptions on demand');
+        $this->assertStringContainsString('VNavigationDrawer', $page, 'the company preview on demand');
         foreach (['_JobdomainOverview.vue', '_JobdomainAutomatic.vue', '_JobdomainStartPreview.vue', '_JobdomainReferenceConfig.vue'] as $gone) {
             $this->assertFileDoesNotExist(resource_path('js/pages/platform/jobdomains/'.$gone));
         }

@@ -48,9 +48,11 @@ final class PopulationSituation
                 : ['value' => null, 'source' => 'unknown', 'detail' => null]);
             // a dimension that depends on another one is needed only once that one has the value it depends on
             $need = in_array($k, $needed, true) && collect((array) ($dim['depends_on'] ?? []))->every(fn ($v, $d) => ($inf[$d]['value'] ?? $declared[$d] ?? null) === $v);
-            $row = ['key' => $k, 'value' => $i['value'], 'source' => $i['source'], 'detail' => $i['detail'], 'needed' => $need, 'choices' => array_column($dim['values'], 'key'),
+            // MF-4 — a value the company confirmed stays one of its choices even once the trade withdraws it (never degraded)
+            $kept = isset($declared[$k]) && ! in_array((string) $declared[$k], array_column($dim['values'], 'key'), true) ? [(string) $declared[$k]] : [];
+            $row = ['key' => $k, 'value' => $i['value'], 'source' => $i['source'], 'detail' => $i['detail'], 'needed' => $need, 'choices' => array_merge(array_column($dim['values'], 'key'), $kept),
                 'status' => isset($declared[$k]) ? 'confirmed' : ($i['value'] !== null ? 'deduced' : ($need ? 'to_complete' : 'not_needed')),
-                'label' => $dim['label'], 'choice_labels' => array_column($dim['values'], 'label', 'key')];
+                'label' => $dim['label'], 'choice_labels' => array_column($dim['values'], 'label', 'key') + array_fill_keys($kept, $kept[0] ?? '')];
             if (in_array($k, $confirm, true) && ! isset($declared[$k])) {
                 // a suggestion, never applied before confirmation
                 $row['value'] = null;
@@ -113,8 +115,11 @@ final class PopulationSituation
     public static function choices(Company $company, ?EmploymentContract $contract, string $dimension): array
     {
         $values = JobdomainCapabilities::values(JobdomainCapabilities::forCompany($company), $dimension);
+        $values = $values !== [] ? $values : self::conventionValues($company, $contract, $dimension);
+        // the answer already confirmed on this contract stays valid after the trade withdraws it (MF-4 : never degraded)
+        $kept = (($contract?->metadata ?? [])['population'] ?? [])[$dimension] ?? null;
 
-        return $values !== [] ? $values : self::conventionValues($company, $contract, $dimension);
+        return $kept !== null && ! in_array((string) $kept, $values, true) ? [...$values, (string) $kept] : $values;
     }
 
     /**

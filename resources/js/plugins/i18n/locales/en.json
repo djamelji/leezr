@@ -21942,5 +21942,192 @@
   },
   "platformPlans": {
     "companiesCount": "No company | 1 company | {n} companies"
+  },
+  "jdStudio": {
+    "rail": "Trade sections",
+    "section": {
+      "overview": "Overview",
+      "identity": "Identity and offer",
+      "modules": "Modules",
+      "population": "Activities and populations",
+      "functions": "Functions and roles",
+      "file": "Employee file",
+      "contracts": "Contract templates",
+      "rules": "Work rules"
+    },
+    "intro": {
+      "overview": "How far this trade is, what is missing, and what a company choosing it receives.",
+      "identity": "The name and description shown to companies, their vocabulary, and the trade's commercial availability.",
+      "modules": "Modules compatible with this trade, those enabled at start and those recommended. Commercial rights come from the plan.",
+      "population": "What is specific to the trade, declared without development: its staff populations, activities and suggested acts.",
+      "functions": "The jobs offered to the trade's companies, their requirements and the suggested access role.",
+      "file": "Fields and documents requested from companies and their employees.",
+      "contracts": "Each function's contract template, with its legal review.",
+      "rules": "The trade's collective agreements and the regulatory configuration computed from official sources."
+    },
+    "state": {
+      "done": "Done",
+      "optional": "Optional",
+      "partial": "Partial",
+      "draft": "Unpublished draft",
+      "todo": "To do"
+    },
+    "facts": {
+      "progress": "Steps ready",
+      "companies": "Companies",
+      "modules": "Modules at start",
+      "compatible": "{n} compatible",
+      "exceptions": "To review",
+      "prerequisites": "Prerequisites ready",
+      "recommendedLabel": "Recommendations followed"
+    },
+    "steps": {
+      "title": "Trade setup",
+      "subtitle": "Computed from the actual configuration. Each step opens the section where it is completed.",
+      "progress": "{done} of {total} steps ready",
+      "open": "Open",
+      "complete": "Complete",
+      "required": "Prerequisites",
+      "requiredHint": "Without them, a company of the trade starts without a usable setup.",
+      "recommended": "Recommendations",
+      "recommendedHint": "They enrich the start; otherwise the universal base applies."
+    },
+    "field": {
+      "description": "description",
+      "sector": "sector"
+    },
+    "detail": {
+      "identityMissing": "To fill in: {fields}.",
+      "identityDone": "Sector {sector}, description shown to companies.",
+      "modules": "{start} module(s) enabled at start, {compatible} compatible.",
+      "population": "{d} population(s), {x} activity(ies) and {a} act(s) declared.",
+      "populationNone": "No specific population: the universal base applies. Optional.",
+      "functions": "{n} function(s) published.",
+      "functionsDraft": "{n} function(s), unpublished changes.",
+      "functionsNone": "No function: companies start without suggested jobs.",
+      "file": "Requirements published (version {v}).",
+      "fileDraft": "Version {v} published, a draft awaits publication.",
+      "fileNone": "No published requirement: only the legal base is requested.",
+      "contracts": "{n} contract template(s) published for {total} function(s).",
+      "contractsNone": "Define the functions first.",
+      "rules": "{n} agreement(s) identified, provisions validated.",
+      "rulesReview": "{n} agreement(s) identified, {r} provision(s) awaiting legal review.",
+      "rulesNone": "No agreement identified: only national rules apply."
+    },
+    "receives": {
+      "title": "What a new company receives",
+      "subtitle": "Computed now, nothing saved.",
+      "unavailable": "Preview unavailable for now.",
+      "open": "Full preview",
+      "modules": "module | modules",
+      "functions": "function | functions",
+      "documents": "document | documents",
+      "fields": "field | fields",
+      "contracts": "contract template | contract templates",
+      "leave": "leave type | leave types"
+    },
+    "availability": {
+      "title": "Availability",
+      "active": "Trade active",
+      "inactive": "Trade inactive",
+      "signup": "Offered at signup",
+      "noSignup": "Not offered at signup",
+      "hint": "The trade recommends and configures; the company's plan sets its commercial rights.",
+      "edit": "Edit"
+    },
+    "sources": {
+      "title": "Official sources",
+      "edition": "Edition {e}, checked on {d}.",
+      "exceptions": "Nothing to review | 1 item to review | {n} items to review",
+      "noException": "Nothing to review.",
+      "review": "Review"
+    },
+    "status": {
+      "incomplete": "Prerequisites to complete",
+      "ready": "Ready to set up companies",
+      "complete": "Complete configuration",
+      "offered": "Offered at signup (decided in Identity and offer).",
+      "notOffered": "Not offered at signup yet: a complete configuration does not make it sellable automatically."
+    }
+  },
+  "jdPopulation": {
+    "loadFailed": "The trade's capabilities could not be loaded.",
+    "adjusted": "Adjusted for this trade",
+    "defaults": "Leezr values",
+    "reset": "Back to Leezr values",
+    "resetDone": "Leezr values restored.",
+    "save": "Save",
+    "saved": "Trade capabilities saved.",
+    "dependsOn": "Asked only when “{dimension}” is “{value}”.",
+    "dimensions": {
+      "title": "Staff populations",
+      "subtitle": "The groups the trade's companies confirm for each contract (e.g. driving or sedentary staff). The regulatory engine decides which rules apply to them.",
+      "add": "Add a population",
+      "editTitle": "Edit population",
+      "dialogHint": "A name and at least two values. No rule is created here.",
+      "empty": "No population specific to the trade. Companies have nothing of this kind to confirm.",
+      "confirmed": "Confirmed per contract",
+      "edit": "Edit {name}",
+      "remove": "Remove {name}",
+      "universal": "Always available to every trade: {list}.",
+      "label": "Population name",
+      "labelExample": "For example: Service area",
+      "values": "Possible values",
+      "value": "Value {n}",
+      "removeValue": "Remove this value",
+      "addValue": "Add a value",
+      "confirm": "Ask the company to confirm it for each contract",
+      "confirmHint": "A deduction (function title, activity) stays a suggestion until confirmed.",
+      "askOnlyIf": "Ask only when",
+      "isValue": "is",
+      "apply": "Apply"
+    },
+    "activities": {
+      "title": "Professional activities",
+      "subtitle": "Activities carried out in this trade, offered to functions and read by modules.",
+      "empty": "No activity declared.",
+      "placeholder": "New activity",
+      "add": "Add",
+      "remove": "Remove {name}",
+      "fromModule": "universal"
+    },
+    "acts": {
+      "title": "Suggested acts",
+      "subtitle": "Services the trade's companies can track (name and unit). Never a price: each company sets its rates.",
+      "empty": "No act suggested.",
+      "name": "Act",
+      "unit": "Unit",
+      "add": "Add an act",
+      "remove": "Remove {name}"
+    },
+    "version": "Version {v} · every change is kept in the audit log; answers companies already confirmed are never changed."
+  },
+  "jdIndex": {
+    "title": "Trades",
+    "subtitle": "Each trade recommends and configures what a company receives: modules, functions, file, contracts and rules.",
+    "search": "Search a trade",
+    "create": "Create a trade",
+    "noSector": "No sector",
+    "noDescription": "No description for companies yet.",
+    "more": "Actions for {name}",
+    "readiness": "Readiness: {n}%",
+    "companies": "No company | 1 company | {n} companies",
+    "open": "Open the studio",
+    "createTitle": "Create a trade",
+    "createSubtitle": "It starts from Leezr's universal base; the studio then shows what is left to configure.",
+    "name": "Trade name",
+    "namePlaceholder": "For example: Restaurants",
+    "sector": "Sector",
+    "sectorPlaceholder": "For example: Hospitality",
+    "description": "Description shown to companies",
+    "descriptionPlaceholder": "What the trade covers, in one sentence.",
+    "code": "Technical code",
+    "codeHint": "Derived from the name; lowercase, digits and _. It cannot change afterwards.",
+    "baseline": "The universal base immediately gives the company's legal identity, universal fields and documents, and owner and manager roles. No work rule is invented: they come from official sources.",
+    "createSubmit": "Create and configure",
+    "created": "Trade “{name}” created. The studio shows the next steps.",
+    "ready": "Trade ready",
+    "attention": "Action needed",
+    "steps": "{done} of {total} steps ready"
   }
 }
