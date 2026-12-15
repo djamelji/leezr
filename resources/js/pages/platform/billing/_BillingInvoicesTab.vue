@@ -74,10 +74,10 @@ const headers = computed(() => {
   // M-F list template — 7 columns → 4 : the invoice (number, company under it), its state (due date under it while
   // something is owed), the amount (what remains under it), the issue date ; actions last.
   const cols = [
-    { title: t('platformBilling.invoices.invoiceColumn'), key: 'number', minWidth: '320px' },
-    { title: t('platformBilling.status'), key: 'status', width: '200px' },
-    { title: t('platformBilling.amount'), key: 'amount', align: 'end', width: '180px' },
-    { title: t('platformBilling.issuedAt'), key: 'issued_at', width: '140px' },
+    { title: t('platformBilling.invoices.invoiceColumn'), key: 'number', minWidth: '220px' },
+    { title: t('platformBilling.status'), key: 'status', width: '170px' },
+    { title: t('platformBilling.amount'), key: 'amount', align: 'end', width: '150px' },
+    { title: t('platformBilling.issuedAt'), key: 'issued_at', width: '120px' },
   ]
 
   if (canManage.value) {
@@ -544,7 +544,7 @@ const bulkRetry = async () => {
         :placeholder="t('platformBilling.dateFrom')"
         density="compact"
         clearable
-        style="inline-size: 160px;"
+        style="inline-size: 150px;"
       />
       <AppDateField
         v-model="dateTo"
@@ -552,7 +552,7 @@ const bulkRetry = async () => {
         :placeholder="t('platformBilling.dateTo')"
         density="compact"
         clearable
-        style="inline-size: 160px;"
+        style="inline-size: 150px;"
       />
       <VSpacer />
       <VBtn
