@@ -117,7 +117,9 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
 </script>
 
 <template>
-  <div>
+  <!-- MF-6 pass 2 : an operational workspace — the work in the main column, the reference facts in a rail -->
+  <div class="lz27-ws">
+    <div class="lz27-ws__main">
     <!-- ADR-962.16 (C-024 P2) — the two first questions : today, and what waits for me -->
     <PersonToday />
     <PersonToTreat />
@@ -193,16 +195,13 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
       </ol>
     </section>
 
-    <VRow>
+    </div>
+    <aside class="lz27-ws__rail">
       <!-- Emploi : poste métier, rattachement, contrat (les droits logiciels sont dans « Accès ») -->
-      <VCol
-        cols="12"
-        md="7"
-      >
         <VCard
           v-if="emp"
           variant="flat"
-          class="lz27-panel h-100"
+          class="lz27-rail-block mb-4"
           data-test="person-overview-employment"
         >
           <VCardItem>
@@ -323,16 +322,10 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
             </VBtn>
           </VCardActions>
         </VCard>
-      </VCol>
-
       <!-- Au quotidien + accès logiciel -->
-      <VCol
-        cols="12"
-        md="5"
-      >
         <VCard
           variant="flat"
-          class="lz27-panel h-100"
+          class="lz27-rail-block"
           data-test="person-overview-daily"
         >
           <VCardItem :title="t('personOverview.daily')" />
@@ -396,12 +389,17 @@ const contractStatus = st => (te('workforce.statuses.contract.' + st) ? t('workf
             </VListItem>
           </VList>
         </VCard>
-      </VCol>
-    </VRow>
+    </aside>
   </div>
 </template>
 
 <style scoped>
+.lz27-ws { display: grid; align-items: start; gap: 1.5rem; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); }
+.lz27-ws__rail { position: sticky; inset-block-start: 5.5rem; }
+@media (max-width: 1099px) { .lz27-ws { grid-template-columns: minmax(0, 1fr); } .lz27-ws__rail { position: static; } }
+.lz27-rail-block { border-radius: var(--lz27-radius); background: var(--lz27-inset) !important; }
+.lz27-rail-block :deep(.v-list) { background: transparent; }
+.lz27-rail-block :deep(.v-list-item-title) { white-space: normal; line-height: 1.4; }
 .lz27-onboard { padding: 1.25rem 1.5rem; }
 .lz27-onboard__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-block-end: 0.75rem; }
 .lz27-onboard__track { display: flex; align-items: center; gap: 0.375rem; }
