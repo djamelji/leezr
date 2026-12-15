@@ -1404,7 +1404,8 @@
       "typeRenewal": "Renouvellement",
       "paymentSucceeded": "Réussi",
       "paymentFailed": "Échoué",
-      "paymentPending": "En attente"
+      "paymentPending": "En attente",
+      "walletApplied": "Portefeuille appliqué"
     },
     "widgets": {
       "title": "Aperçu financier",

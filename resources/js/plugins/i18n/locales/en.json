@@ -1404,7 +1404,8 @@
       "typeRenewal": "Renewal",
       "paymentSucceeded": "Succeeded",
       "paymentFailed": "Failed",
-      "paymentPending": "Pending"
+      "paymentPending": "Pending",
+      "walletApplied": "Wallet applied"
     },
     "widgets": {
       "title": "Financial Overview",

@@ -1,6 +1,7 @@
 <script setup>
 import { billingLabel } from '@/utils/billingLabels'
 import BrandLogo from '@/components/BrandLogo.vue'
+import AppStatStrip from '@/components/app/AppStatStrip.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatMoney } from '@/utils/money'
 import { formatDate, formatDateTime } from '@/utils/datetime'
@@ -128,6 +129,21 @@ const v2LinePeriod = l => (l.service_period_start && l.service_period_end)
   ? `${formatDate(l.service_period_start)} – ${formatDate(l.service_period_end)}`
   : '—'
 
+// M-F record template — the record says in one glance what it is, where it stands and what remains
+const facts = computed(() => {
+  const i = invoice.value
+  if (!i)
+    return []
+
+  return [
+    { key: 'amount', label: t('platformBilling.amount'), value: fmt(i.amount) },
+    { key: 'due', label: t('platformBilling.amountDue'), value: fmt(i.amount_due), tone: i.amount_due > 0 ? 'error' : 'success' },
+    { key: 'wallet', label: t('platformBilling.invoiceDetail.walletApplied'), value: fmt(i.wallet_credit_applied || 0), tone: 'muted' },
+    { key: 'due_at', label: t('platformBilling.invoiceDetail.dueAt'), value: formatDate(i.due_at), tone: i.amount_due > 0 && isPastDue.value ? 'error' : undefined },
+    { key: 'paid_at', label: t('platformBilling.invoiceDetail.paidAt'), value: i.paid_at ? formatDate(i.paid_at) : '—', tone: 'muted' },
+  ]
+})
+
 const printInvoice = () => {
   window.print()
 }
@@ -163,12 +179,62 @@ const printInvoice = () => {
 
     <!-- Content -->
     <template v-else-if="invoice">
-      <VRow>
-        <!-- Main Content (9 cols) -->
-        <VCol
-          cols="12"
-          md="9"
+      <!-- M-F record template : back to the list, identity, state, the key facts, actions — then the document -->
+      <div
+        class="d-print-none mb-6"
+        data-testid="invoice-record-header"
+      >
+        <VBtn
+          variant="text"
+          size="small"
+          prepend-icon="tabler-arrow-left"
+          class="ms-n2 mb-2"
+          @click="goBack"
         >
+          {{ t('platformBilling.invoiceDetail.backToList') }}
+        </VBtn>
+        <div class="d-flex flex-wrap align-start justify-space-between gap-4 mb-4">
+          <div>
+            <div class="d-flex align-center flex-wrap gap-3">
+              <h1 class="text-h4 font-weight-semibold">
+                {{ invoice.number || `#${invoice.id}` }}
+              </h1>
+              <VChip
+                :color="statusColor"
+                size="small"
+                variant="tonal"
+              >
+                {{ statusLabel }}
+              </VChip>
+            </div>
+            <div class="text-body-1 text-medium-emphasis mt-1">
+              <RouterLink
+                v-if="invoice.company?.id"
+                :to="{ name: 'platform-companies-id', params: { id: invoice.company.id, tab: 'billing' } }"
+                class="text-high-emphasis text-decoration-none font-weight-medium"
+              >
+                {{ invoice.company.name }}
+              </RouterLink>
+              · {{ t('platformBilling.invoiceDetail.issuedAt') }} {{ formatDate(invoice.issued_at) }}
+            </div>
+          </div>
+          <VBtn
+            variant="tonal"
+            color="secondary"
+            prepend-icon="tabler-printer"
+            @click="printInvoice"
+          >
+            {{ t('platformBilling.invoiceDetail.print') }}
+          </VBtn>
+        </div>
+        <AppStatStrip
+          :items="facts"
+          :aria-label="invoice.number || ''"
+        />
+      </div>
+
+      <VRow>
+        <VCol cols="12">
           <VCard class="invoice-preview-wrapper pa-4 pa-sm-8">
             <!-- Header -->
             <div class="invoice-header-preview d-flex flex-wrap justify-space-between flex-column flex-sm-row print-row gap-4 mb-4">
@@ -738,37 +804,6 @@ const printInvoice = () => {
           </VCard>
         </VCol>
 
-        <!-- Sidebar (3 cols) -->
-        <VCol
-          cols="12"
-          md="3"
-          class="d-print-none"
-        >
-          <VCard>
-            <VCardText>
-              <VBtn
-                block
-                variant="tonal"
-                color="secondary"
-                prepend-icon="tabler-arrow-left"
-                class="mb-4"
-                @click="goBack"
-              >
-                {{ t('platformBilling.invoiceDetail.backToList') }}
-              </VBtn>
-
-              <VBtn
-                block
-                variant="tonal"
-                color="secondary"
-                prepend-icon="tabler-printer"
-                @click="printInvoice"
-              >
-                {{ t('platformBilling.invoiceDetail.print') }}
-              </VBtn>
-            </VCardText>
-          </VCard>
-        </VCol>
       </VRow>
     </template>
   </div>
