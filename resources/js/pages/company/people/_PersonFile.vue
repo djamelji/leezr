@@ -38,6 +38,7 @@ import EmployeeDocumentsSection from '@/pages/company/workforce/employees/_Emplo
 import EmployeeSignaturesSection from '@/pages/company/workforce/employees/_EmployeeSignaturesSection.vue'
 import EmployeeAccessDialog from '@/pages/company/workforce/employees/_EmployeeAccessDialog.vue'
 import GenerateContractDialog from '@/pages/company/workforce/employees/_GenerateContractDialog.vue'
+import PersonGenerateDocument from './_PersonGenerateDocument.vue'
 import MemberDocumentsWorkflowPanel from '@/views/pages/company-members/MemberDocumentsWorkflowPanel.vue'
 import CreateDocumentTypeDrawer from '@/company/views/CreateDocumentTypeDrawer.vue'
 import DocumentDepositDialog from '@/company/views/DocumentDepositDialog.vue'
@@ -60,6 +61,7 @@ const personRef = computed(() => String(route.params.personRef || ''))
 const currentTab = ref('overview')
 const accessDialogOpen = ref(false)
 const contractDialogOpen = ref(false)
+const generateDocOpen = ref(false) // MF-5 « Générer un document »
 const hrLinkOpen = ref(false)
 const hrLinkMode = ref('create')
 const docTypeDrawerOpen = ref(false)
@@ -315,6 +317,8 @@ const menuActions = computed(() => [
     ? { id: 'request-document', label: t('people.actions.requestDocument'), icon: 'tabler-file-import', handler: requestDocument } : null,
   store.can.generate_contract
     ? { id: 'generate-contract', label: t('generateContract.action'), icon: 'tabler-file-text', handler: () => { contractDialogOpen.value = true } } : null,
+  store.employeeId && can('workforce_documents.generate')
+    ? { id: 'generate-document', label: t('people.generateDoc.action'), icon: 'tabler-file-certificate', handler: () => { generateDocOpen.value = true } } : null,
   canSign.value
     ? { id: 'sign', label: t('people.actions.sign'), icon: 'tabler-signature', handler: sign } : null,
   store.can.manage_access && store.employeeId
@@ -360,6 +364,13 @@ const openHistory = async () => {
 const onDepartureSaved = async mode => {
   toast(t(mode === 'correct' ? 'people.departure.corrected' : 'people.departure.scheduled'), 'success')
   await reload()
+}
+
+// MF-5 — the generated document is announced and shown where it lives (the file's documents area)
+async function onDocumentGenerated(doc) {
+  toast(t('people.generateDoc.done', { name: doc?.name || doc?.title || '' }), 'success')
+  await reload()
+  openSection('documents')
 }
 
 async function reload() {
@@ -1396,6 +1407,12 @@ useLiveRefresh(['contract.amendment', 'employee.updated', 'leave', 'time.'], () 
         :employee-id="store.employeeId"
         :employee-email="store.identity.contact_email || store.identity.login_email || ''"
         @granted="reload"
+      />
+      <PersonGenerateDocument
+        v-if="store.employeeId && can('workforce_documents.generate')"
+        v-model="generateDocOpen"
+        :employee-id="store.employeeId"
+        @generated="onDocumentGenerated"
       />
       <GenerateContractDialog
         v-if="store.employeeId && store.can.generate_contract"

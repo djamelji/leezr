@@ -6045,6 +6045,15 @@
         "restrict": "Restreint individuellement"
       },
       "confirmWide": "Je confirme : cette personne verra toute l'entreprise pour ce domaine"
+    },
+    "generateDoc": {
+      "action": "Générer un document",
+      "title": "Générer un document",
+      "hint": "Attestation, certificat… à partir d'un modèle de l'entreprise. Le document rejoint les documents de la fiche.",
+      "template": "Modèle",
+      "submit": "Générer",
+      "done": "Document généré : {name}",
+      "error": "Le document n'a pas pu être généré."
     }
   },
   "peopleList": {
