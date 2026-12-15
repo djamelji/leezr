@@ -159,6 +159,11 @@ onMounted(() => {
     if (saved.email) form.value.email = saved.email
     if (saved.company_name) form.value.company_name = saved.company_name
   }
+
+  // MF-3B — the plan chosen on the public pricing (/register?plan=pro&interval=yearly) ; checked against the loaded plans
+  const query = router.currentRoute.value.query
+  if (typeof query.plan === 'string') selectedPlan.value = query.plan
+  if (query.interval === 'yearly') annualToggle.value = true
 })
 
 // ─── Form state ───────────────────────────────────────────
@@ -873,32 +878,70 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               {{ t('register.hero.subtitle') }}
             </p>
 
-            <VList
-              class="register-hero-list"
-              bg-color="transparent"
-              density="compact"
+            <!--
+              MF-3B — the offer being built, always in view : plan, options, monthly total (the summary step stays the
+              authority : tax, coupon and what is due today are computed there by the server) 
+            -->
+            <VCard
+              v-if="selectedPlanData"
+              class="text-start mt-2"
+              data-test="register-live-offer"
             >
-              <VListItem
-                v-for="i in 3"
-                :key="i"
-                class="px-0"
-              >
-                <template #prepend>
-                  <VIcon
-                    icon="tabler-check"
-                    color="success"
-                    size="20"
-                    class="me-2"
-                  />
+              <VCardItem class="pb-2">
+                <VCardTitle class="text-body-1 font-weight-medium">
+                  {{ t('register.liveOffer.title') }}
+                </VCardTitle>
+                <template #append>
+                  <VBtn
+                    v-if="currentKey !== 'prepared' && stepKeys.indexOf(currentKey) > stepKeys.indexOf('prepared')"
+                    variant="text"
+                    size="small"
+                    @click="goToKey('prepared')"
+                  >
+                    {{ t('register.liveOffer.change') }}
+                  </VBtn>
                 </template>
-                <VListItemTitle class="text-body-1">
-                  {{ t(`register.hero.benefit${i}`) }}
-                </VListItemTitle>
-              </VListItem>
-            </VList>
+              </VCardItem>
+              <VCardText class="pt-0">
+                <div class="d-flex justify-space-between text-body-2 mb-1">
+                  <span class="font-weight-medium">{{ selectedPlanData.name }}</span>
+                  <span>{{ displayPrice }}</span>
+                </div>
+                <div
+                  v-for="a in addons.filter(x => selectedAddons.includes(x.key))"
+                  :key="a.key"
+                  class="d-flex justify-space-between text-body-2 text-medium-emphasis mb-1"
+                >
+                  <span>+ {{ moduleName(a.key, a.name) }}</span>
+                  <span>{{ a.price ? formatMoney(a.price) : t('register.liveOffer.included') }}</span>
+                </div>
+                <VDivider class="my-2" />
+                <div class="d-flex justify-space-between align-baseline">
+                  <span class="text-body-2">{{ t('register.liveOffer.total') }}</span>
+                  <span
+                    class="text-h5 font-weight-bold text-primary"
+                    data-test="register-live-offer-total"
+                  >{{ formatMoney(totalMonthlyPrice) }}</span>
+                </div>
+                <div class="text-caption text-medium-emphasis text-end">
+                  {{ t('register.liveOffer.perMonthExcl') }}
+                </div>
+                <VChip
+                  v-if="hasTrial"
+                  color="success"
+                  size="small"
+                  label
+                  prepend-icon="tabler-gift"
+                  class="mt-3"
+                >
+                  {{ t('register.liveOffer.trial', { n: selectedPlanData.trial_days }) }}
+                </VChip>
+              </VCardText>
+            </VCard>
           </div>
 
           <VImg
+            v-if="!selectedPlanData"
             max-width="320"
             :src="imageVariant"
             class="auth-illustration mb-2"
@@ -1008,6 +1051,7 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               v-model:legal-status-key="legalStatusKey"
               v-model:dynamic-field-values="dynamicFieldValues"
               v-model:billing-is-same-as-company="billingIsSameAsCompany"
+              fold-optional
               :company-fields="companyFields"
               :markets="markets"
               :legal-statuses="legalStatuses"

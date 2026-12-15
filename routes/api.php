@@ -49,12 +49,17 @@ Route::get('/public/theme', PublicThemeController::class)->middleware('throttle:
 Route::get('/public/world', PublicWorldController::class)->middleware('throttle:600,1');
 
 // Public plans & pricing (ADR-100 — no auth)
-Route::prefix('public')->middleware('throttle:30,1')->group(function () {
+// MF-3B — the read-only catalogue is read by the public site AND the sign-up (several calls each) : 30/min per IP made a
+// visitor behind an office address lose the offer silently (same reasoning as ADR-861). Reads get a browsing budget ;
+// the computed estimate and the coupon check keep their stricter ones.
+Route::prefix('public')->middleware('throttle:120,1,public-catalogue')->group(function () {
     Route::get('/plans', [PublicPlanController::class, 'index']);
     Route::get('/plans/preview', [PublicPlanController::class, 'preview']);
-    Route::post('/plans/estimate-registration', [PublicPlanController::class, 'estimateRegistration']);
     Route::get('/fields', [PublicFieldController::class, 'companyFields']);
     Route::get('/addons', [PublicAddonController::class, 'index']);
+});
+Route::prefix('public')->middleware('throttle:30,1,public-estimate')->group(function () {
+    Route::post('/plans/estimate-registration', [PublicPlanController::class, 'estimateRegistration']);
     Route::post('/validate-coupon', PublicCouponController::class)->middleware('throttle:10,1,public-coupon');
 });
 

@@ -6324,7 +6324,16 @@
     "includedWithTrade": "Included with your trade: {modules}",
     "included": "Included",
     "neededFor": "needed by {modules}",
-    "checkoutPending": "Your account is created. The payment service did not answer: nothing was charged. Resume saving your payment method from billing."
+    "checkoutPending": "Your account is created. The payment service did not answer: nothing was charged. Resume saving your payment method from billing.",
+    "liveOffer": {
+      "title": "Your offer",
+      "change": "Change",
+      "included": "included",
+      "total": "Total",
+      "perMonthExcl": "per month, excl. tax",
+      "trial": "{n}-day trial: nothing to pay before it ends"
+    },
+    "companyOptional": "Additional details (optional) — VAT, activity code, phone… | Additional details (optional) — {n} filled in | Additional details (optional) — {n} filled in"
   },
   "onboarding": {
     "title": "Employee onboarding",
@@ -6421,7 +6430,277 @@
     "allRightsReserved": "All rights reserved.",
     "privacy": "Privacy",
     "freePlanNoCard": "The {plan} plan is free, no credit card.",
-    "trialNoCard": "Free trial, no credit card."
+    "trialNoCard": "Free trial, no credit card.",
+    "heroFor": "For {trade}",
+    "seePricing": "See pricing",
+    "nav": {
+      "features": "Features",
+      "pricing": "Pricing",
+      "aria": "Main navigation",
+      "footerAria": "Site links",
+      "how": "How it works",
+      "faq": "Questions",
+      "help": "Help centre"
+    },
+    "pricing": {
+      "badge": "Pricing",
+      "title": "A simple offer, no surprises",
+      "subtitle": "Pick your plan and add only the options you need. Prices exclude tax.",
+      "monthly": "Monthly",
+      "yearly": "Yearly",
+      "yearlyToggle": "Show yearly prices",
+      "saving": "{n} months free",
+      "popular": "Recommended",
+      "perMonth": "{price} / month",
+      "perMonthShort": "/ month",
+      "perYear": "/ year",
+      "excl": "excl. tax",
+      "trial": "{n}-day free trial",
+      "freeForever": "Free, no time limit",
+      "startTrial": "Start the trial",
+      "start": "Get started",
+      "free": "Free",
+      "forTrade": "For {trade}",
+      "includedIntro": "Included with your trade, in every plan:",
+      "optionsTitle": "Options",
+      "optionsSubtitle": "Prices with the {plan} plan. Add them at signup or later, from your workspace.",
+      "requires": "Requires: {modules}"
+    },
+    "forLogistics": "For delivery and logistics",
+    "seo": {
+      "title": "{app} — the management platform that adapts to your trade",
+      "description": "Team, planning, absences, payroll preparation, documents and operations in one workspace, prepared for your trade. A free plan and transparent pricing."
+    },
+    "hero": {
+      "eyebrow": "One platform. Your whole company.",
+      "title": "Your company grows. Leezr grows with you.",
+      "lead": "Your team, its schedule, its absences, payroll preparation, your documents and your operations: one workspace, prepared for your trade.",
+      "discover": "Discover Leezr",
+      "availableFor": "Available today for {trade}"
+    },
+    "areas": {
+      "title": "Your whole day-to-day, in one place",
+      "lead": "Start with the essentials and add the capabilities you need. Each space is designed for the people who use it.",
+      "team": {
+        "tab": "Team",
+        "title": "Your team, well kept",
+        "desc": "One record per person, up to date, never typed twice.",
+        "points": [
+          "Employee records and mandatory documents",
+          "Roles and access: everyone sees what concerns them",
+          "A personal space for every employee, on mobile"
+        ]
+      },
+      "planning": {
+        "tab": "Planning",
+        "title": "Weeks ready in minutes",
+        "desc": "Shifts, templates and work sites, then published to the team.",
+        "points": [
+          "Planning by week, day or position",
+          "Clock-ins and timesheets",
+          "Alerts when a rule is not met"
+        ]
+      },
+      "leave": {
+        "tab": "Absences",
+        "title": "Absences without back-and-forth",
+        "desc": "Requests, approvals and balances in one place.",
+        "points": [
+          "Requests from the employee's phone",
+          "Approval by the right manager",
+          "Balances and team calendar"
+        ]
+      },
+      "payroll": {
+        "tab": "Payroll",
+        "title": "Payroll prepared, not improvised",
+        "desc": "Periods, variables and indicative amounts, to be validated by your payroll manager.",
+        "points": [
+          "Monthly variables gathered automatically",
+          "Checks before handing over",
+          "Export for your payroll manager"
+        ]
+      },
+      "documents": {
+        "tab": "Documents",
+        "title": "The right documents at the right time",
+        "desc": "What to ask each person for, what is missing, what expires.",
+        "points": [
+          "Documents requested by position",
+          "Missing and expiring documents flagged",
+          "HR document templates"
+        ]
+      },
+      "operations": {
+        "tab": "Operations",
+        "title": "Operations followed end to end",
+        "desc": "For delivery and logistics: shipments, from assignment to delivery.",
+        "points": [
+          "Shipments assigned in one click",
+          "Updated by drivers from their phone",
+          "Incidents and follow-up in one place"
+        ]
+      }
+    },
+    "how": {
+      "title": "Up and running from day one",
+      "trade": {
+        "title": "Choose your trade",
+        "desc": "Enter your activity and your company number: Leezr finds your company's public information."
+      },
+      "prepared": {
+        "title": "Leezr prepares your workspace",
+        "desc": "Your trade's modules, the documents to request and your agreement's rules, ready when you arrive."
+      },
+      "team": {
+        "title": "Invite your team",
+        "desc": "Everyone finds their space: managers at the office, employees on their phone."
+      }
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "trial": {
+        "q": "How does the free trial work?",
+        "a": "Paid plans start with a free trial. Nothing is charged before the trial ends, and the Starter plan stays free with no time limit."
+      },
+      "options": {
+        "q": "Are options mandatory?",
+        "a": "No. You add only the ones you need. Each option's price is shown before you agree, including when an option needs another one."
+      },
+      "change": {
+        "q": "Can I change plans later?",
+        "a": "Yes, from your workspace, under Subscription. You see the new amount before confirming."
+      },
+      "payment": {
+        "q": "Which payment methods do you accept?",
+        "a": "Card and SEPA direct debit. Your invoices are available in your workspace."
+      },
+      "data": {
+        "q": "What happens to my data if I leave?",
+        "a": "Your data stays yours: you can export it from Subscription, under Data and end of contract."
+      },
+      "trade": {
+        "q": "My trade is not offered yet. What can I do?",
+        "a": "Leezr opens trades one by one, with their rules and documents. Delivery and logistics are available today; more are coming."
+      }
+    },
+    "cta": {
+      "title": "Ready to simplify your day-to-day?"
+    },
+    "preview": {
+      "aria": "Illustrative preview of the Leezr workspace",
+      "caption": "Illustrative preview — fictional names and data.",
+      "nav": {
+        "home": "Home",
+        "team": "Team",
+        "planning": "Planning",
+        "leave": "Absences",
+        "payroll": "Payroll",
+        "documents": "Documents",
+        "operations": "Shipments"
+      },
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ],
+      "home": {
+        "date": "Tuesday",
+        "hello": "Hello, Camille",
+        "summary": "3 topics are waiting for you today.",
+        "todo": "To do",
+        "todoItems": [
+          "Clock-ins to fix",
+          "Absence request",
+          "Document to sign",
+          "Shipment to assign"
+        ],
+        "today": "Today",
+        "todayItems": [
+          "Present",
+          "Late",
+          "Absent"
+        ]
+      },
+      "planning": {
+        "title": "This week",
+        "people": [
+          "Alex",
+          "Sam",
+          "Lina",
+          "Noah"
+        ]
+      },
+      "team": {
+        "title": "Team",
+        "items": [
+          "Alex Martin — Driver",
+          "Sam Bernard — Picker",
+          "Lina Petit — Operations"
+        ],
+        "statuses": [
+          "Complete",
+          "Missing document",
+          "New"
+        ]
+      },
+      "leave": {
+        "title": "Absence requests",
+        "items": [
+          "Alex — leave, 3 days",
+          "Sam — day off, 1 day",
+          "Lina — leave, 5 days"
+        ],
+        "statuses": [
+          "Approved",
+          "Pending",
+          "Sent"
+        ]
+      },
+      "payroll": {
+        "title": "This month's period",
+        "items": [
+          "Variables gathered",
+          "Checks",
+          "Payroll export"
+        ],
+        "statuses": [
+          "Ready",
+          "To review",
+          "Upcoming"
+        ]
+      },
+      "documents": {
+        "title": "Requested documents",
+        "items": [
+          "Driving licence — Alex",
+          "Medical check — Sam",
+          "ID — Lina"
+        ],
+        "statuses": [
+          "Received",
+          "Expiring soon",
+          "Requested"
+        ]
+      },
+      "operations": {
+        "title": "Today's shipments",
+        "items": [
+          "Lyon → Villeurbanne",
+          "Lyon → Vénissieux",
+          "Lyon → Bron"
+        ],
+        "statuses": [
+          "Delivered",
+          "In progress",
+          "Assigned"
+        ]
+      }
+    }
   },
   "errorPage": {
     "pageNotFound": "Page Not Found",

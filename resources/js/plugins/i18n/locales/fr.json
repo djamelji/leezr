@@ -6324,7 +6324,16 @@
     "includedWithTrade": "Inclus avec votre métier : {modules}",
     "included": "Inclus",
     "neededFor": "nécessaire à {modules}",
-    "checkoutPending": "Votre compte est créé. Le service de paiement n'a pas répondu : rien n'a été prélevé. Reprenez l'enregistrement de votre moyen de paiement depuis la facturation."
+    "checkoutPending": "Votre compte est créé. Le service de paiement n'a pas répondu : rien n'a été prélevé. Reprenez l'enregistrement de votre moyen de paiement depuis la facturation.",
+    "liveOffer": {
+      "title": "Votre offre",
+      "change": "Modifier",
+      "included": "inclus",
+      "total": "Total",
+      "perMonthExcl": "par mois, hors taxes",
+      "trial": "{n} jours d'essai : rien à payer avant la fin"
+    },
+    "companyOptional": "Informations complémentaires (facultatif) — TVA, code APE, téléphone… | Informations complémentaires (facultatif) — {n} renseignée | Informations complémentaires (facultatif) — {n} renseignées"
   },
   "onboarding": {
     "title": "Intégration du collaborateur",
@@ -6421,7 +6430,277 @@
     "allRightsReserved": "Tous droits réservés.",
     "privacy": "Confidentialité",
     "freePlanNoCard": "L'offre {plan} est gratuite, sans carte bancaire.",
-    "trialNoCard": "Essai gratuit sans carte bancaire."
+    "trialNoCard": "Essai gratuit sans carte bancaire.",
+    "heroFor": "Pour {trade}",
+    "seePricing": "Voir les tarifs",
+    "nav": {
+      "features": "Fonctionnalités",
+      "pricing": "Tarifs",
+      "aria": "Navigation principale",
+      "footerAria": "Liens du site",
+      "how": "Comment ça marche",
+      "faq": "Questions",
+      "help": "Centre d'aide"
+    },
+    "pricing": {
+      "badge": "Tarifs",
+      "title": "Une offre simple, sans surprise",
+      "subtitle": "Choisissez votre formule, ajoutez seulement les options dont vous avez besoin. Prix hors taxes.",
+      "monthly": "Mensuel",
+      "yearly": "Annuel",
+      "yearlyToggle": "Afficher les prix annuels",
+      "saving": "{n} mois offerts",
+      "popular": "Recommandé",
+      "perMonth": "{price} / mois",
+      "perMonthShort": "/ mois",
+      "perYear": "/ an",
+      "excl": "HT",
+      "trial": "{n} jours d'essai gratuit",
+      "freeForever": "Gratuit, sans limite de durée",
+      "startTrial": "Démarrer l'essai",
+      "start": "Commencer",
+      "free": "Gratuit",
+      "forTrade": "Pour {trade}",
+      "includedIntro": "Inclus avec votre métier, dans toutes les formules :",
+      "optionsTitle": "Options",
+      "optionsSubtitle": "Prix avec l'offre {plan}. À ajouter à l'inscription ou plus tard, depuis votre espace.",
+      "requires": "Nécessite : {modules}"
+    },
+    "forLogistics": "Pour la livraison et la logistique",
+    "seo": {
+      "title": "{app} — la plateforme de gestion qui s'adapte à votre métier",
+      "description": "Équipe, planning, absences, préparation de la paie, documents et opérations dans un seul espace, préparé pour votre métier. Offre gratuite et tarifs transparents."
+    },
+    "hero": {
+      "eyebrow": "Une plateforme. Toute votre entreprise.",
+      "title": "Votre entreprise évolue. Leezr évolue avec vous.",
+      "lead": "Votre équipe, son planning, ses absences, la préparation de la paie, vos documents et vos opérations : un seul espace de travail, préparé pour votre métier.",
+      "discover": "Découvrir Leezr",
+      "availableFor": "Disponible aujourd'hui pour la {trade}"
+    },
+    "areas": {
+      "title": "Tout votre quotidien, au même endroit",
+      "lead": "Commencez avec l'essentiel, ajoutez les capacités dont vous avez besoin. Chaque espace est pensé pour ceux qui l'utilisent.",
+      "team": {
+        "tab": "Équipe",
+        "title": "Votre équipe, bien tenue",
+        "desc": "Un dossier par personne, à jour, sans ressaisie.",
+        "points": [
+          "Dossiers collaborateurs et pièces obligatoires",
+          "Rôles et accès : chacun voit ce qui le concerne",
+          "Un espace personnel pour chaque salarié, sur mobile"
+        ]
+      },
+      "planning": {
+        "tab": "Planning",
+        "title": "Des semaines prêtes en quelques minutes",
+        "desc": "Créneaux, modèles et lieux d'intervention, puis publication à l'équipe.",
+        "points": [
+          "Planning par semaine, jour ou poste",
+          "Pointages et feuilles de temps",
+          "Alertes quand une règle n'est pas respectée"
+        ]
+      },
+      "leave": {
+        "tab": "Absences",
+        "title": "Les absences sans aller-retour",
+        "desc": "Demandes, validations et soldes au même endroit.",
+        "points": [
+          "Demandes depuis le téléphone du salarié",
+          "Validation par le bon responsable",
+          "Soldes et calendrier de l'équipe"
+        ]
+      },
+      "payroll": {
+        "tab": "Paie",
+        "title": "La paie préparée, pas improvisée",
+        "desc": "Périodes, variables et montants indicatifs, à valider par votre gestionnaire de paie.",
+        "points": [
+          "Variables du mois réunies automatiquement",
+          "Contrôles avant transmission",
+          "Export pour votre gestionnaire de paie"
+        ]
+      },
+      "documents": {
+        "tab": "Documents",
+        "title": "Les bons documents, au bon moment",
+        "desc": "Ce qu'il faut demander à chacun, ce qui manque, ce qui expire.",
+        "points": [
+          "Documents à demander selon le poste",
+          "Pièces manquantes et expirations signalées",
+          "Modèles de documents RH"
+        ]
+      },
+      "operations": {
+        "tab": "Opérations",
+        "title": "Vos opérations suivies de bout en bout",
+        "desc": "Pour la livraison et la logistique : les expéditions, de l'affectation à la livraison.",
+        "points": [
+          "Expéditions affectées en un clic",
+          "Mise à jour par les chauffeurs depuis leur téléphone",
+          "Incidents et suivi au même endroit"
+        ]
+      }
+    },
+    "how": {
+      "title": "Opérationnel dès le premier jour",
+      "trade": {
+        "title": "Choisissez votre métier",
+        "desc": "Indiquez votre activité et votre SIRET : Leezr retrouve les informations publiques de votre entreprise."
+      },
+      "prepared": {
+        "title": "Leezr prépare votre espace",
+        "desc": "Les modules de votre métier, les documents à demander et les règles de votre convention, prêts à l'arrivée."
+      },
+      "team": {
+        "title": "Invitez votre équipe",
+        "desc": "Chacun retrouve son espace : managers au bureau, salariés sur leur téléphone."
+      }
+    },
+    "faq": {
+      "title": "Questions fréquentes",
+      "trial": {
+        "q": "Comment fonctionne l'essai gratuit ?",
+        "a": "Les offres payantes commencent par un essai gratuit. Rien n'est prélevé avant la fin de l'essai, et l'offre Starter reste gratuite sans limite de durée."
+      },
+      "options": {
+        "q": "Les options sont-elles obligatoires ?",
+        "a": "Non. Vous ajoutez seulement celles dont vous avez besoin. Le prix de chaque option est affiché avant votre accord, y compris quand une option en nécessite une autre."
+      },
+      "change": {
+        "q": "Puis-je changer d'offre plus tard ?",
+        "a": "Oui, depuis votre espace, dans Abonnement. Vous voyez le nouveau montant avant de confirmer."
+      },
+      "payment": {
+        "q": "Quels moyens de paiement acceptez-vous ?",
+        "a": "La carte bancaire et le prélèvement SEPA. Vos factures sont disponibles dans votre espace."
+      },
+      "data": {
+        "q": "Que deviennent mes données si je pars ?",
+        "a": "Vos données restent à vous : vous pouvez les exporter depuis Abonnement, dans Données et fin de contrat."
+      },
+      "trade": {
+        "q": "Mon métier n'est pas encore proposé. Que faire ?",
+        "a": "Leezr ouvre les métiers un par un, avec leurs règles et leurs documents. Aujourd'hui, la livraison et la logistique sont disponibles ; d'autres arrivent."
+      }
+    },
+    "cta": {
+      "title": "Prêt à simplifier votre quotidien ?"
+    },
+    "preview": {
+      "aria": "Aperçu illustratif de l'espace de travail Leezr",
+      "caption": "Aperçu illustratif — noms et données fictifs.",
+      "nav": {
+        "home": "Accueil",
+        "team": "Équipe",
+        "planning": "Planning",
+        "leave": "Absences",
+        "payroll": "Paie",
+        "documents": "Documents",
+        "operations": "Expéditions"
+      },
+      "days": [
+        "Lun",
+        "Mar",
+        "Mer",
+        "Jeu",
+        "Ven",
+        "Sam",
+        "Dim"
+      ],
+      "home": {
+        "date": "Mardi",
+        "hello": "Bonjour, Camille",
+        "summary": "3 sujets vous attendent aujourd'hui.",
+        "todo": "À traiter",
+        "todoItems": [
+          "Pointages à corriger",
+          "Demande d'absence",
+          "Document à signer",
+          "Expédition à affecter"
+        ],
+        "today": "Aujourd'hui",
+        "todayItems": [
+          "Présents",
+          "En retard",
+          "Absents"
+        ]
+      },
+      "planning": {
+        "title": "Semaine en cours",
+        "people": [
+          "Alex",
+          "Sam",
+          "Lina",
+          "Noé"
+        ]
+      },
+      "team": {
+        "title": "Équipe",
+        "items": [
+          "Alex Martin — Chauffeur",
+          "Sam Bernard — Préparateur",
+          "Lina Petit — Exploitation"
+        ],
+        "statuses": [
+          "Dossier complet",
+          "Pièce manquante",
+          "Nouveau"
+        ]
+      },
+      "leave": {
+        "title": "Demandes d'absence",
+        "items": [
+          "Alex — congés, 3 jours",
+          "Sam — RTT, 1 jour",
+          "Lina — congés, 5 jours"
+        ],
+        "statuses": [
+          "Validée",
+          "En attente",
+          "Transmise"
+        ]
+      },
+      "payroll": {
+        "title": "Période du mois",
+        "items": [
+          "Variables réunies",
+          "Contrôles",
+          "Export gestionnaire"
+        ],
+        "statuses": [
+          "Prêt",
+          "À vérifier",
+          "À venir"
+        ]
+      },
+      "documents": {
+        "title": "Documents demandés",
+        "items": [
+          "Permis de conduire — Alex",
+          "Visite médicale — Sam",
+          "Pièce d'identité — Lina"
+        ],
+        "statuses": [
+          "Reçu",
+          "Expire bientôt",
+          "Demandé"
+        ]
+      },
+      "operations": {
+        "title": "Expéditions du jour",
+        "items": [
+          "Lyon → Villeurbanne",
+          "Lyon → Vénissieux",
+          "Lyon → Bron"
+        ],
+        "statuses": [
+          "Livrée",
+          "En cours",
+          "Affectée"
+        ]
+      }
+    }
   },
   "errorPage": {
     "pageNotFound": "Page introuvable",

@@ -33,11 +33,18 @@ test.beforeEach(async ({ page }) => {
 
 test('E — the landing promises only the real offer', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' })
-  await expect(page.getByText('Livraison et logistique')).toBeVisible()
+  await expect(page.locator('[data-test="landing-hero-trade"]')).toContainText('livraison et logistique')
+  await expect(page.locator('[data-test="landing-plan-starter"]')).toBeVisible() // the real plans, from the catalogue
+  await expect(page.locator('[data-test="landing-option-workforce_payroll"]')).toContainText('Absences et congés') // its paid requirement, said
+  for (const never of ['logistics_tracking', 'logistics_fleet', 'workforce_contract', 'workforce_signature'])
+    await expect(page.locator(`[data-test="landing-option-${never}"]`)).toHaveCount(0)
+  await page.locator('[data-test="landing-plan-cta-pro"]').click()
+  await expect(page).toHaveURL(/\/register\?plan=pro/)
+  await page.goto('/', { waitUntil: 'networkidle' })
   await expect(page.getByText('Sociétés de services')).toHaveCount(0)
   await expect(page.getByText(/appliquées pour vous/)).toHaveCount(0)
   await expect(page.getByText('Aucune carte bancaire requise')).toHaveCount(0)
-  await expect(page.getByText(/L'offre Starter est gratuite, sans carte bancaire/)).toBeVisible()
+  await expect(page.getByText(/L'offre Starter est gratuite, sans carte bancaire/).first()).toBeVisible()
   await shot(page, '0-landing')
 })
 

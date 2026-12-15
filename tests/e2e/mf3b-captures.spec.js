@@ -1,0 +1,52 @@
+import { test } from './support/guarded.js'
+import { loginCompany, loginPlatform } from './helpers.js'
+
+/*
+ * MF-3B — captures (before / after) of the commercial surfaces, on the marked recipe clone only.
+ *   E2E_BASE_URL=http://127.0.0.1:8983 E2E_DB_DATABASE=leezr_recipe_md1 E2E_OUT=<dir> E2E_TAG=before npx playwright test tests/e2e/mf3b-captures.spec.js
+ */
+test.skip(!process.env.E2E_BASE_URL, 'recipe clone only')
+test.use({ locale: 'fr-FR' })
+test.setTimeout(6 * 60 * 1000)
+
+const OUT = process.env.E2E_OUT || '/tmp'
+const TAG = process.env.E2E_TAG || 'before'
+
+async function capture(page, name, path, width = 1440) {
+  await page.setViewportSize({ width, height: 900 })
+  await page.goto(path, { waitUntil: 'networkidle' }).catch(() => {})
+  await page.waitForTimeout(1500)
+  // reveal-on-scroll sections : scroll through the page once so the capture shows what a visitor sees
+  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 60)) } window.scrollTo(0, 0) })
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: `${OUT}/${TAG}-${name}.jpg`, type: 'jpeg', quality: 55, fullPage: true })
+}
+
+test('public', async ({ page }) => {
+  await capture(page, 'pu-landing', '/')
+  await capture(page, 'pu-landing-mobile', '/', 390)
+  await capture(page, 'pu-register', '/register')
+  await capture(page, 'pu-register-mobile', '/register', 390)
+})
+
+test('company', async ({ page }) => {
+  await loginCompany(page)
+  for (const [n, p] of [['co-modules', '/company/modules'], ['co-module-detail', '/company/modules/workforce_planning'],
+    ['co-billing-plan', '/company/billing/plan'], ['co-billing-invoices', '/company/billing/invoices'],
+    ['co-billing-payment-methods', '/company/billing/payment-methods'], ['co-billing-activity', '/company/billing/activity'],
+    ['co-billing-closure', '/company/billing/closure']])
+    await capture(page, n, p)
+  await capture(page, 'co-modules-mobile', '/company/modules', 390)
+  await capture(page, 'co-billing-plan-mobile', '/company/billing/plan', 390)
+})
+
+test('platform', async ({ page }) => {
+  await loginPlatform(page)
+  for (const [n, p] of [['pl-catalog-modules', '/platform/catalog/modules'], ['pl-catalog-plans', '/platform/catalog/plans'],
+    ['pl-plan', '/platform/plans/pro'], ['pl-module-commercial', '/platform/modules/workforce_planning/commercial'],
+    ['pl-billing-overview', '/platform/billing/overview'], ['pl-billing-subscriptions', '/platform/billing/subscriptions'],
+    ['pl-billing-invoices', '/platform/billing/invoices'], ['pl-billing-payments', '/platform/billing/payments'],
+    ['pl-billing-coupons', '/platform/billing/coupons'], ['pl-company-billing', '/platform/companies/1/billing'],
+    ['pl-company-modules', '/platform/companies/1/modules']])
+    await capture(page, n, p)
+})
