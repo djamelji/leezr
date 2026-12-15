@@ -315,6 +315,10 @@ html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact
   &:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 1px; }
 }
 
+.v-theme--dark .lz-view-switch__item--active {
+  background: rgba(var(--v-theme-on-surface), 0.12);
+}
+
 .lz-view-switch__item--active {
   background: rgb(var(--v-theme-surface));
   color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));

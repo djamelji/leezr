@@ -74,3 +74,21 @@ test('platform invoice record actions', async ({ page }) => {
   await page.waitForTimeout(600)
   await page.screenshot({ path: `${OUT}/${TAG}-rec-3-credit-note.jpg`, type: 'jpeg', quality: 60 })
 })
+
+// MF-DS — dark mode, switched with the app's own theme switcher on each page (the account preference re-applies the
+// theme at load), set back to light at the end
+test('platform dark', async ({ page }) => {
+  await loginPlatform(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const setTheme = async name => {
+    await page.getByRole('button', { name: 'Thème d\'affichage' }).first().click()
+    await page.getByRole('option', { name }).or(page.getByRole('listitem').filter({ hasText: new RegExp(`^${name}$`, 'i') })).first().click()
+    await page.waitForTimeout(700)
+  }
+  for (const [n, p] of [['dk-billing-dunning', '/platform/billing/dunning'], ['dk-billing-scheduled', '/platform/billing/scheduled-debits'], ['dk-invoice-detail', '/platform/billing/invoices/120'], ['dk-billing-recovery', '/platform/billing/recovery'], ['dk-billing-overview', '/platform/billing/overview']]) {
+    await page.goto(p, { waitUntil: 'networkidle' })
+    await setTheme('dark')
+    await page.screenshot({ path: `${OUT}/${TAG}-${n}.jpg`, type: 'jpeg', quality: 60 })
+  }
+  await setTheme('light')
+})
