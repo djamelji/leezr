@@ -5,7 +5,6 @@
 import { useContractStore } from '@/modules/company/workforce/contract.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
-import ContractEditor from './_ContractEditor.vue'
 import { useDisplay } from 'vuetify'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
 
@@ -21,13 +20,13 @@ const { can } = useCan()
 const store = useContractStore()
 
 const loading = ref(false)
-const variables = ref([])
 
 const load = async () => {
   loading.value = true
   try { await store.fetchTemplates() } finally { loading.value = false }
 }
-onMounted(async () => { load(); variables.value = await store.fetchVariables().catch(() => []) })
+
+onMounted(load)
 
 const sourceColor = s => (s === 'company' ? 'primary' : 'secondary')
 const statusColor = s => ({ draft: 'warning', published: 'success', archived: 'secondary' }[s] || 'secondary')
@@ -39,6 +38,7 @@ const busyId = ref(null)
 const { xs } = useDisplay()
 const typeLabel = code => (code ? t(`employees.contractTypes.${code}`, String(code).toUpperCase()) : '—')
 const canManage = computed(() => can('workforce_contract.manage_templates'))
+
 const actionsOf = tpl => {
   if (!canManage.value) return { main: null, more: [] }
   if (tpl.source === 'platform') return { main: { key: 'duplicate', icon: 'tabler-copy', label: t('contractTpl.duplicate'), run: () => onDuplicate(tpl) }, more: [] }
@@ -59,72 +59,31 @@ const actionsOf = tpl => {
 
   return { main: null, more: [] }
 }
+
 const act = async (fn, id, okMsg) => {
   busyId.value = id
   try { await fn(); toast(okMsg, 'success'); await load() }
   catch (e) { toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error') }
   finally { busyId.value = null }
 }
-const onDuplicate = tpl => act(() => store.duplicate(tpl.id), tpl.id, t('contractTpl.duplicated'))
+
+const onDuplicate = tpl => act(async () => openEdit(await store.duplicate(tpl.id)), tpl.id, t('contractTpl.duplicated'))
 const onPublish = tpl => act(() => store.publish(tpl.id), tpl.id, t('contractTpl.published'))
 const onArchive = tpl => act(() => store.archive(tpl.id), tpl.id, t('contractTpl.archived'))
-const onNewVersion = tpl => act(() => store.createVersion(tpl.id), tpl.id, t('contractTpl.versioned'))
+const onNewVersion = tpl => act(async () => openEdit(await store.createVersion(tpl.id)), tpl.id, t('contractTpl.versioned'))
 
-// ── Édition brouillon ──
-const editOpen = ref(false)
-const editTpl = ref(null)
-const editForm = ref({ name: '', body_html: '', contract_type: '' })
-const editSaving = ref(false)
-const openEdit = async tpl => {
-  const full = await store.fetchTemplate(tpl.id)
-  editTpl.value = full
-  editForm.value = { name: full.name, body_html: full.body_html || '', contract_type: full.contract_type || '' }
-  editOpen.value = true
-}
-const editorRef = ref()
-// W-CONTRACT-3 : insertion AU CURSEUR (pas en fin) via l'éditeur exposé.
-const insertVar = key => { editorRef.value?.insertAtCursor(`{{ ${key} }}`) }
+// MF-5 — a template is written in the ONE Core document editor, full page (the drawer is gone)
+const router = useRouter()
+const openEdit = tpl => router.push(`/company/documents/templates/contract/${tpl.id}`)
 const onSetDefault = tpl => act(() => store.setDefault(tpl.id), tpl.id, t('contractTpl.defaultSet'))
-
-// Palette catégorisée (par préfixe de variable : employee/contract/company/compensation…).
-const variablesByCategory = computed(() => {
-  const groups = {}
-  for (const v of variables.value) {
-    const cat = (v.key || '').split('.')[0] || 'autre'
-    ;(groups[cat] ||= []).push(v)
-  }
-
-  return groups
-})
-
-// Aperçu PDF FIDÈLE du contenu EN COURS D'ÉDITION (non enregistré) — même pipeline sécurisé.
-const previewing = ref(false)
-const previewPdf = async () => {
-  previewing.value = true
-  try {
-    const blob = await store.previewPdf({ templateId: editTpl.value.id, bodyHtml: editForm.value.body_html })
-    const url = URL.createObjectURL(blob)
-
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 20000)
-  } catch (e) { toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error') }
-  finally { previewing.value = false }
-}
-const saveEdit = async () => {
-  editSaving.value = true
-  try {
-    await store.updateTemplate(editTpl.value.id, editForm.value)
-    toast(t('common.saved'), 'success')
-    editOpen.value = false
-    await load()
-  } catch (e) { toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error') }
-  finally { editSaving.value = false }
-}
 </script>
 
 <template>
   <div>
-    <div v-if="!embedded" class="mb-6">
+    <div
+      v-if="!embedded"
+      class="mb-6"
+    >
       <h4 class="text-h4 font-weight-bold">
         {{ t('contractTpl.title') }}
       </h4>
@@ -326,78 +285,5 @@ const saveEdit = async () => {
     </VCard>
 
     <!-- Édition brouillon -->
-    <VNavigationDrawer class="wf-scroll-drawer" v-model="editOpen" temporary location="end" width="640">
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">
-          {{ t('contractTpl.editTitle') }}
-        </h5>
-        <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="editOpen = false">
-          <VIcon icon="tabler-x" />
-        </VBtn>
-      </div>
-      <VDivider />
-      <div class="pa-4">
-        <AppTextField
-          v-model="editForm.name"
-          :label="t('contractTpl.col.name')"
-          class="mb-3"
-        />
-        <AppTextField
-          v-model="editForm.contract_type"
-          :label="t('contractTpl.col.type')"
-          class="mb-3"
-        />
-        <!-- Palette de variables catégorisée (cliquer pour insérer) -->
-        <div class="text-caption text-medium-emphasis mb-1">
-          {{ t('contractTpl.variables') }}
-        </div>
-        <div class="mb-3" style="max-block-size: 160px; overflow-y: auto;">
-          <div v-for="(vars, cat) in variablesByCategory" :key="cat" class="mb-1">
-            <span class="text-caption font-weight-medium me-1">{{ t('contractVars.' + cat, cat) }}:</span>
-            <VChip
-              v-for="v in vars"
-              :key="v.key"
-              size="x-small"
-              variant="outlined"
-              class="cursor-pointer me-1 mb-1"
-              @click="insertVar(v.key)"
-            >
-              {{ v.label || v.key }}
-            </VChip>
-          </div>
-        </div>
-
-        <!-- Éditeur WYSIWYG (Tiptap) — aucun HTML à écrire ; variables insérées au curseur -->
-        <div class="text-caption text-medium-emphasis mb-1">
-          {{ t('contractTpl.body') }}
-        </div>
-        <ContractEditor
-          ref="editorRef"
-          v-model="editForm.body_html"
-          :placeholder="t('contractTpl.body')"
-          class="mb-3"
-        />
-
-        <VBtn
-          variant="tonal"
-          size="small"
-          prepend-icon="tabler-file-type-pdf"
-          :loading="previewing"
-          class="mb-3"
-          @click="previewPdf"
-        >
-          {{ t('contractTpl.previewPdf') }}
-        </VBtn>
-
-        <div class="d-flex gap-3 justify-end">
-          <VBtn variant="outlined" @click="editOpen = false">
-            {{ t('common.cancel') }}
-          </VBtn>
-          <VBtn color="primary" :loading="editSaving" @click="saveEdit">
-            {{ t('common.save') }}
-          </VBtn>
-        </div>
-      </div>
-    </VNavigationDrawer>
   </div>
 </template>

@@ -22367,6 +22367,95 @@
     "createAccessHint": "Un accès sans poste (par exemple un profil de gestion) : vous choisissez ensuite ses droits.",
     "delete": "Supprimer le rôle",
     "deleteTitle": "Supprimer « {name} » ?",
-    "deleteText": "Le poste disparaît de l'organisation. Leezr refuse la suppression tant que des personnes ou des dossiers l'utilisent."
+    "deleteText": "Le poste disparaît de l'organisation. Leezr refuse la suppression tant que des personnes ou des dossiers l'utilisent.",
+    "contractTrade": "Modèle recommandé par le métier",
+    "contractOwn": "Modèle de l'entreprise",
+    "contractPlatform": "Modèle Leezr",
+    "contractChosen": "Contrat type enregistré pour ce rôle.",
+    "contractChosenByCompany": "Choisi par l'entreprise.",
+    "contractChoose": "Contrat type utilisé"
+  },
+  "docEditor": {
+    "toolbar": "Mise en forme",
+    "styleLabel": "Style du paragraphe",
+    "style": {
+      "text": "Texte",
+      "title": "Titre",
+      "section": "Section",
+      "subsection": "Sous-section"
+    },
+    "font": "Police",
+    "bold": "Gras",
+    "italic": "Italique",
+    "underline": "Souligné",
+    "align": {
+      "left": "Aligner à gauche",
+      "center": "Centrer",
+      "right": "Aligner à droite",
+      "justify": "Justifier"
+    },
+    "bullets": "Liste à puces",
+    "numbers": "Liste numérotée",
+    "table": "Insérer un tableau",
+    "addRow": "Ajouter une ligne",
+    "addColumn": "Ajouter une colonne",
+    "deleteTable": "Supprimer le tableau",
+    "image": "Insérer une image ou un logo",
+    "imageRule": "Image PNG ou JPEG de 500 Ko au plus.",
+    "pageBreak": "Saut de page",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "header": "En-tête (première page)",
+    "footer": "Pied de page (sur chaque page)",
+    "headerPlaceholder": "En-tête : logo, raison sociale…",
+    "footerPlaceholder": "Pied de page : adresse, mentions…",
+    "bodyPlaceholder": "Rédigez le document. Les champs à droite se remplissent avec les données de la personne.",
+    "fields": "Champs",
+    "fieldsHint": "Cliquez sur un champ pour l'insérer à l'endroit du curseur. Il sera remplacé par la donnée réelle.",
+    "fieldsSearch": "Rechercher un champ",
+    "fieldsOther": "Autres",
+    "clauses": "Clauses selon la situation",
+    "unknownField": "Champ inconnu",
+    "clause": {
+      "else": "Sinon",
+      "end": "Fin de la clause",
+      "equals": "Seulement si {field} = {value}",
+      "differs": "Seulement si {field} ≠ {value}",
+      "among": "Seulement si {field} est {values}",
+      "filled": "Seulement si {field} est renseigné",
+      "empty": "Seulement si {field} est vide",
+      "other": "Clause conditionnelle"
+    },
+    "groups": {
+      "company": "Entreprise",
+      "employee": "Salarié",
+      "contract": "Contrat",
+      "compensation": "Rémunération",
+      "function": "Poste",
+      "amendment": "Avenant",
+      "today": "Dates"
+    },
+    "pageTitle": "Modèle de document",
+    "back": "Modèles de documents",
+    "name": "Nom du modèle",
+    "preview": "Aperçu PDF",
+    "previewTitle": "Aperçu du document généré",
+    "saveFailed": "Enregistrement impossible : vos modifications restent à l'écran.",
+    "loadFailed": "Ce modèle ne peut pas être ouvert.",
+    "leaveUnsaved": "Des modifications n'ont pas pu être enregistrées. Quitter quand même ?",
+    "immutable": "Version publiée : elle reste telle quelle pour les contrats déjà générés. Créez une nouvelle version pour la modifier.",
+    "status": {
+      "draft": "Brouillon",
+      "published": "Publié",
+      "archived": "Archivé"
+    },
+    "state": {
+      "dirty": "Modifications en cours…",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré à {time}",
+      "error": "Non enregistré"
+    },
+    "properties": "Propriétés du modèle",
+    "market": "Pays (code)"
   }
 }

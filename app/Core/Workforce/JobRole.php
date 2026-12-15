@@ -23,6 +23,7 @@ class JobRole extends Model
         'metadata',
         'source',          // ADR-636 (W-E): provenance ('preset'|'company')
         'preset_item_key', // ADR-636 (W-E): clé d'idempotence du preset
+        'contract_template_code', // MF-5 : the contract template the company chose for this role (null : the trade's)
     ];
 
     protected $casts = [

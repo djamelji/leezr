@@ -97,7 +97,12 @@ class DocumentVariableResolver
             default => [],
         };
 
-        return array_merge($common, $specific);
+        // MF-5 — readable names in the reader's language (lang/*/documentFields.php), the English ones as fallback
+        return array_map(function (array $v) {
+            $id = 'documentFields.'.str_replace('.', '_', $v['key']);
+
+            return ['label' => \Illuminate\Support\Facades\Lang::has($id) ? __($id) : $v['label']] + $v;
+        }, array_merge($common, $specific));
     }
 
     // --- Company ---

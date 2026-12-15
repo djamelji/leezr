@@ -120,6 +120,30 @@ const loadSheet = async () => {
     accesses.value = (await $api('/company/role-space').catch(() => ({ accesses: [] }))).accesses || []
 }
 
+// MF-5 — the contract template the company chooses for this role (its own, its copy or a Platform one)
+const canChooseContract = computed(() => can('workforce_contract.manage_templates'))
+const contractOptions = ref(null)
+
+const loadContractOptions = async () => {
+  if (contractOptions.value === null && canChooseContract.value)
+    contractOptions.value = (await $api('/company/role-space/contract-options').catch(() => ({ templates: [] }))).templates || []
+}
+
+const contractItems = computed(() => [
+  { value: null, title: t('roleSpace.contractTrade') },
+  ...(contractOptions.value || []).map(o => ({ value: o.code, title: o.name, props: { subtitle: o.own ? t('roleSpace.contractOwn') : t('roleSpace.contractPlatform') } })),
+])
+
+const chooseContract = async code => {
+  busy.value = true
+  try {
+    sheet.value = await $api(`/company/role-space/jobs/${id.value}/contract`, { method: 'PUT', body: { code } })
+    toast(t('roleSpace.contractChosen'), 'success')
+  }
+  catch (e) { toast(e?.data?.message || t('common.operationFailed'), 'error') }
+  finally { busy.value = false }
+}
+
 const accessItems = computed(() => accesses.value.map(a => ({ value: a.id, title: a.name, props: { subtitle: a.is_administrative ? t('roleSpace.administrative') : '' } })))
 
 const linkAccess = async roleId => {
@@ -695,7 +719,10 @@ onBeforeUnmount(() => clearInterval(poll))
               v-if="sheet.contract"
               class="d-flex align-center flex-wrap gap-2"
             >
-              <span>{{ sheet.contract.name }}</span>
+              <span
+                v-if="!canChooseContract"
+                data-test="role-contract-name"
+              >{{ sheet.contract.name }}</span>
               <span
                 v-if="sheet.contract.personalised"
                 class="lz-tag"
@@ -714,6 +741,24 @@ onBeforeUnmount(() => clearInterval(poll))
             >
               {{ t('roleSpace.noContract') }}
             </p>
+            <p
+              v-if="sheet.contract_choice && sheet.contract"
+              class="text-caption text-medium-emphasis mb-0"
+            >
+              {{ t('roleSpace.contractChosenByCompany') }}
+            </p>
+            <AppSelect
+              v-if="canChooseContract"
+              class="mt-3"
+              :model-value="sheet.contract_choice"
+              :items="contractItems"
+              :label="t('roleSpace.contractChoose')"
+              :disabled="busy"
+              data-test="role-contract-choose"
+              @focus="loadContractOptions"
+              @click="loadContractOptions"
+              @update:model-value="chooseContract"
+            />
           </section>
 
           <section

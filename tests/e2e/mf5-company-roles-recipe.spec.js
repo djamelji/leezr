@@ -97,3 +97,21 @@ test('MF-5 : a job role is created in the Rôles space, gets its main access, th
   await expect(page).toHaveURL(/\/company\/roles$/, { timeout: 20000 })
   await expect(page.getByText(name)).toHaveCount(0)
 })
+
+test('MF-5 : the company chooses its cloned contract template for a job role', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await loginCompany(page)
+  await page.goto(`/company/roles/jobs/${JOB}`, { waitUntil: 'networkidle' })
+  const choose = page.locator(dt('role-contract-choose'))
+  await choose.click()
+  await page.getByRole('option', { name: /CDI WYSIWYG E2E/ }).first().click()
+  await expect(choose).toContainText('CDI WYSIWYG E2E', { timeout: 20000 })
+  await expect(page.getByText('Choisi par l\'entreprise.')).toBeVisible()
+  await settle(page)
+  await shot(page, 'company-role-contract-chosen')
+
+  // back to the trade's recommendation : this job has none
+  await choose.click()
+  await page.getByRole('option', { name: 'Modèle recommandé par le métier' }).click()
+  await expect(page.getByText('Aucun contrat type pour ce rôle')).toBeVisible({ timeout: 20000 })
+})

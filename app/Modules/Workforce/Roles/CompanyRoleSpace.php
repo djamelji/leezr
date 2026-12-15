@@ -189,8 +189,10 @@ final class CompanyRoleSpace
                 'fields' => collect($requirements['fields'])->whereIn('state', ['required', 'optional'])->pluck('label')->values()->all(),
                 'documents' => collect($requirements['documents'])->whereIn('state', ['required', 'optional'])->pluck('label')->values()->all(),
             ] : null,
-            'contract' => $contract ? ['id' => $contract['template']->id, 'name' => $contract['template']->name,
+            'contract' => $contract ? ['id' => $contract['template']->id, 'name' => $contract['template']->name, 'code' => $contract['template']->code,
                 'personalised' => $contract['personalised'], 'platform_newer' => $contract['platform_newer']] : null,
+            // MF-5 — the company's own choice (null : the trade's association applies)
+            'contract_choice' => $job->contract_template_code,
         ];
     }
 

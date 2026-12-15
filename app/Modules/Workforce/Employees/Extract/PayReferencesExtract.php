@@ -29,7 +29,7 @@ final class PayReferencesExtract
             permission: 'workforce.compensation_read', perimeter: \App\Modules\Workforce\Security\WorkforceAccess::perimeter('employee'),
             tables: $tables, sourceColumns: array_combine($tables, array_map(fn ($x) => $x->sources(), array_values($p))),
             excludedColumns: [
-                'workforce_job_roles' => self::TENANT + array_fill_keys(['department_id', 'level', 'description', 'metadata', 'created_at', 'updated_at', 'source', 'preset_item_key'],
+                'workforce_job_roles' => self::TENANT + array_fill_keys(['department_id', 'level', 'description', 'metadata', 'created_at', 'updated_at', 'source', 'preset_item_key', 'contract_template_code'],
                     'decided by workforce:organisation (workforce/organisation/job_roles.csv)'),
                 'workforce_employee_functions' => self::TENANT + ['lock_version' => 'technical : optimistic lock'] + array_fill_keys(['job_role_id', 'status', 'starts_on', 'ends_on', 'permanent',
                     'reason', 'history', 'created_by', 'created_at', 'updated_at', 'amendment_id', 'document_id'], 'decided by workforce:organisation (workforce/organisation/functions.csv)'),

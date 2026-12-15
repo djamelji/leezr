@@ -266,6 +266,8 @@ Route::middleware('company.access:use-module,core.roles')->group(function () {
     Route::get('/company/role-space/accesses/{id}', [$space, 'access'])->whereNumber('id')->middleware('company.access:use-permission,roles.view');
     Route::put('/company/role-space/jobs/{id}/access', [$space, 'link'])->whereNumber('id')->middleware('company.access:use-permission,roles.manage');
     Route::post('/company/role-space/jobs/{id}/separate', [$space, 'separate'])->whereNumber('id')->middleware('company.access:use-permission,roles.manage');
+    Route::get('/company/role-space/contract-options', [$space, 'contractOptions'])->middleware('company.access:use-permission,workforce_contract.manage_templates'); // MF-5
+    Route::put('/company/role-space/jobs/{id}/contract', [$space, 'chooseContract'])->whereNumber('id')->middleware('company.access:use-permission,workforce_contract.manage_templates');
     Route::post('/company/roles', [CompanyRoleController::class, 'store'])
         ->middleware('company.access:use-permission,roles.manage');
     Route::put('/company/roles/{id}', [CompanyRoleController::class, 'update'])

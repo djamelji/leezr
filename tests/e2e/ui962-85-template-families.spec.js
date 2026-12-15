@@ -32,7 +32,9 @@ test('the company customises its letters from the module settings', async ({ pag
   await editor.locator('.ProseMirror p').filter({ hasText: /Madame, Monsieur/ }).first().click()
   await page.keyboard.press('End')
   await page.keyboard.type(' Courrier maison de la recette.')
-  await editor.locator('.v-chip').filter({ hasText: /motivation/i }).first().click()
+  // MF-5 : the Core document editor — a field is inserted by its name
+  await editor.locator('[data-test="doc-editor-fields"] .lz-doc__field-btn').filter({ hasText: /motivation/i }).first().click()
+  await expect(editor.locator('.ProseMirror .lz-doc-field').filter({ hasText: /motivation/i }).first()).toBeVisible()
   await editor.locator('[data-test="tf-save"]').click()
   await expect(page.getByText(/Brouillon enregistré|Draft saved/)).toBeVisible({ timeout: 15000 })
   await editor.locator('[data-test="tf-editor-preview"]').click()

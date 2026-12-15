@@ -66,6 +66,10 @@ final class SmartContract
     /** the template a company uses for a function : its own published personalisation of the Platform template, else it */
     public static function templateFor(Company $company, ?JobRole $role): ?array
     {
+        // MF-5 — the company's explicit choice first (its own template, its personalised copy or a Platform one)
+        if ($role?->contract_template_code) {
+            return JobContractChoice::resolve($company, $role->contract_template_code);
+        }
         if (! $role?->preset_item_key) {
             return null;
         }
@@ -90,7 +94,7 @@ final class SmartContract
     public static function forFunction(Company $company, JobRole $role): array
     {
         $found = self::templateFor($company, $role);
-        $a = $found ? ContractTemplateService::attrs($found['platform']) : null;
+        $a = $found ? ContractTemplateService::attrs($found['platform'] ?? $found['template']) : null;
         $options = collect([...self::COMPOSABLE, 'interim'])->map(fn ($t) => match (true) {
             $t === 'interim' => ['type' => $t, 'available' => false, 'reason' => 'interim_agency_employer'],
             ! $found => ['type' => $t, 'available' => false, 'reason' => 'no_template'],
@@ -112,7 +116,7 @@ final class SmartContract
     {
         $role = self::functionOf($contract);
         $found = self::templateFor($company, $role);
-        $supported = $found ? ContractTemplateService::attrs($found['platform'])['contract_types'] : [];
+        $supported = $found ? ContractTemplateService::attrs($found['platform'] ?? $found['template'])['contract_types'] : [];
         $options = [];
         foreach ([...self::COMPOSABLE, 'interim'] as $t) {
             $options[] = match (true) {
@@ -125,7 +129,7 @@ final class SmartContract
         }
         $type ??= $contract->contract_type;
         $vars = DocumentVariableResolver::resolve('contract', (clone $contract)->forceFill(['contract_type' => $type]), $company); // never the stored record
-        $required = [...(self::REQUIRES[$type] ?? []), ...(array) (($found ? ContractTemplateService::attrs($found['platform'])['requires'] : [])[$type] ?? [])];
+        $required = [...(self::REQUIRES[$type] ?? []), ...(array) (($found ? ContractTemplateService::attrs($found['platform'] ?? $found['template'])['requires'] : [])[$type] ?? [])];
         $missing = array_values(array_filter(array_unique($required), fn ($k) => trim((string) ($vars[$k] ?? '')) === ''));
         $available = collect($options)->firstWhere('type', $type)['available'] ?? false;
 

@@ -22,7 +22,7 @@ final class WorkforceOrganisationExtract
         'establishments' => ['name', 'legal_identifier', 'subdivision_key', 'timezone', 'convention_idcc', 'convention_name', 'convention_scope', 'convention_justification',
             'activity_label', 'address', 'is_primary', 'archived_at', 'created_at', 'updated_at'],
         'departments' => ['name', 'parent', 'manager_employee_number', 'sort_order', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
-        'job_roles' => ['title', 'department', 'level', 'description', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at', 'job_role_id'],
+        'job_roles' => ['title', 'department', 'level', 'description', 'source', 'preset_item_key', 'contract_template_code', 'metadata', 'created_at', 'updated_at', 'job_role_id'],
         'functions' => ['employee_number', 'job_role', 'status', 'starts_on', 'ends_on', 'permanent', 'reason', 'history', 'created_by', 'created_at', 'updated_at',
             'function_id', 'amendment_id', 'document_id'],
     ];
@@ -42,7 +42,7 @@ final class WorkforceOrganisationExtract
             // P1c-4 (ADR-966.30) — schema 3 : functions.csv gains function_id, amendment_id, document_id (appended) ; the pay elements are in workforce:pay_references
             schemaVersion: 3,
             columnTypes: ['name,title' => 'text', 'legal_identifier,convention_idcc,manager_employee_number' => 'identifier?', 'employee_number' => 'identifier',
-                'subdivision_key,convention_scope,source,preset_item_key,level' => 'code?', 'timezone' => 'timezone?', 'convention_name,convention_justification,activity_label' => 'text?',
+                'subdivision_key,convention_scope,source,preset_item_key,contract_template_code,level' => 'code?', 'timezone' => 'timezone?', 'convention_name,convention_justification,activity_label' => 'text?',
                 'address,parent,department,description,job_role,reason,created_by' => 'text?', 'is_primary,permanent' => 'boolean', 'sort_order,job_role_id' => 'integer',
                 'metadata,history' => 'json?', 'status' => 'code', 'starts_on' => 'date', 'ends_on' => 'date?', 'archived_at,created_at,updated_at' => 'datetime_utc?',
                 'function_id' => 'integer', 'amendment_id,document_id' => 'integer?'],
@@ -53,7 +53,7 @@ final class WorkforceOrganisationExtract
                 'workforce_establishments' => ['name', 'legal_identifier', 'subdivision_key', 'timezone', 'convention_collective_id', 'convention_scope', 'convention_justification',
                     'activity_label', 'address', 'is_primary', 'archived_at', 'created_at', 'updated_at'],
                 'workforce_departments' => ['id', 'name', 'parent_id', 'manager_id', 'sort_order', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
-                'workforce_job_roles' => ['id', 'title', 'department_id', 'level', 'description', 'source', 'preset_item_key', 'metadata', 'created_at', 'updated_at'],
+                'workforce_job_roles' => ['id', 'title', 'department_id', 'level', 'description', 'source', 'preset_item_key', 'contract_template_code', 'metadata', 'created_at', 'updated_at'],
                 'workforce_employee_functions' => ['id', 'employee_id', 'job_role_id', 'status', 'starts_on', 'ends_on', 'permanent', 'reason', 'history', 'created_by', 'created_at', 'updated_at',
                     'amendment_id', 'document_id'],
                 'convention_collectives' => ['idcc', 'short_name'],
@@ -119,7 +119,7 @@ final class WorkforceOrganisationExtract
             'job_roles' => function () use ($id, $departments) {
                 foreach (DB::table('workforce_job_roles')->where('company_id', $id)->orderBy('title')->orderBy('id')->cursor() as $r) {
                     yield ['title' => $r->title, 'department' => $departments[$r->department_id] ?? '', 'level' => $r->level, 'description' => $r->description, 'source' => $r->source,
-                        'preset_item_key' => $r->preset_item_key, 'metadata' => $r->metadata, 'created_at' => $r->created_at, 'updated_at' => $r->updated_at, 'job_role_id' => $r->id];
+                        'preset_item_key' => $r->preset_item_key, 'contract_template_code' => $r->contract_template_code, 'metadata' => $r->metadata, 'created_at' => $r->created_at, 'updated_at' => $r->updated_at, 'job_role_id' => $r->id];
                 }
             },
             'functions' => function () use ($id, $numbers, $roles) {

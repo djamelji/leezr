@@ -4,7 +4,8 @@
 // situations, saved as a draft, versioned and published through the existing Platform template service. The contract
 // types offered are those its conditional clauses cover ; temporary work is never composed here (the agency is the
 // employer). Publication is technical : the legal status of the template stays « example, not validated » until decided.
-import ContractEditor from '@/pages/company/workforce/contract/_ContractEditor.vue'
+import LzDocumentEditor from '@/components/document-editor/LzDocumentEditor.vue'
+import { fieldCatalogue } from '@/components/document-editor/fieldCatalogue'
 import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
 
@@ -19,12 +20,10 @@ const emit = defineEmits(['update:modelValue', 'changed'])
 const { t, te } = useI18n()
 const { toast } = useAppToast()
 const TYPES = ['cdi', 'cdd', 'stage', 'alternance']
-const SYNTAX = '{{#if contract.contract_type == cdd}} … {{else}} … {{/if}}   ·   {{ employee.full_name }}'
 const REQUIRABLE = ['contract.end_date', 'contract.cdd_reason', 'contract.probation_end_date', 'contract.weekly_hours', 'contract.professional_category', 'contract.classification_coefficient', 'compensation.base_salary_formatted']
 const tpl = ref(null)
-const form = ref({ name: '', body_html: '', contract_types: [], requires: {} })
+const form = ref({ name: '', body_html: '', header_html: '', footer_html: '', contract_types: [], requires: {} })
 const variables = ref([])
-const editor = ref(null)
 const busy = ref(null)
 const situation = ref({ 'contract.contract_type': 'cdi', 'contract.part_time': '', 'contract.cdd_reason': 'Accroissement temporaire d\'activité' })
 const previewHtml = ref('')
@@ -43,8 +42,8 @@ const load = async () => {
       throw e
     })
     if (tpl.value)
-      form.value = { name: tpl.value.name, body_html: tpl.value.body_html || '', contract_types: [...(tpl.value.contract_types || [])], requires: { ...(tpl.value.requires || {}) } }
-    variables.value = props.canManage ? ((await $platformApi('/contract-templates/variables').catch(() => ({ data: [] }))).data ?? []) : []
+      form.value = { name: tpl.value.name, body_html: tpl.value.body_html || '', header_html: tpl.value.header_html || '', footer_html: tpl.value.footer_html || '', contract_types: [...(tpl.value.contract_types || [])], requires: { ...(tpl.value.requires || {}) } }
+    variables.value = (await $platformApi('/contract-templates/variables').catch(() => ({ data: [] }))).data ?? [] // the chips' names, also when reading
   }
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
   finally { busy.value = null }
@@ -85,11 +84,15 @@ const newVersion = () => act('version', async () => {
   tpl.value = { ...v, body_html: form.value.body_html }
 }, t('jdContract.versioned'))
 const preview = () => act('preview', async () => {
-  const r = await $platformApi('/contract-templates/preview-pdf', { method: 'POST', body: { template_id: tpl.value.id, body_html: form.value.body_html, situation: situation.value, format: 'html' } })
+  const r = await $platformApi('/contract-templates/preview-pdf', { method: 'POST', body: { template_id: tpl.value.id, body_html: form.value.body_html, header_html: form.value.header_html, footer_html: form.value.footer_html, situation: situation.value, format: 'html' } })
   previewHtml.value = r.html
 })
-const insertVar = key => editor.value?.insertAtCursor?.(`{{ ${key} }}`)
-const insertClause = type => editor.value?.insertAtCursor?.(`{{#if contract.contract_type == ${type}}} … {{/if}}`)
+const doc = computed({
+  get: () => ({ body_html: form.value.body_html, header_html: form.value.header_html, footer_html: form.value.footer_html }),
+  set: v => { form.value = { ...form.value, ...v } },
+})
+const fields = computed(() => fieldCatalogue(variables.value, t))
+const clauses = computed(() => form.value.contract_types.map(ty => ({ token: `#if contract.contract_type == ${ty}`, label: t('jdContract.clauseFor', { type: t(`jdContract.type.${ty}`) }) })))
 const toggleRequire = (type, key) => {
   const cur = new Set(form.value.requires[type] || [])
   cur.has(key) ? cur.delete(key) : cur.add(key)
@@ -223,57 +226,16 @@ const toggleRequire = (type, key) => {
             >
               {{ t('jdContract.interim') }}
             </VAlert>
-            <div
-              v-if="editable"
-              class="d-flex flex-wrap gap-2 mb-2"
-            >
-              <VBtn
-                v-for="ty in form.contract_types"
-                :key="ty"
-                size="small"
-                variant="tonal"
-                prepend-icon="tabler-git-branch"
-                @click="insertClause(ty)"
-              >
-                {{ t('jdContract.clauseFor', { type: t(`jdContract.type.${ty}`) }) }}
-              </VBtn>
-              <VMenu>
-                <template #activator="{ props: mp }">
-                  <VBtn
-                    size="small"
-                    variant="tonal"
-                    prepend-icon="tabler-braces"
-                    v-bind="mp"
-                  >
-                    {{ t('jdContract.variable') }}
-                  </VBtn>
-                </template>
-                <VList
-                  density="compact"
-                  max-height="360"
-                >
-                  <VListItem
-                    v-for="v in variables"
-                    :key="v.key"
-                    :title="v.label || v.key"
-                    :subtitle="v.key"
-                    @click="insertVar(v.key)"
-                  />
-                </VList>
-              </VMenu>
+            <!-- MF-5 : the ONE Core document editor — fields and clauses by their names, no token typed or shown -->
+            <div class="jd-contract__editor">
+              <LzDocumentEditor
+                v-model="doc"
+                :fields="fields"
+                :clauses="clauses"
+                :readonly="!editable"
+                data-test="jd-contract-editor"
+              />
             </div>
-            <p class="text-caption text-medium-emphasis mb-1">
-              {{ t('jdContract.syntax') }}
-            </p>
-            <code
-              class="text-caption d-block mb-3"
-              v-text="SYNTAX"
-            />
-            <ContractEditor
-              ref="editor"
-              v-model="form.body_html"
-              data-test="jd-contract-editor"
-            />
           </VCol>
           <VCol
             cols="12"
@@ -419,3 +381,12 @@ const toggleRequire = (type, key) => {
     </VCard>
   </VDialog>
 </template>
+
+<style scoped>
+.jd-contract__editor {
+  overflow: hidden;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
+  block-size: 75vh;
+}
+</style>

@@ -6,7 +6,8 @@
 // not edited here (the editor would lose them) : previewed only.
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
-import ContractEditor from '@/pages/company/workforce/contract/_ContractEditor.vue'
+import LzDocumentEditor from '@/components/document-editor/LzDocumentEditor.vue'
+import { fieldCatalogue } from '@/components/document-editor/fieldCatalogue'
 
 const props = defineProps({ family: { type: String, required: true } })
 const { t } = useI18n()
@@ -15,7 +16,6 @@ const data = ref(null)
 const busy = ref(false)
 const editing = ref(null)
 const body = ref('')
-const editorRef = ref()
 const previewHtml = ref('')
 const previewOpen = ref(false)
 const error = ref('')
@@ -82,7 +82,8 @@ const preview = id => run(async () => {
   previewOpen.value = true
 })
 
-const insertVar = key => editorRef.value?.insertAtCursor(`{{ ${key} }}`)
+const bodyDoc = computed({ get: () => ({ body_html: body.value, header_html: '', footer_html: '' }), set: v => { body.value = v.body_html } })
+const fields = computed(() => fieldCatalogue(data.value?.variables || [], t))
 </script>
 
 <template>
@@ -200,28 +201,18 @@ const insertVar = key => editorRef.value?.insertAtCursor(`{{ ${key} }}`)
             :text="t('documentFamilies.tableLayout')"
             data-test="tf-table-layout"
           />
-          <template v-else>
-            <div class="text-caption text-medium-emphasis">
-              {{ t('documentFamilies.variables') }}
-            </div>
-            <div style="max-block-size: 140px; overflow-y: auto;">
-              <VChip
-                v-for="v in data.variables"
-                :key="v.key"
-                size="x-small"
-                variant="outlined"
-                class="cursor-pointer me-1 mb-1"
-                @click="insertVar(v.key)"
-              >
-                {{ v.label }}
-              </VChip>
-            </div>
-            <ContractEditor
-              ref="editorRef"
-              v-model="body"
-              data-test="tf-body"
+          <!-- MF-5 : the ONE Core document editor (fields by their names) -->
+          <div
+            v-else
+            class="tf-editor"
+            data-test="tf-body"
+          >
+            <LzDocumentEditor
+              v-model="bodyDoc"
+              :fields="fields"
+              :zones="false"
             />
-          </template>
+          </div>
           <div
             v-if="error"
             class="text-error text-body-2"
@@ -297,3 +288,12 @@ const insertVar = key => editorRef.value?.insertAtCursor(`{{ ${key} }}`)
     </VDialog>
   </VCard>
 </template>
+
+<style scoped>
+.tf-editor {
+  overflow: hidden;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
+  block-size: 70vh;
+}
+</style>

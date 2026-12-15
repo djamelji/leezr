@@ -156,15 +156,20 @@ class PlatformContractController extends Controller implements HasMiddleware
         $validated = $request->validate([
             'template_id' => 'required|integer',
             'body_html' => 'sometimes|string',
+            'header_html' => 'sometimes|nullable|string', 'footer_html' => 'sometimes|nullable|string', // MF-5 : the whole page
             // ADR-934 — preview the smart contract for a situation (contract type, part time, fixed-term reason…)
             'situation' => 'sometimes|array', 'situation.*' => 'nullable|string|max:300',
             'format' => 'sometimes|in:pdf,html',
         ]);
         $template = DocumentTemplate::whereNull('company_id')->where('subject_type', 'contract')->findOrFail($validated['template_id']);
 
-        if ($request->filled('body_html')) {
+        if ($request->hasAny(['body_html', 'header_html', 'footer_html'])) {
             $template = $template->replicate();
-            $template->body_html = \App\Core\Documents\Services\HtmlSanitizer::sanitize($validated['body_html']);
+            foreach (['body_html', 'header_html', 'footer_html'] as $part) {
+                if ($request->has($part)) {
+                    $template->{$part} = \App\Core\Documents\Services\HtmlSanitizer::sanitize($validated[$part] ?? '');
+                }
+            }
         }
 
         $variables = collect(DocumentVariableResolver::availableVariables('contract'))

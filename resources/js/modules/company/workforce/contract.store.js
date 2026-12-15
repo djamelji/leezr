@@ -14,6 +14,7 @@ export const useContractStore = defineStore('workforceContract', {
       try {
         const qs = contractType ? `?contract_type=${encodeURIComponent(contractType)}` : ''
         const data = await $api(`/workforce/contract/templates${qs}`)
+
         this._templates = data.data ?? []
 
         return this._templates
@@ -45,11 +46,14 @@ export const useContractStore = defineStore('workforceContract', {
     async preview({ templateId, employeeId }) {
       return await $api('/workforce/contract/preview', { method: 'POST', body: { template_id: templateId, employee_id: employeeId } })
     },
+
     // W-CONTRACT-2/3 : aperçu PDF FIDÈLE (même pipeline, sans émission) → blob. bodyHtml = contenu non enregistré.
-    async previewPdf({ templateId, employeeId, bodyHtml }) {
+    async previewPdf({ templateId, employeeId, bodyHtml, headerHtml, footerHtml }) {
       const body = { template_id: templateId }
       if (employeeId) body.employee_id = employeeId
       if (bodyHtml !== undefined) body.body_html = bodyHtml
+      if (headerHtml !== undefined) body.header_html = headerHtml // MF-5 : the editor previews the whole page
+      if (footerHtml !== undefined) body.footer_html = footerHtml
 
       return await $api('/workforce/contract/preview-pdf', { method: 'POST', body, responseType: 'blob' })
     },

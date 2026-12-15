@@ -22318,6 +22318,95 @@
     "createAccessHint": "An access without a job (a management profile, for instance): you then choose its rights.",
     "delete": "Delete the role",
     "deleteTitle": "Delete “{name}”?",
-    "deleteText": "The job leaves the organisation. Leezr refuses while people or files still use it."
+    "deleteText": "The job leaves the organisation. Leezr refuses while people or files still use it.",
+    "contractTrade": "Model recommended for the trade",
+    "contractOwn": "Company template",
+    "contractPlatform": "Leezr template",
+    "contractChosen": "Contract template saved for this role.",
+    "contractChosenByCompany": "Chosen by the company.",
+    "contractChoose": "Contract template used"
+  },
+  "docEditor": {
+    "toolbar": "Formatting",
+    "styleLabel": "Paragraph style",
+    "style": {
+      "text": "Text",
+      "title": "Title",
+      "section": "Section",
+      "subsection": "Subsection"
+    },
+    "font": "Font",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "align": {
+      "left": "Align left",
+      "center": "Center",
+      "right": "Align right",
+      "justify": "Justify"
+    },
+    "bullets": "Bulleted list",
+    "numbers": "Numbered list",
+    "table": "Insert a table",
+    "addRow": "Add a row",
+    "addColumn": "Add a column",
+    "deleteTable": "Delete the table",
+    "image": "Insert an image or logo",
+    "imageRule": "PNG or JPEG image of 500 KB at most.",
+    "pageBreak": "Page break",
+    "undo": "Undo",
+    "redo": "Redo",
+    "header": "Header (first page)",
+    "footer": "Footer (on every page)",
+    "headerPlaceholder": "Header: logo, company name…",
+    "footerPlaceholder": "Footer: address, legal notes…",
+    "bodyPlaceholder": "Write the document. The fields on the right are filled with the person's data.",
+    "fields": "Fields",
+    "fieldsHint": "Click a field to insert it at the cursor. It will be replaced by the real data.",
+    "fieldsSearch": "Search a field",
+    "fieldsOther": "Other",
+    "clauses": "Clauses by situation",
+    "unknownField": "Unknown field",
+    "clause": {
+      "else": "Otherwise",
+      "end": "End of clause",
+      "equals": "Only if {field} = {value}",
+      "differs": "Only if {field} ≠ {value}",
+      "among": "Only if {field} is {values}",
+      "filled": "Only if {field} is filled",
+      "empty": "Only if {field} is empty",
+      "other": "Conditional clause"
+    },
+    "groups": {
+      "company": "Company",
+      "employee": "Employee",
+      "contract": "Contract",
+      "compensation": "Pay",
+      "function": "Job",
+      "amendment": "Amendment",
+      "today": "Dates"
+    },
+    "pageTitle": "Document template",
+    "back": "Document templates",
+    "name": "Template name",
+    "preview": "PDF preview",
+    "previewTitle": "Preview of the generated document",
+    "saveFailed": "Could not save: your changes stay on screen.",
+    "loadFailed": "This template cannot be opened.",
+    "leaveUnsaved": "Some changes could not be saved. Leave anyway?",
+    "immutable": "Published version: it stays as it is for the contracts already generated. Create a new version to change it.",
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "state": {
+      "dirty": "Editing…",
+      "saving": "Saving…",
+      "saved": "Saved at {time}",
+      "error": "Not saved"
+    },
+    "properties": "Template properties",
+    "market": "Country (code)"
   }
 }

@@ -65,7 +65,7 @@ final class WorkforceExtract implements DataExtractProvider
             'workforce_job_roles' => ['company_id' => 'decided by workforce:organisation', 'department_id' => 'decided by workforce:organisation', 'level' => 'decided by workforce:organisation',
                 'description' => 'decided by workforce:organisation', 'default_hourly_rate_cents' => 'decided by workforce:pay_references', 'metadata' => 'decided by workforce:organisation',
                 'created_at' => 'decided by workforce:organisation', 'updated_at' => 'decided by workforce:organisation', 'source' => 'decided by workforce:organisation',
-                'preset_item_key' => 'decided by workforce:organisation'],
+                'preset_item_key' => 'decided by workforce:organisation', 'contract_template_code' => 'decided by workforce:organisation'],
         ],
     ];
 

@@ -6,13 +6,15 @@
 // generation) — no manual API call. A legally unvalidated template is said.
 import { $api } from '@/utils/api'
 import { useAppToast } from '@/composables/useAppToast'
-import ContractEditor from '@/pages/company/workforce/contract/_ContractEditor.vue'
+import LzDocumentEditor from '@/components/document-editor/LzDocumentEditor.vue'
+import { fieldCatalogue } from '@/components/document-editor/fieldCatalogue'
 
 const props = defineProps({
   employeeId: { type: Number, required: true },
   jobRoleId: { type: Number, required: true },
   hireDate: { type: String, default: '' },
 })
+
 const emit = defineEmits(['done'])
 const { t } = useI18n()
 const { toast } = useAppToast()
@@ -25,6 +27,8 @@ const doc = ref(null) // { html, smart }
 const busy = ref(null)
 const editing = ref(false)
 const body = ref('')
+const fields = ref([])
+const bodyDoc = computed({ get: () => ({ body_html: body.value, header_html: '', footer_html: '' }), set: v => { body.value = v.body_html } })
 const generated = ref(null)
 
 onMounted(async () => {
@@ -36,16 +40,22 @@ onMounted(async () => {
   }
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
 })
+
 const option = computed(() => smart.value?.options.find(o => o.type === type.value))
 const needs = k => (option.value?.requires || []).includes(k)
 const fixedTerm = computed(() => ['cdd', 'stage', 'alternance'].includes(type.value))
+
 const termsMissing = computed(() => [
   !terms.value.start_date && 'contract.start_date',
   (needs('contract.end_date') || fixedTerm.value) && !terms.value.end_date && 'contract.end_date',
   needs('contract.cdd_reason') && !terms.value.cdd_reason?.trim() && 'contract.cdd_reason',
 ].filter(Boolean))
+
 const label = k => t(`smartContract.var.${k.replace('.', '_')}`, k)
-const field = k => { const l = label(k); return l.charAt(0).toUpperCase() + l.slice(1) } // a form label starts with a capital
+
+const field = k => { const l = label(k) 
+
+  return l.charAt(0).toUpperCase() + l.slice(1) } // a form label starts with a capital
 
 const prepare = async () => {
   busy.value = 'prepare'
@@ -53,11 +63,13 @@ const prepare = async () => {
     // a previous draft of this assistant is replaced (never two drafts for one hiring)
     if (contractId.value)
       await $api(`/workforce/employees/${props.employeeId}/contracts/${contractId.value}/cancel`, { method: 'POST', body: { reason: t('hireContract.replaced') } })
+
     const c = await $api(`/workforce/employees/${props.employeeId}/contracts`, { method: 'POST', body: {
       contract_type: type.value, work_model_key: 'horaire', start_date: terms.value.start_date, end_date: fixedTerm.value ? terms.value.end_date : null,
       cdd_reason: type.value === 'cdd' ? terms.value.cdd_reason : null, time_basis: terms.value.time_basis, weekly_hours: terms.value.weekly_hours,
       professional_category: terms.value.professional_category || null, classification_coefficient: terms.value.classification_coefficient || null,
     } })
+
     contractId.value = c.id
     await compose()
     stage.value = 'document'
@@ -65,20 +77,27 @@ const prepare = async () => {
   catch (e) { toast(e?.data?.message || Object.values(e?.data?.errors || {}).flat().join(' · ') || t('common.error'), 'error') }
   finally { busy.value = null }
 }
+
 const compose = async () => {
   doc.value = await $api('/workforce/contract/smart/preview', { method: 'POST', body: { employee_id: props.employeeId, contract_type: type.value } })
 }
+
+
 // personalise : the company's OWN version of the template (a copy of the trade's, or a new version of its own)
 const personalise = async () => {
   busy.value = 'edit'
   try {
     const tpl = await $api(`/workforce/contract/templates/${doc.value.smart.template.id}`)
+
     body.value = tpl.body_html || ''
+    if (!fields.value.length)
+      fields.value = fieldCatalogue((await $api('/workforce/contract/templates/variables').catch(() => ({ data: [] }))).data, t)
     editing.value = true
   }
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
   finally { busy.value = null }
 }
+
 const savePersonalisation = async () => {
   busy.value = 'save'
   try {
@@ -95,6 +114,7 @@ const savePersonalisation = async () => {
   catch (e) { toast(e?.data?.message || t('common.error'), 'error') }
   finally { busy.value = null }
 }
+
 const generate = async () => {
   busy.value = 'generate'
   try {
@@ -281,10 +301,16 @@ const generate = async () => {
         <p class="text-caption text-medium-emphasis">
           {{ t('hireContract.editHint') }}
         </p>
-        <ContractEditor
-          v-model="body"
+        <div
+          class="hire-contract__editor"
           data-test="hire-contract-editor"
-        />
+        >
+          <LzDocumentEditor
+            v-model="bodyDoc"
+            :fields="fields"
+            :zones="false"
+          />
+        </div>
         <div class="d-flex justify-end gap-2 mt-3">
           <VBtn
             variant="text"
@@ -353,3 +379,12 @@ const generate = async () => {
     </VAlert>
   </div>
 </template>
+
+<style scoped>
+.hire-contract__editor {
+  overflow: hidden;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  border-radius: 8px;
+  block-size: 70vh;
+}
+</style>

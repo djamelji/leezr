@@ -135,6 +135,40 @@ class Mf5CompanyRoleSpaceTest extends TestCase
         $this->assertFalse(JobRoleAccess::withoutGlobalScopes()->where('job_role_id', $quai->id)->exists(), 'no recommendation : chosen later by a person');
     }
 
+    public function test_a_company_chooses_its_cloned_contract_for_a_job_role_and_the_hiring_uses_it(): void
+    {
+        $tpl = fn (array $over) => \App\Core\Documents\DocumentTemplate::create(array_merge(['subject_type' => \App\Modules\Workforce\Contract\Services\ContractTemplateService::SUBJECT,
+            'body_html' => '<p>x</p>', 'variables_schema' => [], 'is_system' => false], $over));
+        $platform = $tpl(['company_id' => null, 'code' => 'mf5_cdi', 'name' => 'CDI Leezr', 'version' => 1, 'is_active' => true,
+            'metadata' => ['status' => 'published', 'contract_types' => ['cdi']]]);
+        $copy = \App\Modules\Workforce\Contract\Services\ContractTemplateService::duplicateFromPlatform($this->company, $platform->id, $this->owner->id);
+        $draftOnly = $tpl(['company_id' => $this->company->id, 'code' => 'mf5_draft', 'name' => 'Brouillon', 'version' => 1, 'is_active' => false, 'metadata' => ['status' => 'draft']]);
+        $other = Company::create(['name' => 'Other', 'slug' => 'other-'.uniqid(), 'jobdomain_key' => 'logistique']);
+        $tpl(['company_id' => $other->id, 'code' => 'other_cdi', 'name' => 'Autre', 'version' => 1, 'is_active' => true, 'metadata' => ['status' => 'published']]);
+
+        $codes = collect($this->as($this->owner)->getJson('/api/company/role-space/contract-options')->assertOk()->json('templates'))->pluck('code');
+        $this->assertTrue($codes->contains('mf5_cdi'));
+        $this->assertFalse($codes->contains('mf5_draft'), 'only a published template can be chosen');
+        $this->assertFalse($codes->contains('other_cdi'), 'never another company\'s template');
+        $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->accueil->id}/contract", ['code' => 'mf5_draft'])->assertStatus(422);
+        $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->accueil->id}/contract", ['code' => 'other_cdi'])->assertStatus(422);
+
+        // the job (created by the company, no trade key) uses the Platform template, then the company's published copy
+        $sheet = $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->accueil->id}/contract", ['code' => 'mf5_cdi'])->assertOk();
+        $this->assertSame($platform->id, $sheet->json('contract.id'));
+        $this->assertSame('mf5_cdi', $sheet->json('contract_choice'));
+        \App\Modules\Workforce\Contract\Services\ContractTemplateService::publish($this->company, $copy->id, $this->owner->id);
+        $found = \App\Modules\Workforce\Contract\SmartContract::forFunction($this->company, $this->accueil->fresh());
+        $this->assertSame($copy->id, $found['template']['id'], 'the hiring uses the company\'s copy');
+        $this->assertTrue($found['template']['personalised']);
+        $this->assertTrue(collect($found['options'])->firstWhere('type', 'cdi')['available']);
+
+        // reverting to the trade's association
+        $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->accueil->id}/contract", ['code' => null])->assertOk()->assertJsonPath('contract_choice', null);
+        $this->assertDatabaseHas('company_audit_logs', ['action' => 'job_role.contract_template_chosen']);
+        unset($draftOnly);
+    }
+
     public function test_separating_a_shared_access_customises_this_job_only(): void
     {
         CompanyRoleSpace::linkMissing($this->company);

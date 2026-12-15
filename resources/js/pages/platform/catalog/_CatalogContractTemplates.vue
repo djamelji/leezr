@@ -1,11 +1,10 @@
 <script setup>
 import { useRealtimeSubscription } from '@/core/realtime/useRealtimeSubscription'
 // W-CONTRACT-3B (ADR-650) — catalogue PLATFORM des modèles de contrat : liste filtrable, cycle de
-// vie (brouillon/publié/archivé), éditeur Tiptap partagé avec la Company (_ContractEditor), aperçu
+// vie (brouillon/publié/archivé), rédaction dans l'éditeur documentaire Core pleine page (MF-5), aperçu
 // PDF fidèle, et GOUVERNANCE JURIDIQUE distincte de la publication technique.
 import { $platformApi } from '@/utils/platformApi'
 import { useAppToast } from '@/composables/useAppToast'
-import ContractEditor from '@/pages/company/workforce/contract/_ContractEditor.vue'
 
 // Sub-component — no definePage. MF-5 : the trade studio embeds it as the trade's contract library (its own models and the
 // common ones, with the roles each serves and the other trades using a common one) — the canonical management place.
@@ -21,7 +20,6 @@ useRealtimeSubscription('jobdomain.updated', () => load())
 const { toast } = useAppToast()
 
 const items = ref([])
-const variables = ref([])
 const loading = ref(true)
 const marketFilter = ref(null)
 const typeFilter = ref(null)
@@ -61,7 +59,6 @@ onMounted(async () => {
   load()
   if (props.indexOnly)
     trades.value = (await $platformApi('/jobdomains').catch(() => ({ jobdomains: [] }))).jobdomains ?? []
-  variables.value = (await $platformApi('/contract-templates/variables').catch(() => ({ data: [] }))).data ?? []
 })
 
 const busyId = ref(null)
@@ -94,47 +91,10 @@ const createTpl = async () => {
   finally { creating.value = false }
 }
 
-// ── Édition (Tiptap + aperçu PDF) ──
-const editOpen = ref(false)
-const editTpl = ref(null)
-const editForm = ref({ name: '', body_html: '', contract_type: '', market_key: '', jurisdiction: '' })
-const editSaving = ref(false)
-const editorRef = ref()
-const openEdit = async tpl => {
-  const full = await $platformApi(`/contract-templates/${tpl.id}`)
-  editTpl.value = full
-  editForm.value = { name: full.name, body_html: full.body_html || '', contract_type: full.contract_type || '', market_key: full.market_key || '', jurisdiction: full.jurisdiction || '' }
-  editOpen.value = true
-}
-const insertVar = key => editorRef.value?.insertAtCursor(`{{ ${key} }}`)
-const variablesByCategory = computed(() => {
-  const g = {}
-  for (const v of variables.value) (g[(v.key || '').split('.')[0] || 'autre'] ||= []).push(v)
-
-  return g
-})
-const previewing = ref(false)
-const previewPdf = async () => {
-  previewing.value = true
-  try {
-    const blob = await $platformApi('/contract-templates/preview-pdf', { method: 'POST', body: { template_id: editTpl.value.id, body_html: editForm.value.body_html }, responseType: 'blob' })
-    const url = URL.createObjectURL(blob)
-
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 20000)
-  } catch (e) { toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error') }
-  finally { previewing.value = false }
-}
-const saveEdit = async () => {
-  editSaving.value = true
-  try {
-    await $platformApi(`/contract-templates/${editTpl.value.id}`, { method: 'PUT', body: editForm.value })
-    toast(t('common.saved'), 'success')
-    editOpen.value = false
-    await load()
-  } catch (e) { toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error') }
-  finally { editSaving.value = false }
-}
+// MF-5 — a template is written in the ONE Core template screen, full page (the drawer is gone)
+const router = useRouter()
+const route = useRoute()
+const openEdit = tpl => router.push({ path: `/platform/contract-templates/${tpl.id}`, query: { from: route.fullPath } })
 </script>
 
 <template>
@@ -298,33 +258,5 @@ const saveEdit = async () => {
     </VDialog>
 
     <!-- Éditeur (partagé avec la Company) -->
-    <VNavigationDrawer v-model="editOpen" temporary location="end" width="640">
-      <div class="d-flex align-center pa-4">
-        <h5 class="text-h5 flex-grow-1">{{ t('contractTpl.editTitle') }}</h5>
-        <VBtn :aria-label="$t('common.close')" icon variant="text" size="small" @click="editOpen = false"><VIcon icon="tabler-x" /></VBtn>
-      </div>
-      <VDivider />
-      <div class="pa-4">
-        <AppTextField v-model="editForm.name" :label="t('contractTpl.col.name')" class="mb-3" />
-        <VRow class="mb-1">
-          <VCol cols="6"><AppTextField v-model="editForm.contract_type" :label="t('contractTpl.col.type')" density="compact" /></VCol>
-          <VCol cols="6"><AppTextField v-model="editForm.market_key" label="Market" density="compact" /></VCol>
-        </VRow>
-        <div class="text-caption text-medium-emphasis mb-1">{{ t('contractTpl.variables') }}</div>
-        <div class="mb-3" style="max-block-size: 140px; overflow-y: auto;">
-          <div v-for="(vars, cat) in variablesByCategory" :key="cat" class="mb-1">
-            <span class="text-caption font-weight-medium me-1">{{ t('contractVars.' + cat, cat) }}:</span>
-            <VChip v-for="v in vars" :key="v.key" size="x-small" variant="outlined" class="cursor-pointer me-1 mb-1" @click="insertVar(v.key)">{{ v.label || v.key }}</VChip>
-          </div>
-        </div>
-        <div class="text-caption text-medium-emphasis mb-1">{{ t('contractTpl.body') }}</div>
-        <ContractEditor ref="editorRef" v-model="editForm.body_html" :placeholder="t('contractTpl.body')" class="mb-3" />
-        <VBtn v-platform-can="'manage_jobdomains'" variant="tonal" size="small" prepend-icon="tabler-file-type-pdf" :loading="previewing" class="mb-3" @click="previewPdf">{{ t('contractTpl.previewPdf') }}</VBtn>
-        <div class="d-flex gap-3 justify-end">
-          <VBtn variant="outlined" @click="editOpen = false">{{ t('common.cancel') }}</VBtn>
-          <VBtn v-platform-can="'manage_jobdomains'" color="primary" :loading="editSaving" @click="saveEdit">{{ t('common.save') }}</VBtn>
-        </div>
-      </div>
-    </VNavigationDrawer>
   </div>
 </template>
