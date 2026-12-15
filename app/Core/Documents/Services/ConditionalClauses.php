@@ -17,6 +17,8 @@ final class ConditionalClauses
 
     public static function compose(string $html, array $variables): string
     {
+        $html = self::unwrapEditorMarkers($html);
+
         // innermost blocks first, until none remains (bounded : a malformed template never loops)
         for ($i = 0; $i < 50 && preg_match(self::BLOCK, $html); $i++) {
             $html = preg_replace_callback(self::BLOCK, function ($m) use ($variables) {
@@ -27,6 +29,18 @@ final class ConditionalClauses
         }
 
         return $html;
+    }
+
+    /**
+     * MF-5 — the Core editor saves a clause marker as a chip (`<span data-clause="…">{{#if …}}</span>`) and, when it
+     * stands between two blocks, inside its own paragraph. Both wrappers are removed before composing, so a template
+     * edited in the editor renders exactly like the same template written by hand (no empty paragraph, no stray tag).
+     */
+    public static function unwrapEditorMarkers(string $html): string
+    {
+        $html = preg_replace('#<span\b[^>]*\bdata-clause="[^"]*"[^>]*>\s*(\{\{(?:\#if\s[^}]*|else|/if)\}\})\s*</span>#i', '$1', $html) ?? $html;
+
+        return preg_replace('#<p\b[^>]*>\s*((?:\{\{(?:\#if\s[^}]*|else|/if)\}\}\s*)+)</p>#i', '$1', $html) ?? $html;
     }
 
     public static function holds(string $expr, array $variables): bool

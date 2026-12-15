@@ -62,4 +62,22 @@ class Mf5DocumentPdfLayoutTest extends TestCase
         $this->assertStringNotContainsString('tracker.example', $out, 'external resources stay removed');
         $this->assertStringContainsString('<thead><tr><th>Poste</th></tr></thead>', $out, 'tables are kept whole');
     }
+
+    public function test_a_clause_saved_by_the_editor_renders_like_the_hand_written_template(): void
+    {
+        $hand = '{{#if contract.contract_type == cdd}}<h1>CDD</h1>{{else}}<h1>CDI</h1>{{/if}}<p>Entre {{ company.name }}</p>';
+        $editor = '<p><span data-clause="#if contract.contract_type == cdd" class="lz-doc-clause">{{#if contract.contract_type == cdd}}</span></p>'
+            .'<h1>CDD</h1><p><span data-clause="else" class="lz-doc-clause">{{else}}</span></p><h1>CDI</h1>'
+            .'<p><span data-clause="/if" class="lz-doc-clause">{{/if}}</span></p><p>Entre <span data-field="company.name">{{ company.name }}</span></p>';
+        $gen = app(DocumentPdfGenerator::class);
+        $vars = ['contract.contract_type' => 'cdd', 'company.name' => 'ACME'];
+
+        foreach (['cdd', 'cdi'] as $type) {
+            $vars['contract.contract_type'] = $type;
+            $a = $gen->substituteVariables($hand, $vars);
+            $b = strip_tags($gen->substituteVariables($editor, $vars), '<h1><p>');
+            $this->assertSame($a, $b, "same document for a {$type}");
+            $this->assertStringNotContainsString('<p></p>', $gen->substituteVariables($editor, $vars), 'no empty paragraph left by a marker');
+        }
+    }
 }
