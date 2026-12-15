@@ -200,3 +200,12 @@ Proposition à valider. Elle ajoute trois sections courtes à la fin de `CLAUDE.
 ```
 
 Note : si ce patch est accepté, la ligne « Git (status, diff, add, commit, push vers dev/main) » de la section « Auto-Execution Mode » devra être alignée (« push vers dev ») dans le même ADR, pour ne pas laisser deux règles contradictoires.
+
+## 9. Périmètre autorisé (arbitrage ChatGPT du 2026-12-15)
+
+ES-1 active trois agents : Leezr Architect, Leezr Tenant Guardian, Leezr Release Guardian, avec le routage, la
+commande de vérification, les mesures comparatives et la provenance. Design Guardian et Knowledge Manager restent
+des brouillons (`docs/bmad/ES/drafts/`), non chargés par Claude Code, jusqu'à un arbitrage ultérieur.
+
+**Rollback** : supprimer `.claude/agents/leezr-*.md` et `scripts/verify/leezr-verify.sh` (aucun hook, aucun réglage,
+aucune dépendance installée ; CLAUDE.md inchangé).
