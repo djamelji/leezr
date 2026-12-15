@@ -4,21 +4,23 @@
 // « to verify ». Optional paid modules are listed apart and never ticked : the offer below stays the client's choice.
 import { useCatalogText } from '@/composables/useCatalogText'
 
-const { t } = useI18n()
-const { moduleName } = useCatalogText()
-
 const props = defineProps({
   preview: { type: Object, default: null },
   loading: { type: Boolean, default: false },
   proposed: { type: Object, default: null }, // the convention Leezr proposes (one), to confirm here
   selectedAddons: { type: Array, default: () => [] },
 })
+
+const { t } = useI18n()
+const { moduleName } = useCatalogText()
+
 // convention items that need an optional module the client has not ticked (yet) — said, never ticked for him
 const missingOptions = computed(() => (props.preview?.needs_options || []).filter(o => !props.selectedAddons.includes(o.key)))
 
 const confirmed = defineModel('confirmed', { type: Boolean, default: false })
 
-const included = computed(() => (props.preview?.modules || []).filter(m => m.offer === 'included'))
+// the server says what may be presented : never the Leezr base (theme, members, settings…), only what the trade brings
+const included = computed(() => (props.preview?.modules || []).filter(m => m.offer === 'included' && m.presentable))
 const optional = computed(() => (props.preview?.modules || []).filter(m => m.offer === 'paid_optional'))
 const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_minutes: 'min' }
 </script>
@@ -79,12 +81,11 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
 
     <VRow class="card-grid card-grid-sm">
       <VCol
+        v-if="included.length || optional.length"
         cols="12"
         md="6"
       >
-        <VCard
-          variant="outlined"
-        >
+        <VCard variant="outlined">
           <VCardItem>
             <VCardTitle class="text-wrap">
               {{ t('register.intelligent.modules') }}
@@ -143,9 +144,7 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
         cols="12"
         md="6"
       >
-        <VCard
-          variant="outlined"
-        >
+        <VCard variant="outlined">
           <VCardItem>
             <VCardTitle class="text-wrap">
               {{ t('register.intelligent.leaveTypes', { n: preview.leave_types.length }) }}
@@ -160,9 +159,7 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
         cols="12"
         md="6"
       >
-        <VCard
-          variant="outlined"
-        >
+        <VCard variant="outlined">
           <VCardItem>
             <VCardTitle class="text-wrap">
               {{ t('register.intelligent.documentsAndContracts') }}
@@ -179,8 +176,10 @@ const WORK = { daily_rest_min_hours: 'h', weekly_hours_max: 'h', min_duration_mi
               v-for="(w, k) in preview.work"
               :key="k"
             >
-              <!-- ADR-959 : a value the convention restates for a precise population (road crew, category…) is NOT applied until
-                   the population is specified — never announced as the company's value -->
+              <!--
+                ADR-959 : a value the convention restates for a precise population (road crew, category…) is NOT applied until
+                the population is specified — never announced as the company's value 
+              -->
               <span
                 v-if="w.flagged"
                 class="text-warning"

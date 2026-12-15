@@ -150,8 +150,10 @@ onMounted(() => {
     if (saved.selectedJobdomain) selectedJobdomain.value = saved.selectedJobdomain
     if (saved.selectedPlan) selectedPlan.value = saved.selectedPlan
     if (saved.annualToggle != null) annualToggle.value = saved.annualToggle
-    if (saved.selectedAddons) selectedAddons.value = saved.selectedAddons
+    if (saved.selectedAddons) { selectedAddons.value = saved.selectedAddons; wantedAddons.value = saved.wantedAddons || saved.selectedAddons }
     if (saved.selectedMarket) selectedMarket.value = saved.selectedMarket
+    if (saved.needsSize) needsSize.value = saved.needsSize
+    if (saved.needsChosen) needsChosen.value = saved.needsChosen
     if (saved.legalStatusKey) legalStatusKey.value = saved.legalStatusKey
     if (saved.dynamicFieldValues) dynamicFieldValues.value = saved.dynamicFieldValues
     if (saved.billingIsSameAsCompany != null) billingIsSameAsCompany.value = saved.billingIsSameAsCompany
@@ -191,6 +193,11 @@ watch(siret, v => {
 watch(() => dynamicFieldValues.value.siret, v => { if (v && !(siret.value || '').trim()) siret.value = v })
 
 const selectedAddons = ref([])
+
+// Retour propriétaire — the needs (team size, chosen needs) and the options the person asked for, kept across plan changes
+const needsSize = ref(null)
+const needsChosen = ref([])
+const wantedAddons = ref([])
 
 // MF-3A (R-047) — an option whose activation also activates a PAID module brings it along, ticked and said (« nécessaire
 // à … ») : nothing is billed that was not shown and accepted. Unticking a needed module unticks what needs it.
@@ -254,6 +261,9 @@ const tunnelState = computed(() => ({
   selectedPlan: selectedPlan.value,
   annualToggle: annualToggle.value,
   selectedAddons: selectedAddons.value,
+  wantedAddons: wantedAddons.value,
+  needsSize: needsSize.value,
+  needsChosen: needsChosen.value,
   selectedMarket: selectedMarket.value,
   legalStatusKey: legalStatusKey.value,
   dynamicFieldValues: dynamicFieldValues.value,
@@ -323,10 +333,29 @@ watch(selectedPlan, planKey => {
   })
 })
 
+// Retour propriétaire — what the person ASKED for (needs applied, options ticked) is kept across plan changes : the
+// options are recalculated against the new plan's offer once it is loaded (price, inclusion, availability), never cleared.
+// Only another trade or market starts the choice again (a different offer altogether).
+const addonNames = ref({}) // the names seen, to say an option the current plan does not offer
+let reconciling = false
+
+watch(selectedAddons, now => {
+  if (reconciling || addonsLoading.value) return
+
+  // ticked / unticked by the person : the offered part is the selection, the part this plan does not offer is kept
+  wantedAddons.value = [...new Set([...now, ...wantedAddons.value.filter(k => !addons.value.some(a => a.key === k))])]
+})
+
+watch([selectedJobdomain, selectedMarket], (now, before) => {
+  if (now.some((v, i) => before[i] && v !== before[i])) {
+    wantedAddons.value = []
+    selectedAddons.value = []
+  }
+})
+
 watch([selectedJobdomain, selectedPlan, selectedMarket], ([jd, plan, mk]) => {
   if (jd && plan)
     fetchAddons(jd, plan, mk)
-  selectedAddons.value = []
 })
 
 watch(markets, mks => {
@@ -845,6 +874,7 @@ const pendingRecommendation = ref(null)
 const applyRecommendation = ({ plan, modules, size, needs }) => {
   addonsTouched.value = true
   track('recommendation_applied', { plan_key: plan, modules_count: modules.length, size, needs_count: needs.length })
+  wantedAddons.value = [...new Set([...wantedAddons.value, ...modules])]
   if (selectedPlan.value === plan) {
     selectedAddons.value = [...new Set([...selectedAddons.value, ...modules])]
 
@@ -854,11 +884,25 @@ const applyRecommendation = ({ plan, modules, size, needs }) => {
   selectedPlan.value = plan
 }
 
+// the new plan's offer is loaded : the wish is re-applied to it (the server's offer decides price and availability ;
+// the requirements come along through the watcher above, the same closure the quote applies)
 watch([addons, addonsLoading], ([list, loading]) => {
-  if (loading || !pendingRecommendation.value) return
-  selectedAddons.value = pendingRecommendation.value.filter(k => list.some(a => a.key === k))
+  if (loading) return
+  for (const a of list) addonNames.value[a.key] = a.name
+  const offered = k => list.some(a => a.key === k)
+  const wish = [...new Set([...wantedAddons.value, ...(pendingRecommendation.value || [])])]
+
+  reconciling = true
+  selectedAddons.value = wish.filter(offered)
+  nextTick(() => { reconciling = false })
   pendingRecommendation.value = null
 })
+
+// asked for, not offered with the chosen plan : said (never removed silently), back with a plan that offers them ; a module
+// the trade starts with on this plan is not missing, it is included (the public preview says so)
+const unavailableAddons = computed(() => addonsLoading.value ? [] : wantedAddons.value
+  .filter(k => !addons.value.some(a => a.key === k) && !previewModules.value.some(m => m.key === k))
+  .map(k => ({ key: k, name: moduleName(k, addonNames.value[k] || k) })))
 
 const onAddonToggled = ({ key, action, price }) => {
   addonsTouched.value = true
@@ -1128,6 +1172,8 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
           <!-- ADR-918 : what Leezr prepared, with the offer and its options (never pre-ticked) -->
           <VWindowItem value="prepared">
             <RegisterStepNeeds
+              v-model:size="needsSize"
+              v-model:needs="needsChosen"
               :plans="plans"
               :addons="addons"
               :selected-plan="selectedPlan"
@@ -1149,6 +1195,15 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
               :plans="plans"
               :preview-modules="previewModules"
             />
+            <VAlert
+              v-if="unavailableAddons.length"
+              type="warning"
+              variant="tonal"
+              class="mt-4"
+              data-test="register-options-unavailable"
+            >
+              {{ t('register.optionsUnavailable', { plan: selectedPlanData?.name || '', list: unavailableAddons.map(a => a.name).join(', ') }) }}
+            </VAlert>
             <template v-if="addons.length">
               <VDivider class="my-6" />
               <RegisterStepAddons

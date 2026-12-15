@@ -60,6 +60,7 @@ const annualToggle = defineModel('annualToggle', { type: Boolean })
         ]"
         :elevation="plan.is_popular ? 8 : 0"
         :flat="!plan.is_popular"
+        :data-test="`register-plan-${plan.key}`"
         @click="selectedPlan = plan.key"
       >
         <VCardText

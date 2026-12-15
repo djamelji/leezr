@@ -34,8 +34,9 @@ const NEEDS = [
   { key: 'team', module: 'workforce', icon: 'tabler-users' },
 ]
 
-const size = ref(null)
-const needs = ref([])
+// held by the page : going back a step or choosing another plan never asks the needs again
+const size = defineModel('size', { type: String, default: null })
+const needs = defineModel('needs', { type: Array, default: () => [] })
 
 const offeredNeeds = computed(() => NEEDS.filter(n => props.addons.some(a => a.key === n.module)))
 

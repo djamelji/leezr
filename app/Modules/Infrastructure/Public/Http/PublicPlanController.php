@@ -74,10 +74,9 @@ class PublicPlanController extends Controller
         $modules = [];
 
         foreach (ModuleRegistry::forScope('company') as $key => $manifest) {
-            // Gate 1: Core modules always entitled
-            if ($manifest->type === 'core') {
-                $modules[] = ['key' => $key, 'name' => $manifest->name, 'source' => 'core'];
-
+            // Retour propriétaire — a public preview presents what a prospect buys, never the Leezr base (core modules
+            // are still started with every company : provisioning does not read this list)
+            if (! \App\Core\Modules\ModuleCommercialPolicy::presentable($key, $jobdomainKey)) {
                 continue;
             }
 
@@ -95,8 +94,10 @@ class PublicPlanController extends Controller
                 }
             }
 
-            // Gate 4: Available via jobdomain default_modules
-            if (in_array($key, $defaultModules, true)) {
+            // Gate 4: Available via jobdomain default_modules — included only when the company is really started
+            // with it on this plan, the SAME authority as the creation (VersionedCompanyInitializer::classifyModules) : a module
+            // the trade recommends that this plan does not include stays an option, offered and consented
+            if (in_array($key, $defaultModules, true) && \App\Core\Modules\ModuleDependencyResolver::commercialStatus($key, $planKey) === 'included') {
                 $modules[] = ['key' => $key, 'name' => $manifest->name, 'source' => 'jobdomain'];
             }
         }

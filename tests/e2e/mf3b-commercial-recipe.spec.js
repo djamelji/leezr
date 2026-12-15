@@ -65,3 +65,93 @@ test('signup : size + needs give ONE recommendation, applied on click, its requi
   await expect(page.locator('[data-test="register-live-offer-total"]')).toContainText('77,00') // 29 + 29 + 19, HT
   await page.screenshot({ path: `${process.env.E2E_OUT || '/tmp'}/mf3b-funnel-recommendation.jpg`, type: 'jpeg', quality: 60, fullPage: true })
 })
+
+const OUT = process.env.E2E_OUT || '/tmp'
+
+const toNeeds = async (page, name) => {
+  await page.goto('/register?plan=starter', { waitUntil: 'networkidle' })
+  await page.getByText('Logistique', { exact: false }).first().click()
+  await page.getByLabel('Nom de l\'entreprise').fill(name)
+
+  const siret = page.getByRole('textbox', { name: /SIRET/ })
+
+  await expect(siret).toHaveCount(2, { timeout: 15000 }).catch(() => {})
+  await siret.last().fill('73282932000074')
+  await page.getByLabel('Rue', { exact: true }).fill('1 rue du Port')
+  await page.getByLabel('Ville', { exact: true }).fill('Lyon')
+  await page.getByLabel('Code postal', { exact: true }).fill('69002')
+  await page.getByLabel('Email', { exact: true }).fill('compta@funnel-plans.test')
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.waitForTimeout(1500)
+  for (let i = 0; i < 3 && !(await page.locator('[data-test="register-needs"]').isVisible().catch(() => false)); i++)
+    await page.locator('.v-window-item--active .custom-input').last().click().then(() => page.getByRole('button', { name: 'Suivant' }).click())
+  await expect(page.locator('[data-test="register-needs"]')).toBeVisible()
+}
+
+// Retour propriétaire — another plan than the recommended one never drops the needs nor the options they brought :
+// recalculated against the chosen plan (price, inclusion), said when not offered, back with the initial plan
+test('signup : changing plan keeps the needs and recalculates their options', async ({ page }) => {
+  await toNeeds(page, 'Recette Funnel Plans')
+  await page.locator('[data-test="register-needs-size-m"]').click()
+  await page.locator('[data-test="register-need-planning"]').click()
+  await page.locator('[data-test="register-need-payroll"]').click()
+  await page.locator('[data-test="register-recommendation-apply"]').click()
+
+  const offer = page.locator('[data-test="register-live-offer"]')
+  const total = page.locator('[data-test="register-live-offer-total"]')
+  const options = ['Planning', 'Absences et congés', 'Préparation de la paie']
+
+  await expect(total).toContainText('77,00')
+
+  // a higher plan : the options stay, priced by that plan
+  await page.locator('[data-test="register-plan-business"]').click()
+  await expect(offer).toContainText('Business')
+  for (const o of options) await expect(offer).toContainText(o)
+  await page.screenshot({ path: `${OUT}/funnel-plan-business.jpg`, type: 'jpeg', quality: 60, fullPage: true })
+
+  // a lower plan : what it offers stays ticked, what it does not offer is SAID, never removed silently
+  await page.locator('[data-test="register-plan-starter"]').click()
+  await expect(offer).toContainText('Starter')
+  await page.waitForTimeout(1500)
+
+  const shown = await offer.innerText()
+  const missing = options.filter(o => !shown.includes(o))
+  if (missing.length)
+    await expect(page.locator('[data-test="register-options-unavailable"]')).toContainText(missing[0])
+  await page.screenshot({ path: `${OUT}/funnel-plan-starter.jpg`, type: 'jpeg', quality: 60, fullPage: true })
+
+  // back to the recommended plan : the same offer, the same price
+  await page.locator('[data-test="register-plan-pro"]').click()
+  for (const o of options) await expect(offer).toContainText(o)
+  await expect(total).toContainText('77,00')
+  await expect(page.locator('[data-test="register-options-unavailable"]')).toHaveCount(0)
+
+  // yearly then monthly : the options are not touched
+  await page.locator('.v-window-item--active .v-switch input').first().check({ force: true })
+  for (const o of options) await expect(offer).toContainText(o)
+  await page.locator('.v-window-item--active .v-switch input').first().uncheck({ force: true })
+  await expect(total).toContainText('77,00')
+
+  // a step back and forth : the needs are still answered
+  await page.getByRole('button', { name: 'Précédent' }).click()
+  await page.waitForTimeout(800)
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(page.locator('[data-test="register-need-planning"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.locator('[data-test="register-need-payroll"]')).toHaveAttribute('aria-checked', 'true')
+  await expect(total).toContainText('77,00')
+})
+
+// Retour propriétaire — the Leezr base is never presented as an advantage (theme, members, settings, help centre)
+test('signup and pricing : no technical module presented', async ({ page }) => {
+  const BASE = ['Thème', 'Membres', 'Paramètres de l\'entreprise', 'Centre d\'aide']
+
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await page.waitForTimeout(1500)
+  let chips = await page.locator('.v-chip').allInnerTexts()
+  for (const b of BASE) expect(chips.some(c => c.trim() === b), `${b} on the landing`).toBe(false)
+
+  await toNeeds(page, 'Recette Funnel Base')
+  chips = await page.locator('.v-chip').allInnerTexts()
+  for (const b of BASE) expect(chips.some(c => c.trim() === b), `${b} in the funnel`).toBe(false)
+  await page.screenshot({ path: `${OUT}/funnel-no-base-modules.jpg`, type: 'jpeg', quality: 60, fullPage: true })
+})

@@ -66,7 +66,9 @@ final class RegistrationPreview
             'convention' => $cc ? ['id' => $cc->id, 'name' => $cc->short_name, 'idcc' => $cc->idcc] : null,
             'scope' => ['selected' => $scope, 'required' => $p['scope_required'],
                 'options' => collect($c['scopes'])->where('validated', true)->map(fn ($s) => ['slug' => $s['slug'], 'label' => $s['label']])->values()->all()],
-            'modules' => array_map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'offer' => $m['offer'], 'core' => (bool) ($m['core'] ?? false)], $c['modules']),
+            'modules' => array_map(fn ($m) => ['key' => $m['key'], 'name' => $m['name'], 'offer' => $m['offer'], 'core' => (bool) ($m['core'] ?? false),
+                // retour propriétaire : what may be shown to the prospect (the menus below still use every started module)
+                'presentable' => \App\Core\Modules\ModuleCommercialPolicy::presentable($m['key'], $jobdomain)], $c['modules']),
             'functions' => array_map(fn ($f) => ['title' => $f['title'], 'coefficient' => $f['coefficient']], $p['functions']),
             'leave_types' => array_map(fn ($l) => ['label' => $l['label'], 'days' => $l['days']], $p['leave_types']),
             'fields' => array_values(array_map(fn ($f) => $fieldLabels[$f['code']] ?? $f['code'], $c['fields'])),

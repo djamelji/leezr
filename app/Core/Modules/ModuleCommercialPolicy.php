@@ -71,6 +71,28 @@ class ModuleCommercialPolicy
     }
 
     /**
+     * Retour propriétaire (funnel) — un module peut-il être PRÉSENTÉ à un prospect (landing, tarifs, comparatif, funnel,
+     * récapitulatif) ? Le socle Leezr (modules `core` : thème, membres, paramètres, documents de base, centre d'aide…)
+     * n'est jamais un argument de vente ; une capacité n'est présentée que si elle est commercialisable ET pertinente
+     * pour le métier choisi. Présentation seulement : ni le provisionnement, ni les droits, ni les dépendances ne lisent
+     * cette règle.
+     */
+    public static function presentable(string $key, ?string $jobdomainKey): bool
+    {
+        $manifest = ModuleRegistry::definitions()[$key] ?? null;
+        if (! $manifest || $manifest->scope !== 'company' || $manifest->type === 'core' || $manifest->hidden) {
+            return false;
+        }
+        if (! in_array($manifest->commercialStatus, self::SELLABLE_STATUSES, true)) {
+            return false;
+        }
+        $pm = PlatformModule::where('key', $key)->first();
+        $compatible = $pm?->compatible_jobdomains_override ?? $manifest->compatibleJobdomains;
+
+        return $compatible === null || ($jobdomainKey !== null && in_array($jobdomainKey, $compatible, true));
+    }
+
+    /**
      * Invariant d'intégrité (utilisé par les tests) : un module déclaré commercialisable DOIT exposer
      * au moins une capacité réelle (route, item de nav, ou permission). Évite qu'une coquille vide soit
      * déclarée 'available'. Ce n'est PAS la garde runtime (qui repose sur le statut) mais un garde-fou CI.

@@ -6462,7 +6462,8 @@
       "planLine": "Offre {plan}",
       "why": "Selon la taille de votre équipe et vos besoins. Les options nécessaires aux autres sont ajoutées, avec leur prix affiché ci-dessous.",
       "apply": "Appliquer"
-    }
+    },
+    "optionsUnavailable": "Le plan {plan} ne propose pas : {list}. Vos besoins sont conservés : ces options reviennent avec un plan qui les propose."
   },
   "onboarding": {
     "title": "Intégration du collaborateur",
