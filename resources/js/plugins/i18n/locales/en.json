@@ -5142,6 +5142,28 @@
       "hint_activate": "The activation will be checked on that date (price, dependencies, rights). If conditions changed, nothing is activated or billed and you are told.",
       "hint_deactivate": "The feature stays usable until that date. If other features depend on it then, the deactivation does not happen.",
       "activationScheduled": "“{module}” will be activated on {date}."
+    },
+    "sections": {
+      "recommended": {
+        "title": "Recommended for your activity",
+        "desc": "What most often goes with your trade. The price and what the option brings along are shown before you agree."
+      },
+      "active": {
+        "title": "In service",
+        "desc": "What your company uses today. Configure, follow up or remove an option."
+      },
+      "toAdd": {
+        "title": "To add",
+        "desc": "The options available with your current plan."
+      },
+      "elsewhere": {
+        "title": "With another plan",
+        "desc": "Available by changing plan, on request, or soon in your country."
+      },
+      "soon": {
+        "title": "Coming soon",
+        "desc": "In preparation: shown for information, not offered yet."
+      }
     }
   },
   "contactSales": {

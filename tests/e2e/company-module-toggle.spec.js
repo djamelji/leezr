@@ -24,6 +24,7 @@ const KEY = 'workforce_contract'
 async function getModule(page, key) {
   return page.evaluate(async k => {
     const get = n => (document.cookie.match(new RegExp(n + '=([^;]+)')) || [])[1]
+
     const res = await fetch('/api/modules', {
       headers: {
         'X-XSRF-TOKEN': decodeURIComponent(get('XSRF-TOKEN') || ''),
@@ -32,6 +33,7 @@ async function getModule(page, key) {
       },
       credentials: 'include',
     })
+
     const j = await res.json()
     const mod = (j.modules || []).find(m => m.key === k)
     const sub = (j.addon_subscriptions || []).find(s => s.module_key === k || s.key === k)
@@ -47,30 +49,36 @@ test('owner: activate an add-on module then deactivate it (persisted round-trip)
 
   // Precondition: target starts available (not active).
   const before = await getModule(page, KEY)
+
   expect(before.display_state, `${KEY} must start available`).toBe('available')
 
   // ─── Activate (add-on quote flow) ─────────────────────────────────────────
-  await page.locator('[data-test="modules-filter-options"]').click() // ADR-829 : tabs became catalog filters
-  await page.waitForTimeout(800)
+  // MF-3B : the catalogue is laid out in sections (no filter to pick) — the option is in « Recommandé » or « À ajouter »
+  await expect(page.locator(`[data-test="modules-section-active"] [data-test="module-card-${KEY}"]`)).toHaveCount(0)
   await page.locator(`[data-test="module-activate-${KEY}"]`).click()
+
+
   // Quote dialog → wait for the quote to load (confirm is disabled until quoteData arrives) → PUT enable.
   const quoteConfirm = page.locator('[data-test="module-quote-confirm"]')
+
   await expect(quoteConfirm, 'quote dialog open').toBeVisible({ timeout: 10000 })
   await expect(quoteConfirm, 'quote loaded → confirm enabled').toBeEnabled({ timeout: 10000 })
   await clickAndExpectApi(page, { urlIncludes: `/modules/${KEY}/enable`, method: 'PUT' },
     () => quoteConfirm.click())
 
   await page.waitForTimeout(1500)
+
   const activated = await getModule(page, KEY)
+
   expect(activated.is_active, `${KEY} is active after enable`).toBe(true)
 
   // ─── Deactivate ───────────────────────────────────────────────────────────
   await page.goto('/company/modules', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
-  await page.locator('[data-test="modules-filter-active"]').click()
-  await page.waitForTimeout(800)
+  await expect(page.locator(`[data-test="modules-section-active"] [data-test="module-card-${KEY}"]`)).toBeVisible() // now « En service »
   await page.locator(`[data-test="module-more-${KEY}"]`).click() // ADR-859 : « Désactiver » lives in the card's « ⋯ » menu
   await page.locator(`[data-test="module-deactivate-${KEY}"]`).click()
+
   // Deactivate dialog (shows proration preview for add-ons) → confirm → PUT disable.
   await clickAndExpectApi(page, { urlIncludes: `/modules/${KEY}/disable`, method: 'PUT' },
     () => page.locator('[data-test="module-deactivate-confirm"]').click())
@@ -78,7 +86,9 @@ test('owner: activate an add-on module then deactivate it (persisted round-trip)
   // Persistence: the deactivation is recorded — either the module is immediately inactive,
   // or (end-of-period add-on timing) a scheduled deactivation is registered.
   await page.waitForTimeout(1500)
+
   const after = await getModule(page, KEY)
+
   expect(
     after.is_active === false || after.scheduledOff,
     `${KEY} deactivation recorded (is_active=${after.is_active}, scheduledOff=${after.scheduledOff})`,
@@ -87,11 +97,13 @@ test('owner: activate an add-on module then deactivate it (persisted round-trip)
   // Restore the clone baseline (module active on company 1) through the real endpoint.
   const restored = await page.evaluate(async k => {
     const get = n => (document.cookie.match(new RegExp(n + '=([^;]+)')) || [])[1]
+
     const res = await fetch(`/api/modules/${k}/enable`, { method: 'PUT', credentials: 'include',
       headers: { 'X-XSRF-TOKEN': decodeURIComponent(get('XSRF-TOKEN') || ''), 'X-Company-Id': decodeURIComponent(get('currentCompanyId') || ''), Accept: 'application/json' } })
 
     return res.status
   }, KEY)
+
   expect(restored, 'baseline restored').toBeLessThan(300)
   expect((await getModule(page, KEY)).is_active).toBe(true)
 })

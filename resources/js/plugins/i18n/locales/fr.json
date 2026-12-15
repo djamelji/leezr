@@ -5142,6 +5142,28 @@
       "hint_activate": "L'activation sera vérifiée à cette date (prix, dépendances, droits). Si les conditions ont changé, rien n'est activé ni facturé et vous en êtes informé.",
       "hint_deactivate": "La fonctionnalité reste utilisable jusqu'à cette date. Si d'autres fonctionnalités en dépendent alors, la désactivation n'a pas lieu.",
       "activationScheduled": "« {module} » sera activée le {date}."
+    },
+    "sections": {
+      "recommended": {
+        "title": "Recommandé pour votre activité",
+        "desc": "Ce qui va le plus souvent avec votre métier. Le prix et ce que l'option entraîne sont affichés avant votre accord."
+      },
+      "active": {
+        "title": "En service",
+        "desc": "Ce que votre entreprise utilise aujourd'hui. Configurez, suivez ou retirez une option."
+      },
+      "toAdd": {
+        "title": "À ajouter",
+        "desc": "Les options disponibles avec votre offre actuelle."
+      },
+      "elsewhere": {
+        "title": "Avec une autre offre",
+        "desc": "Disponibles en changeant d'offre, sur demande, ou bientôt dans votre pays."
+      },
+      "soon": {
+        "title": "Bientôt",
+        "desc": "En préparation : visibles pour information, pas encore proposées."
+      }
     }
   },
   "contactSales": {

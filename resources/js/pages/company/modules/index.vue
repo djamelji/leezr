@@ -1,6 +1,7 @@
 <script setup>
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { $api } from '@/utils/api'
+
 definePage({ meta: { surface: 'structure', module: 'core.modules', permission: 'modules.manage' } })
 
 import { useAuthStore } from '@/core/stores/auth'
@@ -25,9 +26,10 @@ const errorMessage = ref('')
 
 // Tab state
 const currentTab = ref(0)
+
 // ADR-821 — un seul catalogue filtré par état
 const CATALOG_FILTERS = ['all', 'active', 'included', 'options', 'unavailable']
-const catalogFilter = ref('all')
+const catalogFilter = ref('all') // MF-3B : the sections replace the state filter ; kept for the search ranking only
 const FILTER_STATES = { active: ['active'], included: ['included'], options: ['available', 'locked_addon'], unavailable: ['locked_plan', 'contact_sales', 'market_not_ready'] }
 const matchesFilter = (m, f) => f === 'all' || (FILTER_STATES[f] || []).includes(m.display_state)
 
@@ -39,6 +41,7 @@ const matchesFilter = (m, f) => f === 'all' || (FILTER_STATES[f] || []).includes
 // module that is not in service stays listed so it can be put back in service.
 const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core' && !(m.display_state === 'included' && m.is_active)))
 const filterCount = f => offerModules.value.filter(m => matchesFilter(m, f)).length
+
 const catalogModules = computed(() => {
   const q = (searchQuery.value || '').toLowerCase()
   const rank = { active: 0, included: 1, available: 2, locked_addon: 3, locked_plan: 4, contact_sales: 5, market_not_ready: 6 }
@@ -46,6 +49,28 @@ const catalogModules = computed(() => {
   return offerModules.value.filter(m => matchesFilter(m, catalogFilter.value) && (!q || modName(m).toLowerCase().includes(q) || modDesc(m).toLowerCase().includes(q)))
     .sort((a, b) => (Number(isPreview(a)) - Number(isPreview(b))) || ((rank[a.display_state] ?? 9) - (rank[b.display_state] ?? 9)) || modName(a).localeCompare(modName(b)))
 })
+
+// MF-3B — catalogue sections (each module in exactly one), search applied across all of them
+const SECTION_META = {
+  recommended: { icon: 'tabler-star', color: 'primary' },
+  active: { icon: 'tabler-circle-check', color: 'success' },
+  toAdd: { icon: 'tabler-circle-plus', color: 'primary' },
+  elsewhere: { icon: 'tabler-lock', color: 'warning' },
+  soon: { icon: 'tabler-clock', color: 'secondary' },
+}
+
+const sectionOf = m => {
+  if (isPreview(m)) return 'soon'
+  if (m.is_active || m.display_state === 'active') return 'active'
+  if (['locked_plan', 'contact_sales', 'market_not_ready'].includes(m.display_state)) return 'elsewhere'
+  if (m.recommended_for_jobdomain && ['available', 'included'].includes(m.display_state)) return 'recommended'
+
+  return 'toAdd'
+}
+
+const catalogSections = computed(() => Object.keys(SECTION_META)
+  .map(key => ({ key, ...SECTION_META[key], modules: catalogModules.value.filter(m => sectionOf(m) === key) }))
+  .filter(sec => sec.modules.length))
 
 // Search + filters
 const addonSearchQuery = ref('')
@@ -58,18 +83,22 @@ const quoteLoading = ref(false)
 const quoteData = ref(null)
 const quoteModuleKey = ref(null)
 const quoteModuleName = ref('')
+
 // ADR-807 — the real activation also activates (and bills) every INACTIVE requirement : the quote covers
 // them, and the dialog separates requested / added / already active modules and states the deactivation rule.
 const quoteAdded = ref([])
 const quoteAlreadyActive = ref([])
 const modByKey = k => moduleStore.modules.find(m => m.key === k)
+
 const requiresClosure = key => {
   const seen = new Set()
   const walk = k => { for (const r of (modByKey(k)?.requires || [])) if (!seen.has(r)) { seen.add(r); walk(r) } }
+
   walk(key)
 
   return [...seen]
 }
+
 const quoteLine = k => quoteData.value?.lines?.find(l => l.key === k)
 const quoteName = k => modName(modByKey(k) || { key: k })
 
@@ -93,6 +122,7 @@ const canManage = computed(() => auth.roleLevel === 'management')
 // is offered only if it would open for this person (canOpen : the router's own rules).
 const { canOpen } = useCan()
 const isArchived = mod => mod.lifecycle_state === 'archived' && !mod.lifecycle
+
 const historyTo = mod => {
   if (!mod.history_readable) return null
 
@@ -134,8 +164,10 @@ const openContactDialog = mod => {
 
 const submitContact = () => {
   contactSending.value = true
+
   const subject = encodeURIComponent(`Demande module: ${contactModule.value?.name}`)
   const body = encodeURIComponent(`Email: ${contactForm.email}\n\nModule: ${contactModule.value?.name}\n\nMessage: ${contactForm.message}`)
+
   window.open(`mailto:contact@leezr.com?subject=${subject}&body=${body}`)
   contactSent.value = true
   contactSending.value = false
@@ -285,6 +317,7 @@ const isPreview = module => module?.commercial_status === 'preview'
 
 const stateChip = module => {
   if (isPreview(module)) return { text: t('companyModules.statePreparing'), color: 'secondary' }
+
   const map = {
     included: { text: t('companyModules.stateIncluded'), color: 'primary' },
     active: { text: t('companyModules.stateActive'), color: 'success' },
@@ -324,16 +357,19 @@ const modulePriceLabel = mod => {
 
   if (pricing_model === 'flat') {
     const price = pricing_params?.price_monthly
+    
     return price != null ? `${price} \u20AC HT/${t('companyModules.perMonth')}` : null
   }
 
   if (pricing_model === 'plan_flat') {
     const price = pricing_params?.[planKey]
+    
     return price != null ? `${price} \u20AC HT/${t('companyModules.perMonth')}` : null
   }
 
   if (pricing_model === 'per_seat') {
     const metricLabel = t(`companyModules.metric_${pricing_metric || 'users'}`)
+
     // ADR-818 : accord du nombre (« 5 salariés inclus », jamais « 5 salarié inclus »).
     const metricsFor = n => (n > 1 ? t(`companyModules.metricPlural_${pricing_metric || 'users'}`) : metricLabel)
     const included = pricing_params?.included
@@ -352,12 +388,14 @@ const modulePriceLabel = mod => {
 
     // Simple per-unit
     const price = pricing_params?.price_per_unit
+    
     return price != null ? `${price} \u20AC HT/${metricLabel}` : null
   }
 
   if (pricing_model === 'usage') {
     const metricLabel = t(`companyModules.metric_${pricing_metric || 'units'}`)
     const price = pricing_params?.price_per_unit
+    
     return price != null ? `${price} \u20AC HT/${metricLabel}` : null
   }
 
@@ -396,6 +434,7 @@ const dependencyLabel = reqKey => {
 
 const dependentNames = mod => {
   if (!mod.dependents?.length) return null
+  
   return mod.dependents
     .map(k => modName(moduleStore.modules.find(m => m.key === k) || { key: k, name: k })) // ADR-818 : un module = un nom
     .join(', ')
@@ -502,6 +541,7 @@ const confirmActivation = async () => {
   }
   await doToggle(activationTarget.value.key, false)
 }
+
 const deactivateCascade = ref(false)
 const deactivateDependents = computed(() => deactivatePreview.value?.dependents || [])
 
@@ -522,8 +562,10 @@ const requestDeactivation = async module => {
   deactivateCascade.value = false
   deactivateWhen.value = 'now'
   deactivateDate.value = ''
+
   // ADR-821 : modules actifs qui dépendent de celui-ci (et, pour une option payante, l'aperçu commercial)
   moduleStore.fetchDeactivationPreview(module.key).then(r => { deactivatePreview.value = { ...(deactivatePreview.value || {}), ...r } }).catch(() => {})
+
   // ADR-805 : processus en cours / documents émis concernés (lecture seule, la désactivation ne change pas)
   $api(`/modules/${module.key}/deactivation-impact`).then(r => { deactivateImpact.value = r }).catch(() => {})
 
@@ -613,6 +655,8 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
     else {
       await moduleStore.enableModule(key, quoteHash)
       toast(t('companyModules.activatedSuccess', { module: label }), 'success')
+
+
       // ADR-803 : un module configurable enchaîne sur son assistant (qui peut faire quoi, réglages, confirmation).
       const enabled = moduleStore.modules.find(m => m.key === key)
       if (enabled?.setup_status && enabled.setup_status !== 'legacy') router.push(`/company/modules/${key}`)
@@ -645,8 +689,10 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
       {{ errorMessage }}
     </VAlert>
 
-    <!-- ADR-821 — catalogue unifié (Vuexy) : un filtre d'état, une carte par module (objet manipulable),
-         dépendances et droits commerciaux expliqués, actions selon l'état. -->
+    <!--
+      ADR-821 — catalogue unifié (Vuexy) : un filtre d'état, une carte par module (objet manipulable),
+      dépendances et droits commerciaux expliqués, actions selon l'état. 
+    -->
     <AppPageHeader
       :eyebrow="t('l7.family.settings')"
       :title="t('companyModules.title')"
@@ -715,27 +761,6 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
       </div>
     </div>
 
-    <VCard class="mb-6">
-      <VCardText class="d-flex flex-wrap align-center gap-4">
-        <VChipGroup
-          v-model="catalogFilter"
-          mandatory
-          selected-class="text-primary"
-          data-test="modules-filter"
-        >
-          <VChip
-            v-for="f in CATALOG_FILTERS.filter(x => x === 'all' || filterCount(x))"
-            :key="f"
-            :value="f"
-            variant="tonal"
-            label
-            :data-test="`modules-filter-${f}`"
-          >
-            {{ t(`companyModules.catalogFilter.${f}`) }} ({{ filterCount(f) }})
-          </VChip>
-        </VChipGroup>
-      </VCardText>
-    </VCard>
 
     <VRow
       v-if="isLoading"
@@ -759,292 +784,478 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
         {{ t('companyModules.noModulesInTab') }}
       </VCardText>
     </VCard>
-    <VRow
+    <div
       v-else
-      class="card-grid card-grid-md"
       data-test="modules-grid"
     >
-      <VCol
-        v-for="mod in catalogModules"
-        :key="mod.key"
-        cols="12"
-        sm="6"
-        lg="4"
+      <!--
+        MF-3B — the catalogue reads as an app store : what fits your activity first, what is in service, what can be
+        added (price in view), what needs another offer, what is coming. One place per module, no filter to learn. 
+      -->
+      <section
+        v-for="sec in catalogSections"
+        :key="sec.key"
+        class="mb-8"
+        :data-test="`modules-section-${sec.key}`"
       >
+        <div class="d-flex align-center gap-2 mb-1">
+          <VIcon
+            :icon="sec.icon"
+            size="22"
+            :color="sec.color"
+          />
+          <h2 class="text-h5">
+            {{ t(`companyModules.sections.${sec.key}.title`) }}
+          </h2>
+          <VChip
+            size="small"
+            label
+            variant="tonal"
+            :color="sec.color"
+          >
+            {{ sec.modules.length }}
+          </VChip>
+        </div>
+        <p class="text-body-2 text-medium-emphasis mb-4">
+          {{ t(`companyModules.sections.${sec.key}.desc`) }}
+        </p>
+        <!-- In service : a compact list (managed, not shopped) — status, configuration, the rare actions in « ⋯ » -->
         <VCard
-          class="d-flex flex-column"
-          :data-test="`module-card-${mod.key}`"
+          v-if="sec.key === 'active'"
+          data-test="modules-active-list"
         >
-          <VCardItem>
-            <template #prepend>
+          <template
+            v-for="(mod, i) in sec.modules"
+            :key="mod.key"
+          >
+            <VDivider v-if="i" />
+            <div
+              class="d-flex flex-wrap flex-md-nowrap align-center gap-4 px-5 py-4"
+              :data-test="`module-card-${mod.key}`"
+            >
               <VAvatar
-                :color="mod.is_active ? 'success' : 'primary'"
+                color="success"
                 variant="tonal"
                 rounded
               >
                 <VIcon :icon="mod.icon_name || 'tabler-puzzle'" />
               </VAvatar>
-            </template>
-            <VCardTitle class="text-wrap">
-              {{ modName(mod) }}
-            </VCardTitle>
-            <VCardSubtitle>
-              <VChip
-                size="x-small"
-                label
-                variant="tonal"
-                :color="stateChip(mod).color"
-                :data-test="`module-state-${mod.key}`"
+              <div
+                class="flex-grow-1"
+                style="min-inline-size: 0;"
               >
-                {{ stateChip(mod).text }}
-              </VChip>
-              <VChip
-                v-if="mod.recommended_for_jobdomain && !mod.is_active"
-                size="x-small"
-                label
-                color="primary"
-                variant="outlined"
-                prepend-icon="tabler-star"
-                class="ms-1"
-                :data-test="`module-recommended-${mod.key}`"
+                <div class="d-flex align-center flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="text-body-1 font-weight-medium text-high-emphasis module-name-link"
+                    :data-test="`module-details-${mod.key}`"
+                    @click="openPreviewDrawer(mod)"
+                  >
+                    {{ modName(mod) }}
+                  </button>
+                  <VChip
+                    v-if="mod.setup_status"
+                    size="x-small"
+                    label
+                    :prepend-icon="['ready', 'legacy'].includes(mod.setup_status) ? 'tabler-circle-check' : 'tabler-alert-circle'"
+                    :color="['ready', 'legacy'].includes(mod.setup_status) ? 'success' : 'warning'"
+                    :to="`/company/modules/${mod.key}`"
+                    :data-test="`module-setup-chip-${mod.key}`"
+                  >
+                    {{ t(`moduleSetup.status.${mod.setup_status}`) }}
+                  </VChip>
+                  <VChip
+                    v-if="mod.lifecycle"
+                    :color="mod.lifecycle.action === 'deactivate' ? 'warning' : 'info'"
+                    size="x-small"
+                    label
+                    :data-test="`module-lifecycle-${mod.key}`"
+                  >
+                    {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: formatPeriodEnd(mod.lifecycle.effective_at) }) }}
+                  </VChip>
+                  <VChip
+                    v-if="contractualPriceLabel(mod)"
+                    size="x-small"
+                    label
+                    variant="outlined"
+                  >
+                    {{ contractualPriceLabel(mod) }}
+                  </VChip>
+                </div>
+                <div class="text-body-2 text-medium-emphasis text-truncate">
+                  {{ dependentNames(mod) ? t('companyModules.usedBy', { list: dependentNames(mod) }) : modDesc(mod) }}
+                </div>
+                <VAlert
+                  v-if="mod.to_regularise && auth.hasPermission(mod.to_regularise.permission)"
+                  type="warning"
+                  variant="tonal"
+                  density="compact"
+                  class="mt-2"
+                  :data-test="`module-regularise-${mod.key}`"
+                >
+                  {{ t('companyModules.history.toRegularise', { n: mod.to_regularise.count }) }}
+                  <template #append>
+                    <VBtn
+                      size="small"
+                      variant="text"
+                      :to="mod.to_regularise.link"
+                    >
+                      {{ t('companyModules.history.regularise') }}
+                    </VBtn>
+                  </template>
+                </VAlert>
+              </div>
+              <div
+                v-if="canManage"
+                class="d-flex align-center gap-1 flex-shrink-0"
               >
-                {{ t('companyModules.recommendedForYou') }}
-              </VChip>
-            </VCardSubtitle>
-          </VCardItem>
-          <VCardText class="flex-grow-1">
-            <p class="text-body-2 mb-3">
-              {{ modDesc(mod) || '—' }}
-            </p>
-            <div
-              v-if="mod.requires?.length"
-              class="text-body-2 mb-1"
-              :data-test="`module-requires-${mod.key}`"
-            >
-              <span class="text-medium-emphasis">{{ t('companyModules.needsLabel') }}</span>
-              <span
-                v-for="(r, i) in mod.requires"
-                :key="r"
-              >
-                {{ quoteName(r) }}<VIcon
-                  v-if="modByKey(r)?.is_active"
-                  icon="tabler-check"
-                  size="14"
-                  color="success"
-                  class="ms-1"
-                />{{ i < mod.requires.length - 1 ? ', ' : '' }}
-              </span>
-            </div>
-            <div
-              v-if="mod.is_active && dependentNames(mod)"
-              class="text-body-2 text-medium-emphasis mb-1"
-            >
-              {{ t('companyModules.usedBy', { list: dependentNames(mod) }) }}
-            </div>
-            <!-- P3-a — a scheduled deactivation (kept until the date) or activation, said on the card -->
-            <VChip
-              v-if="mod.lifecycle"
-              :color="mod.lifecycle.action === 'deactivate' ? 'warning' : 'info'"
-              size="small"
-              label
-              class="mb-1"
-              :data-test="`module-lifecycle-${mod.key}`"
-            >
-              {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: formatPeriodEnd(mod.lifecycle.effective_at) }) }}
-            </VChip>
-            <!-- P3-d — after a reactivation : the module's own regularisation, pending decisions (never replayed automatically) -->
-            <VAlert
-              v-if="mod.to_regularise && auth.hasPermission(mod.to_regularise.permission)"
-              type="warning"
-              variant="tonal"
-              density="compact"
-              class="mb-1"
-              :data-test="`module-regularise-${mod.key}`"
-            >
-              {{ t('companyModules.history.toRegularise', { n: mod.to_regularise.count }) }}
-              <template #append>
                 <VBtn
+                  variant="tonal"
                   size="small"
-                  variant="text"
-                  :to="mod.to_regularise.link"
+                  :to="`/company/modules/${mod.key}`"
+                  :data-test="`module-configure-${mod.key}`"
                 >
-                  {{ t('companyModules.history.regularise') }}
+                  {{ t('companyModules.configure') }}
                 </VBtn>
-              </template>
-            </VAlert>
-            <!-- P3-c — deactivated after being used : its data are kept and consultable -->
-            <VChip
-              v-if="isArchived(mod)"
-              color="secondary"
-              size="small"
-              label
-              class="mb-1"
-              prepend-icon="tabler-archive"
-              :data-test="`module-archived-${mod.key}`"
-            >
-              {{ t('companyModules.history.archived') }}
-            </VChip>
-            <div
-              v-if="!mod.is_active && modulePriceLabel(mod)"
-              class="text-body-2 font-weight-medium"
-            >
-              {{ modulePriceLabel(mod) }}
-            </div>
-            <div
-              v-if="contractualPriceLabel(mod)"
-              class="text-body-2 text-medium-emphasis"
-            >
-              {{ contractualPriceLabel(mod) }}
-            </div>
-            <!-- ADR-807 : un module inclus par l'activité ne se désactive pas ici -->
-            <div
-              v-if="mod.display_state === 'included' && mod.is_active"
-              class="d-flex align-center gap-1 text-caption text-medium-emphasis mt-2"
-              :title="t('companyModules.includedLocked')"
-              :data-test="`module-included-locked-${mod.key}`"
-            >
-              <VIcon
-                icon="tabler-lock"
-                size="14"
-              />
-              <span>{{ t('companyModules.includedLockedShort') }}</span>
-              <VTooltip
-                activator="parent"
-                location="top"
-                max-width="320"
-              >
-                {{ t('companyModules.includedLocked') }}
-              </VTooltip>
-            </div>
-            <!-- ADR-859 (L6, 05 §4) : « configured » reads as done (green + check), never as a grey « disabled » -->
-            <VChip
-              v-if="mod.is_active && mod.setup_status"
-              size="small"
-              class="mt-2"
-              :prepend-icon="['ready', 'legacy'].includes(mod.setup_status) ? 'tabler-circle-check' : undefined"
-              :color="['ready', 'legacy'].includes(mod.setup_status) ? 'success' : 'warning'"
-              :to="`/company/modules/${mod.key}`"
-              :data-test="`module-setup-chip-${mod.key}`"
-            >
-              {{ t(`moduleSetup.status.${mod.setup_status}`) }}
-            </VChip>
-          </VCardText>
-          <VDivider />
-          <VCardActions class="flex-wrap gap-2">
-            <VBtn
-              variant="text"
-              size="small"
-              :data-test="`module-details-${mod.key}`"
-              @click="openPreviewDrawer(mod)"
-            >
-              {{ t('companyModules.details') }}
-            </VBtn>
-            <template v-if="isArchived(mod)">
-              <VBtn
-                v-if="historyTo(mod)"
-                variant="text"
-                size="small"
-                prepend-icon="tabler-history"
-                :to="historyTo(mod)"
-                :data-test="`module-history-${mod.key}`"
-              >
-                {{ t('companyModules.history.consult') }}
-              </VBtn>
-              <VBtn
-                v-if="canManage && extractTo(mod)"
-                variant="text"
-                size="small"
-                prepend-icon="tabler-file-export"
-                :to="extractTo(mod)"
-                :data-test="`module-extract-${mod.key}`"
-              >
-                {{ t('companyModules.history.extract') }}
-              </VBtn>
-            </template>
-            <VSpacer />
-            <template v-if="canManage">
-              <VBtn
-                v-if="mod.is_active"
-                variant="tonal"
-                size="small"
-                :to="`/company/modules/${mod.key}`"
-                :data-test="`module-configure-${mod.key}`"
-              >
-                {{ t('companyModules.configure') }}
-              </VBtn>
-              <!-- P3-a — a scheduled activation / deactivation : the one action offered is to cancel it -->
-              <VBtn
-                v-if="mod.lifecycle"
-                variant="tonal"
-                size="small"
-                :loading="togglingKey === mod.key"
-                :data-test="`module-lifecycle-cancel-${mod.key}`"
-                @click="cancelLifecycle(mod)"
-              >
-                {{ t(`companyModules.lifecycle.cancel_${mod.lifecycle.action}`) }}
-              </VBtn>
-              <!-- ADR-859 (L6, 05 §4) : rare and heavy action → in the « ⋯ » menu, same confirmation dialog with its impact -->
-              <IconBtn
-                v-else-if="mod.display_state === 'active'"
-                size="small"
-                :loading="togglingKey === mod.key"
-                :aria-label="t('l6.modules.more', { module: mod.name || mod.key })"
-                :data-test="`module-more-${mod.key}`"
-              >
-                <VIcon icon="tabler-dots-vertical" />
-                <VMenu
-                  activator="parent"
-                  location="bottom end"
+                <VBtn
+                  v-if="mod.lifecycle"
+                  variant="text"
+                  size="small"
+                  :loading="togglingKey === mod.key"
+                  :data-test="`module-lifecycle-cancel-${mod.key}`"
+                  @click="cancelLifecycle(mod)"
                 >
-                  <VList density="compact">
-                    <VListItem
-                      prepend-icon="tabler-power"
-                      base-color="error"
-                      :title="t('companyModules.deactivate')"
-                      :data-test="`module-deactivate-${mod.key}`"
-                      @click="requestDeactivation(mod)"
-                    />
-                  </VList>
-                </VMenu>
-              </IconBtn>
-              <VBtn
-                v-else-if="!mod.is_active && ['included', 'available'].includes(mod.display_state) && !isPreview(mod)"
-                color="primary"
-                size="small"
-                :loading="togglingKey === mod.key"
-                :data-test="`module-activate-${mod.key}`"
-                @click="activateModule(mod)"
-              >
-                <!-- ADR-962.31 — an included feature is put in service, never « bought » -->
-                {{ mod.display_state === 'included' ? t('companyModules.putInService') : t('companyModules.activate') }}
-              </VBtn>
-              <VBtn
-                v-else-if="mod.display_state === 'locked_plan'"
-                variant="tonal"
-                color="warning"
-                size="small"
-                @click="navigateToPlanUpgrade(mod)"
-              >
-                {{ t('companyModules.upgradePlan') }}
-              </VBtn>
-              <VBtn
-                v-else-if="mod.display_state === 'contact_sales'"
-                variant="tonal"
-                size="small"
-                @click="openContactDialog(mod)"
-              >
-                {{ t('companyModules.contactSales') }}
-              </VBtn>
-              <span
-                v-else-if="mod.display_state === 'market_not_ready'"
-                class="text-caption text-medium-emphasis"
-                :data-test="`module-market-not-ready-${mod.key}`"
-              >{{ t('companyModules.marketNotReadyHint') }}</span>
-            </template>
-          </VCardActions>
+                  {{ t(`companyModules.lifecycle.cancel_${mod.lifecycle.action}`) }}
+                </VBtn>
+                <IconBtn
+                  v-else-if="mod.display_state === 'active'"
+                  size="small"
+                  :loading="togglingKey === mod.key"
+                  :aria-label="t('l6.modules.more', { module: mod.name || mod.key })"
+                  :data-test="`module-more-${mod.key}`"
+                >
+                  <VIcon icon="tabler-dots-vertical" />
+                  <VMenu
+                    activator="parent"
+                    location="bottom end"
+                  >
+                    <VList density="compact">
+                      <VListItem
+                        prepend-icon="tabler-info-circle"
+                        :title="t('companyModules.details')"
+                        @click="openPreviewDrawer(mod)"
+                      />
+                      <VListItem
+                        prepend-icon="tabler-power"
+                        base-color="error"
+                        :title="t('companyModules.deactivate')"
+                        :data-test="`module-deactivate-${mod.key}`"
+                        @click="requestDeactivation(mod)"
+                      />
+                    </VList>
+                  </VMenu>
+                </IconBtn>
+                <VIcon
+                  v-else-if="mod.display_state === 'included'"
+                  icon="tabler-lock"
+                  size="18"
+                  class="text-medium-emphasis"
+                  :title="t('companyModules.includedLocked')"
+                  :data-test="`module-included-locked-${mod.key}`"
+                />
+              </div>
+            </div>
+          </template>
         </VCard>
-      </VCol>
-    </VRow>
+        <VRow
+          v-else
+          class="card-grid card-grid-md"
+        >
+          <VCol
+            v-for="mod in sec.modules"
+            :key="mod.key"
+            cols="12"
+            sm="6"
+            lg="4"
+          >
+            <VCard
+              class="d-flex flex-column h-100"
+              :class="[{ 'border-primary border-opacity-100 border': sec.key === 'recommended', 'module-soon': sec.key === 'soon' }]"
+              :data-test="`module-card-${mod.key}`"
+            >
+              <VCardItem>
+                <template #prepend>
+                  <VAvatar
+                    :color="mod.is_active ? 'success' : 'primary'"
+                    variant="tonal"
+                    rounded
+                  >
+                    <VIcon :icon="mod.icon_name || 'tabler-puzzle'" />
+                  </VAvatar>
+                </template>
+                <VCardTitle class="text-wrap">
+                  {{ modName(mod) }}
+                </VCardTitle>
+                <VCardSubtitle>
+                  <VChip
+                    size="x-small"
+                    label
+                    variant="tonal"
+                    :color="stateChip(mod).color"
+                    :data-test="`module-state-${mod.key}`"
+                  >
+                    {{ stateChip(mod).text }}
+                  </VChip>
+                  <VChip
+                    v-if="mod.recommended_for_jobdomain && !mod.is_active"
+                    size="x-small"
+                    label
+                    color="primary"
+                    variant="outlined"
+                    prepend-icon="tabler-star"
+                    class="ms-1"
+                    :data-test="`module-recommended-${mod.key}`"
+                  >
+                    {{ t('companyModules.recommendedForYou') }}
+                  </VChip>
+                </VCardSubtitle>
+              </VCardItem>
+              <VCardText class="flex-grow-1">
+                <p class="text-body-2 mb-3">
+                  {{ modDesc(mod) || '—' }}
+                </p>
+                <div
+                  v-if="mod.requires?.length"
+                  class="text-body-2 mb-1"
+                  :data-test="`module-requires-${mod.key}`"
+                >
+                  <span class="text-medium-emphasis">{{ t('companyModules.needsLabel') }}</span>
+                  <span
+                    v-for="(r, i) in mod.requires"
+                    :key="r"
+                  >
+                    {{ quoteName(r) }}<VIcon
+                      v-if="modByKey(r)?.is_active"
+                      icon="tabler-check"
+                      size="14"
+                      color="success"
+                      class="ms-1"
+                    />{{ i < mod.requires.length - 1 ? ', ' : '' }}
+                  </span>
+                </div>
+                <div
+                  v-if="mod.is_active && dependentNames(mod)"
+                  class="text-body-2 text-medium-emphasis mb-1"
+                >
+                  {{ t('companyModules.usedBy', { list: dependentNames(mod) }) }}
+                </div>
+                <!-- P3-a — a scheduled deactivation (kept until the date) or activation, said on the card -->
+                <VChip
+                  v-if="mod.lifecycle"
+                  :color="mod.lifecycle.action === 'deactivate' ? 'warning' : 'info'"
+                  size="small"
+                  label
+                  class="mb-1"
+                  :data-test="`module-lifecycle-${mod.key}`"
+                >
+                  {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: formatPeriodEnd(mod.lifecycle.effective_at) }) }}
+                </VChip>
+                <!-- P3-d — after a reactivation : the module's own regularisation, pending decisions (never replayed automatically) -->
+                <VAlert
+                  v-if="mod.to_regularise && auth.hasPermission(mod.to_regularise.permission)"
+                  type="warning"
+                  variant="tonal"
+                  density="compact"
+                  class="mb-1"
+                  :data-test="`module-regularise-${mod.key}`"
+                >
+                  {{ t('companyModules.history.toRegularise', { n: mod.to_regularise.count }) }}
+                  <template #append>
+                    <VBtn
+                      size="small"
+                      variant="text"
+                      :to="mod.to_regularise.link"
+                    >
+                      {{ t('companyModules.history.regularise') }}
+                    </VBtn>
+                  </template>
+                </VAlert>
+                <!-- P3-c — deactivated after being used : its data are kept and consultable -->
+                <VChip
+                  v-if="isArchived(mod)"
+                  color="secondary"
+                  size="small"
+                  label
+                  class="mb-1"
+                  prepend-icon="tabler-archive"
+                  :data-test="`module-archived-${mod.key}`"
+                >
+                  {{ t('companyModules.history.archived') }}
+                </VChip>
+                <div
+                  v-if="!mod.is_active && modulePriceLabel(mod)"
+                  class="text-body-1 font-weight-bold text-primary mt-2"
+                  :data-test="`module-price-${mod.key}`"
+                >
+                  {{ modulePriceLabel(mod) }}
+                </div>
+                <div
+                  v-if="contractualPriceLabel(mod)"
+                  class="text-body-2 text-medium-emphasis"
+                >
+                  {{ contractualPriceLabel(mod) }}
+                </div>
+                <!-- ADR-807 : un module inclus par l'activité ne se désactive pas ici -->
+                <div
+                  v-if="mod.display_state === 'included' && mod.is_active"
+                  class="d-flex align-center gap-1 text-caption text-medium-emphasis mt-2"
+                  :title="t('companyModules.includedLocked')"
+                  :data-test="`module-included-locked-${mod.key}`"
+                >
+                  <VIcon
+                    icon="tabler-lock"
+                    size="14"
+                  />
+                  <span>{{ t('companyModules.includedLockedShort') }}</span>
+                  <VTooltip
+                    activator="parent"
+                    location="top"
+                    max-width="320"
+                  >
+                    {{ t('companyModules.includedLocked') }}
+                  </VTooltip>
+                </div>
+                <!-- ADR-859 (L6, 05 §4) : « configured » reads as done (green + check), never as a grey « disabled » -->
+                <VChip
+                  v-if="mod.is_active && mod.setup_status"
+                  size="small"
+                  class="mt-2"
+                  :prepend-icon="['ready', 'legacy'].includes(mod.setup_status) ? 'tabler-circle-check' : undefined"
+                  :color="['ready', 'legacy'].includes(mod.setup_status) ? 'success' : 'warning'"
+                  :to="`/company/modules/${mod.key}`"
+                  :data-test="`module-setup-chip-${mod.key}`"
+                >
+                  {{ t(`moduleSetup.status.${mod.setup_status}`) }}
+                </VChip>
+              </VCardText>
+              <VDivider />
+              <VCardActions class="flex-wrap gap-2">
+                <VBtn
+                  variant="text"
+                  size="small"
+                  :data-test="`module-details-${mod.key}`"
+                  @click="openPreviewDrawer(mod)"
+                >
+                  {{ t('companyModules.details') }}
+                </VBtn>
+                <template v-if="isArchived(mod)">
+                  <VBtn
+                    v-if="historyTo(mod)"
+                    variant="text"
+                    size="small"
+                    prepend-icon="tabler-history"
+                    :to="historyTo(mod)"
+                    :data-test="`module-history-${mod.key}`"
+                  >
+                    {{ t('companyModules.history.consult') }}
+                  </VBtn>
+                  <VBtn
+                    v-if="canManage && extractTo(mod)"
+                    variant="text"
+                    size="small"
+                    prepend-icon="tabler-file-export"
+                    :to="extractTo(mod)"
+                    :data-test="`module-extract-${mod.key}`"
+                  >
+                    {{ t('companyModules.history.extract') }}
+                  </VBtn>
+                </template>
+                <VSpacer />
+                <template v-if="canManage">
+                  <VBtn
+                    v-if="mod.is_active"
+                    variant="tonal"
+                    size="small"
+                    :to="`/company/modules/${mod.key}`"
+                    :data-test="`module-configure-${mod.key}`"
+                  >
+                    {{ t('companyModules.configure') }}
+                  </VBtn>
+                  <!-- P3-a — a scheduled activation / deactivation : the one action offered is to cancel it -->
+                  <VBtn
+                    v-if="mod.lifecycle"
+                    variant="tonal"
+                    size="small"
+                    :loading="togglingKey === mod.key"
+                    :data-test="`module-lifecycle-cancel-${mod.key}`"
+                    @click="cancelLifecycle(mod)"
+                  >
+                    {{ t(`companyModules.lifecycle.cancel_${mod.lifecycle.action}`) }}
+                  </VBtn>
+                  <!-- ADR-859 (L6, 05 §4) : rare and heavy action → in the « ⋯ » menu, same confirmation dialog with its impact -->
+                  <IconBtn
+                    v-else-if="mod.display_state === 'active'"
+                    size="small"
+                    :loading="togglingKey === mod.key"
+                    :aria-label="t('l6.modules.more', { module: mod.name || mod.key })"
+                    :data-test="`module-more-${mod.key}`"
+                  >
+                    <VIcon icon="tabler-dots-vertical" />
+                    <VMenu
+                      activator="parent"
+                      location="bottom end"
+                    >
+                      <VList density="compact">
+                        <VListItem
+                          prepend-icon="tabler-power"
+                          base-color="error"
+                          :title="t('companyModules.deactivate')"
+                          :data-test="`module-deactivate-${mod.key}`"
+                          @click="requestDeactivation(mod)"
+                        />
+                      </VList>
+                    </VMenu>
+                  </IconBtn>
+                  <VBtn
+                    v-else-if="!mod.is_active && ['included', 'available'].includes(mod.display_state) && !isPreview(mod)"
+                    color="primary"
+                    size="small"
+                    :loading="togglingKey === mod.key"
+                    :data-test="`module-activate-${mod.key}`"
+                    @click="activateModule(mod)"
+                  >
+                    <!-- ADR-962.31 — an included feature is put in service, never « bought » -->
+                    {{ mod.display_state === 'included' ? t('companyModules.putInService') : t('companyModules.activate') }}
+                  </VBtn>
+                  <VBtn
+                    v-else-if="mod.display_state === 'locked_plan'"
+                    variant="tonal"
+                    color="warning"
+                    size="small"
+                    @click="navigateToPlanUpgrade(mod)"
+                  >
+                    {{ t('companyModules.upgradePlan') }}
+                  </VBtn>
+                  <VBtn
+                    v-else-if="mod.display_state === 'contact_sales'"
+                    variant="tonal"
+                    size="small"
+                    @click="openContactDialog(mod)"
+                  >
+                    {{ t('companyModules.contactSales') }}
+                  </VBtn>
+                  <span
+                    v-else-if="mod.display_state === 'market_not_ready'"
+                    class="text-caption text-medium-emphasis"
+                    :data-test="`module-market-not-ready-${mod.key}`"
+                  >{{ t('companyModules.marketNotReadyHint') }}</span>
+                </template>
+              </VCardActions>
+            </VCard>
+          </VCol>
+        </VRow>
+      </section>
+    </div>
 
     <!-- ADR-821 — aperçu d'activation : modules ajoutés automatiquement, blocages commerciaux -->
     <VDialog
@@ -1980,6 +2191,21 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 </template>
 
 <style scoped>
+.module-name-link {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.module-name-link:hover {
+  color: rgb(var(--v-theme-primary)) !important;
+}
+
+.module-soon {
+  opacity: 0.72;
+}
+
 /* Animated search placeholder — slide from top, exit to bottom */
 .search-wrap {
   position: relative;
