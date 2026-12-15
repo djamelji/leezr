@@ -750,6 +750,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::put('/jobdomains/{id}/roles/{roleId}', [$rc, 'update'])->whereNumber(['id', 'roleId']);
         Route::delete('/jobdomains/{id}/roles/{roleId}', [$rc, 'destroy'])->whereNumber(['id', 'roleId']);
         Route::post('/jobdomains/{id}/roles/{roleId}/contracts', [$rc, 'contract'])->whereNumber(['id', 'roleId']);
+        Route::post('/jobdomains/{id}/roles/{roleId}/contracts/duplicate', [$rc, 'duplicateContract'])->whereNumber(['id', 'roleId']); // MF-5
     });
     // ADR-921 — automatic preparation of a trade and an immediate convention watch : operator actions, trade write right
     Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains'])->group(function () {
@@ -810,6 +811,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         Route::post('/contract-templates', [$pc, 'store']);
         Route::put('/contract-templates/{id}', [$pc, 'update']);
         Route::post('/contract-templates/{id}/version', [$pc, 'version']);
+        Route::post('/contract-templates/{id}/duplicate', [$pc, 'duplicate'])->whereNumber('id'); // MF-5
         Route::post('/contract-templates/{id}/publish', [$pc, 'publish']);
         Route::post('/contract-templates/{id}/archive', [$pc, 'archive']);
         Route::post('/contract-templates/{id}/legal-status', [$pc, 'legalStatus']);

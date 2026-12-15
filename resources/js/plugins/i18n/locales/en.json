@@ -13062,7 +13062,7 @@
     "subtitle": "Contract templates: standard catalogue and your company templates.",
     "legalDisclaimer": "Provided templates are legally unvalidated examples. Leezr does not guarantee compliance: adapt them to your situation.",
     "duplicate": "Duplicate",
-    "duplicated": "Template duplicated",
+    "duplicated": "Template duplicated: you are editing the copy.",
     "publish": "Publish",
     "published": "Template published",
     "archive": "Archive",
@@ -22253,7 +22253,9 @@
       "attach": "Attach",
       "attached": "Template attached to the role, without a copy.",
       "detached": "Template removed from the role.",
-      "commonAlone": "Common template"
+      "commonAlone": "Common template",
+      "duplicate": "Duplicate to adapt",
+      "duplicated": "Copy created for this role: you are editing it."
     },
     "workGo": "Open the work rules",
     "remove": "Remove this role",

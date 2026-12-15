@@ -70,4 +70,14 @@ class JobdomainRolesController extends Controller
 
         return response()->json($this->roles->attach($jd, $role, (int) $data['template_id'], $request->user()?->id, (bool) ($data['detach'] ?? false)));
     }
+
+    /** MF-5 — duplicate a template to adapt it for this role (the copy replaces the source for the role). */
+    public function duplicateContract(Request $request, int $id, int $roleId): JsonResponse
+    {
+        $jd = Jobdomain::findOrFail($id);
+        $data = $request->validate(['template_id' => ['required', 'integer']]);
+        $role = JobdomainRole::where('jobdomain_id', $jd->id)->findOrFail($roleId);
+
+        return response()->json($this->roles->duplicateFor($jd, $role, (int) $data['template_id'], $request->user()?->id), 201);
+    }
 }

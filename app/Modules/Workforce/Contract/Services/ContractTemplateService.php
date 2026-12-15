@@ -352,6 +352,31 @@ class ContractTemplateService
         return $copy;
     }
 
+    /**
+     * MF-5 — a Platform template DUPLICATED into a new model (new code, version 1, draft, legal review again) : the text,
+     * header, footer, contract types and requirements are kept ; the associations are NOT (the copy serves nothing until
+     * it is associated). `$jobdomainKey` makes the copy that trade's own model ; null keeps the source's scope.
+     */
+    public static function platformDuplicate(int $id, ?string $jobdomainKey, int $actorId): DocumentTemplate
+    {
+        $src = self::platformTemplate($id);
+        $a = self::attrs($src);
+        $copy = $src->replicate();
+        $copy->name = __('Copy of :name', ['name' => $src->name]);
+        $copy->code = 'contract_'.\Illuminate\Support\Str::slug($src->name, '_').'_'.substr(uniqid(), -4);
+        $copy->version = 1;
+        $copy->is_active = false;
+        $copy->metadata = array_merge($src->metadata ?? [], $a, [
+            'status' => self::STATUS_DRAFT, 'is_default' => false, 'legal_status' => 'example_unvalidated', 'legal_review' => null,
+            'jobdomain_key' => $jobdomainKey ?? $a['jobdomain_key'], 'function_keys' => [], 'serves' => [],
+            'duplicated_from' => $src->code ?? $src->id,
+        ]);
+        $copy->save();
+        self::auditPlatform($actorId, 'platform_contract_template.duplicated', $copy->id, "Modèle Platform « {$src->name} » dupliqué");
+
+        return $copy;
+    }
+
     public static function platformPublish(int $id, int $actorId): DocumentTemplate
     {
         $t = self::platformTemplate($id);

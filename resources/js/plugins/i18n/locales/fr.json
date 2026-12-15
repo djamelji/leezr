@@ -13066,7 +13066,7 @@
     "subtitle": "Modèles de contrat : catalogue standard et modèles de votre entreprise.",
     "legalDisclaimer": "Les modèles fournis sont des exemples non validés juridiquement. Leezr ne garantit pas leur conformité : adaptez-les à votre situation.",
     "duplicate": "Dupliquer",
-    "duplicated": "Modèle dupliqué",
+    "duplicated": "Modèle dupliqué : vous modifiez la copie.",
     "publish": "Publier",
     "published": "Modèle publié",
     "archive": "Archiver",
@@ -22302,7 +22302,9 @@
       "attach": "Associer",
       "attached": "Modèle associé au rôle, sans copie.",
       "detached": "Modèle retiré du rôle.",
-      "commonAlone": "Modèle commun"
+      "commonAlone": "Modèle commun",
+      "duplicate": "Dupliquer pour adapter",
+      "duplicated": "Copie créée pour ce rôle : vous la modifiez."
     },
     "workGo": "Ouvrir les règles de travail",
     "remove": "Retirer ce rôle",

@@ -10,5 +10,6 @@
     "This password reset link will expire in :count minutes.": "Ce lien de réinitialisation expire dans :count minutes.",
     "If you did not request a password reset, no further action is required.": "Si vous n'êtes pas à l'origine de cette demande, aucune action n'est nécessaire.",
     "(and :count more error)": "(et :count autre erreur)",
-    "(and :count more errors)": "(et :count autres erreurs)"
+    "(and :count more errors)": "(et :count autres erreurs)",
+    "Copy of :name": "Copie de :name"
 }

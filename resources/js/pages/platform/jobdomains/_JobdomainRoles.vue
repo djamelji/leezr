@@ -15,6 +15,7 @@ const props = defineProps({
   canManage: { type: Boolean, default: false },
   canReview: { type: Boolean, default: false },
 })
+
 const emit = defineEmits(['edit-access', 'go', 'changed'])
 const { t, te } = useI18n()
 const { toast } = useAppToast()
@@ -40,6 +41,7 @@ const load = async () => {
   fx.value = functions
   templates.value = lib.templates || []
 }
+
 onMounted(load)
 
 const commonLine = c => (c.other_trades?.length ? t('jdRoles.contract.common', { n: c.other_trades.length }) : t('jdRoles.contract.commonAlone'))
@@ -48,7 +50,9 @@ const commonLine = c => (c.other_trades?.length ? t('jdRoles.contract.common', {
 const showInLibrary = async id => {
   sheetId.value = null
   await nextTick()
+
   const row = document.querySelector(`[data-test="contract-tpl-${id}"]`)
+
   row?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   row?.classList.add('lz-flash')
   setTimeout(() => row?.classList.remove('lz-flash'), 1600)
@@ -57,7 +61,9 @@ const showInLibrary = async id => {
 // MF-5 realtime : another session changes this trade → the list and the open sheet refresh in place (SSE ; a 30 s poll
 // while the page is visible is the fallback when the stream is down)
 useRealtimeSubscription('jobdomain.updated', e => { if (!e?.payload?.jobdomain_id || Number(e.payload.jobdomain_id) === Number(props.jobdomainId)) load() })
+
 const poll = setInterval(() => { if (document.visibilityState === 'visible') load().catch(() => {}) }, 30000)
+
 onBeforeUnmount(() => clearInterval(poll))
 
 const sheet = computed(() => data.value?.roles.find(r => r.id === sheetId.value) || null)
@@ -102,6 +108,7 @@ const removeRole = role => run(`remove-${role.id}`, async () => {
 
 // the job function is edited in its own dialog, saved in the trade's draft (published with « Publier les rôles »)
 const editFunction = role => { fnEdit.value = { function: fx.value.functions.find(f => f.key === role.function.key), isNew: false } }
+
 const applyFunction = f => run('function', async () => {
   const rows = fx.value.functions.map(x => (x.key === f.key ? f : x))
 
@@ -124,6 +131,22 @@ const associate = (role, templateId, detach = false) => run(`tpl-${templateId}`,
 
   return res
 }, detach ? t('jdRoles.contract.detached') : t('jdRoles.contract.attached'))
+
+// MF-5 : « duplicate to adapt » — the copy (this trade's own draft) replaces the source for this role, then the editor opens
+const router = useRouter()
+const route = useRoute()
+
+const duplicateFor = async (role, templateId) => {
+  busy.value = `dup-${templateId}`
+  try {
+    const res = await $platformApi(`/jobdomains/${props.jobdomainId}/roles/${role.id}/contracts/duplicate`, { method: 'POST', body: { template_id: templateId } })
+
+    toast(t('jdRoles.contract.duplicated'), 'success')
+    router.push({ path: `/platform/contract-templates/${res.template_id}`, query: { from: route.fullPath } })
+  }
+  catch (e) { toast((e.data?.message || e.response?._data?.message) || t('common.error'), 'error') }
+  finally { busy.value = null }
+}
 
 const reusable = role => templates.value.filter(tp => !role.contracts.some(c => c.id === tp.id))
 
@@ -232,8 +255,12 @@ const accessItems = computed(() => [{ value: null, title: t('jdRoles.access.none
                 {{ t('jdRoles.access.missing') }}
               </template>
               <template v-if="r.kind === 'professional' && r.function">
-                <template v-if="r.contracts.length">· {{ t('jdRoles.contractsCount', { n: r.contracts.length }) }}</template>
-                <template v-if="r.function.requirements.length">· {{ t('jdRoles.requirementsCount', { n: r.function.requirements.length }) }}</template>
+                <template v-if="r.contracts.length">
+                  · {{ t('jdRoles.contractsCount', { n: r.contracts.length }) }}
+                </template>
+                <template v-if="r.function.requirements.length">
+                  · {{ t('jdRoles.requirementsCount', { n: r.function.requirements.length }) }}
+                </template>
               </template>
             </div>
           </div>
@@ -467,6 +494,17 @@ const accessItems = computed(() => [{ value: null, title: t('jdRoles.access.none
             @click="c.common ? showInLibrary(c.id) : (contractFor = { key: sheet.function.key, title: sheet.label })"
           >
             {{ canManage ? t('jdRoles.contract.edit') : t('jdRoles.contract.view') }}
+          </VBtn>
+          <VBtn
+            v-if="canManage"
+            size="small"
+            variant="text"
+            prepend-icon="tabler-copy"
+            :loading="busy === `dup-${c.id}`"
+            :data-test="`jd-role-contract-duplicate-${c.id}`"
+            @click="duplicateFor(sheet, c.id)"
+          >
+            {{ t('jdRoles.contract.duplicate') }}
           </VBtn>
           <IconBtn
             v-if="canManage"

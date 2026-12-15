@@ -249,6 +249,28 @@ final class JobdomainRoles
         return $this->list($jd);
     }
 
+    /**
+     * MF-5 — « duplicate to adapt » from a role sheet : the template is copied as this trade's own draft, the copy takes
+     * the source's place for THIS role (the source keeps serving its other roles and trades), and the editor opens on it.
+     */
+    public function duplicateFor(Jobdomain $jd, JobdomainRole $role, int $templateId, ?int $by): array
+    {
+        if (! $role->function_key) {
+            throw ValidationException::withMessages(['template_id' => __('An administrative role has no contract template.')]);
+        }
+        $src = DocumentTemplate::whereNull('company_id')->where('subject_type', ContractTemplateService::SUBJECT)->findOrFail($templateId);
+        if (! in_array(ContractTemplateService::attrs($src)['jobdomain_key'], [$jd->key, null], true)) {
+            throw ValidationException::withMessages(['template_id' => __('This template belongs to another trade.')]);
+        }
+        $copy = ContractTemplateService::platformDuplicate($src->id, $jd->key, (int) $by);
+        $t = collect($this->templates($jd))->firstWhere('id', $src->id) ?? collect($this->templates($jd))->firstWhere('code', $src->code);
+        if ($t && self::serves($t, $jd->key, $role->function_key)) {
+            $this->attach($jd, $role, $src->id, $by, true);
+        }
+
+        return ['template_id' => $copy->id, 'roles' => $this->attach($jd, $role, $copy->id, $by)];
+    }
+
     private function audit(string $action, Jobdomain $jd, ?int $by, array $metadata): void
     {
         app(\App\Core\Audit\AuditLogger::class)->logPlatform($action, 'jobdomain', $jd->key, ['actorId' => $by, 'metadata' => $metadata]);

@@ -120,6 +120,14 @@ class PlatformContractController extends Controller implements HasMiddleware
         ), 201);
     }
 
+    /** MF-5 — duplicate into a new model (same scope), draft, associations not copied. */
+    public function duplicate(Request $request, int $id): JsonResponse
+    {
+        return response()->json(ContractTemplateService::present(
+            ContractTemplateService::platformDuplicate($id, null, $this->actorId($request))
+        ), 201);
+    }
+
     public function publish(Request $request, int $id): JsonResponse
     {
         try {

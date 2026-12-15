@@ -118,6 +118,51 @@ class Mf5JobdomainRolesTest extends TestCase
         $this->assertNotEmpty($listA['roles']);
     }
 
+    public function test_platform_duplicates_a_template_to_adapt_it_for_a_role_then_associates_it_with_several_roles(): void
+    {
+        $this->seed(\Database\Seeders\PlatformSeeder::class);
+        $admin = $this->operator(['manage_jobdomains'], 'trade_admin3');
+        $jd = Jobdomain::create(['key' => 'transport_fiction', 'label' => 'Transport (fiction)', 'is_active' => true]);
+        foreach (['Chauffeur', 'Livreur', 'Magasinier'] as $label) {
+            app(JobdomainRoles::class)->create($jd, ['label' => $label, 'kind' => 'professional'], null);
+        }
+        $role = fn ($k) => JobdomainRole::where('jobdomain_id', $jd->id)->where('key', $k)->firstOrFail();
+        $common = ContractTemplateService::platformCreate(['code' => 'contract_common_cdi2', 'name' => 'CDI commun', 'jobdomain_key' => null, 'market_key' => 'FR',
+            'contract_types' => ['cdi'], 'body_html' => '<p>{{ employee.full_name }}</p>', 'header_html' => '<p>En-tête</p>'], (int) $admin->id);
+        $common->update(['is_active' => true]);
+        foreach (['chauffeur', 'livreur'] as $k) {
+            app(JobdomainRoles::class)->attach($jd, $role($k), $common->id, null);
+        }
+
+        // duplicate from the Chauffeur sheet : the trade's own draft, the copy replaces the source for THIS role only
+        $res = $this->actingAs($admin, 'platform')->postJson("/api/platform/jobdomains/{$jd->id}/roles/{$role('chauffeur')->id}/contracts/duplicate", ['template_id' => $common->id])
+            ->assertCreated()->json();
+        $copy = DocumentTemplate::findOrFail($res['template_id']);
+        $a = ContractTemplateService::attrs($copy);
+        $this->assertNotSame($common->code, $copy->code, 'a new model, not a version');
+        $this->assertSame(['transport_fiction', 'draft', 'example_unvalidated', ['cdi'], ['chauffeur']], [$a['jobdomain_key'], $a['status'], $a['legal_status'], $a['contract_types'], $a['function_keys']]);
+        $this->assertSame('<p>En-tête</p>', $copy->header_html, 'text, header and footer are copied');
+        $rows = collect($res['roles']['roles'])->keyBy('key');
+        $this->assertSame([$copy->id], array_column($rows['chauffeur']['contracts'], 'id'));
+        $this->assertSame([$common->id], array_column($rows['livreur']['contracts'], 'id'), 'the source keeps serving its other roles');
+
+        // edit the copy, associate it with a second role, publish it once legally validated : the engine uses it
+        $this->actingAs($admin, 'platform')->putJson("/api/platform/contract-templates/{$copy->id}", ['body_html' => '<p>Transport : {{ employee.full_name }}</p>'])->assertOk();
+        $this->actingAs($admin, 'platform')->postJson("/api/platform/jobdomains/{$jd->id}/roles/{$role('magasinier')->id}/contracts", ['template_id' => $copy->id])->assertOk();
+        $this->actingAs($admin, 'platform')->postJson("/api/platform/contract-templates/{$copy->id}/publish")->assertUnprocessable(); // legal review first
+        $copy->refresh()->update(['metadata' => array_merge($copy->metadata, ['legal_status' => 'validated'])]); // the reviewer's decision (ADR-934.2)
+        $this->actingAs($admin, 'platform')->postJson("/api/platform/contract-templates/{$copy->id}/publish")->assertOk();
+        foreach (['chauffeur', 'magasinier'] as $k) {
+            $this->assertSame($copy->id, SmartContract::platformTemplate('transport_fiction', $k, 'FR')?->id, "{$k} uses the adapted copy");
+        }
+        $this->assertSame($common->id, SmartContract::platformTemplate('transport_fiction', 'livreur', 'FR')?->id);
+
+        // the catalogue duplicate keeps the scope (a common model stays common) and copies no association
+        $dup = $this->actingAs($admin, 'platform')->postJson("/api/platform/contract-templates/{$common->id}/duplicate")->assertCreated()->json();
+        $this->assertSame([null, [], []], [$dup['jobdomain_key'] ?? null, $dup['function_keys'], $dup['serves']]);
+        $this->actingAs($this->operator(['view_jobdomains'], 'trade_viewer3'), 'platform')->postJson("/api/platform/contract-templates/{$common->id}/duplicate")->assertForbidden();
+    }
+
     public function test_roles_are_read_with_the_trade_reading_right_and_written_with_the_write_right(): void
     {
         $this->seed(\Database\Seeders\PlatformSeeder::class);
