@@ -12,8 +12,7 @@ const search = ref('')
 
 const headers = computed(() => [
   { title: t('platformBilling.company'), key: 'company', sortable: false },
-  { title: t('platformBilling.walletBalance'), key: 'cached_balance', align: 'end' },
-  { title: t('platformBilling.walletCurrency'), key: 'currency', width: '100px' },
+  { title: t('platformBilling.walletBalance'), key: 'cached_balance', align: 'end', width: '200px' }, // M-F : currency in the amount
 ])
 
 const filteredWallets = computed(() => {
@@ -43,22 +42,19 @@ onMounted(() => load())
 
 <template>
   <VCard>
-    <VCardTitle class="d-flex align-center">
-      <VIcon
-        icon="tabler-wallet"
-        class="me-2"
-      />
-      {{ t('platformBilling.tabs.wallets') }}
-      <VSpacer />
+    <!-- M-F list template : the tools on one line, no title repeating the page's -->
+    <div class="d-flex flex-wrap align-center gap-3 pa-4">
       <AppTextField
         v-model="search"
         :placeholder="t('common.search')"
         density="compact"
         prepend-inner-icon="tabler-search"
-        style="max-inline-size: 220px;"
+        class="flex-grow-1"
+        style="min-inline-size: 220px; max-inline-size: 420px;"
         clearable
       />
-    </VCardTitle>
+    </div>
+    <VDivider />
 
     <VCardText class="pa-0">
       <VSkeletonLoader
@@ -101,10 +97,6 @@ onMounted(() => load())
           >
             {{ formatMoney(item.cached_balance, { currency: item.currency }) }}
           </span>
-        </template>
-
-        <template #item.currency="{ item }">
-          {{ item.currency }}
         </template>
 
         <template #bottom>

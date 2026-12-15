@@ -13,13 +13,12 @@ const statusFilter = ref('')
 const search = ref('')
 
 const headers = computed(() => [
-  { title: t('platformBilling.company'), key: 'company', sortable: false },
-  { title: t('platformBilling.creditNoteNumber'), key: 'number' },
-  { title: t('platformBilling.status'), key: 'status', width: '120px' },
-  { title: t('platformBilling.creditNoteAmount'), key: 'amount', align: 'end' },
-  { title: t('platformBilling.creditNoteReason'), key: 'reason' },
-  { title: t('platformBilling.creditNoteIssuedAt'), key: 'issued_at' },
-  { title: t('platformBilling.creditNoteAppliedAt'), key: 'applied_at' },
+  // M-F list template — 7 columns → 4 : the credit note (number, company under it), state (applied date under it),
+  // amount, issue date ; the reason under the number.
+  { title: t('platformBilling.creditNoteNumber'), key: 'number', minWidth: '300px' },
+  { title: t('platformBilling.status'), key: 'status', width: '200px' },
+  { title: t('platformBilling.creditNoteAmount'), key: 'amount', align: 'end', width: '160px' },
+  { title: t('platformBilling.creditNoteIssuedAt'), key: 'issued_at', width: '140px' },
 ])
 
 const statusOptions = computed(() => [
@@ -73,28 +72,26 @@ watch(statusFilter, () => load(1))
 
 <template>
   <VCard>
-    <VCardTitle class="d-flex align-center flex-wrap gap-2">
-      <VIcon
-        icon="tabler-receipt-refund"
-        class="me-2"
-      />
-      {{ t('platformBilling.tabs.creditNotes') }}
-      <VSpacer />
+    <!-- M-F list template : the tools on one line, no title repeating the page's -->
+    <div class="d-flex flex-wrap align-center gap-3 pa-4">
       <AppTextField
         v-model="search"
         :placeholder="t('common.search')"
         density="compact"
         prepend-inner-icon="tabler-search"
-        style="max-inline-size: 220px;"
+        class="flex-grow-1"
+        style="min-inline-size: 220px; max-inline-size: 420px;"
         clearable
       />
+      <VSpacer />
       <AppSelect
         v-model="statusFilter"
         :items="statusOptions"
         density="compact"
-        style="max-inline-size: 160px;"
+        style="inline-size: 200px;"
       />
-    </VCardTitle>
+    </div>
+    <VDivider />
 
     <VCardText class="pa-0">
       <VSkeletonLoader
@@ -116,18 +113,22 @@ watch(statusFilter, () => load(1))
         :items-per-page="store.allCreditNotesPagination.per_page"
         hide-default-footer
       >
-        <template #item.company="{ item }">
-          <RouterLink
-            v-if="item.company?.id"
-            :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
-            class="font-weight-medium text-high-emphasis text-decoration-none"
-          >
-            {{ item.company.name }}
-          </RouterLink>
-          <span
-            v-else
-            class="font-weight-medium"
-          >—</span>
+        <template #item.number="{ item }">
+          <div class="py-2">
+            <span class="font-weight-medium text-no-wrap">{{ item.number || '—' }}</span>
+            <div class="text-body-2 text-medium-emphasis">
+              <RouterLink
+                v-if="item.company?.id"
+                :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
+                class="text-medium-emphasis text-decoration-none"
+              >
+                {{ item.company.name }}
+              </RouterLink>
+              <template v-if="item.reason">
+                · {{ item.reason }}
+              </template>
+            </div>
+          </div>
         </template>
 
         <template #item.status="{ item }">
@@ -138,6 +139,12 @@ watch(statusFilter, () => load(1))
           >
             {{ statusLabel(item.status) }}
           </VChip>
+          <div
+            v-if="item.applied_at"
+            class="text-body-2 text-medium-emphasis mt-1 text-no-wrap"
+          >
+            {{ t('platformBilling.creditNotes.appliedOn', { date: formatDate(item.applied_at) }) }}
+          </div>
         </template>
 
         <template #item.amount="{ item }">
@@ -147,11 +154,7 @@ watch(statusFilter, () => load(1))
         </template>
 
         <template #item.issued_at="{ item }">
-          {{ formatDate(item.issued_at) }}
-        </template>
-
-        <template #item.applied_at="{ item }">
-          {{ formatDate(item.applied_at) }}
+          <span class="text-no-wrap">{{ formatDate(item.issued_at) }}</span>
         </template>
 
         <template #bottom>

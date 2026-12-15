@@ -1679,6 +1679,9 @@
       "reconciliation": "Anomalies et rapprochement",
       "forensics": "Journal financier",
       "governance": "Clôtures et gel"
+    },
+    "creditNotes": {
+      "appliedOn": "Imputé le {date}"
     }
   },
   "orgPreset": {
