@@ -658,7 +658,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 </script>
 
 <template>
-  <div>
+  <div class="lz27 lz27-modules">
     <SettingsReturnLink /> <!-- ADR-781 -->
     <VAlert
       v-if="errorMessage"
@@ -682,32 +682,18 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
       <template #actions>
         <div
           v-if="!isLoading"
-          class="d-flex flex-wrap gap-2"
+          class="lz27-modules__summary"
           data-test="modules-summary"
         >
-          <VChip
-            color="success"
-            variant="tonal"
-            label
-          >
-            {{ t('companyModules.summaryActive', { n: activeModules.length }) }}
-          </VChip>
-          <VChip
+          <span class="lz27-dot lz27-dot--done">{{ t('companyModules.summaryActive', { n: activeModules.length }) }}</span>
+          <span
             v-if="includedModules.length"
-            color="primary"
-            variant="tonal"
-            label
-          >
-            {{ t('companyModules.summaryIncluded', { n: includedModules.length }) }}
-          </VChip>
-          <VChip
+            class="lz27-dot lz27-dot--off"
+          >{{ t('companyModules.summaryIncluded', { n: includedModules.length }) }}</span>
+          <span
             v-if="subscribedCount"
-            color="warning"
-            variant="tonal"
-            label
-          >
-            {{ t('companyModules.catalogSubscribed', { n: subscribedCount }) }}
-          </VChip>
+            class="lz27-dot lz27-dot--brand"
+          >{{ t('companyModules.catalogSubscribed', { n: subscribedCount }) }}</span>
         </div>
       </template>
     </AppPageHeader>
@@ -779,48 +765,35 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
         class="mb-8"
         :data-test="`modules-section-${sec.key}`"
       >
-        <div class="d-flex align-center gap-2 mb-1">
-          <VIcon
-            :icon="sec.icon"
-            size="22"
-            :color="sec.color"
-          />
-          <h2 class="text-h5">
+        <div class="d-flex align-baseline gap-2 mb-1">
+          <h2 class="lz27-section-title">
             {{ t(`companyModules.sections.${sec.key}.title`) }}
           </h2>
-          <VChip
-            size="small"
-            label
-            variant="tonal"
-            :color="sec.color"
-          >
-            {{ sec.modules.length }}
-          </VChip>
+          <span class="lz27-meta">{{ sec.modules.length }}</span>
         </div>
-        <p class="text-body-2 text-medium-emphasis mb-4">
+        <p class="lz27-section-desc mb-4">
           {{ t(`companyModules.sections.${sec.key}.desc`) }}
         </p>
         <!-- In service : a compact list (managed, not shopped) — status, configuration, the rare actions in « ⋯ » -->
-        <VCard
+        <div
           v-if="sec.key === 'active'"
+          class="lz27-panel"
           data-test="modules-active-list"
         >
           <template
-            v-for="(mod, i) in sec.modules"
+            v-for="mod in sec.modules"
             :key="mod.key"
           >
-            <VDivider v-if="i" />
             <div
-              class="d-flex flex-wrap flex-md-nowrap align-center gap-4 px-5 py-4"
+              class="lz27-row"
               :data-test="`module-card-${mod.key}`"
             >
-              <VAvatar
-                color="success"
-                variant="tonal"
-                rounded
-              >
-                <VIcon :icon="mod.icon_name || 'tabler-puzzle'" />
-              </VAvatar>
+              <span class="lz27-glyph">
+                <VIcon
+                  :icon="mod.icon_name || 'tabler-puzzle'"
+                  size="18"
+                />
+              </span>
               <div
                 class="flex-grow-1"
                 style="min-inline-size: 0;"
@@ -834,17 +807,15 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                   >
                     {{ modName(mod) }}
                   </button>
-                  <VChip
+                  <RouterLink
                     v-if="mod.setup_status"
-                    size="x-small"
-                    label
-                    :prepend-icon="['ready', 'legacy'].includes(mod.setup_status) ? 'tabler-circle-check' : 'tabler-alert-circle'"
-                    :color="['ready', 'legacy'].includes(mod.setup_status) ? 'success' : 'warning'"
+                    class="lz27-dot text-decoration-none"
+                    :class="['ready', 'legacy'].includes(mod.setup_status) ? 'lz27-dot--done' : 'lz27-dot--todo'"
                     :to="`/company/modules/${mod.key}`"
                     :data-test="`module-setup-chip-${mod.key}`"
                   >
                     {{ t(`moduleSetup.status.${mod.setup_status}`) }}
-                  </VChip>
+                  </RouterLink>
                   <VChip
                     v-if="mod.lifecycle"
                     :color="mod.lifecycle.action === 'deactivate' ? 'warning' : 'info'"
@@ -863,7 +834,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                     {{ contractualPriceLabel(mod) }}
                   </VChip>
                 </div>
-                <div class="text-body-2 text-medium-emphasis text-truncate">
+                <div class="lz27-section-desc text-truncate">
                   {{ dependentNames(mod) ? t('companyModules.usedBy', { list: dependentNames(mod) }) : modDesc(mod) }}
                 </div>
                 <VAlert
@@ -891,7 +862,8 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                 class="d-flex align-center gap-1 flex-shrink-0"
               >
                 <VBtn
-                  variant="tonal"
+                  :variant="['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status ? 'outlined' : 'flat'"
+                  :color="['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status ? 'secondary' : 'primary'"
                   size="small"
                   :to="`/company/modules/${mod.key}`"
                   :data-test="`module-configure-${mod.key}`"
@@ -947,7 +919,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
               </div>
             </div>
           </template>
-        </VCard>
+        </div>
         <VRow
           v-else
           class="card-grid card-grid-md"
@@ -960,19 +932,19 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
             lg="4"
           >
             <VCard
-              class="d-flex flex-column h-100"
-              :class="[{ 'border-primary border-opacity-100 border': sec.key === 'recommended', 'module-soon': sec.key === 'soon' }]"
+              variant="flat"
+              class="d-flex flex-column h-100 lz27-panel lz27-offer"
+              :class="[{ 'lz27-offer--recommended': sec.key === 'recommended', 'module-soon': sec.key === 'soon' }]"
               :data-test="`module-card-${mod.key}`"
             >
               <VCardItem>
                 <template #prepend>
-                  <VAvatar
-                    :color="mod.is_active ? 'success' : 'primary'"
-                    variant="tonal"
-                    rounded
-                  >
-                    <VIcon :icon="mod.icon_name || 'tabler-puzzle'" />
-                  </VAvatar>
+                  <span class="lz27-glyph">
+                    <VIcon
+                      :icon="mod.icon_name || 'tabler-puzzle'"
+                      size="18"
+                    />
+                  </span>
                 </template>
                 <VCardTitle class="text-wrap">
                   {{ modName(mod) }}
@@ -1075,7 +1047,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                 </VChip>
                 <div
                   v-if="!mod.is_active && modulePriceLabel(mod)"
-                  class="text-body-1 font-weight-bold text-primary mt-2"
+                  class="lz27-offer__price mt-3"
                   :data-test="`module-price-${mod.key}`"
                 >
                   {{ modulePriceLabel(mod) }}
@@ -2238,4 +2210,11 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
   opacity: 0;
 }
 .modules-summary :deep(.app-status-text) { white-space: nowrap; }
+
+/* Leezr 2027 pilot (art direction : resources/styles/leezr/_lz27.scss) */
+.lz27-modules__summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+.lz27-modules .lz27-row .module-name-link { font-weight: 600; }
+.lz27-offer :deep(.v-card-title) { font-size: 1rem; font-weight: 600; }
+.lz27-offer__price { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); font-size: 1.125rem; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.01em; }
+.lz27-offer--recommended { box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary)), var(--lz27-shadow) !important; }
 </style>

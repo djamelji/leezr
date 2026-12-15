@@ -1,0 +1,136 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// LEEZR 2027 — art direction, PILOT layer (docs/bmad/M-F/MF6-ART-DIRECTION.md).
+// Scoped to `.lz27` (the three pilot screens : Company modules catalogue, People, person file) until the owner and
+// ChatGPT validate it ; then it becomes the theme. Theme tokens only (light + dark, any brand primary).
+//   • three surface levels : canvas (page), panel (a working block), inset (a group or a quiet control inside a panel)
+//   • one accent, rare : the brand colour marks the ONE action that matters on a block, the selection, a key figure
+//   • quiet chrome : neutral icons, neutral secondary buttons, sentence-case labels, two weights (400 / 600)
+//   • signature : the Leezr dot (from the logo) — a filled dot = done / in service, a ring = to do — used for every
+//     state and progress, never a coloured chip for a plain status
+// ─────────────────────────────────────────────────────────────────────────────
+
+.lz27 {
+  --lz27-panel: rgb(var(--v-theme-surface));
+  --lz27-inset: rgba(var(--v-theme-on-surface), 0.035);
+  --lz27-line: rgba(var(--v-theme-on-surface), 0.08);
+  --lz27-line-strong: rgba(var(--v-theme-on-surface), 0.14);
+  --lz27-text-2: rgba(var(--v-theme-on-surface), 0.72);
+  --lz27-text-3: rgba(var(--v-theme-on-surface), 0.56);
+  --lz27-radius: 12px;
+  --lz27-radius-sm: 8px;
+  --lz27-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.04);
+}
+
+.v-theme--dark .lz27 {
+  --lz27-inset: rgba(var(--v-theme-on-surface), 0.05);
+  --lz27-line: rgba(var(--v-theme-on-surface), 0.1);
+  --lz27-shadow: none;
+}
+
+// page header : the eyebrow is a quiet sentence-case path, not an uppercase tracked label
+.lz27 .app-page-header__eyebrow {
+  color: var(--lz27-text-3);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+// ── surfaces ────────────────────────────────────────────────────────────────
+.lz27 .lz27-panel {
+  border: 1px solid var(--lz27-line);
+  border-radius: var(--lz27-radius);
+  background: var(--lz27-panel);
+  box-shadow: var(--lz27-shadow);
+}
+
+.lz27 .lz27-inset {
+  border-radius: var(--lz27-radius-sm);
+  background: var(--lz27-inset);
+}
+
+.lz27 .lz27-section-title {
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+}
+
+.lz27 .lz27-section-desc {
+  color: var(--lz27-text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.lz27 .lz27-meta {
+  color: var(--lz27-text-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+// ── the Leezr dot : state and progress ──────────────────────────────────────
+.lz27 .lz27-dot {
+  display: inline-flex;
+  align-items: center;
+  color: var(--lz27-text-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  gap: 0.4375rem;
+  white-space: nowrap;
+
+  &::before {
+    flex: none;
+    border: 2px solid currentcolor;
+    border-radius: 50%;
+    block-size: 0.5rem;
+    content: "";
+    inline-size: 0.5rem;
+  }
+
+  &--done::before { border-color: rgb(var(--v-theme-success)); background: rgb(var(--v-theme-success)); }
+  &--todo { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
+  &--todo::before { border-color: rgb(var(--v-theme-warning)); background: transparent; }
+  &--off::before { border-color: var(--lz27-line-strong); background: transparent; }
+  &--brand::before { border-color: rgb(var(--v-theme-primary)); background: rgb(var(--v-theme-primary)); }
+}
+
+// ── neutral glyph (icons never get their own colours) ───────────────────────
+.lz27 .lz27-glyph {
+  display: inline-grid;
+  flex: none;
+  border-radius: var(--lz27-radius-sm);
+  background: var(--lz27-inset);
+  block-size: 2.25rem;
+  color: var(--lz27-text-2);
+  inline-size: 2.25rem;
+  place-items: center;
+}
+
+// ── buttons : one accent action per block, the rest is quiet ────────────────
+.lz27 .lz27-btn-quiet.v-btn {
+  border: 1px solid var(--lz27-line-strong);
+  background: var(--lz27-panel);
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  font-weight: 500;
+}
+
+.lz27 .lz27-btn-quiet.v-btn:hover { background: var(--lz27-inset); }
+
+// rows of a panel : one height, one rhythm, a hover that says « this opens »
+.lz27 .lz27-row {
+  display: grid;
+  align-items: center;
+  gap: 1rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-block: 0.875rem;
+  padding-inline: 1.25rem;
+  transition: background-color 0.15s ease;
+}
+
+.lz27 .lz27-row + .lz27-row { border-block-start: 1px solid var(--lz27-line); }
+.lz27 .lz27-row:hover { background: var(--lz27-inset); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lz27 .lz27-row { transition: none; }
+}
