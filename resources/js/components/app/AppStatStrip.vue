@@ -18,16 +18,17 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select'])
-const cols = computed(() => props.columns || Math.min(Math.max(props.items.length, 2), 5))
-// tablet : at most 3 columns (a 6-cell strip broke words like « Anomali-es » at 768 px)
-const colsMd = computed(() => (cols.value > 4 ? 3 : cols.value))
+// MF-5 / Leezr 2027 — an OPEN strip : no frame, radius or compartments ; the number first, large, in tabular figures,
+// every number on the same line (row subgrid), the label under it and never cut inside a word ; the grid adapts to the
+// width it gets (auto-fit), `columns` only caps it. Tone colours the number, icons are not drawn (no decoration).
+const cols = computed(() => props.columns || Math.min(Math.max(props.items.length, 2), 6))
 </script>
 
 <template>
   <div
     class="app-stat-strip"
-    :class="{ 'app-stat-strip--selectable': selectable, 'app-stat-strip--wrap-md': cols > 4 }"
-    :style="{ '--app-stat-cols': cols, '--app-stat-cols-md': colsMd }"
+    :class="{ 'app-stat-strip--selectable': selectable }"
+    :style="{ '--app-stat-cols': cols }"
     :role="selectable ? 'toolbar' : undefined"
     :aria-label="ariaLabel || undefined"
   >
@@ -42,13 +43,20 @@ const colsMd = computed(() => (cols.value > 4 ? 3 : cols.value))
       :data-test="s.dataTest || `stat-${s.key}`"
       @click="selectable && emit('select', s.key)"
     >
+      <VSkeletonLoader
+        v-if="loading"
+        type="text"
+        width="56"
+        class="app-stat-strip__skeleton"
+      />
+      <div
+        v-else
+        class="app-stat-strip__value"
+        :class="s.tone && s.tone !== 'muted' && s.toneValue !== false ? `app-stat-strip__value--${s.tone}` : ''"
+      >
+        {{ s.value }}
+      </div>
       <div class="app-stat-strip__label">
-        <VIcon
-          v-if="s.icon"
-          :icon="s.icon"
-          size="16"
-          :class="`app-stat-strip__icon--${s.tone || 'muted'}`"
-        />
         <span
           class="app-stat-strip__text"
           :data-testid="s.testid"
@@ -59,67 +67,109 @@ const colsMd = computed(() => (cols.value > 4 ? 3 : cols.value))
           :label="s.label"
         />
       </div>
-      <VSkeletonLoader
-        v-if="loading"
-        type="text"
-        width="48"
-        class="app-stat-strip__skeleton"
-      />
       <div
-        v-else
-        class="app-stat-strip__value"
-        :class="s.tone && s.tone !== 'muted' && s.toneValue !== false ? `text-${s.tone}` : ''"
+        class="app-stat-strip__sub"
+        :class="s.subTone ? `text-${s.subTone}` : ''"
       >
-        {{ s.value }}<span
-          v-if="s.sub"
-          class="app-stat-strip__sub"
-          :class="s.subTone ? `text-${s.subTone}` : ''"
-        > · {{ s.sub }}</span>
+        {{ s.sub || '' }}
       </div>
     </component>
   </div>
 </template>
 
 <style scoped>
+/* open surface ; the strip takes the width it is given and decides its columns from it */
 .app-stat-strip {
-  display: grid; grid-template-columns: repeat(var(--app-stat-cols, 4), minmax(0, 1fr));
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); border-radius: 10px;
-  background: rgb(var(--v-theme-surface)); overflow: hidden;
+  display: grid;
+  gap: 0 clamp(1rem, 3vw, 2.5rem);
+  grid-auto-rows: auto;
+  grid-template-columns: repeat(auto-fit, minmax(max(8.5rem, calc((100% - (var(--app-stat-cols) - 1) * 2.5rem) / var(--app-stat-cols))), 1fr));
+  inline-size: 100%;
 }
-.app-stat-strip__cell { padding: 14px 18px; min-inline-size: 0; }
-.app-stat-strip__cell + .app-stat-strip__cell { border-inline-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
-/* ADR-862 (A3) — the label wraps whenever ITS cell is too narrow (tablet with 5 cells, side panel, phone), never
-   « Taux de conf… » : the cell width decides, not a viewport breakpoint. Words break only when a single word is wider. */
-.app-stat-strip__label { display: flex; align-items: flex-start; gap: 6px; font-size: 0.8125rem; line-height: 1.3; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
-.app-stat-strip__text { min-inline-size: 0; overflow-wrap: break-word; }
-.app-stat-strip__label :deep(.v-icon) { margin-block-start: 1px; flex-shrink: 0; }
-.app-stat-strip__value { margin-block-start: 4px; font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
-.app-stat-strip__sub { font-size: 0.8125rem; font-weight: 500; }
-.app-stat-strip__skeleton { margin-block-start: 4px; background: transparent; }
-.app-stat-strip__icon--muted { color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity)); }
-.app-stat-strip__icon--success { color: rgb(var(--v-theme-success)); }
-.app-stat-strip__icon--warning { color: rgb(var(--v-theme-warning)); }
-.app-stat-strip__icon--info { color: rgb(var(--v-theme-info)); }
-.app-stat-strip__icon--error { color: rgb(var(--v-theme-error)); }
-.app-stat-strip__icon--primary { color: rgb(var(--v-theme-primary)); }
-/* selectable : one button per cell ; the active filter carries the primary accent */
-.app-stat-strip--selectable .app-stat-strip__cell { border-block: 0; border-inline-end: 0; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background-color .15s; }
-.app-stat-strip--selectable .app-stat-strip__cell:first-child { border-inline-start: 0; }
-.app-stat-strip--selectable .app-stat-strip__cell:hover { background: rgba(var(--v-theme-on-surface), var(--v-hover-opacity)); }
-.app-stat-strip--selectable .app-stat-strip__cell:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; }
-.app-stat-strip--selectable .app-stat-strip__cell.app-stat-strip__cell--active { background: rgba(var(--v-theme-primary), var(--v-activated-opacity)); box-shadow: inset 0 -2px 0 rgb(var(--v-theme-primary)); }
-@media (min-width: 600px) and (max-width: 959px) {
-  .app-stat-strip { grid-template-columns: repeat(var(--app-stat-cols-md, 3), minmax(0, 1fr)); }
-  .app-stat-strip--wrap-md .app-stat-strip__cell:nth-child(3n+1) { border-inline-start: 0; }
-  .app-stat-strip--wrap-md .app-stat-strip__cell:nth-child(n+4) { border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
+
+/* each cell spans three shared rows : every number on one line, every label on the next */
+.app-stat-strip__cell {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: auto auto auto;
+  grid-template-rows: subgrid;
+  align-content: start;
+  min-inline-size: 0;
+  padding-block: 0.5rem;
+  row-gap: 0.25rem;
 }
-@media (max-width: 599px) {
-  .app-stat-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .app-stat-strip .app-stat-strip__cell:nth-child(odd) { border-inline-start: 0; }
-  .app-stat-strip__cell:nth-child(n+3) { border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
-  .app-stat-strip--selectable .app-stat-strip__cell:nth-child(n+3) { border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
-  .app-stat-strip__cell { padding: 12px 14px; }
-  /* an odd last cell spans the row (no lone half-cell) */
-  .app-stat-strip__cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+.app-stat-strip__value {
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.875rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.app-stat-strip__value--success { color: rgb(var(--v-theme-success)); }
+.app-stat-strip__value--warning { color: rgb(var(--v-theme-warning)); }
+.app-stat-strip__value--info { color: rgb(var(--v-theme-info)); }
+.app-stat-strip__value--error { color: rgb(var(--v-theme-error)); }
+.app-stat-strip__value--primary { color: rgb(var(--v-theme-primary)); }
+
+/* never « Recommanda-tions » : words stay whole, lines balance */
+.app-stat-strip__label {
+  display: flex;
+  align-items: baseline;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  gap: 0.375rem;
+  hyphens: manual;
+  line-height: 1.35;
+  overflow-wrap: normal;
+  text-wrap: balance;
+  word-break: normal;
+}
+
+.app-stat-strip__text { min-inline-size: 0; }
+
+.app-stat-strip__sub {
+  color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.app-stat-strip__sub:empty { display: none; }
+.app-stat-strip__skeleton { background: transparent; block-size: 2rem; }
+
+/* selectable : the cells are buttons ; the active filter is underlined under its number */
+.app-stat-strip--selectable .app-stat-strip__cell {
+  border: 0;
+  border-radius: 6px;
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+  transition: background-color 0.15s;
+}
+
+.app-stat-strip--selectable .app-stat-strip__cell:hover { background: rgba(var(--v-theme-on-surface), 0.04); }
+.app-stat-strip--selectable .app-stat-strip__cell:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 0; }
+.app-stat-strip--selectable .app-stat-strip__cell:active { transform: scale(0.98); }
+
+.app-stat-strip--selectable .app-stat-strip__cell--active .app-stat-strip__value {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--v-theme-primary));
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+.app-stat-strip--selectable .app-stat-strip__cell--active .app-stat-strip__label { color: rgb(var(--v-theme-primary)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-stat-strip--selectable .app-stat-strip__cell { transition: none; }
+  .app-stat-strip--selectable .app-stat-strip__cell:active { transform: none; }
 }
 </style>
