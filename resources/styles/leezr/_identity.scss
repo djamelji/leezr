@@ -333,3 +333,51 @@ html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact
     transition: none;
   }
 }
+
+// ── Open surfaces (MF-5, owner 2026-12-15 : no « card everywhere ») ─────────
+// .lz-rows > .lz-row : a list straight on the page, rows separated by hairlines, the whole row is ONE native button
+// or link (keyboard + screen readers), hover / press / focus feedback (Modern Web Guidance : natural interactions).
+.lz-rows { display: flex; flex-direction: column; border-block-start: 1px solid var(--lz-hairline); }
+.lz-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  inline-size: 100%;
+  padding: 0.875rem 0.5rem;
+  border: 0;
+  border-block-end: 1px solid var(--lz-hairline);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease-out, scale 150ms ease-out;
+
+  &:hover { background: var(--lz-hover); }
+  &:active { scale: 0.995; }
+  &:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: -2px; border-radius: 4px; }
+  &[aria-current='true'] { background: var(--lz-tint); }
+}
+.lz-row__main { min-inline-size: 0; }
+.lz-row__title { display: block; font-weight: 550; line-height: 1.4; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); overflow-wrap: anywhere; }
+.lz-row__sub { display: block; margin-block-start: 0.125rem; font-size: 0.8125rem; line-height: 1.4; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.lz-row__meta { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.375rem; font-size: 0.8125rem; }
+.lz-row__go { color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity)); }
+.lz-row--static { cursor: default; &:hover { background: transparent; } &:active { scale: none; } }
+.lz-empty-line { padding: 1rem 0.5rem; font-size: 0.875rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+
+// a quiet label (instead of a coloured chip) for secondary facts in a row or a sheet
+.lz-tag {
+  display: inline-flex; align-items: center; gap: 0.25rem;
+  padding: 0.125rem 0.5rem; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 500; line-height: 1.5; white-space: nowrap;
+  background: var(--lz-band); color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  &--accent { background: var(--lz-tint); color: rgb(var(--v-theme-primary)); }
+  &--warn { background: rgba(var(--v-theme-warning), 0.14); color: rgb(var(--v-theme-warning)); }
+}
+
+// a sheet's block : an overline-free label, content, a hairline between blocks
+.lz-block { padding-block: 1.25rem; border-block-end: 1px solid var(--lz-hairline); &:first-child { padding-block-start: 0.25rem; } &:last-child { border-block-end: 0; } }
+.lz-block__label { margin: 0 0 0.5rem; font-size: 0.8125rem; font-weight: 600; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }

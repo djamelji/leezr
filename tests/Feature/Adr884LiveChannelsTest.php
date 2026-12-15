@@ -41,20 +41,15 @@ class Adr884LiveChannelsTest extends TestCase
         return $u;
     }
 
-    public function test_config_lists_only_existing_permission_channels_the_member_holds(): void
+    public function test_config_lists_no_permission_channel_any_more(): void
     {
         $owner = User::factory()->create();
         $this->c->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
         $cfg = $this->actingAs($owner)->withHeaders(['X-Company-Id' => $this->c->id])->getJson('/api/live/config')->assertOk()->json();
-        $this->assertSame(LiveAudience::BROADCAST_PERMISSIONS, $cfg['permission_channels'], 'the owner joins the few channels that exist, not one per permission');
-
-        $this->flushHeaders();
-        $plain = $this->member(['workforce.view']);
-        $cfg = $this->actingAs($plain)->withHeaders(['X-Company-Id' => $this->c->id])->getJson('/api/live/config')->assertOk()->json();
-        $this->assertSame(['workforce.view'], $cfg['permission_channels']);
+        $this->assertSame([], $cfg['permission_channels'], 'MF-5 : no channel authorised once for a permission that can be lost');
     }
 
-    public function test_an_unlisted_permission_audience_goes_to_the_user_channels_of_its_holders(): void
+    public function test_a_permission_audience_goes_to_the_user_channels_of_its_current_holders_only(): void
     {
         $holder = $this->member(['workforce.planning_view']);
         $other = $this->member(['workforce.view']);
@@ -65,6 +60,12 @@ class Adr884LiveChannelsTest extends TestCase
         $this->assertNotContains("user.{$other->id}", $channels);
 
         $listed = new DomainEvent(['company_id' => $this->c->id, 'audience' => ['permission' => 'workforce.view']]);
-        $this->assertSame(["company.{$this->c->id}.p.workforce_view"], app(LiveAudience::class)->channels($listed));
+        $this->assertContains("user.{$other->id}", app(LiveAudience::class)->channels($listed));
+
+        // the right is lost (individual restriction) : the very next event no longer reaches him, whatever his client does
+        $m = $this->c->memberships()->where('user_id', $other->id)->first();
+        \App\Company\RBAC\MembershipPermissionAdjustment::create(['company_id' => $this->c->id, 'membership_id' => $m->id,
+            'permission_key' => 'workforce.view', 'effect' => 'restrict', 'starts_at' => now()->subMinute()]);
+        $this->assertNotContains("user.{$other->id}", app(LiveAudience::class)->channels($listed));
     }
 }

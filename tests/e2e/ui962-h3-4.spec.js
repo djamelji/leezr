@@ -102,9 +102,8 @@ for (const device of ['desktop', 'mobile']) {
     await entry.click()
     await page.waitForURL(/\/company\/roles(\?|$)/, { timeout: 30000 })
     await page.locator('[data-test="roles-view"]').waitFor({ timeout: 30000 })
-    await page.locator('[data-test="roles-view-roles"]').click()
-    await page.waitForTimeout(2000)
-    seen.roles_rows = await page.locator('tbody tr:visible, .v-list-item:visible').count()
+    await page.locator('[data-test="role-space-jobs"]').waitFor({ timeout: 30000 }) // MF-5 : one list, no « par rôle » tab
+    seen.roles_rows = await page.locator('.lz-row:visible').count()
     await page.screenshot({ path: `docs/bmad/ui962-h3/h3-4-roles-${device}.png` })
     for (const old of ['/company/people/roles?module=workforce', '/company/people?tab=roles']) {
       await page.goto(old, { waitUntil: 'load' })

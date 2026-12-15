@@ -23,8 +23,15 @@ final class LiveAudience
      * ADR-884 — permissions that have their own broadcast channel (`company.{id}.p.{perm}`). A client subscribes only to
      * these (one auth request each) instead of one channel per permission it holds (~60 for an owner). An unscoped
      * permission audience that is NOT listed here is delivered on the user channels of its holders (never lost).
+     *
+     * MF-5 — none any more : a channel is authorised ONCE, at subscription, so a member who later lost the permission
+     * (role change, individual restriction, expiry, suspension) would keep receiving it unless HIS client let go. A
+     * permission audience is now resolved from real rights at EVERY event and delivered on its holders' user channels :
+     * revocation never depends on the client's cooperation.
+     *
+     * @var list<string>
      */
-    public const BROADCAST_PERMISSIONS = ['workforce.view', 'integrations.manage'];
+    public const BROADCAST_PERMISSIONS = [];
 
     public static function registerScope(string $scope, callable $resolver): void
     {

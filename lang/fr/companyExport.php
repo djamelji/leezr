@@ -82,7 +82,8 @@ return [
         // P1c-4 (ADR-966.30)
         'references_market' => 'Marché de l\'entreprise (référentiel)', 'references_legal_status' => 'Statut juridique de l\'entreprise (référentiel)', 'references_plans' => 'Plans des abonnements de l\'entreprise (référentiel)', 'payslip_publications' => 'Bulletins publiés (métadonnées)', 'organisation_company_convention' => 'Convention collective de l\'entreprise', 'time_presence_justifications' => 'Justificatifs des incidents de présence', 'time_day_lines' => 'Lignes journalières calculées', 'planning_shifts' => 'Créneaux planifiés (détail complet)',
         'company' => "Identité, adresse, offre et modules actifs de l'entreprise",
-        'members' => 'Utilisateurs rattachés et leur accès', 'access_exceptions' => 'Exceptions individuelles aux droits des rôles (autorisées, restreintes, temporaires) et leur historique', 'employees' => 'Collaborateurs (fiche RH sans rémunération ni identifiant national)',
+        'members' => 'Utilisateurs rattachés et leur accès', 'job_access' => 'Accès principal de chaque poste',
+    'access_exceptions' => 'Exceptions individuelles aux droits des rôles (autorisées, restreintes, temporaires) et leur historique', 'employees' => 'Collaborateurs (fiche RH sans rémunération ni identifiant national)',
         'contracts' => 'Contrats de travail (métadonnées ; les documents signés sont dans documents/)', 'shipments' => 'Expéditions et livraisons',
         'invoices' => 'Factures émises par Leezr', 'subscriptions' => 'Historique des abonnements', 'audit' => "Journal d'audit de l'entreprise",
         'documents' => 'Index des documents (inclus, manquants ou hors budget de taille)',

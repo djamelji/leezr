@@ -168,6 +168,9 @@ class OrganizationPresetService
             $summary = ['has_preset' => true, 'preset_key' => $preset->key, 'preset_version' => $preset->version,
                 'created' => $created, 'skipped' => $skipped, 'conflicts' => $conflicts];
 
+            // MF-5 — each job gets the main access its trade recommends (changes nobody's access)
+            \App\Modules\Workforce\Roles\CompanyRoleSpace::linkMissing($company);
+
             OrganizationPresetApplication::create([
                 'company_id' => $company->id, 'preset_key' => $preset->key, 'preset_version' => $preset->version,
                 'applied_by' => $appliedBy, 'summary' => $summary,

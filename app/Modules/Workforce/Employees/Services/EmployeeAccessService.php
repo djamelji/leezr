@@ -68,6 +68,7 @@ class EmployeeAccessService
             'suspended_at' => $membership?->suspended_at?->toIso8601String(),
             'suspension_reason' => $membership?->suspension_reason,
             'role' => $membership?->company_role_id,
+            'suggested_role' => $membership ? null : $this->defaultAccessFor($company, $employee)?->id, // MF-5 : the job's main access
             'is_admin' => (bool) $membership?->isAdmin(),
             'is_owner' => (bool) $membership?->isOwner(),
             'assignable_roles' => CompanyRole::where('company_id', $company->id)
@@ -218,7 +219,7 @@ class EmployeeAccessService
         // uniformisation aveugle.
         $role = $companyRoleId
             ? CompanyRole::where('company_id', $company->id)->where('id', $companyRoleId)->first()
-            : CompanyRole::defaultAccess($company->id); // ADR-962.67 : the explicit basic access role, never the first non-admin one
+            : $this->defaultAccessFor($company, $employee);
         if (! $role) {
             throw ValidationException::withMessages(['role' => $companyRoleId
                 ? 'Rôle introuvable dans cette entreprise.'
@@ -289,6 +290,17 @@ class EmployeeAccessService
      * passe) ou compte invité sans mot de passe. L'autorité `MembershipInvitation` enregistre l'issue RÉELLE
      * de l'envoi (M7 LOT 3) — exposée dans `status().invitation`.
      */
+    /**
+     * MF-5 — the default access of a new account : the main access of the person's job (never an administrative one
+     * without an explicit choice), else the company's basic access (ADR-962.67).
+     */
+    public function defaultAccessFor(Company $company, Employee $employee): ?CompanyRole
+    {
+        $main = \App\Modules\Workforce\Roles\CompanyRoleSpace::mainAccessOf($company, $employee->job_role_id);
+
+        return $main && ! $main->is_administrative ? $main : CompanyRole::defaultAccess($company->id);
+    }
+
     public function resendInvitation(Company $company, Employee $employee): array
     {
         $membership = $employee->user_id

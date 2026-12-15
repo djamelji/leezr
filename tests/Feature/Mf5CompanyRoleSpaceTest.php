@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Company\RBAC\CompanyPermission;
+use App\Company\RBAC\CompanyRole;
+use App\Core\Models\Company;
+use App\Core\Models\Membership;
+use App\Core\Models\User;
+use App\Core\Workforce\Employee;
+use App\Core\Workforce\JobRole;
+use App\Core\Workforce\JobRoleAccess;
+use App\Modules\Workforce\Employees\Services\EmployeeAccessService;
+use App\Modules\Workforce\Roles\CompanyRoleSpace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\ActivatesCompanyModules;
+use Tests\Support\SetsUpCompanyRbac;
+use Tests\TestCase;
+
+/**
+ * MF-5 — the company's ONE « Rôles » space : a job and its MAIN access. Linking never changes anyone's access ;
+ * customising an access shared by several jobs works on a copy for this job, the other jobs keep theirs ; a new
+ * account gets its job's main access by default (never an administrative one without an explicit choice).
+ */
+class Mf5CompanyRoleSpaceTest extends TestCase
+{
+    use ActivatesCompanyModules, RefreshDatabase, SetsUpCompanyRbac;
+
+    private Company $company;
+
+    private User $owner;
+
+    private CompanyRole $driver;
+
+    private CompanyRole $office;
+
+    private JobRole $livreur;
+
+    private JobRole $chauffeur;
+
+    private JobRole $accueil;
+
+    /** @var array<int, User> */
+    private array $drivers = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(\Database\Seeders\PlatformSeeder::class);
+        $this->company = Company::create(['name' => 'MF5 roles', 'slug' => 'mf5-roles-'.uniqid(), 'jobdomain_key' => 'logistique']);
+        $this->activateCompanyModules($this->company);
+        $this->setUpCompanyRbac($this->company);
+        $this->owner = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $this->owner->id, 'role' => 'owner']);
+
+        $this->driver = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'driver_x', 'name' => 'Chauffeur', 'is_administrative' => false]);
+        $this->driver->syncPermissionsSafe(CompanyPermission::whereIn('key', ['members.view', 'documents.view'])->pluck('id')->all());
+        $this->office = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'office_x', 'name' => 'Bureau', 'is_administrative' => true]);
+        $this->office->syncPermissionsSafe(CompanyPermission::whereIn('key', ['members.view', 'roles.view'])->pluck('id')->all());
+
+        $this->livreur = JobRole::create(['company_id' => $this->company->id, 'title' => 'Livreur', 'metadata' => ['access_role' => 'driver_x']]);
+        $this->chauffeur = JobRole::create(['company_id' => $this->company->id, 'title' => 'Chauffeur PL']);
+        $this->accueil = JobRole::create(['company_id' => $this->company->id, 'title' => 'Accueil']);
+
+        foreach ([[$this->livreur, $this->driver], [$this->chauffeur, $this->driver], [$this->chauffeur, $this->driver], [$this->chauffeur, $this->office]] as $i => [$job, $role]) {
+            $u = User::factory()->create();
+            $this->company->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $role->id]);
+            Employee::create(['company_id' => $this->company->id, 'user_id' => $u->id, 'first_name' => 'P'.$i, 'last_name' => 'Test', 'status' => 'active', 'hire_date' => now(), 'job_role_id' => $job->id]);
+            $this->drivers[] = $u;
+        }
+    }
+
+    private function as(User $u)
+    {
+        $this->app['auth']->forgetGuards();
+
+        return $this->actingAs($u)->withHeaders(['X-Company-Id' => $this->company->id]);
+    }
+
+    /** @return array<int, list<string>> user id → sorted effective permissions */
+    private function effective(): array
+    {
+        return Membership::where('company_id', $this->company->id)->get()
+            ->mapWithKeys(fn ($m) => [$m->user_id => collect($m->fresh()->effectivePermissionKeys())->sort()->values()->all()])->all();
+    }
+
+    public function test_linking_proposes_the_trade_access_then_the_majority_and_changes_nobody(): void
+    {
+        $before = $this->effective();
+        $links = CompanyRoleSpace::linkMissing($this->company);
+
+        $this->assertEqualsCanonicalizing([
+            ['job_role_id' => $this->livreur->id, 'company_role_id' => $this->driver->id, 'source' => 'recommended'],
+        ], $links, 'only the trade recommendation is linked automatically');
+        $this->assertSame([], CompanyRoleSpace::linkMissing($this->company), 'idempotent');
+        $this->assertSame($before, $this->effective(), 'effective permissions identical for every user');
+
+        // what most of its people hold (2 of 3) is PROPOSED on the sheet, then confirmed by a person
+        $this->assertSame($this->driver->id, $this->as($this->owner)->getJson("/api/company/role-space/jobs/{$this->chauffeur->id}")->json('proposal.id'));
+        $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->chauffeur->id}/access", ['company_role_id' => $this->driver->id])->assertOk();
+        $this->assertSame($before, $this->effective());
+
+        $list = $this->as($this->owner)->getJson('/api/company/role-space')->assertOk()->json();
+        $row = collect($list['professional'])->firstWhere('id', $this->chauffeur->id);
+        $this->assertSame('Chauffeur', $row['access']['name']);
+        $this->assertTrue($row['access']['shared']);
+        $this->assertSame(1, $row['different_access'], 'the one with another access is shown, not changed');
+        $this->assertContains('Bureau', collect($list['access_only'])->pluck('title')->all(), 'an access held without a job');
+
+        $sheet = $this->as($this->owner)->getJson("/api/company/role-space/jobs/{$this->chauffeur->id}")->assertOk()->json();
+        $this->assertSame(['Livreur'], $sheet['access']['shared_with']);
+        $this->assertCount(3, $sheet['people']);
+        $this->assertSame(1, collect($sheet['people'])->where('differs', true)->count());
+    }
+
+    public function test_separating_a_shared_access_customises_this_job_only(): void
+    {
+        CompanyRoleSpace::linkMissing($this->company);
+        $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->chauffeur->id}/access", ['company_role_id' => $this->driver->id])->assertOk();
+        $before = $this->effective();
+
+        $r = $this->as($this->owner)->postJson("/api/company/role-space/jobs/{$this->chauffeur->id}/separate")->assertOk()->json();
+        $this->assertSame(2, $r['moved']);
+        $copyId = $r['access']['id'];
+        $this->assertNotSame($this->driver->id, $copyId);
+        $this->assertSame([], $r['access']['shared_with']);
+        $this->assertSame($before, $this->effective(), 'same rights at the moment of the copy');
+
+        // editing the copy changes the chauffeurs, never the livreur
+        CompanyRole::find($copyId)->syncPermissionsSafe(CompanyPermission::whereIn('key', ['members.view'])->pluck('id')->all());
+        $this->assertTrue($this->drivers[0]->fresh()->hasCompanyPermission($this->company, 'documents.view'), 'livreur unchanged');
+        $this->assertFalse($this->drivers[1]->fresh()->hasCompanyPermission($this->company, 'documents.view'), 'chauffeur customised');
+        $this->assertSame($this->driver->id, JobRoleAccess::where('job_role_id', $this->livreur->id)->value('company_role_id'));
+    }
+
+    public function test_choosing_a_main_access_is_reserved_and_drives_only_new_accounts(): void
+    {
+        CompanyRoleSpace::linkMissing($this->company);
+        $before = $this->effective();
+
+        $plain = $this->drivers[0];
+        $this->as($plain)->putJson("/api/company/role-space/jobs/{$this->accueil->id}/access", ['company_role_id' => $this->driver->id])->assertForbidden();
+        $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->accueil->id}/access", ['company_role_id' => $this->driver->id])->assertOk()
+            ->assertJsonPath('access.source', 'chosen');
+        $this->assertSame($before, $this->effective());
+
+        $svc = app(EmployeeAccessService::class);
+        $new = Employee::create(['company_id' => $this->company->id, 'first_name' => 'New', 'last_name' => 'Hire', 'status' => 'active', 'hire_date' => now(), 'job_role_id' => $this->accueil->id]);
+        $this->assertSame($this->driver->id, $svc->defaultAccessFor($this->company, $new)?->id, 'the job\'s main access');
+
+        // an administrative main access is never given by default
+        $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->accueil->id}/access", ['company_role_id' => $this->office->id])->assertOk();
+        $this->assertNotSame($this->office->id, $svc->defaultAccessFor($this->company, $new)?->id);
+
+        // another tenant's job or role : not found
+        $other = Company::create(['name' => 'Other', 'slug' => 'other-'.uniqid(), 'jobdomain_key' => 'logistique']);
+        $foreignJob = JobRole::withoutCompanyScope()->create(['company_id' => $other->id, 'title' => 'X']);
+        $this->as($this->owner)->getJson("/api/company/role-space/jobs/{$foreignJob->id}")->assertNotFound();
+    }
+}

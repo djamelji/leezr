@@ -237,7 +237,7 @@
     }
   },
   "roles": {
-    "pageSubtitle": "Qui peut faire quoi dans votre entreprise : par capacité pour aller vite, par rôle pour le détail.",
+    "pageSubtitle": "Chaque rôle de l'entreprise : son accès, ce qu'il demande et les personnes concernées.",
     "owner": "Propriétaire",
     "employee": "Employé",
     "title": "Rôles de l'entreprise",
@@ -22314,5 +22314,52 @@
       "intro": "Modèles propres à ce métier et modèles communs réutilisables. Un modèle commun modifié s'applique à tous les métiers qui l'utilisent."
     },
     "toPublish": "À publier"
+  },
+  "roleSpace": {
+    "search": "Rechercher un rôle",
+    "byFeature": "Droits par fonctionnalité",
+    "professional": "Rôles métier",
+    "professionalOne": "Rôle métier",
+    "accessOnly": "Accès sans poste",
+    "accessOnlyOne": "Accès sans poste",
+    "administrative": "Administratif",
+    "people": "{n} personne(s)",
+    "rights": "{n} droit(s)",
+    "differentAccess": "{n} avec un autre accès",
+    "noAccess": "Accès à choisir",
+    "noneFound": "Aucun rôle",
+    "linked": "Accès principal enregistré. L'accès actuel des personnes ne change pas.",
+    "separated": "Accès séparé pour ce rôle ({n} personne(s), mêmes droits).",
+    "source": {
+      "recommended": "recommandé par le métier",
+      "observed": "celui de la majorité de ses personnes",
+      "chosen": "choisi par l'entreprise"
+    },
+    "sheet": {
+      "access": "Accès principal",
+      "asks": "Informations et documents demandés",
+      "contract": "Contrat type",
+      "people": "Personnes ({n})"
+    },
+    "sharedWith": "Partagé avec : {jobs}",
+    "sharedPeople": "Aussi utilisé par {n} autre(s) personne(s)",
+    "customise": "Personnaliser les droits",
+    "separate": "Séparer pour ce rôle",
+    "separateHint": "Pour personnaliser cet accès sans changer les autres, séparez-le : une copie avec les mêmes droits devient l'accès de ce rôle.",
+    "change": "Changer d'accès",
+    "proposal": "Accès proposé : {name}",
+    "noAccessYet": "Aucun accès principal",
+    "useProposal": "Utiliser cet accès",
+    "choose": "Choisir un accès",
+    "edit": "Modifier",
+    "asksNothing": "Rien de particulier",
+    "personalised": "Personnalisé",
+    "open": "Ouvrir",
+    "noContract": "Aucun contrat type pour ce rôle",
+    "owner": "Propriétaire",
+    "noAccount": "Sans compte",
+    "differs": "Autre accès",
+    "exceptions": "{n} exception(s)",
+    "nobody": "Personne pour l'instant"
   }
 }

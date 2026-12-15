@@ -82,7 +82,8 @@ return [
         // P1c-4 (ADR-966.30)
         'references_market' => 'Company market (reference)', 'references_legal_status' => 'Company legal status (reference)', 'references_plans' => 'Plans of the company subscriptions (reference)', 'payslip_publications' => 'Published payslips (metadata)', 'organisation_company_convention' => 'Company collective agreement', 'time_presence_justifications' => 'Presence incident justifications', 'time_day_lines' => 'Computed day lines', 'planning_shifts' => 'Planned shifts (full detail)',
         'company' => 'Company identity, address, plan and active modules',
-        'members' => 'Users attached and their access', 'access_exceptions' => 'Individual exceptions to role rights (granted, restricted, temporary) and their history', 'employees' => 'Employees (HR record without pay or national identifier)',
+        'members' => 'Users attached and their access', 'job_access' => 'Main access of each job',
+    'access_exceptions' => 'Individual exceptions to role rights (granted, restricted, temporary) and their history', 'employees' => 'Employees (HR record without pay or national identifier)',
         'contracts' => 'Employment contracts (metadata; signed documents are in documents/)', 'shipments' => 'Shipments and deliveries',
         'invoices' => 'Invoices issued by Leezr', 'subscriptions' => 'Subscription history', 'audit' => 'Company audit log',
         'documents' => 'Document index (included, missing or beyond the size budget)',

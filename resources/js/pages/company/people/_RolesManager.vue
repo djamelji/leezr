@@ -10,6 +10,10 @@ import PermissionMatrix from '@/pages/shared/_PermissionMatrix.vue'
 // ADR-766 → ADR-962.28 (C-026/C-029) — the RBAC manager (« par rôle » view), a sub-component of the ONE roles
 // destination `/company/roles` (Réglages › Accès › Rôles & autorisations), mounted by `_RolesSpace.vue`.
 
+// MF-5 — with `roleId`, only the editor of that access is shown (opened from a role sheet of the Rôles space)
+const props = defineProps({ roleId: { type: Number, default: null } })
+const emit = defineEmits(['close', 'saved'])
+
 const { t } = useI18n()
 const auth = useAuthStore()
 const { can } = useCan() // ADR-808.1 (permissions effectives, propriétaire inclus)
@@ -42,7 +46,14 @@ onMounted(async () => {
   finally {
     isLoading.value = false
   }
+  if (props.roleId) {
+    const role = settingsStore.roles.find(r => r.id === props.roleId)
+    if (role) await openEditDrawer(role)
+    else emit('close')
+  }
 })
+
+watch(isDrawerOpen, open => { if (!open && props.roleId) emit('close') })
 
 // Strip sensitive permissions when switching to Operational
 watch(() => drawerForm.value.is_administrative, newVal => {
@@ -173,6 +184,7 @@ const handleDrawerSubmit = async () => {
 
       toast(data.message, 'success')
     }
+    emit('saved')
     isDrawerOpen.value = false
   }
   catch (error) {
@@ -185,10 +197,12 @@ const handleDrawerSubmit = async () => {
 
 // ADR-808.1 — confirme les droits en attente du rôle (mécanisme existant : politique de délégation serveur)
 const confirmingPending = ref(false)
+
 const confirmPending = async role => {
   confirmingPending.value = true
   try {
     const r = await $api(`/company/roles/${role.id}/confirm-pending`, { method: 'POST', body: {} })
+
     editingRole.value = { ...role, pending_permissions: r.pending_permissions || [] }
     await settingsStore.fetchCompanyRoles()
     toast(r.refused?.length ? t('roles.pendingPartly') : t('roles.pendingConfirmed'), r.refused?.length ? 'warning' : 'success')
@@ -207,6 +221,7 @@ const deleteRole = async role => {
     cancelTitle: t('common.actionCancelled'),
     cancelMsg: t('common.operationCancelled'),
   })
+
   if (!ok)
     return
 
@@ -228,7 +243,7 @@ const deleteRole = async role => {
 
 <template>
   <div>
-    <VCard>
+    <VCard v-if="!roleId">
       <VCardTitle class="d-flex align-center">
         <VIcon
           icon="tabler-shield-lock"
@@ -315,8 +330,8 @@ const deleteRole = async role => {
         <template #item.actions="{ item }">
           <div class="d-flex gap-1 justify-center">
             <VBtn
-              :aria-label="$t('common.edit')"
               v-can="'roles.manage'"
+              :aria-label="$t('common.edit')"
               icon
               variant="text"
               size="small"
@@ -332,8 +347,8 @@ const deleteRole = async role => {
               </VTooltip>
             </VBtn>
             <VBtn
-              :aria-label="$t('common.copy')"
               v-can="'roles.manage'"
+              :aria-label="$t('common.copy')"
               icon
               variant="text"
               size="small"
@@ -349,10 +364,10 @@ const deleteRole = async role => {
               </VTooltip>
             </VBtn>
             <VBtn
-              :aria-label="$t('common.delete')"
-              :title="$t('common.delete')"
               v-if="!item.is_system"
               v-can="'roles.manage'"
+              :aria-label="$t('common.delete')"
+              :title="$t('common.delete')"
               icon
               variant="text"
               size="small"

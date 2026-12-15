@@ -259,6 +259,13 @@ Route::middleware('company.access:use-module,core.roles')->group(function () {
         ->middleware('company.access:use-permission,roles.view');
     Route::get('/company/permissions', [CompanyRoleController::class, 'permissionCatalog'])
         ->middleware('company.access:use-permission,roles.view');
+    // MF-5 — the ONE « Rôles » space (jobs with their main access + accesses held without a job)
+    $space = \App\Modules\Workforce\Roles\Http\CompanyRoleSpaceController::class;
+    Route::get('/company/role-space', [$space, 'index'])->middleware('company.access:use-permission,roles.view');
+    Route::get('/company/role-space/jobs/{id}', [$space, 'job'])->whereNumber('id')->middleware('company.access:use-permission,roles.view');
+    Route::get('/company/role-space/accesses/{id}', [$space, 'access'])->whereNumber('id')->middleware('company.access:use-permission,roles.view');
+    Route::put('/company/role-space/jobs/{id}/access', [$space, 'link'])->whereNumber('id')->middleware('company.access:use-permission,roles.manage');
+    Route::post('/company/role-space/jobs/{id}/separate', [$space, 'separate'])->whereNumber('id')->middleware('company.access:use-permission,roles.manage');
     Route::post('/company/roles', [CompanyRoleController::class, 'store'])
         ->middleware('company.access:use-permission,roles.manage');
     Route::put('/company/roles/{id}', [CompanyRoleController::class, 'update'])

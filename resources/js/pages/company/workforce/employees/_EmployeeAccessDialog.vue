@@ -9,6 +9,7 @@ const props = defineProps({
   employeeId: { type: [Number, String], required: true },
   employeeEmail: { type: String, default: '' },
 })
+
 const emit = defineEmits(['update:modelValue', 'granted'])
 
 const { t } = useI18n()
@@ -30,7 +31,7 @@ const load = async () => {
   try {
     access.value = unwrap(await store.fetchEmployeeAccess(props.employeeId))
     email.value = access.value.email || props.employeeEmail || ''
-    roleId.value = access.value.assignable_roles?.[0]?.id ?? null
+    roleId.value = access.value.suggested_role ?? access.value.assignable_roles?.[0]?.id ?? null // MF-5 : the job's main access
   } catch (e) { toast(e.response?._data?.message || t('common.error'), 'error') }
   finally { loading.value = false }
 }
@@ -72,6 +73,7 @@ const askConfirm = type => { confirm.value = { open: true, type, reason: '' } }
 
 const runConfirmed = async () => {
   const type = confirm.value.type
+
   acting.value = true
   try {
     if (type === 'suspend') await store.suspendEmployeeAccess(props.employeeId, confirm.value.reason || null)
@@ -97,7 +99,12 @@ const restore = async () => {
 </script>
 
 <template>
-  <VDialog v-model="isOpen" :fullscreen="$vuetify.display.smAndDown" max-width="520" scrollable>
+  <VDialog
+    v-model="isOpen"
+    :fullscreen="$vuetify.display.smAndDown"
+    max-width="520"
+    scrollable
+  >
     <VCard>
       <VCardItem>
         <VCardTitle>{{ t('employeeAccess.title') }}</VCardTitle>
@@ -105,17 +112,37 @@ const restore = async () => {
       </VCardItem>
       <VDivider />
       <VCardText>
-        <div v-if="loading" class="text-center py-6">
-          <VProgressCircular indeterminate color="primary" />
+        <div
+          v-if="loading"
+          class="text-center py-6"
+        >
+          <VProgressCircular
+            indeterminate
+            color="primary"
+          />
         </div>
 
         <template v-else-if="access">
           <!-- ADR-768 : compte pré-existant — invitation EN ATTENTE d'acceptation (aucun accès activé) -->
           <template v-if="state === 'pending_acceptance' || state === 'invitation_expired'">
-            <VAlert type="warning" variant="tonal" density="compact" class="mb-3">
-              <VIcon icon="tabler-hourglass" start size="16" />
+            <VAlert
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mb-3"
+            >
+              <VIcon
+                icon="tabler-hourglass"
+                start
+                size="16"
+              />
               {{ state === 'invitation_expired' ? t('people.access.expiredNotice') : t('people.access.pendingNotice') }}
-              <div v-if="access.invitation?.delivery === 'failed'" class="text-caption mt-1">{{ t('people.access.deliveryFailed') }}</div>
+              <div
+                v-if="access.invitation?.delivery === 'failed'"
+                class="text-caption mt-1"
+              >
+                {{ t('people.access.deliveryFailed') }}
+              </div>
             </VAlert>
             <VBtn
               variant="tonal"
@@ -129,10 +156,24 @@ const restore = async () => {
 
           <!-- ACCÈS SUSPENDU -->
           <template v-else-if="state === 'suspended'">
-            <VAlert type="warning" variant="tonal" density="compact" class="mb-3">
-              <VIcon icon="tabler-lock" start size="16" />
+            <VAlert
+              type="warning"
+              variant="tonal"
+              density="compact"
+              class="mb-3"
+            >
+              <VIcon
+                icon="tabler-lock"
+                start
+                size="16"
+              />
               {{ t('employeeAccess.states.suspended') }}
-              <div v-if="access.suspension_reason" class="text-caption mt-1">{{ access.suspension_reason }}</div>
+              <div
+                v-if="access.suspension_reason"
+                class="text-caption mt-1"
+              >
+                {{ access.suspension_reason }}
+              </div>
             </VAlert>
             <VBtn
               v-if="canRestore"
@@ -149,21 +190,48 @@ const restore = async () => {
           </template>
 
           <!-- Compte CONNECTÉ (1re connexion effectuée) -->
-          <VAlert v-else-if="state === 'connected'" type="success" variant="tonal" density="compact">
-            <VIcon icon="tabler-circle-check" start size="16" />
+          <VAlert
+            v-else-if="state === 'connected'"
+            type="success"
+            variant="tonal"
+            density="compact"
+          >
+            <VIcon
+              icon="tabler-circle-check"
+              start
+              size="16"
+            />
             {{ t('employeeAccess.connected') }}
           </VAlert>
 
           <!-- Compte ACTIVÉ (mot de passe défini, pas encore connecté) -->
-          <VAlert v-else-if="state === 'active'" type="success" variant="tonal" density="compact">
-            <VIcon icon="tabler-circle-check" start size="16" />
+          <VAlert
+            v-else-if="state === 'active'"
+            type="success"
+            variant="tonal"
+            density="compact"
+          >
+            <VIcon
+              icon="tabler-circle-check"
+              start
+              size="16"
+            />
             {{ t('employeeAccess.active') }}
           </VAlert>
 
           <!-- INVITÉ (mot de passe non défini) -->
           <template v-else-if="state === 'invited'">
-            <VAlert type="info" variant="tonal" density="compact" class="mb-3">
-              <VIcon icon="tabler-mail-forward" start size="16" />
+            <VAlert
+              type="info"
+              variant="tonal"
+              density="compact"
+              class="mb-3"
+            >
+              <VIcon
+                icon="tabler-mail-forward"
+                start
+                size="16"
+              />
               {{ t('employeeAccess.invited') }}
             </VAlert>
             <VBtn
@@ -210,7 +278,9 @@ const restore = async () => {
           <!-- Lifecycle sensible : suspendre / révoquer (owner/soi/dernier admin protégés côté serveur) -->
           <template v-if="canSuspend || canRevoke">
             <VDivider class="my-4" />
-            <div class="text-overline mb-2">{{ t('employeeAccess.lifecycle.title') }}</div>
+            <div class="text-overline mb-2">
+              {{ t('employeeAccess.lifecycle.title') }}
+            </div>
             <div class="d-flex flex-wrap gap-2">
               <VBtn
                 v-if="canSuspend"
@@ -244,24 +314,47 @@ const restore = async () => {
       </VCardText>
       <VDivider />
       <VCardText class="d-flex justify-end">
-        <VBtn variant="outlined" color="secondary" @click="isOpen = false">
+        <VBtn
+          variant="outlined"
+          color="secondary"
+          @click="isOpen = false"
+        >
           {{ t('common.close') }}
         </VBtn>
       </VCardText>
     </VCard>
 
     <!-- Confirmation des actions sensibles (avec motif tracé) -->
-    <VDialog v-model="confirm.open" max-width="440">
+    <VDialog
+      v-model="confirm.open"
+      max-width="440"
+    >
       <VCard>
-        <VCardTitle class="text-h6 pa-4">{{ t(`employeeAccess.lifecycle.${confirm.type}Confirm`) }}</VCardTitle>
+        <VCardTitle class="text-h6 pa-4">
+          {{ t(`employeeAccess.lifecycle.${confirm.type}Confirm`) }}
+        </VCardTitle>
         <VCardText>
-          <p class="text-body-2 mb-3">{{ t(`employeeAccess.lifecycle.${confirm.type}ConfirmText`) }}</p>
-          <AppTextField v-model="confirm.reason" :label="t('employeeAccess.lifecycle.reason')" />
+          <p class="text-body-2 mb-3">
+            {{ t(`employeeAccess.lifecycle.${confirm.type}ConfirmText`) }}
+          </p>
+          <AppTextField
+            v-model="confirm.reason"
+            :label="t('employeeAccess.lifecycle.reason')"
+          />
         </VCardText>
         <VCardActions class="pa-4">
           <VSpacer />
-          <VBtn variant="outlined" @click="confirm.open = false">{{ t('common.cancel') }}</VBtn>
-          <VBtn :color="confirm.type === 'revoke' ? 'error' : 'warning'" :loading="acting" @click="runConfirmed">
+          <VBtn
+            variant="outlined"
+            @click="confirm.open = false"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            :color="confirm.type === 'revoke' ? 'error' : 'warning'"
+            :loading="acting"
+            @click="runConfirmed"
+          >
             {{ t('common.confirm') }}
           </VBtn>
         </VCardActions>

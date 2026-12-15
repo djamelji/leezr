@@ -237,7 +237,7 @@
     }
   },
   "roles": {
-    "pageSubtitle": "Who can do what in your company: by capability to go fast, by role for the detail.",
+    "pageSubtitle": "Every role of the company: its access, what it asks for and the people concerned.",
     "owner": "Owner",
     "employee": "Employee",
     "title": "Company Roles",
@@ -22265,5 +22265,52 @@
       "intro": "Templates of this trade and reusable common ones. A changed common template applies to every trade using it."
     },
     "toPublish": "To publish"
+  },
+  "roleSpace": {
+    "search": "Search a role",
+    "byFeature": "Rights by feature",
+    "professional": "Job roles",
+    "professionalOne": "Job role",
+    "accessOnly": "Access without a job",
+    "accessOnlyOne": "Access without a job",
+    "administrative": "Administrative",
+    "people": "{n} person(s)",
+    "rights": "{n} right(s)",
+    "differentAccess": "{n} with another access",
+    "noAccess": "Access to choose",
+    "noneFound": "No role",
+    "linked": "Main access saved. Nobody's current access changes.",
+    "separated": "Access separated for this role ({n} person(s), same rights).",
+    "source": {
+      "recommended": "recommended by the trade",
+      "observed": "held by most of its people",
+      "chosen": "chosen by the company"
+    },
+    "sheet": {
+      "access": "Main access",
+      "asks": "Information and documents asked",
+      "contract": "Contract template",
+      "people": "People ({n})"
+    },
+    "sharedWith": "Shared with: {jobs}",
+    "sharedPeople": "Also used by {n} other person(s)",
+    "customise": "Customise rights",
+    "separate": "Separate for this role",
+    "separateHint": "To customise this access without changing the others, separate it: a copy with the same rights becomes this role's access.",
+    "change": "Change access",
+    "proposal": "Proposed access: {name}",
+    "noAccessYet": "No main access",
+    "useProposal": "Use this access",
+    "choose": "Choose an access",
+    "edit": "Edit",
+    "asksNothing": "Nothing specific",
+    "personalised": "Customised",
+    "open": "Open",
+    "noContract": "No contract template for this role",
+    "owner": "Owner",
+    "noAccount": "No account",
+    "differs": "Other access",
+    "exceptions": "{n} exception(s)",
+    "nobody": "Nobody yet"
   }
 }

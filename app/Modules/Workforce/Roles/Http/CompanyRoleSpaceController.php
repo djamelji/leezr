@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Modules\Workforce\Roles\Http;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Workforce\Roles\CompanyRoleSpace;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/** MF-5 — the company's ONE « Rôles » space : list, role sheets, main access of a job, separating a shared access. */
+class CompanyRoleSpaceController extends Controller
+{
+    public function __construct(private CompanyRoleSpace $space) {}
+
+    public function index(Request $request): JsonResponse
+    {
+        return response()->json($this->space->list($request->attributes->get('company')));
+    }
+
+    public function job(Request $request, int $id): JsonResponse
+    {
+        return response()->json($this->space->jobSheet($request->attributes->get('company'), $id));
+    }
+
+    public function access(Request $request, int $id): JsonResponse
+    {
+        return response()->json($this->space->accessSheet($request->attributes->get('company'), $id));
+    }
+
+    public function link(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate(['company_role_id' => ['required', 'integer']]);
+
+        return response()->json($this->space->link($request->attributes->get('company'), $id, (int) $data['company_role_id'], $request->user()));
+    }
+
+    public function separate(Request $request, int $id): JsonResponse
+    {
+        return response()->json($this->space->separate($request->attributes->get('company'), $id, $request->user()));
+    }
+}

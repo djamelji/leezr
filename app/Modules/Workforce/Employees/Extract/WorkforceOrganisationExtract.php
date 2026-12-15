@@ -66,7 +66,31 @@ final class WorkforceOrganisationExtract
                 'convention_collectives' => array_fill_keys(['id', 'full_name', 'scope_description', 'activity_criteria', 'legal_source_url', 'source_ref', 'version_label', 'effective_from',
                     'effective_until', 'verified_at', 'market_key', 'brochure_number', 'is_active', 'metadata', 'created_at', 'updated_at'], 'public reference catalogue (IDCC and name kept to read the establishment)'),
             ],
-            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink))];
+            produce: fn (Company $c, ExtractSink $sink) => self::produce($c, $sink)),
+            // MF-5 — the main access of each job (canonical company role identity)
+            new DatasetDefinition(key: 'workforce:job_access', scope: 'company', order: 520, format: 'csv', paths: ['workforce/organisation/job-access.csv'],
+                columns: self::JOB_ACCESS_COLUMNS, sensitivity: 'standard', permission: 'roles.view', tables: ['company_job_roles_access'], temporal: null,
+                sourceColumns: ['company_job_roles_access' => ['job_role_id', 'company_role_id', 'source', 'linked_by', 'created_at', 'updated_at']],
+                excludedColumns: ['company_job_roles_access' => self::TENANT + ['id' => 'technical id']],
+                columnTypes: ['job_role_id' => 'integer', 'job_role' => 'text', 'access' => 'code', 'source' => 'enum:recommended|observed|chosen', 'linked_by' => 'email?',
+                    'created_at,updated_at' => 'datetime_utc?'],
+                references: ['workforce/organisation/job-access.csv#job_role_id' => 'workforce/organisation/job_roles.csv#job_role_id', 'workforce/organisation/job-access.csv#access' => 'organisation/roles.csv#key'],
+                produce: fn (Company $c, ExtractSink $sink) => $sink->csv('workforce/organisation/job-access.csv', 'job_access', self::JOB_ACCESS_COLUMNS, self::jobAccess($c))),
+        ];
+    }
+
+    private const JOB_ACCESS_COLUMNS = ['job_role_id', 'job_role', 'access', 'source', 'linked_by', 'created_at', 'updated_at'];
+
+    private static function jobAccess(Company $company): \Generator
+    {
+        $rows = DB::table('company_job_roles_access as a')->join('workforce_job_roles as j', 'j.id', '=', 'a.job_role_id')
+            ->join('company_roles as r', 'r.id', '=', 'a.company_role_id')->leftJoin('users as u', 'u.id', '=', 'a.linked_by')
+            ->where('a.company_id', $company->id)->orderBy('a.job_role_id')
+            ->get(['a.job_role_id', 'j.title', 'r.key', 'a.source', 'u.email', 'a.created_at', 'a.updated_at']);
+        foreach ($rows as $r) {
+            yield ['job_role_id' => $r->job_role_id, 'job_role' => $r->title, 'access' => $r->key, 'source' => $r->source, 'linked_by' => $r->email,
+                'created_at' => $r->created_at, 'updated_at' => $r->updated_at];
+        }
     }
 
     private static function produce(Company $company, ExtractSink $sink): void
