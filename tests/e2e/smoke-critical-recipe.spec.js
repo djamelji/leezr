@@ -68,7 +68,7 @@ test('company owner — people, operations, pay, settings, billing', async ({ pa
     `/company/workforce/time/${ID.timesheet}`,
     '/company/workforce/payroll',
     `/company/workforce/payroll/${ID.payRun}`,
-    `/company/workforce/organization/positions/${ID.position}`,
+    `/company/roles/jobs/${ID.position}`, // MF-5 (d049279c) : the job role page replaced the position page
     '/company/documents/todo',
     '/company/shipments',
     '/company/settings',
@@ -86,7 +86,9 @@ test('company manager (partial rights) — operations render, administration sta
   await loginCompany(page, 'manager@leezr.test')
   for (const path of ['/home', '/company/people', `/company/people/${ID.person}`, '/company/workforce/planning', '/company/workforce/leave', '/company/workforce/time/timesheets'])
     await expectRendered(page, path)
-  for (const path of ['/company/billing/plan', '/company/workforce/payroll', '/company/workforce/settings/general', '/company/roles', '/company/modules'])
+  // MF-5 (d049279c) : a team manager sees the job roles of the Rôles space (accesses stripped by the server)
+  await expectRendered(page, '/company/roles')
+  for (const path of ['/company/billing/plan', '/company/workforce/payroll', '/company/workforce/settings/general', '/company/modules'])
     await expectRefused(page, path)
 })
 
