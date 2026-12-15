@@ -14,7 +14,7 @@ definePage({
   },
 })
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 // ADR-821 — fiche module en sections routées : Général · Fonctionnalités · Dépendances · Permissions ·
 // Commercialisation · Sociétés · Avancé (éditeur technique).
 const SECTIONS = [
@@ -1144,7 +1144,7 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
                 variant="tonal"
                 :color="{ included: 'success', with_dependency: 'info', option: 'warning', not_included: 'secondary', not_on_sale: 'secondary' }[st]"
               >
-                {{ p }} · {{ t(`planModules.status.${st}`) }}
+                <strong class="me-1">{{ te(`platformModules.${p}`) ? t(`platformModules.${p}`) : p }}</strong> · {{ t(`planModules.status.${st}`) }}
               </VChip>
             </VCardText>
           </VCard>

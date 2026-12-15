@@ -1,10 +1,12 @@
 <script setup>
+import { useCatalogText } from '@/composables/useCatalogText'
 import { usePlatformPlansStore } from '@/modules/platform-admin/plans/plans.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatMoney } from '@/utils/money'
 
 // Sub-component — no definePage — hub: platform/catalog/[tab].vue
 
+const { dataText } = useCatalogText() // ADR-834 : plan texts administered in English, shown in the interface language
 const { t } = useI18n()
 const router = useRouter()
 const plansStore = usePlatformPlansStore()
@@ -30,6 +32,7 @@ const formatPrice = plan => {
   const cents = plan.price_monthly_dollars != null
     ? plan.price_monthly_dollars * 100
     : plan.price_monthly
+
   if (cents === 0)
     return t('common.free')
 
@@ -40,6 +43,7 @@ const formatYearlyPrice = plan => {
   const cents = plan.price_yearly_dollars != null
     ? plan.price_yearly_dollars * 100
     : plan.price_yearly
+
   if (cents === 0)
     return t('common.free')
 
@@ -103,7 +107,6 @@ const navigateToPlan = key => {
 <template>
   <div>
     <div class="d-flex justify-end align-center mb-6">
-
       <VBtn
         prepend-icon="tabler-plus"
         @click="openCreateDialog"
@@ -205,7 +208,7 @@ const navigateToPlan = key => {
                   </VAvatar>
                 </template>
                 <VListItemTitle class="text-body-2">
-                  {{ feature }}
+                  {{ dataText(feature) }}
                 </VListItemTitle>
               </VListItem>
             </VList>
@@ -219,7 +222,7 @@ const navigateToPlan = key => {
 
             <!-- Companies count -->
             <p class="text-center text-disabled text-body-2 mb-4">
-              {{ plan.companies_count ?? 0 }} {{ (plan.companies_count ?? 0) === 1 ? 'company' : 'companies' }}
+              {{ t('platformPlans.companiesCount', plan.companies_count ?? 0) }}
             </p>
 
             <!-- Configure button -->

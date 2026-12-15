@@ -6,6 +6,7 @@ import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billi
 import { formatMoney } from '@/utils/money'
 import { $api } from '@/utils/api'
 
+const emit = defineEmits(['switchTab'])
 const { t, te } = useI18n()
 const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const route = useRoute()
@@ -18,13 +19,16 @@ const drillData = ref(null)
 const drillLoading = ref(false)
 
 async function loadDrilldown() {
-  if (!drill.value) { drillData.value = null; return }
+  if (!drill.value) { drillData.value = null 
+
+    return }
   drillLoading.value = true
   try {
     if (drill.value === 'receivables') {
       drillData.value = await $api('/platform/billing/drilldown/receivables')
     } else if (drill.value === 'revenue') {
       const period = route.query.period || '30d'
+
       drillData.value = await $api(`/platform/billing/drilldown/revenue?period=${encodeURIComponent(period)}`)
     }
   } catch { drillData.value = null }
@@ -107,6 +111,8 @@ function sparkPoints(series) {
 
   return s.map((v, i) => `${(i * stepX).toFixed(2)},${(26 - ((v - min) / span) * 24).toFixed(2)}`).join(' ')
 }
+
+
 // Cards that carry a real trend get a background sparkline (MRR, ARR share the MRR shape).
 const cardSpark = computed(() => ({
   [t('platformBilling.metrics.mrrHT')]: sparkPoints(fullSeries.value),
@@ -115,69 +121,27 @@ const cardSpark = computed(() => ({
 
 const recovery = computed(() => store.recoveryStatus)
 
-const alerts = computed(() => {
-  const r = recovery.value
-  if (!r) return []
-
-  const items = []
-
-  if (r.dead_letters > 0) {
-    items.push({
-      title: t('platformBilling.dashboard.deadLettersAlert', { count: r.dead_letters }),
-      color: 'error',
-      icon: 'tabler-mail-off',
-    })
-  }
-
-  if (r.stuck_checkouts > 0) {
-    items.push({
-      title: t('platformBilling.dashboard.stuckCheckoutsAlert', { count: r.stuck_checkouts }),
-      color: 'warning',
-      icon: 'tabler-shopping-cart-off',
-    })
-  }
-
-  if (r.overdue_confirmations > 0) {
-    items.push({
-      title: t('platformBilling.dashboard.overdueConfirmationsAlert', { count: r.overdue_confirmations }),
-      color: 'warning',
-      icon: 'tabler-clock-off',
-    })
-  }
-
-  if (r.past_due_subscriptions > 0) {
-    items.push({
-      title: t('platformBilling.dashboard.pastDueSubsAlert', { count: r.past_due_subscriptions }),
-      color: 'error',
-      icon: 'tabler-alert-triangle',
-    })
-  }
-
-  if (r.pending_approvals > 0) {
-    items.push({
-      title: t('platformBilling.dashboard.pendingApprovalsAlert', { count: r.pending_approvals }),
-      color: 'info',
-      icon: 'tabler-clock-check',
-      action: 'pending_approvals',
-    })
-  }
-
-  return items
-})
-
-const emit = defineEmits(['switchTab'])
-
-const counters = computed(() => {
+// MF-3B — what needs the operator, in ONE list (alerts and system health were two places saying the same thing),
+// each line with its place to act ; the zero counters are said in one quiet line, never as green tiles
+const attention = computed(() => {
   const r = recovery.value
   if (!r) return []
 
   return [
-    { title: t('platformBilling.dashboard.deadLetters'), value: r.dead_letters, color: r.dead_letters > 0 ? 'error' : 'success', icon: 'tabler-mail-off' },
-    { title: t('platformBilling.dashboard.stuckCheckouts'), value: r.stuck_checkouts, color: r.stuck_checkouts > 0 ? 'warning' : 'success', icon: 'tabler-shopping-cart-off' },
-    { title: t('platformBilling.dashboard.overdueConfirmations'), value: r.overdue_confirmations, color: r.overdue_confirmations > 0 ? 'warning' : 'success', icon: 'tabler-clock-off' },
-    { title: t('platformBilling.dashboard.overdueInvoices'), value: r.overdue_invoices, color: r.overdue_invoices > 0 ? 'error' : 'success', icon: 'tabler-file-invoice' },
+    { key: 'past_due', n: r.past_due_subscriptions, color: 'error', icon: 'tabler-alert-triangle', label: t('platformBilling.dashboard.pastDueSubsAlert', { count: r.past_due_subscriptions }), tab: 'dunning' },
+    { key: 'overdue_invoices', n: r.overdue_invoices, color: 'error', icon: 'tabler-file-invoice', label: t('platformBilling.dashboard.attention.overdueInvoices', { count: r.overdue_invoices }), tab: 'dunning' },
+    { key: 'dead_letters', n: r.dead_letters, color: 'error', icon: 'tabler-mail-off', label: t('platformBilling.dashboard.deadLettersAlert', { count: r.dead_letters }), tab: 'recovery' },
+    { key: 'overdue_confirmations', n: r.overdue_confirmations, color: 'warning', icon: 'tabler-clock-off', label: t('platformBilling.dashboard.overdueConfirmationsAlert', { count: r.overdue_confirmations }), tab: 'recovery' },
+    { key: 'stuck_checkouts', n: r.stuck_checkouts, color: 'warning', icon: 'tabler-shopping-cart-off', label: t('platformBilling.dashboard.stuckCheckoutsAlert', { count: r.stuck_checkouts }), tab: 'recovery' },
+    { key: 'pending_approvals', n: r.pending_approvals, color: 'info', icon: 'tabler-clock-check', label: t('platformBilling.dashboard.pendingApprovalsAlert', { count: r.pending_approvals }), tab: 'approvals' },
   ]
 })
+
+const attentionOpen = computed(() => attention.value.filter(a => a.n > 0))
+const attentionClear = computed(() => attention.value.filter(a => !(a.n > 0)))
+
+const primaryKpis = computed(() => kpiCards.value.slice(0, 4))
+const secondaryKpis = computed(() => kpiCards.value.slice(4))
 
 const refreshLabel = computed(() => {
   if (!lastRefreshed.value) return ''
@@ -190,24 +154,6 @@ const refreshLabel = computed(() => {
 
 <template>
   <div>
-    <!-- Tab purpose -->
-    <VAlert
-      type="info"
-      variant="tonal"
-      density="compact"
-      class="mb-4"
-    >
-      <VAlertTitle>
-        <VIcon
-          icon="tabler-layout-dashboard"
-          size="20"
-          class="me-2"
-        />
-        {{ t('platformBilling.dashboard.headerTitle') }}
-      </VAlertTitle>
-      {{ t('platformBilling.dashboard.headerDesc') }}
-    </VAlert>
-
     <!-- KPI drill-down explainer (ADR-584) — reconciled composition of the clicked KPI -->
     <VCard
       v-if="drill"
@@ -218,10 +164,20 @@ const refreshLabel = computed(() => {
       <VCardItem>
         <VCardTitle class="d-flex align-center justify-space-between">
           <span>
-            <VIcon icon="tabler-zoom-money" size="20" class="me-2" />
+            <VIcon
+              icon="tabler-zoom-money"
+              size="20"
+              class="me-2"
+            />
             {{ drill === 'receivables' ? t('platformBilling.drilldown.receivablesTitle') : t('platformBilling.drilldown.revenueTitle') }}
           </span>
-          <VBtn size="small" variant="text" icon="tabler-x" :aria-label="t('common.close')" @click="closeDrilldown" />
+          <VBtn
+            size="small"
+            variant="text"
+            icon="tabler-x"
+            :aria-label="t('common.close')"
+            @click="closeDrilldown"
+          />
         </VCardTitle>
       </VCardItem>
       <VDivider />
@@ -236,18 +192,43 @@ const refreshLabel = computed(() => {
           >
             <div class="d-flex flex-wrap gap-4 align-center mb-2">
               <div>
-                <div class="text-caption text-medium-emphasis">{{ t('platformBilling.drilldown.grossDocuments') }}</div>
-                <div class="text-h6" data-test="drill-gross">{{ formatMoney(cur.gross_documents_cents, { currency: cur.currency }) }}</div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ t('platformBilling.drilldown.grossDocuments') }}
+                </div>
+                <div
+                  class="text-h6"
+                  data-test="drill-gross"
+                >
+                  {{ formatMoney(cur.gross_documents_cents, { currency: cur.currency }) }}
+                </div>
               </div>
-              <div class="text-h5 text-disabled">−</div>
-              <div>
-                <div class="text-caption text-medium-emphasis">{{ t('platformBilling.drilldown.writtenOff') }}</div>
-                <div class="text-h6 text-warning" data-test="drill-writeoff">{{ formatMoney(cur.written_off_cents, { currency: cur.currency }) }}</div>
+              <div class="text-h5 text-disabled">
+                −
               </div>
-              <div class="text-h5 text-disabled">=</div>
               <div>
-                <div class="text-caption text-medium-emphasis">{{ t('platformBilling.drilldown.netRecoverable') }}</div>
-                <div class="text-h6 text-primary" data-test="drill-net">{{ formatMoney(cur.net_recoverable_cents, { currency: cur.currency }) }}</div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ t('platformBilling.drilldown.writtenOff') }}
+                </div>
+                <div
+                  class="text-h6 text-warning"
+                  data-test="drill-writeoff"
+                >
+                  {{ formatMoney(cur.written_off_cents, { currency: cur.currency }) }}
+                </div>
+              </div>
+              <div class="text-h5 text-disabled">
+                =
+              </div>
+              <div>
+                <div class="text-caption text-medium-emphasis">
+                  {{ t('platformBilling.drilldown.netRecoverable') }}
+                </div>
+                <div
+                  class="text-h6 text-primary"
+                  data-test="drill-net"
+                >
+                  {{ formatMoney(cur.net_recoverable_cents, { currency: cur.currency }) }}
+                </div>
               </div>
               <VChip
                 :color="cur.reconciled ? 'success' : 'error'"
@@ -263,23 +244,41 @@ const refreshLabel = computed(() => {
                 <tr>
                   <th>{{ t('platformBilling.drilldown.invoice') }}</th>
                   <th>{{ t('platformBilling.drilldown.status') }}</th>
-                  <th class="text-end">{{ t('platformBilling.drilldown.amountDue') }}</th>
+                  <th class="text-end">
+                    {{ t('platformBilling.drilldown.amountDue') }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="inv in cur.invoices" :key="inv.invoice_id">
+                <tr
+                  v-for="inv in cur.invoices"
+                  :key="inv.invoice_id"
+                >
                   <td>{{ inv.number }}</td>
                   <td>
-                    <VChip size="x-small" :color="inv.written_off ? 'warning' : 'default'" variant="tonal">
-                      {{ bl('invoiceStatus', inv.status) }}<template v-if="inv.written_off"> · {{ t('platformBilling.drilldown.writeOffTag') }}</template>
+                    <VChip
+                      size="x-small"
+                      :color="inv.written_off ? 'warning' : 'default'"
+                      variant="tonal"
+                    >
+                      {{ bl('invoiceStatus', inv.status) }}<template v-if="inv.written_off">
+                        · {{ t('platformBilling.drilldown.writeOffTag') }}
+                      </template>
                     </VChip>
                   </td>
-                  <td class="text-end">{{ formatMoney(inv.amount_due_cents, { currency: cur.currency }) }}</td>
+                  <td class="text-end">
+                    {{ formatMoney(inv.amount_due_cents, { currency: cur.currency }) }}
+                  </td>
                 </tr>
               </tbody>
             </VTable>
           </div>
-          <VBtn size="small" variant="tonal" prepend-icon="tabler-file-invoice" @click="goInvoices('open')">
+          <VBtn
+            size="small"
+            variant="tonal"
+            prepend-icon="tabler-file-invoice"
+            @click="goInvoices('open')"
+          >
             {{ t('platformBilling.drilldown.openInvoices') }}
           </VBtn>
         </template>
@@ -292,26 +291,45 @@ const refreshLabel = computed(() => {
             class="mb-4"
             :data-test="`drill-revenue-${cur.currency}`"
           >
-            <div class="text-caption text-medium-emphasis">{{ t('platformBilling.drilldown.revenueHtPeriod', { period: drillData.period }) }}</div>
-            <div class="text-h6 text-primary mb-2" data-test="drill-revenue-total">{{ formatMoney(cur.revenue_ht_cents, { currency: cur.currency }) }}</div>
+            <div class="text-caption text-medium-emphasis">
+              {{ t('platformBilling.drilldown.revenueHtPeriod', { period: drillData.period }) }}
+            </div>
+            <div
+              class="text-h6 text-primary mb-2"
+              data-test="drill-revenue-total"
+            >
+              {{ formatMoney(cur.revenue_ht_cents, { currency: cur.currency }) }}
+            </div>
             <VTable density="compact">
               <thead>
                 <tr>
                   <th>{{ t('platformBilling.drilldown.invoice') }}</th>
                   <th>{{ t('platformBilling.drilldown.issuedAt') }}</th>
-                  <th class="text-end">{{ t('platformBilling.drilldown.revenueHt') }}</th>
+                  <th class="text-end">
+                    {{ t('platformBilling.drilldown.revenueHt') }}
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="inv in cur.invoices" :key="inv.invoice_id">
+                <tr
+                  v-for="inv in cur.invoices"
+                  :key="inv.invoice_id"
+                >
                   <td>{{ inv.number || `#${inv.invoice_id}` }}</td>
                   <td>{{ inv.issued_at || '—' }}</td>
-                  <td class="text-end">{{ formatMoney(inv.ht_cents, { currency: cur.currency }) }}</td>
+                  <td class="text-end">
+                    {{ formatMoney(inv.ht_cents, { currency: cur.currency }) }}
+                  </td>
                 </tr>
               </tbody>
             </VTable>
           </div>
-          <VBtn size="small" variant="tonal" prepend-icon="tabler-file-invoice" @click="goInvoices()">
+          <VBtn
+            size="small"
+            variant="tonal"
+            prepend-icon="tabler-file-invoice"
+            @click="goInvoices"
+          >
             {{ t('platformBilling.drilldown.allInvoices') }}
           </VBtn>
         </template>
@@ -361,104 +379,62 @@ const refreshLabel = computed(() => {
     />
 
     <template v-else>
-      <!-- Alerts -->
-      <VAlert
-        v-for="(alert, idx) in alerts"
-        :key="idx"
-        :type="alert.color === 'info' ? 'info' : (alert.color === 'warning' ? 'warning' : 'error')"
-        variant="tonal"
-        :icon="alert.icon"
-        class="mb-4"
-      >
-        {{ alert.title }}
-        <template
-          v-if="alert.action === 'pending_approvals'"
-          #append
-        >
+      <!-- MF-3B — the key figures first (Stripe dashboard) : 4 large, the rest on one line -->
+      <template v-if="!metricsError">
+        <div class="d-flex align-center justify-space-between mb-2">
+          <span
+            v-if="refreshLabel"
+            class="text-body-2 text-disabled"
+          >{{ refreshLabel }}</span>
+          <VSpacer />
           <VBtn
+            :aria-label="$t('common.refresh')"
+            icon="tabler-refresh"
             size="small"
             variant="text"
-            @click="emit('switchTab', 'approvals')"
+            :loading="isLoading"
+            @click="loadData"
+          />
+        </div>
+        <VRow class="mb-2">
+          <VCol
+            v-for="card in primaryKpis"
+            :key="card.title"
+            cols="12"
+            sm="6"
+            lg="3"
           >
-            {{ t('platformBilling.dashboard.viewPendingApprovals') }}
-          </VBtn>
-        </template>
-      </VAlert>
-
-      <!-- KPI Cards -->
-      <VCard
-        v-if="!metricsError"
-        class="mb-6"
-      >
-        <VCardTitle class="d-flex align-center justify-space-between">
-          <span>
-            <VIcon
-              icon="tabler-report-money"
-              class="me-2"
-            />
-            {{ t('platformBilling.metrics.title') }}
-          </span>
-          <span class="d-flex align-center gap-x-2">
-            <span
-              v-if="refreshLabel"
-              class="text-body-2 text-disabled"
-            >
-              {{ refreshLabel }}
-            </span>
-            <VBtn
-              :aria-label="$t('common.refresh')"
-              icon="tabler-refresh"
-              size="small"
-              variant="text"
-              :loading="isLoading"
-              @click="loadData"
-            />
-          </span>
-        </VCardTitle>
-        <VCardText>
-          <VRow class="card-grid card-grid-xs">
-            <VCol
-              v-for="card in kpiCards"
-              :key="card.title"
-              cols="6"
-              md="4"
-              lg
-            >
-              <VCard
-                flat
-                border
-                class="text-center pa-4 kpi-card position-relative overflow-hidden"
+            <VCard class="kpi-card h-100 position-relative overflow-hidden">
+              <svg
+                v-if="cardSpark[card.title]"
+                class="kpi-spark"
+                viewBox="0 0 100 28"
+                preserveAspectRatio="none"
+                aria-hidden="true"
               >
-                <!-- Background sparkline (real history, no margins) — only where a trend exists -->
-                <svg
-                  v-if="cardSpark[card.title]"
-                  class="kpi-spark"
-                  viewBox="0 0 100 28"
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <polyline
-                    :points="cardSpark[card.title]"
-                    fill="none"
-                    :stroke="`rgb(var(--v-theme-${card.color}))`"
-                    stroke-width="1.5"
-                    vector-effect="non-scaling-stroke"
-                  />
-                </svg>
-                <div class="position-relative">
+                <polyline
+                  :points="cardSpark[card.title]"
+                  fill="none"
+                  :stroke="`rgb(var(--v-theme-${card.color}))`"
+                  stroke-width="1.5"
+                  vector-effect="non-scaling-stroke"
+                />
+              </svg>
+              <VCardText class="position-relative">
+                <div class="d-flex align-center gap-2 mb-2">
                   <VAvatar
-                    size="42"
+                    size="32"
                     variant="tonal"
                     :color="card.color"
-                    class="mb-2"
+                    rounded
                   >
-                    <VIcon :icon="card.icon" />
+                    <VIcon
+                      :icon="card.icon"
+                      size="18"
+                    />
                   </VAvatar>
-                  <h4 class="text-h5 font-weight-bold">
-                    {{ card.value }}
-                  </h4>
                   <span
-                    class="text-body-2 text-disabled"
+                    class="text-body-1 text-medium-emphasis"
                     :data-testid="card.testid"
                   >{{ card.title }}</span>
                   <AppMetricHelp
@@ -467,10 +443,121 @@ const refreshLabel = computed(() => {
                     :label="card.title"
                   />
                 </div>
-              </VCard>
-            </VCol>
-          </VRow>
+                <div class="text-h3 font-weight-bold">
+                  {{ card.value }}
+                </div>
+              </VCardText>
+            </VCard>
+          </VCol>
+        </VRow>
+        <VCard class="mb-6">
+          <VCardText class="d-flex flex-wrap gap-y-4">
+            <div
+              v-for="(card, i) in secondaryKpis"
+              :key="card.title"
+              class="kpi-card kpi-card--compact flex-grow-1 px-4"
+              :class="{ 'border-s': i }"
+            >
+              <div class="d-flex align-center gap-1 text-body-2 text-medium-emphasis">
+                <VIcon
+                  :icon="card.icon"
+                  size="16"
+                  :color="card.color"
+                />
+                <span :data-testid="card.testid">{{ card.title }}</span>
+                <AppMetricHelp
+                  v-if="card.help"
+                  :text="card.help"
+                  :label="card.title"
+                />
+              </div>
+              <div class="text-h5 font-weight-medium">
+                {{ card.value }}
+              </div>
+            </div>
+          </VCardText>
+        </VCard>
+      </template>
+
+      <!-- MF-3B — ONE « needs you » list : each line says what and opens where to act -->
+      <VCard
+        v-if="!recoveryError && recovery"
+        class="mb-6"
+        data-test="billing-attention"
+      >
+        <VCardItem>
+          <VCardTitle>{{ t('platformBilling.dashboard.attention.title') }}</VCardTitle>
+          <template #append>
+            <VChip
+              v-if="attentionOpen.length"
+              size="small"
+              label
+              color="warning"
+            >
+              {{ attentionOpen.length }}
+            </VChip>
+          </template>
+        </VCardItem>
+        <VDivider />
+        <VList
+          v-if="attentionOpen.length"
+          class="py-0"
+        >
+          <template
+            v-for="(a, i) in attentionOpen"
+            :key="a.key"
+          >
+            <VDivider v-if="i" />
+            <VListItem :data-test="`attention-${a.key}`">
+              <template #prepend>
+                <VAvatar
+                  :color="a.color"
+                  variant="tonal"
+                  size="36"
+                  rounded
+                >
+                  <VIcon
+                    :icon="a.icon"
+                    size="20"
+                  />
+                </VAvatar>
+              </template>
+              <VListItemTitle class="text-body-1">
+                {{ a.label }}
+              </VListItemTitle>
+              <template #append>
+                <VBtn
+                  size="small"
+                  variant="tonal"
+                  :color="a.color"
+                  append-icon="tabler-arrow-right"
+                  @click="emit('switchTab', a.tab)"
+                >
+                  {{ t('platformBilling.dashboard.attention.open') }}
+                </VBtn>
+              </template>
+            </VListItem>
+          </template>
+        </VList>
+        <VCardText
+          v-else
+          class="d-flex align-center gap-2 text-success"
+        >
+          <VIcon icon="tabler-circle-check" />
+          {{ t('platformBilling.dashboard.attention.none') }}
         </VCardText>
+        <template v-if="attentionClear.length">
+          <VDivider />
+          <VCardText class="text-body-2 text-medium-emphasis py-3">
+            <VIcon
+              icon="tabler-circle-check"
+              size="16"
+              color="success"
+              class="me-1"
+            />
+            {{ t('platformBilling.dashboard.attention.clear') }} {{ attentionClear.map(a => t(`platformBilling.dashboard.attention.short.${a.key}`)).join(' · ') }}
+          </VCardText>
+        </template>
       </VCard>
 
       <!-- MRR Trend Chart -->
@@ -514,57 +601,13 @@ const refreshLabel = computed(() => {
           />
         </VCardText>
       </VCard>
-
-      <!-- System Health -->
-      <VCard v-if="!recoveryError">
-        <VCardTitle>
-          <VIcon
-            icon="tabler-activity-heartbeat"
-            class="me-2"
-          />
-          {{ t('platformBilling.dashboard.systemHealth') }}
-        </VCardTitle>
-        <VCardText>
-          <VRow>
-            <VCol
-              v-for="counter in counters"
-              :key="counter.title"
-              cols="6"
-              md="3"
-            >
-              <div class="d-flex gap-x-4 align-center">
-                <VAvatar
-                  :color="counter.color"
-                  variant="tonal"
-                  size="40"
-                  rounded
-                >
-                  <VIcon :icon="counter.icon" />
-                </VAvatar>
-                <div class="d-flex flex-column">
-                  <h5 class="text-h5">
-                    {{ counter.value }}
-                  </h5>
-                  <div class="text-body-2 text-disabled">
-                    {{ counter.title }}
-                  </div>
-                </div>
-              </div>
-            </VCol>
-          </VRow>
-        </VCardText>
-      </VCard>
     </template>
   </div>
 </template>
 
 <style scoped>
-.kpi-card {
-  transition: box-shadow .2s ease, transform .2s ease;
-}
-.kpi-card:hover {
-  box-shadow: 0 4px 18px rgba(var(--v-theme-on-surface), 0.08);
-  transform: translateY(-2px);
+.kpi-card--compact {
+  min-inline-size: 180px;
 }
 /* Background sparkline — flush to the card edges (no margins), subtle, theme-aware. */
 .kpi-spark {

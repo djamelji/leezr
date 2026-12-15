@@ -976,7 +976,22 @@
       "pastDueSubsAlert": "{count} past-due subscription(s)",
       "pendingApprovalsAlert": "{count} subscription(s) pending approval",
       "viewPendingApprovals": "View pending",
-      "mrrTrend": "MRR Trend (12 months)"
+      "mrrTrend": "MRR Trend (12 months)",
+      "attention": {
+        "title": "Needs attention",
+        "open": "Open",
+        "none": "Nothing to handle: everything is up to date.",
+        "clear": "Up to date:",
+        "overdueInvoices": "{count} overdue invoice(s)",
+        "short": {
+          "past_due": "past-due subscriptions",
+          "overdue_invoices": "overdue invoices",
+          "dead_letters": "dead letters",
+          "overdue_confirmations": "confirmations",
+          "stuck_checkouts": "stuck checkouts",
+          "pending_approvals": "approval requests"
+        }
+      }
     },
     "recovery": {
       "headerTitle": "System Recovery",
@@ -3968,7 +3983,7 @@
     "global": "Available in Leezr",
     "globalStatus": "Global Status",
     "core": "Core",
-    "addon": "Addon",
+    "addon": "Option",
     "noRequirement": "No requirement",
     "enabled": "Enabled",
     "disabled": "Disabled",
@@ -4005,15 +4020,15 @@
     "compatGateRestricted": "Restricted to: {list}",
     "compatGateAll": "Compatible with all job domains",
     "sourceGate": "Source gate:",
-    "sourceGateInfo": "Must be in jobdomain's default_modules (or future addon purchase)",
+    "sourceGateInfo": "Must be among the modules included with the trade (or sold as an option)",
     "pricing": "Pricing",
-    "addonPricing": "Addon Pricing",
-    "addonPricingEnabled": "Sellable as addon",
-    "addonPricingDisabled": "Available only via jobdomain inclusion",
-    "addonPricingHint": "Price applied when module is sold outside jobdomain defaults.",
-    "addonPricingBlockedHint": "Addon pricing is not available for {type} modules.",
+    "addonPricing": "Option pricing",
+    "addonPricingEnabled": "Sold as an option",
+    "addonPricingDisabled": "Only available included with a trade",
+    "addonPricingHint": "Price applied when the module is sold as an option, outside the modules included with the trade.",
+    "addonPricingBlockedHint": "{type} modules are not sold as options.",
     "addonPricingJson": "addon_pricing (JSON)",
-    "addonLabel": "+ Add-on",
+    "addonLabel": "Option",
     "includedLabel": "Included",
     "internalLabel": "Internal",
     "platformType": "Platform",
@@ -4021,7 +4036,7 @@
     "pricingUnit": "Pricing Unit",
     "pricingUnitHint": "For usage-based or per-user pricing, this defines what is measured.",
     "includedInPlan": "Included in Plan",
-    "paidAddon": "Paid Add-on (additional monthly cost)",
+    "paidAddon": "Paid option (extra monthly cost)",
     "internalNotCommercial": "Internal / Not Commercial",
     "fixedPrice": "Fixed price (same for all plans)",
     "priceVariesByPlan": "Price varies by plan",
@@ -4034,7 +4049,7 @@
     "perApiCall": "Per API call",
     "perGbStored": "Per GB stored",
     "flatMonthlyPrice": "Additional monthly price (same for all plans)",
-    "monthlyAddonPrice": "Monthly add-on price",
+    "monthlyAddonPrice": "Monthly option price (excl. tax)",
     "pricesAreExclTax": "All prices are entered excluding tax. The applicable VAT depends on the company's market.",
     "planFlatPrice": "Additional monthly price per subscription plan",
     "planFlatHint": "This amount is added to the company's selected subscription plan price.",
@@ -4049,7 +4064,7 @@
     "revenuePreview": "Revenue Impact Preview",
     "noRevenueImpact": "This module does not generate additional revenue.",
     "includedInSubscription": "Included in subscription plan. No additional cost.",
-    "selectPricingStructure": "Select a pricing structure to configure add-on pricing.",
+    "selectPricingStructure": "Choose a pricing structure to set the option price.",
     "expertMode": "Expert mode",
     "editRawJson": "Edit raw JSON",
     "rawJson": "Raw JSON",
@@ -4088,8 +4103,8 @@
     "minPrefix": "Min: {plan}",
     "manifestPrefix": "Manifest: {value}",
     "none": "None",
-    "previewAllPlans": "All plans: +{price}/month",
-    "previewPlanPrice": "+{price}/month",
+    "previewAllPlans": "All subscriptions: +€{price} excl. tax/month",
+    "previewPlanPrice": "+€{price} excl. tax/month",
     "previewPerSeat": "{included} seats incl., then +{price}/user",
     "previewUsage": "+{price} {metric}",
     "previewPerUnitFallback": "per unit",
@@ -21875,5 +21890,8 @@
     "nothing": "Nothing to take over",
     "doneCredited": "Rights taken over and credited",
     "doneNothing": "Take-over recorded: nothing to take over"
+  },
+  "platformPlans": {
+    "companiesCount": "No company | 1 company | {n} companies"
   }
 }
