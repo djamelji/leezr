@@ -239,6 +239,11 @@ class RegisterCompanyUseCase
                     $checkoutPending = true;
                     \Illuminate\Support\Facades\Log::channel('billing')->error('Registration checkout failed — resumable from billing', [
                         'company_id' => $result->company->id, 'error' => $e->getMessage()]);
+                    // MF-6 (checkout_pending) — the terms chosen (plan, cycle) are kept as the engine's own pending
+                    // subscription, exactly what the provider's checkout creates first : Billing shows the offer awaiting
+                    // payment and resumes it (subscription settlement / FirstPeriodSettlement reuse this row under the spend
+                    // lock : never a second subscription, never a second charge). Nothing is charged here.
+                    $this->keepChosenTerms($result->company, $planKey, $interval);
                 }
             }
 
@@ -279,5 +284,32 @@ class RegisterCompanyUseCase
         );
 
         return new RegisterCompanyResult($result->user, $result->company, $checkout, $checkoutPending);
+    }
+
+    /** The pending subscription the provider's checkout would have created (same shape as StripePaymentAdapter). */
+    private function keepChosenTerms(\App\Core\Models\Company $company, string $planKey, string $interval): void
+    {
+        DB::transaction(function () use ($company, $planKey, $interval) {
+            $pending = Subscription::where('company_id', $company->id)->where('is_current', 1)->where('status', 'pending_payment')
+                ->where('plan_key', $planKey)->where('interval', $interval)->lockForUpdate()->first();
+            // a free period or a trial already running for these terms is the company's offer : the provider only had to
+            // collect a payment method, resumable from Billing — never replaced by a payment demand
+            $running = Subscription::where('company_id', $company->id)->where('is_current', 1)
+                ->whereIn('status', ['trialing', 'active'])->exists();
+            if ($pending || $running) {
+                return;
+            }
+            Subscription::supersedeCurrent($company->id);
+            Subscription::create([
+                'company_id' => $company->id,
+                'plan_key' => $planKey,
+                'interval' => $interval,
+                'status' => 'pending_payment',
+                'provider' => $this->gateway->getDefaultDriver(),
+                'is_current' => 1,
+                'current_period_start' => now(),
+                'current_period_end' => $interval === 'yearly' ? now()->addYear() : now()->addMonth(),
+            ]);
+        });
     }
 }

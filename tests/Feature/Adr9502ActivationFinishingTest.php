@@ -45,7 +45,8 @@ class Adr9502ActivationFinishingTest extends TestCase
         $this->assertStringContainsString('if (n === 1 && !selectedJobdomain.value)', $reg);
         $this->assertStringContainsString('.map(a => moduleName(a.key, a.name))', $reg);
         $this->assertStringContainsString(':convention-label="summaryConvention"', $reg, 'the convention is recalled in the summary');
-        $this->assertStringContainsString('padding-block: 96px 40px;', $reg, 'the hero never slides under the fixed logo');
+        // MF-6 : no fixed logo over the form any more — the logo and sign-in sit in the flow's own bar (never overlapping)
+        $this->assertStringContainsString('<header class="lzr-flow__bar">', $reg, 'the logo lives in the flow bar, not fixed over the hero');
         $this->assertStringContainsString('data-test="register-summary-convention"', file_get_contents(resource_path('js/pages/register/_RegisterStepSummary.vue')));
         $this->assertStringContainsString('à confirmer', $this->locale('fr')['register']['intelligent']['conventionBestFit'], 'a recommendation, not a validation');
         $this->assertStringContainsString('dataText(jd.description)', file_get_contents(resource_path('js/pages/register/_RegisterStepIndustry.vue')));

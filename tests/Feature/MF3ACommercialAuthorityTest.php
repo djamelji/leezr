@@ -127,6 +127,39 @@ class MF3ACommercialAuthorityTest extends TestCase
 
         $this->register(['plan_key' => 'pro', 'quote_hash' => $hash])->assertCreated()->assertJsonPath('checkout_pending', true);
         $this->assertAuthenticated();
+
+        // the trial chosen stays the company's offer (not replaced by a payment demand)
+        $company = Company::latest('id')->first();
+        $this->assertSame(['trialing'], \App\Core\Billing\Subscription::where('company_id', $company->id)->where('is_current', 1)->pluck('status')->all());
+    }
+
+    public function test_a_paid_signup_whose_provider_fails_keeps_its_terms_and_is_payable_from_billing(): void
+    {
+        \App\Core\Plans\Plan::where('key', 'pro')->update(['trial_days' => 0]);
+        $this->app->bind(\App\Core\Billing\Adapters\InternalPaymentAdapter::class, fn () => new class extends \App\Core\Billing\Adapters\InternalPaymentAdapter
+        {
+            public function createCheckout(Company $company, string $planKey, string $interval = 'monthly'): \App\Core\Billing\CheckoutResult
+            {
+                throw new \RuntimeException('provider down');
+            }
+        });
+        $hash = $this->estimate([], 'pro')->json('quote_hash');
+
+        $this->register(['plan_key' => 'pro', 'quote_hash' => $hash])->assertCreated()->assertJsonPath('checkout_pending', true);
+        $company = Company::latest('id')->first();
+        $subs = \App\Core\Billing\Subscription::where('company_id', $company->id)->where('is_current', 1)->get();
+        $this->assertCount(1, $subs);
+        $this->assertSame(['pending_payment', 'pro'], [$subs[0]->status, $subs[0]->plan_key]);
+
+        // Billing shows the offer awaiting payment, with its amount (the shared « pay now » of the first period)
+        $owner = $company->memberships()->first()->user;
+        $settlement = $this->actingAs($owner)->withHeader('X-Company-Id', $company->id)->getJson('/api/billing/subscription/settlement')
+            ->assertOk()->assertJsonPath('needed', true)->assertJsonPath('quote.plan_key', 'pro');
+        $this->assertGreaterThan(0, $settlement->json('quote.total'));
+
+        // a second attempt (checkout again) never creates a second subscription
+        $this->actingAs($owner)->withHeader('X-Company-Id', $company->id)->postJson('/api/billing/checkout', ['plan_key' => 'pro']);
+        $this->assertSame(1, \App\Core\Billing\Subscription::where('company_id', $company->id)->whereIn('status', ['pending_payment', 'active', 'trialing'])->where('is_current', 1)->count());
     }
 
     // ─── C. company side : strict consent on the quote fingerprint ─────
