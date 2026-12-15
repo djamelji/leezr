@@ -178,6 +178,32 @@ html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact
   background: var(--lz-hover);
 }
 
+// Leezr 2027 — prioritised columns (useTableColumns) : the table decides from its own width which columns it gives
+// up ; the primary column absorbs the remaining space, the others keep their natural width (no wrap).
+.v-table > .v-table__wrapper {
+  container: lz-table / inline-size;
+}
+
+.v-table td.lz-col--primary {
+  inline-size: 100%;
+  max-inline-size: 0; // the primary column takes what is left and truncates, it never pushes the table wider
+  min-inline-size: 12rem;
+}
+
+.lz-fold {
+  display: none;
+}
+
+@container lz-table (max-width: 1300px) {
+  .v-table .lz-col--p3 { display: none; }
+  .lz-fold--p3 { display: block; }
+}
+
+@container lz-table (max-width: 1000px) {
+  .v-table .lz-col--p2 { display: none; }
+  .lz-fold--p2 { display: block; }
+}
+
 // ── 5. Controls ─────────────────────────────────────────────────────────────
 .v-btn:not(.v-btn--icon):not(.v-btn--size-x-small) {
   border-radius: var(--lz-radius-control);

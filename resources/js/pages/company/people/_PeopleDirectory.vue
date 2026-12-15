@@ -7,6 +7,7 @@
 // filters (contract, manager), matricule and hire date, multi-select + grouped actions, CSV import / export, filters in
 // the URL. Every HR addition stays behind the HR facet decided by the server and the same permissions as before.
 import { useDisplay } from 'vuetify'
+import { prioritizedColumns } from '@/composables/useTableColumns'
 import { usePeopleListStore } from '@/modules/company/people/people-list.store'
 import { useEmployeesStore } from '@/modules/company/workforce/employees.store'
 import { useCan } from '@/composables/useCan'
@@ -147,14 +148,16 @@ const clearFilters = () => { filters.value = { ...emptyFilters(), view: filters.
 // ── columns by facet ──
 const hasCompleteness = computed(() => (store.facets.account_details !== false && store.facets.access) || store.facets.hr) // ADR-859 : HR files too
 
-const headers = computed(() => [
+// Leezr 2027 : prioritised columns — the person, the HR status and the next step always ; the position folds under
+// the name when the table is narrow, access and file completeness go first.
+const headers = computed(() => prioritizedColumns([
   { title: t('l5.col.person'), key: 'name', sortable: true },
-  ...(store.facets.hr ? [{ title: t('l5.col.position'), key: 'job_role', sortable: true }, { title: t('l5.col.status'), key: 'employment_status', sortable: false }] : []),
-  ...(store.facets.access && store.facets.account_details !== false ? [{ title: t('l5.col.access'), key: 'account_state', sortable: false }] : []),
-  ...(hasCompleteness.value ? [{ title: t('l5.col.file'), key: 'completeness', sortable: false }] : []),
+  ...(store.facets.hr ? [{ title: t('l5.col.position'), key: 'job_role', sortable: true, priority: 2 }, { title: t('l5.col.status'), key: 'employment_status', sortable: false }] : []),
+  ...(store.facets.access && store.facets.account_details !== false ? [{ title: t('l5.col.access'), key: 'account_state', sortable: false, priority: 3 }] : []),
+  ...(hasCompleteness.value ? [{ title: t('l5.col.file'), key: 'completeness', sortable: false, priority: 3 }] : []),
   { title: t('l5.col.next'), key: 'next_action', sortable: false },
   { title: '', key: 'actions', sortable: false, align: 'end', width: 56 },
-])
+]))
 
 const EMP_TONE = { active: 'success', preparatory: 'info', on_leave: 'info', suspended: 'warning', terminated: 'secondary', inactive: 'secondary' }
 const ACCESS_TONE = { connected: 'success', active: 'success', invited: 'warning', pending_acceptance: 'warning', invitation_expired: 'secondary', suspended: 'error' }
@@ -539,6 +542,10 @@ async function exportCsv() {
               >
                 {{ [item.email, item.employee_number && t('l5.matricule', { n: item.employee_number })].filter(Boolean).join(' · ') }}
               </div>
+              <span
+                v-if="store.facets.hr"
+                class="lz-fold lz-fold--p2 text-caption text-high-emphasis text-truncate"
+              >{{ [item.job_role || t('l5.noPosition'), item.department].filter(Boolean).join(' · ') }}</span>
             </div>
           </div>
         </template>
