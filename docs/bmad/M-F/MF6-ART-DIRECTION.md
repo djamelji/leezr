@@ -36,4 +36,6 @@ Context: third owner refusal (2026-12-15) — neither the Vuexy « card everywhe
 2. Person file — first pass done: identity header (avatar, access state as a dot, role as a neutral tag, quiet
    facts line, neutral « Actions »), panels side by side instead of cards nested in a card, onboarding read as a
    five-pip track with the accent on the NEXT step only, neutral glyphs for « Au quotidien », contract state as a dot.
-3. People list — next (strip and prioritised columns already in place).
+3. People list — first pass done: one tone at most in the strip (« À traiter »), HR status and access as dots,
+   the next step as a quiet link with a moving chevron (was 62 identical red chips), list on a panel, « Configurer
+   les champs » neutral. Prioritised columns kept (1440 / 1024 recipe green).

@@ -108,6 +108,7 @@ onMounted(() => {
         <VBtn
           v-if="tab === 'people' && canConfigureFields"
           variant="text"
+          color="secondary"
           prepend-icon="tabler-forms"
           to="/company/catalogs/fields"
           data-test="people-configure-fields"

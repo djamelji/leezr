@@ -114,10 +114,13 @@ const stripItems = computed(() => tiles.value.map(x => ({
   value: x.value,
   label: t(`l5.summary.${x.key || 'all'}`),
   sub: x.sub,
-  tone: x.key === null ? undefined : x.tone,
+  tone: x.key === 'to_act' && x.value ? 'warning' : undefined, // MF-6 : one tone at most — what waits for you
   active: filters.value.attention === x.key && x.key !== null,
   dataTest: `people-summary-${x.key || 'all'}`,
 })))
+
+// MF-6 : a chip tone read as the Leezr dot (filled = fine, ring = to do, red = blocked, grey ring = neutral)
+const dotOf = tone => `lz27-dot--${{ success: 'done', primary: 'done', warning: 'todo', info: 'todo', error: 'alert' }[tone] || 'off'}`
 
 const setAttention = key => { filters.value.attention = filters.value.attention === key ? null : key }
 
@@ -232,7 +235,7 @@ async function exportCsv() {
 </script>
 
 <template>
-  <div class="lz-dir">
+  <div class="lz-dir lz27">
     <!-- synthesis -->
     <AppStatStrip
       v-if="tiles.length"
@@ -265,7 +268,10 @@ async function exportCsv() {
       </VChip>
     </VChipGroup>
 
-    <VCard class="lz-dir__card">
+    <VCard
+      variant="flat"
+      class="lz-dir__card lz27-panel"
+    >
       <!-- toolbar -->
       <div class="lz-toolbar">
         <AppTextField
@@ -561,25 +567,17 @@ async function exportCsv() {
           </div>
         </template>
         <template #item.employment_status="{ item }">
-          <VChip
+          <span
             v-if="item.situation"
-            size="small"
-            label
-            variant="tonal"
-            :color="SITUATION_TONE[item.situation] || 'secondary'"
+            class="lz27-dot"
+            :class="dotOf(SITUATION_TONE[item.situation])"
             :data-test="`people-situation-${item.situation}`"
-          >
-            {{ situationLabel(item) }}
-          </VChip>
-          <VChip
+          >{{ situationLabel(item) }}</span>
+          <span
             v-else-if="item.employment_status"
-            size="small"
-            label
-            variant="tonal"
-            :color="EMP_TONE[item.employment_status] || 'secondary'"
-          >
-            {{ t('people.empStatus.' + item.employment_status, item.employment_status) }}
-          </VChip>
+            class="lz27-dot"
+            :class="dotOf(EMP_TONE[item.employment_status])"
+          >{{ t('people.empStatus.' + item.employment_status, item.employment_status) }}</span>
           <span
             v-else
             class="text-disabled"
@@ -596,14 +594,10 @@ async function exportCsv() {
             v-if="item.account_state"
             class="d-flex flex-column align-start gap-1"
           >
-            <VChip
-              size="small"
-              label
-              variant="tonal"
-              :color="ACCESS_TONE[item.account_state] || 'secondary'"
-            >
-              {{ t(`l5.access.${item.account_state}`, item.account_state) }}
-            </VChip>
+            <span
+              class="lz27-dot"
+              :class="dotOf(ACCESS_TONE[item.account_state])"
+            >{{ t(`l5.access.${item.account_state}`, item.account_state) }}</span>
             <span class="text-caption text-medium-emphasis">{{ item.is_owner ? t('people.owner') : (item.role?.name || '') }}</span>
           </div>
           <span
@@ -648,10 +642,9 @@ async function exportCsv() {
           <VBtn
             v-if="item.next_action"
             size="small"
-            variant="tonal"
-            :color="NEXT[item.next_action].tone"
-            :prepend-icon="NEXT[item.next_action].icon"
-            class="lz-next-btn"
+            variant="text"
+            append-icon="tabler-chevron-right"
+            class="lz-next-btn lz27-next"
             :data-test="`people-next-${item.person_ref}`"
             @click.stop="goNext(item)"
           >
@@ -764,4 +757,8 @@ async function exportCsv() {
 @media (max-width: 599px) {
   .lz-toolbar__search, .lz-toolbar__select { flex: 1 1 100%; max-inline-size: none; }
 }
+.lz27-next.v-btn { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)) !important; font-weight: 500; letter-spacing: 0; padding-inline: 0.5rem; }
+.lz27-next :deep(.v-btn__append) { opacity: 0.5; transition: transform 0.15s ease, opacity 0.15s ease; }
+.lz27-next:hover :deep(.v-btn__append) { opacity: 1; transform: translateX(2px); }
+@media (prefers-reduced-motion: reduce) { .lz27-next :deep(.v-btn__append) { transition: none; } }
 </style>
