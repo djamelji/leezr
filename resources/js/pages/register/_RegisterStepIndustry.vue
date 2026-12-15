@@ -13,10 +13,10 @@ const selectedJobdomain = defineModel('selectedJobdomain', { type: String })
 </script>
 
 <template>
-  <h4 class="text-h4 mb-1">
+  <h1 class="lzr-step-title">
     {{ t('register.whatsYourIndustry') }}
-  </h4>
-  <p class="text-body-1 mb-6">
+  </h1>
+  <p class="lzr-step-lead">
     {{ t('register.industryDescription') }}
   </p>
 
@@ -26,32 +26,39 @@ const selectedJobdomain = defineModel('selectedJobdomain', { type: String })
   />
 
   <template v-else>
-    <CustomRadiosWithIcon
-      v-model:selected-radio="selectedJobdomain"
-      :radio-content="jobdomains.map(jd => ({
-        title: jd.label,
-        desc: dataText(jd.description) || '',
-        value: jd.key,
-        icon: { icon: 'tabler-briefcase', size: '28' },
-      }))"
-      :grid-column="{ sm: '4', cols: '12' }"
+    <!-- MF-6 — the trade : a real radio group (keyboard, screen reader), one row per trade, its description read in full -->
+    <div
+      class="lzr-choices"
+      role="radiogroup"
+      :aria-label="t('register.whatsYourIndustry')"
     >
-      <template #default="{ item }">
-        <div class="text-center">
-          <VIcon
-            icon="tabler-briefcase"
-            size="36"
-            class="mb-2 text-primary"
-          />
-          <h5 class="text-h5 mb-2">
-            {{ item.title }}
-          </h5>
-          <p class="clamp-text mb-0 text-body-2">
-            {{ item.desc }}
-          </p>
-        </div>
-      </template>
-    </CustomRadiosWithIcon>
+      <label
+        v-for="jd in jobdomains"
+        :key="jd.key"
+        class="lzr-choice"
+        :class="{ 'is-selected': selectedJobdomain === jd.key }"
+        :data-test="`register-trade-${jd.key}`"
+      >
+        <input
+          v-model="selectedJobdomain"
+          type="radio"
+          name="register-jobdomain"
+          :value="jd.key"
+          class="lzr-choice__input"
+        >
+        <span
+          class="lzr-choice__mark"
+          aria-hidden="true"
+        />
+        <span class="lzr-choice__text">
+          <span class="lzr-choice__title">{{ jd.label }}</span>
+          <span
+            v-if="dataText(jd.description)"
+            class="lzr-choice__desc"
+          >{{ dataText(jd.description) }}</span>
+        </span>
+      </label>
+    </div>
 
     <p
       v-if="jobdomains.length === 0"
@@ -61,3 +68,84 @@ const selectedJobdomain = defineModel('selectedJobdomain', { type: String })
     </p>
   </template>
 </template>
+
+<style lang="scss">
+.lzr-step-title {
+  margin-block-end: 6px;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.lzr-step-lead {
+  max-inline-size: 60ch;
+  margin-block-end: 24px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.lzr-choices {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.lzr-choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  border-radius: 10px;
+  cursor: pointer;
+  gap: 12px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover { border-color: rgba(var(--v-theme-on-surface), 0.3); }
+
+  &.is-selected {
+    border-color: rgb(var(--v-theme-primary));
+    background: rgba(var(--v-theme-primary), 0.05);
+  }
+
+  &:has(.lzr-choice__input:focus-visible) {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+  }
+}
+
+.lzr-choice__input {
+  position: absolute;
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  opacity: 0;
+}
+
+.lzr-choice__mark {
+  flex: none;
+  border: 1.5px solid rgba(var(--v-theme-on-surface), 0.4);
+  border-radius: 50%;
+  block-size: 18px;
+  inline-size: 18px;
+  margin-block-start: 1px;
+
+  .is-selected & {
+    border: 5px solid rgb(var(--v-theme-primary));
+  }
+}
+
+.lzr-choice__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lzr-choice__title { font-weight: 500; }
+
+.lzr-choice__desc {
+  color: rgba(var(--v-theme-on-surface), 0.76);
+  font-size: 0.875rem;
+}
+</style>

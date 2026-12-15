@@ -122,6 +122,10 @@ const pricingEstimate = ref(null)
 const pricingLoading = ref(false)
 const estimateError = ref('')
 
+// the signup carries the fingerprint of the terms shown (MF-3A) : the validation waits for them, never sent before
+// (a click during the estimate used to leave without them and was refused with « confirmez le récapitulatif »)
+const termsPending = computed(() => pricingLoading.value || (!!props.selectedPlanData?.key && !!props.selectedMarketKey && !pricingEstimate.value && !estimateError.value))
+
 // MF-3A — what the subscription bills, module by module (the server's lines : options AND the paid modules they need)
 const addonName = key => props.addons.find(a => a.key === key)?.name || key
 const neededBy = key => props.addons.filter(a => props.selectedAddons.includes(a.key) && (a.requires || []).includes(key)).map(a => addonName(a.key))
@@ -757,7 +761,9 @@ defineExpose({
     <VBtn
       block
       size="x-large"
-      :loading="isLoading"
+      :loading="isLoading || termsPending"
+      :disabled="termsPending"
+      data-test="register-submit"
       @click="emit('submit')"
     >
       <VIcon

@@ -6511,7 +6511,23 @@
       "apply": "Appliquer"
     },
     "optionsUnavailable": "Le plan {plan} ne propose pas : {list}. Vos besoins sont conservés : ces options reviennent avec un plan qui les propose.",
-    "summaryUnavailable": "Non inclus dans cette souscription : {list} (le plan {plan} ne les propose pas). Revenez au choix du plan pour les ajouter."
+    "summaryUnavailable": "Non inclus dans cette souscription : {list} (le plan {plan} ne les propose pas). Revenez au choix du plan pour les ajouter.",
+    "dossier": {
+      "title": "Votre espace Leezr",
+      "lead": "Il se prépare pendant que vous répondez : votre métier, votre entreprise, sa convention et les modules qui vous attendent.",
+      "companyPlaceholder": "Votre entreprise",
+      "pending": "À compléter",
+      "trade": "Métier",
+      "address": "Adresse",
+      "convention": "Convention",
+      "modules": "Modules",
+      "found": "Retrouvée au registre officiel",
+      "already": "Déjà un compte ?",
+      "login": "Se connecter",
+      "progress": "Étapes de l'inscription",
+      "stepOf": "Étape {n} sur {total}",
+      "home": "Accueil Leezr"
+    }
   },
   "onboarding": {
     "title": "Intégration du collaborateur",

@@ -6511,7 +6511,23 @@
       "apply": "Apply"
     },
     "optionsUnavailable": "The {plan} plan does not offer: {list}. Your needs are kept: these options come back with a plan that offers them.",
-    "summaryUnavailable": "Not included in this subscription: {list} (the {plan} plan does not offer them). Go back to the plan choice to add them."
+    "summaryUnavailable": "Not included in this subscription: {list} (the {plan} plan does not offer them). Go back to the plan choice to add them.",
+    "dossier": {
+      "title": "Your Leezr workspace",
+      "lead": "It is being prepared while you answer: your trade, your company, its collective agreement and the modules waiting for you.",
+      "companyPlaceholder": "Your company",
+      "pending": "To complete",
+      "trade": "Trade",
+      "address": "Address",
+      "convention": "Agreement",
+      "modules": "Modules",
+      "found": "Found in the official register",
+      "already": "Already have an account?",
+      "login": "Sign in",
+      "progress": "Signup steps",
+      "stepOf": "Step {n} of {total}",
+      "home": "Leezr home"
+    }
   },
   "onboarding": {
     "title": "Employee onboarding",

@@ -1,0 +1,77 @@
+# MF-6 — /register, the entry into Leezr (2026-12-15)
+
+Owner feedback (via ChatGPT): /register was still the Vuexy « auth-v2 » page — form in a VCard, grey mask, Vuexy stepper,
+tinted SIRET box. Diagnosis: not a regression; the page had never been redesigned (same structure since 6bab1551,
+2026-03-10). MF-6 pilots had not touched it. This lot redesigns it; the business logic is unchanged.
+
+## Method — the design skills, applied
+
+- **Impeccable** (`new-work` playbook; launcher not installed: it can download a binary, see `.claude/skills/PROVENANCE.md`,
+  so the project context was read directly). Mode: *Operate* (the visitor completes a task) with a Persuade first
+  impression. Direction contract below (§5 of the playbook); craft floor checked on the captures (contrast, spacing,
+  type, motion, states, copy).
+- **Unslop** — audit of the before captures (signs found: outer bordered frame, truncated stepper « Compte / Vos infor »,
+  one centred tile with a radio, tinted purple box, cyan banner, equal tile grids, empty panel with a decorative mask,
+  « Votre offre 0,00 € » repeated) then the five direction lines and the passes (spacing, colour, icons, copy, type,
+  layout, details, visuals, motion).
+- **UI/UX Pro Max** — `search.py --design-system` for « B2B SaaS HR workforce transport onboarding signup » returned the
+  category default (glassmorphism, trust blue + orange, Plus Jakarta Sans): **declined** (it is exactly the rut Impeccable
+  calibrates against); its pre-delivery checklist was kept (no emoji icons, visible focus, 4.5:1, reduced motion,
+  375 → 1440).
+- **Taste Skill / Modern Web Guidance** — CSS logical properties, `color-mix(in oklab)` for the ink derived from the
+  brand colour, `:has()` for the radio focus ring, `text-wrap: balance`, `prefers-reduced-motion`.
+
+## Direction contract
+
+- **THESIS** — Signing up is watching your company's workspace being assembled, not filling a form in a box. Refuses the
+  category default: split auth page, illustration on the left, stepper card on the right.
+- **OWN-WORLD** — The company file being opened: an ink desk (the brand colour mixed into near-black, so any Platform
+  brand keeps the world), a paper sheet with dashed ruled lines, tabular figures, the Leezr dot as the only ornament
+  (ring = to complete, filled = true). Chrome quiet; the sheet is the one rich surface.
+- **STORY** — The visitor chooses the trade, types the SIRET, and sees the sheet fill: company name set large, SIRET,
+  address, convention, modules prepared, the offer and its trial. They understand Leezr prepares their space from what
+  they say, and continue.
+- **FIRST VIEWPORT** — Left 5/12: ink desk, « Votre espace Leezr », the sheet. Right 7/12: « Déjà un compte ? Se
+  connecter », the route (one dot per step, done steps reopenable), the question in 2 rem, the trade as radio rows,
+  the SIRET lookup as an open section; « Suivant » the one primary action at the end of the flow.
+- **FORM** — seed: none (pinned) — « La page d'inscription doit être traitée comme une véritable expérience d'entrée
+  dans Leezr » (ChatGPT / owner directive); world derived from the product's own mechanism (public site: « Leezr prépare
+  votre espace »).
+- **FINISH** — "unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict,
+  DESIGN.md, and every shipping raster carrying its provenance"
+
+## What changed (and what did not)
+
+| | Before | After |
+|---|---|---|
+| Left | grey panel, decorative mask, slogan, « Votre offre 0,00 € » box | ink desk with the live company file (only typed or official values; « À compléter » otherwise) and the offer |
+| Progress | Vuexy AppStepper (icons, truncated labels) | the route: Leezr dots, done steps reopenable, « Étape n sur N » on a phone |
+| Form | inside a VCard (max 850) | open column (max 780), quiet top bar with sign-in |
+| Trade | one centred tile with a radio | a real radio group (keyboard, screen reader), rows with the full description |
+| SIRET | purple tonal box + success/info banners | open section between two rules, result said with a dot (`role="status"`) |
+| Later steps | Vuexy headings, cyan alerts, shadowed cards | same components, one scoped language: headings, quiet alerts (meaning kept by the coloured icon), hairline cards |
+| Phone | — | the file summed up in one line (company · offer); « Suivant » stays sticky |
+
+Unchanged: every field, validation, server call, consent rule, payment flow, and every `register-*` data-test.
+
+## Defect found on the way (pre-existing, fixed)
+
+Paid signup without trial: a click on « Passer au paiement » before the price estimate returned sent the signup
+without the accepted terms (`quote_hash`, MF-3A) — refused with « Confirmez le récapitulatif… ». Reproduced on the
+HEAD build too (recipe `adr9641-registration-recipe`). The validation button now waits for the estimate
+(`termsPending` in `_RegisterStepSummary.vue`).
+
+## Evidence
+
+- Captures before / after (desktop 1440, phone 390): `captures/mf6-register/` (`before-reg-*`, `after-reg-*`),
+  recipe `tests/e2e/mf6-register-captures.spec.js`.
+- Accessibility: axe WCAG 2.1 AA on `.lzr-register`, entry screen filled in, desktop 1440 and phone 390: 0 violation
+  (three found and fixed on the way: description contrast, « À compléter » contrast, route buttons without a name on a
+  phone).
+- Functional recipes on the clone (MySQL, fictitious companies): `mf3a-commercial-recipe` 3/3, `mf3b-commercial-recipe`
+  5/5, `smoke-critical-recipe` 10/10, `mf6-register-captures` 4/4. `adr9641-registration-recipe`: the race above fixed
+  (the signup now leaves with its terms); the paid scenarios then stop at the card step because the clone's stored
+  Stripe test keys can no longer be decrypted (« The MAC is invalid »: encrypted with another app key) — an environment
+  limit of the clone, handled by the product as designed (account created, nothing charged, `checkout_pending`).
+- Open product finding (not in this lot, billing domain): after a `checkout_pending` signup, the Billing page shows no
+  plan and no « reprendre le paiement » action — the resumable checkout promised by MF-3A is not visible.
