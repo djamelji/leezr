@@ -90,22 +90,6 @@ onMounted(() => load())
 </script>
 
 <template>
-  <VAlert
-    type="info"
-    variant="tonal"
-    density="compact"
-    class="mb-4"
-  >
-    <VAlertTitle>
-      <VIcon
-        icon="tabler-calendar-event"
-        size="20"
-        class="me-2"
-      />
-      {{ t('platformBilling.scheduledDebits.headerTitle') }}
-    </VAlertTitle>
-    {{ t('platformBilling.scheduledDebits.headerDesc') }}
-  </VAlert>
 
   <VCard>
     <VCardTitle>

@@ -918,7 +918,11 @@
       "searchPlaceholder": "Search by company or plan…",
       "renewalBlocked": "Renewal under review: the contracted price is unreliable (provisional/missing). This amount is indicative — the subscription will not be billed until the price is confirmed (tariff review).",
       "viewCompany": "View company",
-      "viewInvoices": "View invoices"
+      "viewInvoices": "View invoices",
+      "nextColumn": "Next charge",
+      "endsAtPeriodEnd": "Ending",
+      "endsOn": "Ends on {date}",
+      "periodEnds": "Period until {date}"
     },
     "invoices": {
       "headerTitle": "Invoices",

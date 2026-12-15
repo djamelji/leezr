@@ -918,7 +918,11 @@
       "searchPlaceholder": "Rechercher par entreprise ou plan…",
       "renewalBlocked": "Renouvellement en revue : le prix contracté n'est pas fiable (provisoire/manquant). Ce montant est indicatif — l'abonnement ne sera pas facturé tant que le prix n'est pas confirmé (revue tarifaire).",
       "viewCompany": "Voir l'entreprise",
-      "viewInvoices": "Voir les factures"
+      "viewInvoices": "Voir les factures",
+      "nextColumn": "Prochaine échéance",
+      "endsAtPeriodEnd": "Fin programmée",
+      "endsOn": "Se termine le {date}",
+      "periodEnds": "Période jusqu'au {date}"
     },
     "invoices": {
       "headerTitle": "Factures",

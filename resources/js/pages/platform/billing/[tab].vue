@@ -139,174 +139,173 @@ watchEffect(() => { document.title = `${pageTitle.value} · ${t('l7.billing.fami
       </template>
     </AppPageHeader>
 
-    <!-- ADR-842 : business groups (primary) → pages of the group (secondary) -->
-    <VTabs
-      :model-value="activeGroup?.key"
-      class="v-tabs-pill"
-      :mandatory="false"
-      show-arrows
-      data-testid="billing-groups"
-    >
-      <VTab
-        v-for="g in groups"
-        :key="g.key"
-        :value="g.key"
-        :data-testid="`billing-group-${g.key}`"
-        @click="g.key !== activeGroup?.key && router.push({ name: 'platform-billing-tab', params: { tab: g.pages[0].tab } })"
+    <!--
+      M-F design system — a domain with many pages gets a SECTION RAIL (one place to see and reach every page, with what
+      waits) instead of two stacked tab bars. Groups and addresses unchanged (ADR-842 / ADR-962.45) ; on small screens the
+      rail becomes a horizontal strip above the page.
+    -->
+    <div class="lz-section-layout">
+      <nav
+        class="lz-section-rail"
+        :aria-label="t('l7.billing.family')"
+        data-testid="billing-groups"
       >
-        <VIcon
-          size="20"
-          start
-          :icon="g.icon"
-        />
-        {{ g.title }}
-        <VChip
-          v-if="groupCount(g) > 0"
-          size="x-small"
-          color="error"
-          variant="flat"
-          class="ms-2"
-          :data-testid="`billing-group-count-${g.key}`"
-          :title="t('platformBilling.labels.countGroup', { n: groupCount(g) })"
-          :aria-label="t('platformBilling.labels.countGroup', { n: groupCount(g) })"
+        <div
+          v-for="g in groups"
+          :key="g.key"
+          class="lz-section-rail__group"
         >
-          {{ groupCount(g) }}
-        </VChip>
-      </VTab>
-    </VTabs>
-
-    <div
-      v-if="activeGroup"
-      class="mt-4"
-    >
-      <!-- ADR-860 : no group banner — each page explains itself in the header description -->
-      <VTabs
-        v-if="activeGroup.pages.length > 1"
-        v-model="activeTab"
-        density="compact"
-        :mandatory="false"
-        show-arrows
-        data-testid="billing-pages"
-      >
-        <VTab
-          v-for="item in activeGroup.pages"
-          :key="item.tab"
-          :value="item.tab"
-          :to="{ name: 'platform-billing-tab', params: { tab: item.tab } }"
-          :data-testid="`billing-page-${item.tab}`"
+          <button
+            type="button"
+            class="lz-section-rail__heading"
+            :class="{ 'lz-section-rail__heading--active': g.key === activeGroup?.key }"
+            :aria-current="g.key === activeGroup?.key && g.pages.length === 1 ? 'page' : undefined"
+            :data-testid="`billing-group-${g.key}`"
+            @click="g.key !== activeGroup?.key && router.push({ name: 'platform-billing-tab', params: { tab: g.pages[0].tab } })"
+          >
+            <VIcon
+              :icon="g.icon"
+              size="18"
+            />
+            <span class="flex-grow-1 text-start">{{ g.title }}</span>
+            <VChip
+              v-if="groupCount(g) > 0"
+              size="x-small"
+              color="error"
+              variant="flat"
+              :data-testid="`billing-group-count-${g.key}`"
+              :title="t('platformBilling.labels.countGroup', { n: groupCount(g) })"
+              :aria-label="t('platformBilling.labels.countGroup', { n: groupCount(g) })"
+            >
+              {{ groupCount(g) }}
+            </VChip>
+          </button>
+          <div
+            v-if="g.pages.length > 1"
+            class="lz-section-rail__items"
+            :data-testid="g.key === activeGroup?.key ? 'billing-pages' : undefined"
+          >
+            <RouterLink
+              v-for="item in g.pages"
+              :key="item.tab"
+              :to="{ name: 'platform-billing-tab', params: { tab: item.tab } }"
+              class="lz-section-rail__item"
+              :class="{ 'lz-section-rail__item--active': item.tab === activeTab }"
+              :aria-current="item.tab === activeTab ? 'page' : undefined"
+              :data-testid="`billing-page-${item.tab}`"
+            >
+              <span class="flex-grow-1">{{ item.title }}</span>
+              <VChip
+                v-if="pendingCount[item.tab] > 0"
+                size="x-small"
+                color="error"
+                variant="tonal"
+                :data-testid="`billing-page-count-${item.tab}`"
+                :title="t(COUNT_LABEL[item.tab], { n: pendingCount[item.tab] })"
+                :aria-label="t(COUNT_LABEL[item.tab], { n: pendingCount[item.tab] })"
+              >
+                {{ pendingCount[item.tab] }}
+              </VChip>
+            </RouterLink>
+          </div>
+        </div>
+        <RouterLink
+          v-if="platformAuth.hasPermission('manage_plans')"
+          :to="{ name: 'platform-catalog-tab', params: { tab: 'plans' } }"
+          class="lz-section-rail__item lz-section-rail__item--link"
+          data-testid="billing-offers-plans-link"
         >
           <VIcon
-            size="18"
-            start
-            :icon="item.icon"
+            icon="tabler-arrow-right"
+            size="16"
           />
-          {{ item.title }}
-          <VChip
-            v-if="pendingCount[item.tab] > 0"
-            size="x-small"
-            color="error"
-            variant="tonal"
-            class="ms-2"
-            :data-testid="`billing-page-count-${item.tab}`"
-            :title="t(COUNT_LABEL[item.tab], { n: pendingCount[item.tab] })"
-            :aria-label="t(COUNT_LABEL[item.tab], { n: pendingCount[item.tab] })"
-          >
-            {{ pendingCount[item.tab] }}
-          </VChip>
-        </VTab>
-      </VTabs>
-      <VBtn
-        v-if="activeGroup.key === 'configuration' && platformAuth.hasPermission('manage_plans')"
-        variant="text"
-        size="small"
-        prepend-icon="tabler-arrow-right"
-        :to="{ name: 'platform-catalog-tab', params: { tab: 'plans' } }"
-        data-testid="billing-offers-plans-link"
-      >
-        {{ t('platformBilling.groups.configuration.plansLink') }}
-      </VBtn>
+          {{ t('platformBilling.groups.configuration.plansLink') }}
+        </RouterLink>
+      </nav>
+
+      <div class="lz-section-layout__content">
+        <AppAccessState
+          v-if="!tabAllowed"
+          compact
+          :title="t('platformForbidden.tabTitle')"
+          :message="t('platformForbidden.message')"
+          :hint="t('platformForbidden.hint')"
+          :show-back="false"
+          :actions="[{ label: t('platformForbidden.firstTab'), to: { name: 'platform-billing-tab', params: { tab: 'overview' } }, testid: 'access-state-first-tab' }]"
+          testid="platform-tab-forbidden"
+        />
+
+        <VWindow
+          v-else
+          v-model="activeTab"
+          class="disable-tab-transition"
+          :touch="false"
+        >
+          <VWindowItem value="overview">
+            <BillingDashboard @switch-tab="tab => router.replace({ name: 'platform-billing-tab', params: { tab } })" />
+          </VWindowItem>
+
+          <VWindowItem value="subscriptions">
+            <BillingSubscriptionsTab />
+          </VWindowItem>
+
+          <VWindowItem value="approvals">
+            <BillingSubscriptionsTab initial-status="pending" />
+          </VWindowItem>
+
+          <VWindowItem value="invoices">
+            <BillingInvoicesTab />
+          </VWindowItem>
+
+          <VWindowItem value="payments">
+            <BillingPaymentsTab />
+          </VWindowItem>
+
+          <VWindowItem value="dunning">
+            <BillingDunningTab />
+          </VWindowItem>
+
+          <VWindowItem value="scheduled-debits">
+            <BillingScheduledDebitsTab />
+          </VWindowItem>
+
+          <VWindowItem value="credit-notes">
+            <BillingCreditNotesTab />
+          </VWindowItem>
+
+          <VWindowItem value="settings">
+            <SettingsBilling />
+          </VWindowItem>
+
+          <VWindowItem value="coupons">
+            <BillingCouponsTab />
+          </VWindowItem>
+
+          <VWindowItem value="wallets">
+            <BillingWalletsTab />
+          </VWindowItem>
+
+          <VWindowItem value="forensics">
+            <BillingForensicsTab />
+          </VWindowItem>
+
+          <VWindowItem value="governance">
+            <BillingGovernanceTab />
+          </VWindowItem>
+
+          <VWindowItem value="recovery">
+            <BillingRecovery @switch-tab="tab => router.replace({ name: 'platform-billing-tab', params: { tab } })" />
+          </VWindowItem>
+
+          <VWindowItem value="reconciliation">
+            <BillingReconciliationTab />
+          </VWindowItem>
+
+          <VWindowItem value="tariff-review">
+            <BillingTariffReviewTab />
+          </VWindowItem>
+        </VWindow>
+      </div>
     </div>
-
-    <AppAccessState
-      v-if="!tabAllowed"
-      compact
-      :title="t('platformForbidden.tabTitle')"
-      :message="t('platformForbidden.message')"
-      :hint="t('platformForbidden.hint')"
-      :show-back="false"
-      :actions="[{ label: t('platformForbidden.firstTab'), to: { name: 'platform-billing-tab', params: { tab: 'overview' } }, testid: 'access-state-first-tab' }]"
-      testid="platform-tab-forbidden"
-    />
-
-    <VWindow
-      v-else
-      v-model="activeTab"
-      class="mt-6 disable-tab-transition"
-      :touch="false"
-    >
-      <VWindowItem value="overview">
-        <BillingDashboard @switch-tab="tab => router.replace({ name: 'platform-billing-tab', params: { tab } })" />
-      </VWindowItem>
-
-      <VWindowItem value="subscriptions">
-        <BillingSubscriptionsTab />
-      </VWindowItem>
-
-      <VWindowItem value="approvals">
-        <BillingSubscriptionsTab initial-status="pending" />
-      </VWindowItem>
-
-      <VWindowItem value="invoices">
-        <BillingInvoicesTab />
-      </VWindowItem>
-
-      <VWindowItem value="payments">
-        <BillingPaymentsTab />
-      </VWindowItem>
-
-      <VWindowItem value="dunning">
-        <BillingDunningTab />
-      </VWindowItem>
-
-      <VWindowItem value="scheduled-debits">
-        <BillingScheduledDebitsTab />
-      </VWindowItem>
-
-      <VWindowItem value="credit-notes">
-        <BillingCreditNotesTab />
-      </VWindowItem>
-
-      <VWindowItem value="settings">
-        <SettingsBilling />
-      </VWindowItem>
-
-      <VWindowItem value="coupons">
-        <BillingCouponsTab />
-      </VWindowItem>
-
-      <VWindowItem value="wallets">
-        <BillingWalletsTab />
-      </VWindowItem>
-
-      <VWindowItem value="forensics">
-        <BillingForensicsTab />
-      </VWindowItem>
-
-      <VWindowItem value="governance">
-        <BillingGovernanceTab />
-      </VWindowItem>
-
-      <VWindowItem value="recovery">
-        <BillingRecovery @switch-tab="tab => router.replace({ name: 'platform-billing-tab', params: { tab } })" />
-      </VWindowItem>
-
-      <VWindowItem value="reconciliation">
-        <BillingReconciliationTab />
-      </VWindowItem>
-
-      <VWindowItem value="tariff-review">
-        <BillingTariffReviewTab />
-      </VWindowItem>
-    </VWindow>
   </div>
 </template>

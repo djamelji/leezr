@@ -262,22 +262,6 @@ onMounted(async () => {
 
 <template>
   <div>
-    <VAlert
-      type="info"
-      variant="tonal"
-      density="compact"
-      class="mb-4"
-    >
-      <VAlertTitle>
-        <VIcon
-          icon="tabler-ticket"
-          size="20"
-          class="me-2"
-        />
-        {{ t('platformBilling.coupons.headerTitle') }}
-      </VAlertTitle>
-      {{ t('platformBilling.coupons.headerDesc') }}
-    </VAlert>
 
     <VCard>
     <VCardText>

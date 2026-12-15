@@ -215,22 +215,6 @@ const formatAmount = (amount, currency) => {
 
 <template>
   <div>
-    <VAlert
-      type="info"
-      variant="tonal"
-      density="compact"
-      class="mb-4"
-    >
-      <VAlertTitle>
-        <VIcon
-          icon="tabler-history"
-          size="20"
-          class="me-2"
-        />
-        {{ t('platformBilling.forensics.headerTitle') }}
-      </VAlertTitle>
-      {{ t('platformBilling.forensics.headerDesc') }}
-    </VAlert>
 
     <!-- Export button -->
     <div class="d-flex justify-end mb-4">

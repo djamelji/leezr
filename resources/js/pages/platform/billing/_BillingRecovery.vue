@@ -163,22 +163,6 @@ const deadLetterHeaders = computed(() => [
 
 <template>
   <div>
-    <VAlert
-      type="info"
-      variant="tonal"
-      density="compact"
-      class="mb-4"
-    >
-      <VAlertTitle>
-        <VIcon
-          icon="tabler-first-aid-kit"
-          size="20"
-          class="me-2"
-        />
-        {{ t('platformBilling.recovery.headerTitle') }}
-      </VAlertTitle>
-      {{ t('platformBilling.recovery.headerDesc') }}
-    </VAlert>
 
     <div class="d-flex align-center justify-end gap-2 mb-4">
       <span

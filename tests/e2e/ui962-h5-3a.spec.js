@@ -99,7 +99,7 @@ test('view_billing only : direct API reads of manage_billing data refused, deep 
 })
 
 // ── ADR-962.45 (H5.3a-2) — five sections, waiting counts, list state kept across detail and refresh ──
-const titles = async page => (await page.getByTestId('billing-groups').getByRole('tab').allInnerTexts()).map(s => s.replace(/\s*\d+\s*$/, '').trim())
+const titles = async page => (await page.getByTestId('billing-groups').locator('[data-testid^="billing-group-"]:not([data-testid^="billing-group-count"])').allInnerTexts()).map(s => s.replace(/\s*\d+\s*$/, '').trim())
 
 test('super admin : five sections, « À traiter » counts the waiting items, approvals pre-filtered', async ({ page }) => {
   test.setTimeout(150000)
@@ -115,7 +115,7 @@ test('super admin : five sections, « À traiter » counts the waiting items, ap
     await expect(page.getByTestId('billing-group-count-to_handle')).toHaveCount(0)
   await page.getByTestId('billing-group-to_handle').click()
   await page.waitForURL(/\/platform\/billing\/dunning/)
-  await expect(page.getByTestId('billing-pages').getByRole('tab')).toHaveCount(4) // relances, reprise, approbations, revue tarifaire
+  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(4) // relances, reprise, approbations, revue tarifaire
   await page.getByTestId('billing-page-approvals').click()
   await page.waitForURL(/\/platform\/billing\/approvals/)
   await page.waitForLoadState('networkidle')
@@ -124,8 +124,8 @@ test('super admin : five sections, « À traiter » counts the waiting items, ap
     await expect(rows).toHaveCount(r.pending_approvals)
   await shot(page, 'h53a-4-a-traiter-approbations')
   await page.reload({ waitUntil: 'load' }) // a refresh keeps the section and the page
-  await expect(page.getByTestId('billing-group-to_handle')).toHaveAttribute('aria-selected', 'true', { timeout: 20000 })
-  await expect(page.getByTestId('billing-page-approvals')).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByTestId('billing-group-to_handle')).toHaveClass(/lz-section-rail__heading--active/, { timeout: 20000 })
+  await expect(page.getByTestId('billing-page-approvals')).toHaveAttribute('aria-current', 'page')
 })
 
 test('super admin : invoice list state survives opening an invoice, going back and refreshing ; detail keeps the menu', async ({ page }) => {
@@ -156,7 +156,7 @@ test('view_billing only : no « Configuration » section', async ({ page }) => {
   await expect(page.getByTestId('billing-groups')).toBeVisible({ timeout: 20000 })
   expect(await titles(page)).toEqual(["Vue d'ensemble", 'À traiter', 'Opérations', 'Contrôle'])
   await page.getByTestId('billing-group-to_handle').click()
-  await expect(page.getByTestId('billing-pages').getByRole('tab')).toHaveCount(3) // tariff review needs manage_billing
+  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(3) // tariff review needs manage_billing
 })
 
 // ── ADR-962.46 (H5.3a-3) — billing settings inside Facturation › Configuration ; old address redirected ──

@@ -182,22 +182,6 @@ onMounted(() => load())
 </script>
 
 <template>
-  <VAlert
-    type="info"
-    variant="tonal"
-    density="compact"
-    class="mb-4"
-  >
-    <VAlertTitle>
-      <VIcon
-        icon="tabler-alert-triangle"
-        size="20"
-        class="me-2"
-      />
-      {{ t('platformBilling.dunning.headerTitle') }}
-    </VAlertTitle>
-    {{ t('platformBilling.dunning.headerDesc') }}
-  </VAlert>
 
   <!-- Summary card — total at risk -->
   <VCard

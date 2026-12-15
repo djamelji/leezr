@@ -1,0 +1,301 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// LEEZR IDENTITY (M-F design system, 2026-12-15) — the visual identity of Leezr on top of Vuexy / Vuetify.
+// One layer, loaded last ; never edits @core / @layouts ; theme tokens only (light + dark, any brand primary,
+// both Platform skins). Inspired by quiet, dense product UIs (Linear, Stripe, Vercel) without copying them :
+//   • calm shell      — flat side menu with a hairline, no floating bar card, active item = tinted, not a gradient pill
+//   • hairline cards  — 1 px border + barely-there shadow instead of Vuexy's drop shadows
+//   • editorial type  — tight page titles, 600 section titles, sentence-case table headers, tabular figures
+//   • dense data      — 48 px table rows, subtle header band, row hover
+// Rules of use : docs/bmad/M-F/MF-DS-design-system.md
+// ─────────────────────────────────────────────────────────────────────────────
+
+:root {
+  --lz-radius-control: 8px;
+  --lz-radius-card: 12px;
+  --lz-hairline: rgba(var(--v-border-color), 0.12);
+  --lz-hairline-strong: rgba(var(--v-border-color), 0.2);
+  --lz-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --lz-shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --lz-tint: rgba(var(--v-theme-primary), 0.1);
+  --lz-hover: rgba(var(--v-theme-on-surface), 0.04);
+  --lz-band: rgba(var(--v-theme-on-surface), 0.025);
+}
+
+.v-theme--dark {
+  --lz-hairline: rgba(var(--v-border-color), 0.16);
+  --lz-hairline-strong: rgba(var(--v-border-color), 0.26);
+  --lz-shadow-card: none;
+  --lz-shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --lz-tint: rgba(var(--v-theme-primary), 0.18);
+  --lz-hover: rgba(var(--v-theme-on-surface), 0.06);
+  --lz-band: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+// ── 1. Shell ────────────────────────────────────────────────────────────────
+.layout-wrapper .layout-vertical-nav {
+  box-shadow: none !important;
+  border-inline-end: 1px solid var(--lz-hairline);
+}
+
+// active menu item : tinted surface + brand text (the gradient pill is the Vuexy signature)
+html body .layout-wrapper .layout-vertical-nav .nav-items .nav-link > a.router-link-exact-active,
+html body .layout-wrapper .layout-vertical-nav .nav-items .nav-link > a.router-link-active,
+html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact-active {
+  background: var(--lz-tint) !important;
+  box-shadow: none !important;
+  color: rgb(var(--v-theme-primary)) !important;
+  font-weight: 600;
+
+  i,
+  .nav-item-icon,
+  .nav-item-title {
+    color: rgb(var(--v-theme-primary)) !important;
+  }
+}
+
+.layout-vertical-nav .nav-link > a:not(.router-link-active):hover,
+.layout-vertical-nav .nav-group > .nav-group-label:hover {
+  background: var(--lz-hover);
+}
+
+// the top bar is part of the page, not a floating card : transparent at rest, a hairline once the page scrolls
+.layout-wrapper.layout-nav-type-vertical .layout-navbar .navbar-content-container {
+  box-shadow: none !important;
+  border: 1px solid transparent;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.layout-wrapper.layout-nav-type-vertical.window-scrolled .layout-navbar .navbar-content-container {
+  border-color: var(--lz-hairline);
+}
+
+// ── 2. Surfaces ─────────────────────────────────────────────────────────────
+.v-card.v-card--variant-elevated:not(.lzr-card--raised):not(.lzr-card--active) {
+  border: 1px solid var(--lz-hairline);
+  border-radius: var(--lz-radius-card);
+  box-shadow: var(--lz-shadow-card) !important;
+}
+
+.v-overlay .v-card.v-card--variant-elevated,
+.v-menu > .v-overlay__content > .v-card,
+.v-menu > .v-overlay__content > .v-list {
+  box-shadow: var(--lz-shadow-pop) !important;
+}
+
+.v-card-item {
+  padding-block: 1rem;
+}
+
+.v-card-title,
+.v-card-item .v-card-title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.v-card-subtitle {
+  opacity: 1;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+// ── 3. Typography ───────────────────────────────────────────────────────────
+.app-page-header__title {
+  letter-spacing: -0.03em;
+}
+
+.text-h1,
+.text-h2,
+.text-h3,
+.text-h4,
+.text-h5 {
+  letter-spacing: -0.02em !important;
+}
+
+.v-table,
+.text-h1,
+.text-h2,
+.text-h3,
+.text-h4,
+.text-h5,
+.text-h6,
+.lzr-kpi__value {
+  font-variant-numeric: tabular-nums;
+}
+
+// ── 4. Tables ───────────────────────────────────────────────────────────────
+.v-table > .v-table__wrapper > table > thead > tr > th {
+  background: var(--lz-band) !important;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)) !important;
+  font-size: 0.8125rem !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  block-size: 40px !important;
+}
+
+.v-table.v-table--density-default > .v-table__wrapper > table > tbody > tr > td {
+  block-size: 48px;
+}
+
+.v-table > .v-table__wrapper > table > tbody > tr:not(.v-data-table-rows-no-data):hover > td {
+  background: var(--lz-hover);
+}
+
+// ── 5. Controls ─────────────────────────────────────────────────────────────
+.v-btn:not(.v-btn--icon):not(.v-btn--size-x-small) {
+  border-radius: var(--lz-radius-control);
+  letter-spacing: 0;
+  font-weight: 500;
+}
+
+.v-chip.v-chip--label {
+  border-radius: 6px;
+}
+
+.v-field {
+  border-radius: var(--lz-radius-control) !important;
+}
+
+// tabs : quiet labels, the indicator carries the brand
+.v-tabs:not(.v-tabs--vertical) .v-tab:not(.v-tab--selected) {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.v-tabs .v-tab {
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+// ── 6. Section layout (template « domain with many pages ») ───────────────────
+// A rail on the left lists the groups and their pages with what waits ; the page fills the rest. Below md the rail
+// becomes a horizontal strip above the page. Used by Platform › Facturation ; reference for MF-4…MF-8.
+.lz-section-layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 232px minmax(0, 1fr);
+  align-items: start;
+  margin-block-start: 1.5rem;
+}
+
+.lz-section-rail {
+  position: sticky;
+  inset-block-start: 5.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.lz-section-rail__group + .lz-section-rail__group {
+  margin-block-start: 0.5rem;
+}
+
+.lz-section-rail__heading,
+.lz-section-rail__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  border-radius: var(--lz-radius-control);
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lz-section-rail__heading {
+  padding: 0.5rem 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &:hover { background: var(--lz-hover); }
+}
+
+.lz-section-rail__heading--active {
+  color: rgb(var(--v-theme-primary));
+}
+
+.lz-section-rail__items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-start: 2px;
+  margin-inline-start: 1.25rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--lz-hairline);
+}
+
+.lz-section-rail__item {
+  padding: 0.375rem 0.625rem;
+  font-size: 0.875rem;
+
+  &:hover { background: var(--lz-hover); color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
+}
+
+.lz-section-rail__item--active {
+  background: var(--lz-tint);
+  color: rgb(var(--v-theme-primary));
+  font-weight: 600;
+}
+
+.lz-section-rail__item--link {
+  margin-block-start: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.lz-section-rail :focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 1px;
+}
+
+@media (max-width: 959.98px) {
+  .lz-section-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .lz-section-rail {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 0.25rem;
+    padding-block-end: 0.25rem;
+    border-block-end: 1px solid var(--lz-hairline);
+  }
+
+  .lz-section-rail__group {
+    display: contents;
+  }
+
+  .lz-section-rail__heading,
+  .lz-section-rail__item {
+    inline-size: auto;
+    white-space: nowrap;
+  }
+
+  .lz-section-rail__items {
+    flex-direction: row;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .lz-section-rail__heading:not(.lz-section-rail__heading--active) + .lz-section-rail__items {
+    display: none;
+  }
+
+  .lz-section-rail__item--link {
+    display: none;
+  }
+}
+
+// ── 7. Motion ───────────────────────────────────────────────────────────────
+@media (prefers-reduced-motion: reduce) {
+  .layout-wrapper .layout-navbar .navbar-content-container,
+  .lz-section-rail__heading,
+  .lz-section-rail__item {
+    transition: none;
+  }
+}

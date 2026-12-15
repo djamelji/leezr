@@ -6,26 +6,24 @@ import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billi
 import { formatMoney } from '@/utils/money'
 import { formatDate } from '@/utils/datetime'
 
+// ADR-962.45 — « À traiter › Approbations » opens the same list already filtered on the requests to approve
+const props = defineProps({ initialStatus: { type: String, default: '' } })
 const { t, te } = useI18n()
 const bl = (kind, value) => billingLabel(t, te, kind, value) // ADR-962.47
 const store = usePlatformPaymentsStore()
 
 const isLoading = ref(true)
-// ADR-962.45 — « À traiter › Approbations » opens the same list already filtered on the requests to approve
-const props = defineProps({ initialStatus: { type: String, default: '' } })
 const statusFilter = ref(props.initialStatus)
 const searchQuery = ref('')
 let searchDebounce = null
 
+// M-F list template — 8 columns → 4 : who (plan · interval under the name), state (scheduled end beside it), what comes
+// next (amount, date under it), actions. Same data, read in one glance at any width.
 const headers = computed(() => [
   { title: t('platformBilling.company'), key: 'company', sortable: false },
-  { title: t('platformBilling.planKey'), key: 'plan_key' },
-  { title: t('platformBilling.interval'), key: 'interval' },
-  { title: t('platformBilling.status'), key: 'status', width: '130px' },
-  { title: t('platformBilling.estimatedNext'), key: 'estimated_next_amount', align: 'end', width: '140px' },
-  { title: t('platformBilling.currentPeriodEnd'), key: 'current_period_end' },
-  { title: t('platformBilling.cancelAtPeriodEnd'), key: 'cancel_at_period_end', align: 'center', width: '120px' },
-  { title: t('platformBilling.actions'), key: 'actions', sortable: false, align: 'center', width: '160px' },
+  { title: t('platformBilling.status'), key: 'status', width: '200px' },
+  { title: t('platformBilling.subscriptions.nextColumn'), key: 'estimated_next_amount', align: 'end', width: '260px' },
+  { title: '', key: 'actions', sortable: false, align: 'end', width: '120px' },
 ])
 
 const statusOptions = computed(() => [
@@ -128,60 +126,28 @@ watch(searchQuery, () => {
 </script>
 
 <template>
-  <VAlert
-    v-if="!initialStatus"
-    type="info"
-    variant="tonal"
-    density="compact"
-    class="mb-4"
-  >
-    <VAlertTitle>
-      <VIcon
-        icon="tabler-receipt"
-        size="20"
-        class="me-2"
-      />
-      {{ t('platformBilling.subscriptions.headerTitle') }}
-    </VAlertTitle>
-    {{ t('platformBilling.subscriptions.headerDesc') }}
-  </VAlert>
-
   <VCard>
-    <VCardTitle>
-      <VIcon
-        icon="tabler-receipt"
-        class="me-2"
+    <!-- M-F list template : the tools on one line, no title repeating the page's -->
+    <div class="d-flex flex-wrap align-center gap-3 pa-4">
+      <AppTextField
+        v-model="searchQuery"
+        :placeholder="t('common.search')"
+        density="compact"
+        prepend-inner-icon="tabler-search"
+        clearable
+        class="flex-grow-1"
+        style="min-inline-size: 220px; max-inline-size: 420px;"
       />
-      {{ t('platformBilling.tabs.subscriptions') }}
-    </VCardTitle>
-
-    <VCardText class="pb-0">
-      <VRow>
-        <VCol
-          cols="12"
-          md="3"
-        >
-          <AppSelect
-            v-model="statusFilter"
-            :items="statusOptions"
-            :label="t('platformBilling.status')"
-            density="compact"
-          />
-        </VCol>
-        <VCol
-          cols="12"
-          md="4"
-        >
-          <AppTextField
-            v-model="searchQuery"
-            :label="t('common.search')"
-            density="compact"
-            prepend-inner-icon="tabler-search"
-            clearable
-          />
-        </VCol>
-      </VRow>
-    </VCardText>
+      <VSpacer />
+      <AppSelect
+        v-model="statusFilter"
+        :items="statusOptions"
+        :prefix="`${t('platformBilling.status')} :`"
+        density="compact"
+        style="inline-size: 240px;"
+      />
+    </div>
+    <VDivider />
 
     <VCardText class="pa-0">
       <VSkeletonLoader
@@ -204,42 +170,50 @@ watch(searchQuery, () => {
         hide-default-footer
       >
         <template #item.company="{ item }">
-          <RouterLink
-            v-if="item.company?.id"
-            :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
-            class="font-weight-medium text-high-emphasis text-decoration-none"
-          >
-            {{ item.company.name }}
-          </RouterLink>
-          <span v-else class="font-weight-medium">—</span>
-        </template>
-
-        <template #item.plan_key="{ item }">
-          <VChip
-            size="small"
-            variant="tonal"
-            color="primary"
-          >
-            {{ bl('plan', item.plan_key) }}
-          </VChip>
-        </template>
-
-        <template #item.interval="{ item }">
-          {{ bl('interval', item.interval) }}
+          <div class="py-2">
+            <RouterLink
+              v-if="item.company?.id"
+              :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
+              class="font-weight-medium text-high-emphasis text-decoration-none"
+            >
+              {{ item.company.name }}
+            </RouterLink>
+            <span
+              v-else
+              class="font-weight-medium"
+            >—</span>
+            <div class="text-body-2 text-medium-emphasis">
+              {{ bl('plan', item.plan_key) }} · {{ bl('interval', item.interval) }}
+            </div>
+          </div>
         </template>
 
         <template #item.status="{ item }">
-          <StatusChip
-            :status="item.status"
-            domain="subscription"
-          >
-            {{ statusLabel(item.status) }}
-          </StatusChip>
+          <div class="d-flex flex-wrap align-center gap-1">
+            <StatusChip
+              :status="item.status"
+              domain="subscription"
+            >
+              {{ statusLabel(item.status) }}
+            </StatusChip>
+            <VChip
+              v-if="item.cancel_at_period_end"
+              size="small"
+              color="warning"
+              variant="tonal"
+              data-test="sub-cancel-scheduled"
+            >
+              {{ t('platformBilling.subscriptions.endsAtPeriodEnd') }}
+            </VChip>
+          </div>
         </template>
 
         <template #item.estimated_next_amount="{ item }">
           <div class="d-flex align-center justify-end gap-1">
-            <span class="font-weight-medium" :class="{ 'text-medium-emphasis': item.renewal_blocked }">
+            <span
+              class="font-weight-medium"
+              :class="{ 'text-medium-emphasis': item.renewal_blocked }"
+            >
               {{ item.estimated_next_amount == null ? '—' : formatMoney(item.estimated_next_amount) }}
             </span>
             <VIcon
@@ -249,33 +223,21 @@ watch(searchQuery, () => {
               color="warning"
               data-test="sub-renewal-blocked"
             >
-              <VTooltip activator="parent" location="top">
+              <VTooltip
+                activator="parent"
+                location="top"
+              >
                 {{ t('platformBilling.subscriptions.renewalBlocked') }}
               </VTooltip>
             </VIcon>
           </div>
-        </template>
-
-        <template #item.current_period_end="{ item }">
-          {{ formatDate(item.current_period_end) }}
-        </template>
-
-        <template #item.cancel_at_period_end="{ item }">
-          <VChip
-            v-if="item.cancel_at_period_end"
-            size="small"
-            color="warning"
-          >
-            {{ t('platformBilling.yes') }}
-          </VChip>
-          <span
-            v-else
-            class="text-disabled"
-          >{{ t('platformBilling.no') }}</span>
+          <div class="text-body-2 text-medium-emphasis text-end text-no-wrap">
+            {{ item.cancel_at_period_end ? t('platformBilling.subscriptions.endsOn', { date: formatDate(item.current_period_end) }) : t('platformBilling.subscriptions.periodEnds', { date: formatDate(item.current_period_end) }) }}
+          </div>
         </template>
 
         <template #item.actions="{ item }">
-          <div class="d-flex gap-1 justify-center">
+          <div class="d-flex gap-1 justify-end">
             <template v-if="item.status === 'pending'">
               <VBtn
                 v-platform-can="'manage_billing'"
@@ -301,8 +263,8 @@ watch(searchQuery, () => {
               </VBtn>
             </template>
             <VBtn
-              :aria-label="$t('l7.a11y.openCompany')"
               v-if="item.company?.id"
+              :aria-label="$t('l7.a11y.openCompany')"
               size="x-small"
               variant="text"
               icon="tabler-building"

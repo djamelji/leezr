@@ -26,7 +26,7 @@ function watch(page) {
 }
 const open = async (page, path) => { await page.goto(path, { waitUntil: 'networkidle' }); await page.waitForTimeout(900) }
 // ADR-962.45 : a section may carry the count of its waiting items — compared without it
-const groupTitles = async page => (await page.getByTestId('billing-groups').getByRole('tab').allInnerTexts()).map(s => s.replace(/\s*\d+\s*$/, ''))
+const groupTitles = async page => (await page.getByTestId('billing-groups').locator('[data-testid^="billing-group-"]:not([data-testid^="billing-group-count"])').allInnerTexts()).map(s => s.replace(/\s*\d+\s*$/, ''))
 
 
 // ADR-850 (M10) : the recipe prepares itself — no order, no state inherited from another recipe
@@ -52,7 +52,7 @@ test('Super-admin — Facturation en 5 groupes, adresses conservées, clavier, m
   // ADR-860 (L7) : the page explains itself in its header (eyebrow « Facturation › group », page title, one sentence)
   await expect(page.locator('[data-test="billing-header"]')).toContainText('Factures émises')
   await expect(page.locator('[data-test="page-eyebrow"]')).toContainText('Opérations')
-  await expect(page.getByTestId('billing-pages').getByRole('tab')).toHaveCount(6)
+  await expect(page.getByTestId('billing-pages').getByRole('link')).toHaveCount(6)
   await page.getByTestId('billing-page-payments').click()
   await page.waitForURL(/\/platform\/billing\/payments/)
   await shot(page, 'A2-factures-et-paiements')
@@ -60,7 +60,7 @@ test('Super-admin — Facturation en 5 groupes, adresses conservées, clavier, m
   // every historical address still opens the same page, inside the right group
   for (const [tab, group] of [['ledger', 'control'], ['tariff-review', 'to_handle'], ['coupons', 'configuration'], ['wallets', 'operations'], ['scheduled-debits', 'operations'], ['reconciliation', 'control']]) {
     await open(page, `/platform/billing/${tab}`)
-    await expect(page.getByTestId(`billing-group-${group}`)).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByTestId(`billing-group-${group}`)).toHaveClass(/lz-section-rail__heading--active/)
     await expect(page.getByTestId('platform-tab-forbidden')).toHaveCount(0)
     if (tab === 'coupons')
       await expect(page.getByTestId('billing-offers-plans-link')).toBeVisible() // coupons → link to Catalogue › Plans
