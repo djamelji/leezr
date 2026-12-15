@@ -734,6 +734,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
         v-model="searchQuery"
         prepend-inner-icon="tabler-search"
         clearable
+        :aria-label="t('companyModules.searchModuleHint')"
         data-test="modules-search"
       />
       <div
@@ -912,7 +913,8 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
               >
                 <VBtn
                   :variant="['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status ? 'outlined' : 'flat'"
-                  :color="['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status ? 'secondary' : 'primary'"
+                  :color="['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status ? undefined : 'primary'"
+                  :class="{ 'lz27-btn-quiet': ['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status }"
                   size="small"
                   :to="`/company/modules/${mod.key}`"
                   :data-test="`module-configure-${mod.key}`"
@@ -1145,6 +1147,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                 <VBtn
                   variant="text"
                   size="small"
+                  class="lz27-btn-quiet-text"
                   :data-test="`module-details-${mod.key}`"
                   @click="openPreviewDrawer(mod)"
                 >
@@ -1240,7 +1243,8 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                   </VBtn>
                   <VBtn
                     v-else-if="mod.display_state === 'contact_sales'"
-                    variant="tonal"
+                    variant="flat"
+                    color="primary"
                     size="small"
                     @click="openContactDialog(mod)"
                   >

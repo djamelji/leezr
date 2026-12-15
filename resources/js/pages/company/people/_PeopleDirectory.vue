@@ -788,6 +788,7 @@ async function exportCsv() {
 .lz27-next:hover :deep(.v-btn__append) { opacity: 1; transform: translateX(2px); }
 @media (prefers-reduced-motion: reduce) { .lz27-next :deep(.v-btn__append) { transition: none; } }
 .lz27-count { display: inline-grid; min-inline-size: 1.25rem; block-size: 1.25rem; place-items: center; border-radius: 999px; background: rgb(var(--v-theme-primary)); color: rgb(var(--v-theme-on-primary)); font-size: 0.6875rem; font-weight: 600; padding-inline: 0.25rem; }
-.lz27-face { background: hsl(var(--lz27-face-h) 70% 93%); color: hsl(var(--lz27-face-h) 45% 32%); }
-.v-theme--dark .lz27-face { background: hsl(var(--lz27-face-h) 30% 26%); color: hsl(var(--lz27-face-h) 70% 82%); }
+.lz27-face { background: hsl(var(--lz27-face-h) 70% 94%); color: hsl(var(--lz27-face-h) 50% 25%); }
+.lz27-face :deep(span) { color: inherit !important; }
+.v-theme--dark .lz27-face { background: hsl(var(--lz27-face-h) 30% 22%); color: hsl(var(--lz27-face-h) 70% 88%); }
 </style>

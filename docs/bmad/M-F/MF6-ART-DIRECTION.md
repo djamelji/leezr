@@ -39,3 +39,26 @@ Context: third owner refusal (2026-12-15) — neither the Vuexy « card everywhe
 3. People list — first pass done: one tone at most in the strip (« À traiter »), HR status and access as dots,
    the next step as a quiet link with a moving chevron (was 62 identical red chips), list on a panel, « Configurer
    les champs » neutral. Prioritised columns kept (1440 / 1024 recipe green).
+
+## Pass 2 (after ChatGPT review « calme ≠ austérité »)
+
+- Semantic colours kept for warnings/errors; a status is always dot + word (the word takes the warning colour).
+- Modules: a control-centre band (in service, to configure with a one-click resume, the plan and paid options,
+  brand tint and the signature dot grid), dependencies readable as « Alimente → module ».
+- Person file: an operational workspace — the work in the main column, the reference facts in a sticky rail on
+  the inset surface level (a composition proper to the file).
+- People: one-row toolbar (three filters in view, the rest on demand), a stable soft hue per person on avatars.
+
+## Qualification
+
+- `tests/e2e/mf6-pilot-screens-recipe.spec.js` — captures 1440 / 1024 / 390 / dark (`captures/mf6-pilots`).
+- `tests/e2e/mf6-pilot-a11y-recipe.spec.js` — axe WCAG 2.1 A/AA on the `.lz27` zone, light and dark, plus no
+  horizontal overflow at 390 px (0 px on the three screens). Light: no serious/critical violation after fixes
+  (brand text on tints uses the darker brand step, « not set » placeholders at 70 %, readable initials, labelled
+  module search, neutral secondary actions). Report: `captures/mf6-pilots/pilot-a11y.json`.
+
+## Open findings (theme level, for the generalisation phase)
+
+- Dark mode: inside cards, `text-primary` / `bg-primary` resolve to a brand value that fails AA (white text on the
+  lightened brand, brand text on the dark surface). Dark mode is only simulated here (the Company navbar has no
+  theme switch); fixing it belongs to the theme tokens (ADR-743 dark variant), not to the pilot layer.
