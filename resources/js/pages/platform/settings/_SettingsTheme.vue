@@ -27,6 +27,7 @@ let _fetched = false
 <script setup>
 import SettingsTypography from './_SettingsTypography.vue'
 import SettingsThemePalettes from './_SettingsThemePalettes.vue'
+import SettingsThemeLogos from './_SettingsThemeLogos.vue'
 import { usePlatformSettingsStore } from '@/modules/platform-admin/settings/settings.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { applyTheme } from '@/composables/useApplyTheme'
@@ -329,6 +330,14 @@ const resetToDefaults = async () => {
         <SettingsThemePalettes
           v-model="form.palettes"
           :brand="form.primary_color"
+          class="mb-6"
+        />
+
+        <VDivider class="mb-6" />
+
+        <SettingsThemeLogos
+          :brand="form.primary_color"
+          :palettes="form.palettes"
           class="mb-6"
         />
 

@@ -99,3 +99,20 @@ night-blue and the sheet white. The existing theme engine (Platform › Paramèt
 - **Owner decision pending.** In light mode the status colours inherited from Vuexy (success 2.2:1, info 2.4:1,
   warning 2.0:1 on white) stay below 3:1 for icons. The settings screen shows this. Darkening them would change chips
   and alerts across the whole app, a visual generalisation left to the owner.
+
+### Logo for light / dark backgrounds (owner + ChatGPT, 2026-12-15)
+
+- Two variants in Platform › Thème › Logo: for light backgrounds and for dark backgrounds (`theme.logos`, own
+  endpoints `POST|DELETE /api/platform/theme/logos/{light|dark}`; a colour save keeps them).
+- One component (`BrandLogo`) for every place: layouts, vertical/horizontal navigation (semi-dark included), auth,
+  public pages, invoices, wall screen. It takes the variant matching the luminance of its real background (the theme
+  of its area, or the contrasted panel with `on="contrast"`) — /register's desk uses it; its local colour override is
+  gone.
+- Fallback: without the needed variant, the platform name as text in the readable colour of that background (the
+  Leezr default). « Revenir au logo par défaut » per variant.
+- Sharpness and safety: PNG / WebP only (an SVG served from our origin can carry scripts), at least 64 px high;
+  max 1 MB. The previous file is deleted on replacement.
+- Preview in context (light header, contrasted panel light, dark mode, contrasted panel dark), each with the variant
+  the rule picks and the measured contrast of the image against that background (≥ 3:1 shown as passing).
+- Recipe on the clone: two fictitious logos uploaded, contexts and /register checked (desk = dark-background logo),
+  axe 0 on the section, defaults restored.

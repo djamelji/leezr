@@ -31,6 +31,7 @@ class UIResolverService
             navbarBlur: $dbTheme['navbar_blur'] ?? $defaults->navbarBlur,
             contentWidth: $dbTheme['content_width'] ?? $defaults->contentWidth,
             palettes: ThemePayload::cleanPalettes($dbTheme['palettes'] ?? []),
+            logos: BrandLogoStore::urls($dbTheme['logos'] ?? []),
         );
     }
 

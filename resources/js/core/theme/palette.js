@@ -54,6 +54,11 @@ function luminance(hex) {
   }).reduce((acc, c, i) => acc + c * [0.2126, 0.7152, 0.0722][i], 0)
 }
 
+/** A background on which light content reads better than dark content */
+export function isDarkColor(hex) {
+  return isHex(hex) && contrast(hex, '#FFFFFF') > contrast(hex, '#000000')
+}
+
 /** WCAG 2.x contrast ratio, 1 … 21 */
 export function contrast(a, b) {
   const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x)

@@ -4850,6 +4850,26 @@
         },
         "pass": "Contraste suffisant",
         "fail": "Contraste insuffisant (minimum {min} : 1)"
+      },
+      "logos": {
+        "title": "Logo",
+        "lead": "Un logo pour les fonds clairs, un pour les fonds sombres : chaque écran prend celui qui convient à son fond réel (en-tête, navigation, panneau contrasté, mode sombre). Sans logo, le nom de la plateforme s'affiche en texte.",
+        "light": "Logo pour fonds clairs",
+        "dark": "Logo pour fonds sombres",
+        "custom": "Logo personnalisé",
+        "default": "Par défaut : le nom en texte",
+        "upload": "Choisir un fichier",
+        "replace": "Remplacer",
+        "backToDefault": "Revenir au logo par défaut",
+        "saved": "Logo enregistré.",
+        "format": "PNG ou WebP à fond transparent, au moins 64 px de haut pour rester net sur les écrans haute densité.",
+        "inContext": "Dans l'interface",
+        "contexts": {
+          "header": "En-tête clair",
+          "panel": "Panneau contrasté (clair)",
+          "darkHeader": "Mode sombre",
+          "darkPanel": "Panneau contrasté (sombre)"
+        }
       }
     },
     "maintenance": {

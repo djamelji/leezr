@@ -51,13 +51,14 @@ class ThemeController
         // Transaction: read singleton + update
         $theme = DB::transaction(function () use ($validated) {
             $setting = PlatformSetting::instance();
-            $setting->update(['theme' => $validated]);
+            // MF-6 : the logos have their own endpoints — a theme save keeps them
+            $setting->update(['theme' => $validated + array_filter(['logos' => $setting->theme['logos'] ?? null])]);
 
             return $setting->fresh()->theme;
         });
 
         return response()->json([
-            'theme' => $theme,
+            'theme' => UIResolverService::forPlatform()->toArray(),
             'message' => 'Theme settings updated.',
         ]);
     }

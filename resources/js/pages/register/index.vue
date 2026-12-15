@@ -1275,7 +1275,10 @@ const dossier = computed(() => {
         class="lzr-dossier__logo"
         :aria-label="t('register.dossier.home')"
       >
-        <BrandLogo size="sm" />
+        <BrandLogo
+          size="sm"
+          on="contrast"
+        />
       </RouterLink>
 
       <div class="lzr-dossier__body">
@@ -1437,7 +1440,6 @@ const dossier = computed(() => {
   inset-block-start: 0;
   overflow-y: auto;
 
-  .brand-text { color: var(--lzr-on-ink) !important; }
 }
 
 .lzr-dossier__logo { align-self: flex-start; text-decoration: none; }

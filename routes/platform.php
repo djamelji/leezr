@@ -277,6 +277,8 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     Route::middleware(['module.active:platform.settings', 'platform.permission:manage_theme_settings'])->group(function () {
         Route::get('/theme', [ThemeController::class, 'show']);
         Route::put('/theme', [ThemeController::class, 'update']);
+        Route::post('/theme/logos/{variant}', [\App\Modules\Platform\Settings\Http\ThemeLogoController::class, 'store']);
+        Route::delete('/theme/logos/{variant}', [\App\Modules\Platform\Settings\Http\ThemeLogoController::class, 'destroy']);
     });
 
     // Typography Settings

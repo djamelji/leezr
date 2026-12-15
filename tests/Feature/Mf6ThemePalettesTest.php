@@ -70,4 +70,40 @@ class Mf6ThemePalettesTest extends TestCase
         $this->actingAs($this->admin, 'platform')->getJson('/api/platform/theme')->assertOk()
             ->assertJsonPath('theme.palettes', []);
     }
+
+    // ─── logos for light / dark backgrounds ─────
+
+    public function test_logos_per_background_are_uploaded_kept_by_a_theme_save_and_removable(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $api = fn () => $this->actingAs($this->admin, 'platform');
+
+        $light = $api()->post('/api/platform/theme/logos/light', ['logo' => \Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 96)], ['Accept' => 'application/json'])
+            ->assertOk()->json('logos');
+        $this->assertNotNull($light['light']);
+        $this->assertNull($light['dark']);
+
+        // a theme save (colours) keeps the logos
+        $api()->putJson('/api/platform/theme', $this->payload())->assertOk()->assertJsonPath('theme.logos.light', $light['light']);
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->getJson('/api/public/theme')->assertOk()->assertJsonPath('logos.light', $light['light'])->assertJsonPath('logos.dark', null);
+
+        // replaced : the previous file goes
+        $old = \App\Platform\Models\PlatformSetting::instance()->theme['logos']['light'];
+        $api()->post('/api/platform/theme/logos/light', ['logo' => \Illuminate\Http\UploadedFile::fake()->image('other.webp', 300, 80)], ['Accept' => 'application/json'])->assertOk();
+        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($old);
+
+        $api()->deleteJson('/api/platform/theme/logos/light')->assertOk()->assertJsonPath('logos.light', null);
+    }
+
+    public function test_a_logo_must_be_a_sharp_raster_image(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $api = fn () => $this->actingAs($this->admin, 'platform');
+        $post = fn ($file, $variant = 'dark') => $api()->post("/api/platform/theme/logos/$variant", ['logo' => $file], ['Accept' => 'application/json']);
+
+        $post(\Illuminate\Http\UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'))->assertStatus(422);
+        $post(\Illuminate\Http\UploadedFile::fake()->image('tiny.png', 120, 32))->assertStatus(422);
+        $post(\Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 96), 'sepia')->assertStatus(404);
+    }
 }
