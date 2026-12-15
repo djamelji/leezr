@@ -2,6 +2,7 @@
 import { billingLabel } from '@/utils/billingLabels'
 import BrandLogo from '@/components/BrandLogo.vue'
 import AppStatStrip from '@/components/app/AppStatStrip.vue'
+import InvoiceActions from '../_InvoiceActions.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { formatMoney } from '@/utils/money'
 import { formatDate, formatDateTime } from '@/utils/datetime'
@@ -144,6 +145,13 @@ const facts = computed(() => {
   ]
 })
 
+// M-F record template — the record is where the invoice is MANAGED : the action its state calls for, the others in
+// the menu (same shared actions and guards as the list, permission-filtered)
+const invoiceActions = ref(null)
+const actions = computed(() => invoiceActions.value?.actionsFor(invoice.value) || [])
+const primaryAction = computed(() => actions.value.find(a => a.primary && a.enabled) || null)
+const menuActions = computed(() => actions.value.filter(a => a !== primaryAction.value))
+
 const printInvoice = () => {
   window.print()
 }
@@ -218,14 +226,68 @@ const printInvoice = () => {
               · {{ t('platformBilling.invoiceDetail.issuedAt') }} {{ formatDate(invoice.issued_at) }}
             </div>
           </div>
-          <VBtn
-            variant="tonal"
-            color="secondary"
-            prepend-icon="tabler-printer"
-            @click="printInvoice"
+          <div
+            class="d-flex align-center gap-2"
+            data-testid="invoice-record-actions"
           >
-            {{ t('platformBilling.invoiceDetail.print') }}
-          </VBtn>
+            <VBtn
+              v-if="primaryAction"
+              color="primary"
+              :prepend-icon="primaryAction.icon"
+              :loading="store.isMutationLoading(invoice.id)"
+              :data-testid="`invoice-action-${primaryAction.key}`"
+              @click="invoiceActions.run(primaryAction.key, invoice)"
+            >
+              {{ primaryAction.label }}
+            </VBtn>
+            <VBtn
+              variant="tonal"
+              color="secondary"
+              prepend-icon="tabler-printer"
+              @click="printInvoice"
+            >
+              {{ t('platformBilling.invoiceDetail.print') }}
+            </VBtn>
+            <VMenu v-if="menuActions.length">
+              <template #activator="{ props }">
+                <VBtn
+                  v-bind="props"
+                  :aria-label="$t('common.actions')"
+                  icon="tabler-dots-vertical"
+                  variant="tonal"
+                  color="secondary"
+                  data-testid="invoice-record-menu"
+                />
+              </template>
+              <VList density="compact">
+                <template
+                  v-for="a in menuActions"
+                  :key="a.key"
+                >
+                  <VDivider
+                    v-if="a.divider"
+                    class="my-1"
+                  />
+                  <VListItem
+                    :disabled="!a.enabled"
+                    :data-testid="`invoice-action-${a.key}`"
+                    @click="invoiceActions.run(a.key, invoice)"
+                  >
+                    <template #prepend>
+                      <VIcon
+                        :icon="a.icon"
+                        size="20"
+                        :color="a.danger ? 'error' : undefined"
+                      />
+                    </template>
+                    <VListItemTitle :class="{ 'text-error': a.danger }">
+                      {{ a.label }}
+                    </VListItemTitle>
+                  </VListItem>
+                </template>
+              </VList>
+            </VMenu>
+          </div>
         </div>
         <AppStatStrip
           :items="facts"
@@ -806,6 +868,11 @@ const printInvoice = () => {
 
       </VRow>
     </template>
+
+    <InvoiceActions
+      ref="invoiceActions"
+      @changed="load"
+    />
   </div>
 </template>
 

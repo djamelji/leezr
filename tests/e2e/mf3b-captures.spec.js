@@ -56,3 +56,21 @@ test('platform mobile', async ({ page }) => {
   await loginPlatform(page)
   await capture(page, 'm-billing-dunning', '/platform/billing/dunning', 390)
 })
+
+// MF-DS — the invoice record is where the invoice is managed : primary action for its state, the others in the menu,
+// the shared dialogs (opened, never submitted here)
+test('platform invoice record actions', async ({ page }) => {
+  await loginPlatform(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/platform/billing/invoices/120', { waitUntil: 'networkidle' })
+  await page.getByTestId('invoice-record-actions').waitFor()
+  await page.screenshot({ path: `${OUT}/${TAG}-rec-1-header.jpg`, type: 'jpeg', quality: 60 })
+  await page.getByTestId('invoice-record-menu').click()
+  await page.getByTestId('invoice-action-creditNote').waitFor()
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${OUT}/${TAG}-rec-2-menu.jpg`, type: 'jpeg', quality: 60 })
+  await page.getByTestId('invoice-action-creditNote').click()
+  await page.getByRole('dialog').waitFor()
+  await page.waitForTimeout(600)
+  await page.screenshot({ path: `${OUT}/${TAG}-rec-3-credit-note.jpg`, type: 'jpeg', quality: 60 })
+})
