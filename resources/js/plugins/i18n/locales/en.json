@@ -5164,7 +5164,8 @@
         "title": "Coming soon",
         "desc": "In preparation: shown for information, not offered yet."
       }
-    }
+    },
+    "pricingNoChargeToday": "No extra charge today"
   },
   "contactSales": {
     "title": "Premium module",
@@ -6350,12 +6351,38 @@
     "liveOffer": {
       "title": "Your offer",
       "change": "Change",
-      "included": "included",
+      "included": "no extra charge",
       "total": "Total",
       "perMonthExcl": "per month, excl. tax",
       "trial": "{n}-day trial: nothing to pay before it ends"
     },
-    "companyOptional": "Additional details (optional) — VAT, activity code, phone… | Additional details (optional) — {n} filled in | Additional details (optional) — {n} filled in"
+    "companyOptional": "Additional details (optional) — VAT, activity code, phone… | Additional details (optional) — {n} filled in | Additional details (optional) — {n} filled in",
+    "addonNoChargeToday": "No extra charge today",
+    "addonNoChargeTodayAnnounced": "No extra charge today — announced rate, not applied yet: free up to {n} employees, then {price} per employee per month",
+    "needs": {
+      "title": "What do you need?",
+      "subtitle": "Two questions, and Leezr recommends an offer. You stay in control of every choice below.",
+      "sizeQuestion": "How many people are in your team?",
+      "size": {
+        "s": "1 to 5",
+        "m": "6 to 15",
+        "l": "16 to 50",
+        "xl": "More than 50"
+      },
+      "needsQuestion": "What do you want to manage in Leezr?",
+      "need": {
+        "planning": "Planning and clock-ins",
+        "leave": "Leave and absences",
+        "payroll": "Payroll preparation",
+        "documents": "HR documents",
+        "team": "Employee records and contracts"
+      },
+      "recommendation": "Our recommendation",
+      "applied": "Recommendation applied",
+      "planLine": "{plan} plan",
+      "why": "Based on your team size and needs. Options required by others are added, with their price shown below.",
+      "apply": "Apply"
+    }
   },
   "onboarding": {
     "title": "Employee onboarding",

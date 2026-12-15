@@ -51,7 +51,9 @@ watch([trade, optionsPlan], async ([jd, plan]) => {
 
 const optionPrice = o => {
   if (o.price > 0) return t('landing.pricing.perMonth', { price: formatMoney(o.price) })
-  if (o.seat_pricing) return t('register.addonSeatPricing', { n: o.seat_pricing.included, price: formatMoney(o.seat_pricing.then_cents) })
+
+  // OD-02 open : the per-employee price is announced (ADR-951) but not billed today — said as such, never as a charge
+  if (o.seat_pricing) return t('register.addonNoChargeTodayAnnounced', { n: o.seat_pricing.included, price: formatMoney(o.seat_pricing.then_cents) })
 
   return t('landing.pricing.free')
 }

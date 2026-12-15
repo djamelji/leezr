@@ -5164,7 +5164,8 @@
         "title": "Bientôt",
         "desc": "En préparation : visibles pour information, pas encore proposées."
       }
-    }
+    },
+    "pricingNoChargeToday": "Sans supplément aujourd'hui"
   },
   "contactSales": {
     "title": "Module premium",
@@ -6350,12 +6351,38 @@
     "liveOffer": {
       "title": "Votre offre",
       "change": "Modifier",
-      "included": "inclus",
+      "included": "sans supplément",
       "total": "Total",
       "perMonthExcl": "par mois, hors taxes",
       "trial": "{n} jours d'essai : rien à payer avant la fin"
     },
-    "companyOptional": "Informations complémentaires (facultatif) — TVA, code APE, téléphone… | Informations complémentaires (facultatif) — {n} renseignée | Informations complémentaires (facultatif) — {n} renseignées"
+    "companyOptional": "Informations complémentaires (facultatif) — TVA, code APE, téléphone… | Informations complémentaires (facultatif) — {n} renseignée | Informations complémentaires (facultatif) — {n} renseignées",
+    "addonNoChargeToday": "Sans supplément aujourd'hui",
+    "addonNoChargeTodayAnnounced": "Sans supplément aujourd'hui — tarif annoncé, pas encore appliqué : gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois",
+    "needs": {
+      "title": "De quoi avez-vous besoin ?",
+      "subtitle": "Deux questions, et Leezr vous recommande une offre. Vous gardez la main sur chaque choix ci-dessous.",
+      "sizeQuestion": "Combien de personnes dans votre équipe ?",
+      "size": {
+        "s": "1 à 5",
+        "m": "6 à 15",
+        "l": "16 à 50",
+        "xl": "Plus de 50"
+      },
+      "needsQuestion": "Que voulez-vous gérer dans Leezr ?",
+      "need": {
+        "planning": "Le planning et les pointages",
+        "leave": "Les congés et absences",
+        "payroll": "La préparation de la paie",
+        "documents": "Les documents RH",
+        "team": "Les dossiers et contrats collaborateurs"
+      },
+      "recommendation": "Notre recommandation",
+      "applied": "Recommandation appliquée",
+      "planLine": "Offre {plan}",
+      "why": "Selon la taille de votre équipe et vos besoins. Les options nécessaires aux autres sont ajoutées, avec leur prix affiché ci-dessous.",
+      "apply": "Appliquer"
+    }
   },
   "onboarding": {
     "title": "Intégration du collaborateur",

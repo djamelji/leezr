@@ -6,6 +6,7 @@ const props = defineProps({
   addons: { type: Array, required: true },
   loading: { type: Boolean, default: false },
 })
+
 const emit = defineEmits(['addonToggled'])
 const { t } = useI18n()
 const { moduleName, moduleDescription } = useCatalogText() // ADR-934.7 : same catalogue texts as the Modules page
@@ -106,7 +107,7 @@ const addonsTotalPrice = computed(() => {
                 class="text-body-2 font-weight-medium text-end"
                 data-test="register-addon-seat-pricing"
               >
-                {{ t('register.addonSeatPricing', { n: addon.seat_pricing.included, price: formatMoney(addon.seat_pricing.then_cents) }) }}
+                {{ t('register.addonNoChargeTodayAnnounced', { n: addon.seat_pricing.included, price: formatMoney(addon.seat_pricing.then_cents) }) }}
                 <span class="text-caption text-disabled ms-1">{{ t('common.exclTax') }}</span>
               </span>
               <span

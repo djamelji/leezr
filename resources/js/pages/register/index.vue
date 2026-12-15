@@ -34,6 +34,7 @@ import RegisterStepSummary from './_RegisterStepSummary.vue'
 import RegisterStepConvention from './_RegisterStepConvention.vue'
 import RegisterStepScope from './_RegisterStepScope.vue'
 import RegisterStepPrepared from './_RegisterStepPrepared.vue'
+import RegisterStepNeeds from './_RegisterStepNeeds.vue'
 import { applyFieldDefaults, companyFieldIssues } from '@/core/fields/companyCreationFieldRules'
 
 definePage({
@@ -837,6 +838,28 @@ const preselectNeededFreeOptions = () => {
   }
 }
 
+// MF-3B — the recommendation (team size + needs) is applied only on the person's click ; a plan change reloads the
+// options (and clears the choice), so the recommended options are ticked once the new plan's options are loaded
+const pendingRecommendation = ref(null)
+
+const applyRecommendation = ({ plan, modules, size, needs }) => {
+  addonsTouched.value = true
+  track('recommendation_applied', { plan_key: plan, modules_count: modules.length, size, needs_count: needs.length })
+  if (selectedPlan.value === plan) {
+    selectedAddons.value = [...new Set([...selectedAddons.value, ...modules])]
+
+    return
+  }
+  pendingRecommendation.value = modules
+  selectedPlan.value = plan
+}
+
+watch([addons, addonsLoading], ([list, loading]) => {
+  if (loading || !pendingRecommendation.value) return
+  selectedAddons.value = pendingRecommendation.value.filter(k => list.some(a => a.key === k))
+  pendingRecommendation.value = null
+})
+
 const onAddonToggled = ({ key, action, price }) => {
   addonsTouched.value = true
   track('addon_toggled', { addon_key: key, action, price })
@@ -1104,6 +1127,14 @@ const authThemeMask = useGenerateImageVariant(authV2MaskLight, authV2MaskDark)
 
           <!-- ADR-918 : what Leezr prepared, with the offer and its options (never pre-ticked) -->
           <VWindowItem value="prepared">
+            <RegisterStepNeeds
+              :plans="plans"
+              :addons="addons"
+              :selected-plan="selectedPlan"
+              :selected-addons="selectedAddons"
+              @apply="applyRecommendation"
+            />
+            <VDivider class="my-6" />
             <RegisterStepPrepared
               v-model:confirmed="conventionConfirmed"
               :preview="preview"

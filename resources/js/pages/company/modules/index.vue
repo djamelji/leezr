@@ -367,30 +367,9 @@ const modulePriceLabel = mod => {
     return price != null ? `${price} \u20AC HT/${t('companyModules.perMonth')}` : null
   }
 
-  if (pricing_model === 'per_seat') {
-    const metricLabel = t(`companyModules.metric_${pricing_metric || 'users'}`)
-
-    // ADR-818 : accord du nombre (« 5 salariés inclus », jamais « 5 salarié inclus »).
-    const metricsFor = n => (n > 1 ? t(`companyModules.metricPlural_${pricing_metric || 'users'}`) : metricLabel)
-    const included = pricing_params?.included
-    const overage = pricing_params?.overage_unit_price
-
-    // Plan-based included seats + overage
-    if (included && typeof included === 'object') {
-      const qty = included[planKey] ?? Object.values(included)[0] ?? 0
-      const overagePrice = overage?.[planKey] ?? overage ?? null
-      if (overagePrice != null) {
-        return t('companyModules.pricingPerSeatIncluded', { count: qty, price: overagePrice, metric: metricLabel, metrics: metricsFor(qty) })
-      }
-
-      return t('companyModules.pricingPerSeatBase', { count: qty, metric: metricLabel, metrics: metricsFor(qty) })
-    }
-
-    // Simple per-unit
-    const price = pricing_params?.price_per_unit
-    
-    return price != null ? `${price} \u20AC HT/${metricLabel}` : null
-  }
+  // MF-3B (OD-02 open) — a per-employee price is configured but NOT billed today (ModuleQuoteCalculator : per_seat = 0) :
+  // never shown as a price the company would pay
+  if (pricing_model === 'per_seat') return t('companyModules.pricingNoChargeToday')
 
   if (pricing_model === 'usage') {
     const metricLabel = t(`companyModules.metric_${pricing_metric || 'units'}`)
