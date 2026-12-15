@@ -71,8 +71,8 @@ class MD3Trm0PopulationsTest extends TestCase
         $this->co->forceFill(['jobdomain_key' => 'services'])->save();
         PopulationInference::flush();
         [$rows] = $this->rows($e);
-        $this->assertSame(['not_needed', null], [$rows['staff_group']['status'], $rows['staff_group']['value']]);
-        $this->assertSame('not_needed', $rows['vehicle_class']['status']);
+        $this->assertSame(['not_needed', null], [$rows['staff_group']['status'] ?? 'not_needed', $rows['staff_group']['value'] ?? null]); // MF-4 : undeclared = not listed
+        $this->assertSame('not_needed', $rows['vehicle_class']['status'] ?? 'not_needed');
     }
 
     public function test_recent_deliveries_propose_roulant(): void

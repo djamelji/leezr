@@ -55,7 +55,8 @@ class JobdomainAutomationController extends Controller
         $d = $request->validate(['market_key' => ['nullable', 'string', 'exists:markets,key'], 'convention_id' => ['nullable', 'integer', 'exists:convention_collectives,id'],
             'category' => ['nullable', 'string', 'max:60'], 'scope' => ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]+$/'], 'date' => ['nullable', 'date'],
             // ADR-930 — the person the configuration is for
-            'staff_group' => ['nullable', 'in:roulant,sedentaire'], 'driving_job' => ['nullable', 'in:grand_routier,courte_distance,autre'], 'night_work' => ['nullable', 'in:contractual,none'],
+            // MF-4 (C6) — a dimension's value : one the trade declares when it declares the dimension, else a value key
+            'staff_group' => self::dimensionRule($jd, 'staff_group'), 'driving_job' => self::dimensionRule($jd, 'driving_job'), 'night_work' => self::dimensionRule($jd, 'night_work'),
             'territory' => ['nullable', 'string', 'max:12', 'regex:/^[A-Za-z]{2}-[A-Za-z0-9]{1,6}$/']]);
 
         return response()->json($reference->build(['jobdomain_key' => $jd->key, 'market_key' => $d['market_key'] ?? 'FR', 'convention_id' => $d['convention_id'] ?? null,
@@ -69,5 +70,13 @@ class JobdomainAutomationController extends Controller
         $d = $request->validate(['market_key' => ['nullable', 'string', 'exists:markets,key']]);
 
         return response()->json($activities->for(Jobdomain::findOrFail($id), $d['market_key'] ?? 'FR'));
+    }
+
+    /** MF-4 (C6) — validation of a population dimension's value against what the trade declares */
+    public static function dimensionRule(Jobdomain $jd, string $dimension): array
+    {
+        $values = \App\Core\Jobdomains\JobdomainCapabilities::values(\App\Core\Jobdomains\JobdomainCapabilities::for($jd->key), $dimension);
+
+        return $values !== [] ? ['nullable', \Illuminate\Validation\Rule::in($values)] : ['nullable', 'string', 'max:60', 'regex:/^[a-z0-9_]+$/'];
     }
 }

@@ -10,6 +10,7 @@ final class CreateJobdomainData
         public readonly ?string $description = null,
         public readonly array $defaultModules = [],
         public readonly array $defaultFields = [],
+        public readonly ?string $sector = null, // MF-4 : the trade's sector (identity), kept at creation
     ) {}
 
     public static function fromValidated(array $data): self
@@ -20,6 +21,7 @@ final class CreateJobdomainData
             description: $data['description'] ?? null,
             defaultModules: $data['default_modules'] ?? [],
             defaultFields: $data['default_fields'] ?? [],
+            sector: $data['sector'] ?? null,
         );
     }
 }

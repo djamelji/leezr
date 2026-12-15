@@ -21,6 +21,7 @@ class JobdomainFunctionsController
 
     public function save(Request $request, int $id): JsonResponse
     {
+        $jd = Jobdomain::findOrFail($id);
         $d = $request->validate([
             'functions' => 'present|array|max:60',
             'functions.*.key' => 'required|string|max:60|regex:/^[a-z0-9_]+$/|distinct',
@@ -31,7 +32,7 @@ class JobdomainFunctionsController
             'functions.*.category' => 'nullable|string|max:60',
             'functions.*.coefficient' => 'nullable|string|max:32',
             'functions.*.sub_sector' => 'nullable|string|max:60',
-            'functions.*.staff_group' => 'nullable|in:roulant,sedentaire',
+            'functions.*.staff_group' => JobdomainAutomationController::dimensionRule($jd, 'staff_group'), // MF-4 (C6) : the trade's declared values
             'functions.*.access_role' => 'nullable|string|max:60',
             'functions.*.requirements' => 'nullable|array|max:40',
             'functions.*.requirements.*.kind' => 'required|in:field,document',
@@ -42,7 +43,6 @@ class JobdomainFunctionsController
             'departments.*.name' => 'required|string|max:120',
             'departments.*.parent_key' => 'nullable|string|max:60',
         ]);
-        $jd = Jobdomain::findOrFail($id);
         $out = $this->functions->store($jd, $d['functions'], $d['departments'], $request->user('platform')?->id);
         app(AuditLogger::class)->logPlatform('jobdomain.functions_saved', 'jobdomain', $jd->key, ['metadata' => ['functions' => count($d['functions'])]]);
 

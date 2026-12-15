@@ -34,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Illuminate\Routing\Middleware\ThrottleRequests::class, \App\Http\Middleware\RouteScopedThrottleRequests::class);
 
         $this->app->singleton(BillingManager::class);
+        $this->app->scoped(\App\Core\Jobdomains\JobdomainCapabilities::class); // MF-4 : declared capabilities memoised per request
 
         $this->app->bind(BillingProvider::class, function ($app) {
             return $app->make(BillingManager::class)->driver();

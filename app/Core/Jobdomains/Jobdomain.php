@@ -33,6 +33,7 @@ class Jobdomain extends Model
         'default_roles',
         'workforce_presets', // M5 (ADR-728) — propositions métier Workforce (activait la colonne morte)
         'allow_custom_fields',
+        'capabilities', // MF-4 — Platform overlay of the declared capabilities (JobdomainCapabilities)
     ];
 
     protected function casts(): array
@@ -51,7 +52,15 @@ class Jobdomain extends Model
             'default_roles' => 'array',
             'workforce_presets' => 'array',
             'allow_custom_fields' => 'boolean',
+            'capabilities' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // MF-4 — the declared capabilities read during the request follow any change of a trade
+        static::saved(fn () => app(JobdomainCapabilities::class)->forget());
+        static::deleted(fn () => app(JobdomainCapabilities::class)->forget());
     }
 
     public function companies(): BelongsToMany

@@ -3,7 +3,6 @@
 namespace App\Modules\Workforce\Employees\Services;
 
 use App\Core\Fields\FunctionActivity;
-use App\Core\Fields\TagDictionary;
 use App\Core\Workforce\Employee;
 use Illuminate\Validation\Rule;
 
@@ -14,9 +13,12 @@ use Illuminate\Validation\Rule;
 final class PersonActivities
 {
     /** validation rules merged into the employee update (same right as assigning the position) */
-    public static function rules(): array
+    public static function rules(?\App\Core\Models\Company $company = null): array
     {
-        return ['activities' => 'sometimes|array', 'activities.*' => ['string', Rule::in(TagDictionary::ACTIVITIES)]];
+        // MF-4 — the universal activities and the ones the company's trade declares
+        $known = \App\Core\Jobdomains\JobdomainCapabilities::activityKeys(\App\Core\Jobdomains\JobdomainCapabilities::forCompany($company));
+
+        return ['activities' => 'sometimes|array', 'activities.*' => ['string', Rule::in($known)]];
     }
 
     /** applies `activities` when present and returns the remaining validated attributes */

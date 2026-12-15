@@ -49,8 +49,10 @@ final class ContractTermsConfirmation
             if (! empty($terms['population']) && is_array($terms['population'])) {
                 $meta = (array) ($c->metadata ?? []);
                 $pop = (array) ($meta['population'] ?? []);
+                $company = \App\Core\Models\Company::withoutGlobalScopes()->find($c->company_id);
                 foreach ($terms['population'] as $k => $v) {
-                    if (! isset(PopulationSituation::VALUES[$k]) || ! in_array($v, PopulationSituation::VALUES[$k], true)) {
+                    // MF-4 (C6) — the values the company's trade declares for this dimension (or the convention's own)
+                    if (! is_string($k) || ! $company || ! in_array($v, PopulationSituation::choices($company, $c, $k), true)) {
                         throw ValidationException::withMessages(["population.$k" => __('contracts.unknown_population_value')]);
                     }
                     $pop[$k] = $v;

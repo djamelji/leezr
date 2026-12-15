@@ -25,7 +25,7 @@ final class JobdomainExtract implements DataExtractProvider
             excludedColumns: [
                 'company_jobdomain' => ['company_id' => 'tenant key (implicit : the archive is one company)', 'updated_at' => 'technical timestamp'],
                 'jobdomains' => array_fill_keys(['id', 'description', 'terminology', 'convention_refs', 'is_active', 'signup_available', 'default_modules', 'recommended_modules', 'experience',
-                    'default_fields', 'default_documents', 'default_roles', 'workforce_presets', 'allow_custom_fields', 'activity_codes', 'created_at', 'updated_at'],
+                    'default_fields', 'default_documents', 'default_roles', 'workforce_presets', 'allow_custom_fields', 'activity_codes', 'capabilities', 'created_at', 'updated_at'],
                     'Platform catalogue configuration of the jobdomain (not a company data)'),
             ],
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('organisation/jobdomain.csv', 'jobdomain', self::COLUMNS, (function () use ($c) {

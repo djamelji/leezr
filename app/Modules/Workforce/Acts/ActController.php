@@ -36,7 +36,7 @@ class ActController
             'types' => ActType::withoutGlobalScopes()->where('company_id', $cid)->orderBy('name')->get(),
             'rates' => ActRate::withoutGlobalScopes()->where('company_id', $cid)->orderByDesc('effective_from')->get()
                 ->map(fn (ActRate $r) => $masked ? array_merge($r->toArray(), ['amount_cents' => null]) : $r->toArray())->values(),
-            'presets' => array_values(array_filter(ActPresets::for($company?->jobdomain_key), fn ($p) => ! ActType::withoutGlobalScopes()->where('company_id', $cid)->where('key', $p['key'])->exists())),
+            'presets' => array_values(array_filter(\App\Core\Jobdomains\JobdomainCapabilities::forCompany($company)['act_presets'], fn ($p) => ! ActType::withoutGlobalScopes()->where('company_id', $cid)->where('key', $p['key'])->exists())),
             'currency' => \App\Core\Markets\MarketCurrency::ofCompany($cid),
         ]);
     }

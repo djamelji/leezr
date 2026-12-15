@@ -5,7 +5,6 @@ namespace App\Modules\Platform\Jobdomains;
 use App\Core\Documents\DocumentTemplate;
 use App\Core\Documents\DocumentType;
 use App\Core\Fields\FieldDefinition;
-use App\Core\Fields\TagDictionary;
 use App\Core\Jobdomains\Jobdomain;
 use App\Core\Presets\JobdomainPresetLink;
 use App\Core\Presets\Preset;
@@ -57,7 +56,7 @@ final class JobdomainFunctions
             // include it — the commercial decision itself stays in Platform › Modules
             'workforce_included' => in_array('workforce', (array) $jd->default_modules, true),
             'options' => [
-                'activities' => TagDictionary::ACTIVITIES,
+                'activities' => \App\Core\Jobdomains\JobdomainCapabilities::activityKeys(\App\Core\Jobdomains\JobdomainCapabilities::for($jd->key)), // MF-4 : + the trade's own
                 'categories' => ConventionCategory::usable('FR', null)->map(fn ($c) => ['key' => $c->key, 'label' => $c->label])->values()->all(),
                 'access_roles' => collect((array) (($rbac?->content ?? [])['roles'] ?? []))->map(fn ($r) => ['key' => $r['key'], 'name' => $r['name'] ?? $r['key']])->values()->all(),
                 'documents' => DocumentType::where('is_system', true)->where('scope', DocumentType::SCOPE_COMPANY_USER)->orderBy('code')->get(['code', 'label'])->map(fn ($d) => ['code' => $d->code, 'label' => $d->label])->all(),

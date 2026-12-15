@@ -1,0 +1,357 @@
+{
+    "Chauffeur livreur": [
+        {
+            "key": "staff_group",
+            "value": null,
+            "source": "function",
+            "detail": "Chauffeur livreur",
+            "needed": false,
+            "choices": [
+                "roulant",
+                "sedentaire"
+            ],
+            "status": "to_confirm",
+            "proposal": "roulant"
+        },
+        {
+            "key": "driving_job",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "grand_routier",
+                "courte_distance",
+                "messagerie",
+                "autre"
+            ],
+            "status": "to_confirm",
+            "proposal": null
+        },
+        {
+            "key": "night_work",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "contractual",
+                "none"
+            ],
+            "status": "not_needed"
+        },
+        {
+            "key": "vehicle_class",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "light",
+                "heavy"
+            ],
+            "status": "to_confirm",
+            "proposal": null
+        },
+        {
+            "key": "sub_sector",
+            "value": null,
+            "source": "company_or_establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        },
+        {
+            "key": "territory",
+            "value": null,
+            "source": "establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        }
+    ],
+    "Grand routier": [
+        {
+            "key": "staff_group",
+            "value": null,
+            "source": "function",
+            "detail": "Grand routier",
+            "needed": false,
+            "choices": [
+                "roulant",
+                "sedentaire"
+            ],
+            "status": "to_confirm",
+            "proposal": "roulant"
+        },
+        {
+            "key": "driving_job",
+            "value": null,
+            "source": "function",
+            "detail": "Grand routier",
+            "needed": false,
+            "choices": [
+                "grand_routier",
+                "courte_distance",
+                "messagerie",
+                "autre"
+            ],
+            "status": "to_confirm",
+            "proposal": "grand_routier"
+        },
+        {
+            "key": "night_work",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "contractual",
+                "none"
+            ],
+            "status": "not_needed"
+        },
+        {
+            "key": "vehicle_class",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "light",
+                "heavy"
+            ],
+            "status": "to_confirm",
+            "proposal": null
+        },
+        {
+            "key": "sub_sector",
+            "value": null,
+            "source": "company_or_establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        },
+        {
+            "key": "territory",
+            "value": null,
+            "source": "establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        }
+    ],
+    "Assistant administratif": [
+        {
+            "key": "staff_group",
+            "value": null,
+            "source": "unknown",
+            "detail": "Assistant administratif",
+            "needed": false,
+            "choices": [
+                "roulant",
+                "sedentaire"
+            ],
+            "status": "to_confirm",
+            "proposal": null
+        },
+        {
+            "key": "driving_job",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "grand_routier",
+                "courte_distance",
+                "messagerie",
+                "autre"
+            ],
+            "status": "not_needed",
+            "proposal": null
+        },
+        {
+            "key": "night_work",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "contractual",
+                "none"
+            ],
+            "status": "not_needed"
+        },
+        {
+            "key": "vehicle_class",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "light",
+                "heavy"
+            ],
+            "status": "not_needed",
+            "proposal": null
+        },
+        {
+            "key": "sub_sector",
+            "value": null,
+            "source": "company_or_establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        },
+        {
+            "key": "territory",
+            "value": null,
+            "source": "establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        }
+    ],
+    "Préparateur": [
+        {
+            "key": "staff_group",
+            "value": null,
+            "source": "unknown",
+            "detail": "Préparateur",
+            "needed": false,
+            "choices": [
+                "roulant",
+                "sedentaire"
+            ],
+            "status": "to_confirm",
+            "proposal": null
+        },
+        {
+            "key": "driving_job",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "grand_routier",
+                "courte_distance",
+                "messagerie",
+                "autre"
+            ],
+            "status": "not_needed",
+            "proposal": null
+        },
+        {
+            "key": "night_work",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "contractual",
+                "none"
+            ],
+            "status": "not_needed"
+        },
+        {
+            "key": "vehicle_class",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "light",
+                "heavy"
+            ],
+            "status": "not_needed",
+            "proposal": null
+        },
+        {
+            "key": "sub_sector",
+            "value": null,
+            "source": "company_or_establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        },
+        {
+            "key": "territory",
+            "value": null,
+            "source": "establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        }
+    ],
+    "": [
+        {
+            "key": "staff_group",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "roulant",
+                "sedentaire"
+            ],
+            "status": "to_confirm",
+            "proposal": null
+        },
+        {
+            "key": "driving_job",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "grand_routier",
+                "courte_distance",
+                "messagerie",
+                "autre"
+            ],
+            "status": "not_needed",
+            "proposal": null
+        },
+        {
+            "key": "night_work",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "contractual",
+                "none"
+            ],
+            "status": "not_needed"
+        },
+        {
+            "key": "vehicle_class",
+            "value": null,
+            "source": "unknown",
+            "detail": null,
+            "needed": false,
+            "choices": [
+                "light",
+                "heavy"
+            ],
+            "status": "not_needed",
+            "proposal": null
+        },
+        {
+            "key": "sub_sector",
+            "value": null,
+            "source": "company_or_establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        },
+        {
+            "key": "territory",
+            "value": null,
+            "source": "establishment",
+            "detail": null,
+            "needed": false,
+            "status": "not_needed"
+        }
+    ]
+}

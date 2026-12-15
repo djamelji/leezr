@@ -74,7 +74,7 @@ class OrganizationPresetStructureValidator
                 $errors[] = "job_role_department_unknown:{$r['key']}";
             }
             // ADR-862 : activities a position normally exercises — only known activities (FunctionActivity)
-            if (array_diff((array) ($r['activities'] ?? []), \App\Core\Fields\TagDictionary::ACTIVITIES)) {
+            if (array_diff((array) ($r['activities'] ?? []), \App\Core\Jobdomains\JobdomainCapabilities::activityKeys(\App\Core\Jobdomains\JobdomainCapabilities::for($jobdomain)))) { // MF-4 : + the trade's own
                 $errors[] = "job_role_activity_unknown:{$r['key']}";
             }
         }

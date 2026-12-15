@@ -149,7 +149,7 @@ class MD3UniversalityTest extends TestCase
             // population : a « Chauffeur » is not a road crew member outside a JobDomain that declares it
             $rows = $this->population($co, $chauffeur);
             foreach (['staff_group', 'driving_job', 'vehicle_class'] as $k) {
-                $this->assertSame('not_needed', $rows[$k]['status'], "$jd $k");
+                $this->assertSame('not_needed', $rows[$k]['status'] ?? 'not_needed', "$jd $k"); // MF-4 : a dimension the trade does not declare is not even listed
             }
             $this->assertNull(PopulationInference::for($chauffeur->currentContract, $co)['staff_group']['value'], "$jd : no road crew (planning notice)");
             $this->assertNull(ConventionPopulation::profile($chauffeur->currentContract, $co)['staff_group'], $jd);

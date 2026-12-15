@@ -718,6 +718,7 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
     Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains|view_jobdomains|review_market_rules_legal'])->group(function () {
         Route::get('/jobdomains', [JobdomainController::class, 'index']);
         Route::get('/jobdomains/{id}/conventions', [\App\Modules\Platform\Jobdomains\Http\JobdomainConventionsController::class, 'show'])->whereNumber('id');
+        Route::get('/jobdomains/{id}/studio', [\App\Modules\Platform\Jobdomains\Http\JobdomainStudioController::class, 'progress'])->whereNumber('id'); // MF-4 : the studio's progress
         Route::get('/jobdomains/{id}/readiness', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'readiness'])->whereNumber('id'); // ADR-921
         Route::get('/jobdomains/{id}/reference-configuration', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'reference'])->whereNumber('id'); // ADR-922
         Route::get('/jobdomains/{id}/activities', [\App\Modules\Platform\Jobdomains\Http\JobdomainAutomationController::class, 'activities'])->whereNumber('id'); // ADR-929
@@ -726,6 +727,11 @@ Route::middleware(['auth:platform', 'session.governance'])->group(function () {
         // ADR-934.2 — legal review of a function's smart contract : the designated reviewer (decision checked in the service)
         Route::post('/contract-templates/{id}/legal-review', [\App\Modules\Platform\Contract\Http\PlatformContractController::class, 'legalReview'])->whereNumber('id')->middleware('platform.permission:review_market_rules_legal');
     });
+    // MF-4 — a trade's declared capabilities (population, act presets, activities) : read with a trade right, written with the write right
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains|view_jobdomains'])
+        ->get('/jobdomains/{id}/capabilities', [\App\Modules\Platform\Jobdomains\Http\JobdomainCapabilitiesController::class, 'show'])->whereNumber('id');
+    Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains'])
+        ->put('/jobdomains/{id}/capabilities', [\App\Modules\Platform\Jobdomains\Http\JobdomainCapabilitiesController::class, 'update'])->whereNumber('id');
     // ADR-934 — job functions of a trade, their requirements and their smart contract : trade write right
     Route::middleware(['module.active:platform.jobdomains', 'platform.permission:manage_jobdomains'])->group(function () {
         $fc = \App\Modules\Platform\Jobdomains\Http\JobdomainFunctionsController::class;
