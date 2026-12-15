@@ -51,6 +51,7 @@ Context: third owner refusal (2026-12-15) — neither the Vuexy « card everywhe
 
 ## Qualification
 
+- Board: `docs/bmad/M-F/leezr-2027-board.html` (capture `captures/mf6-pilots/leezr-2027-board.png`).
 - `tests/e2e/mf6-pilot-screens-recipe.spec.js` — captures 1440 / 1024 / 390 / dark (`captures/mf6-pilots`).
 - `tests/e2e/mf6-pilot-a11y-recipe.spec.js` — axe WCAG 2.1 A/AA on the `.lz27` zone, light and dark, plus no
   horizontal overflow at 390 px (0 px on the three screens). Light: no serious/critical violation after fixes

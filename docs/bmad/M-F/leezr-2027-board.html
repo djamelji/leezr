@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Leezr 2027 — planche du design system (pilote)</title>
+<!-- MF-6 : the Leezr 2027 pilot art direction on one board. Values mirror resources/styles/leezr/_lz27.scss and the
+     theme (primary #5D50E6 / darker step #4C40D0, success, warning, error, on-surface #2F2B3D, canvas #F8F7FA). -->
+<style>
+  :root { --p: 93 80 230; --pd: 76 64 208; --ok: 40 199 111; --warn: 255 159 67; --err: 255 76 81; --on: 47 43 61; --canvas: #f8f7fa; --surface: #fff;
+    --inset: rgba(var(--on) / .035); --line: rgba(var(--on) / .08); --line-strong: rgba(var(--on) / .14); --t2: rgba(var(--on) / .72); --t3: rgba(var(--on) / .62);
+    --r: 12px; --rs: 8px; --shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px; background: var(--canvas); color: rgb(var(--on) / .9); font: 15px/1.5 Poppins, "Public Sans", system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 30px; letter-spacing: -.02em; }
+  h2 { margin: 0 0 14px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+  .sub { margin: 0 0 32px; color: var(--t2); }
+  .grid { display: grid; gap: 24px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .panel { padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); }
+  .inset { padding: 14px 16px; border-radius: var(--rs); background: var(--inset); }
+  .meta { color: var(--t3); font-size: 13px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .sw { display: grid; gap: 6px; font-size: 12px; color: var(--t2); }
+  .sw i { display: block; width: 72px; height: 44px; border-radius: var(--rs); border: 1px solid var(--line); }
+  .dot { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--t2); white-space: nowrap; }
+  .dot::before { content: ""; width: 8px; height: 8px; border: 2px solid currentcolor; border-radius: 50%; }
+  .done::before { border-color: rgb(var(--ok)); background: rgb(var(--ok)); }
+  .todo { color: rgb(var(--warn)); } .todo::before { border-color: rgb(var(--warn)); }
+  .off::before { border-color: var(--line-strong); }
+  .alert { color: rgb(var(--err)); } .alert::before { border-color: rgb(var(--err)); background: rgb(var(--err)); }
+  .next::before { border-color: rgb(var(--p)); box-shadow: 0 0 0 3px rgb(var(--p) / .16); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: 6px; font: 500 13px/1 inherit; border: 1px solid transparent; }
+  .btn.accent { background: rgb(var(--p)); color: #fff; box-shadow: 0 2px 6px rgb(var(--p) / .3); }
+  .btn.quiet { border-color: var(--line-strong); background: var(--surface); color: rgb(var(--on) / .9); }
+  .btn.text { color: rgb(var(--on) / .9); padding: 0 8px; }
+  .tag { display: inline-flex; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--t2); line-height: 1; }
+  .glyph { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--rs); background: var(--inset); color: var(--t2); font-size: 16px; }
+  .rel { display: inline-flex; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; background: rgb(var(--p) / .08); color: rgb(var(--pd)); font-size: 12px; font-weight: 500; }
+  .lrow { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; padding: 14px 20px; }
+  .lrow + .lrow { border-top: 1px solid var(--line); }
+  .face { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font: 700 12px/1 inherit; }
+  .board { position: relative; display: grid; grid-template-columns: repeat(3, max-content) 1fr; gap: 20px 40px; align-items: center; overflow: hidden; padding: 24px 28px; border: 1px solid rgb(var(--p) / .18); border-radius: 16px; background: linear-gradient(120deg, rgb(var(--p) / .1), rgb(var(--p) / .03) 60%, #fff); }
+  .board::after { content: ""; position: absolute; inset: 0 0 0 55%; background-image: radial-gradient(rgb(var(--p) / .22) 1.5px, transparent 1.6px); background-size: 14px 14px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); }
+  .fig { font-size: 32px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .pips { display: flex; gap: 6px; } .pips b { width: 28px; height: 6px; border-radius: 9px; background: var(--line-strong); } .pips b.on { background: rgb(var(--ok)); }
+  .type div { margin-bottom: 8px; }
+  .span2 { grid-column: span 2; } .span3 { grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+  <h1>Leezr 2027</h1>
+  <p class="sub">Planche du design system — pilote MF-6 (catalogue des modules, liste des personnes, fiche collaborateur). Exact, posé, chaleureux.</p>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Couleur</h2>
+      <div class="row">
+        <div class="sw"><i style="background:#5D50E6"></i>Marque</div>
+        <div class="sw"><i style="background:#4C40D0"></i>Marque texte</div>
+        <div class="sw"><i style="background:#F8F7FA"></i>Canevas</div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div class="sw"><i style="background:rgb(40 199 111)"></i>Fait</div>
+        <div class="sw"><i style="background:rgb(255 159 67)"></i>À faire</div>
+        <div class="sw"><i style="background:rgb(255 76 81)"></i>Bloquant</div>
+      </div>
+      <p class="meta" style="margin:12px 0 0">Un seul accent par bloc ; les couleurs sémantiques restent pour les états qui demandent de l'attention.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Surfaces</h2>
+      <div style="padding:14px;border-radius:12px;background:var(--canvas);border:1px dashed var(--line-strong)">
+        <div class="meta">Canevas — la page</div>
+        <div class="panel" style="margin-top:10px;padding:14px 16px">
+          <div class="meta">Panneau — un bloc de travail</div>
+          <div class="inset" style="margin-top:10px"><span class="meta">Encart — un groupe, un rail</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel type">
+      <h2>Typographie</h2>
+      <div style="font-size:30px;font-weight:700;letter-spacing:-.02em">Alice Martin</div>
+      <div style="font-size:17px;font-weight:600">Titre de section</div>
+      <div>Texte courant, phrases complètes.</div>
+      <div class="meta">Métadonnées · chiffres tabulaires 3 800,00 €</div>
+      <p class="meta" style="margin:0">Deux graisses (400 / 600), casse de phrase, aucun sur-titre en capitales.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Signature : le point Leezr</h2>
+      <div style="display:grid;gap:10px">
+        <span class="dot done">Configuré</span>
+        <span class="dot todo">À configurer</span>
+        <span class="dot next">Prochaine étape</span>
+        <span class="dot off">Non concerné</span>
+        <span class="dot alert">Accès suspendu</span>
+      </div>
+      <p class="meta" style="margin:12px 0 0">Toujours un point <b>et</b> un mot ; jamais un statut porté par le point seul.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Actions</h2>
+      <div class="row"><span class="btn accent">Configurer</span><span class="btn quiet">Configurer</span><span class="btn text">Détails</span></div>
+      <div class="row" style="margin-top:14px"><span class="tag">Dispatcher</span><span class="rel">→ Préparation de la paie</span></div>
+      <p class="meta" style="margin:12px 0 0">L'accent marque l'action qui compte ; les autres restent neutres.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Progression</h2>
+      <div class="row"><div class="pips"><b class="on"></b><b class="on"></b><b></b><b class="on"></b><b></b></div><span class="meta">3 / 5</span></div>
+      <div class="row" style="margin-top:16px">
+        <span class="face" style="background:hsl(160 70% 94%);color:hsl(160 50% 25%)">AM</span>
+        <span class="face" style="background:hsl(28 70% 94%);color:hsl(28 50% 25%)">BD</span>
+        <span class="face" style="background:hsl(252 70% 94%);color:hsl(252 50% 25%)">CL</span>
+        <span class="face" style="background:hsl(340 70% 94%);color:hsl(340 50% 25%)">CV</span>
+      </div>
+      <p class="meta" style="margin:12px 0 0">Une teinte stable par personne : on se reconnaît d'un coup d'œil.</p>
+    </section>
+
+    <section class="span3">
+      <h2>Composition : bandeau de pilotage + liste</h2>
+      <div class="board">
+        <div><div class="fig">6</div><span class="dot done">en service</span></div>
+        <div><div class="fig" style="color:rgb(255 159 67)">1</div><span class="dot todo">à configurer</span></div>
+        <div><div class="meta">Votre offre</div><div style="font-weight:600">Aucune option payante</div></div>
+        <div style="justify-self:end;position:relative;z-index:1"><span class="btn accent">Reprendre : Contrats de travail →</span></div>
+      </div>
+      <div class="panel" style="padding:0;margin-top:16px">
+        <div class="lrow"><span class="glyph">▦</span><div><div style="font-weight:600">Absences et congés <span class="dot done" style="margin-left:8px">Configuré</span></div><div class="meta">Demandes, soldes, acquisitions et validations. <span class="rel" style="margin-left:6px">→ Préparation de la paie</span></div></div><span class="btn quiet">Configurer</span></div>
+        <div class="lrow"><span class="glyph">▤</span><div><div style="font-weight:600">Contrats de travail <span class="dot todo" style="margin-left:8px">À configurer</span></div><div class="meta">Modèles de contrat, génération et archivage.</div></div><span class="btn accent">Configurer</span></div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
