@@ -46,7 +46,7 @@ export const themes = {
       'error': '#FF4C51',
       'on-error': '#fff',
       'error-darken-1': '#E64449',
-      'background': '#F8F7FA',
+      'background': '#FFFFFF', // Leezr 2027 : one open page (no grey canvas holding white cards)
       'on-background': '#2F2B3D',
       'surface': '#fff',
       'on-surface': '#2F2B3D',

@@ -70,10 +70,47 @@ html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact
 }
 
 // ── 2. Surfaces ─────────────────────────────────────────────────────────────
-.v-card.v-card--variant-elevated:not(.lzr-card--raised):not(.lzr-card--active) {
-  border: 1px solid var(--lz-hairline);
-  border-radius: var(--lz-radius-card);
-  box-shadow: var(--lz-shadow-card) !important;
+// Leezr 2027 (owner refusal, 2026-12-15) : the page is ONE open surface. A card in the page is no longer a framed box
+// on a grey canvas : it is a SECTION — no border, radius or shadow, content aligned on the page's own edge, sections
+// set apart by space and a hairline. Overlays (dialogs, menus, drawers' own surface) keep their surface and elevation.
+// `.lzr-card--raised` / `.lzr-card--active` / `.lz-framed` stay framed where a frame carries meaning (a selected
+// choice, a preview of a printed page).
+.layout-page-content .v-card:is(.v-card--variant-elevated, .v-card--variant-flat):not(.lzr-card--raised, .lzr-card--active, .lz-framed, .v-card--disabled) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none !important;
+  border-block-start: 1px solid var(--lz-hairline);
+  padding-block-start: 0.25rem;
+
+  > .v-card-item,
+  > .v-card-text,
+  > .v-card-actions,
+  > .v-card-title,
+  > .v-card-subtitle {
+    padding-inline: 0;
+  }
+
+  // a table in a section runs on the section's edge too
+  > .v-divider { margin-inline: 0; }
+}
+
+// a nested card (a card inside a section) is a quiet group, never a second frame
+.layout-page-content .v-card .v-card:is(.v-card--variant-elevated, .v-card--variant-flat, .v-card--variant-outlined):not(.lzr-card--raised, .lzr-card--active, .lz-framed) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none !important;
+  border-block-start: 1px solid var(--lz-hairline);
+}
+
+.layout-page-content .v-card--variant-outlined:not(.lzr-card--raised, .lzr-card--active, .lz-framed) {
+  border-color: var(--lz-hairline);
+  border-radius: 6px;
+}
+
+.v-theme--dark .layout-page-content .v-card:is(.v-card--variant-elevated, .v-card--variant-flat):not(.lzr-card--raised, .lzr-card--active, .lz-framed) {
+  background: transparent;
 }
 
 .v-overlay .v-card.v-card--variant-elevated,

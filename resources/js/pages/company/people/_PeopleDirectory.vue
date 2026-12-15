@@ -44,7 +44,9 @@ const VIEWS = [
   { key: 'departures', icon: 'tabler-user-minus' },
   { key: 'former', icon: 'tabler-archive' },
 ]
+
 const SITUATION_TONE = { arriving: 'info', active: 'success', absent: 'warning', departing: 'warning', former: 'secondary' }
+
 const situationLabel = row => row.situation
   ? t(`people.situation.${row.situation}`, { date: row.situation_date ? new Date(`${row.situation_date}T12:00:00`).toLocaleDateString(locale.value) : '' })
   : null
@@ -65,7 +67,9 @@ async function resolveLegacyIds() {
   try {
     if (/^\d+$/.test(ids.department || '')) { await employees.fetchDepartments(); filters.value.department = employees.departments.find(d => d.id === Number(ids.department))?.name || null }
     if (/^\d+$/.test(ids.job_role || '')) { await employees.fetchJobRoles(); filters.value.job_role = employees.jobRoles.find(r => r.id === Number(ids.job_role))?.title || null }
-    if (/^\d+$/.test(ids.manager || '')) { const m = await employees.fetchEmployee(Number(ids.manager)); const e = m?.employee || m; filters.value.manager = e ? `${e.first_name} ${e.last_name}`.trim() : null }
+    if (/^\d+$/.test(ids.manager || '')) { const m = await employees.fetchEmployee(Number(ids.manager)); const e = m?.employee || m
+
+      filters.value.manager = e ? `${e.first_name} ${e.last_name}`.trim() : null }
   }
   catch { for (const k of Object.keys(ids)) if (/^\d+$/.test(filters.value[k] || '')) filters.value[k] = null }
 }
@@ -102,6 +106,17 @@ const tiles = computed(() => {
   return TILES.filter(x => s[x.figure] !== null && s[x.figure] !== undefined && (x.key === null || s[x.figure] > 0 || filters.value.attention === x.key))
     .map(x => ({ ...x, value: s[x.figure], sub: x.key === null ? t('l5.summary.active', { n: s.active }, s.active) : t(`l5.summary.${x.key}Hint`) }))
 })
+
+// Leezr 2027 : the shared open strip (no tile frames, numbers aligned) ; tone colours the number only.
+const stripItems = computed(() => tiles.value.map(x => ({
+  key: x.key || 'all',
+  value: x.value,
+  label: t(`l5.summary.${x.key || 'all'}`),
+  sub: x.sub,
+  tone: x.key === null ? undefined : x.tone,
+  active: filters.value.attention === x.key && x.key !== null,
+  dataTest: `people-summary-${x.key || 'all'}`,
+})))
 
 const setAttention = key => { filters.value.attention = filters.value.attention === key ? null : key }
 
@@ -186,6 +201,7 @@ async function exportCsv() {
   exporting.value = true
   try {
     const idOf = (key, idKey) => (filters.value[key] ? store.rows.find(r => r[key] === filters.value[key])?.[idKey] : undefined)
+
     const blob = await employees.exportEmployees({
       search: search.value || undefined,
       status: filters.value.employment_status && filters.value.employment_status !== 'preparatory' ? filters.value.employment_status : undefined,
@@ -194,6 +210,7 @@ async function exportCsv() {
       jobRoleId: idOf('job_role', 'job_role_id'),
       managerId: idOf('manager', 'manager_id'),
     })
+
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
 
@@ -214,36 +231,15 @@ async function exportCsv() {
 <template>
   <div class="lz-dir">
     <!-- synthesis -->
-    <div
+    <AppStatStrip
       v-if="tiles.length"
-      class="lz-tiles mb-5 lzr-stagger"
+      class="mb-5"
       data-test="people-summary"
-    >
-      <button
-        v-for="x in tiles"
-        :key="String(x.key)"
-        type="button"
-        class="lz-tile lzr-enter"
-        :class="{ 'lz-tile--on': filters.attention === x.key && x.key !== null }"
-        :aria-pressed="filters.attention === x.key"
-        :data-test="`people-summary-${x.key || 'all'}`"
-        @click="x.key === null ? clearFilters() : setAttention(x.key)"
-      >
-        <VAvatar
-          :color="x.tone"
-          variant="tonal"
-          rounded="lg"
-          size="42"
-        >
-          <VIcon :icon="x.icon" />
-        </VAvatar>
-        <span class="lz-tile__txt">
-          <span class="lz-tile__value">{{ x.value }}</span>
-          <span class="lz-tile__label">{{ t(`l5.summary.${x.key || 'all'}`) }}</span>
-          <span class="lz-tile__sub">{{ x.sub }}</span>
-        </span>
-      </button>
-    </div>
+      selectable
+      :aria-label="t('l5.summary.all')"
+      :items="stripItems"
+      @select="k => k === 'all' ? clearFilters() : setAttention(k)"
+    />
 
     <VChipGroup
       v-if="store.summary?.views"
@@ -741,18 +737,6 @@ async function exportCsv() {
 </template>
 
 <style scoped>
-.lz-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
-.lz-tile {
-  display: flex; align-items: center; gap: .875rem; padding: 1rem 1.125rem; border-radius: 16px; text-align: start; min-inline-size: 0;
-  background: rgb(var(--v-theme-surface)); border: 1px solid rgba(var(--v-border-color), .1);
-  box-shadow: 0 2px 6px rgba(47, 43, 61, .05); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-}
-.lz-tile:hover, .lz-tile:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px -14px rgba(var(--v-theme-primary), .5); border-color: rgba(var(--v-theme-primary), .3); }
-.lz-tile--on { border-color: rgb(var(--v-theme-primary)); box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary)); }
-.lz-tile__txt { display: flex; flex-direction: column; min-inline-size: 0; }
-.lz-tile__value { font-size: 1.625rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
-.lz-tile__label { font-size: .875rem; font-weight: 500; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
-.lz-tile__sub { font-size: .75rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
 .lz-dir__card { overflow: hidden; }
 .lz-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-block-end: 1px solid rgba(var(--v-border-color), .1); }
 .lz-toolbar__search { flex: 1 1 260px; max-inline-size: 360px; }
@@ -771,13 +755,6 @@ async function exportCsv() {
 .lz-pcard__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lz-pcard__sub { font-size: .8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 599px) {
-  .lz-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
-  .lz-tile { padding: .75rem; gap: .625rem; }
-  .lz-tile__sub { display: none; }
   .lz-toolbar__search, .lz-toolbar__select { flex: 1 1 100%; max-inline-size: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lz-tile { transition: none; }
-  .lz-tile:hover { transform: none; }
 }
 </style>

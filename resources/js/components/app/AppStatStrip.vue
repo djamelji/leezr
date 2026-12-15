@@ -18,6 +18,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['select'])
+
 // MF-5 / Leezr 2027 — an OPEN strip : no frame, radius or compartments ; the number first, large, in tabular figures,
 // every number on the same line (row subgrid), the label under it and never cut inside a word ; the grid adapts to the
 // width it gets (auto-fit), `columns` only caps it. Tone colours the number, icons are not drawn (no decoration).
