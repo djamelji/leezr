@@ -73,6 +73,12 @@ test('platform invoice record actions', async ({ page }) => {
   await page.getByRole('dialog').waitFor()
   await page.waitForTimeout(600)
   await page.screenshot({ path: `${OUT}/${TAG}-rec-3-credit-note.jpg`, type: 'jpeg', quality: 60 })
+  // a paid invoice : « Rembourser » is its primary action ; the refund dialog shows what can still be given back
+  await page.goto('/platform/billing/invoices/119', { waitUntil: 'networkidle' })
+  await page.getByTestId('invoice-action-refund').click()
+  await page.getByRole('dialog').waitFor()
+  await page.waitForTimeout(1200)
+  await page.screenshot({ path: `${OUT}/${TAG}-rec-4-refund.jpg`, type: 'jpeg', quality: 60 })
 })
 
 // MF-DS — dark mode, switched with the app's own theme switcher on each page (the account preference re-applies the

@@ -1,6 +1,7 @@
 <script setup>
 // M-F record template — the actions on ONE invoice and their dialogs, shared by the invoices list (row menu) and the
 // invoice record (primary action + menu) : same guards, same idempotency keys, same endpoints, one place.
+import AppDialog from '@/components/app/AppDialog.vue'
 import { usePlatformPaymentsStore } from '@/modules/platform-admin/billing/billing.store'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { useAppToast } from '@/composables/useAppToast'
@@ -402,355 +403,316 @@ defineExpose({ actionsFor, run })
 
 <template>
   <!-- ═══ Confirm Dialog (mark-paid / void / retry / writeoff) ═══ -->
-  <VDialog
+  <AppDialog
     v-model="confirmDialog"
-    max-width="480"
+    :title="confirmTitle"
+    :max-width="480"
     :persistent="confirmLoading"
   >
-    <VCard>
-      <VCardTitle class="text-h6 pa-6 pb-2">
-        {{ confirmTitle }}
-      </VCardTitle>
-      <VCardText class="pa-6 pt-2">
-        <p class="text-body-1 mb-0">
-          {{ confirmBody }}
-        </p>
-      </VCardText>
-      <VCardActions class="pa-6 pt-0">
-        <VSpacer />
-        <VBtn
-          variant="tonal"
-          color="secondary"
-          :disabled="confirmLoading"
-          @click="handleConfirm(false)"
-        >
-          {{ t('common.cancel') }}
-        </VBtn>
-        <VBtn
-          :color="confirmColor"
-          :loading="confirmLoading"
-          @click="handleConfirm(true)"
-        >
-          {{ t('common.confirm') }}
-        </VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
+    <p class="text-body-1 mb-0">
+      {{ confirmBody }}
+    </p>
+    <template #actions>
+      <VBtn
+        variant="tonal"
+        color="secondary"
+        :disabled="confirmLoading"
+        @click="handleConfirm(false)"
+      >
+        {{ t('common.cancel') }}
+      </VBtn>
+      <VBtn
+        :color="confirmColor"
+        :loading="confirmLoading"
+        @click="handleConfirm(true)"
+      >
+        {{ t('common.confirm') }}
+      </VBtn>
+    </template>
+  </AppDialog>
 
   <!-- ═══ Notes Dialog ═══ -->
-  <VDialog
+  <AppDialog
     v-model="notesDialog"
-    max-width="500"
+    :title="t('platformBilling.notesDialogTitle')"
+    :subtitle="t('platformBilling.notesDialogSubtitle', { number: notesInvoice?.number || '—' })"
+    :max-width="500"
   >
-    <VCard>
-      <VCardTitle class="pa-6 pb-2">
-        {{ t('platformBilling.notesDialogTitle') }}
-      </VCardTitle>
-      <VCardSubtitle class="px-6">
-        {{ t('platformBilling.notesDialogSubtitle', { number: notesInvoice?.number || '—' }) }}
-      </VCardSubtitle>
-      <VCardText class="pa-6">
-        <AppTextarea
-          v-model="notesText"
-          :placeholder="t('platformBilling.notesPlaceholder')"
-          rows="4"
-          counter="2000"
-          maxlength="2000"
-        />
-      </VCardText>
-      <VCardActions class="pa-6 pt-0">
-        <VSpacer />
-        <VBtn
-          variant="tonal"
-          color="secondary"
-          @click="notesDialog = false"
-        >
-          {{ t('common.cancel') }}
-        </VBtn>
-        <VBtn
-          color="primary"
-          :loading="notesSaving"
-          @click="saveNotes"
-        >
-          {{ t('common.save') }}
-        </VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
+    <AppTextarea
+      v-model="notesText"
+      :placeholder="t('platformBilling.notesPlaceholder')"
+      rows="4"
+      counter="2000"
+      maxlength="2000"
+    />
+    <template #actions>
+      <VBtn
+        variant="tonal"
+        color="secondary"
+        @click="notesDialog = false"
+      >
+        {{ t('common.cancel') }}
+      </VBtn>
+      <VBtn
+        color="primary"
+        :loading="notesSaving"
+        @click="saveNotes"
+      >
+        {{ t('common.save') }}
+      </VBtn>
+    </template>
+  </AppDialog>
 
   <!-- ═══ Refund Dialog (D4a, ADR-962.97) ═══ -->
-  <VDialog
+  <AppDialog
     v-model="refundDialog"
-    max-width="620"
+    :title="t('platformBilling.dialogs.refund.title')"
+    :subtitle="t('platformBilling.dialogs.refund.subtitle', { number: refundInvoice?.number || '—' })"
+    :max-width="620"
   >
-    <VCard data-test="refund-dialog">
-      <VCardTitle class="pa-6 pb-2">
-        {{ t('platformBilling.dialogs.refund.title') }}
-      </VCardTitle>
-      <VCardSubtitle class="px-6">
-        {{ t('platformBilling.dialogs.refund.subtitle', { number: refundInvoice?.number || '—' }) }}
-      </VCardSubtitle>
-      <VCardText class="pa-6">
-        <VProgressLinear
-          v-if="refundLoading"
-          indeterminate
-        />
-        <VAlert
-          v-else-if="refundInfo && !refundInfo.payments.some(p => p.refundable > 0)"
-          type="info"
-          variant="tonal"
+    <div data-test="refund-dialog">
+      <VProgressLinear
+        v-if="refundLoading"
+        indeterminate
+      />
+      <VAlert
+        v-else-if="refundInfo && !refundInfo.payments.some(p => p.refundable > 0)"
+        type="info"
+        variant="tonal"
+      >
+        {{ t('platformBilling.dialogs.refund.nothing') }}
+      </VAlert>
+      <VRow v-else-if="refundInfo">
+        <VCol
+          v-if="['void', 'voided'].includes(refundInfo.invoice_status)"
+          cols="12"
         >
-          {{ t('platformBilling.dialogs.refund.nothing') }}
-        </VAlert>
-        <VRow v-else-if="refundInfo">
-          <VCol
-            v-if="['void', 'voided'].includes(refundInfo.invoice_status)"
-            cols="12"
+          <VAlert
+            type="warning"
+            variant="tonal"
+            density="compact"
           >
-            <VAlert
-              type="warning"
-              variant="tonal"
-              density="compact"
-            >
-              {{ t('platformBilling.dialogs.refund.afterVoid') }}
-            </VAlert>
-          </VCol>
-          <VCol cols="12">
-            <AppSelect
-              v-model="refundPaymentId"
-              :items="refundPaymentItems"
-              :label="t('platformBilling.dialogs.refund.payment')"
-            />
-          </VCol>
-          <VCol
-            cols="12"
-            sm="6"
-          >
-            <AppSelect
-              v-model="refundDestination"
-              :items="refundDestinations"
-              :disabled="!refundPayment"
-              :label="t('platformBilling.dialogs.refund.destination')"
-            />
-          </VCol>
-          <VCol
-            cols="12"
-            sm="6"
-          >
-            <AppTextField
-              v-model="refundAmount"
-              :label="t('platformBilling.dialogs.refund.amountMajor', { currency: refundPayment?.currency || 'EUR' })"
-              type="number"
-              min="0.01"
-              step="0.01"
-              :disabled="!refundPayment"
-              :hint="refundPayment ? t('platformBilling.dialogs.refund.max', { max: formatMoney(refundMax, { currency: refundPayment.currency }) }) : ''"
-              persistent-hint
-              :rules="[v => (Math.round(Number(v || 0) * 100) > 0 && Math.round(Number(v || 0) * 100) <= refundMax) || t('platformBilling.dialogs.refund.amountRange')]"
-            />
-          </VCol>
-          <VCol cols="12">
-            <AppTextarea
-              v-model="refundReason"
-              :label="t('platformBilling.dialogs.refund.reason')"
-              :hint="t('platformBilling.dialogs.refund.reasonHint')"
-              persistent-hint
-              rows="2"
-              counter="500"
-              maxlength="500"
-              :rules="[v => !!v?.trim() || t('platformBilling.dialogs.refund.reasonRequired')]"
-            />
-          </VCol>
-          <VCol cols="12">
-            <AppTextField
-              v-model="refundPublicReason"
-              :label="t('platformBilling.dialogs.refund.publicReason')"
-              :hint="t('platformBilling.dialogs.refund.publicReasonHint')"
-              persistent-hint
-              maxlength="255"
-            />
-          </VCol>
-          <VCol
-            v-if="refundPayment && refundCents > 0"
-            cols="12"
-          >
-            <VAlert
-              type="info"
-              variant="tonal"
-              density="compact"
-              data-test="refund-preview"
-            >
-              {{ t(`platformBilling.dialogs.refund.preview_${refundDestination}`, { amount: formatMoney(refundCents, { currency: refundPayment.currency }) }) }}
-            </VAlert>
-          </VCol>
-          <VCol
-            v-if="refundInfo.refunds.length"
-            cols="12"
-          >
-            <div class="text-overline">
-              {{ t('platformBilling.dialogs.refund.previous') }}
-            </div>
-            <VTable density="compact">
-              <tbody>
-                <tr
-                  v-for="r in refundInfo.refunds"
-                  :key="r.id"
-                >
-                  <td>{{ formatDate(r.created_at) }}</td>
-                  <td>{{ formatMoney(r.amount, { currency: r.currency }) }}</td>
-                  <td>{{ t(`platformBilling.dialogs.refund.dest_${r.destination}`) }}</td>
-                  <td>
-                    <VChip
-                      size="x-small"
-                      label
-                      :color="{ succeeded: 'success', failed: 'error', canceled: 'secondary' }[r.status] || 'warning'"
-                    >
-                      {{ t(`platformBilling.dialogs.refund.status_${r.status}`) }}
-                    </VChip>
-                  </td>
-                  <td class="text-caption">
-                    {{ r.reason_internal }}
-                  </td>
-                </tr>
-              </tbody>
-            </VTable>
-          </VCol>
-        </VRow>
-      </VCardText>
-      <VCardActions class="pa-6 pt-0">
-        <VSpacer />
-        <VBtn
-          variant="tonal"
-          color="secondary"
-          @click="refundDialog = false"
+            {{ t('platformBilling.dialogs.refund.afterVoid') }}
+          </VAlert>
+        </VCol>
+        <VCol cols="12">
+          <AppSelect
+            v-model="refundPaymentId"
+            :items="refundPaymentItems"
+            :label="t('platformBilling.dialogs.refund.payment')"
+          />
+        </VCol>
+        <VCol
+          cols="12"
+          sm="6"
         >
-          {{ t('common.cancel') }}
-        </VBtn>
-        <VBtn
-          color="warning"
-          :loading="refundSaving"
-          :disabled="!refundValid"
-          @click="submitRefund"
+          <AppSelect
+            v-model="refundDestination"
+            :items="refundDestinations"
+            :disabled="!refundPayment"
+            :label="t('platformBilling.dialogs.refund.destination')"
+          />
+        </VCol>
+        <VCol
+          cols="12"
+          sm="6"
         >
-          {{ t('platformBilling.dialogs.refund.confirm') }}
-        </VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
+          <AppTextField
+            v-model="refundAmount"
+            :label="t('platformBilling.dialogs.refund.amountMajor', { currency: refundPayment?.currency || 'EUR' })"
+            type="number"
+            min="0.01"
+            step="0.01"
+            :disabled="!refundPayment"
+            :hint="refundPayment ? t('platformBilling.dialogs.refund.max', { max: formatMoney(refundMax, { currency: refundPayment.currency }) }) : ''"
+            persistent-hint
+            :rules="[v => (Math.round(Number(v || 0) * 100) > 0 && Math.round(Number(v || 0) * 100) <= refundMax) || t('platformBilling.dialogs.refund.amountRange')]"
+          />
+        </VCol>
+        <VCol cols="12">
+          <AppTextarea
+            v-model="refundReason"
+            :label="t('platformBilling.dialogs.refund.reason')"
+            :hint="t('platformBilling.dialogs.refund.reasonHint')"
+            persistent-hint
+            rows="2"
+            counter="500"
+            maxlength="500"
+            :rules="[v => !!v?.trim() || t('platformBilling.dialogs.refund.reasonRequired')]"
+          />
+        </VCol>
+        <VCol cols="12">
+          <AppTextField
+            v-model="refundPublicReason"
+            :label="t('platformBilling.dialogs.refund.publicReason')"
+            :hint="t('platformBilling.dialogs.refund.publicReasonHint')"
+            persistent-hint
+            maxlength="255"
+          />
+        </VCol>
+        <VCol
+          v-if="refundPayment && refundCents > 0"
+          cols="12"
+        >
+          <VAlert
+            type="info"
+            variant="tonal"
+            density="compact"
+            data-test="refund-preview"
+          >
+            {{ t(`platformBilling.dialogs.refund.preview_${refundDestination}`, { amount: formatMoney(refundCents, { currency: refundPayment.currency }) }) }}
+          </VAlert>
+        </VCol>
+        <VCol
+          v-if="refundInfo.refunds.length"
+          cols="12"
+        >
+          <div class="text-overline">
+            {{ t('platformBilling.dialogs.refund.previous') }}
+          </div>
+          <VTable density="compact">
+            <tbody>
+              <tr
+                v-for="r in refundInfo.refunds"
+                :key="r.id"
+              >
+                <td>{{ formatDate(r.created_at) }}</td>
+                <td>{{ formatMoney(r.amount, { currency: r.currency }) }}</td>
+                <td>{{ t(`platformBilling.dialogs.refund.dest_${r.destination}`) }}</td>
+                <td>
+                  <VChip
+                    size="x-small"
+                    label
+                    :color="{ succeeded: 'success', failed: 'error', canceled: 'secondary' }[r.status] || 'warning'"
+                  >
+                    {{ t(`platformBilling.dialogs.refund.status_${r.status}`) }}
+                  </VChip>
+                </td>
+                <td class="text-caption">
+                  {{ r.reason_internal }}
+                </td>
+              </tr>
+            </tbody>
+          </VTable>
+        </VCol>
+      </VRow>
+    </div>
+    <template #actions>
+      <VBtn
+        variant="tonal"
+        color="secondary"
+        @click="refundDialog = false"
+      >
+        {{ t('common.cancel') }}
+      </VBtn>
+      <VBtn
+        color="warning"
+        :loading="refundSaving"
+        :disabled="!refundValid"
+        @click="submitRefund"
+      >
+        {{ t('platformBilling.dialogs.refund.confirm') }}
+      </VBtn>
+    </template>
+  </AppDialog>
 
   <!-- ═══ Dunning Transition Dialog (D4a) ═══ -->
-  <VDialog
+  <AppDialog
     v-model="dunningDialog"
-    max-width="480"
+    :title="t('platformBilling.dialogs.dunning.title')"
+    :max-width="480"
   >
-    <VCard>
-      <VCardTitle class="pa-6 pb-2">
-        {{ t('platformBilling.dialogs.dunning.title') }}
-      </VCardTitle>
-      <VCardText class="pa-6 pt-2">
-        <p class="text-body-1 mb-4">
-          {{ t('platformBilling.dialogs.dunning.body', { number: dunningInvoice?.number || '—' }) }}
-        </p>
-        <StatusChip
-          :status="dunningInvoice?.status || 'open'"
-          domain="invoice"
-          class="me-2"
-        >
-          {{ statusLabel(dunningInvoice?.status) }}
-        </StatusChip>
-        <VIcon icon="tabler-arrow-right" />
-        <StatusChip
-          :status="dunningTarget(dunningInvoice)"
-          domain="invoice"
-          class="ms-2"
-        >
-          {{ statusLabel(dunningTarget(dunningInvoice)) }}
-        </StatusChip>
-      </VCardText>
-      <VCardActions class="pa-6 pt-0">
-        <VSpacer />
-        <VBtn
-          variant="tonal"
-          color="secondary"
-          @click="dunningDialog = false"
-        >
-          {{ t('common.cancel') }}
-        </VBtn>
-        <VBtn
-          :color="dunningTarget(dunningInvoice) === 'uncollectible' ? 'error' : 'warning'"
-          :loading="dunningSaving"
-          @click="submitDunning"
-        >
-          {{ t('platformBilling.dialogs.dunning.confirm') }}
-        </VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
+    <p class="text-body-1 mb-4">
+      {{ t('platformBilling.dialogs.dunning.body', { number: dunningInvoice?.number || '—' }) }}
+    </p>
+    <StatusChip
+      :status="dunningInvoice?.status || 'open'"
+      domain="invoice"
+      class="me-2"
+    >
+      {{ statusLabel(dunningInvoice?.status) }}
+    </StatusChip>
+    <VIcon icon="tabler-arrow-right" />
+    <StatusChip
+      :status="dunningTarget(dunningInvoice)"
+      domain="invoice"
+      class="ms-2"
+    >
+      {{ statusLabel(dunningTarget(dunningInvoice)) }}
+    </StatusChip>
+    <template #actions>
+      <VBtn
+        variant="tonal"
+        color="secondary"
+        @click="dunningDialog = false"
+      >
+        {{ t('common.cancel') }}
+      </VBtn>
+      <VBtn
+        :color="dunningTarget(dunningInvoice) === 'uncollectible' ? 'error' : 'warning'"
+        :loading="dunningSaving"
+        @click="submitDunning"
+      >
+        {{ t('platformBilling.dialogs.dunning.confirm') }}
+      </VBtn>
+    </template>
+  </AppDialog>
 
   <!-- ═══ Credit Note Dialog (D4a) ═══ -->
-  <VDialog
+  <AppDialog
     v-model="creditNoteDialog"
-    max-width="500"
+    :title="t('platformBilling.dialogs.creditNote.title')"
+    :subtitle="t('platformBilling.dialogs.creditNote.subtitle', { number: creditNoteInvoice?.number || '—' })"
+    :max-width="500"
   >
-    <VCard>
-      <VCardTitle class="pa-6 pb-2">
-        {{ t('platformBilling.dialogs.creditNote.title') }}
-      </VCardTitle>
-      <VCardSubtitle class="px-6">
-        {{ t('platformBilling.dialogs.creditNote.subtitle', { number: creditNoteInvoice?.number || '—' }) }}
-      </VCardSubtitle>
-      <VCardText class="pa-6">
-        <VRow>
-          <VCol cols="12">
-            <AppTextField
-              v-model="creditNoteAmount"
-              :label="t('platformBilling.dialogs.creditNote.amountMajor', { currency: creditNoteInvoice?.currency || 'EUR' })"
-              type="number"
-              min="0.01"
-              step="0.01"
-              :hint="creditNoteInvoice ? t('platformBilling.dialogs.refund.max', { max: formatMoney(creditNoteInvoice.amount, { currency: creditNoteInvoice.currency }) }) : ''"
-              persistent-hint
-              :rules="[v => (Math.round(Number(v || 0) * 100) > 0 && Math.round(Number(v || 0) * 100) <= (creditNoteInvoice?.amount ?? 0)) || t('platformBilling.dialogs.creditNote.amountRange')]"
-            />
-          </VCol>
-          <VCol cols="12">
-            <AppTextarea
-              v-model="creditNoteReason"
-              :label="t('platformBilling.dialogs.creditNote.reason')"
-              rows="3"
-              counter="500"
-              maxlength="500"
-              :rules="[v => !!v?.trim() || t('platformBilling.dialogs.creditNote.reasonRequired')]"
-            />
-          </VCol>
-          <VCol cols="12">
-            <VSwitch
-              v-model="creditNoteApplyWallet"
-              :label="t('platformBilling.dialogs.creditNote.applyToWallet')"
-              color="primary"
-              density="compact"
-            />
-          </VCol>
-        </VRow>
-      </VCardText>
-      <VCardActions class="pa-6 pt-0">
-        <VSpacer />
-        <VBtn
-          variant="tonal"
-          color="secondary"
-          @click="creditNoteDialog = false"
-        >
-          {{ t('common.cancel') }}
-        </VBtn>
-        <VBtn
+    <VRow>
+      <VCol cols="12">
+        <AppTextField
+          v-model="creditNoteAmount"
+          :label="t('platformBilling.dialogs.creditNote.amountMajor', { currency: creditNoteInvoice?.currency || 'EUR' })"
+          type="number"
+          min="0.01"
+          step="0.01"
+          :hint="creditNoteInvoice ? t('platformBilling.dialogs.refund.max', { max: formatMoney(creditNoteInvoice.amount, { currency: creditNoteInvoice.currency }) }) : ''"
+          persistent-hint
+          :rules="[v => (Math.round(Number(v || 0) * 100) > 0 && Math.round(Number(v || 0) * 100) <= (creditNoteInvoice?.amount ?? 0)) || t('platformBilling.dialogs.creditNote.amountRange')]"
+        />
+      </VCol>
+      <VCol cols="12">
+        <AppTextarea
+          v-model="creditNoteReason"
+          :label="t('platformBilling.dialogs.creditNote.reason')"
+          rows="3"
+          counter="500"
+          maxlength="500"
+          :rules="[v => !!v?.trim() || t('platformBilling.dialogs.creditNote.reasonRequired')]"
+        />
+      </VCol>
+      <VCol cols="12">
+        <VSwitch
+          v-model="creditNoteApplyWallet"
+          :label="t('platformBilling.dialogs.creditNote.applyToWallet')"
           color="primary"
-          :loading="creditNoteSaving"
-          :disabled="!creditNoteValid"
-          @click="submitCreditNote"
-        >
-          {{ t('platformBilling.dialogs.creditNote.confirm') }}
-        </VBtn>
-      </VCardActions>
-    </VCard>
-  </VDialog>
+          density="compact"
+        />
+      </VCol>
+    </VRow>
+    <template #actions>
+      <VBtn
+        variant="tonal"
+        color="secondary"
+        @click="creditNoteDialog = false"
+      >
+        {{ t('common.cancel') }}
+      </VBtn>
+      <VBtn
+        color="primary"
+        :loading="creditNoteSaving"
+        :disabled="!creditNoteValid"
+        @click="submitCreditNote"
+      >
+        {{ t('platformBilling.dialogs.creditNote.confirm') }}
+      </VBtn>
+    </template>
+  </AppDialog>
 </template>
