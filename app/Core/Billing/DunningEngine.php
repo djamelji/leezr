@@ -340,6 +340,7 @@ class DunningEngine
             $newRetryCount = $invoice->retry_count + 1;
 
             // Try wallet payment (full-coverage)
+            $walletPaid = (int) $invoice->amount_due; // what attemptWalletPayment debits when it covers the invoice
             $paid = DunningRetryStrategy::attemptWalletPayment($invoice);
 
             if ($paid) {
@@ -347,6 +348,8 @@ class DunningEngine
                     'status' => 'paid',
                     'paid_at' => now(),
                     'amount_due' => 0,
+                    // ADR-MF3B-C (P0) : the wallet share is recorded, so the receivable leaves the ledger (ADR-969.4)
+                    'wallet_credit_applied' => (int) $invoice->wallet_credit_applied + max(0, $walletPaid),
                     'retry_count' => $newRetryCount,
                     'next_retry_at' => null,
                 ]);

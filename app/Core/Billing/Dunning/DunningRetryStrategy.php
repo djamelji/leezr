@@ -262,7 +262,7 @@ class DunningRetryStrategy
     public static function finalizeSplitPayment(Invoice $invoice, array $splitResult, int $newRetryCount): bool
     {
         // Record provider payment first (it already happened — must not lose it)
-        Payment::updateOrCreate(
+        $payment = Payment::updateOrCreate(
             ['provider_payment_id' => $splitResult['provider_payment_id']],
             [
                 'company_id' => $invoice->company_id,
@@ -275,33 +275,65 @@ class DunningRetryStrategy
             ],
         );
 
-        // Debit wallet for the partial amount
-        try {
-            WalletLedger::debit(
-                company: $invoice->company,
-                amount: $splitResult['wallet_amount'],
-                sourceType: 'dunning_split_payment',
-                sourceId: $invoice->id,
-                description: "Split payment (wallet portion) for invoice {$invoice->number}",
-                actorType: 'system',
-                idempotencyKey: "dunning-split-{$invoice->id}-{$invoice->retry_count}",
-            );
-        } catch (\Throwable $e) {
-            Log::channel('billing')->error('[billing] Split payment wallet debit failed after provider charged', [
-                'invoice_id' => $invoice->id,
-                'wallet_amount' => $splitResult['wallet_amount'],
-                'provider_amount' => $splitResult['provider_amount'],
-                'provider_payment_id' => $splitResult['provider_payment_id'],
-                'error' => $e->getMessage(),
+        // ADR-MF3B-C (P0) — settlement is COMPUTED on the locked invoice, never assumed : the card share received is
+        // taken off what is due, the wallet pays at most what is then left (never more than computed outside the lock),
+        // and the invoice is « paid » only when nothing is left. wallet_credit_applied grows by exactly what the wallet
+        // paid, so the Invoice hook posts the receivable reduction (ADR-969.4) — the card share is posted by the Payment
+        // hook. Idempotent : a re-run finds the invoice no longer overdue (DunningEngine guard) and the wallet debit and the
+        // Payment carry their own idempotency keys.
+        $due = (int) $invoice->amount_due;
+        // the webhook may have confirmed the card share first : it already took it off what is due — never twice
+        $cardAlreadyCounted = ! $payment->wasRecentlyCreated;
+        $remaining = $cardAlreadyCounted ? $due : max(0, $due - (int) $splitResult['provider_amount']);
+        $walletPart = min((int) $splitResult['wallet_amount'], $remaining);
+
+        if ($walletPart > 0) {
+            try {
+                WalletLedger::debit(
+                    company: $invoice->company,
+                    amount: $walletPart,
+                    sourceType: 'dunning_split_payment',
+                    sourceId: $invoice->id,
+                    description: "Split payment (wallet portion) for invoice {$invoice->number}",
+                    actorType: 'system',
+                    idempotencyKey: "dunning-split-{$invoice->id}-{$invoice->retry_count}",
+                );
+            } catch (\Throwable $e) {
+                Log::channel('billing')->error('[billing] Split payment wallet debit failed after provider charged', [
+                    'invoice_id' => $invoice->id,
+                    'wallet_amount' => $walletPart,
+                    'provider_amount' => $splitResult['provider_amount'],
+                    'provider_payment_id' => $splitResult['provider_payment_id'],
+                    'error' => $e->getMessage(),
+                ]);
+
+                // the card share IS received : what is due says so ; the invoice stays overdue for admin review
+                $invoice->update(['amount_due' => $remaining]);
+
+                return false;
+            }
+        }
+
+        $remaining -= $walletPart;
+
+        if ($remaining > 0) {
+            // not settled (what was due changed between the charge and the lock) : record what was received, never « paid »
+            $invoice->update([
+                'amount_due' => $remaining,
+                'wallet_credit_applied' => (int) $invoice->wallet_credit_applied + $walletPart,
+            ]);
+            Log::channel('billing')->warning('[billing] Split payment did not settle the invoice', [
+                'invoice_id' => $invoice->id, 'due_at_lock' => $due, 'remaining' => $remaining,
             ]);
 
-            // Provider payment is recorded — invoice stays overdue for admin review
             return false;
         }
 
         $invoice->update([
             'status' => 'paid',
             'paid_at' => now(),
+            'amount_due' => 0,
+            'wallet_credit_applied' => (int) $invoice->wallet_credit_applied + $walletPart,
             'retry_count' => $newRetryCount,
             'next_retry_at' => null,
         ]);
@@ -310,7 +342,7 @@ class DunningRetryStrategy
 
         Log::channel('billing')->info('[billing] Split payment succeeded', [
             'invoice_id' => $invoice->id,
-            'wallet_amount' => $splitResult['wallet_amount'],
+            'wallet_amount' => $walletPart,
             'provider_amount' => $splitResult['provider_amount'],
         ]);
 

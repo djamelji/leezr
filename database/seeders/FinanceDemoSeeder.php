@@ -75,10 +75,11 @@ class FinanceDemoSeeder extends Seeder
 
         $this->payInvoice($company, $inv2);
 
-        // Partial refund of 30€
+        // Partial credit — never more than the invoice can give back (ADR-962.97 headroom ; was 30 € on an 11,88 € invoice)
+        $creditAmount = min(500, (int) $inv2->amount);
         $creditNote = CreditNoteIssuer::createDraft(
             company: $company,
-            amount: 3000,
+            amount: $creditAmount,
             reason: 'Service interruption credit',
             invoiceId: $inv2->id,
         );
@@ -86,7 +87,7 @@ class FinanceDemoSeeder extends Seeder
         $creditNote = CreditNoteIssuer::issue($creditNote);
         LedgerService::recordRefundIssued($creditNote);
 
-        $this->command->info("  {$inv2->number} — paid + credit note {$creditNote->number} (3000c) (Feb)");
+        $this->command->info("  {$inv2->number} — paid + credit note {$creditNote->number} ({$creditAmount}c) (Feb)");
 
         // ── 3. Invoice — March (overdue — due_at in the past) ──────────
         $inv3 = $this->createSubscriptionInvoice(
@@ -190,6 +191,7 @@ class FinanceDemoSeeder extends Seeder
         $invoice->update([
             'status' => 'paid',
             'paid_at' => $invoice->due_at,
+            'amount_due' => 0, // ADR-MF3B-C : a paid demo invoice owes nothing (the payment above settles it)
         ]);
     }
 }
