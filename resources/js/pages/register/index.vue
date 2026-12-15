@@ -1421,6 +1421,14 @@ const dossier = computed(() => {
   > .lzr-flow { grid-column: 2; grid-row: 1; }
 }
 
+// dark theme : the desk goes deeper than the dark surface, and a hairline marks the edge (the sheet stays paper)
+.v-theme--dark .lzr-register,
+.lzr-register.v-theme--dark {
+  --lzr-ink: color-mix(in oklab, rgb(var(--v-theme-primary)) 10%, #07060c);
+}
+
+.v-theme--dark .lzr-dossier { border-inline-end: 1px solid rgba(255, 255, 255, 8%); }
+
 // ── the desk and its sheet ──────────────────────────────────────────────────
 .lzr-dossier {
   position: sticky;
@@ -1642,7 +1650,13 @@ const dossier = computed(() => {
   font-size: 0.875rem;
   gap: 16px;
 
-  a:not(.lzr-flow__logo) { font-weight: 500; text-underline-offset: 3px; }
+  // sign-in : a quiet text link in the text colour, underlined (never the brand colour on a dark surface)
+  a:not(.lzr-flow__logo) {
+    color: rgb(var(--v-theme-on-surface));
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .lzr-flow__logo { visibility: hidden; text-decoration: none; }

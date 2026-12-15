@@ -67,7 +67,9 @@ HEAD build too (recipe `adr9641-registration-recipe`). The validation button now
   recipe `tests/e2e/mf6-register-captures.spec.js`.
 - Accessibility: axe WCAG 2.1 AA on `.lzr-register`, entry screen filled in, desktop 1440 and phone 390: 0 violation
   (three found and fixed on the way: description contrast, « À compléter » contrast, route buttons without a name on a
-  phone).
+  phone). Dark theme (the owner's preference on DEV): desk deepened below the dark surface with a hairline edge,
+  sign-in as a quiet text link; axe reports only the focused field label in the brand colour, the theme-level
+  finding already open (ADR-743).
 - Functional recipes on the clone (MySQL, fictitious companies): `mf3a-commercial-recipe` 3/3, `mf3b-commercial-recipe`
   5/5, `smoke-critical-recipe` 10/10, `mf6-register-captures` 4/4. `adr9641-registration-recipe`: the race above fixed
   (the signup now leaves with its terms); the paid scenarios then stop at the card step because the clone's stored

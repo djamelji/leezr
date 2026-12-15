@@ -63,3 +63,19 @@ for (const [label, width, height] of [['desktop', 1440, 900], ['mobile', 390, 84
     expect(found, found.join('\n')).toHaveLength(0)
   })
 }
+
+// dark theme (the owner's preference on DEV) : the same entry screen, captured and audited
+test('register dark — desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/register', { waitUntil: 'networkidle' })
+  await page.evaluate(() => document.querySelectorAll('.v-theme--light').forEach(el => { el.classList.remove('v-theme--light'); el.classList.add('v-theme--dark') }))
+  await page.getByLabel('Nom de l\'entreprise').fill('Transports Morel')
+  await page.waitForTimeout(800)
+  await page.screenshot({ path: `${OUT}/${TAG}-reg-desktop-dark.jpg`, type: 'jpeg', quality: 70 })
+  const res = await new AxeBuilder({ page }).include('.lzr-register').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  // reported, not blocking : the focused field label takes the brand colour of the theme (theme-level finding, ADR-743,
+  // open in MF6-ART-DIRECTION.md) ; what this screen owns must pass
+  const found = res.violations.flatMap(v => v.nodes.map(n => `${v.id} ${n.target.join(' ')}`))
+  console.log(`[dark] axe: ${found.length ? found.join(' | ') : 'no violation'}`)
+  expect(found.filter(f => !/label\[for=/.test(f)), found.join('\n')).toHaveLength(0)
+})
