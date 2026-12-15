@@ -118,7 +118,9 @@ test('compte : inviter → éditer identité → rôle → suspendre → réacti
   // ─── Retirer l'accès → retour à la liste, la personne n'y est plus ───
   await clickAndExpectApi(page, { urlIncludes: '/api/company/members/', method: 'DELETE' }, async () => {
     await page.locator('[data-test="person-remove"]').click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
+    // the removal now asks for a reason in its own dialog (audited), then confirms
+    await page.locator('[data-test="person-remove-reason"] textarea, [data-test="person-remove-reason"] input').first().fill('Recette E2E')
+    await page.locator('[data-test="person-remove-confirm"]').click()
   })
   await page.waitForURL(/\/company\/people(\?.*)?$/, { timeout: 15000 })
   expect(await findRef(page, email), 'accès retiré : plus dans la liste').toBeNull()
