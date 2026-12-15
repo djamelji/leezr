@@ -167,7 +167,7 @@ class User extends Authenticatable implements HasLocalePreference
             return false;
         }
 
-        return $membership->companyRole->hasPermission($permissionKey);
+        return $membership->holdsPermission($permissionKey); // MF-5 : role ± individual exceptions
     }
 
     public function sendPasswordResetNotification($token): void

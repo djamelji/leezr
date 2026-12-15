@@ -47,6 +47,14 @@ final class PendingModuleAccess
     }
 
     /** @return list<string> keys of this role that are stored but not effective yet. */
+    /** MF-5 — every right still pending confirmation somewhere in the company : an individual grant never bypasses it. */
+    public static function suspendedInCompany(int $companyId): array
+    {
+        $map = self::$cache[$companyId] ??= self::load($companyId);
+
+        return array_values(array_unique(array_merge([], ...array_values($map))));
+    }
+
     public static function suspendedFor(CompanyRole $role): array
     {
         $map = self::$cache[$role->company_id] ??= self::load($role->company_id);

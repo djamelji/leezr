@@ -23,12 +23,8 @@ class CompanyUserProfileReadModel
 
     public static function forViewer(array $resolved, User $viewer, Company $company): array
     {
-        // One query, same rule as User::hasCompanyPermission : owner, or active membership whose role
-        // grants members.manage.
-        $manages = \App\Core\Models\Membership::where('user_id', $viewer->id)->where('company_id', $company->id)
-            ->where(fn ($q) => $q->where('role', 'owner')->orWhere(fn ($q2) => $q2->whereNull('suspended_at')
-                ->whereHas('companyRole.permissions', fn ($p) => $p->where('key', 'members.manage'))))
-            ->exists();
+        // MF-5 : THE rule (owner, active membership, role ± individual exceptions) — no parallel SQL reading of the role
+        $manages = $viewer->hasCompanyPermission($company, 'members.manage');
 
         return $manages
             ? $resolved

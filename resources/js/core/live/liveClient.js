@@ -211,6 +211,19 @@ export const live = {
     }
   },
 
+  /**
+   * MF-5 — a right was LOST while connected : a permission channel stays subscribed until re-authorised, so the
+   * connection is rebuilt and every private channel is authorised again by the server (handlers are kept).
+   */
+  async reauthorize({ userId, permissions = [] }) {
+    if (!started || !companyId) return null
+    const company = companyId
+
+    this.stop()
+
+    return this.start({ company, userId, permissions })
+  },
+
   stop() {
     clearInterval(pollTimer)
     window.removeEventListener('online', onOnline)

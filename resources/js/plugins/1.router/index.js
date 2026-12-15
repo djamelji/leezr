@@ -80,4 +80,28 @@ router.onError((error, to) => {
 export { router }
 export default function (app) {
   app.use(router)
+
+  // MF-5 — rights changed while a page is open (role, individual exception, temporary access ending ; whether learnt
+  // by a live event, the polling fallback or a reload) : the page on screen re-passes the guards, so a page that became
+  // forbidden is left at once instead of keeping data loaded before — the server already refuses its requests.
+  router.isReady().then(async () => {
+    const { watch } = await import('vue')
+    const { useAuthStore } = await import('@/core/stores/auth')
+    const auth = useAuthStore()
+    watch(() => `${auth.currentCompany?.id}|${(auth.permissions || []).join(',')}`, async (now, before) => {
+      if (now === before)
+        return
+      const [cNow, pNow] = now.split('|')
+      const [cBefore, pBefore] = (before || '|').split('|')
+      // a right lost in the same company : the live channels it authorised are re-authorised (no event of it any more)
+      if (before && cNow === cBefore && pBefore.split(',').some(k => k && !pNow.split(',').includes(k))) {
+        const { live } = await import('@/core/live/liveClient')
+        live.reauthorize({ userId: auth.user?.id, permissions: auth.permissions || [] }).catch(() => {})
+      }
+      const route = router.currentRoute.value
+      if (!route?.path?.startsWith('/company') || route.meta?.public)
+        return
+      router.replace({ path: route.fullPath, force: true })
+    })
+  })
 }

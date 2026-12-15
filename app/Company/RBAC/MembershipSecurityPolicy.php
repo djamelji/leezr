@@ -108,7 +108,7 @@ class MembershipSecurityPolicy
         }
 
         // ADR-808.1 : a right pending confirmation is not held — it can neither be used nor delegated.
-        return $m->companyRole->effectivePermissionKeys();
+        return $m->effectivePermissionKeys(); // MF-5 : what is restricted can neither be used nor delegated
     }
 
     /** Permissions `$actor` may add or remove on a role. null = everything (owner). */
@@ -194,7 +194,7 @@ class MembershipSecurityPolicy
         }
         // Access administration, or role administration (who holds which role is part of it).
         foreach (['members.invite', 'members.manage', 'members.credentials', 'roles.view'] as $permission) {
-            if ($membership->companyRole->hasPermission($permission)) {
+            if ($membership->holdsPermission($permission)) {
                 return true;
             }
         }

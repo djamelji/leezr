@@ -6007,6 +6007,32 @@
     "zones": {
       "punches": "Pointages",
       "workTime": "Temps de travail"
+    },
+    "rights": {
+      "owner": "Propriétaire : tous les droits de l'entreprise.",
+      "fromRole": "Droits du rôle {role} ({n})",
+      "exceptions": "{n} exception(s) individuelle(s)",
+      "adjust": "Ajuster un droit",
+      "which": "Droit à autoriser ou restreindre",
+      "untilLabel": "Jusqu'au (facultatif)",
+      "reason": "Motif (facultatif)",
+      "doGrant": "Autoriser",
+      "doRestrict": "Restreindre",
+      "saved": "Droit ajusté : effectif immédiatement.",
+      "reset": "Retour aux droits du rôle.",
+      "backToRole": "Revenir au rôle",
+      "until": "jusqu'au {date}",
+      "showAll": "Voir tous les droits effectifs",
+      "search": "Rechercher un droit",
+      "other": "Autres",
+      "companyWide": "étend le périmètre à toute l'entreprise",
+      "companyWideWarn": "Ce droit étend ce que la personne voit à toute l'entreprise (au-delà d'elle-même et de son équipe).",
+      "sensitiveWarn": "Responsabilité sensible : elle reste limitée au périmètre de la personne et est tracée.",
+      "effect": {
+        "grant": "Autorisé individuellement",
+        "restrict": "Restreint individuellement"
+      },
+      "confirmWide": "Je confirme : cette personne verra toute l'entreprise pour ce domaine"
     }
   },
   "peopleList": {
@@ -9618,7 +9644,8 @@
       "sendBillingReminders": "Rappels de facturation (échéance proche, identité incomplète pendant l'essai)",
       "cockpitRefresh": "Battement du Live Cockpit (événements en attente, indicateurs affichés, rétention)",
       "companyClosuresRun": "Fin de contrat : clôtures et rappels",
-      "dsnPollPending": "Réponses DSN : suivi des dépôts et réponses tardives (aucun envoi)"
+      "dsnPollPending": "Réponses DSN : suivi des dépôts et réponses tardives (aucun envoi)",
+      "accessAnnounceExpired": "Annonce de la fin des accès temporaires"
     },
     "categories": {
       "documents": "Documents",

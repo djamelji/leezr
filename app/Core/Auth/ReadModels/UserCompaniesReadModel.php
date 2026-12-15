@@ -60,7 +60,7 @@ class UserCompaniesReadModel
                     'name' => $membership->companyRole->name,
                     'is_administrative' => (bool) $membership->companyRole->is_administrative,
                     'archetype' => $archetype,
-                    'permissions' => $membership->companyRole->effectivePermissionKeys(), // ADR-808 : pending excluded
+                    'permissions' => $membership->effectivePermissionKeys(), // ADR-808 : pending excluded ; MF-5 : ± individual exceptions
                     // ADR-840 (M3.1) — stored rights still waiting for an administrator's confirmation : used ONLY to
                     // explain a refusal (« awaiting validation »), never to grant anything.
                     'pending_permissions' => array_values(array_intersect(

@@ -202,6 +202,12 @@ final class ModuleDataNeeds
             $roleIds = CompanyRole::where('company_id', $this->company->id)->where('is_administrative', false)
                 ->whereHas('permissions', fn ($p) => $p->where('key', $permission))->pluck('id');
             $userIds = DB::table('memberships')->where('company_id', $this->company->id)->whereIn('company_role_id', $roleIds)->pluck('user_id');
+            // MF-5 : individual exceptions count too (a member granted the responsibility is concerned, a restricted one is not)
+            $adj = \App\Company\RBAC\MembershipPermissionAdjustment::withoutGlobalScopes()->active()->where('company_id', $this->company->id)
+                ->where('permission_key', $permission)->get(['membership_id', 'effect']);
+            $owners = DB::table('memberships')->whereIn('id', $adj->pluck('membership_id'))->pluck('user_id', 'id');
+            $adj = $adj->map(fn ($a) => ['user_id' => $owners[$a->membership_id] ?? null, 'effect' => $a->effect]);
+            $userIds = $userIds->merge($adj->where('effect', 'grant')->pluck('user_id'))->unique()->diff($adj->where('effect', 'restrict')->pluck('user_id'))->values();
             $q->whereIn('user_id', $userIds);
         }
 

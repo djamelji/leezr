@@ -303,6 +303,15 @@ class ScheduledTaskRegistry
             'cron' => '* * * * *',
             'expected_interval_minutes' => 1,
         ],
+        // MF-5 — fin des accès temporaires : annoncée (audit + temps réel), le serveur ne les honore déjà plus
+        'access:announce-expired' => [
+            'command' => 'access:announce-expired',
+            'description' => 'automations.tasks.accessAnnounceExpired',
+            'category' => 'system',
+            'frequency' => 'every_minute',
+            'cron' => '* * * * *',
+            'expected_interval_minutes' => 1,
+        ],
         // ADR-867 — les avenants signés entrent en vigueur à leur date d'effet
         'workforce:apply-amendments' => [
             'command' => 'workforce:apply-amendments',

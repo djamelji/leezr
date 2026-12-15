@@ -34,7 +34,7 @@ class CompanyDashboardLayoutController extends Controller
         $allowed = collect(\App\Modules\Dashboard\DashboardCatalogService::forArchetype(
             $company,
             $membership?->companyRole?->archetype,
-            $isOwner ? [] : ($membership?->companyRole?->effectivePermissionKeys() ?? []),
+            $isOwner ? [] : ($membership?->effectivePermissionKeys() ?? []),
             $isOwner,
         ))->map(fn ($w) => $w->key())->all();
 
@@ -82,7 +82,7 @@ class CompanyDashboardLayoutController extends Controller
         $allowed = array_flip(collect(\App\Modules\Dashboard\DashboardCatalogService::forArchetype(
             $company,
             $membership?->companyRole?->archetype,
-            $isOwner ? [] : ($membership?->companyRole?->effectivePermissionKeys() ?? []),
+            $isOwner ? [] : ($membership?->effectivePermissionKeys() ?? []),
             $isOwner,
         ))->map(fn ($w) => $w->key())->all());
         $tiles = array_values(array_filter($validated['layout'], fn ($t) => isset($allowed[$t['key']])));

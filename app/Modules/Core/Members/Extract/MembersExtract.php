@@ -39,7 +39,35 @@ final class MembersExtract implements DataExtractProvider
             columnTypes: ['last_name' => 'text?', 'first_name' => 'text?', 'email' => 'email', 'membership' => 'identifier', 'role' => 'text?',
                 'access' => 'enum:active|suspended|invitation_pending', 'joined_at' => 'date'], // P1c-3 (ADR-966.27)
             produce: fn (Company $c, ExtractSink $sink) => $sink->csv('members.csv', 'members', ['last_name', 'first_name', 'email', 'membership', 'role', 'access', 'joined_at'], self::rows($c)),
-        )];
+        ),
+            // MF-5 — individual exceptions to a member's role (granted / restricted rights, temporary or not, with history)
+            new DatasetDefinition(key: 'core.members:access_exceptions', scope: 'company', order: 510, format: 'csv', paths: ['members/access-exceptions.csv'],
+                columns: self::EXCEPTION_COLUMNS, sensitivity: 'standard', tables: ['membership_permission_adjustments'], temporal: null,
+                permission: 'members.manage',
+                sourceColumns: ['membership_permission_adjustments' => ['membership_id', 'permission_key', 'effect', 'reason', 'starts_at', 'ends_at', 'revoked_at', 'created_by', 'revoked_by', 'created_at']],
+                excludedColumns: ['membership_permission_adjustments' => ['id' => 'technical id', 'company_id' => 'tenant key (implicit : the archive is one company)',
+                    'expiry_notified_at' => 'technical : when the end was announced (audit + realtime)', 'updated_at' => 'technical timestamp']],
+                columnTypes: ['email,granted_by,revoked_by' => 'email?', 'permission' => 'code', 'effect' => 'enum:grant|restrict', 'reason' => 'text?',
+                    'starts_at,ends_at,revoked_at,created_at' => 'datetime_utc?'],
+                references: ['members/access-exceptions.csv#permission' => 'organisation/permissions.csv#key'],
+                produce: fn (Company $c, ExtractSink $sink) => $sink->csv('members/access-exceptions.csv', 'access_exceptions', self::EXCEPTION_COLUMNS, self::exceptions($c)),
+            ),
+        ];
+    }
+
+    private const EXCEPTION_COLUMNS = ['email', 'permission', 'effect', 'reason', 'starts_at', 'ends_at', 'revoked_at', 'granted_by', 'revoked_by', 'created_at'];
+
+    private static function exceptions(Company $company): \Generator
+    {
+        $emails = fn (array $ids) => DB::table('users')->whereIn('id', array_filter($ids))->pluck('email', 'id');
+        $rows = DB::table('membership_permission_adjustments as a')->join('memberships as m', 'm.id', '=', 'a.membership_id')
+            ->where('a.company_id', $company->id)->orderBy('a.created_at')->get(['m.user_id', 'a.*']);
+        $who = $emails($rows->pluck('user_id')->merge($rows->pluck('created_by'))->merge($rows->pluck('revoked_by'))->unique()->all());
+        foreach ($rows as $r) {
+            yield ['email' => $who[$r->user_id] ?? null, 'permission' => $r->permission_key, 'effect' => $r->effect, 'reason' => $r->reason,
+                'starts_at' => $r->starts_at, 'ends_at' => $r->ends_at, 'revoked_at' => $r->revoked_at,
+                'granted_by' => $who[$r->created_by] ?? null, 'revoked_by' => $who[$r->revoked_by] ?? null, 'created_at' => $r->created_at];
+        }
     }
 
     private static function rows(Company $company): \Generator

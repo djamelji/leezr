@@ -60,7 +60,7 @@ class NavController
         } else {
             $membership->loadMissing('companyRole.permissions');
             $permissions = $membership->companyRole
-                ? $membership->companyRole->effectivePermissionKeys() // ADR-808.1 : pending rights never open a menu
+                ? $membership->effectivePermissionKeys() // ADR-808.1 ; MF-5 : individual exceptions open/close menus too
                 : [];
         }
 

@@ -161,6 +161,17 @@ class WorkforceAccess
      *
      * @param  callable(string): bool  $has
      */
+    /**
+     * MF-5 — the permissions that open a company-wide perimeter in viewAllWith() (the single rule above) : granting one
+     * individually widens what the person sees beyond themselves and their direct reports — the access sheet says so.
+     *
+     * @return list<string>
+     */
+    public static function companyWidePermissions(): array
+    {
+        return ['workforce.leave_view_all', 'workforce.timesheet_approve', 'workforce.time_manage', 'workforce.manage', 'workforce.view_all', 'workforce.planning_publish'];
+    }
+
     public static function viewAllWith(callable $has, string $domain): bool
     {
         return match ($domain) {

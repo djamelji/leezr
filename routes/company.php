@@ -307,6 +307,14 @@ Route::middleware('company.access:use-module,core.members')->group(function () {
         ->middleware('company.access:use-permission,members.manage');
     Route::delete('/company/members/{id}', [MembershipController::class, 'destroy'])
         ->middleware('company.access:use-permission,members.manage');
+    // MF-5 — a member's effective access with provenance (read : members.manage) and individual exceptions
+    // (write : members.manage + administrative actor + delegation limits, enforced by MemberAccessAdjustments)
+    Route::get('/company/members/{id}/access', [\App\Modules\Core\Members\Http\MemberPermissionAdjustmentController::class, 'show'])
+        ->middleware('company.access:use-permission,members.manage');
+    Route::post('/company/members/{id}/access', [\App\Modules\Core\Members\Http\MemberPermissionAdjustmentController::class, 'adjust'])
+        ->middleware('company.access:use-permission,members.manage');
+    Route::delete('/company/members/{id}/access/{adjustmentId}', [\App\Modules\Core\Members\Http\MemberPermissionAdjustmentController::class, 'reset'])
+        ->middleware('company.access:use-permission,members.manage');
 
     // ADR-753/754 (P1+P2) — Collaborateurs unifiés (Core, indépendant de Workforce). Entrée si AU
     // MOINS UNE facette autorisée (accès `members.view` OU RH `workforce.view`) ; chaque facette

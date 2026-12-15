@@ -25,6 +25,7 @@ Schedule::command('markets:social-model-sync')->dailyAt('05:10')->withoutOverlap
 // Filet de durabilité de l'outbox de notifications : rattrape les intentions non envoyées
 // (crash post-commit, échec transitoire). Always-on, non piloté par le cockpit (cf. REGISTRY_EXCLUSIONS).
 Schedule::command('workforce:flush-planning-notifications')->everyMinute()->withoutOverlapping();
+Schedule::command('access:announce-expired')->everyMinute()->withoutOverlapping(); // MF-5 : temporary accesses ending (menus refresh)
 // ADR-868 — outbox sweeper: dispatch events whose after-commit dispatch did not complete, prune old ones.
 Schedule::command('live:dispatch-pending')->everyMinute()->withoutOverlapping();
 // M-D.2 — DSN : polls the answers due and asks the late ones (nothing is sent ; with real sending off, nothing is asked)

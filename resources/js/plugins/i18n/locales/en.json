@@ -6007,6 +6007,32 @@
     "zones": {
       "punches": "Clock-ins",
       "workTime": "Working time"
+    },
+    "rights": {
+      "owner": "Owner: every right of the company.",
+      "fromRole": "Rights of the role {role} ({n})",
+      "exceptions": "{n} individual exception(s)",
+      "adjust": "Adjust a right",
+      "which": "Right to grant or restrict",
+      "untilLabel": "Until (optional)",
+      "reason": "Reason (optional)",
+      "doGrant": "Grant",
+      "doRestrict": "Restrict",
+      "saved": "Right adjusted: effective immediately.",
+      "reset": "Back to the role's rights.",
+      "backToRole": "Back to the role",
+      "until": "until {date}",
+      "showAll": "See every effective right",
+      "search": "Search a right",
+      "other": "Other",
+      "companyWide": "widens the perimeter to the whole company",
+      "companyWideWarn": "This right widens what the person sees to the whole company (beyond themselves and their team).",
+      "sensitiveWarn": "Sensitive responsibility: it stays limited to the person's perimeter and is audited.",
+      "effect": {
+        "grant": "Granted individually",
+        "restrict": "Restricted individually"
+      },
+      "confirmWide": "I confirm: this person will see the whole company for this domain"
     }
   },
   "peopleList": {
@@ -9618,7 +9644,8 @@
       "sendBillingReminders": "Billing reminders (due soon, incomplete identity during a trial)",
       "cockpitRefresh": "Live Cockpit beat (pending events, displayed metrics, retention)",
       "companyClosuresRun": "End of contract: closures and reminders",
-      "dsnPollPending": "DSN answers: deposit follow-up and late answers (nothing is sent)"
+      "dsnPollPending": "DSN answers: deposit follow-up and late answers (nothing is sent)",
+      "accessAnnounceExpired": "Announce the end of temporary accesses"
     },
     "categories": {
       "documents": "Documents",
