@@ -71,14 +71,13 @@ const canIssueCreditNote = invoice => {
 
 // ── Headers ────────────────────────────────────────────
 const headers = computed(() => {
+  // M-F list template — 7 columns → 4 : the invoice (number, company under it), its state (due date under it while
+  // something is owed), the amount (what remains under it), the issue date ; actions last.
   const cols = [
-    { title: t('platformBilling.company'), key: 'company', sortable: false },
-    { title: t('platformBilling.invoiceNumber'), key: 'number' },
-    { title: t('platformBilling.status'), key: 'status', width: '130px' },
-    { title: t('platformBilling.amount'), key: 'amount', align: 'end' },
-    { title: t('platformBilling.amountDue'), key: 'amount_due', align: 'end' },
-    { title: t('platformBilling.issuedAt'), key: 'issued_at' },
-    { title: t('platformBilling.dueAt'), key: 'due_at' },
+    { title: t('platformBilling.invoices.invoiceColumn'), key: 'number', minWidth: '320px' },
+    { title: t('platformBilling.status'), key: 'status', width: '200px' },
+    { title: t('platformBilling.amount'), key: 'amount', align: 'end', width: '180px' },
+    { title: t('platformBilling.issuedAt'), key: 'issued_at', width: '140px' },
   ]
 
   if (canManage.value) {
@@ -485,23 +484,6 @@ const bulkRetry = async () => {
 <template>
 
   <VCard>
-    <VCardTitle class="d-flex align-center">
-      <VIcon
-        icon="tabler-file-invoice"
-        class="me-2"
-      />
-      {{ t('platformBilling.tabs.invoices') }}
-      <VSpacer />
-      <VBtn
-        variant="tonal"
-        size="small"
-        prepend-icon="tabler-download"
-        @click="exportCsv"
-      >
-        {{ t('platformBilling.exportCsv') }}
-      </VBtn>
-    </VCardTitle>
-
     <!-- Bulk actions bar -->
     <VToolbar
       v-if="selectedInvoices.length > 0"
@@ -538,60 +520,51 @@ const bulkRetry = async () => {
       </VBtn>
     </VToolbar>
 
-    <VCardText>
-      <VRow
-        dense
-        class="mb-2"
+    <!-- M-F list template : the tools on one line, no title repeating the page's -->
+    <div class="d-flex flex-wrap align-center gap-3 pa-4">
+      <AppTextField
+        v-model="searchQuery"
+        :placeholder="t('platformBilling.searchInvoices')"
+        prepend-inner-icon="tabler-search"
+        density="compact"
+        clearable
+        style="min-inline-size: 220px; max-inline-size: 360px;"
+        class="flex-grow-1"
+        @input="debouncedSearch"
+        @click:clear="searchQuery = ''; load(1)"
+      />
+      <AppSelect
+        v-model="statusFilter"
+        :items="statusOptions"
+        density="compact"
+        style="inline-size: 180px;"
+      />
+      <AppDateField
+        v-model="dateFrom"
+        :placeholder="t('platformBilling.dateFrom')"
+        density="compact"
+        clearable
+        style="inline-size: 160px;"
+      />
+      <AppDateField
+        v-model="dateTo"
+        :min="dateFrom || null"
+        :placeholder="t('platformBilling.dateTo')"
+        density="compact"
+        clearable
+        style="inline-size: 160px;"
+      />
+      <VSpacer />
+      <VBtn
+        variant="text"
+        size="small"
+        prepend-icon="tabler-download"
+        @click="exportCsv"
       >
-        <VCol
-          cols="12"
-          md="4"
-        >
-          <AppTextField
-            v-model="searchQuery"
-            :placeholder="t('platformBilling.searchInvoices')"
-            prepend-inner-icon="tabler-search"
-            density="compact"
-            clearable
-            @input="debouncedSearch"
-            @click:clear="searchQuery = ''; load(1)"
-          />
-        </VCol>
-        <VCol
-          cols="6"
-          md="2"
-        >
-          <AppSelect
-            v-model="statusFilter"
-            :items="statusOptions"
-            density="compact"
-          />
-        </VCol>
-        <VCol
-          cols="6"
-          md="3"
-        >
-          <AppDateField
-            v-model="dateFrom"
-            :placeholder="t('platformBilling.dateFrom')"
-            density="compact"
-            clearable
-          />
-        </VCol>
-        <VCol
-          cols="6"
-          md="3"
-        >
-          <AppDateField
-            v-model="dateTo"
-            :min="dateFrom || null"
-            :placeholder="t('platformBilling.dateTo')"
-            density="compact"
-            clearable
-          />
-        </VCol>
-      </VRow>
-    </VCardText>
+        {{ t('platformBilling.exportCsv') }}
+      </VBtn>
+    </div>
+    <VDivider />
 
     <VAlert
       v-if="loadError"
@@ -643,31 +616,25 @@ const bulkRetry = async () => {
         return-object
         hide-default-footer
       >
-        <template #item.company="{ item }">
-          <div
-            v-if="item.company?.id"
-            class="d-flex align-center gap-1"
-          >
-            <RouterLink
-              :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
-              class="font-weight-medium text-high-emphasis text-decoration-none"
-            >
-              {{ item.company.name }}
-            </RouterLink>
-          </div>
-          <span
-            v-else
-            class="font-weight-medium"
-          >—</span>
-        </template>
-
         <template #item.number="{ item }">
-          <RouterLink
-            :to="`/platform/billing/invoices/${item.id}`"
-            class="text-body-1 font-weight-medium text-primary text-decoration-none"
-          >
-            {{ item.number }}
-          </RouterLink>
+          <div class="py-2">
+            <RouterLink
+              :to="`/platform/billing/invoices/${item.id}`"
+              class="font-weight-medium text-primary text-decoration-none text-no-wrap"
+            >
+              {{ item.number }}
+            </RouterLink>
+            <div class="text-body-2 text-medium-emphasis">
+              <RouterLink
+                v-if="item.company?.id"
+                :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
+                class="text-medium-emphasis text-decoration-none"
+              >
+                {{ item.company.name }}
+              </RouterLink>
+              <span v-else>—</span>
+            </div>
+          </div>
         </template>
 
         <template #item.status="{ item }">
@@ -677,24 +644,28 @@ const bulkRetry = async () => {
           >
             {{ statusLabel(item.status) }}
           </StatusChip>
+          <div
+            v-if="item.amount_due > 0 && item.due_at"
+            class="text-body-2 text-medium-emphasis mt-1 text-no-wrap"
+          >
+            {{ t('platformBilling.invoices.dueOn', { date: formatDate(item.due_at) }) }}
+          </div>
         </template>
 
         <template #item.amount="{ item }">
-          {{ formatMoney(item.amount, { currency: item.currency }) }}
-        </template>
-
-        <template #item.amount_due="{ item }">
-          <span :class="item.amount_due > 0 ? 'text-error' : 'text-success'">
-            {{ formatMoney(item.amount_due, { currency: item.currency }) }}
-          </span>
+          <div class="font-weight-medium">
+            {{ formatMoney(item.amount, { currency: item.currency }) }}
+          </div>
+          <div
+            v-if="item.amount_due > 0"
+            class="text-body-2 text-error text-no-wrap"
+          >
+            {{ t('platformBilling.invoices.remaining', { amount: formatMoney(item.amount_due, { currency: item.currency }) }) }}
+          </div>
         </template>
 
         <template #item.issued_at="{ item }">
-          {{ formatDate(item.issued_at) }}
-        </template>
-
-        <template #item.due_at="{ item }">
-          {{ formatDate(item.due_at) }}
+          <span class="text-no-wrap">{{ formatDate(item.issued_at) }}</span>
         </template>
 
         <!-- Actions column (manage_billing only) -->

@@ -15,13 +15,12 @@ const isLoading = ref(true)
 const statusFilter = ref('')
 const search = ref('')
 
+// M-F list template — 6 columns → 4 : who paid (company, how under it), state, amount, date.
 const headers = computed(() => [
   { title: t('platformBilling.company'), key: 'company', sortable: false },
-  { title: t('platformBilling.amount'), key: 'amount', align: 'end' },
-  { title: t('platformBilling.status'), key: 'status', width: '130px' },
-  { title: t('platformBilling.paymentProvider'), key: 'provider' },
-  { title: t('platformBilling.paymentMethod'), key: 'method', sortable: false },
-  { title: t('platformBilling.issuedAt'), key: 'created_at' },
+  { title: t('platformBilling.status'), key: 'status', width: '180px' },
+  { title: t('platformBilling.amount'), key: 'amount', align: 'end', width: '160px' },
+  { title: t('platformBilling.issuedAt'), key: 'created_at', width: '140px' },
 ])
 
 const statusOptions = computed(() => [
@@ -72,28 +71,26 @@ watch(statusFilter, () => load(1))
 
 <template>
   <VCard>
-    <VCardTitle class="d-flex align-center flex-wrap gap-2">
-      <VIcon
-        icon="tabler-cash"
-        class="me-2"
-      />
-      {{ t('platformBilling.tabs.payments') }}
-      <VSpacer />
+    <!-- M-F list template : the tools on one line, no title repeating the page's -->
+    <div class="d-flex flex-wrap align-center gap-3 pa-4">
       <AppTextField
         v-model="search"
         :placeholder="t('common.search')"
         density="compact"
         prepend-inner-icon="tabler-search"
-        style="max-inline-size: 220px;"
+        style="min-inline-size: 220px; max-inline-size: 420px;"
+        class="flex-grow-1"
         clearable
       />
+      <VSpacer />
       <AppSelect
         v-model="statusFilter"
         :items="statusOptions"
         density="compact"
-        style="max-inline-size: 160px;"
+        style="inline-size: 200px;"
       />
-    </VCardTitle>
+    </div>
+    <VDivider />
 
     <VCardText class="pa-0">
       <VSkeletonLoader
@@ -116,17 +113,24 @@ watch(statusFilter, () => load(1))
         hide-default-footer
       >
         <template #item.company="{ item }">
-          <RouterLink
-            v-if="item.company?.id"
-            :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
-            class="font-weight-medium text-high-emphasis text-decoration-none"
-          >
-            {{ item.company.name }}
-          </RouterLink>
-          <span
-            v-else
-            class="font-weight-medium"
-          >—</span>
+          <div class="py-2">
+            <RouterLink
+              v-if="item.company?.id"
+              :to="{ name: 'platform-companies-id', params: { id: item.company.id, tab: 'billing' } }"
+              class="font-weight-medium text-high-emphasis text-decoration-none"
+            >
+              {{ item.company.name }}
+            </RouterLink>
+            <span
+              v-else
+              class="font-weight-medium"
+            >—</span>
+            <div class="text-body-2 text-medium-emphasis">
+              {{ bl('provider', item.provider) }}<template v-if="item.payment_method_brand || item.payment_method_last4">
+                · {{ item.payment_method_brand || '' }} •••• {{ item.payment_method_last4 || '' }}
+              </template>
+            </div>
+          </div>
         </template>
 
         <template #item.amount="{ item }">
@@ -144,22 +148,8 @@ watch(statusFilter, () => load(1))
           </StatusChip>
         </template>
 
-        <template #item.provider="{ item }">
-          {{ bl('provider', item.provider) }}
-        </template>
-
-        <template #item.method="{ item }">
-          <span v-if="item.payment_method_brand || item.payment_method_last4">
-            {{ item.payment_method_brand || '' }} •••• {{ item.payment_method_last4 || '' }}
-          </span>
-          <span
-            v-else
-            class="text-disabled"
-          >—</span>
-        </template>
-
         <template #item.created_at="{ item }">
-          {{ formatDate(item.created_at) }}
+          <span class="text-no-wrap">{{ formatDate(item.created_at) }}</span>
         </template>
 
         <template #bottom>

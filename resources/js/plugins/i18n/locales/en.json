@@ -926,7 +926,10 @@
     },
     "invoices": {
       "headerTitle": "Invoices",
-      "headerDesc": "All finalized invoices. Filter by status, period or company. Actions: mark paid, void, refund, retry or write off."
+      "headerDesc": "All finalized invoices. Filter by status, period or company. Actions: mark paid, void, refund, retry or write off.",
+      "invoiceColumn": "Invoice",
+      "dueOn": "Due on {date}",
+      "remaining": "{amount} remaining"
     },
     "dunning": {
       "headerTitle": "Dunning",

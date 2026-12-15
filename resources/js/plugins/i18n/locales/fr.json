@@ -926,7 +926,10 @@
     },
     "invoices": {
       "headerTitle": "Factures",
-      "headerDesc": "Toutes les factures finalisées. Filtrez par statut, période ou entreprise. Actions : marquer payée, annuler, rembourser, relancer ou passer en perte."
+      "headerDesc": "Toutes les factures finalisées. Filtrez par statut, période ou entreprise. Actions : marquer payée, annuler, rembourser, relancer ou passer en perte.",
+      "invoiceColumn": "Facture",
+      "dueOn": "Échéance le {date}",
+      "remaining": "Reste dû {amount}"
     },
     "dunning": {
       "headerTitle": "Relances",
