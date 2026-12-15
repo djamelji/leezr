@@ -33,14 +33,15 @@ test('MF-5 : one Rôles space — a job gets its main access, live in another se
   const row = other.locator(dt(`role-space-job-${JOB}`))
   await expect(row).toContainText('Accès à choisir', { timeout: 30000 })
 
-  // the sheet : the access proposed (most of its people), what it asks, its contract, its people
+  // the job role page : the access proposed (most of its people), what it asks, its contract, its people
   await page.locator(dt(`role-space-job-${JOB}`)).click()
-  const sheet = page.locator(dt('role-space-sheet'))
-  await expect(sheet).toContainText('Accès proposé', { timeout: 20000 })
-  await expect(sheet.locator(dt('role-sheet-people'))).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/company/roles/jobs/${JOB}$`))
+  const sheet = page.locator('main, .layout-page-content').first()
+  await expect(sheet.locator(dt('role-sheet-access-block'))).toContainText('Accès proposé', { timeout: 20000 })
+  await expect(sheet.locator(dt('position-people'))).toBeVisible()
   await settle(page)
   await shot(page, 'company-role-sheet-proposal')
-  const before = await sheet.locator(dt('role-sheet-people')).innerText()
+  const before = await sheet.locator(dt('position-people')).innerText()
 
   await sheet.locator(dt('role-sheet-choose')).click()
   await page.getByRole('option', { name: /^Driver/ }).first().click()
@@ -48,7 +49,7 @@ test('MF-5 : one Rôles space — a job gets its main access, live in another se
   await expect(sheet).toContainText('choisi par l\'entreprise')
 
   // the people keep their access (only the « other access » marks appear)
-  const after = await sheet.locator(dt('role-sheet-people')).innerText()
+  const after = await sheet.locator(dt('position-people')).innerText()
   expect(after.replace(/Autre accès\s*/g, '')).toBe(before.replace(/Autre accès\s*/g, ''))
   await settle(page)
   await shot(page, 'company-role-sheet-linked')
@@ -57,10 +58,42 @@ test('MF-5 : one Rôles space — a job gets its main access, live in another se
   await expect(row).toContainText('Driver', { timeout: 60000 })
   await shot(other, 'company-roles-live')
 
+  // the former address of the job page leads to the same page
+  await other.goto(`/company/workforce/organization/positions/${JOB}/people`, { waitUntil: 'networkidle' })
+  await expect(other).toHaveURL(new RegExp(`/company/roles/jobs/${JOB}$`))
+  await other.goto('/company/workforce/organization/positions', { waitUntil: 'networkidle' })
+  await expect(other).toHaveURL(/\/company\/roles$/)
+
   // mobile
   await other.setViewportSize({ width: 390, height: 844 })
   await other.locator(dt(`role-space-job-${JOB}`)).click()
   await expect(other.locator(dt('role-sheet-access'))).toHaveText('Driver', { timeout: 20000 })
   await settle(other)
   await shot(other, 'company-role-sheet-mobile')
+  await other.goto('/company/roles', { waitUntil: 'networkidle' })
+  await settle(other)
+  await shot(other, 'company-roles-mobile')
+})
+
+test('MF-5 : a job role is created in the Rôles space, gets its main access, then is deleted from its page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await loginCompany(page)
+  await page.goto('/company/roles', { waitUntil: 'networkidle' })
+  await page.locator(dt('role-space-create')).click()
+  const name = `Cariste recette ${Date.now() % 100000}`
+  await page.locator(dt('role-create-title')).locator('input').fill(name)
+  await page.locator(dt('role-create-access')).click()
+  await page.getByRole('option', { name: /^Driver/ }).first().click()
+  await settle(page)
+  await shot(page, 'company-role-create')
+  await page.locator(dt('role-create-confirm')).click()
+  await expect(page).toHaveURL(/\/company\/roles\/jobs\/\d+$/, { timeout: 20000 })
+  await expect(page.locator(dt('position-header'))).toContainText(name)
+  await expect(page.locator(dt('role-sheet-access'))).toHaveText('Driver', { timeout: 20000 })
+
+  await page.locator(dt('position-edit')).click()
+  await page.locator(dt('position-delete')).click()
+  await page.locator(dt('position-delete-confirm')).click()
+  await expect(page).toHaveURL(/\/company\/roles$/, { timeout: 20000 })
+  await expect(page.getByText(name)).toHaveCount(0)
 })

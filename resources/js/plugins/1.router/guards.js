@@ -13,6 +13,10 @@ const SUSPENDED_ROUTES = ['company-billing', 'company-support', 'company403', 'c
 
 export const setupGuards = router => {
   router.beforeEach(async (to, from) => {
+    // MF-5 — the former Organisation › Postes tab leads to the ONE Rôles space (before the page rewrites its tab)
+    if (/^\/company\/workforce\/organization\/(positions|roles)\/?$/.test(to.path))
+      return { path: '/company/roles', query: to.query }
+
     // Version mismatch check (ADR-045e / ADR-341)
     // Instead of an immediate reload (which loops), show the overlay once.
     const mismatch = sessionStorage.getItem('lzr:version-mismatch')

@@ -22311,6 +22311,13 @@
     "noAccount": "No account",
     "differs": "Other access",
     "exceptions": "{n} exception(s)",
-    "nobody": "Nobody yet"
+    "nobody": "Nobody yet",
+    "create": "New role",
+    "createJob": "Create the role",
+    "continue": "Continue",
+    "createAccessHint": "An access without a job (a management profile, for instance): you then choose its rights.",
+    "delete": "Delete the role",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteText": "The job leaves the organisation. Leezr refuses while people or files still use it."
   }
 }

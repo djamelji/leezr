@@ -15,19 +15,58 @@ import PendingAccessReview from './_PendingAccessReview.vue'
 
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 const { can } = useCan()
 const { toast } = useAppToast()
 
 const data = ref(null)
 const search = ref('')
 const sheet = ref(null) // { type: 'job'|'access', id, data }
-const busy = ref(false)
 const editingAccess = ref(null) // role id whose rights are being customised
 const byFeature = ref(!!route.query.module) // the « per feature » lens of the same rights (ADR-803.1)
 const accessRevision = ref(0)
 const canManage = computed(() => can('roles.manage'))
+const canSeeAccess = computed(() => can('roles.view'))
+
+// ── creating a role : a job role (a job + its main access) or an access without a job (the RBAC editor) ──
+const creating = ref(null) // { kind, title, department_id, access_id }
+const creatingAccess = ref(false)
+const departments = ref([])
+const saving = ref(false)
+const canCreateJob = computed(() => can('workforce.manage'))
+
+const startCreate = async () => {
+  creating.value = { kind: canCreateJob.value ? 'job' : 'access', title: '', department_id: null, access_id: null }
+  if (canCreateJob.value && !departments.value.length) {
+    const d = await $api('/workforce/departments').catch(() => [])
+
+    departments.value = (Array.isArray(d) ? d : (d.data || [])).map(x => ({ title: x.name, value: x.id }))
+  }
+}
+
+const confirmCreate = async () => {
+  if (creating.value.kind === 'access') {
+    creating.value = null
+    creatingAccess.value = true
+
+    return
+  }
+  saving.value = true
+  try {
+    const job = await $api('/workforce/job-roles', { method: 'POST', body: { title: creating.value.title, department_id: creating.value.department_id } })
+    if (creating.value.access_id && canManage.value)
+      await $api(`/company/role-space/jobs/${job.id}/access`, { method: 'PUT', body: { company_role_id: creating.value.access_id } })
+    toast(t('organization.roles.created'), 'success')
+    creating.value = null
+    router.push(`/company/roles/jobs/${job.id}`)
+  }
+  catch (e) { toast(e?.data?.message || Object.values(e?.data?.errors || {})[0]?.[0] || t('common.operationFailed'), 'error') }
+  finally { saving.value = false }
+}
 
 const openSheet = async (type, id, silent = false) => {
+  if (type === 'job')
+    return router.push(`/company/roles/jobs/${id}`) // a job role has its own page
   try {
     const d = await $api(type === 'job' ? `/company/role-space/jobs/${id}` : `/company/role-space/accesses/${id}`)
 
@@ -51,7 +90,7 @@ onMounted(load)
 useRealtimeSubscription('rbac.changed', () => load())
 
 let poll = null
-onMounted(() => { poll = setInterval(() => { if (document.visibilityState === 'visible' && !busy.value && !editingAccess.value) load() }, 30000) })
+onMounted(() => { poll = setInterval(() => { if (document.visibilityState === 'visible' && !editingAccess.value && !creating.value) load() }, 30000) })
 onBeforeUnmount(() => clearInterval(poll))
 
 const match = s => !search.value || s.toLowerCase().includes(search.value.trim().toLowerCase())
@@ -59,39 +98,13 @@ const professional = computed(() => (data.value?.professional || []).filter(r =>
 const accessOnly = computed(() => (data.value?.access_only || []).filter(r => match(r.title)))
 const accessItems = computed(() => (data.value?.accesses || []).map(a => ({ value: a.id, title: a.name, props: { subtitle: a.is_administrative ? t('roleSpace.administrative') : '' } })))
 
-const linkAccess = async roleId => {
-  busy.value = true
-  try {
-    const d = await $api(`/company/role-space/jobs/${sheet.value.id}/access`, { method: 'PUT', body: { company_role_id: roleId } })
-
-    sheet.value = { ...sheet.value, data: d }
-    toast(t('roleSpace.linked'), 'success')
-    load()
-  }
-  catch (e) { toast(e?.data?.message || t('common.operationFailed'), 'error') }
-  finally { busy.value = false }
-}
-
-const separate = async () => {
-  busy.value = true
-  try {
-    const d = await $api(`/company/role-space/jobs/${sheet.value.id}/separate`, { method: 'POST', body: {} })
-
-    sheet.value = { ...sheet.value, data: d }
-    toast(t('roleSpace.separated', { n: d.moved }), 'success')
-    load()
-  }
-  catch (e) { toast(e?.data?.message || t('common.operationFailed'), 'error') }
-  finally { busy.value = false }
-}
-
-const sourceLabel = s => t(`roleSpace.source.${s}`)
 const s = computed(() => sheet.value?.data)
 </script>
 
 <template>
   <div data-test="roles-view">
     <PendingAccessReview
+      v-if="canSeeAccess"
       class="mb-6"
       @confirmed="accessRevision++; load()"
     />
@@ -107,12 +120,21 @@ const s = computed(() => sheet.value?.data)
       />
       <VSpacer />
       <VBtn
+        v-if="canSeeAccess"
         variant="text"
         prepend-icon="tabler-layout-grid"
         data-test="roles-view-capabilities"
         @click="byFeature = true"
       >
         {{ t('roleSpace.byFeature') }}
+      </VBtn>
+      <VBtn
+        v-if="canCreateJob || canManage"
+        prepend-icon="tabler-plus"
+        data-test="role-space-create"
+        @click="startCreate"
+      >
+        {{ t('roleSpace.create') }}
       </VBtn>
     </div>
 
@@ -174,7 +196,7 @@ const s = computed(() => sheet.value?.data)
       </LzSection>
 
       <LzSection
-        v-if="accessOnly.length || !search"
+        v-if="data.can_see_access !== false && (accessOnly.length || !search)"
         :title="t('roleSpace.accessOnly')"
         :count="accessOnly.length"
       >
@@ -220,246 +242,13 @@ const s = computed(() => sheet.value?.data)
     <!-- one sheet per role -->
     <AppDrawer
       :model-value="!!sheet"
-      :title="s ? (sheet.type === 'job' ? s.job.title : s.access.name) : ''"
-      :subtitle="s ? (sheet.type === 'job' ? (s.job.department || t('roleSpace.professionalOne')) : t('roleSpace.accessOnlyOne')) : ''"
+      :title="s ? s.access.name : ''"
+      :subtitle="t('roleSpace.accessOnlyOne')"
       :width="600"
       data-test="role-space-sheet"
       @update:model-value="v => { if (!v) closeSheet() }"
     >
-      <template v-if="s && sheet.type === 'job'">
-        <!-- access -->
-        <section class="lz-block">
-          <div class="lz-block__label">
-            {{ t('roleSpace.sheet.access') }}
-          </div>
-          <template v-if="s.access">
-            <div class="d-flex align-center gap-2 mb-1">
-              <span
-                class="text-h6"
-                data-test="role-sheet-access"
-              >{{ s.access.name }}</span>
-              <span
-                v-if="s.access.is_administrative"
-                class="lz-tag lz-tag--accent"
-              >{{ t('roleSpace.administrative') }}</span>
-            </div>
-            <div class="text-body-2 text-medium-emphasis mb-3">
-              {{ t('roleSpace.rights', { n: s.access.rights }) }} · {{ sourceLabel(s.access.source) }}
-            </div>
-            <div
-              v-if="s.access.shared_with.length || s.access.other_holders"
-              class="text-body-2 mb-3"
-              data-test="role-sheet-shared"
-            >
-              <VIcon
-                icon="tabler-share"
-                size="16"
-                class="me-1"
-              />
-              {{ s.access.shared_with.length ? t('roleSpace.sharedWith', { jobs: s.access.shared_with.join(', ') }) : t('roleSpace.sharedPeople', { n: s.access.other_holders }) }}
-            </div>
-            <div
-              v-if="canManage"
-              class="d-flex flex-wrap gap-2"
-            >
-              <VBtn
-                v-if="!s.access.shared_with.length && !s.access.other_holders"
-                size="small"
-                prepend-icon="tabler-adjustments"
-                data-test="role-sheet-customise"
-                @click="editingAccess = s.access.id"
-              >
-                {{ t('roleSpace.customise') }}
-              </VBtn>
-              <VBtn
-                v-else
-                size="small"
-                prepend-icon="tabler-git-fork"
-                :loading="busy"
-                data-test="role-sheet-separate"
-                @click="separate"
-              >
-                {{ t('roleSpace.separate') }}
-              </VBtn>
-              <VMenu>
-                <template #activator="{ props: p }">
-                  <VBtn
-                    v-bind="p"
-                    size="small"
-                    variant="text"
-                    data-test="role-sheet-change"
-                  >
-                    {{ t('roleSpace.change') }}
-                  </VBtn>
-                </template>
-                <VList
-                  density="compact"
-                  max-height="320"
-                >
-                  <VListItem
-                    v-for="a in accessItems.filter(i => i.value !== s.access.id)"
-                    :key="a.value"
-                    :title="a.title"
-                    :subtitle="a.props.subtitle"
-                    @click="linkAccess(a.value)"
-                  />
-                </VList>
-              </VMenu>
-            </div>
-            <div
-              v-if="canManage && (s.access.shared_with.length || s.access.other_holders)"
-              class="text-caption text-medium-emphasis mt-2"
-            >
-              {{ t('roleSpace.separateHint') }}
-            </div>
-          </template>
-          <template v-else>
-            <div class="text-body-2 mb-3">
-              {{ s.proposal ? t('roleSpace.proposal', { name: s.proposal.name }) : t('roleSpace.noAccessYet') }}
-            </div>
-            <div
-              v-if="canManage"
-              class="d-flex flex-wrap gap-2"
-            >
-              <VBtn
-                v-if="s.proposal"
-                size="small"
-                data-test="role-sheet-use-proposal"
-                :loading="busy"
-                @click="linkAccess(s.proposal.id)"
-              >
-                {{ t('roleSpace.useProposal') }}
-              </VBtn>
-              <AppAutocomplete
-                :items="accessItems"
-                :placeholder="t('roleSpace.choose')"
-                density="compact"
-                style="min-inline-size: 240px;"
-                data-test="role-sheet-choose"
-                @update:model-value="v => v && linkAccess(v)"
-              />
-            </div>
-          </template>
-        </section>
-
-        <!-- what the role asks -->
-        <section
-          v-if="s.requirements"
-          class="lz-block"
-        >
-          <div class="d-flex align-center">
-            <div class="lz-block__label">
-              {{ t('roleSpace.sheet.asks') }}
-            </div>
-            <VSpacer />
-            <VBtn
-              size="small"
-              variant="text"
-              :to="{ name: 'company-workforce-requirements', query: { scope: `job_role:${s.job.id}` } }"
-            >
-              {{ t('roleSpace.edit') }}
-            </VBtn>
-          </div>
-          <div
-            v-if="!s.requirements.fields.length && !s.requirements.documents.length"
-            class="text-body-2 text-medium-emphasis"
-          >
-            {{ t('roleSpace.asksNothing') }}
-          </div>
-          <div class="d-flex flex-wrap gap-1">
-            <span
-              v-for="d in s.requirements.documents"
-              :key="`d${d}`"
-              class="lz-tag"
-            ><VIcon
-              icon="tabler-file"
-              size="14"
-            />{{ d }}</span>
-            <span
-              v-for="f in s.requirements.fields"
-              :key="`f${f}`"
-              class="lz-tag"
-            >{{ f }}</span>
-          </div>
-        </section>
-
-        <!-- contract template -->
-        <section class="lz-block">
-          <div class="lz-block__label">
-            {{ t('roleSpace.sheet.contract') }}
-          </div>
-          <div
-            v-if="s.contract"
-            class="d-flex align-center"
-          >
-            <span class="text-body-1">{{ s.contract.name }}</span>
-            <span
-              v-if="s.contract.personalised"
-              class="lz-tag ms-2"
-            >{{ t('roleSpace.personalised') }}</span>
-            <VSpacer />
-            <VBtn
-              size="small"
-              variant="text"
-              to="/company/documents/templates"
-            >
-              {{ t('roleSpace.open') }}
-            </VBtn>
-          </div>
-          <div
-            v-else
-            class="text-body-2 text-medium-emphasis"
-          >
-            {{ t('roleSpace.noContract') }}
-          </div>
-        </section>
-
-        <!-- people -->
-        <section class="lz-block">
-          <div class="lz-block__label">
-            {{ t('roleSpace.sheet.people', { n: s.people.length }) }}
-          </div>
-          <div
-            class="lz-rows"
-            data-test="role-sheet-people"
-          >
-            <RouterLink
-              v-for="p in s.people"
-              :key="p.employee_id"
-              class="lz-row"
-              :to="`/company/people/employee-${p.employee_id}/access`"
-            >
-              <span class="lz-row__main">
-                <span class="lz-row__title">{{ p.name }}</span>
-                <span class="lz-row__sub">{{ p.is_owner ? t('roleSpace.owner') : (p.access ? p.access.name : t('roleSpace.noAccount')) }}</span>
-              </span>
-              <span class="lz-row__meta">
-                <span
-                  v-if="p.differs"
-                  class="lz-tag lz-tag--warn"
-                >{{ t('roleSpace.differs') }}</span>
-                <span
-                  v-if="p.exceptions"
-                  class="lz-tag"
-                >{{ t('roleSpace.exceptions', { n: p.exceptions }) }}</span>
-              </span>
-              <VIcon
-                class="lz-row__go"
-                icon="tabler-chevron-right"
-                size="16"
-              />
-            </RouterLink>
-            <div
-              v-if="!s.people.length"
-              class="lz-empty-line"
-            >
-              {{ t('roleSpace.nobody') }}
-            </div>
-          </div>
-        </section>
-      </template>
-
-      <template v-else-if="s && sheet.type === 'access'">
+      <template v-if="s && sheet.type === 'access'">
         <section class="lz-block">
           <div class="lz-block__label">
             {{ t('roleSpace.sheet.access') }}
@@ -516,6 +305,85 @@ const s = computed(() => sheet.value?.data)
       :role-id="editingAccess"
       @saved="load"
       @close="editingAccess = null"
+    />
+
+    <AppDialog
+      :model-value="!!creating"
+      :title="t('roleSpace.create')"
+      @update:model-value="v => { if (!v) creating = null }"
+    >
+      <template v-if="creating">
+        <VRadioGroup
+          v-if="canCreateJob && canManage"
+          v-model="creating.kind"
+          inline
+          hide-details
+          class="mb-4"
+          data-test="role-create-kind"
+        >
+          <VRadio
+            value="job"
+            :label="t('roleSpace.professionalOne')"
+          />
+          <VRadio
+            value="access"
+            :label="t('roleSpace.accessOnlyOne')"
+          />
+        </VRadioGroup>
+        <template v-if="creating.kind === 'job'">
+          <AppTextField
+            v-model="creating.title"
+            :label="t('positions.fields.title')"
+            autofocus
+            class="mb-3"
+            data-test="role-create-title"
+          />
+          <AppSelect
+            v-model="creating.department_id"
+            :items="departments"
+            :label="t('positions.fields.department')"
+            clearable
+            class="mb-3"
+          />
+          <AppAutocomplete
+            v-if="canManage"
+            v-model="creating.access_id"
+            :items="accessItems"
+            :label="t('roleSpace.sheet.access')"
+            clearable
+            data-test="role-create-access"
+          />
+        </template>
+        <p
+          v-else
+          class="text-body-2 text-medium-emphasis"
+        >
+          {{ t('roleSpace.createAccessHint') }}
+        </p>
+        <div class="d-flex justify-end gap-2 mt-4">
+          <VBtn
+            variant="text"
+            @click="creating = null"
+          >
+            {{ t('common.cancel') }}
+          </VBtn>
+          <VBtn
+            :disabled="creating.kind === 'job' && !creating.title.trim()"
+            :loading="saving"
+            data-test="role-create-confirm"
+            @click="confirmCreate"
+          >
+            {{ creating.kind === 'job' ? t('roleSpace.createJob') : t('roleSpace.continue') }}
+          </VBtn>
+        </div>
+      </template>
+    </AppDialog>
+
+    <RolesManager
+      v-if="creatingAccess"
+      create
+      @saved="load"
+      @close="creatingAccess = false"
     />
 
     <AppDialog

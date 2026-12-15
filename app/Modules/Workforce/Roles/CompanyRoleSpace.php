@@ -108,7 +108,8 @@ final class CompanyRoleSpace
 
     // ── Reading ─────────────────────────────────────────────────────────────
 
-    public function list(Company $company): array
+    /** @param bool $withAccess the viewer may see accesses (roles.view) ; a team manager only sees the jobs */
+    public function list(Company $company, bool $withAccess = true): array
     {
         $roles = CompanyRole::where('company_id', $company->id)->withCount(['memberships', 'permissions'])->get()->keyBy('id');
         $links = JobRoleAccess::withoutCompanyScope()->where('company_id', $company->id)->get()->keyBy('job_role_id');
@@ -125,7 +126,7 @@ final class CompanyRoleSpace
             $withAccount = $mine->filter(fn ($e) => $e->user_id && $memberRole->has($e->user_id));
 
             return [
-                'type' => 'job', 'id' => $job->id, 'title' => $job->title, 'department' => $job->department?->name,
+                'type' => 'job', 'id' => $job->id, 'title' => $job->title, 'department' => $job->department?->name, 'level' => $job->level,
                 'people' => $mine->count(),
                 'access' => $access ? ['id' => $access->id, 'name' => $access->name, 'is_administrative' => (bool) $access->is_administrative,
                     'source' => $link->source, 'shared' => (int) ($jobsPerRole[$access->id] ?? 1) > 1] : null,
@@ -139,7 +140,11 @@ final class CompanyRoleSpace
                 'is_administrative' => (bool) $r->is_administrative, 'people' => (int) $r->memberships_count, 'rights' => (int) $r->permissions_count])
             ->values()->all();
 
-        return ['professional' => $professional, 'access_only' => $administrative,
+        if (! $withAccess) {
+            return ['professional' => array_map(fn ($r) => ['access' => null, 'different_access' => 0] + $r, $professional), 'access_only' => [], 'accesses' => [], 'can_see_access' => false];
+        }
+
+        return ['can_see_access' => true, 'professional' => $professional, 'access_only' => $administrative,
             'accesses' => $roles->filter(fn ($r) => $r->key !== 'owner')->sortBy('name')->map(fn ($r) => ['id' => $r->id, 'name' => $r->name, 'is_administrative' => (bool) $r->is_administrative])->values()->all()];
     }
 

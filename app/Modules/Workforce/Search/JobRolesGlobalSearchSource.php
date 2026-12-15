@@ -24,7 +24,7 @@ class JobRolesGlobalSearchSource implements GlobalSearchSource
         return JobRole::withoutGlobalScopes()->where('company_id', $viewer->company->id)->where('title', 'like', $term->like())
             ->with('department:id,name')->orderBy('title')->limit($limit)->get()
             ->map(fn (JobRole $r) => ['id' => 'job-role-'.$r->id, 'title' => (string) $r->title, 'subtitle' => $r->department?->name,
-                'icon' => 'tabler-briefcase', 'to' => ['name' => 'company-workforce-organization-positions-id', 'params' => ['id' => $r->id]]])
+                'icon' => 'tabler-briefcase', 'to' => ['name' => 'company-role-jobs-id', 'params' => ['id' => $r->id]]]) // MF-5 : the job role page of the Rôles space
             ->all();
     }
 }

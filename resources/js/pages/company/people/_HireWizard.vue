@@ -252,7 +252,7 @@ if (props.isDialogVisible) prepare()
             <VBtn
               size="small"
               variant="text"
-              to="/company/workforce/organization/positions"
+              to="/company/roles"
             >
               {{ t('hiring.createPosition') }}
             </VBtn>
@@ -260,7 +260,7 @@ if (props.isDialogVisible) prepare()
         </template>
         <template v-else>
           {{ t('hiring.noPosition') }}
-          <RouterLink to="/company/workforce/organization/positions">{{ t('hiring.createPosition') }}</RouterLink>
+          <RouterLink to="/company/roles">{{ t('hiring.createPosition') }}</RouterLink>
         </template>
       </VAlert>
     </template>

@@ -22360,6 +22360,13 @@
     "noAccount": "Sans compte",
     "differs": "Autre accès",
     "exceptions": "{n} exception(s)",
-    "nobody": "Personne pour l'instant"
+    "nobody": "Personne pour l'instant",
+    "create": "Nouveau rôle",
+    "createJob": "Créer le rôle",
+    "continue": "Continuer",
+    "createAccessHint": "Un accès sans poste (par exemple un profil de gestion) : vous choisissez ensuite ses droits.",
+    "delete": "Supprimer le rôle",
+    "deleteTitle": "Supprimer « {name} » ?",
+    "deleteText": "Le poste disparaît de l'organisation. Leezr refuse la suppression tant que des personnes ou des dossiers l'utilisent."
   }
 }

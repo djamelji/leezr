@@ -11,7 +11,7 @@ import PermissionMatrix from '@/pages/shared/_PermissionMatrix.vue'
 // destination `/company/roles` (Réglages › Accès › Rôles & autorisations), mounted by `_RolesSpace.vue`.
 
 // MF-5 — with `roleId`, only the editor of that access is shown (opened from a role sheet of the Rôles space)
-const props = defineProps({ roleId: { type: Number, default: null } })
+const props = defineProps({ roleId: { type: Number, default: null }, create: { type: Boolean, default: false } })
 const emit = defineEmits(['close', 'saved'])
 
 const { t } = useI18n()
@@ -46,6 +46,7 @@ onMounted(async () => {
   finally {
     isLoading.value = false
   }
+  if (props.create) await openCreateDrawer()
   if (props.roleId) {
     const role = settingsStore.roles.find(r => r.id === props.roleId)
     if (role) await openEditDrawer(role)
@@ -53,7 +54,7 @@ onMounted(async () => {
   }
 })
 
-watch(isDrawerOpen, open => { if (!open && props.roleId) emit('close') })
+watch(isDrawerOpen, open => { if (!open && (props.roleId || props.create)) emit('close') })
 
 // Strip sensitive permissions when switching to Operational
 watch(() => drawerForm.value.is_administrative, newVal => {
@@ -243,7 +244,7 @@ const deleteRole = async role => {
 
 <template>
   <div>
-    <VCard v-if="!roleId">
+    <VCard v-if="!roleId && !create">
       <VCardTitle class="d-flex align-center">
         <VIcon
           icon="tabler-shield-lock"

@@ -113,6 +113,28 @@ class Mf5CompanyRoleSpaceTest extends TestCase
         $this->assertSame(1, collect($sheet['people'])->where('differs', true)->count());
     }
 
+    public function test_a_new_company_gets_its_jobs_linked_to_the_recommended_access_at_provisioning(): void
+    {
+        \App\Core\Presets\JobdomainPresetLink::where('jobdomain_key', 'logistique')->where('kind', 'organization')->delete();
+        \App\Modules\Workforce\Organization\OrganizationPreset::create(['key' => 'mf5_org_v1', 'family_key' => 'mf5_org', 'label' => 'Organisation MF5',
+            'jobdomain_key' => 'logistique', 'version' => 1, 'status' => 'published',
+            'structure' => ['departments' => [], 'job_roles' => [
+                ['key' => 'livreur_mf5', 'title' => 'Livreur MF5', 'access_role' => 'driver_y'],
+                ['key' => 'quai_mf5', 'title' => 'Agent de quai MF5'],
+            ]]]);
+        \App\Core\Presets\JobdomainPresetLink::create(['jobdomain_key' => 'logistique', 'kind' => 'organization', 'family_key' => 'mf5_org', 'sort_order' => 1]);
+
+        $new = Company::create(['name' => 'MF5 new', 'slug' => 'mf5-new-'.uniqid(), 'jobdomain_key' => 'logistique']);
+        $driver = CompanyRole::create(['company_id' => $new->id, 'key' => 'driver_y', 'name' => 'Chauffeur', 'is_administrative' => false]);
+        \App\Modules\Workforce\Organization\OrganizationPresetService::apply($new);
+
+        $livreur = JobRole::withoutGlobalScopes()->where('company_id', $new->id)->where('preset_item_key', 'livreur_mf5')->firstOrFail();
+        $quai = JobRole::withoutGlobalScopes()->where('company_id', $new->id)->where('preset_item_key', 'quai_mf5')->firstOrFail();
+        $this->assertSame($driver->id, JobRoleAccess::withoutGlobalScopes()->where('job_role_id', $livreur->id)->value('company_role_id'), 'usable at once');
+        $this->assertSame('recommended', JobRoleAccess::withoutGlobalScopes()->where('job_role_id', $livreur->id)->value('source'));
+        $this->assertFalse(JobRoleAccess::withoutGlobalScopes()->where('job_role_id', $quai->id)->exists(), 'no recommendation : chosen later by a person');
+    }
+
     public function test_separating_a_shared_access_customises_this_job_only(): void
     {
         CompanyRoleSpace::linkMissing($this->company);
@@ -151,6 +173,17 @@ class Mf5CompanyRoleSpaceTest extends TestCase
         // an administrative main access is never given by default
         $this->as($this->owner)->putJson("/api/company/role-space/jobs/{$this->accueil->id}/access", ['company_role_id' => $this->office->id])->assertOk();
         $this->assertNotSame($this->office->id, $svc->defaultAccessFor($this->company, $new)?->id);
+
+        // a team manager (workforce.view, no roles.view) sees the jobs, never the accesses
+        $mgrRole = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'mgr_x', 'name' => 'Chef', 'is_administrative' => false]);
+        $mgrRole->syncPermissionsSafe(CompanyPermission::whereIn('key', ['workforce.view'])->pluck('id')->all());
+        $mgr = User::factory()->create();
+        $this->company->memberships()->create(['user_id' => $mgr->id, 'role' => 'user', 'company_role_id' => $mgrRole->id]);
+        $seen = $this->as($mgr)->getJson('/api/company/role-space')->assertOk()->json();
+        $this->assertFalse($seen['can_see_access']);
+        $this->assertSame([], $seen['access_only']);
+        $this->assertNull(collect($seen['professional'])->firstWhere('id', $this->accueil->id)['access']);
+        $this->as($mgr)->getJson("/api/company/role-space/jobs/{$this->accueil->id}")->assertForbidden();
 
         // another tenant's job or role : not found
         $other = Company::create(['name' => 'Other', 'slug' => 'other-'.uniqid(), 'jobdomain_key' => 'logistique']);

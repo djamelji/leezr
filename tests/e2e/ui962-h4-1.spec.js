@@ -37,11 +37,11 @@ for (const device of ['desktop', 'mobile']) {
     }
     await expect(page.locator('[data-test="position-tab-fields"]')).toHaveCount(0)
     await expect(page.locator('[data-test="position-tab-documents"]')).toHaveCount(0)
-    await expect(page.locator('[data-test="position-tab-people"]')).toBeVisible()
+    await expect(page.locator('[data-test="position-people"]')).toBeVisible() // MF-5 : one job page, no tabs
     await expect(page.locator('[data-test="position-effective"]')).not.toContainText('bascule')
     if (device === 'desktop') await shot(page, '1-position-reads')
 
-    await page.locator('[data-test="position-effective-edit-documents"]').click()
+    await page.locator('[data-test="position-effective-edit-fields"]').click()
     await page.waitForURL(new RegExp(`/company/workforce/requirements\\?scope=job_role(%3A|:)${positionId}`))
     const scope = page.locator('[data-test="requirements-scope"]')
 

@@ -14,7 +14,9 @@ class CompanyRoleSpaceController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        return response()->json($this->space->list($request->attributes->get('company')));
+        $company = $request->attributes->get('company');
+
+        return response()->json($this->space->list($company, $request->user()->hasCompanyPermission($company, 'roles.view')));
     }
 
     public function job(Request $request, int $id): JsonResponse

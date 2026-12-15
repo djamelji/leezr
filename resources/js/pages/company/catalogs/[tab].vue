@@ -405,7 +405,7 @@ const saveEdit = async () => {
               size="small"
               label
               prepend-icon="tabler-briefcase"
-              :to="canOpen(`/company/workforce/organization/positions/${p.id}/fields`) ? `/company/workforce/organization/positions/${p.id}/fields` : undefined"
+              :to="canOpen(`/company/roles/jobs/${p.id}`) ? `/company/roles/jobs/${p.id}` : undefined"
               :title="t('l5.catalog.hint.position')"
             >
               {{ p.title }}
@@ -444,7 +444,7 @@ const saveEdit = async () => {
               :key="p.id"
               size="small"
               label
-              :to="canOpen(`/company/workforce/organization/positions/${p.id}/${tab}`) ? `/company/workforce/organization/positions/${p.id}/${tab}` : undefined"
+              :to="canOpen(`/company/roles/jobs/${p.id}`) ? `/company/roles/jobs/${p.id}` : undefined"
             >
               {{ p.title }}
             </VChip>
