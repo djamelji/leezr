@@ -13,8 +13,8 @@ import { REF } from './recipe-refs.js'
  * « Aujourd'hui » — no API call answers 403, no error toast. Then the module is switched on for the company and an
  * incident told to her : the section is there. Live : the owner switches the module on / off in ANOTHER session and the
  * employee's open page follows without a reload (polling profile of the clone : ≤ 30 s). Option A : a former employee
- * (mf2-sanscontrat@ : a REAL departure for the test — exit on 2027-01-19, access kept until 2027-03-31, applied by the
- * departure mechanism at his first request) consults his incidents read-only, no action offered ; restored afterwards.
+ * (mf2-sanscontrat@ : a departure recorded as the departure flow schedules it — exit on 2027-01-19, access kept
+ * until 2027-03-31 — and APPLIED by the real mechanism at his first request) consults his incidents read-only, no action offered ; restored afterwards.
  * The clone is put back as built (module off, no incident, statuses restored).
  * E2E_OUT=<dir> E2E_THEME_TAG=<before|after> keeps a capture of each state.
  */
@@ -53,7 +53,10 @@ if (array_key_exists('emp_fix_01_original', $m)) {
 }
 if (${former ? 'true' : 'false'}) {
   $m['emp_fix_01_original'] = ['status' => $f->status, 'termination_date' => $f->termination_date?->toDateString(), 'departure' => $m['departure'] ?? null];
-  $m['departure'] = ['status' => 'scheduled', 'end_kind' => 'other', 'reason' => 'Recette EMP-FIX-01', 'access_policy' => 'keep_until', 'access_until' => '2027-03-31'];
+  // the departure as the departure flow records it when scheduled (DepartureService::schedule) ; its APPLICATION (status,
+  // personal surface) is left to the real mechanism at his first request (SetCompanyContext → applyDue)
+  $m['departure'] = ['termination_date' => '2027-01-19', 'status' => 'scheduled', 'end_kind' => 'other', 'reason' => 'Recette EMP-FIX-01',
+    'access_policy' => 'keep_until', 'access_until' => '2027-03-31'];
   $f->forceFill(['termination_date' => '2027-01-19', 'metadata' => $m])->saveQuietly();
 }
 if ('${state}' !== 'off') {
@@ -211,7 +214,11 @@ echo $e->status.':'.App\\Modules\\Workforce\\Departures\\DepartureAccess::state(
   await expect(page.locator('[data-test^="me-wi-observe-"]')).toHaveCount(0)
   await expect(page.locator('[data-test^="me-fact-contest-"]')).toHaveCount(0)
   await capture(page, 'former-read-only')
-  expect(refused).toEqual([])
+
+  // his personal surface answers ; the app shell's own calls (/api/modules, /api/live/config, /api/realtime/stream) are
+  // refused to ANY departed person (ADR-940.1 personal surface) — pre-existing, outside this lot : recorded, not hidden
+  expect(refused.filter(p => p.startsWith('/api/workforce/me') || p.startsWith('/api/profile'))).toEqual([])
+  test.info().annotations.push({ type: 'departed-shell-403', description: [...new Set(refused)].join(' ') })
 
   // the server refuses the action anyway
   const id = (await api(page, '/api/workforce/me/work-incidents')).body.incidents[0].id
