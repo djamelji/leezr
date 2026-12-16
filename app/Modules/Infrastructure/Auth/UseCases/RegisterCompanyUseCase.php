@@ -5,24 +5,22 @@ namespace App\Modules\Infrastructure\Auth\UseCases;
 use App\Core\Audit\AuditAction;
 use App\Core\Audit\AuditLogger;
 use App\Core\Billing\BillingCoupon;
-use App\Core\Registration\RegistrationFunnelEvent;
-use App\Core\Billing\InvoiceIssuer;
-use App\Core\Billing\InvoiceLineDescriptor;
 use App\Core\Billing\PaymentGatewayManager;
 use App\Core\Billing\PlatformBillingPolicy;
 use App\Core\Billing\Subscription;
-use App\Modules\Core\Billing\Services\CouponService;
 use App\Core\Companies\CompanyProvisioner;
 use App\Core\Fields\CompanyCreationFields;
-use Illuminate\Validation\ValidationException;
-use App\Core\Modules\ModuleActivationEngine;
-use App\Core\Modules\SignupOffer;
 use App\Core\Markets\Market;
-use App\Core\Notifications\NotificationDispatcher;
 use App\Core\Models\Company;
 use App\Core\Models\User;
+use App\Core\Modules\ModuleActivationEngine;
+use App\Core\Modules\SignupOffer;
+use App\Core\Notifications\NotificationDispatcher;
 use App\Core\Plans\Plan;
+use App\Core\Registration\RegistrationFunnelEvent;
+use App\Modules\Core\Billing\Services\CouponService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RegisterCompanyUseCase
 {
@@ -88,7 +86,7 @@ class RegisterCompanyUseCase
         // explicitly (422, with its reason) : never silently dropped.
         $preCoupon = null;
         if ($data->couponCode) {
-            $check = app(CouponService::class)->validate($data->couponCode, new \App\Core\Models\Company(), $planKey, $interval);
+            $check = app(CouponService::class)->validate($data->couponCode, new \App\Core\Models\Company, $planKey, $interval);
             if (! $check['valid']) {
                 throw ValidationException::withMessages(['coupon_code' => [__('coupon.'.$check['error'])]]);
             }
@@ -138,6 +136,8 @@ class RegisterCompanyUseCase
                     ]]);
                 }
             }
+            // COM-FIX-01 : the modules the profile grants without a sale that the chosen add-ons now cover (e.g. Incidents over Workforce)
+            \App\Core\Modules\ProfileGrantedModules::activateAtCreation($company);
 
             // ADR-918 : the confirmed convention and its presets, AFTER the modules the client chose (same step as the
             // Platform creation) — no module activated here

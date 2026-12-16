@@ -428,50 +428,162 @@ class ComFix01CommercialExposureTest extends TestCase
         }
     }
 
-    // ── « non commercialisable ≠ non utilisable » : a module off sale granted by the activity profile is switched on ──────
+    // ── « non commercialisable ≠ non utilisable » : a module off sale granted by the activity profile, REAL seeded prices ──
 
     private function profileGrants(array $modules): void
     {
-        // the activity profile (Platform) grants these modules ; Workforce covered by the plan (no price) so the grant is complete
-        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => null]);
+        // the activity profile (Platform) grants these modules ; prices stay the seeded ones (Workforce per_seat)
         Jobdomain::where('key', 'logistique')->update(['default_modules' => array_merge(['logistics_shipments', 'workforce'], $modules)]);
+        $this->assertSame('per_seat', PlatformModule::where('key', 'workforce')->value('addon_pricing')['pricing_model'], 'real seeded price');
     }
 
-    public function test_a_new_company_gets_incidents_and_discipline_granted_by_its_profile_switched_on(): void
+    /** Workforce held actively, as after a purchase (row + direct reason) : the source does not matter. */
+    private function holdWorkforce(Company $c): void
     {
-        $this->profileGrants(['workforce_incidents', 'workforce_discipline']);
-        $classes = collect(\App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::classifyModules(
-            ['workforce_incidents', 'workforce_discipline', 'logistics_tracking'], 'logistique', 'business'))->keyBy('key');
-        $this->assertTrue($classes['workforce_incidents']['activated_at_creation'], 'granted, no price : a right of use');
-        $this->assertTrue($classes['workforce_discipline']['activated_at_creation']);
-        $this->assertFalse($classes['logistics_tracking']['activated_at_creation'], 'a priced module off sale is never given');
+        CompanyModule::updateOrCreate(['company_id' => $c->id, 'module_key' => 'workforce'], ['is_enabled_for_company' => true]);
+        \App\Core\Modules\CompanyModuleActivationReason::firstOrCreate(['company_id' => $c->id, 'module_key' => 'workforce',
+            'reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT, 'source_module_key' => null]);
+    }
 
+    private function newCompany(): array
+    {
         Model::unguard();
         $new = Company::create(['name' => 'New Co', 'slug' => 'comfix-new-'.uniqid(), 'plan_key' => 'business', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
         Model::reguard();
-        $newOwner = User::factory()->create();
-        $new->memberships()->create(['user_id' => $newOwner->id, 'role' => 'owner']);
-        $out = \App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::initializeNew($new->fresh(), 'logistique', ['rbac' => ['owner']], $newOwner->id);
-        $this->assertContains('workforce_incidents', $out['modules']['activated']);
-        $this->assertContains('workforce_discipline', $out['modules']['activated']);
-        $this->assertTrue(ModuleGate::isActive($new->fresh(), 'workforce_incidents'));
-        $this->assertTrue(ModuleGate::isActive($new->fresh(), 'workforce_discipline'));
+        $owner = User::factory()->create();
+        $new->memberships()->create(['user_id' => $owner->id, 'role' => 'owner']);
 
-        // Platform creation catalogue : the granted modules are part of the base, never « unavailable »
-        $c = collect(\App\Modules\Platform\Companies\Creation\PlatformCompanyCreationCatalog::modules('logistique', 'business'))->pluck('class', 'key');
-        $this->assertSame('base', $c['workforce_incidents']);
-        $this->assertSame('base', $c['workforce_discipline']);
+        return [$new->fresh(), $owner];
     }
 
-    public function test_activate_included_command_switches_on_incidents_granted_by_the_profile(): void
+    /** Registers a delivered, unpriced company add-on granted by the profile (restored by ModuleRegistry::clearCache()). */
+    private function fakeAddon(string $key, ?string $status, array $requires = []): void
+    {
+        $ref = new \ReflectionProperty(ModuleRegistry::class, 'cache');
+        $defs = ModuleRegistry::definitions();
+        $defs[$key] = new ModuleManifest(key: $key, name: $key, description: 'X', surface: 'operations', sortOrder: 999,
+            capabilities: new Capabilities(navItems: [], routeNames: ['x']), permissions: [], bundles: [], scope: 'company', type: 'addon',
+            requires: $requires, commercialStatus: $status);
+        $ref->setValue(null, $defs);
+        Model::unguard();
+        PlatformModule::create(['key' => $key, 'name' => $key, 'is_enabled_globally' => true]);
+        Model::reguard();
+    }
+
+    public function test_creation_with_real_prices_activates_granted_preview_modules_only_over_the_workforce_held(): void
+    {
+        $this->profileGrants(['workforce_incidents', 'workforce_discipline']);
+        // plan level (catalogue, preview) : Workforce is a priced option → never activated by the grant alone
+        $classes = collect(\App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::classifyModules(
+            ['workforce_incidents', 'workforce_discipline', 'logistics_tracking'], 'logistique', 'business'))->keyBy('key');
+        $this->assertFalse($classes['workforce_incidents']['activated_at_creation']);
+        $this->assertFalse($classes['logistics_tracking']['activated_at_creation'], 'a priced module off sale is never given');
+        $c = collect(\App\Modules\Platform\Companies\Creation\PlatformCompanyCreationCatalog::modules('logistique', 'business'))->pluck('class', 'key');
+        $this->assertSame('with_dependency', $c['workforce_incidents'], 'usable, with Workforce');
+        $this->assertSame('option', $c['workforce'], 'Workforce stays a paid option');
+
+        // a new company that does not hold Workforce : nothing activated, nothing bought by cascade
+        [$new, $owner] = $this->newCompany();
+        $out = \App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::initializeNew($new, 'logistique', ['rbac' => ['owner']], $owner->id);
+        foreach (['workforce', 'workforce_incidents', 'workforce_discipline'] as $k) {
+            $this->assertNotContains($k, $out['modules']['activated']);
+            $this->assertFalse(ModuleGate::isActive($new->fresh(), $k), $k);
+        }
+        $this->assertSame(0, CompanyAddonSubscription::where('company_id', $new->id)->count(), 'no purchase');
+
+        $this->assertSame([], \App\Core\Modules\ProfileGrantedModules::activateAtCreation($new->fresh()), 'Workforce not chosen');
+
+        // the Workforce chosen at creation (switched on right after the initialisation) : the granted preview modules follow
+        $this->holdWorkforce($new);
+        $this->assertEqualsCanonicalizing(['workforce_incidents', 'workforce_discipline'], \App\Core\Modules\ProfileGrantedModules::activateAtCreation($new->fresh()));
+        $this->assertTrue(ModuleGate::isActive($new->fresh(), 'workforce_incidents'));
+        $this->assertTrue(ModuleGate::isActive($new->fresh(), 'workforce_discipline'));
+        $this->assertSame(0, CompanyAddonSubscription::where('company_id', $new->id)->count(), 'no purchase');
+    }
+
+    public function test_activate_included_command_switches_on_incidents_only_once_workforce_is_held(): void
     {
         $this->profileGrants(['workforce_incidents']);
         $c = $this->company->fresh();
-        $this->assertContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c));
+        $subs = CompanyAddonSubscription::where('company_id', $c->id)->count();
+        $this->assertNotContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c), 'Workforce not held');
+        $this->assertNotContains('workforce', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c), 'a paid option is never given');
+        $this->artisan('modules:activate-included', ['--company' => $c->id, '--apply' => true])->assertExitCode(0);
+        $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce'), 'nothing bought by cascade');
+        $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
+
+        $this->holdWorkforce($c);
+        $this->assertContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()));
         $this->artisan('modules:activate-included', ['--company' => $c->id, '--apply' => true])->assertExitCode(0);
         $this->assertTrue(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
         $this->assertNotContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()), 'idempotent');
-        // without the grant : never switched on, never offered
-        $this->assertNotContains('workforce_discipline', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()));
+        $this->assertNotContains('workforce_discipline', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()), 'not granted');
+        $this->assertSame($subs, CompanyAddonSubscription::where('company_id', $c->id)->count(), 'no purchase');
+    }
+
+    public function test_activate_included_command_never_switches_back_on_a_requirement_the_admin_turned_off(): void
+    {
+        // R1 with the real catalogue : Workforce disabled with cascade → Incidents and Workforce stay off
+        $this->profileGrants(['workforce_incidents']);
+        $c = $this->company->fresh();
+        $this->holdWorkforce($c);
+        ModuleActivationEngine::disable($c, 'workforce', true);
+        $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce'));
+        $this->assertSame([], array_intersect(['workforce', 'workforce_incidents'], \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh())));
+        $this->artisan('modules:activate-included', ['--company' => $c->id, '--apply' => true])->assertExitCode(0);
+        $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce'));
+        $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
+
+        // the same with a requirement INCLUDED in the plan (Shipments, unpriced) : switched off by the admin → never back on
+        try {
+            $this->fakeAddon('comfix_preview_child', 'preview', ['logistics_shipments']);
+            Jobdomain::where('key', 'logistique')->update(['default_modules' => ['logistics_shipments', 'comfix_preview_child']]);
+            $this->holdWorkforce($c);
+            CompanyModule::updateOrCreate(['company_id' => $c->id, 'module_key' => 'logistics_shipments'], ['is_enabled_for_company' => true]);
+            \App\Core\Modules\CompanyModuleActivationReason::firstOrCreate(['company_id' => $c->id, 'module_key' => 'logistics_shipments',
+                'reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT, 'source_module_key' => null]);
+            $this->assertTrue(ModuleActivationEngine::disable($c->fresh(), 'logistics_shipments', true)['success'] ?? false, 'the admin switches Shipments off');
+            $this->assertFalse(ModuleGate::isActive($c->fresh(), 'logistics_shipments'));
+            $this->assertSame('requirement_switched_off', \App\Core\Modules\ModuleDependencyResolver::companyUsageStatus($c->fresh(), 'comfix_preview_child'));
+            $this->artisan('modules:activate-included', ['--company' => $c->id, '--apply' => true])->assertExitCode(0);
+            $this->assertFalse(ModuleGate::isActive($c->fresh(), 'logistics_shipments'));
+            $this->assertFalse(ModuleGate::isActive($c->fresh(), 'comfix_preview_child'));
+        } finally {
+            ModuleRegistry::clearCache();
+        }
+    }
+
+    public function test_only_preview_is_usable_off_sale_never_deprecated_nor_unqualified(): void
+    {
+        $c = $this->company->fresh();
+        try {
+            $this->fakeAddon('comfix_preview', 'preview');
+            $this->fakeAddon('comfix_deprecated', 'deprecated');
+            $this->fakeAddon('comfix_unqualified2', null);
+            Jobdomain::where('key', 'logistique')->update(['default_modules' => ['logistics_shipments', 'comfix_preview', 'comfix_deprecated', 'comfix_unqualified2']]);
+            $candidates = \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c);
+            $this->assertContains('comfix_preview', $candidates, 'control : unpriced preview granted');
+            $this->assertNotContains('comfix_deprecated', $candidates);
+            $this->assertNotContains('comfix_unqualified2', $candidates);
+            $this->assertSame('not_on_sale', \App\Core\Modules\ModuleDependencyResolver::usageStatus('comfix_deprecated', 'business'));
+            $this->assertSame('not_on_sale', \App\Core\Modules\ModuleDependencyResolver::usageStatus('comfix_unqualified2', 'business'));
+        } finally {
+            ModuleRegistry::clearCache();
+        }
+    }
+
+    public function test_a_granted_preview_module_with_a_price_is_never_usable_nor_activated(): void
+    {
+        // R4 : the priced off-sale branch alone — Incidents granted by the profile, Workforce held, but Incidents priced
+        $this->profileGrants(['workforce_incidents']);
+        $c = $this->company->fresh();
+        $this->holdWorkforce($c);
+        $this->assertContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()), 'control');
+        PlatformModule::where('key', 'workforce_incidents')->update(['addon_pricing' => json_encode(['pricing_model' => 'flat', 'pricing_params' => ['price_monthly' => 9]])]);
+        $this->assertSame('not_on_sale', \App\Core\Modules\ModuleDependencyResolver::usageStatus('workforce_incidents', 'business'));
+        $this->assertSame('not_on_sale', \App\Core\Modules\ModuleDependencyResolver::companyUsageStatus($c->fresh(), 'workforce_incidents'));
+        $this->assertNotContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()));
+        $this->artisan('modules:activate-included', ['--company' => $c->id, '--apply' => true])->assertExitCode(0);
+        $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
     }
 }

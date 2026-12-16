@@ -186,9 +186,53 @@ the profile (entitlement source `jobdomain` still required by the callers), coun
 sale (Fleet, Tracking) or an undelivered one stays « not on sale » (never given away, ADR-821 unchanged) ; every other
 module keeps `commercialStatus()`. Tests (`ComFix01CommercialExposureTest`) : profile grants Incidents + Discipline →
 classified `activated_at_creation`, a new company is created with both active, Platform creation catalogue shows them as
-`base` ; `modules:activate-included --apply` switches Incidents on for an existing company of that profile, idempotent,
+`base` — **corrected in round 4** : those tests set Workforce's price to null ; with the real seeded catalogue (Workforce
+`per_seat`) round 3 was inert, and a new company does NOT get them at initialisation (see Round 4) ; `modules:activate-included --apply` switches Incidents on for an existing company of that profile, idempotent,
 Discipline (not granted) never offered ; priced Tracking never activated. Both tests fail when `usageStatus` falls back to
 the commercial status (mutation checked).
+
+## Round 4 — independent review of round 3 (GO WITH RESERVES), all reserves fixed
+
+**R2 — usage evaluated at company level (real seeded prices).** With `ModuleProductConfigSeeder` (Workforce `per_seat`),
+the plan-level `usageStatus` gives `with_dependency` for Incidents/Discipline : round 3 was inert. New
+`ModuleDependencyResolver::companyUsageStatus(Company, key)` : the module itself covered at no charge (`baseUsageStatus` :
+included in the plan, or delivered `preview` without a price) AND every transitive requirement either held ACTIVELY by the
+company (any source : purchase, trial, plan inclusion), or included in its plan, or switched on just before it in the same
+pass (Incidents before Discipline). A requirement neither held nor included → `with_dependency` : nothing activated,
+nothing bought nor given by cascade. The plan-level `usageStatus` stays for the catalogue / creation preview.
+New `App\Core\Modules\ProfileGrantedModules` (single rule) : `candidates()` (used by `modules:activate-included`, whose
+docblock is now true) and `activateAtCreation()`, called by `CreatePlatformCompanyUseCase` and `RegisterCompanyUseCase`
+right after the modules chosen at creation are switched on.
+**Real behaviour at creation** : the versioned initialisation alone never activates Incidents/Discipline (Workforce is a
+paid option, not held yet) ; when Workforce is chosen at creation (Platform wizard or signup add-on), the granted preview
+modules are switched on right after it ; otherwise `modules:activate-included --apply` puts them in service once Workforce
+is acquired. A purchase made later through the UI does not trigger it automatically (the command does).
+
+**R1 — a requirement switched off is never switched back on** : `companyUsageStatus` returns `requirement_switched_off`
+when a requirement has a `company_modules` row false.
+**R3 — only `preview`** (`ModuleDependencyResolver::USABLE_OFF_SALE_STATUSES`) : beta / internal / demo / deprecated /
+unqualified stay non-activated.
+**R4 — the priced off-sale branch isolated** : Incidents granted, Workforce held, but Incidents priced → `not_on_sale`,
+never a candidate, never activated.
+
+Tests (all with the real seeded prices ; Workforce `per_seat` asserted) — `ComFix01CommercialExposureTest` :
+creation without Workforce → nothing activated, no subscription ; Workforce held → `activateAtCreation` switches on
+Incidents then Discipline, no purchase ; command : not a candidate until Workforce is held, then activated, idempotent,
+Discipline not granted never offered, no purchase ; R1 : Workforce disabled with cascade → `--apply` leaves Workforce and
+Incidents off, and a fake preview module over Shipments (included) switched off by the admin → `requirement_switched_off`,
+Shipments stays off ; R3 : fake unpriced `deprecated` and undeclared (unqualified) add-ons never candidates, `preview`
+control is ; R4 as above. `Adr834PlatformCompanyCreationTest` : the HTTP Platform creation on the versioned path, seeded
+Workforce price reproduced exactly : without Workforce → neither Workforce nor Incidents active ; with `module_keys=[workforce]`
+→ Incidents active, Discipline (not granted) not. Mutations checked, each makes its test fail : price check removed (R4),
+`preview`-only removed (R3), switched-off check removed (R1), held check removed (R2).
+
+**Finding for ChatGPT (outside the lot, not fixed)** — confirmed by reading : `ModuleQuoteCalculator::computeAmount`
+(`app/Core/Modules/Pricing/ModuleQuoteCalculator.php:159-169`) supports `flat` and `plan_flat` only, `default => 0` for
+`per_seat` (Workforce). Hence `PlatformCompanyCreationCatalog.php:97` shows Workforce (`option`) at price 0, and
+`AddonBillingListener.php:68-72` returns early (`$amount <= 0`) : activating Workforce creates no add-on subscription nor
+charge. Also found : the historical creation path `JobdomainGate::assignToCompany` (`app/Core/Jobdomains/JobdomainGate.php:109-170`,
+used when the activity has no published library/RBAC preset — ADR-820 fallback) activates every default module and its
+requirements without any commercial check (e.g. Incidents → Workforce given away). Pre-existing, outside COM-FIX-01.
 
 ## Not verified
 

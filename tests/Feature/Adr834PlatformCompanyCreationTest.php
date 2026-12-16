@@ -37,6 +37,7 @@ use Tests\TestCase;
 class Adr834PlatformCompanyCreationTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\PublishesStartingLibrary;
 
     private PlatformUser $operator;
 
@@ -193,6 +194,35 @@ class Adr834PlatformCompanyCreationTest extends TestCase
         $active = CompanyModule::where('company_id', $res->json('company.id'))->where('is_enabled_for_company', true)->pluck('module_key')->all();
         $this->assertContains('workforce_leave', $active);
         $this->assertContains('workforce', $active, 'dependency activated with it');
+    }
+
+    // COM-FIX-01 — a module off sale without a price granted by the profile (Incidents, preview) is switched on at creation
+    // once the module it requires (Workforce, chosen here) is active ; REAL seeded prices (Workforce per_seat)
+    public function test_creation_switches_on_a_granted_preview_module_over_the_workforce_chosen_at_creation(): void
+    {
+        // the seeded Workforce price, reproduced exactly (ModuleProductConfigSeeder)
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => ['pricing_model' => 'per_seat', 'pricing_metric' => 'employees', 'pricing_params' => [
+            'included' => ['starter' => 5, 'pro' => 15, 'business' => 50], 'overage_unit_price' => ['starter' => 3, 'pro' => 2, 'business' => 1]]]]);
+        $this->assertSame('per_seat', PlatformModule::where('key', 'workforce')->value('addon_pricing')['pricing_model']);
+        $jd = \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->first();
+        $jd->update(['default_modules' => array_values(array_unique(array_merge((array) $jd->default_modules, ['workforce_incidents'])))]);
+
+        // the effective creation path (ADR-820 versioned initialisation) : published starting library + RBAC preset
+        $rbac = \App\Core\Presets\PresetService::createDraft('rbac', ['family_key' => 'comfix_rbac', 'label' => 'comfix', 'jobdomain_key' => 'logistique',
+            'content' => ['roles' => [['key' => 'owner', 'name' => 'Propriétaire', 'is_administrative' => true, 'bundles' => ['members.team_management', 'modules.management']]]]], null);
+        \App\Core\Presets\PresetService::publish($rbac, null);
+        \App\Core\Presets\PresetService::setRecommendations('logistique', [$this->libraryLink(), ['kind' => 'rbac', 'family_key' => 'comfix_rbac']]);
+        $this->assertTrue(\App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::shouldUse('logistique', 'FR'));
+
+        $without = $this->create($this->payload())->assertCreated()->json('company.id');
+        $this->assertFalse(CompanyModule::where('company_id', $without)->where('module_key', 'workforce_incidents')->where('is_enabled_for_company', true)->exists(), 'Workforce not chosen : nothing given');
+        $this->assertFalse(CompanyModule::where('company_id', $without)->where('module_key', 'workforce')->where('is_enabled_for_company', true)->exists(), 'nothing bought by cascade');
+
+        $with = $this->create($this->payload(['module_keys' => ['workforce']]))->assertCreated()->json('company.id');
+        $active = CompanyModule::where('company_id', $with)->where('is_enabled_for_company', true)->pluck('module_key')->all();
+        $this->assertContains('workforce', $active);
+        $this->assertContains('workforce_incidents', $active, 'granted by the profile, covered by the Workforce chosen');
+        $this->assertNotContains('workforce_discipline', $active, 'not granted');
     }
 
     // 6 — premium module outside the plan refused, no circumvention ; paid options only during a trial
