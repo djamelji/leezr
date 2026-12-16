@@ -18,7 +18,7 @@
   --lz-hairline-strong: rgba(var(--v-border-color), 0.2);
   --lz-shadow-card: none;
   --lz-shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
-  --lz-tint: rgba(var(--v-theme-primary), 0.1);
+  --lz-tint: rgb(var(--v-theme-brand-tint)); // R2.1 : opaque brand tint (primary-on-tint is >= 4.5:1 on it)
   --lz-hover: rgba(var(--v-theme-on-surface), 0.04);
   --lz-band: rgba(var(--v-theme-on-surface), 0.025);
 }
@@ -28,7 +28,7 @@
   --lz-hairline-strong: rgba(var(--v-border-color), 0.26);
   --lz-shadow-card: none;
   --lz-shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5);
-  --lz-tint: rgba(var(--v-theme-primary), 0.18);
+  --lz-tint: rgb(var(--v-theme-brand-tint)); // R2.1 : opaque brand tint (primary-on-tint is >= 4.5:1 on it)
   --lz-hover: rgba(var(--v-theme-on-surface), 0.06);
   --lz-band: rgba(var(--v-theme-on-surface), 0.04);
 }
@@ -45,13 +45,13 @@ html body .layout-wrapper .layout-vertical-nav .nav-items .nav-link > a.router-l
 html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact-active {
   background: var(--lz-tint) !important;
   box-shadow: none !important;
-  color: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-primary-on-tint)) !important;
   font-weight: 600;
 
   i,
   .nav-item-icon,
   .nav-item-title {
-    color: rgb(var(--v-theme-primary)) !important;
+    color: rgb(var(--v-theme-primary-on-tint)) !important; // R2.1 : >= 4.5:1 on the tint (dark : #9B93F0 was 3.5:1)
   }
 }
 
@@ -404,7 +404,7 @@ html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact
   padding: 0.125rem 0.5rem; border-radius: 999px;
   font-size: 0.75rem; font-weight: 500; line-height: 1.5; white-space: nowrap;
   background: var(--lz-band); color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
-  &--accent { background: var(--lz-tint); color: rgb(var(--v-theme-primary)); }
+  &--accent { background: var(--lz-tint); color: rgb(var(--v-theme-primary-on-tint)); }
   &--warn { background: rgba(var(--v-theme-warning), 0.14); color: rgb(var(--v-theme-warning)); }
 }
 

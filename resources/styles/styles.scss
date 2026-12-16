@@ -207,6 +207,8 @@
 
 // Bouton posé sur un bandeau de marque (héros) : blanc + texte primaire dans les deux thèmes.
 .v-btn.lzr-on-brand { background: #fff !important; color: rgb(var(--v-theme-primary)) !important; }
+// R2.1 : in dark the primary is the light-on-dark violet (#9B93F0, 2.7:1 on this white button) : the deep brand ink
+.v-theme--dark .v-btn.lzr-on-brand:not(:hover, :focus-visible) { color: color-mix(in srgb, rgb(var(--v-theme-primary)) 62%, #0b1530) !important; }
 .v-btn.lzr-on-brand-outline { border-color: rgba(255, 255, 255, .7) !important; color: #fff !important; }
 // Survol / focus des boutons posés sur la bande de marque : fond violet profond, texte et icône BLANCS
 // (le voile de survol Vuetify prend la couleur du texte : violet sur violet, illisible).

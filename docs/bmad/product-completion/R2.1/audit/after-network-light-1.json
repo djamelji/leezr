@@ -1,0 +1,11 @@
+{
+  "external": [
+    "js.stripe.com",
+    "m.stripe.network",
+    "m.stripe.com"
+  ],
+  "fonts": [
+    "/build/assets/InterVariable.woff2",
+    "/build/assets/poppins-700.ttf"
+  ]
+}

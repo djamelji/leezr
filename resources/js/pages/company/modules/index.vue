@@ -2277,7 +2277,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 @media (max-width: 959px) { .lz27-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lz27-board__cta { grid-column: 1 / -1; justify-self: start; } .lz27-board::after { inset: 0 0 0 40%; } }
 .lz27-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-block-start: 0.375rem; }
 .lz27-rel__label { color: rgb(var(--v-theme-muted)); font-size: 0.75rem; }
-.lz27-rel__node { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem 0.125rem 0.375rem; border-radius: 999px; background: rgba(var(--v-theme-primary), 0.08); color: rgb(var(--v-theme-primary)); font-size: 0.75rem; font-weight: 500; transition: background-color 0.15s ease; }
+.lz27-rel__node { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem 0.125rem 0.375rem; border-radius: 999px; background: rgb(var(--v-theme-brand-tint)); color: rgb(var(--v-theme-primary-on-tint)); font-size: 0.75rem; font-weight: 500; transition: background-color 0.15s ease; }
 .lz27-rel__node:hover { background: rgba(var(--v-theme-primary), 0.16); }
 @media (prefers-reduced-motion: reduce) { .lz27-rel__node { transition: none; } }
 .lz27-modules .lz27-row .module-name-link { font-weight: 600; }

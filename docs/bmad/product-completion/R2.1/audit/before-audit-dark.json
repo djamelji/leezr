@@ -1,0 +1,1009 @@
+{
+  "home-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/600": 2,
+      "15/400": 12,
+      "13/400": 6,
+      "13/500": 7,
+      "48/700": 1,
+      "48/400": 1,
+      "16/400": 1,
+      "15/500": 10,
+      "18/500": 2
+    },
+    "distinctCouples": 10,
+    "families": {
+      "Poppins": 43,
+      "Georgia": 1
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 5
+    },
+    "measured": 38,
+    "unknown": 6,
+    "fails": [
+      {
+        "text": "Accueil",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      },
+      {
+        "text": "Rechercher (pages, actions, personnes…)",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "Confirmer votre convention collective",
+        "ratio": 2.68,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "modules-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 9,
+      "13/400": 3,
+      "13/500": 12,
+      "31.68/700": 1,
+      "32/650": 2,
+      "16/600": 1,
+      "15/500": 6,
+      "16/400": 2,
+      "17/600": 1,
+      "14/400": 6,
+      "12/400": 2,
+      "12/500": 3
+    },
+    "distinctCouples": 13,
+    "families": {
+      "Poppins": 50
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 0
+    },
+    "measured": 44,
+    "unknown": 6,
+    "fails": [
+      {
+        "text": "Rechercher (pages, actions, personnes…)",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 1.23,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "opacity": 0.11
+      },
+      {
+        "text": "Alimente",
+        "ratio": 4.12,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.56)",
+        "opacity": 1
+      },
+      {
+        "text": "Préparation de la paie",
+        "ratio": 4.07,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      },
+      {
+        "text": "Alimente",
+        "ratio": 4.12,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.56)",
+        "opacity": 1
+      },
+      {
+        "text": "Contrats de travail",
+        "ratio": 4.07,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      },
+      {
+        "text": "Signature électronique",
+        "ratio": 4.07,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "table-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 21,
+      "15/600": 9,
+      "13/400": 15,
+      "34.56/700": 1,
+      "16/400": 1,
+      "15/500": 2,
+      "30/650": 3,
+      "13/500": 26,
+      "12/400": 3,
+      "13/700": 8
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Poppins": 91
+    },
+    "tabular": {
+      "yes": 18,
+      "no": 6
+    },
+    "measured": 91,
+    "unknown": 0,
+    "fails": [
+      {
+        "text": "Personnes",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      },
+      {
+        "text": "Rechercher (pages, actions, personnes…)",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "Configurer les champs",
+        "ratio": 3.81,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(128, 131, 144)",
+        "opacity": 1
+      },
+      {
+        "text": "9 actives",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "une action vous attend",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "informations à compléter",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "Plus de filtres",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(128, 131, 144)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "form-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 11,
+      "15/600": 1,
+      "13/400": 7,
+      "12/600": 1,
+      "31.68/700": 1,
+      "13/500": 10,
+      "16/600": 3,
+      "15/500": 6
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Poppins": 42
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 0
+    },
+    "measured": 42,
+    "unknown": 0,
+    "fails": [
+      {
+        "text": "Réglages",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      },
+      {
+        "text": "Rechercher (pages, actions, personnes…)",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "platform-1440": {
+    "couples": {
+      "34/700": 2,
+      "11/600": 5,
+      "15/600": 1,
+      "15/400": 11,
+      "13/400": 18,
+      "14/500": 7,
+      "13/500": 8,
+      "48/700": 1,
+      "48/400": 1,
+      "16/400": 1,
+      "15/500": 2,
+      "13/700": 3,
+      "18/700": 1,
+      "30/600": 4,
+      "16/600": 1,
+      "12/400": 2,
+      "12/600": 1,
+      "32/700": 1,
+      "20/600": 3,
+      "11/400": 2,
+      "11/700": 1,
+      "20/700": 1,
+      "15/700": 4
+    },
+    "distinctCouples": 23,
+    "families": {
+      "Poppins": 80,
+      "Georgia": 1
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 22
+    },
+    "measured": 70,
+    "unknown": 11,
+    "fails": [
+      {
+        "text": "Cockpit",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Tableau de bord",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      },
+      {
+        "text": "Clients",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Finance",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Gouvernance",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Système",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Rechercher...",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "Mercredi 16 décembre",
+        "ratio": 3.81,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(128, 131, 144)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "2 Factures en retard de plus de 7 jours",
+          "over": 12
+        },
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "1 Paiements échoués (7 derniers jours)",
+          "over": 16
+        },
+        {
+          "kind": "truncated",
+          "el": "span.ch-cell__label.text-truncate",
+          "text": "Intelligence artificielle",
+          "over": 36
+        },
+        {
+          "kind": "truncated",
+          "el": "span.ch-cell__label.text-truncate",
+          "text": "Détection de présence",
+          "over": 42
+        }
+      ]
+    }
+  },
+  "platform-table-1440": {
+    "couples": {
+      "34/700": 2,
+      "11/600": 5,
+      "15/400": 26,
+      "15/600": 1,
+      "13/400": 10,
+      "12/600": 1,
+      "31.68/700": 1,
+      "15/500": 18,
+      "30/650": 5,
+      "13/500": 38
+    },
+    "distinctCouples": 10,
+    "families": {
+      "Poppins": 107
+    },
+    "tabular": {
+      "yes": 34,
+      "no": 1
+    },
+    "measured": 107,
+    "unknown": 0,
+    "fails": [
+      {
+        "text": "Cockpit",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Clients",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Entreprises",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      },
+      {
+        "text": "Finance",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Gouvernance",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Système",
+        "ratio": 1.9,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 0.6
+      },
+      {
+        "text": "Rechercher...",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "employee-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 4,
+      "15/600": 3,
+      "13/400": 5,
+      "12/600": 1,
+      "31.68/700": 1,
+      "15/500": 8,
+      "12/400": 6,
+      "30/650": 8,
+      "13/500": 8
+    },
+    "distinctCouples": 10,
+    "families": {
+      "Poppins": 46
+    },
+    "tabular": {
+      "yes": 6,
+      "no": 2
+    },
+    "measured": 46,
+    "unknown": 0,
+    "fails": [
+      {
+        "text": "Mon espace",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      },
+      {
+        "text": "Rechercher (pages, actions, personnes…)",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "home-390": {
+    "couples": {
+      "13/500": 2,
+      "32/700": 1,
+      "32/400": 1,
+      "16/400": 1,
+      "15/500": 7,
+      "15/600": 1,
+      "13/400": 2,
+      "15/400": 5,
+      "18/500": 1
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Poppins": 20,
+      "Georgia": 1
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 3
+    },
+    "measured": 15,
+    "unknown": 6,
+    "fails": [
+      {
+        "text": "Confirmer votre convention collective",
+        "ratio": 2.68,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "modules-390": {
+    "couples": {
+      "13/500": 5,
+      "24/700": 1,
+      "15/400": 1,
+      "32/650": 2,
+      "13/400": 2,
+      "16/600": 1,
+      "15/500": 2,
+      "16/400": 2,
+      "17/600": 1,
+      "14/400": 2,
+      "12/400": 1,
+      "12/500": 1
+    },
+    "distinctCouples": 12,
+    "families": {
+      "Poppins": 21
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 0
+    },
+    "measured": 15,
+    "unknown": 6,
+    "fails": [
+      {
+        "text": "Incidents professionnels",
+        "ratio": 1.07,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "opacity": 0.04
+      },
+      {
+        "text": "Alimente",
+        "ratio": 4.12,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.56)",
+        "opacity": 1
+      },
+      {
+        "text": "Préparation de la paie",
+        "ratio": 4.07,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgb(155, 147, 240)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "table-390": {
+    "couples": {
+      "28/700": 1,
+      "16/400": 1,
+      "15/500": 2,
+      "24/650": 3,
+      "13/500": 9,
+      "12/400": 3,
+      "13/700": 1,
+      "15/600": 1,
+      "13/400": 1
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Poppins": 22
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 5
+    },
+    "measured": 22,
+    "unknown": 0,
+    "fails": [
+      {
+        "text": "Configurer les champs",
+        "ratio": 3.81,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(128, 131, 144)",
+        "opacity": 1
+      },
+      {
+        "text": "9 actives",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "une action vous attend",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "informations à compléter",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "opacity": 1
+      },
+      {
+        "text": "Plus de filtres",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(128, 131, 144)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "form-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/400": 3,
+      "15/500": 6,
+      "16/600": 2,
+      "13/500": 3,
+      "13/400": 3
+    },
+    "distinctCouples": 7,
+    "families": {
+      "Poppins": 19
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 0
+    },
+    "measured": 19,
+    "unknown": 0,
+    "fails": [],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "text": "Profil de l'entreprise Essentiel",
+          "over": 64
+        },
+        {
+          "kind": "truncated",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "text": "Sites, services & postes Essentiel",
+          "over": 6
+        }
+      ]
+    }
+  },
+  "platform-390": {
+    "couples": {
+      "14/500": 3,
+      "13/500": 6,
+      "32/700": 1,
+      "32/400": 1,
+      "16/400": 1,
+      "15/500": 2,
+      "15/400": 1,
+      "13/400": 2,
+      "13/700": 3,
+      "18/700": 1
+    },
+    "distinctCouples": 10,
+    "families": {
+      "Poppins": 20,
+      "Georgia": 1
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 7
+    },
+    "measured": 21,
+    "unknown": 0,
+    "fails": [
+      {
+        "text": "Mercredi 16 décembre",
+        "ratio": 3.81,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(128, 131, 144)",
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "2 Factures en retard de plus de 7 jours",
+          "over": 15
+        },
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "1 Paiements échoués (7 derniers jours)",
+          "over": 19
+        }
+      ]
+    }
+  },
+  "platform-table-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/400": 3,
+      "15/500": 3,
+      "24/650": 5,
+      "13/500": 10
+    },
+    "distinctCouples": 6,
+    "families": {
+      "Poppins": 23
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 1
+    },
+    "measured": 23,
+    "unknown": 0,
+    "fails": [],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "employee-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/400": 1,
+      "11/500": 5,
+      "15/500": 3,
+      "12/400": 6,
+      "13/400": 2,
+      "24/650": 4,
+      "13/500": 4
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Poppins": 27
+    },
+    "tabular": {
+      "yes": 2,
+      "no": 1
+    },
+    "measured": 27,
+    "unknown": 0,
+    "fails": [],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Aujourd'hui",
+          "over": 12
+        },
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Absences",
+          "over": 4
+        },
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Documents",
+          "over": 13
+        }
+      ]
+    }
+  }
+}
