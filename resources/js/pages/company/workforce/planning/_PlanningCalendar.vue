@@ -185,7 +185,7 @@ defineExpose({ refetch })
     .fc-toolbar-title { font-size: 1.05rem; }
     .fc-event { cursor: pointer; font-size: 0.8rem; }
     .fc-timegrid-event .fc-event-main { padding: 2px 4px; }
-    .fc-timegrid-axis-cushion { white-space: nowrap; font-size: 0.7rem; }
+    .fc-timegrid-axis-cushion { white-space: nowrap; font-size: var(--lz-type-caption-size); } // R2.1 caption step
     // Brouillon : rayé pour le distinguer du publié.
     .shift-draft { background-image: repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,.25) 4px, rgba(255,255,255,.25) 8px); opacity: .85; }
   }
