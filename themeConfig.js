@@ -12,7 +12,8 @@ export const { themeConfig, layoutConfig } = defineThemeConfig({
     logo: h(BrandLogo, { size: 'md' }),
     contentWidth: ContentWidth.Fluid, // R2.1 : default only — the Platform setting (ThemePayload) always wins
     contentLayoutNav: AppContentLayoutNav.Vertical,
-    overlayNavFromBreakpoint: breakpointsVuetifyV3.lg - 1, // 1 for matching with vuetify breakpoint. Docs: https://next.vuetifyjs.com/en/features/display-and-platform/
+    // R2.2 LEEZR ONE (maquette accueil-light-1024) : the full rail from 960 px ; the drawer below (and the phone bar < 600)
+    overlayNavFromBreakpoint: breakpointsVuetifyV3.md - 1, // 1 for matching with vuetify breakpoint. Docs: https://next.vuetifyjs.com/en/features/display-and-platform/
     i18n: {
       enable: true,
       defaultLocale: 'fr',

@@ -20,6 +20,7 @@ definePage({
     platform: true,
     module: 'platform.devices',
     anyPermission: ['view_devices', 'manage_devices'],
+    pageWidth: 'full', // R2.2 : operational page, whole width
   },
 })
 

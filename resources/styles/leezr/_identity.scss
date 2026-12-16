@@ -60,16 +60,7 @@ html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact
   background: var(--lz-hover);
 }
 
-// the top bar is part of the page, not a floating card : transparent at rest, a hairline once the page scrolls
-.layout-wrapper.layout-nav-type-vertical .layout-navbar .navbar-content-container {
-  box-shadow: none !important;
-  border: 1px solid transparent;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
-}
-
-.layout-wrapper.layout-nav-type-vertical.window-scrolled .layout-navbar .navbar-content-container {
-  border-color: var(--lz-hairline);
-}
+// the top bar : resources/styles/leezr/_shell.scss (R2.2 LEEZR ONE shell)
 
 // ── 2. Surfaces ─────────────────────────────────────────────────────────────
 // (2026-12-15 : the global « card → bare section » rule was withdrawn after the owner's third refusal — stripped, not
@@ -357,7 +348,6 @@ html body .layout-wrapper .layout-horizontal-nav .nav-link > a.router-link-exact
 
 // ── 7. Motion ───────────────────────────────────────────────────────────────
 @media (prefers-reduced-motion: reduce) {
-  .layout-wrapper .layout-navbar .navbar-content-container,
   .lz-section-rail__heading,
   .lz-section-rail__item {
     transition: none;

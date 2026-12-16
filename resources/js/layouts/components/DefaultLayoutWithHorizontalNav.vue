@@ -9,6 +9,8 @@ import Footer from '@/layouts/components/Footer.vue'
 import NavbarGlobalWidgets from '@/layouts/components/NavbarGlobalWidgets.vue'
 import UserProfile from '@/layouts/components/UserProfile.vue'
 import { HorizontalNavLayout } from '@layouts'
+import ShellContextCard from '@/layouts/components/ShellContextCard.vue' // R2.2 LEEZR ONE
+import ShellTrail from '@/layouts/components/ShellTrail.vue'
 
 const { navItems } = useCompanyNav()
 const navStore = useNavStore()
@@ -23,20 +25,34 @@ const authStore = useAuthStoreForSearch() // ADR-935
   <HorizontalNavLayout :nav-items="effectiveNavItems">
     <!-- 👉 navbar -->
     <template #navbar>
-      <RouterLink
-        to="/"
-        class="app-logo d-flex align-center gap-x-3 text-decoration-none"
-      >
-        <BrandLogo size="md" />
-      </RouterLink>
-      <CompanySearchBar
-        v-if="!authStore.isCompanySuspended"
-        class="ms-4"
-      />
-      <VSpacer />
+      <div class="lz-topbar lz-topbar--horizontal">
+        <RouterLink
+          to="/"
+          class="app-logo lz-topbar__logo"
+          :aria-label="$t('appShell.home')"
+        >
+          <BrandLogo size="md" />
+        </RouterLink>
+        <!-- R2.2 LEEZR ONE : the context pill (switch when several companies) and the trail beside the wordmark -->
+        <ShellContextCard
+          v-if="navStore.companyLoaded"
+          space="company"
+          compact
+        />
+        <ShellTrail
+          class="lz-topbar__trail"
+          :items="effectiveNavItems"
+          :context="authStore.currentCompany?.name || ''"
+        />
+        <VSpacer />
+        <CompanySearchBar
+          v-if="!authStore.isCompanySuspended"
+          class="lz-topbar__search"
+        />
 
-      <NavbarGlobalWidgets />
-      <UserProfile />
+        <NavbarGlobalWidgets />
+        <UserProfile />
+      </div>
     </template>
 
     <!-- 👉 Pages -->

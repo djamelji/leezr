@@ -15,6 +15,7 @@ const PlatformLayoutWithVerticalNav = defineAsyncComponent(() => import('./compo
 const PlatformLayoutWithHorizontalNav = defineAsyncComponent(() => import('./components/PlatformLayoutWithHorizontalNav.vue'))
 
 const configStore = useConfigStore()
+const route = useRoute()
 
 switchToVerticalNavOnLtOverlayNavBreakpoint()
 
@@ -76,19 +77,25 @@ watch([
     <AppLoadingIndicator ref="refLoadingIndicator" />
 
     <AppShellGate>
-      <span
-        id="main-content"
-        tabindex="-1"
-      />
-      <RouterView v-slot="{ Component: page }">
-        <Suspense
-          :timeout="0"
-          @fallback="isFallbackStateActive = true"
-          @resolve="isFallbackStateActive = false"
-        >
-          <Component :is="page" />
-        </Suspense>
-      </RouterView>
+      <!-- R2.2 LEEZR ONE : the page frame — reading width on very wide screens, full width for operational pages -->
+      <div
+        class="lz-page"
+        :class="{ 'lz-page--full': route.meta.pageWidth === 'full' }"
+      >
+        <span
+          id="main-content"
+          tabindex="-1"
+        />
+        <RouterView v-slot="{ Component: page }">
+          <Suspense
+            :timeout="0"
+            @fallback="isFallbackStateActive = true"
+            @resolve="isFallbackStateActive = false"
+          >
+            <Component :is="page" />
+          </Suspense>
+        </RouterView>
+      </div>
     </AppShellGate>
   </Component>
 

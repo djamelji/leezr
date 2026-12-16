@@ -42,7 +42,7 @@ import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { $api } from '@/utils/api'
 import { useWorldStore } from '@/core/stores/world'
 
-definePage({ meta: { module: 'workforce_planning', moduleHistory: true, historyEntry: true, permission: 'workforce.planning_view' } })
+definePage({ meta: { pageWidth: 'full', module: 'workforce_planning', moduleHistory: true, historyEntry: true, permission: 'workforce.planning_view' } }) // R2.2 : operational page, whole width
 
 // PRODUCT-UX-2 (LOT B1) — `embedded` : masque l'en-tête de page quand monté comme onglet « Planning »
 // de l'espace « Temps de travail » (évite le doublon de titre). Logique 100 % réutilisée.

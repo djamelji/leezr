@@ -6,7 +6,7 @@ import PresenceDetectionAlert from '@/components/workforce/PresenceDetectionAler
 // « Planning du jour » (one line per person) beside the « Centre de travail » (the requests inbox, decided in place) →
 // « À surveiller » (deadlines, paperwork, AI only when really configured).
 // Data : useHrCockpit (live bus — polling today, Reverb later — plus one reload a minute while visible).
-definePage({ meta: { surface: 'hr', module: 'workforce', permission: 'workforce.view' } })
+definePage({ meta: { pageWidth: 'full', surface: 'hr', module: 'workforce', permission: 'workforce.view' } }) // R2.2 : operational page, whole width
 
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import AppStatStrip from '@/components/app/AppStatStrip.vue'

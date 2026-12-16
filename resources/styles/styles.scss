@@ -78,30 +78,12 @@
 // Cible des sélecteurs globaux Vuexy (.layout-*) par surcharge CSS, jamais @core/@layouts.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// 1) Espacement de contenu ADAPTATIF — remplace le 1.5rem figé en petites largeurs
-//    (Vuexy: .layout-page-content padding 1.5rem à tous les breakpoints). Intègre aussi
-//    la safe-area horizontale (encoche iPhone en paysage) via max() — pas de double padding.
-@media (max-width: 599.98px) {
-  .layout-page-content {
-    padding-inline: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right)) !important;
-    padding-block: 1rem !important;
-  }
-}
-@media (min-width: 600px) and (max-width: 959.98px) {
-  .layout-page-content {
-    padding-inline: 1.25rem;
-    padding-block: 1.25rem;
-  }
-}
+// 1) Espacement de contenu : R2.2 LEEZR ONE — one gutter token per width (resources/styles/leezr/_shell.scss §6).
 
 // 2) Safe areas iOS/Android (viewport-fit=cover activé dans application.blade.php).
 //    Appliquées de façon ADDITIVE uniquement là où c'est pertinent, via @supports.
 @supports (padding: max(0px)) {
-  // App bar : encoche en paysage (gauche/droite). Base Vuexy conservée via max().
-  .layout-navbar .navbar-content-container {
-    padding-inline-start: max(0px, env(safe-area-inset-left));
-    padding-inline-end: max(0px, env(safe-area-inset-right));
-  }
+  // App bar : encoche (haut, paysage) — R2.2 : resources/styles/leezr/_shell.scss §3.
   // Drawer de navigation : encoche haute + barre home basse + bord gauche.
   .layout-vertical-nav {
     padding-block-end: env(safe-area-inset-bottom);
@@ -288,4 +270,5 @@ html body .v-btn.lzr-on-brand.lzr-on-brand:hover, html body .v-btn.lzr-on-brand.
 // M-F design system — the Leezr identity layer (loaded last)
 @import "./leezr/foundation"; // R2.1 LEEZR ONE : type scale tokens, solid ink, wordmark font
 @import "./leezr/identity";
+@import "./leezr/shell"; // R2.2 LEEZR ONE : application shell (navigation, top bar, phone bar, page frame)
 @import "./leezr/lz27"; // Leezr 2027 pilot art direction (scoped .lz27)

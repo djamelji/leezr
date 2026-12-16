@@ -22563,5 +22563,23 @@
         "consistency": "Cohérence"
       }
     }
+  },
+  "appShell": {
+    "home": "Accueil Leezr",
+    "navigation": "Navigation principale",
+    "breadcrumb": "Vous êtes ici",
+    "companySpace": "Espace entreprise",
+    "platformName": "Plateforme",
+    "platformSpace": "Espace opérateur",
+    "switchCompany": "Changer d'entreprise",
+    "more": "Plus",
+    "moreTitle": "Toutes les rubriques",
+    "bottomBar": "Navigation rapide",
+    "collapseNav": "Réduire le menu",
+    "expandNav": "Déplier le menu",
+    "closeNav": "Fermer le menu",
+    "openNav": "Ouvrir le menu",
+    "account": "Menu du compte",
+    "unread": "{n} non lue | {n} non lues"
   }
 }

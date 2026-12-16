@@ -22514,5 +22514,23 @@
         "consistency": "Consistency"
       }
     }
+  },
+  "appShell": {
+    "home": "Leezr home",
+    "navigation": "Main navigation",
+    "breadcrumb": "You are here",
+    "companySpace": "Company space",
+    "platformName": "Platform",
+    "platformSpace": "Operator space",
+    "switchCompany": "Switch company",
+    "more": "More",
+    "moreTitle": "All sections",
+    "bottomBar": "Quick navigation",
+    "collapseNav": "Collapse the menu",
+    "expandNav": "Expand the menu",
+    "closeNav": "Close the menu",
+    "openNav": "Open the menu",
+    "account": "Account menu",
+    "unread": "{n} unread | {n} unread"
   }
 }

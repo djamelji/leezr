@@ -1,6 +1,13 @@
-@forward "@core-scss/template/variables";
-
-// ℹ️ Remove above import and uncomment below to override core variables.
-// @forward "@core-scss/template/variables" with (
-//   $<variable-name>: <variable-value>
-// )
+// R2.2 LEEZR ONE — shell proportions (DESIGN-SYSTEM §3 / §5) : side navigation 264 px, collapsed rail 80 px, top bar
+// 64 px ; navigation entries 44 px with the 16 px rail gutter. Configured here (the template's documented override
+// point), never in @core / @layouts. Everything else stays the template's.
+@forward "@core-scss/template/variables" with (
+  $layout-vertical-nav-width: 264px,
+  $layout-vertical-nav-collapsed-width: 80px,
+  $layout-vertical-nav-navbar-height: 64px,
+  $layout-horizontal-nav-navbar-height: 64px,
+  $vertical-nav-horizontal-spacing: 1rem,
+  $vertical-nav-horizontal-padding: 0.75rem,
+  $vertical-nav-header-padding: 1.75rem 0.5rem 0,
+  $vertical-nav-items-icon-size: 1.25rem,
+);

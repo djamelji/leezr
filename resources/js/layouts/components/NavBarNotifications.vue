@@ -120,16 +120,18 @@ const viewAll = () => {
 </script>
 
 <template>
+  <!-- R2.2 LEEZR ONE : the unread count itself (maquettes « 2 »), named for screen readers ; 9+ past nine -->
   <IconBtn
     id="notification-btn"
-    aria-label="Notifications"
+    :aria-label="hasUnseen ? `${t('notifications.title')} · ${t('appShell.unread', { n: store.badgeUnreadCount }, store.badgeUnreadCount)}` : t('notifications.title')"
   >
     <VBadge
       :model-value="hasUnseen"
       color="error"
-      dot
+      class="lz-count-badge"
+      :content="store.badgeUnreadCount > 9 ? '9+' : store.badgeUnreadCount"
       offset-x="2"
-      offset-y="3"
+      offset-y="2"
     >
       <VIcon icon="tabler-bell" />
     </VBadge>

@@ -18,6 +18,7 @@ import ModuleHistoryBanner from '@/components/app/ModuleHistoryBanner.vue' // P3
 const DefaultLayoutWithHorizontalNav = defineAsyncComponent(() => import('./components/DefaultLayoutWithHorizontalNav.vue'))
 const DefaultLayoutWithVerticalNav = defineAsyncComponent(() => import('./components/DefaultLayoutWithVerticalNav.vue'))
 const configStore = useConfigStore()
+const route = useRoute()
 
 // ℹ️ This will switch to vertical nav when define breakpoint is reached when in horizontal nav layout
 
@@ -82,21 +83,27 @@ watch([
     <AppLoadingIndicator ref="refLoadingIndicator" />
 
     <AppShellGate>
-      <span
-        id="main-content"
-        tabindex="-1"
-      />
-      <PendingInvitationsCard />
-      <ModuleHistoryBanner />
-      <RouterView v-slot="{ Component }">
-        <Suspense
-          :timeout="0"
-          @fallback="isFallbackStateActive = true"
-          @resolve="isFallbackStateActive = false"
-        >
-          <Component :is="Component" />
-        </Suspense>
-      </RouterView>
+      <!-- R2.2 LEEZR ONE : the page frame — reading width on very wide screens, full width for operational pages -->
+      <div
+        class="lz-page"
+        :class="{ 'lz-page--full': route.meta.pageWidth === 'full' }"
+      >
+        <span
+          id="main-content"
+          tabindex="-1"
+        />
+        <PendingInvitationsCard />
+        <ModuleHistoryBanner />
+        <RouterView v-slot="{ Component }">
+          <Suspense
+            :timeout="0"
+            @fallback="isFallbackStateActive = true"
+            @resolve="isFallbackStateActive = false"
+          >
+            <Component :is="Component" />
+          </Suspense>
+        </RouterView>
+      </div>
     </AppShellGate>
   </Component>
 

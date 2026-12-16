@@ -1,4 +1,6 @@
 <script setup>
+import ShellContextCard from '@/layouts/components/ShellContextCard.vue' // R2.2 LEEZR ONE
+import ShellTrail from '@/layouts/components/ShellTrail.vue'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { usePlatformNav } from '@/composables/usePlatformNav'
 import { useNavStore } from '@/core/stores/nav'
@@ -32,18 +34,30 @@ const canCustomizeTheme = computed(() => usePlatformAuthStore().hasPermission('m
   <HorizontalNavLayout :nav-items="navItems">
     <!-- 👉 navbar -->
     <template #navbar>
-      <RouterLink
-        to="/platform"
-        class="app-logo d-flex align-center gap-x-3 text-decoration-none"
-      >
-        <BrandLogo size="md" />
-      </RouterLink>
+      <div class="lz-topbar lz-topbar--horizontal">
+        <RouterLink
+          to="/platform"
+          class="app-logo lz-topbar__logo"
+          :aria-label="$t('appShell.home')"
+        >
+          <BrandLogo size="md" />
+        </RouterLink>
+        <!-- R2.2 LEEZR ONE : same composition as Company -->
+        <ShellContextCard
+          space="platform"
+          compact
+        />
+        <ShellTrail
+          class="lz-topbar__trail"
+          :items="navItems"
+          :context="$t('appShell.platformName')"
+        />
+        <VSpacer />
 
-      <VSpacer />
-
-      <NavSearchBar />
-      <NavbarGlobalWidgets />
-      <PlatformUserProfile />
+        <NavSearchBar class="lz-topbar__search" />
+        <NavbarGlobalWidgets />
+        <PlatformUserProfile />
+      </div>
     </template>
 
     <!-- 👉 Pages -->

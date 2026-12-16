@@ -22,7 +22,7 @@ import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store
 
 // ADR-820 — l'activité est dans le CHEMIN (ADR-475) : /company/workforce/time/{entries|timesheets} ; le nom de
 // route historique est conservé (liens existants), un ancien `?tab=` est réécrit en chemin.
-definePage({ name: 'company-workforce-time', meta: { module: 'workforce', anyPermission: ['workforce.timesheet_view', 'workforce.planning_view'] } })
+definePage({ name: 'company-workforce-time', meta: { pageWidth: 'full', module: 'workforce', anyPermission: ['workforce.timesheet_view', 'workforce.planning_view'] } }) // R2.2 : operational page, whole width
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()

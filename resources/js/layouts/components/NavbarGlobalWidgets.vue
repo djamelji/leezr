@@ -48,8 +48,11 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.valu
   <!-- Pointeuse : action primaire employé — toujours visible (se masque elle-même hors contexte) -->
   <WorkforceClockWidget />
 
-  <!-- Desktop/tablette large : tous les outils inline -->
-  <template v-if="mdAndUp">
+  <!-- Desktop/tablette large : tous les outils inline (R2.2 : one quiet group, separated from notifications + account) -->
+  <div
+    v-if="mdAndUp"
+    class="lz-topbar__tools"
+  >
     <NavBarI18n
       :aria-label="$t('navbar.language')"
       v-if="i18nEnabled"
@@ -62,7 +65,12 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.valu
     />
     <NavbarShortcuts />
     <NavBarSupport />
-  </template>
+  </div>
+  <span
+    v-if="mdAndUp"
+    class="lz-topbar__sep"
+    aria-hidden="true"
+  />
 
   <!-- Mobile : outils secondaires regroupés dans un menu « plus » (reste accessible, cibles ≥44px) -->
   <IconBtn
@@ -117,6 +125,6 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.valu
   </IconBtn>
 
   <!-- Notifications : prioritaires — toujours visibles -->
-  <NavBarNotifications class="me-1" />
+  <NavBarNotifications />
   <NotificationToast />
 </template>

@@ -1,0 +1,863 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// R2.2 LEEZR ONE — application shell : side navigation, top bar, phone bottom bar + « Plus » sheet, page frame.
+// Target : docs/bmad/product-completion/R2-leezr-one (maquettes accueil-*, DESIGN-SYSTEM §2-§3-§5). The shell follows
+// every Platform theme setting (light / dark / semi-dark nav, collapsed rail, horizontal, bordered skin, brand, boxed /
+// fluid, navbar blur) : its colours are theme tokens only (palette.js), the semi-dark nav simply reads the dark theme of
+// its VThemeProvider. Vuexy's @core / @layouts are untouched : proportions come from variables/_template.scss, the rest
+// is this layer. Loaded after _identity.scss.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── 0. Tokens ───────────────────────────────────────────────────────────────
+:root {
+  // page frame (maquettes : 40 px gutter at 1440, 28 px under 1280, 16 px on a phone ; boxed page 1240 aligned)
+  --lz-page-pad-inline: 2.5rem;
+  --lz-page-pad-block: 2rem;
+  --lz-page-pad-end: 4rem;
+  --lz-page-max: 100rem;          // 1600 : reading width on very wide screens (fluid) — operational pages opt out
+  --lz-page-boxed: 77.5rem;       // 1240 : the boxed setting, page box (gutters included)
+  --lz-section-gap: 2.5rem;       // between the sections of a page
+  --lz-safe-t: env(safe-area-inset-top, 0px);
+  --lz-safe-r: env(safe-area-inset-right, 0px);
+  --lz-safe-b: env(safe-area-inset-bottom, 0px);
+  --lz-safe-l: env(safe-area-inset-left, 0px);
+  --lz-topbar-h: 4rem;
+  --lz-tabbar-h: 4.25rem;         // 56 px entries + 6 px padding × 2
+  --lz-radius-nav: 10px;
+}
+
+@media (max-width: 1279.98px) {
+  :root { --lz-page-pad-inline: 1.75rem; }
+}
+
+@media (max-width: 959.98px) {
+  :root { --lz-page-pad-inline: 1.5rem; --lz-page-pad-block: 1.5rem; }
+}
+
+@media (max-width: 599.98px) {
+  :root { --lz-page-pad-inline: 1rem; --lz-page-pad-block: 1.25rem; --lz-page-pad-end: 2rem; --lz-topbar-h: 3.75rem; }
+}
+
+// navigation tokens, declared on each theme scope (the app root, and the VThemeProvider of a semi-dark nav — which is
+// the OPPOSITE theme : dark nav in light mode, light nav in dark mode) : the nearest theme wins by inheritance.
+// Light : tinted active + brand ink (maquette accueil-nav-claire). Dark : a neutral active step on the panel and the
+// panel's ink (maquettes accueil-light / -dark : #44475B active, #3B3F54 hover on #2F3349).
+.v-theme--light {
+  --lz-nav-text: rgb(var(--v-theme-on-surface));
+  --lz-nav-muted: rgb(var(--v-theme-muted));
+  --lz-nav-hover: rgb(var(--v-theme-inset));
+  --lz-nav-card: rgb(var(--v-theme-inset));
+  --lz-nav-line: rgb(var(--v-theme-line));
+  --lz-nav-active: rgb(var(--v-theme-brand-tint));
+  --lz-nav-active-text: rgb(var(--v-theme-primary-on-tint));
+  --lz-nav-mono: rgb(var(--v-theme-primary));
+  --lz-nav-on-mono: rgb(var(--v-theme-on-primary));
+  --lz-nav-focus: rgb(var(--v-theme-primary));
+}
+
+.v-theme--dark {
+  --lz-nav-text: rgb(var(--v-theme-on-surface));
+  --lz-nav-muted: rgb(var(--v-theme-muted));
+  --lz-nav-hover: color-mix(in srgb, rgb(var(--v-theme-surface)) 93%, rgb(var(--v-theme-on-surface)));
+  --lz-nav-card: color-mix(in srgb, rgb(var(--v-theme-surface)) 94%, rgb(var(--v-theme-on-surface)));
+  --lz-nav-line: rgb(var(--v-theme-line));
+  --lz-nav-active: color-mix(in srgb, rgb(var(--v-theme-surface)) 88%, rgb(var(--v-theme-on-surface)));
+  --lz-nav-active-text: rgb(var(--v-theme-on-surface));
+  --lz-nav-mono: rgb(var(--v-theme-primary));
+  --lz-nav-on-mono: rgb(var(--v-theme-on-primary));
+  --lz-nav-focus: rgb(var(--v-theme-primary));
+}
+
+// ── 1. Side navigation ──────────────────────────────────────────────────────
+.layout-nav-type-vertical .layout-vertical-nav {
+  background-color: rgb(var(--v-theme-surface));
+  color: var(--lz-nav-text);
+  border-inline-end: 1px solid var(--lz-nav-line);
+  padding-block-end: max(1.25rem, var(--lz-safe-b));
+
+  .nav-header {
+    margin: 0;
+    padding: 1.75rem 1rem 0;
+    min-block-size: auto;
+  }
+
+  .vertical-nav-items-shadow { display: none; } // the hairline header needs no fade
+
+  // entries : one column, 2 px apart, 44 px targets ; the hub (Réglages) sits at the foot
+  .nav-items {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 1rem;
+  }
+
+  .nav-link,
+  .nav-group {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+
+  .nav-link:has(.lz-nav-hub) {
+    margin-block-start: auto;
+    padding-block-start: 1rem;
+  }
+
+  .nav-link > a,
+  .nav-group > .nav-group-label {
+    gap: 0.75rem;
+    min-block-size: 2.75rem;
+    block-size: auto;
+    margin: 0 !important;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--lz-radius-nav);
+    color: var(--lz-nav-text);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    transition: background-color 0.15s ease-out, color 0.15s ease-out;
+
+    // Vuexy's state overlays (::before / ::after) would add a second, alpha hover on top of ours
+    &::before,
+    &::after { display: none !important; }
+
+    .nav-item-icon {
+      margin: 0 !important;
+      font-size: 1.25rem;
+      color: inherit;
+    }
+
+    &:hover { background: var(--lz-nav-hover); }
+
+    &:focus-visible {
+      outline: 2px solid var(--lz-nav-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .nav-group.active > .nav-group-label,
+  .nav-group.open > .nav-group-label {
+    background: transparent;
+    color: var(--lz-nav-text);
+    font-weight: 600;
+
+    &:hover { background: var(--lz-nav-hover); }
+  }
+
+  // a group's pages : their text column aligned under the group's label, no second icon size
+  .nav-group-children {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-block: 2px;
+
+    .nav-link > a {
+      min-block-size: 2.5rem;
+      padding-inline-start: 2.75rem;
+      font-size: 0.875rem;
+
+      .nav-item-icon { display: none; }
+    }
+  }
+
+  .nav-group-arrow {
+    margin-inline-start: auto;
+    color: var(--lz-nav-muted);
+    font-size: 1.125rem;
+  }
+
+  // badges (« À décider » count, e-mail) : a quiet count, brand-tinted
+  .nav-item-badge {
+    margin-inline-start: auto;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+  }
+
+  // Platform groups : sentence-case captions, muted ink (12 px step)
+  .nav-section-title {
+    margin: 1.25rem 0 0.25rem !important;
+    padding: 0 0.75rem;
+    block-size: auto;
+
+    .title-text {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      line-height: 1.125rem;
+      text-transform: none;
+      color: var(--lz-nav-muted);
+    }
+  }
+
+  .nav-items > .nav-section-title:first-child { margin-block-start: 0 !important; }
+}
+
+// current page : tint + its ink (MF-DS rule, maquettes) — the R2.1 identity rule, now with the nav tokens (dark nav :
+// neutral active, maquettes accueil-light / -dark)
+html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-link > a.router-link-active,
+html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-link > a.router-link-exact-active {
+  background: var(--lz-nav-active) !important;
+  color: var(--lz-nav-active-text) !important;
+  font-weight: 600;
+
+  i,
+  .nav-item-icon,
+  .nav-item-title { color: var(--lz-nav-active-text) !important; }
+}
+
+// head : the wordmark on the text column of the entries (24 px from the edge), the collapse toggle at the end
+.lz-nav-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  inline-size: 100%;
+  padding-inline-start: 0.5rem;
+
+  .lz-nav-head__brand {
+    display: inline-flex;
+    margin-inline-end: auto;
+    border-radius: 6px;
+    text-decoration: none;
+
+    &:focus-visible { outline: 2px solid var(--lz-nav-focus); outline-offset: 4px; }
+  }
+
+  .lz-nav-head__action { color: var(--lz-nav-muted); }
+}
+
+// context card (company / role / switch ; platform space)
+.lz-ctx {
+  padding: 1.5rem 1rem 1.25rem;
+}
+
+.lz-ctx__card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 3.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--lz-nav-card);
+  box-shadow: inset 0 0 0 1px var(--lz-nav-line);
+  color: var(--lz-nav-text);
+  font: inherit;
+  text-align: start;
+}
+
+.lz-ctx__card--action {
+  cursor: pointer;
+  transition: background-color 0.15s ease-out;
+
+  &:hover { background: var(--lz-nav-hover); }
+  &:focus-visible { outline: 2px solid var(--lz-nav-focus); outline-offset: 2px; }
+}
+
+.lz-ctx__mono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 999px;
+  background: var(--lz-nav-mono);
+  color: var(--lz-nav-on-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.lz-ctx__mono--list {
+  inline-size: 2rem;
+  block-size: 2rem;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+}
+
+.lz-ctx__text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.lz-ctx__name {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lz-ctx__detail {
+  overflow: hidden;
+  color: var(--lz-nav-muted);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lz-ctx__chevron {
+  margin-inline-start: auto;
+  color: var(--lz-nav-muted);
+}
+
+// compact context (horizontal top bar) : the monogram pill
+.lz-ctx--compact {
+  padding: 0;
+
+  .lz-ctx__card {
+    min-block-size: 2.25rem;
+    inline-size: auto;
+    padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+    border-radius: 999px;
+  }
+
+  .lz-ctx__mono { inline-size: 1.75rem; block-size: 1.75rem; font-size: 0.75rem; }
+  .lz-ctx__text { display: none; }
+}
+
+// collapsed rail (80 px, `nav_collapsed`) : icons only, centred ; the context becomes its monogram ; the hub stays at
+// the foot ; the rail opens on hover (template behaviour, labels come back)
+.layout-vertical-nav-collapsed .layout-vertical-nav:not(.hovered) {
+  .nav-header { padding-inline: 0.75rem; }
+
+  .lz-nav-head {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .lz-nav-head__action { display: none; }
+
+  .lz-ctx { padding-inline: 1rem; }
+
+  .lz-ctx__card {
+    justify-content: center;
+    padding: 0.375rem;
+    min-block-size: 3rem;
+  }
+
+  .lz-ctx__text,
+  .lz-ctx__chevron { display: none; }
+
+  .nav-link > a,
+  .nav-group > .nav-group-label {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .nav-item-badge {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+  }
+}
+
+// ── 2. Overlay breakpoint (themeConfig : md, maquette 1024 keeps the full rail) ─────────────────────────────────
+// @layouts compiles its drawer media queries at 1280 : between 960 and 1279 the rail is laid out here, in place.
+@media (min-width: 960px) and (max-width: 1279.98px) {
+  .layout-wrapper.layout-nav-type-vertical {
+    .layout-vertical-nav:not(.visible) { transform: none; }
+    .layout-content-wrapper { padding-inline-start: 264px; }
+
+    &.layout-vertical-nav-collapsed .layout-content-wrapper { padding-inline-start: 80px; }
+  }
+}
+
+// ── 3. Top bar ──────────────────────────────────────────────────────────────
+// One opaque 64 px row across the content area, a hairline below ; part of the page, not a floating card. The navbar
+// blur setting stays honoured (translucent panel + blur).
+.layout-wrapper.layout-nav-type-vertical .layout-navbar,
+.layout-wrapper.layout-nav-type-horizontal .layout-navbar {
+  padding: 0 !important;
+  margin: 0;
+  max-inline-size: none !important;
+  background: rgb(var(--v-theme-surface));
+  border-block-end: 1px solid var(--lz-hairline);
+  box-shadow: none !important;
+
+  .navbar-content-container {
+    block-size: calc(var(--lz-topbar-h) + var(--lz-safe-t)) !important;
+    max-inline-size: none !important;
+    margin: 0 !important;
+    padding-block-start: var(--lz-safe-t);
+    padding-inline: max(var(--lz-page-pad-inline), var(--lz-safe-l)) max(var(--lz-page-pad-inline), var(--lz-safe-r)) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+
+  &.navbar-blur {
+    background: rgba(var(--v-theme-surface), 0.82);
+    backdrop-filter: blur(12px);
+  }
+}
+
+// Vuexy's floating navbar adds a blurred band above the bar : the bar is opaque and attached now
+.layout-wrapper.layout-nav-type-vertical .layout-navbar.navbar-blur::before { display: none; }
+
+.lz-topbar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  block-size: 100%;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.lz-topbar__menu { display: none !important; }
+.lz-topbar__brand { display: none; text-decoration: none; border-radius: 6px; }
+.lz-topbar__trail { display: none; min-inline-size: 0; }
+
+.lz-topbar__logo {
+  display: inline-flex;
+  margin-inline-end: 0.75rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.lz-topbar :is(.lz-topbar__brand, .lz-topbar__logo):focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 4px; }
+
+@media (min-width: 960px) {
+  .lz-topbar__trail { display: block; }
+  .lz-topbar--horizontal .lz-topbar__trail { margin-inline-start: 0.75rem; }
+}
+
+@media (min-width: 600px) and (max-width: 959.98px) {
+  .lz-topbar__menu { display: inline-flex !important; margin-inline-start: -0.5rem; }
+}
+
+@media (max-width: 959.98px) {
+  .lz-topbar__brand { display: inline-flex; margin-inline-end: 0.5rem; }
+}
+
+.lz-trail ol {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  color: rgb(var(--v-theme-muted));
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.lz-trail li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lz-trail li + li::before {
+  content: "/";
+  margin-inline-end: 0.5rem;
+}
+
+.lz-trail [aria-current="page"] {
+  flex: none;
+  color: rgb(var(--v-theme-on-surface));
+  font-weight: 500;
+}
+
+// global search : a field's shape (maquettes : 340 × 42, inset surface, ⌘ K) ; an icon under 960
+.lz-search-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  inline-size: clamp(13.75rem, 24vw, 21.25rem);
+  block-size: 2.625rem;
+  margin-inline-end: 0.5rem;
+  padding-inline: 0.75rem;
+  border: 0;
+  border-radius: var(--lz-radius-nav);
+  background: rgb(var(--v-theme-inset));
+  box-shadow: inset 0 0 0 1px rgb(var(--v-theme-line));
+  color: rgb(var(--v-theme-muted));
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: start;
+  transition: box-shadow 0.15s ease-out;
+
+  &:hover { box-shadow: inset 0 0 0 1px rgb(var(--v-theme-muted)); }
+  &:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
+
+  .v-icon { color: rgb(var(--v-theme-on-surface)); }
+}
+
+.lz-search-trigger__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lz-search-trigger__kbd {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0 0.375rem;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgb(var(--v-theme-line));
+  color: rgb(var(--v-theme-muted));
+  font-family: inherit;
+  font-size: 0.75rem;
+  line-height: 1.125rem;
+}
+
+@media (max-width: 959.98px) {
+  .lz-search-trigger {
+    justify-content: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+
+    &:hover { background: rgb(var(--v-theme-inset)); box-shadow: none; }
+  }
+
+  .lz-search-trigger__text,
+  .lz-search-trigger__kbd { display: none; }
+}
+
+// transverse tools (language, theme, shortcuts, help) : one quiet group, then a hairline, then notifications + account
+.lz-topbar__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.lz-topbar__sep {
+  flex: none;
+  inline-size: 1px;
+  block-size: 1.5rem;
+  margin-inline: 0.5rem;
+  background: rgb(var(--v-theme-line));
+}
+
+.lz-topbar .v-btn--icon {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+// unread count on the bell (maquettes) : 18 px pip ringed by the bar's surface
+.lz-count-badge .v-badge__badge {
+  min-inline-size: 1.125rem;
+  block-size: 1.125rem;
+  padding-inline: 0.3125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: 0 0 0 2px rgb(var(--v-theme-surface));
+}
+
+// account : the person's initials on the brand tint
+.lz-account {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: 0.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
+}
+
+.lz-account__avatar {
+  background: rgb(var(--v-theme-brand-tint));
+  box-shadow: inset 0 0 0 1px rgb(var(--v-theme-line));
+  color: rgb(var(--v-theme-primary-on-tint));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+// ── 4. Horizontal layout (`layout: horizontal`) ─────────────────────────────
+.layout-wrapper.layout-nav-type-horizontal {
+  .layout-navbar-and-nav-container {
+    background: rgb(var(--v-theme-surface));
+    box-shadow: none !important;
+    border-block-end: 1px solid var(--lz-hairline);
+  }
+
+  .layout-navbar { border-block-end: 1px solid var(--lz-hairline); }
+
+  .layout-horizontal-nav {
+    padding-inline: var(--lz-page-pad-inline);
+    background: rgb(var(--v-theme-surface));
+    box-shadow: none !important;
+    border: 0 !important;
+
+    .nav-items {
+      gap: 0.25rem;
+      padding-block: 0.5rem;
+    }
+
+    .nav-link > a,
+    .nav-group > .popper-triggerer .nav-group-label,
+    .nav-group > .nav-group-label {
+      gap: 0.5rem;
+      min-block-size: 2.5rem;
+      padding: 0 0.875rem;
+      border-radius: var(--lz-radius-nav);
+      color: var(--lz-nav-text);
+      font-size: 0.9375rem;
+      font-weight: 500;
+
+      &::before,
+      &::after { display: none !important; }
+
+      &:hover { background: var(--lz-nav-hover); }
+      &:focus-visible { outline: 2px solid var(--lz-nav-focus); outline-offset: -2px; }
+
+      .nav-item-icon { margin: 0 !important; font-size: 1.25rem; }
+    }
+
+    .nav-link > a.router-link-active,
+    .nav-link > a.router-link-exact-active,
+    .nav-group.active > .popper-triggerer .nav-group-label {
+      background: var(--lz-nav-active) !important;
+      box-shadow: none !important;
+      color: var(--lz-nav-active-text) !important;
+      font-weight: 600;
+
+      i,
+      .nav-item-icon { color: var(--lz-nav-active-text) !important; }
+    }
+  }
+}
+
+// ── 5. Phone : bottom bar + « Plus » sheet (< 600 px) ───────────────────────
+.lz-tabbar { display: none; }
+
+@media (max-width: 599.98px) {
+  .lz-tabbar {
+    position: fixed;
+    z-index: 1004; // above the page and the rail's scrim, below dialogs / menus (Vuetify overlays : 2000+)
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 2px;
+    inset-block-end: 0;
+    inset-inline: 0;
+    padding-block: 0.375rem max(0.375rem, var(--lz-safe-b));
+    padding-inline: max(0.375rem, var(--lz-safe-l)) max(0.375rem, var(--lz-safe-r));
+    background: rgb(var(--v-theme-surface));
+    box-shadow: 0 -1px 0 var(--lz-nav-line);
+  }
+
+  .lz-tabbar__item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    min-block-size: 3.5rem;
+    min-inline-size: 0;
+    padding: 0.25rem 0.125rem;
+    border: 0;
+    border-radius: var(--lz-radius-nav);
+    background: none;
+    color: var(--lz-nav-text);
+    cursor: pointer;
+    font: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:active { background: var(--lz-nav-hover); }
+    &:focus-visible { outline: 2px solid var(--lz-nav-focus); outline-offset: -2px; }
+  }
+
+  .lz-tabbar__item--active {
+    background: var(--lz-nav-active);
+    color: var(--lz-nav-active-text);
+
+    .lz-tabbar__label { font-weight: 600; }
+  }
+
+  .lz-tabbar__label {
+    display: -webkit-box;
+    overflow: hidden;
+    max-inline-size: 100%;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 0.875rem;
+    text-align: center;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  // the page and the footer end above the bar ; a focused element is never hidden under it
+  .layout-wrapper:has(.lz-tabbar) .layout-content-wrapper {
+    padding-block-end: calc(var(--lz-tabbar-h) + var(--lz-safe-b));
+  }
+
+  html:has(.lz-tabbar) {
+    scroll-padding-block-end: calc(var(--lz-tabbar-h) + var(--lz-safe-b) + 0.5rem);
+  }
+
+  // the drawer is not used on a phone (bar + sheet) ; the rail stays reachable from the tablet hamburger
+  .lz-topbar__menu { display: none !important; }
+}
+
+.lz-tabbar__badge {
+  position: absolute;
+  inset-block-start: 0.25rem;
+  inset-inline-start: calc(50% + 0.375rem);
+  min-inline-size: 1.125rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.lz-tabbar__badge--inline {
+  position: static;
+  margin-inline-start: auto;
+}
+
+.lz-sheet-wrap {
+  border-radius: 20px 20px 0 0 !important;
+  overflow: hidden;
+}
+
+.lz-sheet {
+  max-block-size: 85dvh;
+  overflow-y: auto;
+  padding-block: 0.75rem max(1.25rem, var(--lz-safe-b));
+  padding-inline: max(1rem, var(--lz-safe-l)) max(1rem, var(--lz-safe-r));
+  background: rgb(var(--v-theme-surface));
+  color: var(--lz-nav-text);
+  overscroll-behavior: contain;
+
+  .lz-ctx { padding: 0 0 0.75rem; }
+}
+
+.lz-sheet__grab {
+  display: block;
+  inline-size: 2.5rem;
+  block-size: 4px;
+  margin: 0 auto 0.75rem;
+  border-radius: 2px;
+  background: var(--lz-nav-line);
+}
+
+.lz-sheet__list,
+.lz-sheet__sub {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lz-sheet__sub { padding-inline-start: 2rem; }
+
+.lz-sheet__link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--lz-radius-nav);
+  color: var(--lz-nav-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover { background: var(--lz-nav-hover); }
+  &:focus-visible { outline: 2px solid var(--lz-nav-focus); outline-offset: -2px; }
+
+  &[aria-current="page"] {
+    background: var(--lz-nav-active);
+    color: var(--lz-nav-active-text);
+    font-weight: 600;
+  }
+}
+
+.lz-sheet__group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-block-size: 2.5rem;
+  padding-inline: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.lz-sheet__heading {
+  padding: 0.75rem 0.75rem 0.25rem;
+  color: var(--lz-nav-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+// ── 6. Page frame ───────────────────────────────────────────────────────────
+// One gutter for the bar and the page (their text columns align), no nested card padding added by the shell. Reading
+// pages stop at --lz-page-max on very wide screens (2560 : no table stretched to 2200 px) ; operational pages
+// (planning, cockpits : route meta `pageWidth: 'full'`) use the whole width. Boxed (Platform setting) = the page box of
+// the maquettes, 1240 aligned on the navigation side.
+.layout-wrapper .layout-page-content {
+  padding-block: var(--lz-page-pad-block) var(--lz-page-pad-end) !important;
+  padding-inline: max(var(--lz-page-pad-inline), var(--lz-safe-l)) max(var(--lz-page-pad-inline), var(--lz-safe-r)) !important;
+}
+
+.lz-page {
+  max-inline-size: var(--lz-page-max);
+}
+
+.lz-page--full {
+  max-inline-size: none;
+}
+
+.layout-wrapper.layout-content-width-boxed {
+  .layout-page-content,
+  .layout-footer {
+    max-inline-size: none !important;
+    margin-inline: 0 !important;
+  }
+
+  .lz-page {
+    max-inline-size: calc(var(--lz-page-boxed) - 2 * var(--lz-page-pad-inline));
+  }
+}
+
+.layout-wrapper .layout-footer {
+  padding-inline: var(--lz-page-pad-inline) !important;
+}
+
+// canonical page header : 32 px to the content (maquettes), sections 40 px apart
+.app-page-header { margin-block-end: 2rem; }
+
+// ── 7. Motion / forced colours ──────────────────────────────────────────────
+@media (prefers-reduced-motion: reduce) {
+  .layout-vertical-nav .nav-link > a,
+  .layout-vertical-nav .nav-group > .nav-group-label,
+  .lz-ctx__card,
+  .lz-search-trigger {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .layout-vertical-nav .nav-link > a[aria-current="page"],
+  .lz-tabbar__item[aria-current="page"],
+  .lz-sheet__link[aria-current="page"] {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}

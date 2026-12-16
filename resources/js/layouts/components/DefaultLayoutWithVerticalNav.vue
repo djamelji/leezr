@@ -6,6 +6,10 @@ import Footer from '@/layouts/components/Footer.vue'
 import NavbarGlobalWidgets from '@/layouts/components/NavbarGlobalWidgets.vue'
 import UserProfile from '@/layouts/components/UserProfile.vue'
 import CompanySearchBar from '@/layouts/components/CompanySearchBar.vue' // ADR-935
+import ShellBottomBar from '@/layouts/components/ShellBottomBar.vue' // R2.2 LEEZR ONE
+import ShellContextCard from '@/layouts/components/ShellContextCard.vue'
+import ShellNavHeader from '@/layouts/components/ShellNavHeader.vue'
+import ShellTrail from '@/layouts/components/ShellTrail.vue'
 import { useAuthStore } from '@/core/stores/auth'
 
 // @layouts plugin
@@ -79,28 +83,52 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 <template>
   <VerticalNavLayout :nav-items="effectiveNavItems">
-    <!-- navbar -->
+    <!-- R2.2 LEEZR ONE : wordmark on the menu's text column + collapse toggle, then the context (company, role, switch) -->
+    <template #vertical-nav-header>
+      <ShellNavHeader />
+    </template>
+    <template #before-vertical-nav-items>
+      <ShellContextCard
+        v-if="navStore.companyLoaded"
+        space="company"
+      />
+    </template>
+
+    <!-- navbar : context trail · search · tools · notifications · account (one 64 px row, opaque, hairline) -->
     <template #navbar="{ toggleVerticalOverlayNavActive }">
-      <div class="d-flex h-100 align-center">
+      <div class="lz-topbar">
         <IconBtn
           id="vertical-nav-toggle-btn"
-          class="ms-n3 d-lg-none"
-          aria-label="Ouvrir la navigation"
+          class="lz-topbar__menu"
+          :aria-label="$t('appShell.openNav')"
           @click="openDrawerA11y(toggleVerticalOverlayNavActive)"
         >
           <VIcon
-            size="26"
+            size="24"
             icon="tabler-menu-2"
           />
         </IconBtn>
+        <RouterLink
+          to="/"
+          class="lz-topbar__brand"
+          :aria-label="$t('appShell.home')"
+        >
+          <BrandLogo size="md" />
+        </RouterLink>
+
+        <ShellTrail
+          class="lz-topbar__trail"
+          :items="effectiveNavItems"
+          :context="authStore.currentCompany?.name || ''"
+        />
+
+        <VSpacer />
 
         <!-- ADR-935 : global search (rights read by the server ; not while the company is suspended) -->
         <CompanySearchBar
           v-if="navStore.companyLoaded && !authStore.isCompanySuspended"
-          class="ms-lg-n3"
+          class="lz-topbar__search"
         />
-
-        <VSpacer />
 
         <NavbarGlobalWidgets />
         <UserProfile />
@@ -110,6 +138,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     <!-- Pages -->
     <slot />
 
+    <!-- R2.2 : phone navigation (bottom bar + « Plus » sheet), same entries as the menu -->
+    <ShellBottomBar
+      :items="effectiveNavItems"
+      space="company"
+    />
+
     <!-- Footer -->
     <template #footer>
       <Footer />
@@ -117,25 +151,3 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
   </VerticalNavLayout>
 </template>
-
-<style lang="scss">
-// Center BrandLogo in vertical nav header
-.layout-vertical-nav .nav-header .app-title-wrapper {
-  flex: 1;
-  display: flex;
-  justify-content: center;
-  margin-inline-end: 0;
-}
-
-// Smooth size transition for collapsed state
-.layout-vertical-nav .brand-logo {
-  transition: font-size 0.25s ease-in-out;
-}
-
-// Collapsed state: shrink font to fit 80px width
-.layout-vertical-nav-collapsed .layout-vertical-nav:not(.hovered) {
-  .brand-logo {
-    font-size: 14px !important;
-  }
-}
-</style>
