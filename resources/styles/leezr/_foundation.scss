@@ -139,7 +139,7 @@ body,
 }
 
 :root .lz-hero--workspace :focus-visible {
-  outline-color: #fff;
+  outline-color: #fff !important; // R2.2 : the generic ring rule above is more specific (its :is() list) — the band keeps white
 }
 
 // R2.1 : interactive states keep 4.5 : 1 — a hovered text link and a hovered muted (`secondary`) button read on the

@@ -66,7 +66,7 @@
 .v-theme--dark {
   // nav-config-3 (dark) : #2F3349 rail, #414459 card and active pill, white labels, lilac current page and avatar
   --lz-nav-text: color-mix(in srgb, #FFFFFF 92%, rgb(var(--v-theme-surface)));
-  --lz-nav-muted: rgb(var(--v-theme-muted));
+  --lz-nav-muted: color-mix(in srgb, #FFFFFF 74%, rgb(var(--v-theme-surface))); // >= 4.5 : 1 on the card (#414459)
   --lz-nav-hover: color-mix(in srgb, rgb(var(--v-theme-surface)) 94%, #FFFFFF);
   --lz-nav-card: color-mix(in srgb, rgb(var(--v-theme-surface)) 90%, #FFFFFF);
   --lz-nav-line: rgb(var(--v-theme-line));
@@ -233,6 +233,9 @@
 
   .nav-items > .nav-section-title:first-child { margin-block-start: 0 !important; }
 }
+
+// the rail's scrollbar thumb takes the focus when the rail scrolls : the nav's ink ring
+.layout-vertical-nav .ps__thumb-y:focus-visible { outline: 2px solid var(--lz-nav-text); outline-offset: 1px; }
 
 // current page : tint + its ink (MF-DS rule, maquettes) — the R2.1 identity rule, now with the nav tokens (dark nav :
 // neutral active, maquettes accueil-light / -dark)
@@ -405,16 +408,9 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
   }
 }
 
-// ── 2. Overlay breakpoint (themeConfig : md, maquette 1024 keeps the full rail) ─────────────────────────────────
-// @layouts compiles its drawer media queries at 1280 : between 960 and 1279 the rail is laid out here, in place.
-@media (min-width: 960px) and (max-width: 1279.98px) {
-  .layout-wrapper.layout-nav-type-vertical {
-    .layout-vertical-nav:not(.visible) { transform: none; }
-    .layout-content-wrapper { padding-inline-start: var(--lz-rail-w); }
-
-    &.layout-vertical-nav-collapsed .layout-content-wrapper { padding-inline-start: 80px; }
-  }
-}
+// ── 2. Overlay breakpoint ───────────────────────────────────────────────────
+// The template's (themeConfig lg) : the 302 px rail from 1280 ; below, the drawer behind the menu button (a 1024
+// laptop keeps its full content width) ; under 600 the bottom bar + « Plus » sheet.
 
 // ── 3. Top bar ──────────────────────────────────────────────────────────────
 // One opaque 64 px row across the content area, a hairline below ; part of the page, not a floating card. The navbar
@@ -479,11 +475,11 @@ body .layout-wrapper.layout-nav-type-vertical.layout-navbar-sticky .layout-page-
   .lz-topbar--horizontal .lz-topbar__trail { margin-inline-start: 0.75rem; }
 }
 
-@media (min-width: 600px) and (max-width: 959.98px) {
+@media (min-width: 600px) and (max-width: 1279.98px) {
   .lz-topbar__menu { display: inline-flex !important; margin-inline-start: -0.5rem; }
 }
 
-@media (max-width: 959.98px) {
+@media (max-width: 1279.98px) {
   .lz-topbar__brand { display: inline-flex; margin-inline-end: 0.5rem; }
 }
 
