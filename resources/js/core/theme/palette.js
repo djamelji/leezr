@@ -99,9 +99,28 @@ export const STATUS_KEYS = ['success', 'info', 'warning', 'error']
  * (4.5 : 1) — which also makes the content on a filled status (buttons, badges) readable, and the muted backgrounds
  * (derived by opacity) follow. Light deepens, dark lightens ; a hue already compliant is untouched.
  */
-export function statusColor(color, surface, scheme = 'legacy') {
-  return scheme === 'accessible' ? ensureContrast(color, surface, 4.5) : color.toUpperCase()
+export function statusColor(color, surface, scheme = 'legacy', background = surface) {
+  if (scheme !== 'accessible')
+    return color.toUpperCase()
+
+  // read where the colour really sits : the page canvas, the panel, and its own tonal tint (chips, alerts, avatars —
+  // the status at ~16 % over the panel). The first nuance that passes on all three, from the shipped one.
+  const grounds = c => [surface, background, mix(c, surface, 1 - TONAL_OPACITY)]
+  const passes = c => grounds(c).every(g => contrast(c, g) >= 4.5)
+  if (passes(color.toUpperCase()))
+    return color.toUpperCase()
+  const towards = luminance(surface) < 0.5 ? '#FFFFFF' : '#000000'
+  for (let t = 0.02; t <= 1; t += 0.02) {
+    const c = mix(color, towards, t)
+    if (passes(c))
+      return c
+  }
+
+  return towards
 }
+
+/** The opacity of the tonal variants (Vuexy chips, alerts, avatars) : the status colour over the panel */
+const TONAL_OPACITY = 0.16
 
 export function buildPalette(mode, brand, overrides = {}, { status = 'legacy' } = {}) {
   const b = isHex(brand) ? brand.toUpperCase() : LEEZR_BRAND
@@ -127,10 +146,10 @@ export function buildPalette(mode, brand, overrides = {}, { status = 'legacy' } 
     'on-surface': text,
     contrast: contrastPanel,
     'on-contrast': onColor(contrastPanel, text),
-    ...Object.fromEntries(STATUS_KEYS.map(k => [k, o[k] ?? statusColor(base[k], surface, status)])),
+    ...Object.fromEntries(STATUS_KEYS.map(k => [k, o[k] ?? statusColor(base[k], surface, status, background)])),
     // the content on a filled status : the shipped white in legacy (always written back, so leaving the proposal
     // restores it), the readable one when the colours move
-    ...Object.fromEntries(STATUS_KEYS.map(k => [`on-${k}`, status === 'accessible' ? onColor(o[k] ?? statusColor(base[k], surface, status)) : '#FFFFFF'])),
+    ...Object.fromEntries(STATUS_KEYS.map(k => [`on-${k}`, status === 'accessible' ? onColor(o[k] ?? statusColor(base[k], surface, status, background)) : '#FFFFFF'])),
     border: o.border ?? text,
   }
 }

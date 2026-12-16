@@ -1,0 +1,1206 @@
+{
+ "all": [
+  {
+   "page": "/home",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-error",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.254,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/home",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-error v-avatar--density-default",
+   "status": "error",
+   "role": "icon",
+   "ratio": 3.279,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-error v-avatar--density-default",
+   "status": "error",
+   "role": "icon",
+   "ratio": 3.279,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-alert",
+   "cls": "v-alert v-theme--light text-info v-alert--density-compact v-",
+   "status": "info",
+   "role": "text",
+   "ratio": 2.2,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-btn",
+   "cls": "v-btn v-theme--light text-info v-btn--density-default v-btn-",
+   "status": "info",
+   "role": "text",
+   "ratio": 2.2,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-btn",
+   "cls": "v-btn v-btn--icon v-theme--light v-btn--density-default v-bt",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.2,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-success v-avatar--density-defau",
+   "status": "success",
+   "role": "icon",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "text-body-2 font-weight-medium text-warning",
+   "status": "warning",
+   "role": "text",
+   "ratio": 1.912,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-btn",
+   "cls": "v-btn v-btn--elevated v-theme--light bg-success v-btn--densi",
+   "status": "success",
+   "role": "label-on-fill",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-sun v-icon notranslate v-theme--light text-info",
+   "status": "info",
+   "role": "graphic",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-success v-avatar--density-defau",
+   "status": "success",
+   "role": "icon",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-success v-avatar--density-defau",
+   "status": "success",
+   "role": "icon",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-circle-check v-icon notranslate v-theme--light text-s",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-clock-exclamation v-icon notranslate v-theme--light t",
+   "status": "warning",
+   "role": "graphic",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-alert-triangle v-icon notranslate v-theme--light text",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.279,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-user-exclamation v-icon notranslate v-theme--light te",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.279,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-warning v-chip--den",
+   "status": "warning",
+   "role": "text",
+   "ratio": 2.04,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-error v-chip--densi",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-warning v-chip--den",
+   "status": "warning",
+   "role": "text",
+   "ratio": 2.04,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-error v-chip--densi",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-heart-filled v-icon notranslate v-theme--light text-e",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.072,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/people",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-error",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.254,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/people",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/people",
+   "kind": "v-alert",
+   "cls": "v-alert v-theme--light text-info v-alert--density-compact v-",
+   "status": "info",
+   "role": "text",
+   "ratio": 2.348,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/people",
+   "kind": "text",
+   "cls": "tabler-heart-filled v-icon notranslate v-theme--light text-e",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.072,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-error",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.254,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "text",
+   "cls": "text-h6 text-error",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-btn",
+   "cls": "v-btn v-theme--light text-error v-btn--density-default v-btn",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "text",
+   "cls": "tabler-heart-filled v-icon notranslate v-theme--light text-e",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.072,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/members",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-error",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.254,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/members",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/members",
+   "kind": "v-alert",
+   "cls": "v-alert v-theme--light text-info v-alert--density-compact v-",
+   "status": "info",
+   "role": "text",
+   "ratio": 2.348,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/members",
+   "kind": "text",
+   "cls": "tabler-heart-filled v-icon notranslate v-theme--light text-e",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.072,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/modules",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-error",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.254,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/modules",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/modules",
+   "kind": "text",
+   "cls": "lz27-board__figure text-warning",
+   "status": "warning",
+   "role": "text",
+   "ratio": 1.912,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/modules",
+   "kind": "text",
+   "cls": "tabler-check v-icon notranslate v-theme--light text-success ",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/modules",
+   "kind": "text",
+   "cls": "tabler-heart-filled v-icon notranslate v-theme--light text-e",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.072,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/notifications",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-error",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.254,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/notifications",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/notifications",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-error v-chip--densi",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/notifications",
+   "kind": "text",
+   "cls": "tabler-heart-filled v-icon notranslate v-theme--light text-e",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.072,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/settings",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-error",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.254,
+   "need": 3,
+   "pass": true
+  },
+  {
+   "page": "/company/settings",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/settings",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/settings",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-warning v-chip--den",
+   "status": "warning",
+   "role": "text",
+   "ratio": 2.04,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/settings",
+   "kind": "text",
+   "cls": "tabler-heart-filled v-icon notranslate v-theme--light text-e",
+   "status": "error",
+   "role": "graphic",
+   "ratio": 3.072,
+   "need": 3,
+   "pass": true
+  }
+ ],
+ "fails": [
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "text-body-2 font-weight-medium text-warning",
+   "status": "warning",
+   "role": "text",
+   "ratio": 1.912,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/modules",
+   "kind": "text",
+   "cls": "lz27-board__figure text-warning",
+   "status": "warning",
+   "role": "text",
+   "ratio": 1.912,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-clock-exclamation v-icon notranslate v-theme--light t",
+   "status": "warning",
+   "role": "graphic",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-warning v-chip--den",
+   "status": "warning",
+   "role": "text",
+   "ratio": 2.04,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-warning v-chip--den",
+   "status": "warning",
+   "role": "text",
+   "ratio": 2.04,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-warning v-avatar--density-defau",
+   "status": "warning",
+   "role": "icon",
+   "ratio": 2.04,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/settings",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-warning v-chip--den",
+   "status": "warning",
+   "role": "text",
+   "ratio": 2.04,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/people",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/members",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/modules",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/notifications",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/settings",
+   "kind": "v-badge",
+   "cls": "v-badge__badge v-theme--light bg-success",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.196,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-alert",
+   "cls": "v-alert v-theme--light text-info v-alert--density-compact v-",
+   "status": "info",
+   "role": "text",
+   "ratio": 2.2,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-btn",
+   "cls": "v-btn v-theme--light text-info v-btn--density-default v-btn-",
+   "status": "info",
+   "role": "text",
+   "ratio": 2.2,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-btn",
+   "cls": "v-btn v-btn--icon v-theme--light v-btn--density-default v-bt",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.2,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-success v-avatar--density-defau",
+   "status": "success",
+   "role": "icon",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-btn",
+   "cls": "v-btn v-btn--elevated v-theme--light bg-success v-btn--densi",
+   "status": "success",
+   "role": "label-on-fill",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-success v-avatar--density-defau",
+   "status": "success",
+   "role": "icon",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-success v-avatar--density-defau",
+   "status": "success",
+   "role": "icon",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-circle-check v-icon notranslate v-theme--light text-s",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/modules",
+   "kind": "text",
+   "cls": "tabler-check v-icon notranslate v-theme--light text-success ",
+   "status": "success",
+   "role": "graphic",
+   "ratio": 2.213,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/settings",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-success v-chip--den",
+   "status": "success",
+   "role": "text",
+   "ratio": 2.213,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "tabler-sun v-icon notranslate v-theme--light text-info",
+   "status": "info",
+   "role": "graphic",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "text",
+   "cls": "v-avatar v-theme--light text-info v-avatar--density-default ",
+   "status": "info",
+   "role": "icon",
+   "ratio": 2.348,
+   "need": 3,
+   "pass": false
+  },
+  {
+   "page": "/company/people",
+   "kind": "v-alert",
+   "cls": "v-alert v-theme--light text-info v-alert--density-compact v-",
+   "status": "info",
+   "role": "text",
+   "ratio": 2.348,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/members",
+   "kind": "v-alert",
+   "cls": "v-alert v-theme--light text-info v-alert--density-compact v-",
+   "status": "info",
+   "role": "text",
+   "ratio": 2.348,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-error v-chip--densi",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/home",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-error v-chip--densi",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "text",
+   "cls": "text-h6 text-error",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/billing/overview",
+   "kind": "v-btn",
+   "cls": "v-btn v-theme--light text-error v-btn--density-default v-btn",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  },
+  {
+   "page": "/company/notifications",
+   "kind": "v-chip",
+   "cls": "v-chip v-chip--label v-theme--light text-error v-chip--densi",
+   "status": "error",
+   "role": "text",
+   "ratio": 3.279,
+   "need": 4.5,
+   "pass": false
+  }
+ ]
+}
