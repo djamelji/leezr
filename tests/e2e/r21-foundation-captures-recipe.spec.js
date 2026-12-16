@@ -29,9 +29,16 @@ const COMPANY = [['home', '/home'],
 
   // dense planning screens (timeline ticks, day board axis) : laptop, desktop and phone only
   ['planning', '/company/workforce/planning', { sizes: [1440, 1280, 390] }],
-  ['planning-day', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: async page => { await page.locator('[data-testid="plan-view-calendar"]').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(1500) } }],
-  ['planning-month', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: async page => { await page.locator('[data-testid="plan-view-month"]').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(1500) } }],
+  ['planning-day', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: page => planningMode(page, 1) }],
+  ['planning-month', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: page => planningMode(page, 3) }],
   ['cockpit', '/company/workforce/cockpit', { sizes: [1440, 1280, 390] }]]
+
+// the planning's mode switch (Semaine / Jour / Postes / Mois : `.planning-view-switch` buttons, the test ids are not rendered) — by position, so
+// the English and Arabic passes switch too ; fails loudly if the switch is not there
+async function planningMode(page, index) {
+  await page.locator('.planning-view-switch .v-btn').nth(index).click({ timeout: 5000 })
+  await page.waitForTimeout(1500)
+}
 
 const PLATFORM = [['platform', '/platform/dashboard/overview'], ['platform-table', '/platform/companies']]
 const EMPLOYEE = [['employee', '/company/my-space/today']]
