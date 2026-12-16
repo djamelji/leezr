@@ -42,6 +42,8 @@ class MyWorkIncidentController
                 'cancellation_letter_id' => \App\Modules\Workforce\Discipline\DisciplineCaseDocument::query()->where('case_id', $s->case_id)->where('kind', 'cancellation_letter')->value('id')])->values();
 
         return response()->json([
+            // EMP-FIX-01 (Option A) — a former employee consults ; the client shows no action (the server refuses them)
+            'read_only' => self::former($me),
             'convocations' => $convocations,
             'sanctions' => $sanctions,
             'incidents' => $incidents->map(fn ($i) => WorkIncidentController::present($i, false, true))->values(),
@@ -77,6 +79,7 @@ class MyWorkIncidentController
     public function observe(Request $request, int $id): JsonResponse
     {
         $me = $this->me($request);
+        abort_if(self::former($me), 403, __('discipline.mine_read_only'));
         $i = WorkIncident::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)->findOrFail($id);
         $data = $request->validate(['text' => ['required', 'string', 'max:5000'], 'documents' => ['nullable', 'array', 'max:5'],
             'documents.*.file' => ['file', 'max:10240', 'mimes:pdf,jpg,jpeg,png']]);
@@ -101,6 +104,7 @@ class MyWorkIncidentController
     public function contest(Request $request, int $factId): JsonResponse
     {
         $me = $this->me($request);
+        abort_if(self::former($me), 403, __('discipline.mine_read_only'));
         abort_unless(DisciplineAccess::disciplineActive($request), 404);
         $f = DisciplineFact::query()->where('company_id', $me->company_id)->where('employee_id', $me->id)->findOrFail($factId);
         $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
@@ -111,6 +115,17 @@ class MyWorkIncidentController
         }
 
         return response()->json(['fact' => ['id' => $f->id, 'contest' => ['status' => $f->contest_status]]]);
+    }
+
+    /**
+     * EMP-FIX-01 (Option A) — a former employee (contract ended) whose access to the company is still authorised keeps a
+     * READ-ONLY access to his own communicable items : no observation, no contest. Reads stay what they were (never the
+     * witnesses, the internal description, a draft, an unnotified sanction nor a non-communicable piece). A revoked access
+     * (no membership) never reaches this controller.
+     */
+    private static function former(Employee $me): bool
+    {
+        return $me->status === Employee::STATUS_TERMINATED;
     }
 
     private function me(Request $request): Employee

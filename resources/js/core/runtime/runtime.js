@@ -17,7 +17,7 @@ import { createJournal } from './journal'
 import { createScheduler } from './scheduler'
 import { buildSnapshot } from './invariants'
 import { bootMachine } from './bootMachine'
-import { reloadTenantScoped, resetTenantScoped } from './tenantScoped'
+import { refreshTenantScoped, reloadTenantScoped, resetTenantScoped } from './tenantScoped'
 import { createRealtimeClient } from '@/core/realtime/RealtimeClient'
 import { live } from '@/core/live/liveClient'
 import { rememberReturnPath } from '@/utils/api'
@@ -517,6 +517,9 @@ export const useRuntimeStore = defineStore('runtime', {
         navStore.fetchCompanyNav(),
         authStore.fetchMyCompanies(),
       ]).catch(() => {})
+
+      // EMP-FIX-01 — the polling profile (no SSE) follows a module / role change for « Mon espace » too
+      refreshTenantScoped()
     },
 
     /**
@@ -776,6 +779,11 @@ export const useRuntimeStore = defineStore('runtime', {
       }
       if (keys.includes('tenant:jobdomain')) {
         promises.push(resolveStore('jobdomain').fetchJobdomain())
+      }
+
+      // EMP-FIX-01 — « Mon espace » capabilities (a section appears / leaves without a reload)
+      if (keys.includes('me:space')) {
+        refreshTenantScoped()
       }
 
       if (promises.length) {

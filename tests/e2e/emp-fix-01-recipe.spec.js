@@ -11,7 +11,10 @@ import { REF } from './recipe-refs.js'
  *
  * « Leezr Logistics » runs WITHOUT the Incidents module on the reference clone : salarie@ (active employee) opens
  * « Aujourd'hui » — no API call answers 403, no error toast. Then the module is switched on for the company and an
- * incident told to her : the section is there. The clone is put back as built (module off, no incident).
+ * incident told to her : the section is there. Live : the owner switches the module on / off in ANOTHER session and the
+ * employee's open page follows without a reload (polling profile of the clone : ≤ 30 s). Option A : a former employee
+ * (mf2-sanscontrat@, terminated for the test) consults his incidents read-only, no action offered.
+ * The clone is put back as built (module off, no incident, statuses restored).
  * E2E_OUT=<dir> E2E_THEME_TAG=<before|after> keeps a capture of each state.
  */
 test.skip(!process.env.E2E_BASE_URL, 'recipe clone only')
@@ -20,34 +23,43 @@ test.describe.configure({ mode: 'serial' })
 test.setTimeout(3 * 60 * 1000)
 
 const SALARIE = 'salarie@leezr.test'
+const FORMER = 'mf2-sanscontrat@leezr.test'
 const OWNER = 'owner@leezr.test'
 const COMPANY = () => Number(REF.company.logistics)
 const TODAY = '/company/my-space/today'
 const TITLE = 'EMP-FIX-01 — incident de recette'
 
-const incidents = on => recipePhp(String.raw`<?php
+// on : granted (job domain), active, one incident told to each of salarie@ and the former ; `granted` : granted and incidents
+// told, NOT activated (the owner activates it from his own session) ; off : the clone as built
+const incidents = (state, former = false) => recipePhp(String.raw`<?php
 use App\Core\Modules\CompanyModuleActivationReason; use App\Modules\Workforce\Discipline\WorkIncident;
-$co = ${COMPANY()}; $emp = ${Number(REF.employee[SALARIE])};
+$co = ${COMPANY()};
 WorkIncident::withoutGlobalScopes()->where('company_id', $co)->where('title', '${TITLE}')->delete();
 CompanyModuleActivationReason::where('company_id', $co)->where('module_key', 'workforce_incidents')->delete();
+App\Core\Modules\CompanyModule::where('company_id', $co)->where('module_key', 'workforce_incidents')->update(['is_enabled_for_company' => false]);
 // the reference clone does not offer Incidents to the job domain : granted for the test, withdrawn after (as built)
 $jd = App\Core\Jobdomains\Jobdomain::where('key', App\Core\Models\Company::findOrFail($co)->jobdomain_key)->firstOrFail();
 $jd->update(['default_modules' => array_values(array_diff($jd->default_modules ?? [], ['workforce_incidents']))]);
-if (${on ? 'true' : 'false'}) {
+// Option A — the former employee of the test (the clone's status otherwise)
+App\Core\Workforce\Employee::withoutGlobalScopes()->whereKey(${Number(REF.employee[FORMER])})->update(['status' => '${former ? 'terminated' : 'active'}']);
+if ('${state}' !== 'off') {
   $jd->update(['default_modules' => [...($jd->default_modules ?? []), 'workforce_incidents']]);
-  CompanyModuleActivationReason::create(['company_id' => $co, 'module_key' => 'workforce_incidents', 'reason' => CompanyModuleActivationReason::REASON_DIRECT]);
-  WorkIncident::create(['company_id' => $co, 'employee_id' => $emp, 'category' => 'safety', 'occurred_on' => '2027-01-18', 'known_on' => '2027-01-19',
-    'title' => '${TITLE}', 'description' => 'Recette', 'employee_summary' => 'Conduite du chariot sans ceinture le 18 janvier.', 'witnesses' => [], 'status' => 'declared',
-    'declared_by_user_id' => (int) \Illuminate\Support\Facades\DB::table('users')->where('email', '${OWNER}')->value('id')]);
+  if ('${state}' === 'on')
+    CompanyModuleActivationReason::create(['company_id' => $co, 'module_key' => 'workforce_incidents', 'reason' => CompanyModuleActivationReason::REASON_DIRECT]);
+  foreach ([${Number(REF.employee[SALARIE])}, ${Number(REF.employee[FORMER])}] as $emp)
+    WorkIncident::create(['company_id' => $co, 'employee_id' => $emp, 'category' => 'safety', 'occurred_on' => '2027-01-18', 'known_on' => '2027-01-19',
+      'title' => '${TITLE}', 'description' => 'Note interne de recette', 'employee_summary' => 'Conduite du chariot sans ceinture le 18 janvier.', 'witnesses' => ['Témoin interne'], 'status' => 'declared',
+      'declared_by_user_id' => (int) \Illuminate\Support\Facades\DB::table('users')->where('email', '${OWNER}')->value('id')]);
 }
 \Illuminate\Support\Facades\Cache::flush();
 echo App\Core\Modules\ModuleGate::isActive(App\Core\Models\Company::findOrFail($co), 'workforce_incidents') ? 'on' : 'off';`).trim().split('\n').pop()
 
-const api = (page, path) => page.evaluate(async ([u, c]) => {
-  const r = await fetch(u, { credentials: 'include', headers: { 'X-Company-Id': String(c), 'X-Locale': 'fr', Accept: 'application/json' } })
+const api = (page, path, method = 'GET', body) => page.evaluate(async ([u, c, m, b]) => {
+  const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) || [])[1] || '')
+  const r = await fetch(u, { method: m, credentials: 'include', headers: { 'X-Company-Id': String(c), 'X-XSRF-TOKEN': xsrf, 'X-Locale': 'fr', Accept: 'application/json', 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined })
 
   return { status: r.status, body: await r.json().catch(() => null) }
-}, [path, COMPANY()])
+}, [path, COMPANY(), method, body])
 
 /** Opens « Aujourd'hui » and returns every API 403 and every error toast seen while it settles. */
 async function openToday(page) {
@@ -56,7 +68,9 @@ async function openToday(page) {
 
   page.on('response', onResponse)
   await page.goto(TODAY, { waitUntil: 'networkidle' })
-  await expect(page.locator('[data-test="me-week-hours"], [data-test="me-today"], .me-section').first()).toBeVisible({ timeout: 20000 }).catch(() => {})
+
+  // the page really rendered « Aujourd'hui » (my day card) before anything is concluded
+  await expect(page.locator('[data-test="my-today"]')).toBeVisible({ timeout: 20000 })
   await page.waitForTimeout(1500)
 
   const toasts = await page.locator('.v-snackbar--active .v-snackbar__content').allInnerTexts()
@@ -75,10 +89,10 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
 })
 
-test.afterAll(() => { incidents(false) })
+test.afterAll(() => { incidents('off') })
 
 test('E1 — module off : « Aujourd\'hui » calls nothing refused and shows no error toast', async ({ page }) => {
-  expect(incidents(false)).toBe('off')
+  expect(incidents('off')).toBe('off')
   await loginCompany(page, SALARIE)
 
   const { refused, toasts } = await openToday(page)
@@ -110,7 +124,7 @@ test('E2 — the owner (who manages features) is told where to activate it', asy
 })
 
 test('E1 — module on : the incident told to the employee is shown', async ({ page }) => {
-  expect(incidents(true)).toBe('on')
+  expect(incidents('on')).toBe('on')
   await loginCompany(page, SALARIE)
 
   const { refused, toasts } = await openToday(page)
@@ -122,4 +136,67 @@ test('E1 — module on : the incident told to the employee is shown', async ({ p
   expect(refused).toEqual([])
   expect(toasts).toEqual([])
   await expect(section).toContainText('Conduite du chariot sans ceinture')
+})
+
+test('live — the owner switches the module in another session : the employee\'s open page follows without a reload', async ({ page, browser }) => {
+  test.setTimeout(4 * 60 * 1000)
+  expect(incidents('granted')).toBe('off')
+  await loginCompany(page, SALARIE)
+  await openToday(page)
+
+  const section = page.locator('[data-test="me-work-incidents"]')
+
+  await expect(section).toHaveCount(0)
+
+  const ownerCtx = await browser.newContext({ locale: 'fr-FR' })
+  const owner = await ownerCtx.newPage()
+
+  try {
+    await loginCompany(owner, OWNER)
+    expect((await api(owner, '/api/modules/workforce_incidents/enable', 'PUT')).status).toBe(200)
+
+    // no reload of the employee's page : the personal capabilities follow (SSE topic, or the 30 s polling profile)
+    await expect(section).toBeVisible({ timeout: 70_000 })
+    await expect(section).toContainText('Conduite du chariot sans ceinture')
+    expect((await api(owner, '/api/modules/workforce_incidents/disable', 'PUT')).status).toBe(200)
+    await expect(section).toHaveCount(0, { timeout: 70_000 })
+    expect(await page.locator('.v-snackbar--active .v-snackbar__content').allInnerTexts()).not.toContainEqual(expect.stringContaining('activ'))
+  }
+  finally {
+    await ownerCtx.close()
+  }
+})
+
+test('Option A — a former employee consults his incidents read-only, no action offered', async ({ page }) => {
+  expect(incidents('on', true)).toBe('on')
+  await loginCompany(page, FORMER)
+
+  const space = await api(page, '/api/profile/space')
+
+  expect(space.body.capabilities.work_incidents).toBe(false)
+  expect(space.body.capabilities.work_incidents_readonly).toBe(true)
+
+  const refused = []
+
+  page.on('response', r => { if (r.url().includes('/api/') && r.status() === 403) refused.push(new URL(r.url()).pathname) })
+  await page.goto('/company/my-space/work-incidents', { waitUntil: 'networkidle' })
+
+  const section = page.locator('[data-test="me-work-incidents"]')
+
+  await expect(section).toBeVisible({ timeout: 20000 })
+  await expect(section).toHaveAttribute('data-read-only', 'true')
+  await expect(page.locator('[data-test="me-work-incidents-subtitle"]')).toHaveText('Consultation seule depuis la fin de votre contrat.')
+  await expect(section).toContainText('Conduite du chariot sans ceinture')
+  await expect(section).not.toContainText('Note interne de recette')
+  await expect(section).not.toContainText('Témoin interne')
+  await expect(page.locator('[data-test^="me-wi-observe-"]')).toHaveCount(0)
+  await expect(page.locator('[data-test^="me-fact-contest-"]')).toHaveCount(0)
+  await capture(page, 'former-read-only')
+  expect(refused).toEqual([])
+
+  // the server refuses the action anyway
+  const id = (await api(page, '/api/workforce/me/work-incidents')).body.incidents[0].id
+  const write = await api(page, `/api/workforce/me/work-incidents/${id}/observations`, 'POST', { text: 'x' })
+
+  expect(write.status).toBe(403)
 })

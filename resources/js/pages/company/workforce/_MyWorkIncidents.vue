@@ -10,6 +10,9 @@ import { openApiFile } from '@/utils/pdf'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDate } from '@/utils/datetime'
 
+// EMP-FIX-01 (Option A) — `emptyState` : a section of its own (former employee's « Mes documents ») says when there is nothing
+const props = defineProps({ emptyState: { type: Boolean, default: false } })
+
 const { t } = useI18n()
 const { toast } = useAppToast()
 const incidents = ref([])
@@ -28,6 +31,9 @@ const day = d => formatDate(d, { timeZone: 'UTC' })
 const convocations = ref([])
 const sanctions = ref([])
 
+// EMP-FIX-01 (Option A) — served by the server : a former employee consults, no action is offered (the server refuses them)
+const readOnly = ref(false)
+
 async function load() {
   try {
     const r = await $api('/workforce/me/work-incidents')
@@ -36,6 +42,7 @@ async function load() {
     facts.value = r.facts || []
     convocations.value = r.convocations || []
     sanctions.value = r.sanctions || []
+    readOnly.value = !!r.read_only
   }
   catch { incidents.value = []; facts.value = []; convocations.value = []; sanctions.value = [] }
   finally { loaded.value = true }
@@ -86,13 +93,25 @@ async function send() {
 
 <template>
   <VCard
+    v-if="loaded && props.emptyState && !(incidents.length || facts.length || convocations.length || sanctions.length)"
+    class="lzr-card mb-4"
+    data-test="me-work-incidents-empty"
+  >
+    <VCardText class="text-center text-medium-emphasis py-10">
+      {{ t('discipline.mine.empty') }}
+    </VCardText>
+  </VCard>
+  <VCard
     v-if="loaded && (incidents.length || facts.length || convocations.length || sanctions.length)"
     class="lzr-card mb-4"
     data-test="me-work-incidents"
+    :data-read-only="readOnly || null"
   >
     <VCardItem>
       <VCardTitle>{{ t('discipline.mine.title') }}</VCardTitle>
-      <VCardSubtitle>{{ t('discipline.mine.subtitle') }}</VCardSubtitle>
+      <VCardSubtitle data-test="me-work-incidents-subtitle">
+        {{ readOnly ? t('discipline.mine.readOnly') : t('discipline.mine.subtitle') }}
+      </VCardSubtitle>
     </VCardItem>
     <VCardText
       v-if="convocations.length || sanctions.length"
@@ -206,7 +225,7 @@ async function send() {
             {{ d.name }}
           </VBtn>
           <VBtn
-            v-if="i.status !== 'cancelled'"
+            v-if="!readOnly && i.status !== 'cancelled'"
             size="small"
             color="primary"
             variant="tonal"
@@ -237,7 +256,7 @@ async function send() {
             :label="t(`discipline.contest.${f.contest.status}`)"
           />
           <VBtn
-            v-if="f.contest.status !== 'open'"
+            v-if="!readOnly && f.contest.status !== 'open'"
             size="x-small"
             variant="text"
             :data-test="`me-fact-contest-${f.id}`"

@@ -25,25 +25,25 @@
 export const TOPIC_HANDLERS = {
   // ─── Structural invalidation topics ──────────────────
   'rbac.changed': {
-    invalidates: ['features:nav', 'auth:companies'],
+    invalidates: ['features:nav', 'auth:companies', 'me:space'],
     ux: 'toast',
     toastKey: 'realtime.rbacChanged',
     description: 'Role permissions changed → refresh nav + companies',
   },
   'modules.changed': {
-    invalidates: ['features:nav', 'features:modules'],
+    invalidates: ['features:nav', 'features:modules', 'me:space'],
     ux: 'toast',
     toastKey: 'realtime.modulesChanged',
     description: 'Module activation changed → refresh nav + modules',
   },
   'plan.changed': {
-    invalidates: ['features:nav', 'features:modules', 'auth:companies'],
+    invalidates: ['features:nav', 'features:modules', 'auth:companies', 'me:space'],
     ux: 'toast',
     toastKey: 'realtime.planChanged',
     description: 'Plan upgraded/downgraded → refresh all features',
   },
   'jobdomain.changed': {
-    invalidates: ['features:nav', 'features:modules', 'tenant:jobdomain'],
+    invalidates: ['features:nav', 'features:modules', 'tenant:jobdomain', 'me:space'],
     ux: 'toast',
     toastKey: 'realtime.jobdomainChanged',
     description: 'Jobdomain changed → refresh nav + modules + jobdomain',

@@ -32,8 +32,8 @@ const askAdmin = t('moduleUnavailable.askAdmin')
 
 const state = computed(() => moduleAvailabilityState(mod.value))
 
-// EMP-FIX-01 (E3) — « contact sales from Réglages › Fonctionnalités » only for who can open it ; anyone else is told it is
-// on request, and the hint asks an administrator
+// EMP-FIX-01 (E3) — « contact sales from Réglages › Fonctionnalités » only for who can open it ; anyone else is told the
+// company does not have it, and the hint asks an administrator
 const optionMessageKey = m => (m.display_state !== 'contact_sales' ? 'moduleUnavailable.option.message'
   : (canManageModules.value ? 'moduleUnavailable.option.contactSales' : 'moduleUnavailable.option.contactSalesMember'))
 

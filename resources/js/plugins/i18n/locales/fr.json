@@ -13441,7 +13441,8 @@
       "received": "Reçus",
       "payslips": "Bulletins",
       "signatures": "Signatures",
-      "exit-documents": "Fin de contrat"
+      "exit-documents": "Fin de contrat",
+      "work-incidents": "Incidents professionnels"
     },
     "title": "Mon espace",
     "subtitle": "Vos documents, bulletins, signatures et informations personnelles dans cette entreprise.",
@@ -15900,7 +15901,7 @@
       "title": "La fonctionnalité « {name} » est une option",
       "message": "Cette fonctionnalité s'ajoute en option à votre abonnement.",
       "contactSales": "Cette fonctionnalité est proposée sur demande : contactez notre équipe commerciale depuis Réglages › Fonctionnalités.",
-      "contactSalesMember": "Cette fonctionnalité est proposée sur demande.",
+      "contactSalesMember": "Cette fonctionnalité n'est pas activée pour votre entreprise.",
       "action": "Voir l'option"
     },
     "active": {
@@ -21306,6 +21307,8 @@
     "mine": {
       "title": "Incidents professionnels",
       "subtitle": "Ce qui vous a été signalé. Vous pouvez répondre avant l'examen.",
+      "readOnly": "Consultation seule depuis la fin de votre contrat.",
+      "empty": "Aucun incident professionnel ne vous a été communiqué.",
       "yourObservation": "Vos observations",
       "decision": "Décision",
       "observe": "Envoyer mes observations",

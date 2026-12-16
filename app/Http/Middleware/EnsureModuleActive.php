@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Company\Security\CompanyAccess;
 use App\Core\Modules\ModuleGate;
 use App\Core\Modules\ModuleRegistry;
 use Closure;
@@ -53,7 +54,7 @@ class EnsureModuleActive
         if (!ModuleGate::isActive($company, $moduleKey)) {
             return response()->json([
                 // ADR-950.1 ; EMP-FIX-01 (E2) : only who can manage the features is told to activate it
-                'message' => \App\Company\Security\CompanyAccess::moduleInactiveMessage($request->user(), $company),
+                'message' => CompanyAccess::moduleInactiveMessage($request->user(), $company),
                 'code' => 'module_inactive',
                 'module' => $moduleKey,
             ], 403);

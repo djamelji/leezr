@@ -48,6 +48,9 @@ class PersonalSpaceReadModel
             // EMP-FIX-01 (E1) — my professional incidents (and, through them, my discipline facts / letters) : the self route is
             // gated by `use-module,workforce_incidents` ; « Aujourd'hui » mounts the section only when this is true (no 403 toast)
             'work_incidents' => $activeEmployee && ModuleGate::isActive($company, 'workforce_incidents'),
+            // EMP-FIX-01 (Option A) — a former employee whose access is still authorised READS his own communicable items
+            // (incidents, notified sanctions and letters) ; no action (the server refuses every write)
+            'work_incidents_readonly' => $employee && $employee->status === Employee::STATUS_TERMINATED && ModuleGate::isActive($company, 'workforce_incidents'),
             // ADR-943 : a former employee (personal access) still reads HER HR documents — the exit documents first
             'exit_documents' => $employee && $employee->status === Employee::STATUS_TERMINATED && ModuleGate::isActive($company, 'workforce_documents'),
         ];

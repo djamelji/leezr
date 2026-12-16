@@ -16,6 +16,7 @@ import MySignatures from '@/views/pages/my-space/MySignatures.vue'
 import MyExitDocuments from '@/views/pages/my-space/MyExitDocuments.vue'
 import MyWork from '@/views/pages/my-space/MyWork.vue'
 import MyHours from '@/views/pages/my-space/MyHours.vue'
+import MyWorkIncidents from '@/pages/company/workforce/_MyWorkIncidents.vue'
 import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 import { useAuthStore } from '@/core/stores/auth'
 import { $api } from '@/utils/api'
@@ -35,6 +36,8 @@ const DOC_TABS = [
   { value: 'payslips', icon: 'tabler-receipt', cap: 'payslips' },
   { value: 'signatures', icon: 'tabler-writing-sign', cap: 'signatures' },
   { value: 'exit-documents', icon: 'tabler-file-certificate', cap: 'exit_documents' }, // ADR-943
+  // EMP-FIX-01 (Option A) — a former employee consults his own professional incidents, notified sanctions and letters
+  { value: 'work-incidents', icon: 'tabler-alert-triangle', cap: 'work_incidents_readonly' },
 ]
 
 const docTabs = computed(() => DOC_TABS.filter(x => space.can(x.cap)))
@@ -228,6 +231,10 @@ const profileLinks = [
         <VCard v-else-if="activeTab === 'exit-documents'">
           <VCardText><MyExitDocuments /></VCardText>
         </VCard>
+        <MyWorkIncidents
+          v-else-if="activeTab === 'work-incidents'"
+          empty-state
+        />
       </template>
 
       <!-- ═══ Mon profil ═══ -->

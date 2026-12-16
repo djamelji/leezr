@@ -30,9 +30,29 @@ export const usePersonalSpaceStore = defineStore('personal-space', () => {
     loading.value = true
     failed.value = false
     pending = $api('/profile/space')
-      .then(res => { data.value = res; return res })
-      .catch(() => { failed.value = true; data.value = null; return null })
+      .then(res => { data.value = res 
+
+        return res })
+      .catch(() => { failed.value = true; data.value = null 
+
+        return null })
       .finally(() => { loading.value = false; pending = null })
+
+    return pending
+  }
+
+  /**
+   * EMP-FIX-01 — live refresh (modules / roles / plan changed elsewhere) : only what was already loaded, in the
+   * background ; a failed refresh keeps the last answer (the sections never vanish on a network hiccup).
+   */
+  function refresh() {
+    if (!data.value || pending || useAuthStore().isCompanySuspended) return Promise.resolve(data.value)
+    pending = $api('/profile/space', { _silent403: true }) // a background refresh never toasts
+      .then(res => { data.value = res 
+
+        return res })
+      .catch(() => data.value)
+      .finally(() => { pending = null })
 
     return pending
   }
@@ -43,7 +63,7 @@ export const usePersonalSpaceStore = defineStore('personal-space', () => {
     pending = null
   }
 
-  registerTenantScoped('personal-space', { reset, reload: () => load(true) })
+  registerTenantScoped('personal-space', { reset, reload: () => load(true), refresh })
 
-  return { data, loading, failed, capabilities, counts, hasEmployee, ready, can, load, reset }
+  return { data, loading, failed, capabilities, counts, hasEmployee, ready, can, load, refresh, reset }
 })

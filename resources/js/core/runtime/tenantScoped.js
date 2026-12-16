@@ -18,6 +18,14 @@ export function resetTenantScoped() {
   entries.forEach(h => { try { h.reset() } catch { /* un store non initialisé n'a rien à purger */ } })
 }
 
+/**
+ * EMP-FIX-01 — a live refresh of the personal states (a module / a role / the plan changed in another session) : each
+ * entry that offers `refresh` refetches what it ALREADY holds, keeping it on a failure (never an empty screen).
+ */
+export function refreshTenantScoped() {
+  entries.forEach(h => { try { h.refresh?.() } catch { /* idem */ } })
+}
+
 export function reloadTenantScoped() {
   entries.forEach(h => { try { h.reload?.() } catch { /* idem */ } })
 }
