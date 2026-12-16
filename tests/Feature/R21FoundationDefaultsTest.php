@@ -206,20 +206,29 @@ class R21FoundationDefaultsTest extends TestCase
 
     public function test_php_derived_tokens_and_checks_equal_the_js_fixture(): void
     {
-        $fixture = json_decode(file_get_contents(base_path('tests/fixtures/theme-derived-tokens.json')), true);
+        $fixture = json_decode(file_get_contents(base_path('tests/Fixtures/theme-derived-tokens.json')), true);
         $this->assertGreaterThanOrEqual(6, count($fixture['cases']));
         $modes = [];
+        $refused = [];
         foreach ($fixture['cases'] as $c) {
             $label = "{$c['case']} {$c['mode']}";
             $this->assertSame($c['tokens'], ThemePalettePolicy::derivedTokens($c['mode'], $c['brand'], $c['overrides']), $label);
             $checks = array_map('floatval', $c['checks']);
             $this->assertSame($checks, ThemePalettePolicy::derivedChecks($c['mode'], $c['brand'], $c['overrides']), $label);
+            // the same refusals as the JS settings screen (empty overrides = never refused)
+            $this->assertSame($c['refused'], array_keys(ThemePalettePolicy::derivedViolations($c['brand'], [$c['mode'] => $c['overrides']])), $label);
             $modes[$c['case']][] = $c['mode'];
+            $refused[] = $c['refused'];
         }
         // the default brand and at least two override sets, both modes each
         $this->assertSame(['light', 'dark'], $modes['default brand']);
         $this->assertSame(['light', 'dark'], $modes['override set A']);
         $this->assertSame(['light', 'dark'], $modes['override set B']);
+        // the fixture carries refusals (incl. the contrasted panel) and a pair either side of the 4.5 threshold
+        $refused = array_merge(...$refused);
+        $this->assertContains('light.text-inset', $refused);
+        $this->assertContains('dark.on-contrast', $refused);
+        $this->assertCount(2, array_filter($fixture['cases'], fn ($c) => str_starts_with($c['case'], 'threshold') && $c['mode'] === 'light'));
     }
 
     public function test_derived_checks_are_only_enforced_where_overrides_can_break_them(): void

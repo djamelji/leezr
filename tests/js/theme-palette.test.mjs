@@ -147,7 +147,7 @@ test('R2.1 : the PHP policy BASE canvas mirrors palette.js', async () => {
 
 test('R2.1 : the derived tokens and checks match the shared fixture (PHP ThemePalettePolicy reads the same file)', async () => {
   const fs = await import('node:fs')
-  const fixture = JSON.parse(fs.readFileSync(new URL('../fixtures/theme-derived-tokens.json', import.meta.url), 'utf8'))
+  const fixture = JSON.parse(fs.readFileSync(new URL('../Fixtures/theme-derived-tokens.json', import.meta.url), 'utf8'))
 
   assert.ok(fixture.cases.length >= 6)
   for (const c of fixture.cases) {
@@ -156,7 +156,13 @@ test('R2.1 : the derived tokens and checks match the shared fixture (PHP ThemePa
 
     assert.deepEqual(Object.fromEntries(Object.keys(c.tokens).map(k => [k, p[k]])), c.tokens, `${c.case} ${c.mode}`)
     assert.deepEqual(checks, c.checks, `${c.case} ${c.mode}`)
+
+    // the settings screen refuses exactly what the API refuses (only a mode with overrides)
+    const refused = Object.keys(c.overrides).length ? paletteChecks(p).filter(r => r.key in c.checks && !r.pass).map(r => `${c.mode}.${r.key}`) : []
+
+    assert.deepEqual(refused.sort(), [...c.refused].sort(), `${c.case} ${c.mode} refused`)
   }
+  assert.ok(fixture.cases.some(c => c.refused.includes('dark.on-contrast')) && fixture.cases.some(c => c.refused.includes('light.text-inset')))
 })
 
 test('R2.1 : the hover of a filled status keeps its label readable (darken-1 moves away from the content colour)', () => {

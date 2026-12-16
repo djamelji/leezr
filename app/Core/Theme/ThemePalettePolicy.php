@@ -22,8 +22,9 @@ final class ThemePalettePolicy
 
     public const LEEZR_BRAND = '#5D50E6';
 
-    /** R2.1 : the contrast checks of the derived tokens (paletteChecks in palette.js), enforced on save. */
-    public const DERIVED_CHECKS = ['muted-surface', 'muted-background', 'muted-inset', 'text-inset', 'primary-tint'];
+    /** R2.1 : the contrast checks of the derived tokens (paletteChecks in palette.js), enforced on save — including the
+     * content on the contrasted panel (hero bands, on-brand hovers), whose colour is overridable. */
+    public const DERIVED_CHECKS = ['muted-surface', 'muted-background', 'muted-inset', 'text-inset', 'primary-tint', 'on-contrast'];
 
     /** Mirror of BASE in palette.js : the generated canvas, panel and text of each mode. */
     private const BASE = [
@@ -64,10 +65,10 @@ final class ThemePalettePolicy
 
     /**
      * R2.1 : mirror of derivedTokens() in palette.js — the tokens LEEZR ONE derives from the canvas, the panel, the
-     * text and the primary of a mode (overrides included). Same formulas, same rounding (tests/fixtures/theme-derived-tokens.json).
+     * text and the primary of a mode (overrides included). Same formulas, same rounding (tests/Fixtures/theme-derived-tokens.json).
      *
      * @param  array<string, string>  $overrides  cleaned overrides of the mode
-     * @return array{inset: string, line: string, muted: string, brand-tint: string, primary-on-tint: string}
+     * @return array{inset: string, line: string, muted: string, brand-tint: string, primary-on-tint: string, contrast: string, on-contrast: string}
      */
     public static function derivedTokens(string $mode, string $brand, array $overrides = []): array
     {
@@ -83,6 +84,9 @@ final class ThemePalettePolicy
         $line = self::mix($surface, $text, $dark ? 0.14 : 0.12);
         $muted = self::ensureContrast(self::mix($text, $surface, $dark ? 0.28 : 0.3), $dark ? $surface : $inset, 4.5);
         $brandTint = self::mix($surface, $primary, $dark ? 0.16 : 0.07);
+        // the contrasted panel (auth desk, hero bands) and its content : the more readable of white and the mode's text
+        $contrast = strtoupper($overrides['contrast'] ?? ($dark ? self::mix(self::mix($brand, '#07060C', 0.9), $background, 0.15) : self::mix($brand, '#0E0D17', 0.86)));
+        $onContrast = self::contrast('#FFFFFF', $contrast) >= self::contrast($text, $contrast) ? '#FFFFFF' : $text;
 
         return [
             'inset' => $inset,
@@ -90,11 +94,13 @@ final class ThemePalettePolicy
             'muted' => $muted,
             'brand-tint' => $brandTint,
             'primary-on-tint' => self::ensureContrast($primary, $brandTint, 4.5),
+            'contrast' => $contrast,
+            'on-contrast' => $onContrast,
         ];
     }
 
     /**
-     * R2.1 : the five derived checks of a mode (paletteChecks in palette.js), ratio rounded like the settings screen.
+     * R2.1 : the six derived checks of a mode (paletteChecks in palette.js), ratio rounded like the settings screen.
      *
      * @return array<string, float>
      */
@@ -112,6 +118,7 @@ final class ThemePalettePolicy
             'muted-inset' => self::roundedContrast($d['muted'], $d['inset']),
             'text-inset' => self::roundedContrast($text, $d['inset']),
             'primary-tint' => self::roundedContrast($d['primary-on-tint'], $d['brand-tint']),
+            'on-contrast' => self::roundedContrast($d['on-contrast'], $d['contrast']),
         ];
     }
 

@@ -80,7 +80,7 @@
     inset-inline-start: 0;
     min-inline-size: 224px;
     text-align: start;
-    font-size: 0.7rem;
+    font-size: var(--lz-type-caption-size);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -109,7 +109,7 @@
     padding-block: 7px 9px;
   }
   .planning-day-head__name {
-    font-size: 0.68rem;
+    font-size: var(--lz-type-caption-size);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -232,7 +232,7 @@
     border-inline-start: 3px solid var(--sc);
     background: color-mix(in srgb, var(--sc) 14%, transparent);
     color: rgb(var(--v-theme-on-surface));
-    font-size: 0.74rem;
+    font-size: var(--lz-type-caption-size);
     font-weight: 600;
     line-height: 1.3;
     cursor: pointer;
@@ -259,8 +259,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    opacity: 0.72;
-    font-size: 0.64rem;
+    font-size: var(--lz-type-caption-size); /* R2.1 : solid ink on the tinted shift block (no text opacity ; hierarchy by size/weight) */
     font-weight: 500;
   }
 
@@ -285,7 +284,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 4px;
-    font-size: 0.74rem;
+    font-size: var(--lz-type-caption-size);
     font-weight: 700;
     line-height: 1.2;
     white-space: nowrap;
@@ -294,7 +293,7 @@
     letter-spacing: 0.01em;
   }
   &__body--block &__time { order: 0; font-size: 0.76rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
-  &__body--block &__poste { order: 1; font-size: 0.68rem; font-weight: 500; opacity: 0.8; }
+  &__body--block &__poste { order: 1; font-size: var(--lz-type-caption-size); font-weight: 500; } /* R2.1 : solid ink on the tinted shift block (no text opacity ; hierarchy by size/weight) */
 
   &__badge {
     flex: 0 0 auto;
@@ -307,7 +306,7 @@
     border-radius: 8px;
     background: var(--sc);
     color: #fff;
-    font-size: 0.62rem;
+    font-size: var(--lz-type-caption-size);
     font-weight: 700;
   }
 
@@ -324,7 +323,7 @@
 
   &--published &__body { font-weight: 700; }
   &--draft &__body--block { background: color-mix(in srgb, var(--sc) 8%, rgb(var(--v-theme-surface))); box-shadow: none; border: 1.5px dashed var(--sc); }
-  &--cancelled &__body { text-decoration: line-through; opacity: 0.55; }
+  &--cancelled &__body { text-decoration: line-through; text-decoration-thickness: 2px; } /* R2.1 : cancelled = struck through, still readable (was opacity .55) */
 }
 
 // Chip « par postes » : collaborateur affecté à une catégorie un jour donné.
@@ -337,7 +336,7 @@
   border-radius: 6px;
   border-inline-start: 3px solid var(--sc);
   background: color-mix(in srgb, var(--sc) 12%, transparent);
-  font-size: 0.72rem;
+  font-size: var(--lz-type-caption-size);
   font-weight: 600;
   cursor: pointer;
   text-align: start;
@@ -441,7 +440,7 @@
 }
 :global(.plan-drag-ghost--ok) { background: rgb(var(--v-theme-success)); }
 :global(.plan-drag-ghost--no) { background: rgb(var(--v-theme-error)); }
-:global(.plan-drag-ghost__reason) { font-weight: 400; opacity: 0.9; }
+:global(.plan-drag-ghost__reason) { font-weight: 400; }
 :global(.plan-drag-ghost__spin) { animation: plan-spin 0.8s linear infinite; }
 @keyframes plan-spin { to { transform: rotate(360deg); } }
 
@@ -455,14 +454,14 @@
   td.planning-cell--weekend { background: rgba(var(--v-theme-on-surface), 0.025); }
   td.plan-emp-cell { position: sticky; inset-inline-start: 0; z-index: 2; background: rgb(var(--v-theme-surface)); box-shadow: 1px 0 0 rgba(var(--v-border-color), var(--v-border-opacity)); }
 }
-.planning-day-head__total { font-size: 0.68rem; font-weight: 500; color: rgb(var(--v-theme-muted)); /* R2.1 : opaque muted, not an opacity */ display: flex; justify-content: center; align-items: center; gap: 2px; margin-block-start: 4px; white-space: nowrap; inline-size: 100%; }
+.planning-day-head__total { font-size: var(--lz-type-caption-size); font-weight: 500; color: rgb(var(--v-theme-muted)); /* R2.1 : opaque muted, not an opacity */ display: flex; justify-content: center; align-items: center; gap: 2px; margin-block-start: 4px; white-space: nowrap; inline-size: 100%; }
 .plan-emp-load { display: flex; align-items: center; gap: 6px; margin-block-start: 3px; }
 .plan-emp-load__bar { position: relative; inline-size: 64px; block-size: 4px; border-radius: 4px; background: rgba(var(--v-theme-on-surface), 0.1); overflow: hidden; }
 .plan-emp-load__bar > span { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 4px; background: rgb(var(--v-theme-success)); }
 .plan-emp-load--over .plan-emp-load__bar > span { background: rgb(var(--v-theme-error)); }
-.plan-emp-load__txt { font-size: 0.68rem; font-variant-numeric: tabular-nums; color: rgb(var(--v-theme-muted)); /* R2.1 */ }
+.plan-emp-load__txt { font-size: var(--lz-type-caption-size); font-variant-numeric: tabular-nums; color: rgb(var(--v-theme-muted)); /* R2.1 */ }
 .plan-emp-load--over .plan-emp-load__txt { color: rgb(var(--v-theme-error)); opacity: 1; }
-.plan-emp-nocontract { display: inline-block; margin-block-start: 3px; padding: 0 6px; border-radius: 4px; font-size: 0.64rem; background: rgba(var(--v-theme-warning), 0.14); color: rgb(var(--v-theme-warning)); }
+.plan-emp-nocontract { display: inline-block; margin-block-start: 3px; padding: 0 6px; border-radius: 4px; font-size: var(--lz-type-caption-size); background: rgba(var(--v-theme-warning), 0.14); color: rgb(var(--v-theme-warning)); }
 .plan-absence {
   inline-size: 100%;
   justify-content: flex-start;
@@ -471,7 +470,7 @@
 // ADR-884 — vue « Par postes »
 .plan-post-row__head { min-inline-size: 200px; }
 .plan-post-cell { vertical-align: top; }
-.plan-post-cell__total { font-size: 0.66rem; font-weight: 600; color: rgb(var(--v-theme-muted)); text-align: start; }
+.plan-post-cell__total { font-size: var(--lz-type-caption-size); font-weight: 600; color: rgb(var(--v-theme-muted)); text-align: start; }
 .plan-post-cell__empty { display: block; text-align: center; color: rgb(var(--v-theme-muted)); padding-block: 10px; }
 // ADR-891 — legend colours = the theme colours used by the calendar events (light / dark)
 .plan-legend-dot--published { background: rgb(var(--v-theme-primary)); }

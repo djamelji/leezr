@@ -564,7 +564,7 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
 .wk-cell--today { background-color: rgba(var(--v-theme-primary), 0.04); }
 .wk-cov-observed {
   padding-inline: 10px;
-  font-size: 0.66rem;
+  font-size: var(--lz-type-caption-size);
   font-weight: 600;
   text-transform: none;
   white-space: nowrap;
@@ -578,7 +578,7 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
   gap: 6px;
   margin-block-start: 4px;
   padding-inline: 10px;
-  font-size: 0.68rem;
+  font-size: var(--lz-type-caption-size);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   .v-progress-linear { flex: 1 1 auto; }
@@ -597,12 +597,12 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
   border-radius: 6px;
   background: rgba(var(--v-theme-info), 0.12);
   color: rgb(var(--v-theme-info));
-  font-size: 0.7rem;
+  font-size: var(--lz-type-caption-size);
   font-weight: 600;
   &--pending { background: transparent; border: 1px dashed rgba(var(--v-theme-warning), 0.8); color: rgb(var(--v-theme-warning)); }
 }
 .wk-shift--conflict :deep(.plan-shift__body) { outline: 2px solid rgb(var(--v-theme-error)); outline-offset: -1px; }
-.wk-shift__post { font-size: 0.66rem; font-weight: 500; opacity: 0.7; }
+.wk-shift__post { font-size: var(--lz-type-caption-size); font-weight: 500; } /* R2.1 : solid ink on the tinted shift block (no text opacity ; hierarchy by size/weight) */
 .wk-foot th {
   position: sticky;
   inset-block-end: 0;

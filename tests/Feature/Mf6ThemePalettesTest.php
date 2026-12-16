@@ -142,5 +142,21 @@ class Mf6ThemePalettesTest extends TestCase
         $this->actingAs($this->admin, 'platform')->putJson('/api/platform/theme', $this->payload([
             'palettes' => ['light' => ['surface' => '#FAFAF7', 'text' => '#222222']],
         ]))->assertOk();
+        // the fixture's refusals reach the API : a mid-grey contrasted panel (white 4.48 : 1) and a text just under 4.5
+        $fixture = json_decode(file_get_contents(base_path('tests/Fixtures/theme-derived-tokens.json')), true);
+        foreach ($fixture['cases'] as $c) {
+            if (! $c['overrides']) {
+                continue;
+            }
+            $response = $this->actingAs($this->admin, 'platform')->putJson('/api/platform/theme', array_merge($this->payload(), [
+                'primary_color' => $c['brand'],
+                'palettes' => [$c['mode'] => $c['overrides']],
+            ]));
+            if ($c['refused']) {
+                $response->assertStatus(422)->assertJsonValidationErrors(array_map(fn ($k) => "palettes.{$k}", $c['refused']));
+            } else {
+                $response->assertOk();
+            }
+        }
     }
 }

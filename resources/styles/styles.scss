@@ -210,18 +210,18 @@
 // R2.1 : in dark the primary is the light-on-dark violet (#9B93F0, 2.7:1 on this white button) : the palette's deep
 // brand ink (`contrast`, palette.js — the auth desk / brand panel colour), >= 4.5:1 on white for any brand
 .v-theme--dark .v-btn.lzr-on-brand:not(:hover, :focus-visible) { color: rgb(var(--v-theme-contrast)) !important; }
-.v-btn.lzr-on-brand-outline { border-color: rgba(255, 255, 255, .7) !important; color: #fff !important; }
+.v-btn.lzr-on-brand-outline { border-color: rgba(var(--v-theme-on-contrast), .7) !important; color: rgb(var(--v-theme-on-contrast)) !important; }
 // Survol / focus des boutons posés sur la bande de marque : fond violet profond, texte et icône BLANCS
 // (le voile de survol Vuetify prend la couleur du texte : violet sur violet, illisible).
 // R2.1 : specific enough (0,4,2) to beat Vuexy's `body .v-btn--variant-*.bg-primary:hover` (primary-darken-1 : a LIGHTER violet in dark, white 2.3 : 1) ;
 // the deep band colour from palette tokens (brand × the palette's ink), white >= 4.5 : 1 in both modes
 html body .v-btn.lzr-on-brand.lzr-on-brand:hover, html body .v-btn.lzr-on-brand.lzr-on-brand:focus-visible {
   background: color-mix(in srgb, rgb(var(--v-theme-primary)) 45%, rgb(var(--v-theme-contrast))) !important;
-  color: #fff !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .75) !important;
+  color: rgb(var(--v-theme-on-contrast)) !important; // the checked content of the contrasted panel, not a hardcoded white
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-on-contrast), .75) !important;
 }
 // R2.1 : the hover DEEPENS the band under the white text (a white veil took it under 4.5 : 1 on the brand)
-.v-btn.lzr-on-brand-outline:hover, .v-btn.lzr-on-brand-outline:focus-visible { background: rgba(var(--v-theme-contrast), .32) !important; color: #fff !important; }
+.v-btn.lzr-on-brand-outline:hover, .v-btn.lzr-on-brand-outline:focus-visible { background: rgba(var(--v-theme-contrast), .32) !important; color: rgb(var(--v-theme-on-contrast)) !important; }
 .v-btn.lzr-on-brand > .v-btn__overlay, .v-btn.lzr-on-brand-outline > .v-btn__overlay { opacity: 0 !important; }
 .v-btn.lzr-on-brand, .v-btn.lzr-on-brand-outline { transition: background-color .18s ease, color .18s ease, box-shadow .18s ease; }
 

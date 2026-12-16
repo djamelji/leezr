@@ -1,5 +1,5 @@
 {
-  "_comment": "R2.1 : derived tokens and checks computed by resources/js/core/theme/palette.js — read by tests/js/theme-palette.test.mjs (JS == fixture) and tests/Feature/R21FoundationDefaultsTest.php (PHP == fixture). Regenerate only when the formulas change, in both languages.",
+  "_comment": "R2.1 : derived tokens, checks and refusals computed by resources/js/core/theme/palette.js — read by tests/js/theme-palette.test.mjs (JS == fixture) and tests/Feature/R21FoundationDefaultsTest.php (PHP == fixture). `refused` = the checks a save is refused for (only modes with overrides). Regenerate only when the formulas change, in both languages.",
   "cases": [
     {
       "case": "default brand",
@@ -11,15 +11,19 @@
         "line": "#E6E6E8",
         "muted": "#696772",
         "brand-tint": "#F4F3FD",
-        "primary-on-tint": "#5D50E6"
+        "primary-on-tint": "#5D50E6",
+        "contrast": "#191634",
+        "on-contrast": "#FFFFFF"
       },
       "checks": {
         "muted-surface": 5.55,
         "muted-background": 4.98,
         "muted-inset": 4.6,
         "text-inset": 11.34,
-        "primary-tint": 5.08
-      }
+        "primary-tint": 5.08,
+        "on-contrast": 17.42
+      },
+      "refused": []
     },
     {
       "case": "default brand",
@@ -31,15 +35,19 @@
         "line": "#484B61",
         "muted": "#AFAEC5",
         "brand-tint": "#404264",
-        "primary-on-tint": "#B3ADF4"
+        "primary-on-tint": "#B3ADF4",
+        "contrast": "#131126",
+        "on-contrast": "#FFFFFF"
       },
       "checks": {
         "muted-surface": 5.73,
         "muted-background": 6.63,
         "muted-inset": 7.17,
         "text-inset": 11.82,
-        "primary-tint": 4.68
-      }
+        "primary-tint": 4.68,
+        "on-contrast": 18.49
+      },
+      "refused": []
     },
     {
       "case": "override set A",
@@ -54,15 +62,19 @@
         "line": "#E0E0DD",
         "muted": "#636362",
         "brand-tint": "#EFEEF6",
-        "primary-on-tint": "#5D50E6"
+        "primary-on-tint": "#5D50E6",
+        "contrast": "#191634",
+        "on-contrast": "#FFFFFF"
       },
       "checks": {
         "muted-surface": 5.75,
         "muted-background": 5.4,
         "muted-inset": 4.98,
         "text-inset": 13.17,
-        "primary-tint": 4.85
-      }
+        "primary-tint": 4.85,
+        "on-contrast": 17.42
+      },
+      "refused": []
     },
     {
       "case": "override set A",
@@ -79,15 +91,19 @@
         "line": "#404054",
         "muted": "#B4B3C2",
         "brand-tint": "#35345A",
-        "primary-on-tint": "#9C95FF"
+        "primary-on-tint": "#9C95FF",
+        "contrast": "#120F22",
+        "on-contrast": "#FFFFFF"
       },
       "checks": {
         "muted-surface": 7.32,
         "muted-background": 8.35,
         "muted-inset": 8.7,
         "text-inset": 15.13,
-        "primary-tint": 4.56
-      }
+        "primary-tint": 4.56,
+        "on-contrast": 18.8
+      },
+      "refused": []
     },
     {
       "case": "override set B",
@@ -102,15 +118,19 @@
         "line": "#E6E6E8",
         "muted": "#696772",
         "brand-tint": "#EEF6F4",
-        "primary-on-tint": "#0E7C66"
+        "primary-on-tint": "#0E7C66",
+        "contrast": "#0E1D22",
+        "on-contrast": "#FFFFFF"
       },
       "checks": {
         "muted-surface": 5.55,
         "muted-background": 4.93,
         "muted-inset": 4.55,
         "text-inset": 11.23,
-        "primary-tint": 4.67
-      }
+        "primary-tint": 4.67,
+        "on-contrast": 17.25
+      },
+      "refused": []
     },
     {
       "case": "override set B",
@@ -125,15 +145,19 @@
         "line": "#46465F",
         "muted": "#A3A3B6",
         "brand-tint": "#384357",
-        "primary-on-tint": "#80BAAE"
+        "primary-on-tint": "#80BAAE",
+        "contrast": "#0C151B",
+        "on-contrast": "#FFFFFF"
       },
       "checks": {
         "muted-surface": 5.14,
         "muted-background": 5.8,
         "muted-inset": 6.27,
         "text-inset": 10.2,
-        "primary-tint": 4.53
-      }
+        "primary-tint": 4.53,
+        "on-contrast": 18.44
+      },
+      "refused": []
     },
     {
       "case": "light brand",
@@ -145,15 +169,19 @@
         "line": "#E6E6E8",
         "muted": "#696772",
         "brand-tint": "#F7F4ED",
-        "primary-on-tint": "#8A6804"
+        "primary-on-tint": "#8A6804",
+        "contrast": "#302615",
+        "on-contrast": "#FFFFFF"
       },
       "checks": {
         "muted-surface": 5.55,
         "muted-background": 4.98,
         "muted-inset": 4.6,
         "text-inset": 11.34,
-        "primary-tint": 4.71
-      }
+        "primary-tint": 4.71,
+        "on-contrast": 14.85
+      },
+      "refused": []
     },
     {
       "case": "light brand",
@@ -165,15 +193,177 @@
         "line": "#484B61",
         "muted": "#AFAEC5",
         "brand-tint": "#504A3E",
-        "primary-on-tint": "#FFC107"
+        "primary-on-tint": "#FFC107",
+        "contrast": "#211B13",
+        "on-contrast": "#FFFFFF"
       },
       "checks": {
         "muted-surface": 5.73,
         "muted-background": 6.63,
         "muted-inset": 7.17,
         "text-inset": 11.82,
-        "primary-tint": 5.39
-      }
+        "primary-tint": 5.39,
+        "on-contrast": 17.06
+      },
+      "refused": []
+    },
+    {
+      "case": "refused : pale text, mid-grey contrasted panel",
+      "mode": "light",
+      "brand": "#5D50E6",
+      "overrides": {
+        "text": "#8A8A8A"
+      },
+      "tokens": {
+        "inset": "#EEEDF2",
+        "line": "#F1F1F1",
+        "muted": "#686868",
+        "brand-tint": "#F4F3FD",
+        "primary-on-tint": "#5D50E6",
+        "contrast": "#191634",
+        "on-contrast": "#FFFFFF"
+      },
+      "checks": {
+        "muted-surface": 5.57,
+        "muted-background": 5,
+        "muted-inset": 4.78,
+        "text-inset": 2.96,
+        "primary-tint": 5.08,
+        "on-contrast": 17.42
+      },
+      "refused": [
+        "light.text-inset"
+      ]
+    },
+    {
+      "case": "refused : pale text, mid-grey contrasted panel",
+      "mode": "dark",
+      "brand": "#5D50E6",
+      "overrides": {
+        "contrast": "#777777"
+      },
+      "tokens": {
+        "inset": "#202334",
+        "line": "#484B61",
+        "muted": "#AFAEC5",
+        "brand-tint": "#404264",
+        "primary-on-tint": "#B3ADF4",
+        "contrast": "#777777",
+        "on-contrast": "#FFFFFF"
+      },
+      "checks": {
+        "muted-surface": 5.73,
+        "muted-background": 6.63,
+        "muted-inset": 7.17,
+        "text-inset": 11.82,
+        "primary-tint": 4.68,
+        "on-contrast": 4.48
+      },
+      "refused": [
+        "dark.on-contrast"
+      ]
+    },
+    {
+      "case": "threshold : text #6B6B6B (just passes)",
+      "mode": "light",
+      "brand": "#5D50E6",
+      "overrides": {
+        "text": "#6B6B6B"
+      },
+      "tokens": {
+        "inset": "#EDECF1",
+        "line": "#EDEDED",
+        "muted": "#676767",
+        "brand-tint": "#F4F3FD",
+        "primary-on-tint": "#5D50E6",
+        "contrast": "#191634",
+        "on-contrast": "#FFFFFF"
+      },
+      "checks": {
+        "muted-surface": 5.66,
+        "muted-background": 5.08,
+        "muted-inset": 4.81,
+        "text-inset": 4.53,
+        "primary-tint": 5.08,
+        "on-contrast": 17.42
+      },
+      "refused": []
+    },
+    {
+      "case": "threshold : text #6B6B6B (just passes)",
+      "mode": "dark",
+      "brand": "#5D50E6",
+      "overrides": {},
+      "tokens": {
+        "inset": "#202334",
+        "line": "#484B61",
+        "muted": "#AFAEC5",
+        "brand-tint": "#404264",
+        "primary-on-tint": "#B3ADF4",
+        "contrast": "#131126",
+        "on-contrast": "#FFFFFF"
+      },
+      "checks": {
+        "muted-surface": 5.73,
+        "muted-background": 6.63,
+        "muted-inset": 7.17,
+        "text-inset": 11.82,
+        "primary-tint": 4.68,
+        "on-contrast": 18.49
+      },
+      "refused": []
+    },
+    {
+      "case": "threshold : text #6C6C6C (just refused)",
+      "mode": "light",
+      "brand": "#5D50E6",
+      "overrides": {
+        "text": "#6C6C6C"
+      },
+      "tokens": {
+        "inset": "#EDECF1",
+        "line": "#EDEDED",
+        "muted": "#676767",
+        "brand-tint": "#F4F3FD",
+        "primary-on-tint": "#5D50E6",
+        "contrast": "#191634",
+        "on-contrast": "#FFFFFF"
+      },
+      "checks": {
+        "muted-surface": 5.66,
+        "muted-background": 5.08,
+        "muted-inset": 4.81,
+        "text-inset": 4.47,
+        "primary-tint": 5.08,
+        "on-contrast": 17.42
+      },
+      "refused": [
+        "light.text-inset"
+      ]
+    },
+    {
+      "case": "threshold : text #6C6C6C (just refused)",
+      "mode": "dark",
+      "brand": "#5D50E6",
+      "overrides": {},
+      "tokens": {
+        "inset": "#202334",
+        "line": "#484B61",
+        "muted": "#AFAEC5",
+        "brand-tint": "#404264",
+        "primary-on-tint": "#B3ADF4",
+        "contrast": "#131126",
+        "on-contrast": "#FFFFFF"
+      },
+      "checks": {
+        "muted-surface": 5.73,
+        "muted-background": 6.63,
+        "muted-inset": 7.17,
+        "text-inset": 11.82,
+        "primary-tint": 4.68,
+        "on-contrast": 18.49
+      },
+      "refused": []
     }
   ]
 }

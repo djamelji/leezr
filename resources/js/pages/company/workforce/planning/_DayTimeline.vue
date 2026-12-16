@@ -246,6 +246,6 @@ const shiftMinutes = x => formatMinutes(shiftMins(x.s)) // ADR-893.1 real time
   &--conflict { outline: 2px solid rgb(var(--v-theme-error)); outline-offset: -1px; }
 }
 .dt__shift-time { font-size: 0.76rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.dt__shift-meta { font-size: 0.68rem; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; }
+.dt__shift-meta { font-size: var(--lz-type-caption-size); font-weight: 500; /* R2.1 : solid ink, was opacity .75 */ overflow: hidden; text-overflow: ellipsis; }
 .dt__now { position: absolute; inset-block: -2px; inline-size: 2px; background: rgb(var(--v-theme-error)); }
 </style>

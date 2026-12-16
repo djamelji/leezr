@@ -30,6 +30,7 @@ const COMPANY = [['home', '/home'],
   // dense planning screens (timeline ticks, day board axis) : laptop, desktop and phone only
   ['planning', '/company/workforce/planning', { sizes: [1440, 1280, 390] }],
   ['planning-day', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: async page => { await page.locator('[data-testid="plan-view-calendar"]').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(1500) } }],
+  ['planning-month', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: async page => { await page.locator('[data-testid="plan-view-month"]').first().click({ timeout: 5000 }).catch(() => {}); await page.waitForTimeout(1500) } }],
   ['cockpit', '/company/workforce/cockpit', { sizes: [1440, 1280, 390] }]]
 
 const PLATFORM = [['platform', '/platform/dashboard/overview'], ['platform-table', '/platform/companies']]
@@ -380,6 +381,22 @@ async function contexts(browser, scheme, dpr, locale = 'fr') {
   return { company: await newContext(browser, scheme, dpr, locale), platform: await newContext(browser, scheme, dpr, locale), employee: await newContext(browser, scheme, dpr, locale) }
 }
 
+// untranslated strings shown as their i18n key (« shipments_late », « planning.week.title ») — not e-mails / hosts
+function auditRawKeys() {
+  const out = new Set()
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = n.textContent.trim()
+    const el = n.parentElement
+    if (!t || !el || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden' || t.includes('@'))
+      continue
+    if (/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(t) || (/^[a-z][A-Za-z0-9]*(?:\.\w+)+$/.test(t) && !/\.(?:test|com|fr|io|net|org)$/.test(t)))
+      out.add(t)
+  }
+
+  return [...out]
+}
+
 async function sweep({ cp, pp, ep }, sizes, scheme, dpr, prefix, audits, states = false) {
   for (const [w, h] of sizes) {
     for (const [page, list] of [[cp, COMPANY], [pp, PLATFORM], [ep, EMPLOYEE]]) {
@@ -393,7 +410,7 @@ async function sweep({ cp, pp, ep }, sizes, scheme, dpr, prefix, audits, states 
         await shoot(page, `${TAG}-${prefix}${name}-${w}-${scheme}@${dpr}x`)
         if (audits && (w === 1440 || w === 390)) {
           await page.evaluate(r21Lib)
-          audits[`${prefix}${name}-${w}`] = { ...(await page.evaluate(auditText)), overflow: await page.evaluate(auditOverflow), scale: await page.evaluate(auditScale) }
+          audits[`${prefix}${name}-${w}`] = { ...(await page.evaluate(auditText)), overflow: await page.evaluate(auditOverflow), scale: await page.evaluate(auditScale), rawKeys: await page.evaluate(auditRawKeys) }
           if (states && w === 1440)
             audits[`${prefix}${name}-${w}`].states = await auditStates(page)
         }

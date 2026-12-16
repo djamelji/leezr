@@ -137,7 +137,7 @@ export const themes = {
       'surface': '#2F3349',
       'on-surface': '#E1DEF5',
       'contrast': '#131126',
-      'on-contrast': '#E1DEF5',
+      'on-contrast': '#FFFFFF', // R2.1 : = buildPalette (the more readable of white and the text on the panel)
       ...pickDerived(buildPalette('dark', platformPrimary || '#5D50E6')),
       'grey-50': '#26293A',
       'grey-100': '#2F3349',

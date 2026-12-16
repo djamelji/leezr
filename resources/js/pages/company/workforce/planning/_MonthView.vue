@@ -321,7 +321,7 @@ const isEmptyDay = iso => { const a = agg(iso)
 
 .month-weekday {
   padding-block: 4px;
-  font-size: 0.72rem;
+  font-size: var(--lz-type-caption-size);
   font-weight: 600;
   text-align: center;
   text-transform: capitalize;
@@ -348,7 +348,8 @@ const isEmptyDay = iso => { const a = agg(iso)
   &:hover { border-color: rgba(var(--v-theme-primary), 0.5); }
   &:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 1px; }
 
-  &--outside { opacity: 0.45; }
+  &--outside { background: transparent; } // R2.1 : outside the month = no panel + muted number (was opacity .45 on every text)
+  &--outside .month-day__num { color: rgb(var(--v-theme-muted)); }
   &--empty { background: rgba(var(--v-theme-on-surface), 0.015); }
   &--today {
     border-color: rgb(var(--v-theme-primary));
@@ -369,7 +370,7 @@ const isEmptyDay = iso => { const a = agg(iso)
   overflow: hidden;
   padding: 1px 6px;
   border-radius: 5px;
-  font-size: 0.68rem;
+  font-size: var(--lz-type-caption-size);
   line-height: 1.35;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -383,7 +384,7 @@ const isEmptyDay = iso => { const a = agg(iso)
 }
 
 .month-day__figures {
-  font-size: 0.66rem;
+  font-size: var(--lz-type-caption-size);
   font-variant-numeric: tabular-nums;
   color: rgb(var(--v-theme-muted));
 
@@ -418,7 +419,7 @@ const isEmptyDay = iso => { const a = agg(iso)
   justify-content: center;
   min-inline-size: 18px;
   padding: 1px 6px;
-  font-size: 0.68rem;
+  font-size: var(--lz-type-caption-size);
   font-weight: 600;
   line-height: 1.4;
   border-radius: 999px;
