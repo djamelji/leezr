@@ -28,7 +28,7 @@ const COMPANY = [['home', '/home'],
   ['form', '/company/settings'],
 
   // dense planning screens (timeline ticks, day board axis) : laptop, desktop and phone only
-  ['planning', '/company/workforce/planning', { sizes: [1440, 1280, 390] }],
+  ['planning', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: page => planningMode(page, 0) }], // the mode is remembered : week explicitly
   ['planning-day', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: page => planningMode(page, 1) }],
   ['planning-month', '/company/workforce/planning', { sizes: [1440, 1280, 390], then: page => planningMode(page, 3) }],
   ['cockpit', '/company/workforce/cockpit', { sizes: [1440, 1280, 390] }]]

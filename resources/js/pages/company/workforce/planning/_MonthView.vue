@@ -403,7 +403,7 @@ const isEmptyDay = iso => { const a = agg(iso)
   line-height: 1;
   color: rgb(var(--v-theme-on-surface));
 
-  .month-day--today & { color: rgb(var(--v-theme-primary)); }
+  .month-day--today & { color: rgb(var(--v-theme-primary-on-tint)); } // R2.1 : >= 4.5 : 1 on the (slightly tinted) cell too
 }
 
 .month-day__body {
