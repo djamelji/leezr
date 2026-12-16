@@ -21258,7 +21258,9 @@
     "mine": {
       "title": "Professional incidents",
       "subtitle": "What was reported about you. You may answer before the examination.",
-      "readOnly": "Read-only since the end of your contract.",
+      "readOnly": "Read-only since the end of your contract. For any challenge, contact your former employer (HR department).",
+      "loadFailed": "Your professional incidents cannot be shown at the moment.",
+      "retry": "Try again",
       "empty": "No professional incident has been communicated to you.",
       "yourObservation": "Your observations",
       "decision": "Decision",

@@ -21307,7 +21307,9 @@
     "mine": {
       "title": "Incidents professionnels",
       "subtitle": "Ce qui vous a été signalé. Vous pouvez répondre avant l'examen.",
-      "readOnly": "Consultation seule depuis la fin de votre contrat.",
+      "readOnly": "Consultation seule depuis la fin de votre contrat. Pour toute contestation, adressez-vous à votre ancien employeur (service RH).",
+      "loadFailed": "Vos incidents professionnels ne peuvent pas être affichés pour le moment.",
+      "retry": "Réessayer",
       "empty": "Aucun incident professionnel ne vous a été communiqué.",
       "yourObservation": "Vos observations",
       "decision": "Décision",

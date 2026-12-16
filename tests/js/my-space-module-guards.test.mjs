@@ -21,7 +21,7 @@ test('the professional incidents are mounted only when « Mon espace » serves w
   assert.match(tag, /v-if="employee && space\.can\('work_incidents'\)"/)
   assert.match(myWork, /const space = usePersonalSpaceStore\(\)/)
   const model = readFileSync(new URL('../../app/Modules/Core/Members/ReadModels/PersonalSpaceReadModel.php', import.meta.url), 'utf8')
-  assert.match(model, /'work_incidents' => \$activeEmployee && ModuleGate::isActive\(\$company, 'workforce_incidents'\)/)
+  assert.match(model, /'work_incidents' => \$employee && in_array\(\$employee->status, \[Employee::STATUS_ACTIVE, Employee::STATUS_ON_LEAVE, Employee::STATUS_SUSPENDED\], true\)\s*&& ModuleGate::isActive\(\$company, 'workforce_incidents'\)/)
 })
 
 // EMP-FIX-01 (E3) — the « on request » option page told everyone to contact sales from Réglages › Fonctionnalités

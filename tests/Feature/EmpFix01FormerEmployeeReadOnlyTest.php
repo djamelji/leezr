@@ -137,4 +137,60 @@ class EmpFix01FormerEmployeeReadOnlyTest extends TestCase
         $this->assertContains($this->mine()->status(), [403, 404], 'no membership : no company context');
         $this->assertContains($this->api($this->salU)->getJson('/api/profile/space')->status(), [403, 404]);
     }
+
+    /**
+     * B1 — a REAL departure (the departure flow : exit date, access kept until a date) : the personal read-only surface
+     * lets him read his incidents and letters (GET), every write is refused ; past the access date, nothing.
+     */
+    public function test_a_real_departure_keeps_the_reads_refuses_the_writes_then_ends(): void
+    {
+        $case = $this->caseWith('interview', 'blame');
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$case}/letters", ['purpose' => 'convocation'] + self::SIGN
+            + ['interview_on' => '2026-12-22', 'interview_time' => '10:30', 'interview_place' => 'Bureau RH'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$case}/convoke", ['sent_on' => '2026-12-15', 'mode' => 'hand_delivery_receipt',
+            'prepared_letter_id' => DisciplineCaseDocument::where('kind', 'prepared_letter')->sole()->id, 'interview_on' => '2026-12-22'])->assertOk();
+        $incident = $this->mine()->assertOk()->json('incidents.0.id');
+        $fact = DisciplineFact::where('employee_id', $this->sal->id)->value('id');
+
+        $this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->co->id])->postJson("/api/workforce/employees/{$this->sal->id}/departure",
+            ['termination_date' => '2026-12-31', 'end_kind' => 'other', 'reason' => 'Départ volontaire', 'access_policy' => 'keep_until', 'access_until' => '2027-01-15'])->assertOk();
+
+        Carbon::setTestNow('2027-01-10 10:00:00'); // after the exit, access kept
+        $space = $this->space();
+        $this->assertFalse($space['work_incidents']);
+        $this->assertTrue($space['work_incidents_readonly']);
+        $r = $this->mine()->assertOk();
+        $this->assertTrue($r->json('read_only'));
+        $this->assertSame([$incident], array_column($r->json('incidents'), 'id'));
+        $this->assertCount(1, $r->json('convocations'));
+        $this->api($this->salU)->get("/api/workforce/me/discipline-convocations/{$case}/letter")->assertOk();
+        $this->assertSame('terminated', $this->sal->fresh()->status, 'the departure was applied by the request');
+        // writes : refused (departure surface is GET only, and the controller refuses a former employee anyway)
+        $this->api($this->salU)->postJson("/api/workforce/me/work-incidents/{$incident}/observations", ['text' => 'x'])->assertForbidden();
+        $this->api($this->salU)->postJson("/api/workforce/me/discipline-facts/{$fact}/contest", ['reason' => 'x'])->assertForbidden();
+        $this->assertSame(0, \App\Modules\Workforce\Discipline\WorkIncidentEvent::where('incident_id', $incident)->where('event', 'observation')->count());
+        // never the former operational surface
+        $this->api($this->salU)->getJson('/api/workforce/me/shifts')->assertForbidden()->assertJsonPath('reason', 'departure_personal_only');
+
+        Carbon::setTestNow('2027-01-16 10:00:00'); // access ended
+        $this->mine()->assertForbidden()->assertJsonPath('reason', 'departure');
+        $this->api($this->salU)->get("/api/workforce/me/discipline-convocations/{$case}/letter")->assertForbidden();
+        $this->api($this->salU)->getJson('/api/profile/space')->assertForbidden();
+    }
+
+    /** R3 — on leave or suspended (still employed) : the section is offered with its actions, as the server allows */
+    public function test_on_leave_or_suspended_keep_the_section_and_its_actions(): void
+    {
+        $this->caseWith('interview', 'blame');
+        $incident = $this->mine()->assertOk()->json('incidents.0.id');
+        foreach ([Employee::STATUS_ON_LEAVE, Employee::STATUS_SUSPENDED] as $status) {
+            $this->sal->update(['status' => $status]);
+            $space = $this->space();
+            $this->assertTrue($space['work_incidents'], $status);
+            $this->assertFalse($space['work_incidents_readonly'], $status);
+            $this->assertFalse($space['employment'], $status.' : no « Aujourd\'hui » — the section lives in « Mes documents »');
+            $this->assertFalse($this->mine()->assertOk()->json('read_only'), $status);
+            $this->api($this->salU)->postJson("/api/workforce/me/work-incidents/{$incident}/observations", ['text' => "Observation ({$status})"])->assertOk();
+        }
+    }
 }

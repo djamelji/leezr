@@ -1,6 +1,6 @@
 import { expect, test } from './support/guarded.js'
 import { loginCompany } from './helpers.js'
-import { recipePhp } from './recipe.js'
+import { recipeEval, recipePhp } from './recipe.js'
 import { REF } from './recipe-refs.js'
 
 /*
@@ -13,7 +13,8 @@ import { REF } from './recipe-refs.js'
  * « Aujourd'hui » — no API call answers 403, no error toast. Then the module is switched on for the company and an
  * incident told to her : the section is there. Live : the owner switches the module on / off in ANOTHER session and the
  * employee's open page follows without a reload (polling profile of the clone : ≤ 30 s). Option A : a former employee
- * (mf2-sanscontrat@, terminated for the test) consults his incidents read-only, no action offered.
+ * (mf2-sanscontrat@ : a REAL departure for the test — exit on 2027-01-19, access kept until 2027-03-31, applied by the
+ * departure mechanism at his first request) consults his incidents read-only, no action offered ; restored afterwards.
  * The clone is put back as built (module off, no incident, statuses restored).
  * E2E_OUT=<dir> E2E_THEME_TAG=<before|after> keeps a capture of each state.
  */
@@ -40,8 +41,21 @@ App\Core\Modules\CompanyModule::where('company_id', $co)->where('module_key', 'w
 // the reference clone does not offer Incidents to the job domain : granted for the test, withdrawn after (as built)
 $jd = App\Core\Jobdomains\Jobdomain::where('key', App\Core\Models\Company::findOrFail($co)->jobdomain_key)->firstOrFail();
 $jd->update(['default_modules' => array_values(array_diff($jd->default_modules ?? [], ['workforce_incidents']))]);
-// Option A — the former employee of the test (the clone's status otherwise)
-App\Core\Workforce\Employee::withoutGlobalScopes()->whereKey(${Number(REF.employee[FORMER])})->update(['status' => '${former ? 'terminated' : 'active'}']);
+// Option A — the former employee of the test : a real departure (exit passed, access kept), or his row as built (the
+// original is kept on the row while the test runs, then put back exactly)
+$f = App\Core\Workforce\Employee::withoutGlobalScopes()->findOrFail(${Number(REF.employee[FORMER])});
+$m = (array) $f->metadata;
+if (array_key_exists('emp_fix_01_original', $m)) {
+  $o = $m['emp_fix_01_original']; unset($m['emp_fix_01_original'], $m['departure']);
+  if ($o['departure'] !== null) $m['departure'] = $o['departure'];
+  $f->forceFill(['status' => $o['status'], 'termination_date' => $o['termination_date'], 'metadata' => $m])->saveQuietly();
+  $m = (array) $f->metadata;
+}
+if (${former ? 'true' : 'false'}) {
+  $m['emp_fix_01_original'] = ['status' => $f->status, 'termination_date' => $f->termination_date?->toDateString(), 'departure' => $m['departure'] ?? null];
+  $m['departure'] = ['status' => 'scheduled', 'end_kind' => 'other', 'reason' => 'Recette EMP-FIX-01', 'access_policy' => 'keep_until', 'access_until' => '2027-03-31'];
+  $f->forceFill(['termination_date' => '2027-01-19', 'metadata' => $m])->saveQuietly();
+}
 if ('${state}' !== 'off') {
   $jd->update(['default_modules' => [...($jd->default_modules ?? []), 'workforce_incidents']]);
   if ('${state}' === 'on')
@@ -176,6 +190,10 @@ test('Option A — a former employee consults his incidents read-only, no action
   expect(space.body.capabilities.work_incidents).toBe(false)
   expect(space.body.capabilities.work_incidents_readonly).toBe(true)
 
+  // the departure mechanism really applied it : terminated, personal read-only access (not a status flipped by hand)
+  expect(recipeEval(`$e = App\\Core\\Workforce\\Employee::withoutGlobalScopes()->findOrFail(${Number(REF.employee[FORMER])});
+echo $e->status.':'.App\\Modules\\Workforce\\Departures\\DepartureAccess::state((int) $e->company_id, (int) $e->user_id);`)).toBe('terminated:personal')
+
   const refused = []
 
   page.on('response', r => { if (r.url().includes('/api/') && r.status() === 403) refused.push(new URL(r.url()).pathname) })
@@ -185,7 +203,8 @@ test('Option A — a former employee consults his incidents read-only, no action
 
   await expect(section).toBeVisible({ timeout: 20000 })
   await expect(section).toHaveAttribute('data-read-only', 'true')
-  await expect(page.locator('[data-test="me-work-incidents-subtitle"]')).toHaveText('Consultation seule depuis la fin de votre contrat.')
+  await expect(page.locator('[data-test="me-work-incidents-subtitle"]')).toHaveText('Consultation seule depuis la fin de votre contrat. Pour toute contestation, adressez-vous à votre ancien employeur (service RH).')
+  await expect(page.locator('[data-test="me-work-incidents-failed"], [data-test="me-work-incidents-empty"]')).toHaveCount(0)
   await expect(section).toContainText('Conduite du chariot sans ceinture')
   await expect(section).not.toContainText('Note interne de recette')
   await expect(section).not.toContainText('Témoin interne')

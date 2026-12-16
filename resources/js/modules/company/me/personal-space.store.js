@@ -22,21 +22,37 @@ export const usePersonalSpaceStore = defineStore('personal-space', () => {
   const ready = computed(() => data.value !== null)
   const can = key => !!capabilities.value[key]
 
+  // EMP-FIX-01 (R1) — an answer is applied only to the company it was asked for : a company switch (or a reset) while a
+  // request is in flight drops it (never company A's capabilities shown in company B)
+  let generation = 0
+  const currentCompany = () => Number(useAuthStore().currentCompanyId) || null
+
+  const stale = (res, gen, company) => gen !== generation || company !== currentCompany()
+    || (res?.company_id != null && Number(res.company_id) !== company)
+
   /** Idempotent : une seule requête par contexte d'entreprise, partagée par tous les consommateurs. */
   function load(force = false) {
     if (data.value && !force) return Promise.resolve(data.value)
     if (pending) return pending
     if (useAuthStore().isCompanySuspended) return Promise.resolve(null) // ADR-847 : refused while suspended — not requested
+    const gen = generation
+    const company = currentCompany()
+
     loading.value = true
     failed.value = false
     pending = $api('/profile/space')
-      .then(res => { data.value = res 
+      .then(res => {
+        if (stale(res, gen, company)) return data.value
+        data.value = res
 
-        return res })
-      .catch(() => { failed.value = true; data.value = null 
+        return res
+      })
+      .catch(() => {
+        if (gen === generation) { failed.value = true; data.value = null }
 
-        return null })
-      .finally(() => { loading.value = false; pending = null })
+        return null
+      })
+      .finally(() => { if (gen === generation) { loading.value = false; pending = null } })
 
     return pending
   }
@@ -47,19 +63,26 @@ export const usePersonalSpaceStore = defineStore('personal-space', () => {
    */
   function refresh() {
     if (!data.value || pending || useAuthStore().isCompanySuspended) return Promise.resolve(data.value)
-    pending = $api('/profile/space', { _silent403: true }) // a background refresh never toasts
-      .then(res => { data.value = res 
+    const gen = generation
+    const company = currentCompany()
 
-        return res })
+    pending = $api('/profile/space', { _silent403: true }) // a background refresh never toasts
+      .then(res => {
+        if (!stale(res, gen, company)) data.value = res
+
+        return data.value
+      })
       .catch(() => data.value)
-      .finally(() => { pending = null })
+      .finally(() => { if (gen === generation) pending = null })
 
     return pending
   }
 
   function reset() {
+    generation++
     data.value = null
     failed.value = false
+    loading.value = false
     pending = null
   }
 

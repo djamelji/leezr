@@ -18,6 +18,9 @@ final class DepartureAccess
     private const PERSONAL_PREFIXES = [
         'api/nav', 'api/notifications', 'api/profile', 'api/2fa/status',
         'api/workforce/me/documents', 'api/workforce/me/generated-documents/', 'api/workforce/signature/me',
+        // EMP-FIX-01 (Option A) — his own communicable disciplinary items, READ only (incidents and their pieces, notified
+        // convocation / sanction letters) ; observations and contest are POST : refused like every write
+        'api/workforce/me/work-incidents', 'api/workforce/me/discipline-convocations/', 'api/workforce/me/discipline-sanctions/',
     ];
 
     private const PERSONAL_EXACT = ['api/workforce/me'];

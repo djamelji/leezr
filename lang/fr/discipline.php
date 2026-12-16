@@ -3,7 +3,7 @@
 // ADR-962.79 (D4) — professional incidents and the disciplinary facts registry
 return [
     // EMP-FIX-01 (Option A) — a former employee consults his own items ; never worded as losing a right
-    'mine_read_only' => 'Consultation seule depuis la fin de votre contrat : cette action n\'est plus proposée en ligne.',
+    'mine_read_only' => 'Consultation seule depuis la fin de votre contrat. Pour toute contestation, adressez-vous à votre ancien employeur (service RH).',
     'category' => [
         'customer' => 'Relation client', 'safety' => 'Sécurité', 'equipment' => 'Matériel', 'conduct' => 'Comportement',
         'instruction' => 'Consigne non respectée', 'other' => 'Autre',

@@ -34,6 +34,9 @@ const sanctions = ref([])
 // EMP-FIX-01 (Option A) — served by the server : a former employee consults, no action is offered (the server refuses them)
 const readOnly = ref(false)
 
+// EMP-FIX-01 (B1) — a failed load is never shown as « nothing communicated » : a neutral state, retry offered
+const failed = ref(false)
+
 async function load() {
   try {
     const r = await $api('/workforce/me/work-incidents')
@@ -43,8 +46,9 @@ async function load() {
     convocations.value = r.convocations || []
     sanctions.value = r.sanctions || []
     readOnly.value = !!r.read_only
+    failed.value = false
   }
-  catch { incidents.value = []; facts.value = []; convocations.value = []; sanctions.value = [] }
+  catch { incidents.value = []; facts.value = []; convocations.value = []; sanctions.value = []; failed.value = true }
   finally { loaded.value = true }
 }
 onMounted(load)
@@ -93,7 +97,26 @@ async function send() {
 
 <template>
   <VCard
-    v-if="loaded && props.emptyState && !(incidents.length || facts.length || convocations.length || sanctions.length)"
+    v-if="loaded && failed"
+    class="lzr-card mb-4"
+    data-test="me-work-incidents-failed"
+  >
+    <VCardText class="text-center text-medium-emphasis py-8">
+      <div class="mb-3">
+        {{ t('discipline.mine.loadFailed') }}
+      </div>
+      <VBtn
+        size="small"
+        variant="tonal"
+        data-test="me-work-incidents-retry"
+        @click="load"
+      >
+        {{ t('discipline.mine.retry') }}
+      </VBtn>
+    </VCardText>
+  </VCard>
+  <VCard
+    v-else-if="loaded && props.emptyState && !(incidents.length || facts.length || convocations.length || sanctions.length)"
     class="lzr-card mb-4"
     data-test="me-work-incidents-empty"
   >
@@ -102,7 +125,7 @@ async function send() {
     </VCardText>
   </VCard>
   <VCard
-    v-if="loaded && (incidents.length || facts.length || convocations.length || sanctions.length)"
+    v-else-if="loaded && (incidents.length || facts.length || convocations.length || sanctions.length)"
     class="lzr-card mb-4"
     data-test="me-work-incidents"
     :data-read-only="readOnly || null"

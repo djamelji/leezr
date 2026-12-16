@@ -36,11 +36,12 @@ const DOC_TABS = [
   { value: 'payslips', icon: 'tabler-receipt', cap: 'payslips' },
   { value: 'signatures', icon: 'tabler-writing-sign', cap: 'signatures' },
   { value: 'exit-documents', icon: 'tabler-file-certificate', cap: 'exit_documents' }, // ADR-943
-  // EMP-FIX-01 (Option A) — a former employee consults his own professional incidents, notified sanctions and letters
-  { value: 'work-incidents', icon: 'tabler-alert-triangle', cap: 'work_incidents_readonly' },
+  // EMP-FIX-01 — my professional incidents where « Aujourd'hui » is not offered : a former employee consults them (Option A,
+  // read-only), a person on leave or suspended reads and answers them (R3, as the server allows)
+  { value: 'work-incidents', icon: 'tabler-alert-triangle', show: () => space.can('work_incidents_readonly') || (space.can('work_incidents') && !space.can('employment')) },
 ]
 
-const docTabs = computed(() => DOC_TABS.filter(x => space.can(x.cap)))
+const docTabs = computed(() => DOC_TABS.filter(x => (x.show ? x.show() : space.can(x.cap))))
 const docBadge = v => ({ documents: space.counts.document_requests, signatures: space.counts.signatures_to_sign }[v] || 0)
 
 // ── Sections (ordre ADR-947 ; la première disponible est la section par défaut) ──

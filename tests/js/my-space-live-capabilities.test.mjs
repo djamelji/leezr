@@ -40,3 +40,23 @@ test('the personal space store refreshes only what it holds, silently, keeping t
   assert.match(fn, /\.catch\(\(\) => data\.value\)/)
   assert.match(store, /registerTenantScoped\('personal-space', \{ reset, reload: \(\) => load\(true\), refresh \}\)/)
 })
+
+// R1 — an answer is applied only to the company it was asked for (a switch or a reset in flight drops it)
+test('the personal space store never applies an answer to another company', () => {
+  const store = src('resources/js/modules/company/me/personal-space.store.js')
+  assert.match(store, /const stale = \(res, gen, company\) => gen !== generation \|\| company !== currentCompany\(\)/)
+  assert.match(store, /res\?\.company_id != null && Number\(res\.company_id\) !== company/)
+  for (const fn of ['function load(', 'function refresh('])
+    assert.match(store.slice(store.indexOf(fn), store.indexOf(fn) + 900), /stale\(res, gen, company\)/, `${fn} checks the answer`)
+  assert.match(store.slice(store.indexOf('function reset()')), /generation\+\+/)
+})
+
+// B1 / R3 — where « Aujourd'hui » is not offered, the incidents live in « Mes documents » ; a failed load is never « nothing »
+test('the incidents tab is offered to a former employee and to one on leave / suspended, never an empty state on failure', () => {
+  const tab = src('resources/js/pages/company/my-space/[tab].vue')
+  assert.match(tab, /show: \(\) => space\.can\('work_incidents_readonly'\) \|\| \(space\.can\('work_incidents'\) && !space\.can\('employment'\)\)/)
+  const wi = src('resources/js/pages/company/workforce/_MyWorkIncidents.vue')
+  assert.match(wi, /catch \{[^}]*failed\.value = true \}/)
+  assert.match(wi, /v-if="loaded && failed"/)
+  assert.match(wi, /v-else-if="loaded && props\.emptyState/)
+})
