@@ -1,7 +1,14 @@
 # R2.1 — LEEZR ONE graphic foundation : reception
 
-Branch `leezr-one/r2.1` (from `7bfd2d2e`), local commits only, not pushed. Scope : fonts, type scale, ink/muted colour,
-canvas and hairlines, default theme settings, hero clean-up. No R2.2+ work (no home redesign, no module identity).
+Branch `leezr-one/r2.1` (from `7bfd2d2e`). Commits : `9c6c496f` foundation, `35b3a021` dark contrast + captures,
+`f0d6d89a` + `b62fbf47` Design Guardian follow-up (this revision). Scope : fonts, type scale, ink/muted colour, canvas and
+hairlines, default theme settings, hero clean-up, accessible states. No R2.2+ work (no home redesign, no module identity).
+
+## Correction to the first reception
+
+The first audit (`35b3a021`) under-reported : it measured text over its **flat** background only, so text on gradients
+(dark workspace hero : white on #9B93F0 ≈ 2.7 : 1) was skipped, and placeholders, hover/focus states and buttons were not
+audited. The audit was extended (below) and **every figure in this document is re-measured** with it, before and after.
 
 ## Changes (file:line)
 
@@ -23,128 +30,216 @@ canvas and hairlines, default theme settings, hero clean-up. No R2.2+ work (no h
 | Defaults blur OFF / fluid (only where nothing saved) | `app/Core/Theme/ThemePayload.php:76-77`, `themeConfig.js:13,47`, `resources/js/pages/platform/settings/_SettingsTheme.vue:20-21` |
 | Hairline instead of shadow ; opaque brand tint ; active nav + chips in primary-on-tint | `resources/styles/leezr/_identity.scss:17-31,48,54,407` |
 | Hero : Georgia accent, halo, glow removed ; title inherits band ink | `resources/js/components/app/AppPageHero.vue:113-125` |
-| Dark white-on-brand button readable | `resources/styles/styles.scss:210` |
+| Dark white-on-brand button : contrast token, no hardcoded hex | `resources/styles/styles.scss:212` |
 | Platform nav section titles : muted, 12px (was 11px at opacity .6 → 1.6:1) | `resources/js/layouts/components/PlatformLayoutWithVerticalNav.vue:97-101` |
 | `rgba(on-surface, medium-emphasis)` → `rgb(muted)` in 36 Leezr-owned components ; lz27 tertiary text | e.g. `AppStatStrip.vue:105`, `LzrApexChart.vue:152`, `_lz27.scss:18`, `modules/index.vue` |
 | Weights 650/550 and 31.68px removed (5 occurrences → 0) | `_identity.scss`, `AppKpiTile.vue`, `AppPageHeader.vue`, `_PeopleSpace.vue`, `modules/index.vue` |
 
+| **Follow-up** — PHP parity of the derived tokens + 5 checks (same formulas, same rounding) | `app/Core/Theme/ThemePalettePolicy.php:26` (DERIVED_CHECKS), `:72` derivedTokens, `:101` derivedChecks, `:125` derivedViolations |
+| Enforced on save, only for the modes whose overrides can break them (422 `palettes.<mode>.<check>`) | `app/Modules/Platform/Settings/Http/ThemeController.php:51`, `lang/{fr,en}/platformTheme.php` (derivedContrast) |
+| Shared fixture PHP == JS (default brand, 2 override sets, a light brand ; light + dark) | `tests/Fixtures/theme-derived-tokens.json` |
+| Text opacities → tokens : 54 `rgba(on-*, α)` text colours → `muted` (α < .85) or solid ink, 25 files ; LzrApexChart labels + N-1 series = `muted` ; `.module-soon` opacity → muted | e.g. `LzrApexChart.vue`, `_planning.scss`, `_lz27.scss`, `register/index.vue`, `modules/index.vue` |
+| Vuexy `secondary` (#808390, 3.3–3.8 : 1) as TEXT → `muted` ; secondary fills untouched | `resources/styles/leezr/_foundation.scss:121` |
+| Placeholders : opaque `muted` (Vuetify dimmed them to 2.3 : 1) | `_foundation.scss:126` |
+| Dark workspace hero : gradient from palette tokens (brand × contrast ink), white ≥ 4.5 : 1 on every stop — minimal fix, no redesign | `resources/js/components/app/AppPageHero.vue:126,130` |
+| Hover / selected keep 4.5 : 1 : on-brand buttons (deep band), outlined on-brand, text links, people/module names, stat strip, muted buttons/tabs | `styles.scss:218,224`, `_foundation.scss:145`, `_PeopleDirectory.vue:773`, `AppStatStrip.vue:170`, `modules/index.vue` |
+| Filled status hover (`<status>-darken-1`) derived away from its label colour (was static, lighter : 2.7 : 1) | `resources/js/core/theme/palette.js:188-193` (+ test) |
+| Visible keyboard focus everywhere (brand ring 2 px, white on the brand band) | `_foundation.scss:134` |
+| Platform live panel scoped to the dark palette (status words were 1.8–2.0 : 1 on navy in light mode) | `resources/js/components/app/AppLivePanel.vue:22` |
+| Scale alignment : section titles 20/600 (`lz27-section-title`, dialog titles, calendar toolbar), KPI tiles, timeline ticks + day axis + mobile weekday 12 px, button labels 14/500 at every density | `_lz27.scss`, `AppDialog.vue`, `AppKpiTile.vue`, `_DayTimeline.vue:225`, `cockpit/_DayBoard.vue`, `_MobileDay.vue`, `_foundation.scss:152` |
+| Wordmark kept LTR in RTL (the dot moved left) | `_foundation.scss` (`.brand-logo`) |
+| ar.json : the palette check labels | `resources/js/plugins/i18n/locales/ar.json` (`platformSettings.theme.palettes.checks`) |
+| `webfontloader` removed from `package.json` and `pnpm-lock.yaml` (3 entries, manual edit, no install) | `package.json`, `pnpm-lock.yaml` |
+
 ## Tests
 
-- `node --test tests/js/` : **142/142** (6 new R2.1 palette tests : canvas, derived values, muted ≥ 4.5:1 for every brand and mode, status colours unchanged, overrides follow, PHP mirror).
-- `php artisan test --filter 'Invariant|Architecture|Boundary|R0Recipe|Theme|Typography|R21Foundation|Mf6'` : **175 tests, 0 failure** (169 « warnings » = the worktree has no `.env` file).
-  `tests/Feature/R21FoundationDefaultsTest.php` (11 tests) : defaults with nothing saved, saved/partial values kept, canvas, Inter default, Google/uploaded/explicit families kept, no-build fallback, seeder no-overwrite, page preload.
-- Wider `--filter 'Seeder|SystemSync|PublicTheme|Pdf|Invoice|Settings'` : all green except 3 `Adr853PdfsigOpenBasedirTest` — environmental (the test runs `php -d open_basedir=<worktree>` and `vendor` is a symlink outside the worktree).
-- Pint : clean on changed PHP. ESLint on the 44 changed JS/Vue files : 184 errors at base → **176** after ; the only file with more is the new spec (2 × `import/extensions`, repo convention).
-- Reference browser specs : see « Reference specs » below.
+- `node --test tests/js/` : **147/147** — new : PHP == JS fixture, status hover contrast, and
+  `tests/js/typography-google-saved.test.mjs` (a platform that **saved a Google family** still gets its Google `<link>` and
+  `--lzr-font-family` ; the bundled Inter makes no Google request ; the loader plugin and its dependency are gone).
+- PHP gate `--filter 'Invariant|Architecture|Boundary|R0Recipe|Theme|Typography|R21Foundation|Mf6'` : **0 failure**
+  (warnings = the worktree has no `.env`). New : `R21FoundationDefaultsTest::test_a_saved_google_family_reaches_the_first_paint_of_the_page`,
+  `::test_php_derived_tokens_and_checks_equal_the_js_fixture`, `::test_derived_checks_are_only_enforced_where_overrides_can_break_them`,
+  `Mf6ThemePalettesTest::test_r21_overrides_that_break_the_derived_checks_are_refused_on_save`. No assertion weakened.
+- Pint clean. ESLint on the changed JS/Vue : no file with more errors than before except the spec's 2 `import/extensions`
+  (repo convention for e2e specs).
+- Reference browser specs : see below.
 
-## Measured reception (base clone `leezr_recipe_one0` at 7bfd2d2e vs `leezr_recipe_one1` on the branch, same seed)
+## Measured reception (base clone `leezr_recipe_one0` at 7bfd2d2e vs fresh `leezr_recipe_one1` on the branch, same seed, same spec)
 
-Spec : `tests/e2e/r21-foundation-captures-recipe.spec.js` — 7 screens over the three spaces
-(Platform : dashboard, companies table ; Company : home, modules, people table, settings form ; Employee : my-space/today),
-6 widths (2560/1920/1440/1280/1024/390) × DPR 1/2 × light/dark, FR + EN pass, 5 navigation modes, audits at 1440 and 390.
+Spec : `tests/e2e/r21-foundation-captures-recipe.spec.js` — 10 screens over the three spaces (Platform : dashboard,
+companies table ; Company : home, modules, people table, settings form, planning, planning day, cockpit ; Employee :
+my-space/today), 6 widths (2560/1920/1440/1280/1024/390) × DPR 1/2 × light/dark, EN and **Arabic RTL** passes, 5 navigation
+modes. Audits at 1440 and 390 : contrast of every visible text against the composited background **including every stop of
+every gradient layer** (worst stop kept) and placeholders ; hover of up to 30 controls and 14 Tab focus stops per screen
+(1440) ; computed size/weight per type role.
 
-| | before | after |
+| measure (all audited screens, FR light+dark, EN, AR) | before | after |
 |---|---|---|
-| Font families rendered | Poppins 1222, Georgia 8 | Inter 1214, wordmark 28 |
-| Distinct size/weight couples (all audited screens) | 36 (incl. 24/650, 30/650, 32/650, 31.68/700, 34.56/700, 48/700) | 30 (no 650/550, no 31.68) |
-| Visible text under 4.5:1 (42 audited screens) | 140 | 23 |
-| Truncated / clipped elements | 29 | 21 — **0 new** on any screen ; no page horizontal scroll |
-| External requests | fonts.googleapis.com, fonts.gstatic.com (Poppins + Public Sans), Stripe | Stripe only — **0 font request off-site** ; fonts = `/build/assets/InterVariable.woff2` + wordmark TTF |
-| CLS /login (3 cold runs) | 0.0004–0.0005 | 0.0001 |
-| CLS /home (3 cold runs) | 0.1915 | 0.187–0.188 |
+| screens | 80 | 80 |
+| text<min | 549 | 4 |
+|   of which on gradients | 68 | 0 |
+| text on gradients measured | 140 | 140 |
+| unmeasurable | 0 | 0 |
+| overflow items | 43 | 34 |
+| page scroll-x screens | 0 | 0 |
+| hovered texts | 508 | 512 |
+| hover fails | 55 | 0 |
+| focus stops | 278 | 278 |
+| focus without visible indicator / ring < 3:1 | 144 | 0 |
+| scale roles measured | 362 | 366 |
+| scale roles off-step | 280 | 8 |
+|   of which placeholders | 70 | 0 |
 
-The /home CLS is not font-driven (it barely moves when the font changes : data widgets arriving after first paint) ;
-a metric fallback (size-adjust) was therefore not added — evidence-free complexity. Italic is never preloaded.
+Fonts : Poppins 1866 + Georgia 8 → Inter 1844 + wordmark 40 (AR : Inter 924, Arabic glyphs from the system fallback).
+Distinct size/weight couples (all screens) : 41 → 33 ; no 650/550 weight, no 31.68 px. External requests :
+fonts.googleapis.com + fonts.gstatic.com (Poppins + Public Sans) + Stripe → **Stripe only**. CLS /login 0.0004–0.0006 →
+0.0001 ; /home 0.1915 → 0.1883 (data widgets after first paint, not fonts → R2.3).
 
-Remaining 23 contrast hits : `secondary` theme colour #808390 on buttons/date chips (3.3–3.8:1, Vuexy theme colour,
-unchanged by brief), and the modules search placeholder's animated suggestion caught mid-fade (false positive).
+**Remaining 4 text hits = 1 artefact** : the modules search's rotating suggestion (« Incidents professionnels »,
+« Discipline », Arabic) captured mid-fade at opacity 0–0.35 ; at rest it is the muted placeholder (passes).
+Hover : 0 failure. Focus : every stop has a visible indicator (ring ≥ 3 : 1, field outline or selection control).
+
+### Type scale — measured vs expected (after ; size px / weight × elements, 1440 + 390, light + dark)
+
+| role | viewport | expected | measured (size/weight × elements) |
+|---|---|---|---|
+| banner title | desktop | 28/600 | 28/600 ×76 |
+| banner title | phone | 24/600 | 24/600 ×38 |
+| body | desktop | 14/400 | 14/400 ×20 |
+| body | phone | 15/400 | 15/400 ×20 |
+| buttons | desktop | 14/500 | 14/500 ×132 |
+| buttons | phone | 14/500 | 14/500 ×80 |
+| captions | desktop | 12/400 | 12/400 ×54, 12/700 ×16 ⚠ |
+| captions | phone | 12/400 | 12/400 ×6, 12/700 ×2 ⚠ |
+| logo | desktop | 34/700 | 34/700 ×40 |
+| main KPI | desktop | 36/600 | 36/600 ×8 |
+| page title | desktop | 32/600 | 32/600 ×20 |
+| page title | phone | 26/600 | 26/600 ×20 |
+| section title | desktop | 20/600 | 20/600 ×2 |
+| section title | phone | 20/600 | 20/600 ×2 |
+
+Documented deviations : `.text-caption` with an explicit `font-weight-bold` utility (people table counters, 12/700) — an
+authored emphasis, kept. Sub-12 px dense planning text inside coloured shift blocks (`dt__shift-meta`, 10.9–11 px, with
+their opacities) is left : the blocks are the R2.x planning work, not a foundation token.
 
 ### Per-screen audit (couples / sizes / contrast fails / tabular digits / overflow)
+
+Raw data : `audit/` (before-/after- audit incl. `-ar`, states, scale ; CLS and network JSON).
 
 ### light
 | screen | couples before→after | sizes before→after | fails (text<min) before→after | tabular digits (yes/no) before→after | overflow items before→after (new) | page scroll-x after |
 |---|---|---|---|---|---|---|
+| cockpit-1440 | 11 → 12 | 7 → 8 | 3 → 0 | 7/13 → 8/12 | 1 → 1 (0) | 0 |
+| cockpit-390 | 8 → 9 | 5 → 7 | 1 → 0 | 7/4 → 8/3 | 1 → 1 (0) | 0 |
 | employee-1440 | 10 → 13 | 6 → 8 | 2 → 0 | 6/2 → 6/2 | 0 → 0 (0) | 0 |
 | employee-390 | 9 → 11 | 5 → 8 | 0 → 0 | 2/1 → 2/1 | 3 → 2 (0) | 0 |
-| form-1440 | 9 → 9 | 6 → 6 | 2 → 0 | 0/0 → 0/0 | 0 → 0 (0) | 0 |
-| form-390 | 7 → 7 | 5 → 6 | 0 → 0 | 0/0 → 0/0 | 2 → 1 (0) | 0 |
-| home-1440 | 10 → 13 | 6 → 9 | 2 → 0 | 5/5 → 10/5 | 0 → 0 (0) | 0 |
-| home-390 | 9 → 8 | 5 → 6 | 0 → 0 | 5/3 → 5/3 | 0 → 0 (0) | 0 |
-| modules-1440 | 13 → 11 | 9 → 7 | 7 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| modules-390 | 12 → 12 | 8 → 7 | 3 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| platform-1440 | 23 → 19 | 12 → 10 | 8 → 1 | 4/22 → 4/22 | 4 → 3 (0) | 0 |
-| platform-390 | 10 → 9 | 6 → 6 | 1 → 1 | 0/7 → 0/8 | 2 → 2 (0) | 0 |
-| platform-table-1440 | 10 → 11 | 7 → 7 | 7 → 0 | 34/1 → 34/1 | 0 → 0 (0) | 0 |
-| platform-table-390 | 6 → 6 | 4 → 6 | 0 → 0 | 5/1 → 5/1 | 0 → 0 (0) | 0 |
-| table-1440 | 11 → 12 | 7 → 7 | 7 → 2 | 18/6 → 19/5 | 0 → 0 (0) | 0 |
-| table-390 | 9 → 10 | 6 → 7 | 5 → 2 | 3/5 → 4/4 | 0 → 0 (0) | 0 |
+| form-1440 | 9 → 9 | 6 → 6 | 3 → 0 | 0/0 → 0/0 | 0 → 0 (0) | 0 |
+| form-390 | 7 → 7 | 5 → 6 | 1 → 0 | 0/0 → 0/0 | 2 → 1 (0) | 0 |
+| home-1440 | 10 → 12 | 6 → 8 | 8 → 0 | 5/5 → 10/5 | 0 → 0 (0) | 0 |
+| home-390 | 9 → 8 | 5 → 6 | 6 → 0 | 5/3 → 5/3 | 0 → 0 (0) | 0 |
+| modules-1440 | 13 → 11 | 9 → 7 | 8 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| modules-390 | 12 → 12 | 8 → 7 | 5 → 0 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| planning-1440 | 15 → 16 | 10 → 11 | 27 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
+| planning-390 | 8 → 8 | 6 → 6 | 0 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
+| planning-day-1440 | 15 → 16 | 10 → 11 | 26 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
+| planning-day-390 | 8 → 8 | 6 → 6 | 0 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
+| platform-1440 | 23 → 18 | 12 → 10 | 12 → 0 | 4/22 → 4/22 | 4 → 3 (0) | 0 |
+| platform-390 | 10 → 8 | 6 → 6 | 1 → 0 | 0/7 → 0/7 | 2 → 2 (0) | 0 |
+| platform-table-1440 | 10 → 11 | 7 → 7 | 11 → 0 | 34/1 → 34/1 | 0 → 0 (0) | 0 |
+| platform-table-390 | 6 → 6 | 4 → 6 | 1 → 0 | 5/1 → 5/1 | 0 → 0 (0) | 0 |
+| table-1440 | 11 → 11 | 7 → 7 | 11 → 0 | 18/6 → 19/5 | 0 → 0 (0) | 0 |
+| table-390 | 9 → 9 | 6 → 7 | 9 → 0 | 3/5 → 4/4 | 0 → 0 (0) | 0 |
 
 ### dark
 | screen | couples before→after | sizes before→after | fails (text<min) before→after | tabular digits (yes/no) before→after | overflow items before→after (new) | page scroll-x after |
 |---|---|---|---|---|---|---|
+| cockpit-1440 | 11 → 12 | 7 → 8 | 4 → 0 | 7/13 → 8/12 | 1 → 1 (0) | 0 |
+| cockpit-390 | 8 → 9 | 5 → 7 | 1 → 0 | 7/4 → 8/3 | 1 → 1 (0) | 0 |
 | employee-1440 | 10 → 13 | 6 → 8 | 3 → 0 | 6/2 → 6/2 | 0 → 0 (0) | 0 |
 | employee-390 | 9 → 11 | 5 → 8 | 0 → 0 | 2/1 → 2/1 | 3 → 2 (0) | 0 |
-| form-1440 | 9 → 9 | 6 → 6 | 3 → 0 | 0/0 → 0/0 | 0 → 0 (0) | 0 |
-| form-390 | 7 → 7 | 5 → 6 | 0 → 0 | 0/0 → 0/0 | 2 → 1 (0) | 0 |
-| home-1440 | 10 → 13 | 6 → 9 | 4 → 0 | 5/5 → 10/5 | 0 → 0 (0) | 0 |
-| home-390 | 9 → 8 | 5 → 6 | 1 → 0 | 5/3 → 5/3 | 0 → 0 (0) | 0 |
-| modules-1440 | 13 → 11 | 9 → 7 | 8 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| modules-390 | 12 → 12 | 8 → 7 | 3 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| platform-1440 | 23 → 19 | 12 → 10 | 9 → 1 | 4/22 → 4/22 | 4 → 3 (0) | 0 |
-| platform-390 | 10 → 9 | 6 → 6 | 1 → 1 | 0/7 → 0/8 | 2 → 2 (0) | 0 |
-| platform-table-1440 | 10 → 11 | 7 → 7 | 8 → 0 | 34/1 → 34/1 | 0 → 0 (0) | 0 |
-| platform-table-390 | 6 → 6 | 4 → 6 | 0 → 0 | 5/1 → 5/1 | 0 → 0 (0) | 0 |
-| table-1440 | 11 → 12 | 7 → 7 | 8 → 2 | 18/6 → 19/5 | 0 → 0 (0) | 0 |
-| table-390 | 9 → 10 | 6 → 7 | 5 → 2 | 3/5 → 4/4 | 0 → 0 (0) | 0 |
+| form-1440 | 9 → 9 | 6 → 6 | 4 → 0 | 0/0 → 0/0 | 0 → 0 (0) | 0 |
+| form-390 | 7 → 7 | 5 → 6 | 1 → 0 | 0/0 → 0/0 | 2 → 1 (0) | 0 |
+| home-1440 | 10 → 12 | 6 → 8 | 10 → 0 | 5/5 → 10/5 | 0 → 0 (0) | 0 |
+| home-390 | 9 → 8 | 5 → 6 | 7 → 0 | 5/3 → 5/3 | 0 → 0 (0) | 0 |
+| modules-1440 | 13 → 11 | 9 → 7 | 9 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| modules-390 | 12 → 12 | 8 → 7 | 4 → 0 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| planning-1440 | 15 → 16 | 10 → 11 | 28 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
+| planning-390 | 8 → 8 | 6 → 6 | 1 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
+| planning-day-1440 | 15 → 16 | 10 → 11 | 27 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
+| planning-day-390 | 8 → 8 | 6 → 6 | 1 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
+| platform-1440 | 23 → 18 | 12 → 10 | 9 → 0 | 4/22 → 4/22 | 4 → 3 (0) | 0 |
+| platform-390 | 10 → 8 | 6 → 6 | 1 → 0 | 0/7 → 0/7 | 2 → 2 (0) | 0 |
+| platform-table-1440 | 10 → 11 | 7 → 7 | 12 → 0 | 34/1 → 34/1 | 0 → 0 (0) | 0 |
+| platform-table-390 | 6 → 6 | 4 → 6 | 1 → 0 | 5/1 → 5/1 | 0 → 0 (0) | 0 |
+| table-1440 | 11 → 11 | 7 → 7 | 12 → 0 | 18/6 → 19/5 | 0 → 0 (0) | 0 |
+| table-390 | 9 → 9 | 6 → 7 | 9 → 0 | 3/5 → 4/4 | 0 → 0 (0) | 0 |
 
 ### en
 | screen | couples before→after | sizes before→after | fails (text<min) before→after | tabular digits (yes/no) before→after | overflow items before→after (new) | page scroll-x after |
 |---|---|---|---|---|---|---|
+| en-cockpit-1440 | 11 → 12 | 7 → 8 | 3 → 0 | 7/13 → 8/12 | 1 → 1 (0) | 0 |
+| en-cockpit-390 | 8 → 9 | 5 → 7 | 1 → 0 | 7/4 → 8/3 | 1 → 1 (0) | 0 |
 | en-employee-1440 | 11 → 13 | 7 → 8 | 2 → 0 | 6/2 → 6/2 | 0 → 0 (0) | 0 |
 | en-employee-390 | 9 → 11 | 5 → 8 | 0 → 0 | 2/1 → 2/1 | 2 → 1 (0) | 0 |
-| en-form-1440 | 9 → 9 | 6 → 6 | 2 → 0 | 0/0 → 0/0 | 0 → 0 (0) | 0 |
-| en-form-390 | 7 → 7 | 5 → 6 | 0 → 0 | 0/0 → 0/0 | 2 → 2 (0) | 0 |
-| en-home-1440 | 10 → 13 | 6 → 9 | 2 → 0 | 5/5 → 10/5 | 0 → 0 (0) | 0 |
-| en-home-390 | 9 → 8 | 5 → 6 | 0 → 0 | 5/3 → 5/4 | 0 → 0 (0) | 0 |
-| en-modules-1440 | 13 → 11 | 9 → 7 | 6 → 0 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| en-modules-390 | 10 → 11 | 7 → 7 | 3 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| en-platform-1440 | 23 → 19 | 12 → 10 | 8 → 1 | 4/21 → 4/21 | 2 → 2 (0) | 0 |
-| en-platform-390 | 11 → 10 | 7 → 7 | 1 → 1 | 2/8 → 2/8 | 0 → 0 (0) | 0 |
-| en-platform-table-1440 | 10 → 11 | 7 → 7 | 7 → 0 | 34/1 → 34/1 | 0 → 0 (0) | 0 |
-| en-platform-table-390 | 6 → 6 | 4 → 6 | 0 → 0 | 5/1 → 5/1 | 0 → 0 (0) | 0 |
-| en-table-1440 | 11 → 12 | 7 → 7 | 7 → 2 | 18/6 → 19/5 | 1 → 0 (0) | 0 |
-| en-table-390 | 9 → 10 | 6 → 7 | 5 → 2 | 3/5 → 4/4 | 0 → 0 (0) | 0 |
+| en-form-1440 | 9 → 9 | 6 → 6 | 3 → 0 | 0/0 → 0/0 | 0 → 0 (0) | 0 |
+| en-form-390 | 7 → 7 | 5 → 6 | 1 → 0 | 0/0 → 0/0 | 2 → 2 (0) | 0 |
+| en-home-1440 | 10 → 12 | 6 → 8 | 8 → 0 | 5/5 → 10/5 | 0 → 0 (0) | 0 |
+| en-home-390 | 9 → 8 | 5 → 6 | 6 → 0 | 5/3 → 5/4 | 0 → 0 (0) | 0 |
+| en-modules-1440 | 13 → 11 | 9 → 7 | 7 → 0 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| en-modules-390 | 10 → 10 | 7 → 6 | 4 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| en-planning-1440 | 15 → 16 | 10 → 11 | 27 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
+| en-planning-390 | 8 → 9 | 6 → 7 | 0 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
+| en-planning-day-1440 | 15 → 16 | 10 → 11 | 27 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
+| en-planning-day-390 | 8 → 9 | 6 → 7 | 0 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
+| en-platform-1440 | 23 → 18 | 12 → 10 | 12 → 0 | 4/21 → 4/21 | 2 → 2 (0) | 0 |
+| en-platform-390 | 11 → 9 | 7 → 7 | 1 → 0 | 2/8 → 2/8 | 0 → 0 (0) | 0 |
+| en-platform-table-1440 | 10 → 11 | 7 → 7 | 11 → 0 | 34/1 → 34/1 | 0 → 0 (0) | 0 |
+| en-platform-table-390 | 6 → 6 | 4 → 6 | 2 → 0 | 5/1 → 5/1 | 0 → 0 (0) | 0 |
+| en-table-1440 | 11 → 11 | 7 → 7 | 11 → 0 | 18/6 → 19/5 | 1 → 0 (0) | 0 |
+| en-table-390 | 9 → 9 | 6 → 7 | 9 → 0 | 3/5 → 4/4 | 0 → 0 (0) | 0 |
 
 
-Raw data : `audit/` (before-/after- audit, CLS and network JSON).
+## Arabic RTL (addendum D)
+
+`ar-*` captures + `audit/*-audit-ar.json` : `dir=rtl` on every screen, Arabic glyphs render through the system fallback
+behind Inter (no tofu seen). Truncations at 20 AR screens : 8 before → 7 after, none new (English fallback
+strings in KPI subtitles / settings list, as in FR). The wordmark is kept LTR (before : the dot jumped to the left).
+Arabic is `selectable:false` and ~4 % translated : most strings fall back to English (product state, not R2.1).
+
+## Employee toast (addendum E)
+
+« Cette fonctionnalité n'est pas activée… » on my-space/today comes from `GET /api/workforce/me/work-incidents` → 403
+`modules.inactive_for_company` (EnsureModuleActive), called unconditionally by
+`resources/js/pages/company/workforce/_MyWorkIncidents.vue:33` when the work-incidents module is off.
+`git diff 7bfd2d2e -- that file` is empty and the **before** capture shows the same toast : **pre-existing, not caused by
+R2.1** → Employee redesign (permission-aware messages).
 
 ## Captures
 
 `captures/<screen>-<width>-<scheme>@<dpr>.jpg` : side-by-side, **left = before (black bar), right = after (violet bar)**,
-identical viewport and DPR. 142 composites : every screen × width × scheme at DPR 1, phone 390 at DPR 2, the FR/EN pass
-(`en-*`), and the home in the 5 navigation modes (`nav-<mode>-home-*` : default, semi-dark, collapsed, horizontal, bordered).
-Most telling : `home-1440-light@1x`, `table-1440-light@1x`, `platform-1440-dark@1x`, `employee-390-light@2x`,
-`modules-1440-light@1x`, `nav-horizontal-home-1920-light@1x`.
+identical viewport and DPR. 192 composites : every screen × width × scheme at DPR 1, phone 390 at DPR 2, the EN pass
+(`en-*`), the Arabic RTL pass (`ar-*`), the planning / planning-day / cockpit screens, and the home in the 5 navigation
+modes (`nav-<mode>-home-*`). Most telling : `home-1440-dark@1x` (hero), `table-1440-light@1x`, `platform-1440-light@1x`
+(live panel), `planning-1440-dark@1x`, `employee-390-light@2x`, `ar-modules-1440-light@1x`.
 
 ## Reference specs
 
 The 17 reference specs on a **fresh** `leezr_recipe_one1` built by `scripts/recipe/reference-env.sh` from this branch
-(schema 13578f5a…, data a11b66d3…), final build : **61 passed / 61**, 0 failed, 0 flaky (14.8 min, 1 worker). No assertion touched ;
-`docs/bmad/device-manager-live-cockpit/` restored after the run.
+(schema 13578f5a…, data a11b66d3…), build of `f0d6d89a` : **61 passed / 61**, 0 failed, 0 flaky (14.8 min, 1 worker).
+`b62fbf47` (2 CSS lines, mobile weekday) then rebuilt : `planning-smoke-recipe` 3/3 and the 390 captures rerun on a fresh
+clone. No assertion touched ; `docs/bmad/device-manager-live-cockpit/` and `docs/bmad/leezr-4-2-audit/data/isolation.json`
+restored after the runs.
 
-## NOT done (by design or open)
+## Assigned elsewhere / accepted
 
-- Module identity tokens / module colours : manifest work, R2.4. Home redesign : R2.3 (only Georgia, halo, glow removed).
-- Saved settings are sovereign : a platform that already saved Google Poppins, blur ON or boxed keeps them until an
-  administrator changes them in Platform › Theme / Typography (PROD therefore changes only after that choice).
-- Vuetify-internal `--v-medium-emphasis-opacity` stays 0.7 (Vuexy @core/@layouts untouched) ; Leezr components use `muted`.
-- `secondary` theme colour #808390 (3.3–3.8:1 on buttons « Configurer les champs », « Plus de filtres », date chips) unchanged.
-- Inter is not subset (full Latin + extended, 344 KiB upright) ; italic file shipped but only loaded if italic is used.
-- Invoice PDF keeps Poppins (dompdf needs TTF ; Inter ships woff2 only).
-- ar.json labels for the 5 new palette checks not added (fr/en only).
-- `webfontloader` dependency left in package.json (no install allowed here) — now unused.
-- Stripe.js is loaded app-wide by `@stripe/stripe-js` imports (`ImmediateSettlementDialog.vue` and others) : the only
-  remaining third-party request ; switching to `@stripe/stripe-js/pure` (lazy) is a billing lot, not R2.1.
-- Pre-existing, unchanged : /home CLS ≈ 0.19 (data widgets), employee mobile tab labels truncated (« Aujour… », before too),
-  « fonctionnalité non activée » toast on the employee page of the seeded data set.
-- axe not installed → not run ; contrast measured by the spec's computed-style scan (text over its effective background).
+- **R2.2** — maximum reading width : fluid at 2560 leaves wide table gaps (`table-2560-*`).
+- **R2.3** — /home CLS ≈ 0.19 (widgets after first paint), hero widgets / home band (the hero only got its minimal
+  contrast fix here).
+- **Employee** — mobile navigation and truncated tab labels (« Aujourd'hui », « Documents » at 390, before too),
+  permission-aware messages (toast above).
+- **Accepted, non-blocking** : Inter not subset (344 KiB upright, italic lazy) ; invoice PDF keeps Poppins (dompdf needs TTF).
+- Module identity tokens : R2.4.
+- Saved settings stay sovereign : a platform that saved Google Poppins, blur ON or boxed keeps them (tested above).
+- Vuetify-internal `--v-medium-emphasis-opacity` 0.7 left (field labels measured and pass) ; Leezr code uses `muted`.
+- Stripe.js still loaded app-wide by `@stripe/stripe-js` imports : billing lot.
+- axe not installed → not run ; the design gates impeccable / ui-ux-pro-max / taste / unslop were **not** run.

@@ -21,8 +21,9 @@
       "yes": 5,
       "no": 5
     },
-    "measured": 38,
-    "unknown": 6,
+    "measured": 44,
+    "unknown": 0,
+    "onGradient": 6,
     "fails": [
       {
         "text": "Accueil",
@@ -30,6 +31,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -38,6 +40,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -46,6 +49,52 @@
         "min": 4.5,
         "size": 13,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Mercredi 16 décembre",
+        "ratio": 2.25,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Leezr Logistics",
+        "ratio": 2.25,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Bonjour,",
+        "ratio": 1.62,
+        "min": 3,
+        "size": 48,
+        "color": "rgba(225, 222, 245, 0.9)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Djamel",
+        "ratio": 1.62,
+        "min": 3,
+        "size": 48,
+        "color": "rgba(225, 222, 245, 0.9)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "1 en retard à surveiller. 1 expédition à",
+        "ratio": 1.97,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgba(255, 255, 255, 0.82)",
+        "gradient": true,
         "opacity": 1
       },
       {
@@ -54,6 +103,16 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Ajouter une personne",
+        "ratio": 2.25,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
         "opacity": 1
       }
     ],
@@ -66,6 +125,381 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "48/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 1
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Confirmer votre convention col",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 2.35,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Ajouter une personne",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 1.98,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Expéditions en retard",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Documents à examiner",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "2",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Intégrations à compléter",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Expéditions à affecter",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Périodes de paie à contrôler",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Compléter le profil de l'entre",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Confirmer votre convention col",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Ajouter votre premier collabor",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Créer votre première expéditio",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Politiques d'absence à confirm",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Préparer le planning",
+          "el": "span.lz-action__label",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Demander un document",
+          "el": "span.lz-action__label",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Déposer un document",
+          "el": "span.lz-action__label",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Ouvrir la Vue RH",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 13,
+          "pass": true
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Confirmer votre convention col",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 2.35,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Ajouter une personne",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 1.98,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
     }
   },
   "modules-1440": {
@@ -92,8 +526,9 @@
       "yes": 3,
       "no": 0
     },
-    "measured": 44,
-    "unknown": 6,
+    "measured": 50,
+    "unknown": 0,
+    "onGradient": 6,
     "fails": [
       {
         "text": "Rechercher (pages, actions, personnes…)",
@@ -101,6 +536,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -109,15 +545,26 @@
         "min": 4.5,
         "size": 13,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Votre offre",
+        "ratio": 4.07,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.56)",
+        "gradient": true,
         "opacity": 1
       },
       {
         "text": "Incidents professionnels",
-        "ratio": 1.23,
+        "ratio": 1,
         "min": 4.5,
         "size": 16,
         "color": "rgba(225, 222, 245, 0.7)",
-        "opacity": 0.11
+        "gradient": false,
+        "opacity": 0
       },
       {
         "text": "Alimente",
@@ -125,6 +572,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.56)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -133,6 +581,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -141,6 +590,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.56)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -149,6 +599,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -157,6 +608,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       }
     ],
@@ -169,6 +621,365 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "section title",
+        "expected": "20/600",
+        "measured": {
+          "17/600": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 1,
+          "13/500": 5
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Reprendre : Contrats de travai",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Absences et congés",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.06,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Configuré",
+          "el": "a.lz27-dot.text-decoration-none",
+          "color": "rgba(225, 222, 245, 0.72)",
+          "ratio": 5.17,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.19,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "Configurer",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.28,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Contrats de travail",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.06,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "À configurer",
+          "el": "a.lz27-dot.text-decoration-none",
+          "color": "rgb(255, 159, 67)",
+          "ratio": 5.35,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Configurer",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Documents RH",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.06,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Configuré",
+          "el": "a.lz27-dot.text-decoration-none",
+          "color": "rgba(225, 222, 245, 0.72)",
+          "ratio": 5.17,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Contrats de travail",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.19,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "Signature électronique",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.19,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "Configurer",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.28,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Planning",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.06,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Absences et congés",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.06,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.19,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "Contrats de travail",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.06,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Documents RH",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.06,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Contrats de travail",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.19,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "Signature électronique",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.19,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "Planning",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.06,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
     }
   },
   "table-1440": {
@@ -193,8 +1004,9 @@
       "yes": 18,
       "no": 6
     },
-    "measured": 91,
+    "measured": 95,
     "unknown": 0,
+    "onGradient": 0,
     "fails": [
       {
         "text": "Personnes",
@@ -202,6 +1014,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -210,6 +1023,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -218,6 +1032,7 @@
         "min": 4.5,
         "size": 13,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -226,6 +1041,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(128, 131, 144)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -234,6 +1050,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -242,6 +1059,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -250,6 +1068,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -258,7 +1077,40 @@
         "min": 4.5,
         "size": 13,
         "color": "rgb(128, 131, 144)",
+        "gradient": false,
         "opacity": 1
+      },
+      {
+        "text": "placeholder « Rechercher une personne… »",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Statut »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Contrat »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Responsable »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
       }
     ],
     "body": {
@@ -270,6 +1122,470 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "34.56/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 3
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 9
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/700": 8,
+          "13/400": 14
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Personnes",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Embauches",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Annonces",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Contrats",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Configurer les champs",
+          "el": "span.v-btn__content",
+          "color": "rgb(128, 131, 144)",
+          "ratio": 3.81,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Ajouter une personne",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "9",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 8.32,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Toute l'équipe",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "9 actives",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.91,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "9",
+          "el": "div.app-stat-strip__value.app-stat-strip__value--warning",
+          "color": "rgb(255, 159, 67)",
+          "ratio": 6.36,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "À traiter",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "une action vous attend",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.91,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "9",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 8.32,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Dossiers incomplets",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "informations à compléter",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.91,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "Plus de filtres",
+          "el": "span.v-btn__content",
+          "color": "rgb(128, 131, 144)",
+          "ratio": 3.29,
+          "size": 13,
+          "pass": false
+        },
+        {
+          "text": "Alice Martin",
+          "el": "button.lz-name",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Compléter le dossier",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Bob Dupont",
+          "el": "button.lz-name",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Compléter le dossier",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Djamel",
+          "el": "button.lz-name",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Compléter le dossier",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Marc Manager",
+          "el": "button.lz-name",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Personnes",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Configurer les champs",
+          "el": "span.v-btn__content",
+          "color": "rgb(128, 131, 144)",
+          "ratio": 3.81,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "9 actives",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.91,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "une action vous attend",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.91,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "informations à compléter",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.91,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "Plus de filtres",
+          "el": "span.v-btn__content",
+          "color": "rgb(128, 131, 144)",
+          "ratio": 3.29,
+          "size": 13,
+          "pass": false
+        },
+        {
+          "text": "Alice Martin",
+          "el": "button.lz-name",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Bob Dupont",
+          "el": "button.lz-name",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Djamel",
+          "el": "button.lz-name",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Marc Manager",
+          "el": "button.lz-name",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "input.v-field__input",
+          "indicator": "field",
+          "pass": true
+        },
+        {
+          "el": "input.",
+          "indicator": "field",
+          "pass": true
+        },
+        {
+          "el": "input.",
+          "indicator": "selection-control",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-theme--dark",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
     }
   },
   "form-1440": {
@@ -292,8 +1608,9 @@
       "yes": 0,
       "no": 0
     },
-    "measured": 42,
+    "measured": 43,
     "unknown": 0,
+    "onGradient": 0,
     "fails": [
       {
         "text": "Réglages",
@@ -301,6 +1618,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -309,6 +1627,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -317,7 +1636,16 @@
         "min": 4.5,
         "size": 13,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
+      },
+      {
+        "text": "placeholder « Rechercher un réglage »",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
       }
     ],
     "body": {
@@ -329,6 +1657,2303 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Entreprise",
+          "el": "div.v-list-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Organisation & RH",
+          "el": "div.v-list-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Dossiers & documents",
+          "el": "div.v-list-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Accès & sécurité",
+          "el": "div.v-list-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Fonctionnalités",
+          "el": "div.v-list-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Abonnement",
+          "el": "div.v-list-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Avancé",
+          "el": "div.v-list-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Profil de l'entreprise Essenti",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Essentiel",
+          "el": "div.v-chip__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Nom, coordonnées, adresses et ",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Complet",
+          "el": "div.v-chip__content",
+          "color": "rgb(66, 206, 128)",
+          "ratio": 6.14,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Données de l'entreprise",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Demander une extraction des do",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Sites, services & postes Essen",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Essentiel",
+          "el": "div.v-chip__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Sites et lieux d'intervention,",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Bibliothèque du planning",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Modèles de créneaux, semaines ",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Paramètres RH",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Semaine, règles de temps, cont",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Types d'absence",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Congés, RTT, maladie… et leurs",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
+    }
+  },
+  "planning-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 13,
+      "15/600": 6,
+      "13/400": 7,
+      "12/600": 1,
+      "31.68/700": 1,
+      "13/500": 14,
+      "15/500": 6,
+      "30/650": 5,
+      "12/400": 2,
+      "10.88/600": 7,
+      "16.8/700": 7,
+      "10.88/500": 7,
+      "11/700": 6,
+      "13.76/500": 6
+    },
+    "distinctCouples": 15,
+    "families": {
+      "Poppins": 90
+    },
+    "tabular": {
+      "yes": 33,
+      "no": 3
+    },
+    "measured": 91,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Planning",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Rechercher (pages, actions, personnes…)",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "1 sans contrat",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "0 min",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Filtres",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "lun.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "mar.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "mer.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "jeu.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "ven.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "sam.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "dim.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "D",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "SA",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "BD",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "AM",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "MM",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "NM",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "—",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "placeholder « Rechercher un collaborateur »",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 5
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 5,
+          "13/500": 6
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 6
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Planning",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Temps & pointages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Absences",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Nouveau créneau",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparer ma semaine",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Semaine",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Jour",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Postes",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Mois",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Regrouper : Équipe",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "7",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.25,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Collaborateurs",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.17,
+          "size": 13,
+          "pass": false
+        },
+        {
+          "text": "1 sans contrat",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.72,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.25,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Planifiés",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.09,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0 min",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.72,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "6",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.25,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Sans créneau",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.09,
+          "size": 13,
+          "pass": true
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Planning",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Collaborateurs",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.17,
+          "size": 13,
+          "pass": false
+        },
+        {
+          "text": "1 sans contrat",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.72,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "0 min",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.72,
+          "size": 12,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
+    }
+  },
+  "planning-day-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 13,
+      "15/600": 6,
+      "13/400": 6,
+      "12/600": 1,
+      "31.68/700": 1,
+      "13/500": 14,
+      "15/500": 6,
+      "30/650": 5,
+      "12/400": 2,
+      "10.88/600": 7,
+      "16.8/700": 7,
+      "10.88/500": 7,
+      "11/700": 5,
+      "13.76/500": 6
+    },
+    "distinctCouples": 15,
+    "families": {
+      "Poppins": 88
+    },
+    "tabular": {
+      "yes": 33,
+      "no": 3
+    },
+    "measured": 89,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Planning",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Rechercher (pages, actions, personnes…)",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "1 sans contrat",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "0 min",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Filtres",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "lun.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "mar.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "mer.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "jeu.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "ven.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "sam.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "dim.",
+        "ratio": 3.78,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 pers.",
+        "ratio": 3.33,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(225, 222, 245, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "D",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "SA",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "BD",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "AM",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "MM",
+        "ratio": 3.29,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "—",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "placeholder « Rechercher un collaborateur »",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 5
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 5,
+          "13/500": 6
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 5
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Planning",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Temps & pointages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Absences",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Nouveau créneau",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparer ma semaine",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Semaine",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Jour",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Postes",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Mois",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Regrouper : Équipe",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "7",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.25,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Collaborateurs",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.17,
+          "size": 13,
+          "pass": false
+        },
+        {
+          "text": "1 sans contrat",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.72,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.25,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Planifiés",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.09,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0 min",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.72,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "6",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.25,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Sans créneau",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.09,
+          "size": 13,
+          "pass": true
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Planning",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Collaborateurs",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.17,
+          "size": 13,
+          "pass": false
+        },
+        {
+          "text": "1 sans contrat",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.72,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "0 min",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.72,
+          "size": 12,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
+    }
+  },
+  "cockpit-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 17,
+      "15/600": 2,
+      "13/400": 7,
+      "12/600": 1,
+      "31.68/700": 1,
+      "13/500": 15,
+      "15/500": 7,
+      "30/650": 7,
+      "12/400": 1,
+      "16/600": 2
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Poppins": 62
+    },
+    "tabular": {
+      "yes": 7,
+      "no": 13
+    },
+    "measured": 62,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Aujourd'hui",
+        "ratio": 3.46,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(155, 147, 240)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Rechercher (pages, actions, personnes…)",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.87,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "sur 7",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-card-subtitle",
+          "text": "Fins de contrat (30 j), fins de période d'essai et",
+          "over": 246
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 7
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 4
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Planning",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Temps & pointages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Absences",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Planifier",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "À décider · 3",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 8.32,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Attendus",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "sur 7",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.91,
+          "size": 12,
+          "pass": false
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 8.32,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Présents",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 8.32,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "En retard",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 8.32,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Absence présumée",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 8.32,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Absents",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 8.32,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Pointages à corriger",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "3",
+          "el": "div.app-stat-strip__value.app-stat-strip__value--primary",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.84,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "À décider",
+          "el": "span.app-stat-strip__text",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.7,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Ouvrir le planning",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0 signature(s) en attente",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0 avenant(s) à signer",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Tout voir",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Politiques d'absence à confirm",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 7.99,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Configurer vos absences : 6 ty",
+          "el": "div.v-list-item-subtitle",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.51,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Ouvrir",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Ouvrir",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 13,
+          "pass": true
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Aujourd'hui",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "sur 7",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgba(225, 222, 245, 0.4)",
+          "ratio": 2.91,
+          "size": 12,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
     }
   },
   "platform-1440": {
@@ -366,8 +3991,9 @@
       "yes": 4,
       "no": 22
     },
-    "measured": 70,
-    "unknown": 11,
+    "measured": 81,
+    "unknown": 0,
+    "onGradient": 11,
     "fails": [
       {
         "text": "Cockpit",
@@ -375,6 +4001,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -383,6 +4010,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -391,6 +4019,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -399,6 +4028,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -407,6 +4037,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -415,6 +4046,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -423,6 +4055,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -431,6 +4064,7 @@
         "min": 4.5,
         "size": 13,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -439,6 +4073,7 @@
         "min": 4.5,
         "size": 13,
         "color": "rgb(128, 131, 144)",
+        "gradient": false,
         "opacity": 1
       }
     ],
@@ -476,6 +4111,487 @@
           "over": 42
         }
       ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "48/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "main KPI",
+        "expected": "36/600",
+        "measured": {
+          "30/600": 4
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3,
+          "15/500": 2,
+          "13/500": 3
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 1
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Tableau de bord",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Messagerie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Live Cockpit",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Entreprises",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Communications",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Facturation",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Catalogue",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Gestion des accès",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Opérations",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Paramètres",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Vue d'ensemble",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Activité",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Parcours d'inscription",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Nouvelle société",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Facturation",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "2 Factures en retard de plus d",
+          "el": "div.text-body-2.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 4.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "2",
+          "el": "strong.",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 4.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1 Abonnements à valider",
+          "el": "div.text-body-2.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 4.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "strong.",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 4.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1 Paiements échoués (7 dernier",
+          "el": "div.text-body-2.font-weight-medium",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 4.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "strong.",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 4.99,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Disposition recommandée",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Ajouter un widget",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Sociétés actives",
+          "el": "span.app-kpi__label.text-truncate",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.26,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "11",
+          "el": "div.app-kpi__value.lzr-kpi__value",
+          "color": "rgb(225, 222, 245)",
+          "ratio": 8.88,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "+11 sur 30 jours · 0 suspendue",
+          "el": "span.app-kpi__muted.app-kpi__clamp",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.26,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Inscriptions · 30 j",
+          "el": "span.app-kpi__label.text-truncate",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.26,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-kpi__value.lzr-kpi__value",
+          "color": "rgb(225, 222, 245)",
+          "ratio": 8.88,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "0 parcours commencés · convers",
+          "el": "span.app-kpi__muted.app-kpi__clamp",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.26,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Facturé ce mois (HT)",
+          "el": "span.app-kpi__label.text-truncate",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.26,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "30 €",
+          "el": "div.app-kpi__value.lzr-kpi__value",
+          "color": "rgb(225, 222, 245)",
+          "ratio": 8.88,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "Factures émises depuis le 1er ",
+          "el": "span.app-kpi__muted.app-kpi__clamp",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.26,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Paiements échoués · 7 j",
+          "el": "span.app-kpi__label.text-truncate",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.26,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "div.app-kpi__value.lzr-kpi__value",
+          "color": "rgb(225, 222, 245)",
+          "ratio": 8.88,
+          "size": 30,
+          "pass": true
+        },
+        {
+          "text": "À relancer depuis Facturation",
+          "el": "span.app-kpi__muted.app-kpi__clamp",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5.26,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Semaine",
+          "el": "span.",
+          "color": "rgb(225, 222, 245)",
+          "ratio": 8.08,
+          "size": 12,
+          "pass": true
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Tableau de bord",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
     }
   },
   "platform-table-1440": {
@@ -499,8 +4615,9 @@
       "yes": 34,
       "no": 1
     },
-    "measured": 107,
+    "measured": 111,
     "unknown": 0,
+    "onGradient": 0,
     "fails": [
       {
         "text": "Cockpit",
@@ -508,6 +4625,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -516,6 +4634,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -524,6 +4643,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -532,6 +4652,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -540,6 +4661,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -548,6 +4670,7 @@
         "min": 4.5,
         "size": 11,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 0.6
       },
       {
@@ -556,6 +4679,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -564,7 +4688,40 @@
         "min": 4.5,
         "size": 13,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
+      },
+      {
+        "text": "placeholder « Rechercher par nom ou slug… »",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Statut »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Abonnement »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Santé »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
       }
     ],
     "body": {
@@ -576,6 +4733,389 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 5
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 3
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Tableau de bord",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Messagerie",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Live Cockpit",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Entreprises",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Communications",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Facturation",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Catalogue",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Gestion des accès",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Opérations",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Paramètres",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Nouvelle société",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 7.34,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Entreprises",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 6.41,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Extractions",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 5,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Sec Recette",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Beta Services",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Transports Fictifs 59",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "[RECETTE] Overdue Provisional",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "[RECETTE] Healthy Paid",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "[RECETTE] Overdue Failed",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Entreprises",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Sec Recette",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Beta Services",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Transports Fictifs 59",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "[RECETTE] Overdue Provisional",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "[RECETTE] Healthy Paid",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "[RECETTE] Overdue Failed",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.96,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
     }
   },
   "employee-1440": {
@@ -601,6 +5141,7 @@
     },
     "measured": 46,
     "unknown": 0,
+    "onGradient": 0,
     "fails": [
       {
         "text": "Mon espace",
@@ -608,6 +5149,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -616,6 +5158,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -624,6 +5167,7 @@
         "min": 4.5,
         "size": 13,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       }
     ],
@@ -636,6 +5180,280 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 8
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 7
+        },
+        "match": false
+      }
+    ],
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Temps & pointages",
+          "el": "span.nav-item-title",
+          "color": "rgba(225, 222, 245, 0.9)",
+          "ratio": 6.9,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Mon espace",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 5.36,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Mes heures",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Mes absences",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Mes documents",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Mon profil",
+          "el": "span.v-btn__content",
+          "color": "rgba(225, 222, 245, 0.7)",
+          "ratio": 6.16,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Commencer la journée",
+          "el": "span.v-btn__content",
+          "color": "rgb(27, 24, 48)",
+          "ratio": 6.32,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Ma journée",
+          "el": "span.v-btn__content",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Planning",
+          "el": "span.",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Congés",
+          "el": "span.",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Frais",
+          "el": "span.",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Contrat",
+          "el": "span.",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 4.63,
+          "size": 12,
+          "pass": true
+        }
+      ],
+      "hoverFails": [
+        {
+          "text": "Mon espace",
+          "el": "span.nav-item-title",
+          "color": "rgb(155, 147, 240)",
+          "ratio": 3.46,
+          "size": 15,
+          "pass": false
+        }
+      ],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 8.25,
+          "pass": true
+        },
+        {
+          "el": "a.app-logo.app-title-wrapper",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "i.tabler-circle-dot.v-icon",
+          "indicator": "outline",
+          "ratio": 7.13,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "overlay",
+          "pass": true
+        },
+        {
+          "el": "div.v-avatar.v-theme--dark",
+          "indicator": "outline",
+          "ratio": 7.26,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-tab-item--selected",
+          "indicator": "none",
+          "pass": false
+        }
+      ],
+      "focusFails": [
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "none",
+          "pass": false
+        },
+        {
+          "el": "button.v-btn.v-tab-item--selected",
+          "indicator": "none",
+          "pass": false
+        }
+      ]
     }
   },
   "home-390": {
@@ -659,15 +5477,71 @@
       "yes": 5,
       "no": 3
     },
-    "measured": 15,
-    "unknown": 6,
+    "measured": 21,
+    "unknown": 0,
+    "onGradient": 6,
     "fails": [
+      {
+        "text": "Mercredi 16 décembre",
+        "ratio": 2.25,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Leezr Logistics",
+        "ratio": 2.25,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Bonjour,",
+        "ratio": 1.62,
+        "min": 3,
+        "size": 32,
+        "color": "rgba(225, 222, 245, 0.9)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Djamel",
+        "ratio": 1.62,
+        "min": 3,
+        "size": 32,
+        "color": "rgba(225, 222, 245, 0.9)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "1 en retard à surveiller. 1 expédition à",
+        "ratio": 1.97,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgba(255, 255, 255, 0.82)",
+        "gradient": true,
+        "opacity": 1
+      },
       {
         "text": "Confirmer votre convention collective",
         "ratio": 2.68,
         "min": 4.5,
         "size": 15,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Ajouter une personne",
+        "ratio": 2.25,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
         "opacity": 1
       }
     ],
@@ -680,7 +5554,33 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
-    }
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "32/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2
+        },
+        "match": false
+      }
+    ]
   },
   "modules-390": {
     "couples": {
@@ -705,16 +5605,27 @@
       "yes": 3,
       "no": 0
     },
-    "measured": 15,
-    "unknown": 6,
+    "measured": 21,
+    "unknown": 0,
+    "onGradient": 6,
     "fails": [
       {
+        "text": "Votre offre",
+        "ratio": 4.07,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.56)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
         "text": "Incidents professionnels",
-        "ratio": 1.07,
+        "ratio": 1.23,
         "min": 4.5,
         "size": 16,
         "color": "rgba(225, 222, 245, 0.7)",
-        "opacity": 0.04
+        "gradient": false,
+        "opacity": 0.11
       },
       {
         "text": "Alimente",
@@ -722,6 +5633,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.56)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -730,6 +5642,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgb(155, 147, 240)",
+        "gradient": false,
         "opacity": 1
       }
     ],
@@ -742,7 +5655,42 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
-    }
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "section title",
+        "expected": "20/600",
+        "measured": {
+          "17/600": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 1,
+          "13/500": 1
+        },
+        "match": false
+      }
+    ]
   },
   "table-390": {
     "couples": {
@@ -764,8 +5712,9 @@
       "yes": 3,
       "no": 5
     },
-    "measured": 22,
+    "measured": 26,
     "unknown": 0,
+    "onGradient": 0,
     "fails": [
       {
         "text": "Configurer les champs",
@@ -773,6 +5722,7 @@
         "min": 4.5,
         "size": 15,
         "color": "rgb(128, 131, 144)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -781,6 +5731,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -789,6 +5740,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -797,6 +5749,7 @@
         "min": 4.5,
         "size": 12,
         "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
         "opacity": 1
       },
       {
@@ -805,7 +5758,40 @@
         "min": 4.5,
         "size": 13,
         "color": "rgb(128, 131, 144)",
+        "gradient": false,
         "opacity": 1
+      },
+      {
+        "text": "placeholder « Rechercher une personne… »",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Statut »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Contrat »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Responsable »",
+        "ratio": 2.58,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
       }
     ],
     "body": {
@@ -817,7 +5803,50 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
-    }
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "28/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/650": 3
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 1
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/700": 1
+        },
+        "match": false
+      }
+    ]
   },
   "form-390": {
     "couples": {
@@ -837,9 +5866,19 @@
       "yes": 0,
       "no": 0
     },
-    "measured": 19,
+    "measured": 20,
     "unknown": 0,
-    "fails": [],
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "placeholder « Rechercher un réglage »",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      }
+    ],
     "body": {
       "color": "rgba(225, 222, 245, 0.7)",
       "size": "15px",
@@ -862,7 +5901,277 @@
           "over": 6
         }
       ]
-    }
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2
+        },
+        "match": false
+      }
+    ]
+  },
+  "planning-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/500": 2,
+      "13/500": 6,
+      "13/400": 1,
+      "11.2/400": 7,
+      "16/600": 7,
+      "15/400": 3
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Poppins": 28
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 11
+    },
+    "measured": 28,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "16",
+        "ratio": 3.82,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgb(155, 147, 240)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 1,
+          "13/500": 5
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 1
+        },
+        "match": false
+      }
+    ]
+  },
+  "planning-day-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/500": 2,
+      "13/500": 6,
+      "13/400": 1,
+      "11.2/400": 7,
+      "16/600": 7,
+      "15/400": 3
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Poppins": 28
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 11
+    },
+    "measured": 28,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "16",
+        "ratio": 3.82,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgb(155, 147, 240)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 1,
+          "13/500": 5
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 1
+        },
+        "match": false
+      }
+    ]
+  },
+  "cockpit-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/400": 4,
+      "13/500": 9,
+      "15/500": 2,
+      "24/650": 7,
+      "12/400": 1,
+      "16/600": 1
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Poppins": 26
+    },
+    "tabular": {
+      "yes": 7,
+      "no": 4
+    },
+    "measured": 26,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "sur 7",
+        "ratio": 3.02,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(225, 222, 245, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-card-subtitle",
+          "text": "0 personne(s) · heures du lieu de travail (Paris)",
+          "over": 205
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/650": 7
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 1
+        },
+        "match": false
+      }
+    ]
   },
   "platform-390": {
     "couples": {
@@ -888,6 +6197,7 @@
     },
     "measured": 21,
     "unknown": 0,
+    "onGradient": 0,
     "fails": [
       {
         "text": "Mercredi 16 décembre",
@@ -895,6 +6205,7 @@
         "min": 4.5,
         "size": 13,
         "color": "rgb(128, 131, 144)",
+        "gradient": false,
         "opacity": 1
       }
     ],
@@ -920,7 +6231,43 @@
           "over": 19
         }
       ]
-    }
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "32/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3,
+          "15/500": 2,
+          "13/500": 2
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 1
+        },
+        "match": false
+      }
+    ]
   },
   "platform-table-390": {
     "couples": {
@@ -939,9 +6286,19 @@
       "yes": 5,
       "no": 1
     },
-    "measured": 23,
+    "measured": 24,
     "unknown": 0,
-    "fails": [],
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "placeholder « Rechercher par nom ou slug… »",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(225, 222, 245, 0.4)",
+        "placeholder": true
+      }
+    ],
     "body": {
       "color": "rgba(225, 222, 245, 0.7)",
       "size": "15px",
@@ -951,7 +6308,41 @@
     "overflow": {
       "pageScrollX": 0,
       "items": []
-    }
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/650": 5
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 3
+        },
+        "match": false
+      }
+    ]
   },
   "employee-390": {
     "couples": {
@@ -975,6 +6366,7 @@
     },
     "measured": 27,
     "unknown": 0,
+    "onGradient": 0,
     "fails": [],
     "body": {
       "color": "rgba(225, 222, 245, 0.7)",
@@ -1004,6 +6396,40 @@
           "over": 13
         }
       ]
-    }
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/650": 4
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 7
+        },
+        "match": false
+      }
+    ]
   }
 }

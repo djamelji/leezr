@@ -1,0 +1,2812 @@
+{
+  "ar-home-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/600": 2,
+      "15/400": 12,
+      "13/400": 6,
+      "13/500": 7,
+      "48/700": 1,
+      "48/400": 1,
+      "16/400": 1,
+      "15/500": 10,
+      "18/500": 2
+    },
+    "distinctCouples": 10,
+    "families": {
+      "Poppins": 43,
+      "Georgia": 1
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 5
+    },
+    "measured": 44,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [
+      {
+        "text": "Search (pages, actions, people…)",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "الأربعاء، 16 ديسمبر",
+        "ratio": 4.1,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Leezr Logistics",
+        "ratio": 4.1,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Good morning,",
+        "ratio": 1.46,
+        "min": 3,
+        "size": 48,
+        "color": "rgba(47, 43, 61, 0.9)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Djamel",
+        "ratio": 1.46,
+        "min": 3,
+        "size": 48,
+        "color": "rgba(47, 43, 61, 0.9)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "1 late to watch. 1 shipment to assign. 2",
+        "ratio": 3.31,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgba(255, 255, 255, 0.82)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Add a person",
+        "ratio": 4.1,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "48/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 1
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-modules-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 9,
+      "13/400": 3,
+      "13/500": 12,
+      "31.68/700": 1,
+      "32/650": 2,
+      "16/600": 1,
+      "15/500": 6,
+      "16/400": 2,
+      "17/600": 1,
+      "14/400": 6,
+      "12/400": 1,
+      "12/500": 1
+    },
+    "distinctCouples": 13,
+    "families": {
+      "Poppins": 47
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 0
+    },
+    "measured": 47,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [
+      {
+        "text": "Search (pages, actions, people…)",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Settings",
+        "ratio": 3.4,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.56)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Your plan",
+        "ratio": 3.25,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.56)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "7",
+        "ratio": 3.4,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.56)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Feeds",
+        "ratio": 3.47,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.56)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "section title",
+        "expected": "20/600",
+        "measured": {
+          "17/600": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 1,
+          "13/500": 5
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-table-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 21,
+      "15/600": 9,
+      "13/400": 15,
+      "34.56/700": 1,
+      "16/400": 1,
+      "15/500": 2,
+      "30/650": 3,
+      "13/500": 26,
+      "12/400": 3,
+      "13/700": 8
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Poppins": 91
+    },
+    "tabular": {
+      "yes": 18,
+      "no": 6
+    },
+    "measured": 95,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Search (pages, actions, people…)",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Configure fields",
+        "ratio": 3.53,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "9 active",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "an action is waiting for you",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "information to complete",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "More filters",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "placeholder « Search a person… »",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Status »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Contract »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Manager »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "34.56/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 3
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 9
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/700": 8,
+          "13/400": 14
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-form-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 11,
+      "15/600": 1,
+      "13/400": 2,
+      "12/600": 1,
+      "31.68/700": 1,
+      "13/500": 11,
+      "16/600": 3,
+      "15/500": 7
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Poppins": 39
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 0
+    },
+    "measured": 40,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Search (pages, actions, people…)",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "placeholder « Search a setting »",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-planning-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 13,
+      "15/600": 6,
+      "13/400": 7,
+      "12/600": 1,
+      "31.68/700": 1,
+      "13/500": 14,
+      "15/500": 6,
+      "30/650": 5,
+      "12/400": 2,
+      "10.88/600": 7,
+      "16.8/700": 7,
+      "10.88/500": 7,
+      "11/700": 6,
+      "13.76/500": 6
+    },
+    "distinctCouples": 15,
+    "families": {
+      "Poppins": 90
+    },
+    "tabular": {
+      "yes": 33,
+      "no": 3
+    },
+    "measured": 91,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Search (pages, actions, people…)",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "1 without contract",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "0 min",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Filters",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "الاثنين",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الثلاثاء",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الأربعاء",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الخميس",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الجمعة",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "السبت",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الأحد",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "D",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "SA",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "BD",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "AM",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "MM",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "NM",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "—",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "placeholder « Search a colleague »",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 5
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 5,
+          "13/500": 6
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 6
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-planning-day-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 13,
+      "15/600": 6,
+      "13/400": 7,
+      "12/600": 1,
+      "31.68/700": 1,
+      "13/500": 14,
+      "15/500": 6,
+      "30/650": 5,
+      "12/400": 2,
+      "10.88/600": 7,
+      "16.8/700": 7,
+      "10.88/500": 7,
+      "11/700": 6,
+      "13.76/500": 6
+    },
+    "distinctCouples": 15,
+    "families": {
+      "Poppins": 90
+    },
+    "tabular": {
+      "yes": 33,
+      "no": 3
+    },
+    "measured": 91,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Search (pages, actions, people…)",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "1 without contract",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "0 min",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Filters",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "الاثنين",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الثلاثاء",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الأربعاء",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الخميس",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الجمعة",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "السبت",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "الأحد",
+        "ratio": 3.34,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.55)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "— · 0 ppl",
+        "ratio": 2.85,
+        "min": 4.5,
+        "size": 10.88,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.7
+      },
+      {
+        "text": "D",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "SA",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "BD",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "AM",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "MM",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "NM",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "—",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "placeholder « Search a colleague »",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 5
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 5,
+          "13/500": 6
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 6
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-cockpit-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 17,
+      "15/600": 2,
+      "13/400": 7,
+      "12/600": 1,
+      "31.68/700": 1,
+      "13/500": 15,
+      "15/500": 7,
+      "30/650": 7,
+      "12/400": 1,
+      "16/600": 2
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Poppins": 62
+    },
+    "tabular": {
+      "yes": 7,
+      "no": 13
+    },
+    "measured": 62,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Search (pages, actions, people…)",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "of 7",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-card-subtitle",
+          "text": "Contract ends (30 d), probation ends and amendment",
+          "over": 250
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 7
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 4
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-platform-1440": {
+    "couples": {
+      "34/700": 2,
+      "11/600": 5,
+      "15/600": 1,
+      "15/400": 11,
+      "13/400": 18,
+      "14/500": 7,
+      "13/500": 8,
+      "48/700": 1,
+      "48/400": 1,
+      "16/400": 1,
+      "15/500": 2,
+      "13/700": 3,
+      "18/700": 1,
+      "30/600": 4,
+      "16/600": 1,
+      "12/400": 2,
+      "12/600": 1,
+      "32/700": 1,
+      "20/600": 3,
+      "11/400": 2,
+      "11/700": 1,
+      "20/700": 1,
+      "15/700": 4
+    },
+    "distinctCouples": 23,
+    "families": {
+      "Poppins": 80,
+      "Georgia": 1
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 21
+    },
+    "measured": 81,
+    "unknown": 0,
+    "onGradient": 11,
+    "fails": [
+      {
+        "text": "Cockpit",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "Clients",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "Finance",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "Governance",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "System",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "Search...",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Mercredi 16 décembre",
+        "ratio": 3.53,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Critical",
+        "ratio": 2.04,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(184, 55, 58)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Watch",
+        "ratio": 1.82,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(143, 89, 38)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Watch",
+        "ratio": 1.82,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(143, 89, 38)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Watch",
+        "ratio": 1.82,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(143, 89, 38)",
+        "gradient": true,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.app-kpi__label.text-truncate",
+          "text": "Invoiced this month (excl. tax)",
+          "over": 30
+        },
+        {
+          "kind": "truncated",
+          "el": "span.ch-cell__label.text-truncate",
+          "text": "Presence detection",
+          "over": 20
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "48/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "main KPI",
+        "expected": "36/600",
+        "measured": {
+          "30/600": 4
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3,
+          "15/500": 2,
+          "13/500": 3
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 1
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-platform-table-1440": {
+    "couples": {
+      "34/700": 2,
+      "11/600": 5,
+      "15/400": 26,
+      "15/600": 1,
+      "13/400": 10,
+      "12/600": 1,
+      "31.68/700": 1,
+      "15/500": 18,
+      "30/650": 5,
+      "13/500": 38
+    },
+    "distinctCouples": 10,
+    "families": {
+      "Poppins": 107
+    },
+    "tabular": {
+      "yes": 34,
+      "no": 1
+    },
+    "measured": 111,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Cockpit",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "Clients",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "Finance",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "Governance",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "System",
+        "ratio": 1.6,
+        "min": 4.5,
+        "size": 11,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 0.6
+      },
+      {
+        "text": "Search...",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "placeholder « Search by name or slug… »",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Status »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Plan »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Health »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 5
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 3
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-employee-1440": {
+    "couples": {
+      "34/700": 2,
+      "15/400": 4,
+      "15/600": 3,
+      "13/400": 5,
+      "12/600": 1,
+      "31.68/700": 1,
+      "15/500": 8,
+      "12/400": 6,
+      "30/650": 8,
+      "13/500": 8,
+      "14/400": 1
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Poppins": 47
+    },
+    "tabular": {
+      "yes": 6,
+      "no": 2
+    },
+    "measured": 47,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Search (pages, actions, people…)",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "⌘K",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "31.68/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "30/650": 8
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": false
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 7
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-home-390": {
+    "couples": {
+      "13/500": 3,
+      "32/700": 1,
+      "32/400": 1,
+      "16/400": 1,
+      "15/500": 7,
+      "15/600": 1,
+      "13/400": 2,
+      "15/400": 5,
+      "18/500": 1
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Poppins": 21,
+      "Georgia": 1
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 4
+    },
+    "measured": 22,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [
+      {
+        "text": "الأربعاء، 16 ديسمبر",
+        "ratio": 4.1,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Leezr Logistics",
+        "ratio": 4.1,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Good morning,",
+        "ratio": 1.46,
+        "min": 3,
+        "size": 32,
+        "color": "rgba(47, 43, 61, 0.9)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Djamel",
+        "ratio": 1.46,
+        "min": 3,
+        "size": 32,
+        "color": "rgba(47, 43, 61, 0.9)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "1 late to watch. 1 shipment to assign. 2",
+        "ratio": 3.31,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgba(255, 255, 255, 0.82)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "Add a person",
+        "ratio": 4.1,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(255, 255, 255)",
+        "gradient": true,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "32/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-modules-390": {
+    "couples": {
+      "13/500": 5,
+      "24/700": 1,
+      "15/400": 1,
+      "32/650": 2,
+      "13/400": 2,
+      "16/600": 1,
+      "15/500": 2,
+      "16/400": 2,
+      "17/600": 1,
+      "14/400": 2,
+      "12/400": 1,
+      "12/500": 1
+    },
+    "distinctCouples": 12,
+    "families": {
+      "Poppins": 21
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 0
+    },
+    "measured": 21,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [
+      {
+        "text": "Settings",
+        "ratio": 3.4,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.56)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Your plan",
+        "ratio": 3.25,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.56)",
+        "gradient": true,
+        "opacity": 1
+      },
+      {
+        "text": "الحوادث المهنية",
+        "ratio": 3.05,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgba(47, 43, 61, 0.7)",
+        "gradient": false,
+        "opacity": 0.74
+      },
+      {
+        "text": "7",
+        "ratio": 3.4,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.56)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "Feeds",
+        "ratio": 3.47,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.56)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "section title",
+        "expected": "20/600",
+        "measured": {
+          "17/600": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 1,
+          "13/500": 1
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-table-390": {
+    "couples": {
+      "28/700": 1,
+      "16/400": 1,
+      "15/500": 2,
+      "24/650": 3,
+      "13/500": 9,
+      "12/400": 3,
+      "13/700": 2,
+      "15/600": 2,
+      "13/400": 2
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Poppins": 25
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 5
+    },
+    "measured": 29,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Configure fields",
+        "ratio": 3.53,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "9 active",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "an action is waiting for you",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "information to complete",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "More filters",
+        "ratio": 3.77,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      },
+      {
+        "text": "placeholder « Search a person… »",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Status »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Contract »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Manager »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "28/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/650": 3
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 1
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/700": 2
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-form-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/400": 3,
+      "15/500": 7,
+      "16/600": 2,
+      "13/500": 3,
+      "13/400": 1
+    },
+    "distinctCouples": 7,
+    "families": {
+      "Poppins": 18
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 0
+    },
+    "measured": 19,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "placeholder « Search a setting »",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "text": "Company profile Essential",
+          "over": 51
+        },
+        {
+          "kind": "truncated",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "text": "Sites, departments & positions Essential",
+          "over": 63
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-planning-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/500": 2,
+      "13/500": 6,
+      "13/400": 1,
+      "11.2/400": 7,
+      "16/600": 7,
+      "15/400": 3
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Poppins": 28
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 11
+    },
+    "measured": 28,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 1,
+          "13/500": 5
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 1
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-planning-day-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/500": 2,
+      "13/500": 6,
+      "13/400": 1,
+      "11.2/400": 7,
+      "16/600": 7,
+      "15/400": 3
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Poppins": 28
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 11
+    },
+    "measured": 28,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 1,
+          "13/500": 5
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 1
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-cockpit-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/400": 4,
+      "13/500": 9,
+      "15/500": 2,
+      "24/650": 7,
+      "12/400": 1,
+      "16/600": 1
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Poppins": 26
+    },
+    "tabular": {
+      "yes": 7,
+      "no": 4
+    },
+    "measured": 26,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "of 7",
+        "ratio": 2.27,
+        "min": 4.5,
+        "size": 12,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-card-subtitle",
+          "text": "0 people · workplace time (Paris)",
+          "over": 107
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/650": 7
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 2,
+          "13/500": 1
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-platform-390": {
+    "couples": {
+      "14/500": 5,
+      "13/500": 6,
+      "32/700": 1,
+      "32/400": 1,
+      "16/400": 1,
+      "15/500": 2,
+      "15/400": 1,
+      "13/400": 2,
+      "13/700": 3,
+      "18/700": 1,
+      "24/600": 2
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Poppins": 24,
+      "Georgia": 1
+    },
+    "tabular": {
+      "yes": 2,
+      "no": 8
+    },
+    "measured": 25,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "Mercredi 16 décembre",
+        "ratio": 3.53,
+        "min": 4.5,
+        "size": 13,
+        "color": "rgb(128, 131, 144)",
+        "gradient": false,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "32/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "compact KPI (banner step)",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 2
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3,
+          "15/500": 2,
+          "13/500": 2
+        },
+        "match": false
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "13/400": 1
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-platform-table-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/400": 3,
+      "15/500": 3,
+      "24/650": 5,
+      "13/500": 10
+    },
+    "distinctCouples": 6,
+    "families": {
+      "Poppins": 23
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 1
+    },
+    "measured": 25,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [
+      {
+        "text": "placeholder « Search by name or slug… »",
+        "ratio": 2.29,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      },
+      {
+        "text": "placeholder « Status »",
+        "ratio": 2.09,
+        "min": 4.5,
+        "size": 15,
+        "color": "rgba(47, 43, 61, 0.4)",
+        "placeholder": true
+      }
+    ],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/650": 5
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 3
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  },
+  "ar-employee-390": {
+    "couples": {
+      "12/600": 1,
+      "24/700": 1,
+      "15/400": 1,
+      "11/500": 5,
+      "15/500": 3,
+      "12/400": 6,
+      "13/400": 2,
+      "24/650": 4,
+      "13/500": 4
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Poppins": 27
+    },
+    "tabular": {
+      "yes": 2,
+      "no": 1
+    },
+    "measured": 27,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgba(47, 43, 61, 0.7)",
+      "size": "15px",
+      "family": "Poppins, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Hel",
+      "background": "rgb(248, 247, 250)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Absences",
+          "over": 3
+        },
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Documents",
+          "over": 13
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "24/700": 1
+        },
+        "match": false
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/650": 4
+        },
+        "match": false
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "15/500": 7
+        },
+        "match": false
+      }
+    ],
+    "dir": "rtl"
+  }
+}
