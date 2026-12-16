@@ -151,4 +151,16 @@ class WfR2PerimetersTest extends TestCase
         $r = $this->as($mona, 'POST', '/api/workforce/planning/shifts/publish', ['shift_ids' => [$mine->id]]);
         $this->assertNotSame(403, $r->status(), 'his team : the compliance engine decides — '.$r->getContent());
     }
+
+    public function test_the_planning_calendar_shows_a_team_manager_their_team_only(): void
+    {
+        $mona = $this->userWith(['workforce.view', 'workforce.planning_view'], $this->manager);
+        $mk = fn (Employee $e) => \App\Core\Workforce\Shift::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'employee_id' => $e->id,
+            'date' => '2026-06-02', 'start_at' => '2026-06-02 08:00:00', 'end_at' => '2026-06-02 12:00:00', 'timezone' => 'Europe/Paris', 'status' => 'published']);
+        $theirs = $mk($this->stranger);
+        $mine = $mk($this->report);
+        $ids = collect($this->as($mona, 'GET', '/api/workforce/planning/shifts/calendar?from=2026-06-01&to=2026-06-07')->assertOk()->json())->pluck('id')->all();
+        $this->assertContains($mine->id, $ids);
+        $this->assertNotContains($theirs->id, $ids, 'outside the team : not on the calendar (as on the board)');
+    }
 }

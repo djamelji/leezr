@@ -52,7 +52,7 @@ class EnsureContractOpen
         ];
 
         // a new extraction is no longer possible : 409 on the request itself (the archives already requested stay downloadable)
-        return response()->json($body, $path === 'api/company/data-exports' && $request->isMethod('POST') ? 409 : 403);
+        return response()->json($body, in_array($path, ['api/company/data-exports', 'api/company/data-extracts'], true) && $request->isMethod('POST') ? 409 : 403);
     }
 
     private function kept(string $path): bool

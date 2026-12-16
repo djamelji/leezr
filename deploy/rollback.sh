@@ -109,8 +109,10 @@ $PHP_BIN artisan view:clear   2>/dev/null || true
 $PHP_BIN artisan optimize     2>/dev/null || true
 
 # Reload PHP-FPM
+# the FPM matching the PHP binary of the app (as deploy_release.sh does), not a hard-coded version
 if command -v systemctl &> /dev/null; then
-  sudo systemctl reload php8.4-fpm 2>/dev/null || true
+  RB_PHP_VER=$($PHP_BIN -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;' 2>/dev/null)
+  sudo systemctl reload "php${RB_PHP_VER:-8.4}-fpm" 2>/dev/null || true
 fi
 
 # ADR-964.5 — queue workers keep the code they started with : without a restart, billing jobs would run the release
@@ -143,6 +145,7 @@ log "ROLLBACK OK: current → $TARGET_NAME"
 echo ""
 echo "Rollback complete: current → $TARGET_NAME"
 echo ""
-echo "NOTE: If the rolled-back release has different migrations,"
-echo "      you may need to run: php artisan migrate:rollback --step=N"
+echo "NOTE: the database schema was NOT rolled back (no migrate:rollback in production : some down() methods"
+echo "      refuse or cannot restore rewritten data). If the previous code cannot run on the migrated schema,"
+echo "      restore the pre-deploy backup (docs/bmad/prod/PROD-DOSSIER-consolide.md §6), owner decision."
 echo ""

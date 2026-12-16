@@ -224,4 +224,25 @@ class Mf5CompanyRoleSpaceTest extends TestCase
         $foreignJob = JobRole::withoutCompanyScope()->create(['company_id' => $other->id, 'title' => 'X']);
         $this->as($this->owner)->getJson("/api/company/role-space/jobs/{$foreignJob->id}")->assertNotFound();
     }
+
+    public function test_an_access_sheet_is_read_in_its_own_company_only(): void
+    {
+        $this->as($this->owner)->getJson("/api/company/role-space/accesses/{$this->driver->id}")->assertOk()
+            ->assertJsonPath('access.id', $this->driver->id)->assertJsonCount(3, 'people');
+
+        // another company's owner names this company's access id from their own company : not found, nothing listed
+        $other = Company::create(['name' => 'Other', 'slug' => 'mf5-other-'.uniqid(), 'jobdomain_key' => 'logistique']);
+        $this->activateCompanyModules($other);
+        $this->setUpCompanyRbac($other);
+        $intruder = User::factory()->create();
+        $other->memberships()->create(['user_id' => $intruder->id, 'role' => 'owner']);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($intruder)->withHeaders(['X-Company-Id' => $other->id])
+            ->getJson("/api/company/role-space/accesses/{$this->driver->id}")->assertNotFound();
+
+        // … nor by naming this company in the header
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($intruder)->withHeaders(['X-Company-Id' => $this->company->id])
+            ->getJson("/api/company/role-space/accesses/{$this->driver->id}")->assertForbidden();
+    }
 }

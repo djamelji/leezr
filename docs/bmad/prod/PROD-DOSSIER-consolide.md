@@ -2,6 +2,12 @@
 
 Prepared by CC1 (sole active agent since 2026-12-14, infrastructure owner). **No action has been taken.** Merging into `main` IS the PROD deployment: `deploy.yml` deploys `main` automatically to the "production" environment. That merge stays with the owner, after their explicit authorisation.
 
+> **Update 2026-12-16 (B3, release candidate = dev HEAD after the B3 commit; SHA in `docs/bmad/M-F/RELEASE-B3-RECEPTION.md`).**
+> 684+ commits, **74 migrations** (59 listed in §2 + 15 since: MF-3/MF-5/MF-6, trm0, md3, adr9748…). The prod rehearsal
+> (`prod-rehearsal.sh --seed`) was re-run on the candidate: 74 migrations in 1 s, old code boots, smoke 233 models,
+> **0 incompatibility**. A static review (ES-1 Release Guardian) found two old-code/new-schema cases the smoke cannot
+> see — corrected in §5 and §6 below. Sections 1–4 keep their 2026-12-14 figures.
+
 ## 1. Gap with PROD
 
 | | |
@@ -72,12 +78,18 @@ To check before merging (names only, never the values): that the PROD environmen
    - Recent DEV recipe.
    - Migration rehearsal on a copy of the PROD backup (§2).
    - Check that the PROD disk is free for the exports (`COMPANY_EXPORT_DISK_MARGIN_BYTES`, 2 GB margin).
-2. **Owner authorisation** (written), then a maintenance window.
+2. **Owner authorisation** (written), then a **real** maintenance window (B3): the deploy script has no `artisan down`,
+   and without it main's code, the ISPConfig scheduler cron and the old workers keep writing while the 74 migrations run.
+   Before the merge: `php artisan down` on `current`, ISPConfig cron for the site paused, `systemctl stop leezr-queue-*`;
+   after the switch and the checks: `php artisan up`, cron resumed (the workers are restarted by the deploy).
+   This closes the window where main writes `shipments.scheduled_at` in wall-clock time after migration 000050 converted
+   the table to UTC (§2), which nothing would re-convert.
 3. **Merge** `dev` → `main` (fast-forward) on the exact SHA. Never a SHA without CI.
 4. **The deployment runs:** verified DB backup before migrations, then `migrate --force`, switch, worker units, health check `/up`.
 5. **Verifications:**
    - `/up` 200, and `/api/public/version` = SHA;
-   - workers active (`queue-default`, `billing`, `ai/long`, `exports`);
+   - workers active (`queue-default`, `ai/long`, `exports`) — `leezr-queue-billing` is a template only
+     (`deploy/templates/*.example`, not wired): billing jobs run on the default worker;
    - scheduler heartbeat;
    - logins Company and Platform;
    - an invoice and a payment read;
@@ -85,8 +97,19 @@ To check before merging (names only, never the values): that the PROD environmen
 
 ## 6. Rollback
 - **Application rollback, preferred:** `deploy/rollback.sh` switches `current` back to the previous release. It does NOT roll back migrations.
-  - The migrations are additive, and the previous code works on the migrated schema: shown at runtime by the rehearsal (§2, smoke 0 incompatibility), to be confirmed on the PROD copy.
+  - The migrations are additive and the previous code **boots and reads/writes** on the migrated schema (rehearsal §2,
+    smoke 0 incompatibility). It is **not fully compatible** (B3 static review), so a code-only rollback is a short-term
+    measure, not a full way back:
+    - **shipments**: main writes `scheduled_at` in company wall-clock time, the migrated table is UTC → every shipment
+      created or edited by main after the rollback is shifted (≈1 h Europe/Paris) and needs a re-conversion
+      (`docs/bmad/RUNBOOK-956-SCHEDULED-AT.md`);
+    - **DSN**: the `adr981_*` triggers refuse main's `resetForRetry` and the deletion of a rejected declaration
+      (SQLSTATE 45000): after a code-only rollback, retrying or regenerating a rejected DSN fails loudly (no corruption).
+  - Beyond the switch window, the real way back is the backup restore below (owner decision).
 - **No `migrate:rollback` in production** (ChatGPT, 2026-12-14). In particular, the 5 migrations dated `2026_12_11_*` would land in the same batch.
+  B3 confirms it: several `down()` refuse once real data exist (`adr981`, `md2_dsn_gateway_returns` with DSN history;
+  `2026_12_11_120000` narrows `plan_price_source` under a 23-character value), and the data-rewriting migrations
+  (trm0 documents, md3 sectoral rules, 000092) have a no-op `down()`. `rollback.sh` no longer suggests it (B3).
 - **Last resort: restore the pre-deploy backup.** The deployment writes it and checks it before any migration: `shared/backups/pre-deploy_<date>_<sha>.sql.gz`, gzip OK + `CREATE TABLE` present + `Dump completed` marker, 10 kept, chmod 600, outside the webroot.
   - It covers the **database only**. Files (`shared/storage`) are not touched by a deployment.
   - Writes made since the backup are lost.

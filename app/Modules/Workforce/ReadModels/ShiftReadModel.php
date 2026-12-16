@@ -82,10 +82,12 @@ class ShiftReadModel
     /**
      * Return shifts in FullCalendar-compatible format.
      */
-    public static function calendar(int $companyId, Carbon $from, Carbon $to): Collection
+    /** @param  list<int>|null  $visibleIds  the caller's planning perimeter (null = the whole company) */
+    public static function calendar(int $companyId, Carbon $from, Carbon $to, ?array $visibleIds = null): Collection
     {
         return Shift::withoutGlobalScopes()
             ->where('company_id', $companyId)
+            ->when($visibleIds !== null, fn ($q) => $q->whereIn('employee_id', $visibleIds))
             ->whereDate('date', '>=', $from->toDateString())
             ->whereDate('date', '<=', $to->toDateString())
             ->notCancelled()

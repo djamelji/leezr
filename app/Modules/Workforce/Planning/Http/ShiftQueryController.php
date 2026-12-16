@@ -66,6 +66,7 @@ class ShiftQueryController extends Controller
             companyId: $request->attributes->get('company_id'),
             from: Carbon::parse($request->query('from')),
             to: Carbon::parse($request->query('to')),
+            visibleIds: $this->planningScope($request), // B3 : the same perimeter as the board (a team manager sees their team)
         ));
     }
 

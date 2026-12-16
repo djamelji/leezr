@@ -116,4 +116,23 @@ class Mf6ThemePalettesTest extends TestCase
         \Illuminate\Support\Facades\Cache::flush();
         $this->getJson('/api/public/theme')->assertJsonPath('status_colors', 'accessible');
     }
+
+    public function test_only_a_theme_manager_can_change_the_logos(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $viewer = PlatformUser::create(['first_name' => 'No', 'last_name' => 'Theme', 'email' => 'no-theme@test.com', 'password' => 'P@ssw0rd!Strong']);
+        $role = PlatformRole::create(['key' => 'r'.uniqid(), 'name' => 'Modules only']);
+        $role->permissions()->sync(\App\Platform\Models\PlatformPermission::whereIn('key', ['view_modules'])->pluck('id')->all());
+        $viewer->roles()->attach($role);
+
+        $file = fn () => ['logo' => \Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 96)];
+        $this->actingAs($viewer, 'platform')->post('/api/platform/theme/logos/light', $file(), ['Accept' => 'application/json'])->assertForbidden();
+        $this->actingAs($viewer, 'platform')->deleteJson('/api/platform/theme/logos/light')->assertForbidden();
+        $this->assertNull(\App\Platform\Models\PlatformSetting::instance()->theme['logos']['light'] ?? null);
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('public')->allFiles('branding'));
+
+        // nobody signed in : refused too
+        \Illuminate\Support\Facades\Auth::forgetGuards();
+        $this->post('/api/platform/theme/logos/light', $file(), ['Accept' => 'application/json'])->assertUnauthorized();
+    }
 }

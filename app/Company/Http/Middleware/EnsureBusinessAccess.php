@@ -45,6 +45,7 @@ class EnsureBusinessAccess
         'api/notifications',     // mark read / dismiss (UX)
         'api/2fa',               // security
         'api/company/data-exports', // ADR-845 : retrieving one's data after the end of the subscription
+        'api/company/data-extracts', // ADR-845 (B3) : the extraction request moved here (P2) — still allowed when restricted
         'api/theme',             // theme preference (UX)
     ];
 

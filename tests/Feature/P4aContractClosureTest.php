@@ -156,6 +156,7 @@ class P4aContractClosureTest extends TestCase
         $this->assertSame(0, $l->json('closure.days_left'));
         $this->assertFalse($l->json('can_export'), 'no new extraction after the window');
         $this->assertSame('contract_closed', $this->as($this->owner)->postJson('/api/company/data-exports', ['password' => 'password'])->assertStatus(409)->json('code'));
+        $this->assertSame('contract_closed', $this->as($this->owner)->postJson('/api/company/data-extracts')->assertStatus(409)->json('code'));
 
         // the handover : an archive requested BEFORE the deadline is still admitted ; one created after is not
         $company = $this->company->fresh();
