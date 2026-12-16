@@ -64,6 +64,7 @@ function companyGroupsToNavItems(groups, auth, router, decisionsBadge = undefine
         // ADR-775 : an intent space labels its entry (`labelKey`) ; otherwise the item's own label.
         title: item.labelKey || `nav.company.${item.key}`,
         to: target(item.to),
+
         // R2.2 LEEZR ONE : a HUB entry (Réglages, `hub` from the server's space registry) is the menu's foot — marked on
         // its icon, the only node of a nav item @layouts lets the app style (keyboard order unchanged)
         icon: item.hub ? { icon: item.icon, class: 'lz-nav-hub' } : { icon: item.icon },

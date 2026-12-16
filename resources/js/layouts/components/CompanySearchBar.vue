@@ -142,7 +142,7 @@ const LazyAppBarSearch = defineAsyncComponent(() => import('@core/components/App
       size="20"
       aria-hidden="true"
     />
-    <span class="lz-search-trigger__text">{{ t('globalSearch.companyPlaceholder') }}</span>
+    <span class="lz-search-trigger__text">{{ t('common.search') }}</span>
     <kbd
       class="lz-search-trigger__kbd"
       aria-hidden="true"

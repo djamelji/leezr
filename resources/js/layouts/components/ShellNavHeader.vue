@@ -1,7 +1,9 @@
+<!--
+  R2.2 LEEZR ONE — head of the side navigation : the wordmark aligned on the menu's text column (not centred), the
+  collapse toggle (the same `isVerticalNavCollapsed` the Platform setting `nav_collapsed` seeds — a real, labelled
+  button now, it was a clickable <div>) and, in the drawer, its close button.
+-->
 <script setup>
-// R2.2 LEEZR ONE — head of the side navigation : the wordmark aligned on the menu's text column (not centred), the
-// collapse toggle (the same `isVerticalNavCollapsed` the Platform setting `nav_collapsed` seeds — a real, labelled
-// button now, it was a clickable <div>) and, in the drawer, its close button.
 import { useLayoutConfigStore } from '@layouts/stores/config'
 
 const props = defineProps({
@@ -23,7 +25,15 @@ const configStore = useLayoutConfigStore()
       class="lz-nav-head__brand app-logo"
       :aria-label="t('appShell.home')"
     >
-      <BrandLogo size="md" />
+      <BrandLogo
+        size="md"
+        class="lz-nav-head__wordmark"
+      />
+      <BrandLogo
+        size="md"
+        compact
+        class="lz-nav-head__mono"
+      />
     </RouterLink>
     <IconBtn
       v-if="!configStore.isLessThanOverlayNavBreakpoint"

@@ -22,15 +22,22 @@ const HEIGHT = { 2560: 1440, 1920: 1080, 1440: 900, 1280: 800, 1024: 768, 390: 8
 const pick = (list, env) => env ? list.filter(w => env.split(',').includes(String(w))) : list
 const SIZES = pick([2560, 1920, 1440, 1024, 390], process.env.E2E_R22_SIZES)
 
-const COMPANY = [['home', '/home'], ['modules', '/company/modules'], ['table', '/company/people'], ['form', '/company/settings'],
+const COMPANY = [['home', '/home'],
+  ['modules', '/company/modules'],
+  ['table', '/company/people'],
+  ['form', '/company/settings'],
   ['planning', '/company/workforce/planning', { sizes: [1440, 1024, 390], then: page => planningWeek(page) }],
   ['cockpit', '/company/workforce/cockpit', { sizes: [1440, 1024, 390] }]]
+
 const PLATFORM = [['platform', '/platform/dashboard/overview'], ['platform-table', '/platform/companies']]
 const EMPLOYEE = [['employee', '/company/my-space/today']]
 
 // the roles whose menus differ (RecipeReferenceSeeder) : owner, a manager, a dispatcher, HR without payroll, an employee
-const ROLES = [['owner', 'owner@leezr.test'], ['manager', 'manager@leezr.test'], ['dispatcher', 'admin@leezr.test'],
-  ['rh-nopay', 'rh-nopay@leezr.test'], ['employee', 'salarie@leezr.test']]
+const ROLES = [['owner', 'owner@leezr.test'],
+  ['manager', 'manager@leezr.test'],
+  ['dispatcher', 'admin@leezr.test'],
+  ['rh-nopay', 'rh-nopay@leezr.test'],
+  ['employee', 'salarie@leezr.test']]
 
 fs.mkdirSync(OUT, { recursive: true })
 
@@ -54,6 +61,7 @@ function auditShell() {
     return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } }
 
   const text = el => (el?.innerText || '').replace(/\s+/g, ' ').trim()
+
   const font = el => { const s = getComputedStyle(el)
 
     return `${Math.round(parseFloat(s.fontSize) * 100) / 100}/${s.fontWeight}` }
@@ -71,7 +79,7 @@ function auditShell() {
 
   return {
     viewport: { w: innerWidth, h: innerHeight }, dir: document.documentElement.getAttribute('dir'),
-    layout: wrapper ? [...wrapper.classList].filter(c => /layout-(nav-type|vertical-nav-collapsed|content-width)/.test(c)) : [],
+    layout: wrapper ? [...wrapper.classList].filter(c => /layout-(?:nav-type|vertical-nav-collapsed|content-width)/.test(c)) : [],
     skin: [...document.body.classList].filter(c => c.startsWith('skin--')),
     rail: railShown ? { ...box(rail), background: getComputedStyle(rail).backgroundColor, header: text(rail.querySelector('.nav-header')), context: text(rail.querySelector('.lz-ctx')), entries } : null,
     horizontal: hentries.length ? hentries : null,
@@ -291,7 +299,9 @@ if (SET === 'roles') {
       await shoot(page, `${TAG}-action-${role}-account-1440-light@1x`)
       await page.keyboard.press('Escape')
       await page.waitForTimeout(400)
+
       const switcher = page.locator('[data-test="shell-context-switch"]')
+
       r.actions.contextSwitch = await switcher.count() ? await switcher.first().isVisible() : false
       if (r.actions.contextSwitch) {
         await switcher.first().click()
@@ -305,6 +315,7 @@ if (SET === 'roles') {
       await settle(page, home)
       r.phone = await page.evaluate(auditShell)
       await shoot(page, `${TAG}-role-${role}-390-light@1x`)
+
       const more = page.locator('[data-test="shell-bottom-more"]')
       if (await more.count()) {
         await more.click()

@@ -18,6 +18,9 @@ const props = defineProps({
     default: 'surface',
     validator: v => ['surface', 'contrast'].includes(v),
   },
+
+  // R2.2 LEEZR ONE : the monogram « l. » of the collapsed rail (maquette accueil-nav-reduite)
+  compact: { type: Boolean, default: false },
 })
 
 const appName = useAppName()
@@ -52,7 +55,7 @@ const dotColor = computed(() => darkBackground.value ? textColor.value : 'rgb(va
     <span
       class="brand-text"
       :style="{ color: textColor }"
-    >{{ appName.toLowerCase() }}</span>
+    >{{ compact ? appName.toLowerCase().slice(0, 1) : appName.toLowerCase() }}</span>
     <span
       class="brand-dot"
       :style="{ color: dotColor, fontWeight: 700 }"

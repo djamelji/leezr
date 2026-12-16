@@ -1,8 +1,10 @@
+<!--
+  R2.2 LEEZR ONE — phone navigation (< 600 px ; maquettes accueil-light-390-ecran / -390-menu) : a bottom bar of at most
+  five entries within thumb reach, the iOS tab bar model of the owner's reference device, and a « Plus » sheet with the
+  context and every other entry. The entries are the navigation the server built for this user (splitForBottomBar :
+  nothing invented, nothing lost) ; the bar and the sheet clear the iPhone home indicator (env(safe-area-inset-*)).
+-->
 <script setup>
-// R2.2 LEEZR ONE — phone navigation (< 600 px ; maquettes accueil-light-390-ecran / -390-menu) : a bottom bar of at most
-// five entries within thumb reach, the iOS tab bar model of the owner's reference device, and a « Plus » sheet with the
-// context and every other entry. The entries are the navigation the server built for this user (splitForBottomBar :
-// nothing invented, nothing lost) ; the bar and the sheet clear the iPhone home indicator (env(safe-area-inset-*)).
 import { isNavGroupActive, isNavLinkActive } from '@layouts/utils'
 import { splitForBottomBar } from '@/core/navigation/shellNav'
 import { useTheme } from 'vuetify'
@@ -41,9 +43,12 @@ watch(() => route.fullPath, () => { isOpen.value = false })
 </script>
 
 <template>
+  <!-- with-background : the provider renders its theme class (the bar's tokens), its own box is empty -->
   <VThemeProvider
     v-if="split.bar.length"
     :theme="navTheme"
+    with-background
+    class="lz-tabbar-theme"
   >
     <nav
       class="lz-tabbar"

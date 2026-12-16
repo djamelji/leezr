@@ -20,7 +20,7 @@
   --lz-safe-r: env(safe-area-inset-right, 0px);
   --lz-safe-b: env(safe-area-inset-bottom, 0px);
   --lz-safe-l: env(safe-area-inset-left, 0px);
-  --lz-topbar-h: 4rem;
+  --lz-topbar-h: 4.5rem; // 72 px, the maquette's bar
   --lz-tabbar-h: 4.25rem;         // 56 px entries + 6 px padding × 2
   --lz-radius-nav: 10px;
 }
@@ -225,6 +225,7 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
   }
 
   .lz-nav-head__action { color: var(--lz-nav-muted); }
+  .lz-nav-head__mono { display: none !important; }
 }
 
 // context card (company / role / switch ; platform space)
@@ -331,7 +332,10 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
     padding: 0;
   }
 
-  .lz-nav-head__action { display: none; }
+  .lz-nav-head__action,
+  .lz-nav-head__wordmark { display: none !important; }
+
+  .lz-nav-head__mono { display: inline-flex !important; }
 
   .lz-ctx { padding-inline: 1rem; }
 
@@ -399,8 +403,10 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
   }
 }
 
-// Vuexy's floating navbar adds a blurred band above the bar : the bar is opaque and attached now
-.layout-wrapper.layout-nav-type-vertical .layout-navbar.navbar-blur::before { display: none; }
+// Vuexy's floating navbar sits 1 rem below the top with a blurred band above it : the bar is attached now
+body .layout-wrapper.layout-nav-type-vertical.layout-navbar-sticky .layout-navbar { inset-block-start: 0; }
+body .layout-wrapper.layout-nav-type-vertical.layout-navbar-sticky .layout-page-content { margin-block-start: 0; }
+.layout-wrapper.layout-nav-type-vertical .layout-navbar.navbar-blur::after { display: none; }
 
 .lz-topbar {
   display: flex;
@@ -458,6 +464,12 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
 .lz-trail li + li::before {
   content: "/";
   margin-inline-end: 0.5rem;
+}
+
+// a laptop keeps « context / page » ; the group crumb comes back from 1280
+@media (max-width: 1279.98px) {
+  .lz-trail li:not(:nth-last-child(-n + 2)) { display: none; }
+  .lz-trail li:nth-last-child(2)::before { display: none; }
 }
 
 .lz-trail [aria-current="page"] {
@@ -596,9 +608,17 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
     box-shadow: none !important;
     border: 0 !important;
 
+    // one row up to ten entries at 1440 : compact entries, aligned on the page gutter (no inner inset)
+    .horizontal-nav-content-container { padding-inline: 0 !important; }
+
     .nav-items {
-      gap: 0.25rem;
+      flex-wrap: nowrap;
+      gap: 0.125rem;
       padding-block: 0.5rem;
+      padding-inline: 0 !important;
+      margin-inline-start: -0.625rem; // the first icon on the page gutter
+      overflow-x: auto;
+      scrollbar-width: none;
     }
 
     .nav-link > a,
@@ -606,10 +626,11 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
     .nav-group > .nav-group-label {
       gap: 0.5rem;
       min-block-size: 2.5rem;
-      padding: 0 0.875rem;
+      padding: 0 0.625rem;
       border-radius: var(--lz-radius-nav);
       color: var(--lz-nav-text);
-      font-size: 0.9375rem;
+      font-size: 0.875rem;
+      white-space: nowrap;
       font-weight: 500;
 
       &::before,
@@ -618,7 +639,7 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
       &:hover { background: var(--lz-nav-hover); }
       &:focus-visible { outline: 2px solid var(--lz-nav-focus); outline-offset: -2px; }
 
-      .nav-item-icon { margin: 0 !important; font-size: 1.25rem; }
+      .nav-item-icon { margin: 0 !important; font-size: 1.125rem; }
     }
 
     .nav-link > a.router-link-active,
@@ -637,6 +658,9 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
 
 // ── 5. Phone : bottom bar + « Plus » sheet (< 600 px) ───────────────────────
 .lz-tabbar { display: none; }
+
+// the theme provider only carries the bar's theme (semi-dark) : it takes no room of its own
+.lz-tabbar-theme { display: contents; }
 
 @media (max-width: 599.98px) {
   .lz-tabbar {

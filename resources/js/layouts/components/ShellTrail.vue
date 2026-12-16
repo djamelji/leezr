@@ -1,7 +1,9 @@
+<!--
+  R2.2 LEEZR ONE — the top bar's « where am I » (maquettes : « Transports Morel / Accueil ») : the context, then the
+  current page's place in the navigation the server built (entry, or group › page). A page that is not in the menu (a
+  record, a hub page) shows the context only — never an invented label.
+-->
 <script setup>
-// R2.2 LEEZR ONE — the top bar's « where am I » (maquettes : « Transports Morel / Accueil ») : the context, then the
-// current page's place in the navigation the server built (entry, or group › page). A page that is not in the menu (a
-// record, a hub page) shows the context only — never an invented label.
 import { isNavLinkActive } from '@layouts/utils'
 import { activeTrail } from '@/core/navigation/shellNav'
 

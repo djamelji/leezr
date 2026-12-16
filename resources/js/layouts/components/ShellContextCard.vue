@@ -1,8 +1,10 @@
+<!--
+  R2.2 LEEZR ONE — « where am I » : the context of the navigation (DESIGN-SYSTEM §3, maquettes accueil-*). Company : the
+  current company and the role held in it ; when the account belongs to several companies the card is the company
+  switch (the existing auth.switchCompany + reload, ADR-153 — no parallel mechanism). Platform : the operator space.
+  `compact` : the monogram pill of the top bar (horizontal layout, phone) ; the collapsed rail hides the text by CSS.
+-->
 <script setup>
-// R2.2 LEEZR ONE — « where am I » : the context of the navigation (DESIGN-SYSTEM §3, maquettes accueil-*). Company : the
-// current company and the role held in it ; when the account belongs to several companies the card is the company
-// switch (the existing auth.switchCompany + reload, ADR-153 — no parallel mechanism). Platform : the operator space.
-// `compact` : the monogram pill of the top bar (horizontal layout, phone) ; the collapsed rail hides the text by CSS.
 import { useAuthStore } from '@/core/stores/auth'
 import { monogram } from '@/core/navigation/shellNav'
 

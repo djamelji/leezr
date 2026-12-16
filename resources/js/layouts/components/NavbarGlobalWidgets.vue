@@ -19,7 +19,9 @@ const navStore = useNavStore()
 // E3-R / R2 — app bar mobile : sous md, les OUTILS SECONDAIRES (langue, thème, apps, aide)
 // passent dans un menu « plus ». Restent VISIBLES : pointeuse (action primaire employé) et
 // notifications. Rien n'est supprimé — tout reste accessible. Desktop inchangé.
-const { mdAndUp } = useDisplay()
+// R2.2 LEEZR ONE : inline from 1280 ; between 960 and 1279 the full rail leaves the bar narrower, the four tools go to
+// the same « plus » menu (the trail and the search keep their room)
+const { lgAndUp: inlineTools } = useDisplay()
 
 // ADR-161: Component registry — maps backend component key → Vue component
 const widgetComponents = {
@@ -50,7 +52,7 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.valu
 
   <!-- Desktop/tablette large : tous les outils inline (R2.2 : one quiet group, separated from notifications + account) -->
   <div
-    v-if="mdAndUp"
+    v-if="inlineTools"
     class="lz-topbar__tools"
   >
     <NavBarI18n
@@ -67,7 +69,7 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.valu
     <NavBarSupport />
   </div>
   <span
-    v-if="mdAndUp"
+    v-if="inlineTools"
     class="lz-topbar__sep"
     aria-hidden="true"
   />
