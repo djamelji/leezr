@@ -10,6 +10,7 @@ import { useAppName } from '@/composables/useAppName'
 const props = defineProps({
   brand: { type: String, required: true },
   palettes: { type: Object, required: true },
+  status: { type: String, default: 'legacy' },
 })
 
 const { t } = useI18n()
@@ -19,8 +20,8 @@ const appName = computed(() => useAppName().value.toLowerCase())
 const busy = ref(null)
 const inputs = { light: ref(null), dark: ref(null) }
 
-const light = computed(() => buildPalette('light', props.brand, props.palettes?.light))
-const dark = computed(() => buildPalette('dark', props.brand, props.palettes?.dark))
+const light = computed(() => buildPalette('light', props.brand, props.palettes?.light, { status: props.status }))
+const dark = computed(() => buildPalette('dark', props.brand, props.palettes?.dark, { status: props.status }))
 
 // where the logo lives : each context's background decides the variant
 const contexts = computed(() => [

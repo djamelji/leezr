@@ -4849,7 +4849,9 @@
           "error-surface": "Erreur (pictogrammes, 3 : 1)"
         },
         "pass": "Contraste suffisant",
-        "fail": "Contraste insuffisant (minimum {min} : 1)"
+        "fail": "Contraste insuffisant (minimum {min} : 1)",
+        "accessibleStatus": "Couleurs d'état accessibles (proposition)",
+        "accessibleStatusHint": "Succès, information, avertissement et erreur ajustés au minimum pour rester lisibles en texte et en pictogramme, dans chaque mode. Les badges, alertes et boutons de toute l'application suivent."
       },
       "logos": {
         "title": "Logo",

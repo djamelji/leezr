@@ -23,6 +23,8 @@ final class ThemePayload
         public readonly array $palettes = [],
         // MF-6 : public URLs of the logo for light / dark backgrounds (null : the text wordmark)
         public readonly array $logos = ['light' => null, 'dark' => null],
+        // MF-6 : status colours — 'legacy' (shipped) or 'accessible' (proposal, owner's validation)
+        public readonly string $statusColors = 'legacy',
     ) {}
 
     /** The tokens a platform may set per mode (mirror of PALETTE_TOKENS in palette.js). */
@@ -92,6 +94,7 @@ final class ThemePayload
             'content_width' => $this->contentWidth,
             'palettes' => (object) $this->palettes,
             'logos' => $this->logos,
+            'status_colors' => $this->statusColors,
         ];
     }
 }

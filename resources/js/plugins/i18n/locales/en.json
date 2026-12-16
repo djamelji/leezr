@@ -4849,7 +4849,9 @@
           "error-surface": "Error (icons, 3:1)"
         },
         "pass": "Sufficient contrast",
-        "fail": "Insufficient contrast (minimum {min}:1)"
+        "fail": "Insufficient contrast (minimum {min}:1)",
+        "accessibleStatus": "Accessible status colours (proposal)",
+        "accessibleStatusHint": "Success, information, warning and error adjusted just enough to stay readable as text and icons, in each mode. Badges, alerts and buttons across the application follow."
       },
       "logos": {
         "title": "Logo",

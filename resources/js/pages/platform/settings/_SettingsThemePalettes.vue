@@ -9,6 +9,7 @@ const props = defineProps({
 })
 
 const palettes = defineModel({ type: Object, required: true })
+const status = defineModel('status', { type: String, default: 'legacy' })
 
 const { t } = useI18n()
 
@@ -16,7 +17,11 @@ const mode = ref('light')
 const advanced = ref(Object.keys(palettes.value?.light || {}).some(k => k !== 'primary') || Object.keys(palettes.value?.dark || {}).some(k => k !== 'primary'))
 
 const overrides = computed(() => palettes.value?.[mode.value] || {})
-const palette = computed(() => buildPalette(mode.value, props.brand, overrides.value))
+const palette = computed(() => buildPalette(mode.value, props.brand, overrides.value, { status: status.value }))
+const accessibleStatus = computed({
+  get: () => status.value === 'accessible',
+  set: v => { status.value = v ? 'accessible' : 'legacy' },
+})
 const checks = computed(() => paletteChecks(palette.value))
 const failing = computed(() => checks.value.filter(c => !c.pass))
 
@@ -203,6 +208,15 @@ const ratio = r => `${r.toFixed(2).replace('.', ',')} : 1`
           <div class="text-body-2 font-weight-medium mb-1">
             {{ failing.length ? t('platformSettings.theme.palettes.checksFailing', { n: failing.length }) : t('platformSettings.theme.palettes.checksOk') }}
           </div>
+          <VSwitch
+            v-model="accessibleStatus"
+            color="primary"
+            :label="t('platformSettings.theme.palettes.accessibleStatus')"
+            :hint="t('platformSettings.theme.palettes.accessibleStatusHint')"
+            persistent-hint
+            class="mb-3"
+            data-test="theme-palettes-status"
+          />
           <ul>
             <li
               v-for="c in checks"

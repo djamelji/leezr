@@ -34,6 +34,7 @@ class ThemeController
             'palettes' => 'sometimes|nullable|array:light,dark',
             'palettes.*' => 'nullable|array:'.implode(',', ThemePayload::PALETTE_TOKENS),
             'palettes.*.*' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'status_colors' => 'sometimes|in:legacy,accessible',
         ]);
         $validated['palettes'] = ThemePayload::cleanPalettes($validated['palettes'] ?? []);
 

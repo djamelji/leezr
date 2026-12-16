@@ -43,3 +43,20 @@ test('ensureContrast moves only as far as needed', () => {
   assert.ok(contrast(c, '#2F3349') >= 4.5)
   assert.ok(contrast(c, '#2F3349') < 7)
 })
+
+test('status colours : legacy kept by default ; the accessible proposal reaches 4.5 on the surface in both modes, minimal moves', async () => {
+  const { STATUS_KEYS } = await import('../../resources/js/core/theme/palette.js')
+  const legacy = buildPalette('light', '#5D50E6')
+  assert.equal(legacy.success, '#28C76F')
+  assert.equal(legacy['on-success'], '#FFFFFF', 'legacy keeps the shipped content colour')
+  for (const mode of ['light', 'dark']) {
+    const p = buildPalette(mode, '#5D50E6', {}, { status: 'accessible' })
+    for (const k of STATUS_KEYS) {
+      assert.ok(contrast(p[k], p.surface) >= 4.5, `${mode} ${k}`)
+      assert.ok(contrast(p[`on-${k}`], p[k]) >= 4.5, `${mode} on-${k}`)
+    }
+    assert.deepEqual(paletteChecks(p).filter(c => !c.pass).map(c => c.key), [], mode)
+  }
+  assert.equal(buildPalette('dark', '#5D50E6', {}, { status: 'accessible' }).success, '#28C76F', 'already compliant : untouched')
+  assert.equal(buildPalette('light', '#5D50E6', { success: '#00FF00' }, { status: 'accessible' }).success, '#00FF00', 'a platform choice wins')
+})

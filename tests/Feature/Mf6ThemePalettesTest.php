@@ -106,4 +106,14 @@ class Mf6ThemePalettesTest extends TestCase
         $post(\Illuminate\Http\UploadedFile::fake()->image('tiny.png', 120, 32))->assertStatus(422);
         $post(\Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 96), 'sepia')->assertStatus(404);
     }
+
+    public function test_the_status_colour_scheme_is_legacy_until_chosen(): void
+    {
+        $api = fn () => $this->actingAs($this->admin, 'platform');
+        $api()->getJson('/api/platform/theme')->assertJsonPath('theme.status_colors', 'legacy');
+        $api()->putJson('/api/platform/theme', $this->payload(['status_colors' => 'accessible']))->assertOk()->assertJsonPath('theme.status_colors', 'accessible');
+        $api()->putJson('/api/platform/theme', $this->payload(['status_colors' => 'neon']))->assertStatus(422);
+        \Illuminate\Support\Facades\Cache::flush();
+        $this->getJson('/api/public/theme')->assertJsonPath('status_colors', 'accessible');
+    }
 }

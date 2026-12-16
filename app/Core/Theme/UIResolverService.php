@@ -32,6 +32,7 @@ class UIResolverService
             contentWidth: $dbTheme['content_width'] ?? $defaults->contentWidth,
             palettes: ThemePayload::cleanPalettes($dbTheme['palettes'] ?? []),
             logos: BrandLogoStore::urls($dbTheme['logos'] ?? []),
+            statusColors: ($dbTheme['status_colors'] ?? null) === 'accessible' ? 'accessible' : 'legacy',
         );
     }
 

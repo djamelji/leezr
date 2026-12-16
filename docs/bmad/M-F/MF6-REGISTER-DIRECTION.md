@@ -116,3 +116,19 @@ night-blue and the sheet white. The existing theme engine (Platform › Paramèt
   the rule picks and the measured contrast of the image against that background (≥ 3:1 shown as passing).
 - Recipe on the clone: two fictitious logos uploaded, contexts and /register checked (desk = dark-background logo),
   axe 0 on the section, defaults restored.
+
+### Status colours (proposal, owner's validation)
+
+`theme.status_colors`: `legacy` (default, the shipped Vuexy colours) or `accessible` (MF-6 proposal). The accessible
+scheme moves each status colour only as far as needed to read at 4.5:1 on the surface of its mode. In Vuetify one
+token per status serves icons, text, tonal text and fills; muted backgrounds are derived from it by opacity; the
+content on a filled status (`on-*`) is computed. So all four roles become compliant without separate per-component
+tokens. Light: success #1B874B, info #007E8E, warning #A3662B, error #CC3D41. Dark: only error moves (#FF7074);
+content on filled states becomes the deep ink. Platform overrides still win. A switch in Platform › Thème shows it
+live; it is off until the owner validates.
+
+### checkout_pending and rights
+
+The pending_payment subscription pauses business mutations (ADR-737: 402 `subscription_required`, billing open). Before
+a5e1994c the same company had no subscription at all, which counted as an implicit free plan with plan_key pro: full
+access without payment. Covered by MF3ACommercialAuthorityTest.

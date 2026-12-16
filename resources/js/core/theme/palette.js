@@ -91,7 +91,19 @@ export function onColor(bg, ink = '#1B1830') {
  * @param {string} brand  the platform's brand colour (`primary_color`)
  * @param {Record<string,string|null>} overrides  per-token choices of the platform (advanced)
  */
-export function buildPalette(mode, brand, overrides = {}) {
+export const STATUS_KEYS = ['success', 'info', 'warning', 'error']
+
+/**
+ * The status colour of a mode. 'legacy' : the colours the product has always shipped (Vuexy). 'accessible' (MF-6
+ * proposal, owner's validation) : each one moved only as far as needed to read as text and icons on the surface
+ * (4.5 : 1) — which also makes the content on a filled status (buttons, badges) readable, and the muted backgrounds
+ * (derived by opacity) follow. Light deepens, dark lightens ; a hue already compliant is untouched.
+ */
+export function statusColor(color, surface, scheme = 'legacy') {
+  return scheme === 'accessible' ? ensureContrast(color, surface, 4.5) : color.toUpperCase()
+}
+
+export function buildPalette(mode, brand, overrides = {}, { status = 'legacy' } = {}) {
   const b = isHex(brand) ? brand.toUpperCase() : LEEZR_BRAND
   const o = Object.fromEntries(Object.entries(overrides || {}).filter(([k, v]) => PALETTE_TOKENS.includes(k) && isHex(v)).map(([k, v]) => [k, v.toUpperCase()]))
   const base = BASE[mode] || BASE.light
@@ -115,10 +127,10 @@ export function buildPalette(mode, brand, overrides = {}) {
     'on-surface': text,
     contrast: contrastPanel,
     'on-contrast': onColor(contrastPanel, text),
-    success: o.success ?? base.success,
-    info: o.info ?? base.info,
-    warning: o.warning ?? base.warning,
-    error: o.error ?? base.error,
+    ...Object.fromEntries(STATUS_KEYS.map(k => [k, o[k] ?? statusColor(base[k], surface, status)])),
+    // the content on a filled status : the shipped white in legacy (always written back, so leaving the proposal
+    // restores it), the readable one when the colours move
+    ...Object.fromEntries(STATUS_KEYS.map(k => [`on-${k}`, status === 'accessible' ? onColor(o[k] ?? statusColor(base[k], surface, status)) : '#FFFFFF'])),
     border: o.border ?? text,
   }
 }

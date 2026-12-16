@@ -32,6 +32,7 @@ export function usePublicTheme() {
           primary_darken_color: data.primary_darken_color,
           palettes: data.palettes,
           logos: data.logos,
+          status_colors: data.status_colors,
         })
       }
       if (data.typography) {
