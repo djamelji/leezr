@@ -5,7 +5,7 @@
 Toutes les opérations ci-dessous sont **faites par le propriétaire** ou sur son autorisation explicite.
 - Aucune valeur secrète ne transite par une conversation : clé, mot de passe, secret de signature, contenu de `.env`.
 - Ne partager que des **comptes et des identifiants techniques** : nombre de lignes, ids.
-- Ordre conseillé : B1 et B2 (avant la fenêtre, sans risque), puis B5, B6, l'audit GPS, et B4 en dernier.
+- Ordre conseillé : B1 et B2 (avant la fenêtre, sans risque), puis B5 et B6, et B4 en dernier. L'audit GPS relève de R1 et peut se faire indépendamment.
 
 | # | Opération | Nature | Données touchées | Qui |
 |---|---|---|---|---|
@@ -13,7 +13,7 @@ Toutes les opérations ci-dessous sont **faites par le propriétaire** ou sur so
 | B2 | Détection checkout_pending | **lecture seule PROD** | agrégats et ids | propriétaire |
 | B5 | Audit `shipments.scheduled_at` | **lecture seule PROD** | agrégats | propriétaire, puis GO 000050 |
 | B6 | Répétition sur copie de sauvegarde | **copie de données PROD**, en local | sauvegarde copiée sur la machine de recette | autorisation propriétaire, puis CC1 |
-| R1 | Audit de rétention GPS | **lecture seule PROD** | agrégats, jamais de coordonnées | propriétaire |
+| R1 | Audit de rétention GPS (**R1, ne bloque pas la PROD R0**) | **lecture seule PROD** | agrégats, jamais de coordonnées | propriétaire |
 | B4 | Décision GO / NO-GO et fenêtre | décision | — | propriétaire |
 
 ---
