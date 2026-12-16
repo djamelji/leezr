@@ -54,6 +54,9 @@ mysqlc "$DST" -e "CREATE TABLE _recipe_clone_identity (database_name VARCHAR(64)
   INSERT INTO _recipe_clone_identity VALUES ('$DST', 'empty:reference@$(git rev-parse --short HEAD)', REPEAT('0', 64), UTC_TIMESTAMP());"
 
 export DB_DATABASE="$DST"
+# jobs run inline while building : otherwise the caller's queue left jobs behind (InvoiceCreated…) and the data
+# fingerprint depended on the caller's environment (Release Guardian, 3d9cdc74)
+export QUEUE_CONNECTION=sync
 # a RUNNING clock (App\Core\System\RecipeClock) : it starts at $CLOCK now and advances in real time — a frozen clock never
 # closes a limiter window (15 logins per minute…), so a full campaign, or its second run, would stay throttled
 CLOCK_FILE="storage/app/recipe-clock-$DST.txt"; printf '%s\nrunning\n' "$CLOCK" > "$CLOCK_FILE"; export RECIPE_CLOCK_FILE="$PWD/$CLOCK_FILE"
