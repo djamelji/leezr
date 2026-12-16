@@ -1,5 +1,7 @@
 # R0 — Dossier opérationnel du propriétaire (candidat `7bfd2d2e`)
 
+> Ce dossier et les requêtes de l'audit GPS (`docs/bmad/product-completion/R1-retention/gps-retention-audit.md`) se trouvent sur la branche **`design/product-completion`**, et non dans le candidat `7bfd2d2e`. Les autres références (B2, B5, B6, runbook) sont présentes dans `7bfd2d2e`.
+
 Toutes les opérations ci-dessous sont **faites par le propriétaire** ou sur son autorisation explicite.
 - Aucune valeur secrète ne transite par une conversation : clé, mot de passe, secret de signature, contenu de `.env`.
 - Ne partager que des **comptes et des identifiants techniques** : nombre de lignes, ids.
