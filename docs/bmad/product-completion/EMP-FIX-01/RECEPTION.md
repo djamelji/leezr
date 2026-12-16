@@ -42,6 +42,45 @@ Tests round 2 : `EmpFix01FormerEmployeeReadOnlyTest` + real departure through th
 
 Tests round 3 : `tests/js/departed-shell.test.mjs` (6) ; `node --test tests/js` **150/150** ; `EmpFix01*` + `Adr940*` 25 green ; related PHP suites (`EmpFix01|Invariant|Architecture|Boundary|M7Lot3|M7Lot4|PersonalSpace|MyWork|MyHours|Incident|Discipline|Module|CompanyAccess|Adr839|Adr9501|Adr943|Adr940|Adr944|Departure|SelfService|Rbac|RBAC|CompanyContext|Auth|Companies|Realtime|Sse|Suspend`) **1225 tests, 0 failure**. e2e, former case tightened : every response ≥ 400 on the whole traffic is recorded from before login → **zero** ; no call to modules / live config / realtime stream / jobdomain, over one full polling period (35 s) ; no toast ; the write still 403. The annotation tolerance is removed. `emp-fix-01` + `mf2-self-service` + `smoke-critical` **22/22** on a fresh clone. The 17 reference specs on a fresh clone from `4abfc43b` : **61/61** (build `fe104d58`, head `4abfc43b`, port 8992, clone `leezr_recipe_emp1` ; an earlier run was cut by an external SIGTERM at 60/60, rerun in full).
 
+## Round 4 (Tenant Guardian GO on `b4554921`, 2 low reserves)
+
+| # | Reserve | Fix |
+|---|---|---|
+| L1 | `DepartureAccess::personalRequest` also matched a bare string prefix : `api/workforce/me/work-incidents` would have opened a future `…/work-incidents-export` | each prefix (trailing slash normalised) matches the path itself or what lies below it (`$p` or `$p.'/'…`), never a sibling. No existing GET route was a sibling (checked on `route:list`), so no current read is lost |
+| L4 | `_MyWorkIncidents` keeps its lists locally, outside the tenant-scoped reset : a tab switched through the broadcast (no reload) could keep company A's list | the component clears its lists (and closes its drawer) as soon as `auth.currentCompanyId` changes, reloads for the new company, and drops any answer that arrives for the company left or an older request (generation + company check). The shell already remounts the page : `switchCompany` → `bootMachine.prepareBoot('company', true)` sets `BOOTING`, `AppShellGate` (`v-if="bootMachine.isReady"`, wrapping the `RouterView` in `layouts/default.vue`) unmounts the page and remounts it when ready — the component guard covers a late answer and any layout without that gate. No shell file changed |
+
+**L2 / L3 — decided (ChatGPT, no code change), proved.**
+- L2 : the letters stay readable under Discipline even when Incidents is off ; each module governs its own data.
+- L3 : a former employee with authorised access reads, READ ONLY, his communicated items :
+  - incidents ;
+  - discipline facts ;
+  - the communicable procedure state ;
+  - the contest outcome ;
+  - convocations and sanctions once notified (view + download).
+  Never : HR drafts, confidential internal notes, third-party information, an action, or any access after expiry or revocation. « The mere fact that a piece of data concerns the employee does not authorise exposing it » : the existing communication filters are kept.
+
+  Proof : `EmpFix01FormerEmployeeReadOnlyTest::test_a_real_former_employee_is_served_only_the_communicated_items`, real departure through `POST /workforce/employees/{id}/departure`, read on 2027-01-10. Seeded :
+  - an incident with a witness, a communicable piece and an internal piece ;
+  - a full procedure, convocation → interview report → decision grounds → contest answered → sanction notified with letter + send proof ;
+  - an HR draft convocation letter never sent ;
+  - a sanction pronounced but not notified, with a prepared letter ;
+  - a fact dismissed and an incident cancelled, each with an internal reason ;
+  - another employee's incident.
+
+  Asserted :
+  - **present** : his 5 incidents, the communicable piece only, the decision reason told, the contest outcome, the 2 sent convocations, the notified sanction ;
+  - **absent from the JSON**, by content : each internal text, the witness, the other employee, the HR author, the internal piece, the send proof, his own contest wording ;
+  - **absent from the JSON**, by key : `description`, `witnesses`, `summary`, `interview_report`, `decision_text`, `state_reason`, `reason`, `path`, every actor id ;
+  - **downloads** : only the communicable piece and the notified letter ; the internal piece, the unnotified sanction, the draft convocation and the third party's piece → 404 ; after expiry → 403.
+
+  No filter was missing, no field leaked, so nothing was changed in the read model.
+  Mutation check, three mutations, each made the test fail :
+  - internal incident view served ;
+  - unnotified sanctions served ;
+  - dismissed facts served.
+
+Tests round 4 : `EmpFix01DepartureAccessPathTest` (3, unit on the function : the 3 disciplinary reads and their sub-paths allowed ; 9 siblings refused ; existing surface unchanged, writes, modules / live config / stream refused — fails on the previous matching, checked) ; `tests/js/my-work-incidents-company-switch.test.mjs` (4 : the component's own code run against stubs — clear on switch, reload for B, late A answer dropped on success and on failure, no request without company ; shell remount checked on the sources — fails on the previous component, checked). `EmpFix01|Departure|Adr940` **42 green** (with the L3 proof) ; `node --test tests/js` **154/154** ; Pint clean on new code ; ESLint : only the 2 findings already in the component. e2e `emp-fix-01` + `smoke-critical` on a fresh clone : **15/15** (build `927bd17c` of `eef3b5d2`, port 8992, fresh `leezr_recipe_emp1`). After the L3 proof (PHP test only, no front change) the build was not redone. The 61 were not rerun (no shell code changed, as agreed).
+
 Re-check of the 13 « conform » call families (every `$api` / `openApiFile` of `my-space/*`, `_My*.vue`, `[tab].vue`, `PersonalHome`, home stores, `workforce-clock`, `AssistantPanel`, `WorkDayDrawer`, matched to `routes/company.php`) : confirmed, no other predictable 403. The discipline letters / contest calls live inside `_MyWorkIncidents` (now gated) and are fed only when `workforce_discipline` is active (server).
 
 ## Tests
