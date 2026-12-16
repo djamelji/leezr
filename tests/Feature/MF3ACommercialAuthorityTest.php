@@ -157,6 +157,11 @@ class MF3ACommercialAuthorityTest extends TestCase
             ->assertOk()->assertJsonPath('needed', true)->assertJsonPath('quote.plan_key', 'pro');
         $this->assertGreaterThan(0, $settlement->json('quote.total'));
 
+        // no premium right before payment (ADR-737) : business actions paused, billing reachable to pay
+        $this->assertFalse($company->fresh()->hasBusinessAccess());
+        $this->actingAs($owner)->withHeader('X-Company-Id', $company->id)->postJson('/api/company/members', ['email' => 'x@recipe.test'])
+            ->assertStatus(402)->assertJsonPath('code', 'subscription_required');
+
         // a second attempt (checkout again) never creates a second subscription
         $this->actingAs($owner)->withHeader('X-Company-Id', $company->id)->postJson('/api/billing/checkout', ['plan_key' => 'pro']);
         $this->assertSame(1, \App\Core\Billing\Subscription::where('company_id', $company->id)->whereIn('status', ['pending_payment', 'active', 'trialing'])->where('is_current', 1)->count());
