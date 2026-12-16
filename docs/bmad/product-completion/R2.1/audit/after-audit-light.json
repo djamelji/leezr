@@ -79,6 +79,7 @@
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -343,7 +344,19 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.18,
+     "ratio": 6.16,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-btn--icon",
+     "indicator": "outline",
+     "ratio": 6.16,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-btn--icon",
+     "indicator": "outline",
+     "ratio": 6.77,
      "pass": true
     },
     {
@@ -362,18 +375,6 @@
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
      "ratio": 6.18,
-     "pass": true
-    },
-    {
-     "el": "button.v-btn.v-btn--icon",
-     "indicator": "outline",
-     "ratio": 6.77,
-     "pass": true
-    },
-    {
-     "el": "button.v-btn.v-btn--icon",
-     "indicator": "outline",
-     "ratio": 6.77,
      "pass": true
     }
    ],
@@ -406,17 +407,7 @@
   "measured": 49,
   "unknown": 0,
   "onGradient": 6,
-  "fails": [
-   {
-    "text": "Incidents professionnels",
-    "ratio": 1.59,
-    "min": 4.5,
-    "size": 16,
-    "color": "rgb(105, 103, 114)",
-    "gradient": false,
-    "opacity": 0.35
-   }
-  ],
+  "fails": [],
   "body": {
    "color": "rgb(47, 43, 61)",
    "size": "14px",
@@ -469,6 +460,7 @@
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -677,7 +669,19 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.18,
+     "ratio": 6.16,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-btn--icon",
+     "indicator": "outline",
+     "ratio": 6.77,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-btn--icon",
+     "indicator": "outline",
+     "ratio": 6.16,
      "pass": true
     },
     {
@@ -696,18 +700,6 @@
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
      "ratio": 6.18,
-     "pass": true
-    },
-    {
-     "el": "button.v-btn.v-btn--icon",
-     "indicator": "outline",
-     "ratio": 6.77,
-     "pass": true
-    },
-    {
-     "el": "button.v-btn.v-btn--icon",
-     "indicator": "outline",
-     "ratio": 6.77,
      "pass": true
     }
    ],
@@ -802,6 +794,7 @@
     "match": false
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -1171,6 +1164,7 @@
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -1455,13 +1449,13 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 7.83,
+     "ratio": 6.79,
      "pass": true
     },
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.77,
+     "ratio": 7.83,
      "pass": true
     },
     {
@@ -1486,20 +1480,19 @@
    "14/400": 13,
    "14/600": 6,
    "13/400": 1,
-   "12/600": 1,
+   "12/600": 8,
    "32/600": 1,
    "13/500": 8,
    "14/500": 11,
    "16/600": 1,
    "28/600": 5,
    "12/400": 8,
-   "10.88/600": 7,
    "16.8/700": 7,
-   "10.88/500": 7,
+   "12/500": 7,
    "11/700": 6,
    "13.76/500": 6
   },
-  "distinctCouples": 16,
+  "distinctCouples": 15,
   "families": {
    "Leezr Wordmark": 2,
    "Inter": 88
@@ -1572,6 +1565,7 @@
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -1778,73 +1772,25 @@
    "hoverFails": [],
    "focus": [
     {
-     "el": "a.app-skip-link",
+     "el": "button.v-btn.v-theme--light",
      "indicator": "outline",
-     "ratio": 5.02,
+     "ratio": 5.1,
      "pass": true
     },
     {
-     "el": "a.app-logo.app-title-wrapper",
+     "el": "button.v-btn.v-theme--light",
      "indicator": "outline",
-     "ratio": 5.59,
+     "ratio": 5.13,
      "pass": true
     },
     {
-     "el": "i.tabler-circle-dot.v-icon",
+     "el": "button.v-btn.v-theme--light",
      "indicator": "outline",
-     "ratio": 5.59,
+     "ratio": 5.13,
      "pass": true
     },
     {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.router-link-active.router-link-exact-active",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
+     "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
      "ratio": 5.59,
      "pass": true
@@ -1852,13 +1798,60 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.77,
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-theme--light",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-theme--light",
+     "indicator": "outline",
+     "ratio": 5.59,
      "pass": true
     },
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.77,
+     "ratio": 5.71,
+     "pass": true
+    },
+    {
+     "el": "button.app-stat-strip__cell.app-stat-strip__cell--active",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.app-stat-strip__cell",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.app-stat-strip__cell",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.app-stat-strip__cell",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.app-stat-strip__cell",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "input.v-field__input",
+     "indicator": "field",
      "pass": true
     }
    ],
@@ -1868,32 +1861,24 @@
  "planning-day-1440": {
   "couples": {
    "34/700": 2,
-   "14/400": 13,
-   "14/600": 6,
-   "13/400": 1,
+   "14/400": 17,
+   "14/600": 2,
+   "13/400": 3,
    "12/600": 1,
    "32/600": 1,
-   "13/500": 8,
-   "14/500": 11,
-   "16/600": 1,
-   "28/600": 5,
-   "12/400": 8,
-   "10.88/600": 7,
-   "16.8/700": 7,
-   "10.88/500": 7,
-   "11/700": 6,
-   "13.76/500": 6
+   "13/500": 1,
+   "14/500": 10
   },
-  "distinctCouples": 16,
+  "distinctCouples": 8,
   "families": {
    "Leezr Wordmark": 2,
-   "Inter": 88
+   "Inter": 35
   },
   "tabular": {
-   "yes": 35,
-   "no": 1
+   "yes": 0,
+   "no": 4
   },
-  "measured": 91,
+  "measured": 37,
   "unknown": 0,
   "onGradient": 0,
   "fails": [],
@@ -1925,14 +1910,6 @@
     "match": true
    },
    {
-    "role": "banner title",
-    "expected": "28/600",
-    "measured": {
-     "28/600": 5
-    },
-    "match": true
-   },
-   {
     "role": "body",
     "expected": "14/400",
     "measured": {
@@ -1944,19 +1921,12 @@
     "role": "buttons",
     "expected": "14/500",
     "measured": {
-     "14/500": 11
-    },
-    "match": true
-   },
-   {
-    "role": "captions",
-    "expected": "12/400",
-    "measured": {
-     "12/400": 6
+     "14/500": 9
     },
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -2050,16 +2020,16 @@
     {
      "text": "Semaine",
      "el": "span.v-btn__content",
-     "color": "rgb(255, 255, 255)",
-     "ratio": 6.98,
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.29,
      "size": 14,
      "pass": true
     },
     {
      "text": "Jour",
      "el": "span.v-btn__content",
-     "color": "rgb(47, 43, 61)",
-     "ratio": 12.29,
+     "color": "rgb(255, 255, 255)",
+     "ratio": 6.98,
      "size": 14,
      "pass": true
     },
@@ -2083,167 +2053,105 @@
      "text": "Aujourd'hui",
      "el": "span.v-btn__content",
      "color": "rgb(93, 80, 230)",
-     "ratio": 5.59,
+     "ratio": 5.02,
      "size": 14,
      "pass": true
     },
     {
-     "text": "Regrouper : Équipe",
+     "text": "Frise",
      "el": "span.v-btn__content",
-     "color": "rgb(93, 80, 230)",
-     "ratio": 5.59,
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.29,
      "size": 14,
      "pass": true
     },
     {
-     "text": "7",
-     "el": "div.app-stat-strip__value",
+     "text": "Agenda",
+     "el": "span.v-btn__content",
      "color": "rgb(47, 43, 61)",
-     "ratio": 12.74,
-     "size": 28,
-     "pass": true
-    },
-    {
-     "text": "Collaborateurs",
-     "el": "span.app-stat-strip__text",
-     "color": "rgb(93, 80, 230)",
-     "ratio": 5.2,
-     "size": 13,
-     "pass": true
-    },
-    {
-     "text": "1 sans contrat",
-     "el": "div.app-stat-strip__sub",
-     "color": "rgb(105, 103, 114)",
-     "ratio": 5.16,
-     "size": 12,
-     "pass": true
-    },
-    {
-     "text": "0",
-     "el": "div.app-stat-strip__value",
-     "color": "rgb(47, 43, 61)",
-     "ratio": 12.74,
-     "size": 28,
-     "pass": true
-    },
-    {
-     "text": "Planifiés",
-     "el": "span.app-stat-strip__text",
-     "color": "rgb(105, 103, 114)",
-     "ratio": 5.16,
-     "size": 13,
-     "pass": true
-    },
-    {
-     "text": "0 min",
-     "el": "div.app-stat-strip__sub",
-     "color": "rgb(105, 103, 114)",
-     "ratio": 5.16,
-     "size": 12,
-     "pass": true
-    },
-    {
-     "text": "6",
-     "el": "div.app-stat-strip__value",
-     "color": "rgb(47, 43, 61)",
-     "ratio": 12.74,
-     "size": 28,
-     "pass": true
-    },
-    {
-     "text": "Sans créneau",
-     "el": "span.app-stat-strip__text",
-     "color": "rgb(105, 103, 114)",
-     "ratio": 5.16,
-     "size": 13,
+     "ratio": 12.29,
+     "size": 14,
      "pass": true
     }
    ],
    "hoverFails": [],
    "focus": [
     {
-     "el": "a.app-skip-link",
+     "el": "button.v-btn.v-theme--light",
+     "indicator": "outline",
+     "ratio": 5.13,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-theme--light",
+     "indicator": "outline",
+     "ratio": 5.13,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
      "ratio": 5.02,
      "pass": true
     },
     {
-     "el": "a.app-logo.app-title-wrapper",
+     "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 5.59,
+     "ratio": 5.02,
      "pass": true
     },
     {
-     "el": "i.tabler-circle-dot.v-icon",
+     "el": "button.v-btn.v-theme--light",
      "indicator": "outline",
-     "ratio": 5.59,
+     "ratio": 5.02,
      "pass": true
     },
     {
-     "el": "a.",
+     "el": "button.v-btn.v-btn--active",
      "indicator": "outline",
-     "ratio": 5.59,
+     "ratio": 5.53,
      "pass": true
     },
     {
-     "el": "a.",
+     "el": "button.v-btn.v-btn--flat",
      "indicator": "outline",
-     "ratio": 5.59,
+     "ratio": 5.53,
      "pass": true
     },
     {
-     "el": "a.router-link-active.router-link-exact-active",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
-     "pass": true
-    },
-    {
-     "el": "a.",
-     "indicator": "outline",
-     "ratio": 5.59,
+     "el": "input.",
+     "indicator": "selection-control",
      "pass": true
     },
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.77,
+     "ratio": 5.59,
      "pass": true
     },
     {
-     "el": "button.v-btn.v-btn--icon",
-     "indicator": "outline",
-     "ratio": 6.77,
+     "el": "input.",
+     "indicator": "field",
+     "pass": true
+    },
+    {
+     "el": "input.",
+     "indicator": "field",
+     "pass": true
+    },
+    {
+     "el": "input.flat-picker-custom-style.h-100",
+     "indicator": "field",
+     "pass": true
+    },
+    {
+     "el": "input.flat-picker-custom-style.h-100",
+     "indicator": "field",
+     "pass": true
+    },
+    {
+     "el": "input.",
+     "indicator": "field",
      "pass": true
     }
    ],
@@ -2337,6 +2245,7 @@
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -2705,7 +2614,7 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.16,
+     "ratio": 6.18,
      "pass": true
     },
     {
@@ -2831,6 +2740,7 @@
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -3205,7 +3115,7 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.18,
+     "ratio": 6.16,
      "pass": true
     }
    ],
@@ -3291,6 +3201,7 @@
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -3529,7 +3440,7 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 5.83,
+     "ratio": 6.77,
      "pass": true
     }
    ],
@@ -3617,6 +3528,7 @@
     "match": true
    }
   ],
+  "rawKeys": [],
   "states": {
    "hover": [
     {
@@ -3781,18 +3693,6 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
-     "ratio": 6.77,
-     "pass": true
-    },
-    {
-     "el": "button.v-btn.v-btn--icon",
-     "indicator": "outline",
-     "ratio": 6.77,
-     "pass": true
-    },
-    {
-     "el": "button.v-btn.v-btn--icon",
-     "indicator": "outline",
      "ratio": 6.18,
      "pass": true
     },
@@ -3805,7 +3705,19 @@
     {
      "el": "button.v-btn.v-btn--icon",
      "indicator": "outline",
+     "ratio": 6.16,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-btn--icon",
+     "indicator": "outline",
      "ratio": 6.18,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-btn--icon",
+     "indicator": "outline",
+     "ratio": 6.16,
      "pass": true
     },
     {
@@ -3888,7 +3800,8 @@
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "modules-390": {
   "couples": {
@@ -3916,7 +3829,17 @@
   "measured": 20,
   "unknown": 0,
   "onGradient": 6,
-  "fails": [],
+  "fails": [
+   {
+    "text": "Incidents professionnels",
+    "ratio": 1.59,
+    "min": 4.5,
+    "size": 16,
+    "color": "rgb(105, 103, 114)",
+    "gradient": false,
+    "opacity": 0.35
+   }
+  ],
   "body": {
    "color": "rgb(47, 43, 61)",
    "size": "15px",
@@ -3960,7 +3883,8 @@
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "table-390": {
   "couples": {
@@ -4037,7 +3961,8 @@
     },
     "match": false
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "form-390": {
   "couples": {
@@ -4103,7 +4028,8 @@
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "planning-390": {
   "couples": {
@@ -4171,28 +4097,30 @@
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "planning-day-390": {
   "couples": {
    "12/600": 1,
    "26/600": 1,
-   "14/500": 6,
+   "14/500": 8,
    "13/500": 1,
    "15/500": 1,
-   "12/400": 8,
-   "16/600": 7,
-   "15/400": 3
+   "13/400": 2,
+   "14/400": 1,
+   "15/600": 1,
+   "15/400": 2
   },
-  "distinctCouples": 8,
+  "distinctCouples": 9,
   "families": {
-   "Inter": 28
+   "Inter": 18
   },
   "tabular": {
    "yes": 0,
-   "no": 11
+   "no": 4
   },
-  "measured": 28,
+  "measured": 18,
   "unknown": 0,
   "onGradient": 0,
   "fails": [],
@@ -4227,19 +4155,12 @@
     "role": "buttons",
     "expected": "14/500",
     "measured": {
-     "14/500": 6
-    },
-    "match": true
-   },
-   {
-    "role": "captions",
-    "expected": "12/400",
-    "measured": {
-     "12/400": 1
+     "14/500": 8
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "cockpit-390": {
   "couples": {
@@ -4315,7 +4236,8 @@
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "platform-390": {
   "couples": {
@@ -4396,7 +4318,8 @@
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "platform-table-390": {
   "couples": {
@@ -4462,7 +4385,8 @@
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
  },
  "employee-390": {
   "couples": {
@@ -4546,6 +4470,415 @@
     },
     "match": true
    }
-  ]
+  ],
+  "rawKeys": []
+ },
+ "planning-month-1440": {
+  "couples": {
+   "34/700": 2,
+   "14/400": 12,
+   "14/600": 1,
+   "13/400": 1,
+   "12/600": 8,
+   "32/600": 1,
+   "13/500": 6,
+   "14/500": 8,
+   "28/600": 5,
+   "12.8/600": 28
+  },
+  "distinctCouples": 10,
+  "families": {
+   "Leezr Wordmark": 2,
+   "Inter": 70
+  },
+  "tabular": {
+   "yes": 5,
+   "no": 30
+  },
+  "measured": 72,
+  "unknown": 0,
+  "onGradient": 0,
+  "fails": [],
+  "body": {
+   "color": "rgb(47, 43, 61)",
+   "size": "14px",
+   "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+   "background": "rgb(243, 242, 247)"
+  },
+  "overflow": {
+   "pageScrollX": 0,
+   "items": []
+  },
+  "scale": [
+   {
+    "role": "logo",
+    "expected": "34/700",
+    "measured": {
+     "34/700": 2
+    },
+    "match": true
+   },
+   {
+    "role": "page title",
+    "expected": "32/600",
+    "measured": {
+     "32/600": 1
+    },
+    "match": true
+   },
+   {
+    "role": "banner title",
+    "expected": "28/600",
+    "measured": {
+     "28/600": 5
+    },
+    "match": true
+   },
+   {
+    "role": "body",
+    "expected": "14/400",
+    "measured": {
+     "14/400": 1
+    },
+    "match": true
+   },
+   {
+    "role": "buttons",
+    "expected": "14/500",
+    "measured": {
+     "14/500": 7
+    },
+    "match": true
+   }
+  ],
+  "rawKeys": [],
+  "states": {
+   "hover": [
+    {
+     "text": "Accueil",
+     "el": "span.nav-item-title",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.74,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Aujourd'hui",
+     "el": "span.nav-item-title",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.74,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Planning",
+     "el": "span.nav-item-title",
+     "color": "rgb(93, 80, 230)",
+     "ratio": 5.08,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Temps & pointages",
+     "el": "span.nav-item-title",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.74,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Absences",
+     "el": "span.nav-item-title",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.74,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Documents",
+     "el": "span.nav-item-title",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.74,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Préparation de la paie",
+     "el": "span.nav-item-title",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.74,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Expéditions",
+     "el": "span.nav-item-title",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.74,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Réglages",
+     "el": "span.nav-item-title",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.74,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Nouveau créneau",
+     "el": "span.v-btn__content",
+     "color": "rgb(255, 255, 255)",
+     "ratio": 6.98,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Préparer ma semaine",
+     "el": "span.v-btn__content",
+     "color": "rgb(93, 80, 230)",
+     "ratio": 5.02,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Semaine",
+     "el": "span.v-btn__content",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.29,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Jour",
+     "el": "span.v-btn__content",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.29,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Postes",
+     "el": "span.v-btn__content",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 12.29,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Mois",
+     "el": "span.v-btn__content",
+     "color": "rgb(255, 255, 255)",
+     "ratio": 6.98,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "Aujourd'hui",
+     "el": "span.v-btn__content",
+     "color": "rgb(93, 80, 230)",
+     "ratio": 5.02,
+     "size": 14,
+     "pass": true
+    },
+    {
+     "text": "30",
+     "el": "span.month-day__num",
+     "color": "rgb(105, 103, 114)",
+     "ratio": 5.39,
+     "size": 12.8,
+     "pass": true
+    },
+    {
+     "text": "1",
+     "el": "span.month-day__num",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 13.3,
+     "size": 12.8,
+     "pass": true
+    },
+    {
+     "text": "2",
+     "el": "span.month-day__num",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 13.3,
+     "size": 12.8,
+     "pass": true
+    },
+    {
+     "text": "3",
+     "el": "span.month-day__num",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 13.3,
+     "size": 12.8,
+     "pass": true
+    },
+    {
+     "text": "4",
+     "el": "span.month-day__num",
+     "color": "rgb(47, 43, 61)",
+     "ratio": 13.3,
+     "size": 12.8,
+     "pass": true
+    }
+   ],
+   "hoverFails": [],
+   "focus": [
+    {
+     "el": "button.v-btn.v-btn--icon",
+     "indicator": "outline",
+     "ratio": 5.02,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-btn--icon",
+     "indicator": "outline",
+     "ratio": 5.02,
+     "pass": true
+    },
+    {
+     "el": "button.v-btn.v-theme--light",
+     "indicator": "outline",
+     "ratio": 5.02,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--outside",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    },
+    {
+     "el": "button.month-day.month-day--empty",
+     "indicator": "outline",
+     "ratio": 5.59,
+     "pass": true
+    }
+   ],
+   "focusFails": []
+  }
+ },
+ "planning-month-390": {
+  "couples": {
+   "12/600": 8,
+   "26/600": 1,
+   "14/500": 6,
+   "13/500": 6,
+   "15/500": 1,
+   "24/600": 5,
+   "12.8/600": 28
+  },
+  "distinctCouples": 7,
+  "families": {
+   "Inter": 55
+  },
+  "tabular": {
+   "yes": 5,
+   "no": 30
+  },
+  "measured": 55,
+  "unknown": 0,
+  "onGradient": 0,
+  "fails": [],
+  "body": {
+   "color": "rgb(47, 43, 61)",
+   "size": "15px",
+   "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+   "background": "rgb(243, 242, 247)"
+  },
+  "overflow": {
+   "pageScrollX": 0,
+   "items": []
+  },
+  "scale": [
+   {
+    "role": "page title",
+    "expected": "26/600",
+    "measured": {
+     "26/600": 1
+    },
+    "match": true
+   },
+   {
+    "role": "banner title",
+    "expected": "24/600",
+    "measured": {
+     "24/600": 5
+    },
+    "match": true
+   },
+   {
+    "role": "body",
+    "expected": "15/400",
+    "measured": {
+     "15/400": 1
+    },
+    "match": true
+   },
+   {
+    "role": "buttons",
+    "expected": "14/500",
+    "measured": {
+     "14/500": 6
+    },
+    "match": true
+   }
+  ],
+  "rawKeys": []
  }
 }

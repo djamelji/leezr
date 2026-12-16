@@ -1,7 +1,8 @@
 # R2.1 — LEEZR ONE graphic foundation : reception
 
 Branch `leezr-one/r2.1` (from `7bfd2d2e`). Commits : `9c6c496f` foundation, `35b3a021` dark contrast + captures,
-`f0d6d89a` + `b62fbf47` Design Guardian follow-up (this revision). Scope : fonts, type scale, ink/muted colour, canvas and
+`f0d6d89a` + `b62fbf47` + `cf953080` Design Guardian follow-up, `c917b315` `40848d29` `4954015f` `45ca48cd` last round
+(planning text, on-contrast parity, refusal fixture). Scope : fonts, type scale, ink/muted colour, canvas and
 hairlines, default theme settings, hero clean-up, accessible states. No R2.2+ work (no home redesign, no module identity).
 
 ## Correction to the first reception
@@ -49,11 +50,16 @@ audited. The audit was extended (below) and **every figure in this document is r
 | Scale alignment : section titles 20/600 (`lz27-section-title`, dialog titles, calendar toolbar), KPI tiles, timeline ticks + day axis + mobile weekday 12 px, button labels 14/500 at every density | `_lz27.scss`, `AppDialog.vue`, `AppKpiTile.vue`, `_DayTimeline.vue:225`, `cockpit/_DayBoard.vue`, `_MobileDay.vue`, `_foundation.scss:152` |
 | Wordmark kept LTR in RTL (the dot moved left) | `_foundation.scss` (`.brand-logo`) |
 | ar.json : the palette check labels | `resources/js/plugins/i18n/locales/ar.json` (`platformSettings.theme.palettes.checks`) |
+| **Last round** — planning text : every sub-12 px size → the 12 px caption step, text opacities → solid ink (inside the tinted shift blocks) or `muted` ; cancelled shift = struck through, no opacity ; month « outside » days = muted number, no opacity | `_planning.scss` (12 sizes), `_WeekGrid.vue` (4), `_MonthView.vue` (4 + today number in primary-on-tint), `_ActivityDay.vue` (3), `_DayTimeline.vue` (shift meta), `_PlanningCalendar.vue:188` (time axis) |
+| Section count at the disabled opacity (2.3 : 1) → `muted` ; title solid ink | `resources/js/components/app/LzSection.vue:40` |
+| Hero band content, ring value/label (was white .8), stack « + n », on-brand hovers : the `on-contrast` token instead of `#fff` | `AppPageHero.vue:124-139`, `styles.scss:213-224` ; first-frame dark `on-contrast` = buildPalette (`theme.js`) |
+| `on-contrast` (white or ink on the overridable `contrast` panel) checked in PHP too : `DERIVED_CHECKS` + `derivedTokens` (contrast, on-contrast) mirror JS `paletteChecks` | `ThemePalettePolicy.php:26,72,101` |
+| Shared fixture : refusal cases — pale text (light.text-inset 2.96), mid-grey panel `#777777` (dark.on-contrast **4.48**), text `#6B6B6B` 4.53 passes / `#6C6C6C` 4.47 refused ; PHP + JS assert identical `refused` lists, `Mf6ThemePalettesTest` asserts the 422 (or 200) of every case through the API | `tests/Fixtures/theme-derived-tokens.json` (14 cases) |
 | `webfontloader` removed from `package.json` and `pnpm-lock.yaml` (3 entries, manual edit, no install) | `package.json`, `pnpm-lock.yaml` |
 
 ## Tests
 
-- `node --test tests/js/` : **147/147** — new : PHP == JS fixture, status hover contrast, and
+- `node --test tests/js/` : **147/147** (fixture test now also asserts the refusals) — new : PHP == JS fixture, status hover contrast, and
   `tests/js/typography-google-saved.test.mjs` (a platform that **saved a Google family** still gets its Google `<link>` and
   `--lzr-font-family` ; the bundled Inter makes no Google request ; the loader plugin and its dependency are gone).
 - PHP gate `--filter 'Invariant|Architecture|Boundary|R0Recipe|Theme|Typography|R21Foundation|Mf6'` : **0 failure**
@@ -66,8 +72,8 @@ audited. The audit was extended (below) and **every figure in this document is r
 
 ## Measured reception (base clone `leezr_recipe_one0` at 7bfd2d2e vs fresh `leezr_recipe_one1` on the branch, same seed, same spec)
 
-Spec : `tests/e2e/r21-foundation-captures-recipe.spec.js` — 10 screens over the three spaces (Platform : dashboard,
-companies table ; Company : home, modules, people table, settings form, planning, planning day, cockpit ; Employee :
+Spec : `tests/e2e/r21-foundation-captures-recipe.spec.js` — 11 screens over the three spaces (Platform : dashboard,
+companies table ; Company : home, modules, people table, settings form, planning week / day / month, cockpit ; Employee :
 my-space/today), 6 widths (2560/1920/1440/1280/1024/390) × DPR 1/2 × light/dark, EN and **Arabic RTL** passes, 5 navigation
 modes. Audits at 1440 and 390 : contrast of every visible text against the composited background **including every stop of
 every gradient layer** (worst stop kept) and placeholders ; hover of up to 30 controls and 14 Tab focus stops per screen
@@ -75,23 +81,23 @@ every gradient layer** (worst stop kept) and placeholders ; hover of up to 30 co
 
 | measure (all audited screens, FR light+dark, EN, AR) | before | after |
 |---|---|---|
-| screens | 80 | 80 |
+| screens | 80 | 86 |
 | text<min | 549 | 4 |
 |   of which on gradients | 68 | 0 |
 | text on gradients measured | 140 | 140 |
 | unmeasurable | 0 | 0 |
 | overflow items | 43 | 34 |
 | page scroll-x screens | 0 | 0 |
-| hovered texts | 508 | 512 |
+| hovered texts | 508 | 540 |
 | hover fails | 55 | 0 |
-| focus stops | 278 | 278 |
+| focus stops | 278 | 306 |
 | focus without visible indicator / ring < 3:1 | 144 | 0 |
-| scale roles measured | 362 | 366 |
+| scale roles measured | 362 | 384 |
 | scale roles off-step | 280 | 8 |
 |   of which placeholders | 70 | 0 |
 
 Fonts : Poppins 1866 + Georgia 8 → Inter 1844 + wordmark 40 (AR : Inter 924, Arabic glyphs from the system fallback).
-Distinct size/weight couples (all screens) : 41 → 33 ; no 650/550 weight, no 31.68 px. External requests :
+Distinct size/weight couples (all screens) : 41 → 32 ; no 650/550 weight, no 31.68 px. External requests :
 fonts.googleapis.com + fonts.gstatic.com (Poppins + Public Sans) + Stripe → **Stripe only**. CLS /login 0.0004–0.0006 →
 0.0001 ; /home 0.1915 → 0.1883 (data widgets after first paint, not fonts → R2.3).
 
@@ -119,8 +125,17 @@ Hover : 0 failure. Focus : every stop has a visible indicator (ring ≥ 3 : 1, f
 | section title | phone | 20/600 | 20/600 ×2 |
 
 Documented deviations : `.text-caption` with an explicit `font-weight-bold` utility (people table counters, 12/700) — an
-authored emphasis, kept. Sub-12 px dense planning text inside coloured shift blocks (`dt__shift-meta`, 10.9–11 px, with
-their opacities) is left : the blocks are the R2.x planning work, not a foundation token.
+authored emphasis, kept. Remaining 11 px text on the audited screens is **avatar initials** (`VAvatar` `text-xs`, 11/700 on
+planning, 11/400–500 on platform / employee 390) — a graphic monogram, not reading text.
+
+**Planning (last round).** No sub-12 px reading text and no text opacity left in the planning files ; no spot needed the
+11 px fallback. Verified on week / day / month at 1440 + 1280 + 390, light + dark + Arabic : 0 contrast failure, 0 truncation,
+no page scroll (`after-only-planning-day-*`, `after-only-planning-month-*`, `planning-*`). Limits, stated : the seeded clone
+has **no shift in the current week / month**, so the shift-block texts (time, post, location, badge, cancelled) are
+verified in code and by `planning-smoke-recipe` (3/3), not in these captures ; the day / month « before » do not exist
+(the spec's mode switch never worked — `data-testid` not rendered — so the earlier « planning-day » captures showed the
+week, at base too ; fixed in `40848d29`). Seen in `after-only-planning-day-390-light@2x` : the « Aujourd'hui » button
+sits on the right edge (no page scroll ; base day view not captured, so not attributed).
 
 ### Per-screen audit (couples / sizes / contrast fails / tabular digits / overflow)
 
@@ -137,12 +152,14 @@ Raw data : `audit/` (before-/after- audit incl. `-ar`, states, scale ; CLS and n
 | form-390 | 7 → 7 | 5 → 6 | 1 → 0 | 0/0 → 0/0 | 2 → 1 (0) | 0 |
 | home-1440 | 10 → 12 | 6 → 8 | 8 → 0 | 5/5 → 10/5 | 0 → 0 (0) | 0 |
 | home-390 | 9 → 8 | 5 → 6 | 6 → 0 | 5/3 → 5/3 | 0 → 0 (0) | 0 |
-| modules-1440 | 13 → 11 | 9 → 7 | 8 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| modules-390 | 12 → 12 | 8 → 7 | 5 → 0 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| planning-1440 | 15 → 16 | 10 → 11 | 27 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
+| modules-1440 | 13 → 11 | 9 → 7 | 8 → 0 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| modules-390 | 12 → 12 | 8 → 7 | 5 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| planning-1440 | 15 → 15 | 10 → 10 | 27 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
 | planning-390 | 8 → 8 | 6 → 6 | 0 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
-| planning-day-1440 | 15 → 16 | 10 → 11 | 26 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
-| planning-day-390 | 8 → 8 | 6 → 6 | 0 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
+| planning-day-1440 | 15 → 8 | 10 → 5 | 26 → 0 | 33/3 → 0/4 | 0 → 0 (0) | 0 |
+| planning-day-390 | 8 → 9 | 6 → 5 | 0 → 0 | 0/11 → 0/4 | 0 → 0 (0) | 0 |
+| planning-month-1440 | – → 10 | – → 7 | – → 0 | –/– → 5/30 | – → 0 (0) | 0 |
+| planning-month-390 | – → 7 | – → 7 | – → 0 | –/– → 5/30 | – → 0 (0) | 0 |
 | platform-1440 | 23 → 18 | 12 → 10 | 12 → 0 | 4/22 → 4/22 | 4 → 3 (0) | 0 |
 | platform-390 | 10 → 8 | 6 → 6 | 1 → 0 | 0/7 → 0/7 | 2 → 2 (0) | 0 |
 | platform-table-1440 | 10 → 11 | 7 → 7 | 11 → 0 | 34/1 → 34/1 | 0 → 0 (0) | 0 |
@@ -161,12 +178,14 @@ Raw data : `audit/` (before-/after- audit incl. `-ar`, states, scale ; CLS and n
 | form-390 | 7 → 7 | 5 → 6 | 1 → 0 | 0/0 → 0/0 | 2 → 1 (0) | 0 |
 | home-1440 | 10 → 12 | 6 → 8 | 10 → 0 | 5/5 → 10/5 | 0 → 0 (0) | 0 |
 | home-390 | 9 → 8 | 5 → 6 | 7 → 0 | 5/3 → 5/3 | 0 → 0 (0) | 0 |
-| modules-1440 | 13 → 11 | 9 → 7 | 9 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| modules-390 | 12 → 12 | 8 → 7 | 4 → 0 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
-| planning-1440 | 15 → 16 | 10 → 11 | 28 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
+| modules-1440 | 13 → 11 | 9 → 7 | 9 → 0 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| modules-390 | 12 → 12 | 8 → 7 | 4 → 1 | 3/0 → 3/0 | 0 → 0 (0) | 0 |
+| planning-1440 | 15 → 15 | 10 → 10 | 28 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
 | planning-390 | 8 → 8 | 6 → 6 | 1 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
-| planning-day-1440 | 15 → 16 | 10 → 11 | 27 → 0 | 33/3 → 35/1 | 0 → 0 (0) | 0 |
-| planning-day-390 | 8 → 8 | 6 → 6 | 1 → 0 | 0/11 → 0/11 | 0 → 0 (0) | 0 |
+| planning-day-1440 | 15 → 8 | 10 → 5 | 27 → 0 | 33/3 → 0/4 | 0 → 0 (0) | 0 |
+| planning-day-390 | 8 → 9 | 6 → 5 | 1 → 0 | 0/11 → 0/4 | 0 → 0 (0) | 0 |
+| planning-month-1440 | – → 10 | – → 7 | – → 0 | –/– → 5/30 | – → 0 (0) | 0 |
+| planning-month-390 | – → 7 | – → 7 | – → 0 | –/– → 5/30 | – → 0 (0) | 0 |
 | platform-1440 | 23 → 18 | 12 → 10 | 9 → 0 | 4/22 → 4/22 | 4 → 3 (0) | 0 |
 | platform-390 | 10 → 8 | 6 → 6 | 1 → 0 | 0/7 → 0/7 | 2 → 2 (0) | 0 |
 | platform-table-1440 | 10 → 11 | 7 → 7 | 12 → 0 | 34/1 → 34/1 | 0 → 0 (0) | 0 |
@@ -198,13 +217,16 @@ Raw data : `audit/` (before-/after- audit incl. `-ar`, states, scale ; CLS and n
 | en-table-1440 | 11 → 11 | 7 → 7 | 11 → 0 | 18/6 → 19/5 | 1 → 0 (0) | 0 |
 | en-table-390 | 9 → 9 | 6 → 7 | 9 → 0 | 3/5 → 4/4 | 0 → 0 (0) | 0 |
 
+## Arabic RTL (addendum D) — corrected
 
-## Arabic RTL (addendum D)
-
-`ar-*` captures + `audit/*-audit-ar.json` : `dir=rtl` on every screen, Arabic glyphs render through the system fallback
-behind Inter (no tofu seen). Truncations at 20 AR screens : 8 before → 7 after, none new (English fallback
-strings in KPI subtitles / settings list, as in FR). The wordmark is kept LTR (before : the dot jumped to the left).
-Arabic is `selectable:false` and ~4 % translated : most strings fall back to English (product state, not R2.1).
+The AR pass is **mostly English strings laid out right-to-left**, not an Arabic product : Arabic is `selectable:false`,
+~4 % translated, the rest falls back to English, and some strings appear as **raw i18n keys** (pre-existing missing
+translations, not R2.1). Raw keys found by the audit (`rawKeys` in `audit/after-audit-ar.json`), all on `/home`
+(1440 and 390) : `shipments_late`, `onboarding_incomplete`, `shipments_unassigned`, `payroll_to_control` (the « À traiter »
+list). None on the other 9 screens. What the pass does validate : `dir=rtl` on every screen, mirrored layout, no new
+truncation (8 before → 7 after, English fallback strings), wordmark kept LTR (before : the dot jumped left). What it does
+**not** validate : real Arabic typography — the few Arabic strings render through the system fallback behind Inter, with
+no Arabic face chosen or reviewed. The app is not translated here.
 
 ## Employee toast (addendum E)
 
@@ -217,7 +239,7 @@ R2.1** → Employee redesign (permission-aware messages).
 ## Captures
 
 `captures/<screen>-<width>-<scheme>@<dpr>.jpg` : side-by-side, **left = before (black bar), right = after (violet bar)**,
-identical viewport and DPR. 192 composites : every screen × width × scheme at DPR 1, phone 390 at DPR 2, the EN pass
+identical viewport and DPR. 202 images (180 side-by-side + 22 after-only planning day / month, FR light + dark and AR) : every screen × width × scheme at DPR 1, phone 390 at DPR 2, the EN pass
 (`en-*`), the Arabic RTL pass (`ar-*`), the planning / planning-day / cockpit screens, and the home in the 5 navigation
 modes (`nav-<mode>-home-*`). Most telling : `home-1440-dark@1x` (hero), `table-1440-light@1x`, `platform-1440-light@1x`
 (live panel), `planning-1440-dark@1x`, `employee-390-light@2x`, `ar-modules-1440-light@1x`.
@@ -225,10 +247,12 @@ modes (`nav-<mode>-home-*`). Most telling : `home-1440-dark@1x` (hero), `table-1
 ## Reference specs
 
 The 17 reference specs on a **fresh** `leezr_recipe_one1` built by `scripts/recipe/reference-env.sh` from this branch
-(schema 13578f5a…, data a11b66d3…), build of `f0d6d89a` : **61 passed / 61**, 0 failed, 0 flaky (14.8 min, 1 worker).
-`b62fbf47` (2 CSS lines, mobile weekday) then rebuilt : `planning-smoke-recipe` 3/3 and the 390 captures rerun on a fresh
-clone. No assertion touched ; `docs/bmad/device-manager-live-cockpit/` and `docs/bmad/leezr-4-2-audit/data/isolation.json`
-restored after the runs.
+(schema 13578f5a…, data a11b66d3…) : **61 passed / 61** on the build of `f0d6d89a`, and again **61 / 61** on the build of
+`cf953080` (final gate, fresh clone ; 0 failed, 0 flaky, 14.8 min, 1 worker). The last-round commits (`c917b315` →
+`45ca48cd` : planning CSS, hero / section tokens, palette parity, spec) were then rebuilt and checked with
+`planning-smoke-recipe` 3/3 and the capture spec on affected screens (1440 / 1280 / 390, light + dark, DPR 1 + 2, Arabic) on a
+fresh clone — the 61 were not rerun on that last build. No assertion touched ; `docs/bmad/device-manager-live-cockpit/`
+and `docs/bmad/leezr-4-2-audit/data/isolation.json` restored after the runs.
 
 ## Assigned elsewhere / accepted
 
