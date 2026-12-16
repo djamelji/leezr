@@ -19,7 +19,7 @@ Un **inventaire unique** : 17 specs, lancées en une seule campagne sur un envir
 | audit842-isolation | 1 | oui |
 | auth-identity | 2 | oui |
 | auth-identity-switch | 1 | oui (isolation et identité : 4 = 4) |
-| mf6-register-captures | 8 | oui (7 annoncés ; la spec contrôle désormais aussi l'absence de l'ancien interrupteur de statut, RELEASE-FIX B) |
+| mf6-register-captures | 8 | oui (B3 annonçait 7/7 ; 8 tests sont déclarés **dès `a53fc0db`**, nombre inchangé : écart de comptage dans le rapport B3, pas de couverture) |
 | company-billing-pay | 3 | oui |
 | company-module-toggle | 1 | oui |
 | company-member-lifecycle | 1 | oui |
