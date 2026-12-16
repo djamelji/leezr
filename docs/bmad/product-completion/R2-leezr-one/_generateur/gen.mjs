@@ -8,19 +8,26 @@ const TABLER = JSON.parse(fs.readFileSync('/Users/djamel/Sites/leezr/node_module
 const FONT = '../../../../resources/fonts/poppins' // OFL 1.1 Poppins, shipped by the app
 
 // ───────────────────────── tokens ─────────────────────────
-export function tokens(mode, brand) {
-  const p = P.buildPalette(mode, brand)
+// D2 (2026-12-16) : proposed light canvas, one step stronger than the engine default #F8F7FA (panel/canvas 1.07 → 1.11).
+// Passed as the EXISTING per-mode `background` override of buildPalette (PALETTE_TOKENS) — no new mechanism.
+export const CANVAS_PROPOSAL = '#F3F2F7'
+
+// nav : 'light' | 'dark' — what the EXISTING Platform › Paramètres › Thème settings produce :
+//   theme light + semi_dark off → 'light' ; theme light + semi_dark on → 'dark' (Vuexy VThemeProvider, opposite theme) ;
+//   theme dark → 'dark'. The nav colour is never chosen here : it is the `surface` of the nav's theme.
+export function tokens(mode, brand, { nav = mode === 'dark' ? 'dark' : 'light', canvas = mode === 'light' ? CANVAS_PROPOSAL : undefined } = {}) {
+  const p = P.buildPalette(mode, brand, canvas ? { background: canvas } : {})
   const dark = mode === 'dark'
   const darkPrimary = P.buildPalette('dark', brand).primary
   const t = {
-    mode,
+    mode, navMode: nav,
     brand: brand.toUpperCase(),
     primary: p.primary,
     primaryHover: p['primary-darken-1'],
     onPrimary: p['on-primary'],
     canvas: p.background,
     panel: p.surface,
-    inset: dark ? P.mix(p.background, '#000000', 0.14) : P.mix(p.background, p['on-surface'], 0.04),
+    inset: dark ? P.mix(p.background, '#000000', 0.14) : P.mix(p.background, p['on-surface'], 0.045),
     text: p['on-surface'],
     strong: dark ? '#FFFFFF' : '#1B1830',
     line: P.mix(p.surface, p['on-surface'], dark ? 0.14 : 0.12),
@@ -52,6 +59,25 @@ export function tokens(mode, brand) {
   t.idViolet = t.primary
   t.idTeal = t.info
   t.idAmber = t.warning
+  // ── navigation tokens : derived from the theme of the nav (light or dark), never hard-coded ──
+  if (nav === 'light') {
+    Object.assign(t, {
+      nav: t.panel, navText: t.text, navStrong: t.strong, navMuted: t.muted, navLine: t.line,
+      navHover: t.inset, navActive: P.mix(t.panel, t.primary, 0.1), navActiveText: P.ensureContrast(t.primary, P.mix(t.panel, t.primary, 0.1), 4.5),
+      navCard: t.inset, navAccent: t.primary, navOnAccent: t.onPrimary, navDot: t.primary, navFocus: t.primary,
+    })
+  } else {
+    const np = P.buildPalette('dark', brand)
+    const bg = np.surface
+    const active = P.mix(bg, '#FFFFFF', 0.1)
+    Object.assign(t, {
+      nav: bg, navText: P.mix('#FFFFFF', bg, 0.16), navStrong: '#FFFFFF', navLine: P.mix(bg, '#FFFFFF', 0.12),
+      navHover: P.mix(bg, '#FFFFFF', 0.06), navActive: active, navActiveText: '#FFFFFF', navCard: P.mix(bg, '#FFFFFF', 0.05),
+      navAccent: P.ensureContrast(np.primary, active, 4.5), navOnAccent: '#1B1830', navDot: '#FFFFFF',
+    })
+    t.navMuted = P.ensureContrast(P.mix('#FFFFFF', bg, 0.4), active, 4.5)
+    t.navFocus = t.navAccent
+  }
   return t
 }
 
@@ -69,7 +95,9 @@ export function checks(t) {
     ['Info / panneau', t.info, t.panel], ['Info / sa teinte', t.info, t.infoTint],
     ['Alerte / panneau', t.warning, t.panel], ['Alerte / sa teinte', t.warning, t.warningTint],
     ['Erreur / panneau', t.error, t.panel], ['Erreur / sa teinte', t.error, t.errorTint],
-    ['Pastille notifications', t.onError, t.error], ['Étiquette (tag) / creux', t.text, t.inset], ['Filtre actif', t.canvas, t.strong], ['Barre mobile : actif', t.onRail, t.railActive], ['Encart offre : texte secondaire', t.text, t.brandTint],
+    ['Pastille notifications', t.onError, t.error], ['Étiquette (tag) / creux', t.text, t.inset], ['Filtre actif', t.canvas, t.strong], ['Encart offre : texte secondaire', t.text, t.brandTint],
+    [`Nav ${t.navMode === 'light' ? 'claire' : 'sombre'} : libellé`, t.navText, t.nav], ['Nav : libellé / survol', t.navText, t.navHover], ['Nav : actif', t.navActiveText, t.navActive],
+    ['Nav : secondaire', t.navMuted, t.nav], ['Nav : accent (Modules)', t.navAccent, t.nav], ['Nav : titre carte société', t.navStrong, t.navCard],
   ]
   return rows.map(([k, fg, bg]) => ({ k, fg, bg, r: c(fg, bg), pass: c(fg, bg) >= 4.5 }))
 }
@@ -95,6 +123,8 @@ function css(t) {
   --text:${t.text};--strong:${t.strong};--muted:${t.muted};
   --rail:${t.rail};--on-rail:${t.onRail};--rail-text:${t.railText};--rail-muted:${t.railMuted};--rail-active:${t.railActive};--rail-hover:${t.railHover};--rail-line:${t.railLine};--rail-card:${t.railCard};--rail-accent:${t.railAccent};
   --band-muted:${t.bandMuted};--live:${t.live};
+  --nav:${t.nav};--nav-text:${t.navText};--nav-strong:${t.navStrong};--nav-muted:${t.navMuted};--nav-line:${t.navLine};--nav-hover:${t.navHover};--nav-active:${t.navActive};--nav-active-text:${t.navActiveText};--nav-card:${t.navCard};--nav-accent:${t.navAccent};--nav-on-accent:${t.navOnAccent};--nav-dot:${t.navDot};--nav-focus:${t.navFocus};
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px);
   --brand-tint:${t.brandTint};--brand-tint-line:${t.brandTintLine};--primary-on-tint:${t.primaryOnTint};
   --on-error:${t.onError};--success:${t.success};--info:${t.info};--warning:${t.warning};--error:${t.error};
   --success-tint:${t.successTint};--info-tint:${t.infoTint};--warning-tint:${t.warningTint};--error-tint:${t.errorTint};
@@ -116,35 +146,37 @@ h1,h2,h3,p{margin:0}
 .i{width:20px;height:20px;flex:none}
 .i-sm{width:16px;height:16px;flex:none}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:var(--r-sm)}
-.rail :focus-visible,.band :focus-visible,.select :focus-visible,.dark-pane :focus-visible{outline-color:var(--rail-accent)}
+.band :focus-visible,.select :focus-visible,.dark-pane :focus-visible{outline-color:var(--rail-accent)}
+.rail :focus-visible,.tabbar :focus-visible,#plus :focus-visible{outline-color:var(--nav-focus)}
 ::selection{background:var(--brand-tint-line)}
-.skip{position:absolute;left:8px;top:-40px;background:var(--panel);padding:8px 12px;border-radius:var(--r-md);box-shadow:var(--e2);z-index:9}
+.skip{position:absolute;left:8px;top:-80px;background:var(--panel);padding:8px 12px;border-radius:var(--r-md);box-shadow:var(--e2);z-index:9}
 .skip:focus{top:8px}
 
 /* ── shell ── */
 .app{display:grid;grid-template-columns:264px 1fr;min-height:100vh}
-.rail{background:var(--rail);color:var(--rail-text)}
+.rail{background:var(--nav);color:var(--nav-text);box-shadow:inset -1px 0 0 var(--nav-line)}
 .rail-in{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:28px 16px 20px}
 .wordmark{font:700 34px/1 "Poppins";letter-spacing:-.035em;color:var(--on-rail);padding:0 8px;display:inline-flex}
 .wordmark .dot{color:var(--brand-dot,currentColor)}
+.rail .wordmark{color:var(--nav-strong)} .rail .wordmark .dot,#plus .wordmark .dot{color:var(--nav-dot)}
 .on-light .wordmark{color:var(--strong)} .on-light .wordmark .dot{color:var(--primary)}
-.switcher{margin:28px 0 20px;display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:var(--r-lg);background:var(--rail-card);text-align:left;box-shadow:inset 0 0 0 1px var(--rail-line)}
-.switcher:hover{background:var(--rail-hover)}
+.switcher{margin:28px 0 20px;display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:var(--r-lg);background:var(--nav-card);text-align:left;box-shadow:inset 0 0 0 1px var(--nav-line)}
+.switcher:hover{background:var(--nav-hover)}
 .mono{display:grid;place-items:center;width:36px;height:36px;border-radius:999px;background:var(--primary);color:var(--on-primary);font:600 13px/1 "Poppins";flex:none;letter-spacing:.02em}
-.rail .mono{background:var(--rail-accent);color:#1B1830}
-.switcher b{display:block;color:var(--on-rail);font-weight:600;font-size:14px;line-height:20px}
-.switcher small{display:block;color:var(--rail-muted);font-size:12px;line-height:16px}
-.switcher .i{margin-left:auto;color:var(--rail-muted)}
+.rail .mono,#plus .mono{background:var(--nav-accent);color:var(--nav-on-accent)}
+.switcher b{display:block;color:var(--nav-strong);font-weight:600;font-size:14px;line-height:20px}
+.switcher small{display:block;color:var(--nav-muted);font-size:12px;line-height:16px}
+.switcher .i{margin-left:auto;color:var(--nav-muted)}
 .nav ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:var(--r-md);font-weight:500;font-size:15px;color:var(--rail-text);transition:background .15s var(--ease),color .15s var(--ease)}
-.nav a:hover{background:var(--rail-hover);color:var(--on-rail)}
-.nav a[aria-current="page"]{background:var(--rail-active);color:var(--on-rail);font-weight:600}
-.nav .sep{height:1px;background:var(--rail-line);margin:14px 8px}
-.nav .modules{color:var(--on-rail)}
-.nav .badge-dot{margin-left:auto;width:8px;height:8px;border-radius:99px;background:var(--rail-accent)}
-.nav .count{margin-left:auto;font-size:12px;font-weight:600;color:var(--rail-accent)}
+.nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:var(--r-md);font-weight:500;font-size:15px;color:var(--nav-text);transition:background .15s var(--ease),color .15s var(--ease)}
+.nav a:hover{background:var(--nav-hover);color:var(--nav-strong)}
+.nav a:active{background:var(--nav-active)}
+.nav a[aria-current="page"]{background:var(--nav-active);color:var(--nav-active-text);font-weight:600}
+.nav .sep{height:1px;background:var(--nav-line);margin:14px 8px}
+.nav .badge-dot{margin-left:auto;width:8px;height:8px;border-radius:99px;background:var(--nav-accent)}
+.nav .count{margin-left:auto;font-size:12px;font-weight:600;color:var(--nav-accent)}
 .rail-foot{margin-top:auto}
-.rail-label{font-size:12px;color:var(--rail-muted);padding:0 12px 6px}
+.rail-label{font-size:12px;color:var(--nav-muted);padding:0 12px 6px}
 
 .main{min-width:0;display:flex;flex-direction:column}
 .topbar{height:72px;display:flex;align-items:center;gap:16px;padding:0 40px;background:var(--panel);border-bottom:1px solid var(--line-soft);position:sticky;top:0;z-index:5}
@@ -161,6 +193,29 @@ h1,h2,h3,p{margin:0}
 .avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:999px;background:var(--brand-tint);color:var(--primary-on-tint);font:600 13px/1 "Poppins";box-shadow:inset 0 0 0 1px var(--brand-tint-line)}
 .page{padding:40px 40px 64px;max-width:1240px;width:100%}
 
+
+/* ── nav modes from the EXISTING theme settings : nav_collapsed (rail 80 px) · layout horizontal ── */
+.app.nav-collapsed{grid-template-columns:80px 1fr}
+.nav-collapsed .rail-in{padding:24px 12px 16px;align-items:center}
+.nav-collapsed .wordmark{font-size:30px;padding:0}
+.nav-collapsed .switcher{width:auto;padding:6px;margin:22px 0 16px}
+.nav-collapsed .switcher>span:not(.mono),.nav-collapsed .switcher>.i{display:none}
+.nav-collapsed .nav a{justify-content:center;width:48px;padding:0;position:relative}
+.nav-collapsed .nav .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nav-collapsed .nav .badge-dot{position:absolute;top:10px;right:10px;margin:0}
+.nav-collapsed .nav .sep{margin:12px 4px}
+.tip{position:absolute;left:58px;top:50%;transform:translateY(-50%);background:var(--strong);color:var(--canvas);font-size:13px;font-weight:500;line-height:18px;padding:6px 10px;border-radius:var(--r-sm);white-space:nowrap;box-shadow:var(--e2);z-index:9;pointer-events:none}
+.app.nav-horizontal{grid-template-columns:1fr}
+.nav-horizontal .rail{display:none}
+.hnav{display:flex;align-items:center;gap:4px;padding:8px 40px;background:var(--nav);box-shadow:0 1px 0 var(--nav-line);position:sticky;top:72px;z-index:4}
+.hnav a{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:var(--r-md);font-weight:500;color:var(--nav-text)}
+.hnav a:hover{background:var(--nav-hover);color:var(--nav-strong)}
+.hnav a[aria-current="page"]{background:var(--nav-active);color:var(--nav-active-text);font-weight:600}
+.hnav .badge-dot{width:8px;height:8px;border-radius:99px;background:var(--nav-accent)}
+.hnav .sep{width:1px;height:24px;background:var(--nav-line);margin:0 8px}
+.h-brand{display:flex;align-items:center;gap:14px;margin-right:8px}
+.h-brand .m-co{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:99px;background:var(--inset);font-size:13px;font-weight:600;color:var(--strong);box-shadow:inset 0 0 0 1px var(--line-soft)}
+.h-brand .wordmark{font-size:28px;padding:0;color:var(--strong)} .h-brand .wordmark .dot{color:var(--primary)}
 /* ── type ── */
 .h1{font:600 34px/42px "Poppins";letter-spacing:-.025em;color:var(--strong)}
 .h1-xl{font:600 42px/50px "Poppins";letter-spacing:-.03em;color:var(--strong)}
@@ -177,8 +232,12 @@ h1,h2,h3,p{margin:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--r-md);font-weight:600;font-size:14px;white-space:nowrap;transition:background .15s var(--ease),box-shadow .15s var(--ease)}
 .btn-primary{background:var(--primary);color:var(--on-primary)}
 .btn-primary:hover{background:var(--primary-hover)}
+.btn-primary:active{background:var(--primary-hover);box-shadow:inset 0 2px 0 rgba(0,0,0,.18)}
 .btn-quiet{background:var(--panel);color:var(--strong);box-shadow:inset 0 0 0 1px var(--line)}
 .btn-quiet:hover{background:var(--inset)}
+.btn-quiet:active{background:var(--line-soft);box-shadow:inset 0 0 0 1px var(--muted)}
+.btn:disabled,.btn[aria-disabled="true"]{background:var(--inset);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-soft);cursor:not-allowed}
+.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 .btn-on-dark{background:#FFFFFF;color:#1B1830}
 .btn-sm{min-height:36px;padding:0 14px;font-size:13px}
 
@@ -254,7 +313,7 @@ h1,h2,h3,p{margin:0}
 .select .btn{margin-top:22px}
 .hub{width:100%;height:auto;display:block}
 .sol{list-style:none;margin:0;padding:0 24px}
-.sol li{display:grid;grid-template-columns:56px minmax(0,1fr) 170px 150px 36px;align-items:center;gap:20px;padding:20px 0;border-top:1px solid var(--line-soft)}
+.sol li{display:grid;grid-template-columns:56px minmax(0,1fr) 150px 190px 36px;align-items:center;gap:20px;padding:20px 0;border-top:1px solid var(--line-soft)}
 .sol li:first-child{border-top:0}
 .tile{width:56px;height:56px;border-radius:var(--r-lg);display:grid;place-items:center;background:var(--inset);box-shadow:inset 0 0 0 1px var(--line-soft)}
 .tile .i{width:26px;height:26px}
@@ -381,7 +440,7 @@ td .meta{display:block}
   .m-brand .wordmark{font-size:26px;padding:0;color:var(--strong)}
   .m-brand .wordmark .dot{color:var(--primary)}
   .m-co{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:99px;background:var(--inset);font-size:13px;font-weight:600;color:var(--strong);box-shadow:inset 0 0 0 1px var(--line-soft)}
-  .page{padding:20px 16px 112px}
+  .page{padding:20px calc(16px + var(--safe-r)) calc(96px + var(--safe-b)) calc(16px + var(--safe-l))}
   .h1{font-size:26px;line-height:34px}
   .h1-xl{font-size:30px;line-height:38px}
   .lead{font-size:15px}
@@ -432,11 +491,23 @@ td .meta{display:block}
   .tablewrap td.c-act{grid-column:2;grid-row:1}
   .tablewrap td.c-state{grid-column:1}
   .tablewrap td.c-last{display:none}
-  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:sticky;bottom:0;background:var(--rail);padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:6}
-  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border-radius:var(--r-md);font-size:11px;font-weight:500;color:var(--rail-text);position:relative}
-  .tabbar a[aria-current="page"]{background:var(--rail-active);color:#fff;font-weight:600}
+  /* iPhone : the bar is fixed, padded by the safe areas ; the page reserves its height + the home indicator, so it never hides content */
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--nav);box-shadow:0 -1px 0 var(--nav-line);padding:6px calc(6px + var(--safe-r)) calc(6px + var(--safe-b)) calc(6px + var(--safe-l));z-index:6}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border-radius:var(--r-md);font-size:11px;font-weight:500;color:var(--nav-text);position:relative}
+  .tabbar a:active{background:var(--nav-hover)}
+  .tabbar a[aria-current="page"]{background:var(--nav-active);color:var(--nav-active-text);font-weight:600}
   .tabbar .i{width:22px;height:22px}
-  .tabbar .badge-dot{position:absolute;top:8px;right:calc(50% - 18px);width:8px;height:8px;border-radius:99px;background:var(--rail-accent)}
+  .tabbar .badge-dot{position:absolute;top:8px;right:calc(50% - 18px);width:8px;height:8px;border-radius:99px;background:var(--nav-accent)}
+  html{scroll-padding-bottom:calc(80px + var(--safe-b));scroll-padding-top:calc(60px + var(--safe-t))}
+  .topbar{padding-top:var(--safe-t);height:calc(60px + var(--safe-t));padding-left:calc(16px + var(--safe-l));padding-right:calc(12px + var(--safe-r))}
+  /* commercial slot on a phone : one compact line, never a tall card above the work */
+  .offer{display:grid!important;grid-template-columns:minmax(0,1fr) 36px;align-items:center;gap:0 8px;padding:12px 8px 12px 16px!important}
+  .offer-col{margin-top:16px!important}
+  .offer .kicker,.offer>div>p,.offer .meter,.offer>div>.meta{display:none}
+  .offer h3{margin:0;font-size:14px;line-height:20px}
+  .offer .m-sum{display:block!important;font-size:13px;line-height:18px;color:var(--text)}
+  .offer .btn{grid-column:1/-1;justify-self:start;width:auto!important;margin:8px 0 0!important;min-height:36px;padding:0 12px;font-size:13px;background:transparent;color:var(--primary-on-tint);box-shadow:inset 0 0 0 1px var(--brand-tint-line)}
+  .offer .close{position:static;grid-column:2;grid-row:1}
   .reg{grid-template-columns:1fr}
   .dark-pane{padding:20px 16px 24px;order:2}
   .dark-pane .wordmark{display:none}
@@ -450,16 +521,110 @@ td .meta{display:block}
   .actions{flex-direction:column-reverse;align-items:stretch}
 }
 @media (min-width:761px){.steps-m{display:none}}
+
+/* ── catalogue at scale : search + domains with counts + sort, 6 rows then “show more” ── */
+.cat-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.cat-search{margin-left:0;width:320px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.cat-search:focus-within{box-shadow:inset 0 0 0 2px var(--primary)}
+.chip{gap:6px;transition:background .15s var(--ease)}
+.chip:hover{background:var(--inset)}
+.chip:active{box-shadow:inset 0 0 0 1px var(--muted)}
+.chip[aria-pressed="true"]:hover{background:var(--strong)}
+.chip-n{font-size:12px;color:var(--muted)}
+.chip[aria-pressed="true"] .chip-n{color:inherit;opacity:.8}
+.sort{margin-left:auto;display:inline-flex;align-items:center;gap:8px}
+.sort select{font:inherit;color:var(--strong);font-weight:500;height:36px;padding:0 10px;border-radius:var(--r-md);border:0;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.more{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-top:1px solid var(--line-soft)}
+.price .offer-k{display:block;font-size:12px;font-weight:500;color:var(--muted);line-height:18px}
+.price.offer-included,.price.offer-quote,.price.offer-plan{font-weight:600}
+.price.offer-included .offer-k{color:var(--success)}
+.prep{margin-top:20px;padding:18px 24px;border-radius:var(--r-lg);box-shadow:inset 0 0 0 1px var(--line)}
+.prep ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}
+.prep li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center}
+.prep b{display:block;font-weight:600;color:var(--strong)} .prep li .meta{display:block}
+.tile.sm{width:40px;height:40px;border-radius:var(--r-md)} .tile.sm .i{width:20px;height:20px}
+.prep .tile{color:var(--muted)}
+/* ── Mes modules : 3 dimensions, 3 visual languages ── */
+.legend-sum{margin:0}
+.legend{display:flex;gap:24px;flex-wrap:wrap;margin:-4px 0 12px}
+.legend>span{display:inline-flex;align-items:center;gap:8px}
+.tag-c{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.tag-c.c-incl{color:var(--success);box-shadow:inset 0 0 0 1px currentColor}
+.tag-c.c-opt{color:var(--strong)}
+.tag-c.c-quote{color:var(--strong);box-shadow:none;border:1px dashed var(--muted)}
+.sw-l{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--strong)}
+.sw{display:inline-block;width:28px;height:16px;border-radius:99px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:99px;background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sw.on{background:var(--strong)} .sw.on::after{left:14px}
+tr.is-off td .mname b{color:var(--text)}
+td .feeds .m-inline{display:none}
+tbody tr{transition:background .15s var(--ease)}
+tbody tr:hover{background:var(--inset)}
+/* ── register steps ── */
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.lbl-s{display:block;font-weight:500;color:var(--strong);margin:0 0 8px;padding:0}
+.trade-card,.opt,.plan{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 16px;border-radius:var(--r-lg);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);cursor:pointer;transition:box-shadow .15s var(--ease)}
+.trade-card:hover,.opt:hover,.plan:hover{box-shadow:inset 0 0 0 1px var(--muted)}
+.trade-card.is-on,.plan.is-on{box-shadow:inset 0 0 0 2px var(--primary)}
+.trade-card b,.opt b,.plan b{font-weight:600;color:var(--strong)} .trade-card .meta,.opt span>.meta{display:block}
+.radio{width:20px;height:20px;border-radius:99px;box-shadow:inset 0 0 0 2px var(--line);flex:none}
+.is-on .radio{box-shadow:inset 0 0 0 6px var(--primary)}
+.opt{grid-template-columns:20px minmax(0,1fr) auto;margin-top:10px}
+.input-row{display:flex;gap:10px}.input-row .input{flex:1 1 auto}
+.form label.trade-card,.form label.opt,.form label.plan{display:grid;margin-bottom:0;font-weight:400;color:var(--text)}
+.form label.check{display:flex;font-weight:400;color:var(--text)}
+.hint.st{white-space:normal;align-items:flex-start}.hint.st::before{margin-top:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.input:hover{box-shadow:inset 0 0 0 1px var(--muted)}
+.input.focus,.input:focus-within{box-shadow:inset 0 0 0 2px var(--primary)}
+.input.invalid{box-shadow:inset 0 0 0 2px var(--error)}
+.input .i{color:var(--muted)} .input.valid .i{color:var(--success)}
+.disclose{display:inline-flex;align-items:center;gap:8px;margin-top:20px;min-height:44px;padding:0 4px;font-weight:500;color:var(--strong);border-radius:var(--r-sm)}
+.disclose:hover{color:var(--primary)}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:var(--r-md);background:var(--inset);box-shadow:inset 0 0 0 1px var(--line-soft)}
+.seg button{height:38px;padding:0 14px;border-radius:8px;font-weight:500}
+.seg button:hover{background:var(--panel)}
+.seg button[aria-checked="true"]{background:var(--panel);color:var(--strong);font-weight:600;box-shadow:var(--e1)}
+.seg.sm button{height:32px;font-size:13px}
+.prep-list{margin-top:20px;padding:4px 18px}
+.pl{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line-soft)}
+.pl:first-child{border-top:0} .pl b{font-weight:600;color:var(--strong)} .pl .meta{display:block} .pl .tile{color:var(--text)}
+.row-b{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.plan{grid-template-columns:20px 1fr;align-content:start;gap:4px 10px}
+.plan .price,.plan .meta{grid-column:2;text-align:left}
+.rules{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:13px;color:var(--muted)}
+.rules li{display:flex;gap:6px;align-items:center} .rules li.ok{color:var(--success)}
+.recap{padding:8px 22px 18px}
+.recap dl{margin:0}.recap dl div{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line-soft)}
+.recap dt{color:var(--text)}.recap dd{margin:0;font-weight:600;color:var(--strong)}
+.recap .tot dt,.recap .tot dd{font-weight:600;color:var(--strong);font-size:16px}.recap .tot{border-bottom:0}
+.trial{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--success);font-weight:500}
+.trust{list-style:none;margin:16px 0 0;padding:0;display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.trust li{display:inline-flex;gap:6px;align-items:center}
+@media (max-width:1180px){.cap{grid-template-columns:1fr}.crumbs ol{white-space:nowrap}td .mname .tile{flex:none}.cat-search{width:100%}.sort{margin-left:0}.prep ul{grid-template-columns:1fr}.plans{grid-template-columns:1fr}
+  .tablewrap .c-feeds{display:none} .tablewrap .tag-c{white-space:normal;height:auto;min-height:24px;padding:2px 10px;line-height:18px} .tablewrap td,.tablewrap th{padding-left:10px;padding-right:10px} .sol li{grid-template-columns:56px minmax(0,1fr) 170px 36px} }
+@media (max-width:760px){
+  .grid2{grid-template-columns:1fr}.rules{grid-template-columns:1fr}.input-row{flex-direction:column}
+  .more{padding:12px 16px;flex-direction:column;gap:10px;align-items:stretch}.prep{padding:16px}
+  .prep li{grid-template-columns:40px minmax(0,1fr)} .prep li .st{grid-column:2}
+  .legend{gap:8px 16px}
+  .tablewrap tr{grid-template-columns:1fr auto}
+  .tablewrap td.c-com,.tablewrap td.c-on,.tablewrap td.c-state{grid-column:1}
+  .tablewrap td.c-com{grid-row:2}.tablewrap td.c-on{grid-row:3}.tablewrap td.c-state{grid-row:3;grid-column:2;justify-self:end}
+  .tablewrap td.c-act{grid-column:2;grid-row:1/3}
+}
 /* drawer (“Plus”) : pure CSS, opened with #plus */
 .drawer{display:none}
 #plus:target{display:block;position:fixed;inset:0;z-index:20}
 #plus .scrim{position:absolute;inset:0;background:rgba(10,9,20,.55)}
-#plus .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--rail);border-radius:20px 20px 0 0;padding:12px 16px 28px;color:var(--rail-text)}
-#plus .grab{width:40px;height:4px;border-radius:99px;background:var(--rail-line);margin:0 auto 14px}
+#plus .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--nav);border-radius:20px 20px 0 0;padding:12px calc(16px + var(--safe-r)) calc(20px + var(--safe-b)) calc(16px + var(--safe-l));color:var(--nav-text)}
+#plus .grab{width:40px;height:4px;border-radius:99px;background:var(--nav-line);margin:0 auto 14px}
 #plus .sheet .switcher{margin:0 0 12px}
 /* render helper: the phone bar placed after the content for full-page captures */
 .render-static .tabbar{position:static}
 .render-static .page{padding-bottom:32px}
+.m-sum{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 `
 }
@@ -502,11 +667,11 @@ const DOMAINS = {
 }
 
 // ───────────────────────── components ─────────────────────────
-function rail(d, { space = 'company', active = 'Accueil' } = {}) {
+function rail(d, { space = 'company', active = 'Accueil', collapsed = false } = {}) {
   const items = space === 'company' ? NAV_COMPANY : NAV_EMPLOYEE
-  const li = ([label, icon]) => `<li><a href="#" ${label === active ? 'aria-current="page"' : ''}>${ic(icon)}<span>${label}</span></a></li>`
+  const li = ([label, icon]) => `<li><a href="#" ${label === active ? 'aria-current="page"' : ''} ${collapsed ? `title="${label}"` : ''}>${ic(icon)}<span class="lbl">${label}</span></a></li>`
   return `<aside class="rail" aria-label="Barre latérale"><div class="rail-in">
-  <a class="wordmark" href="#" aria-label="leezr, accueil">leezr<span class="dot">.</span></a>
+  <a class="wordmark" href="#" aria-label="leezr, accueil">${collapsed ? 'l' : 'leezr'}<span class="dot">.</span></a>
   <button class="switcher" type="button" aria-haspopup="listbox" aria-label="Changer d’entreprise : ${d.company}, ${space === 'company' ? 'espace entreprise' : 'espace collaborateur'}">
     <span class="mono" aria-hidden="true">${d.mono}</span>
     <span><b>${d.company}</b><small>${space === 'company' ? 'Espace entreprise' : 'Espace collaborateur'}</small></span>${ic('selector')}
@@ -514,16 +679,16 @@ function rail(d, { space = 'company', active = 'Accueil' } = {}) {
   <nav class="nav" aria-label="Navigation principale">
     <ul>${items.map(li).join('')}</ul>
     ${space === 'company' ? `<div class="sep" role="presentation"></div>
-    <ul><li><a href="#" class="modules" ${active.startsWith('Modules') ? 'aria-current="page"' : ''}>${ic('layout-grid')}<span>Modules</span><span class="badge-dot" aria-hidden="true"></span><span class="sr">, 1 module à configurer</span></a></li></ul>` : ''}
+    <ul><li><a href="#" class="modules" ${active.startsWith('Modules') ? 'aria-current="page"' : ''}>${ic('layout-grid')}<span class="lbl">Modules</span><span class="badge-dot" aria-hidden="true"></span><span class="sr">, 1 module à configurer</span></a></li></ul>` : ''}
   </nav>
   <nav class="nav rail-foot" aria-label="Réglages">
-    <ul><li><a href="#">${ic('settings')}<span>${space === 'company' ? 'Paramètres' : 'Préférences'}</span></a></li></ul>
+    <ul><li><a href="#">${ic('settings')}<span class="lbl">${space === 'company' ? 'Paramètres' : 'Préférences'}</span></a></li></ul>
   </nav>
 </div></aside>`
 }
 
-function topbar(d, crumbs, { space = 'company' } = {}) {
-  return `<header class="topbar">
+function topbar(d, crumbs, { space = 'company', horizontal = false } = {}) {
+  return `<header class="topbar">${horizontal ? `<div class="h-brand"><a class="wordmark" href="#" aria-label="leezr, accueil">leezr<span class="dot">.</span></a><button class="m-co" type="button" style="display:inline-flex" aria-label="Changer d’entreprise">${d.mono}${ic('selector', 'i-sm')}</button></div>` : ''}
   <div class="m-only m-brand"><a class="wordmark" href="#" aria-label="leezr, accueil">leezr<span class="dot">.</span></a><a class="m-co" href="#plus" aria-label="Changer d’entreprise">${space === 'company' ? d.mono : 'LB'}${ic('selector', 'i-sm')}</a></div>
   <nav class="crumbs" aria-label="Fil d’Ariane"><ol>${crumbs.map((c, i) => `<li ${i === crumbs.length - 1 ? 'aria-current="page"' : ''}>${c}</li>`).join('')}</ol></nav>
   <label class="search">${ic('search')}<span class="sr">Rechercher dans Leezr</span><input type="search" placeholder="Rechercher"><span class="kbd" aria-hidden="true">⌘ K</span></label>
@@ -547,12 +712,19 @@ function drawer(d, space = 'company') {
   <nav class="nav" aria-label="Plus"><ul>${items.map(([l, i]) => `<li><a href="#">${ic(i)}<span>${l}</span></a></li>`).join('')}</ul></nav></div></div>`
 }
 
-function shell(t, d, { title, crumbs, active, body, space = 'company', tabActive }) {
+function hnav(d, active) {
+  const items = [...NAV_COMPANY, ['Modules', 'layout-grid']]
+  return `<nav class="hnav" aria-label="Navigation principale">${items.map(([l, i]) => `${l === 'Modules' ? '<span class="sep" role="presentation"></span>' : ''}<a href="#" ${l === active || (l === 'Modules' && active.startsWith('Modules')) ? 'aria-current="page"' : ''}>${ic(i, 'i-sm')}<span>${l}</span>${l === 'Modules' ? '<span class="badge-dot" aria-hidden="true"></span><span class="sr">, 1 module à configurer</span>' : ''}</a>`).join('')}</nav>`
+}
+
+function shell(t, d, { title, crumbs, active, body, space = 'company', tabActive, layout = {} }) {
+  const cls = layout.collapsed ? ' nav-collapsed' : layout.horizontal ? ' nav-horizontal' : ''
   return doc(t, title, `<a class="skip" href="#main">Aller au contenu</a>
-<div class="app">
-${rail(d, { space, active })}
+<div class="app${cls}" data-nav="${t.navMode}">
+${rail(d, { space, active, collapsed: !!layout.collapsed })}
 <div class="main">
-${topbar(d, crumbs, { space })}
+${topbar(d, crumbs, { space, horizontal: !!layout.horizontal })}
+${layout.horizontal ? hnav(d, active) : ''}
 <main id="main" class="page" tabindex="-1">
 ${body}
 </main>
@@ -581,12 +753,12 @@ ${inner}
 }
 
 // ───────────────────────── pages ─────────────────────────
-function home(t, dk = 'logistique') {
+function home(t, dk = 'logistique', layout = {}) {
   const d = DOMAINS[dk]
   const body = `
 <div class="greet"><div>
   <h1 class="h1">Bonjour, ${d.user}.</h1>
-  <p class="lead">Mardi 16 décembre. Voici ce qui se passe chez ${d.company} aujourd’hui.</p>
+  <p class="lead">Mercredi 16 décembre. Voici ce qui se passe chez ${d.company} aujourd’hui.</p>
 </div></div>
 
 <section class="band" aria-labelledby="day">
@@ -609,10 +781,10 @@ function home(t, dk = 'logistique') {
     <div class="offer">
       <div class="kicker">Leezr vous accompagne <span class="tag">Offre</span></div>
       <button class="close" type="button" aria-label="Masquer cette suggestion">${ic('x', 'i-sm')}</button>
-      <div><h3 id="offer">${d.offer[0]}</h3><p>${d.offer[1]}</p>
+      <div><h3 id="offer">${d.offer[0]}</h3><span class="m-sum num">${d.offer[2]} sur ${d.offer[3]} collaborateurs inclus</span><p>${d.offer[1]}</p>
       <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="${d.offer[3]}" aria-valuenow="${d.offer[2]}" aria-label="Collaborateurs inclus utilisés"><i style="width:${(d.offer[2] / d.offer[3] * 100).toFixed(1)}%"></i></div>
       <p class="meta">${d.offer[3] - d.offer[2]} places restantes dans votre offre actuelle.</p></div>
-      <a class="btn btn-primary" href="#">Comparer les solutions</a>
+      <a class="btn btn-primary" href="#">Comparer les abonnements</a>
     </div>
   </section>
 </div>
@@ -623,14 +795,14 @@ function home(t, dk = 'logistique') {
     <li class="${cls}" ${cls === 'now' ? 'aria-current="time"' : ''}><time>${cls === 'now' ? 'Maintenant' : tm}</time><span>${cls === 'now' ? tm + ' · ' + s : l}</span>${cls === 'now' ? '' : `<span>${s}</span>`}${st ? `<span class="st ${st[0]}">${st[1]}</span>` : ''}</li>`).join('')}
   </ol></div>
 </section>`
-  return shell(t, d, { title: 'Accueil', crumbs: [d.company, 'Accueil'], active: 'Accueil', body })
+  return shell(t, d, { title: 'Accueil', crumbs: [d.company, 'Accueil'], active: 'Accueil', body, layout })
 }
 
 function homeEmployee(t) {
   const d = DOMAINS.logistique
   const body = `
 <h1 class="h1">Bonjour, Lucas.</h1>
-<p class="lead">Mardi 16 décembre. Votre journée chez Transports Morel.</p>
+<p class="lead">Mercredi 16 décembre. Votre journée chez Transports Morel.</p>
 <section class="band" aria-labelledby="day">
   <div class="band-head"><h2 id="day">Votre journée</h2><span class="live">En direct · mis à jour à 11:42</span></div>
   <div class="kpis">
@@ -672,14 +844,24 @@ function hub(nodes) {
 </svg>`
 }
 
+// Catalogue rows — the commercial dimension comes from the catalogue payload (ModuleCatalogReadModel :
+// purchasable, pricing_mode, purchase_mode, is_included). A module that is not purchasable is NEVER shown with a price.
+// [icon, hue, name, benefit, category, offer kind, price, unit, state]
+//  offer kind : 'option' (addon, purchasable) · 'included' (in your plan, not activated) · 'quote' (contact_sales) · 'plan' (locked_plan)
 const SOLUTIONS = [
-  ['shield-check', 'idBlue', 'Incidents professionnels', 'Centralisez les déclarations et le traitement des incidents.', 'Conformité', ['14,99 €', 'HT par mois']],
-  ['user-heart', 'idGreen', 'Parrainage', 'Transformez vos collaborateurs en ambassadeurs de recrutement.', 'Recrutement', ['Sur devis', 'selon votre effectif']],
-  ['scale', 'idViolet', 'Discipline', 'Structurez vos procédures et leur traçabilité.', 'Ressources humaines', ['Sur devis', 'selon votre effectif']],
+  ['shield-check', 'id-blue', 'Incidents professionnels', 'Centralisez les déclarations et le traitement des incidents.', 'Conformité', 'option', '14,99 €', 'HT par mois'],
+  ['user-heart', 'id-green', 'Parrainage', 'Transformez vos collaborateurs en ambassadeurs de recrutement.', 'Recrutement', 'included', 'Inclus', 'dans votre formule'],
+  ['chart-dots-3', 'id-teal', 'Analyse logistique', 'Délais, retards et charge par tournée, semaine après semaine.', 'Logistique', 'plan', 'Formule Business', 'disponible à partir de'],
+  ['building-warehouse', 'id-amber', 'Multi-sites', 'Plusieurs dépôts, une seule équipe et un seul planning.', 'Organisation', 'quote', 'Sur devis', 'selon vos sites'],
+  ['receipt-tax', 'id-violet', 'Notes de frais', 'Justificatifs photographiés, validés puis transmis à la paie.', 'Finance', 'option', '4,99 €', 'HT par mois'],
+  ['school', 'id-blue', 'Formations obligatoires', 'FIMO, FCO, habilitations : échéances suivies par personne.', 'Conformité', 'option', '9,99 €', 'HT par mois'],
 ]
+const CATS = [['Toutes', 24], ['Ressources humaines', 7], ['Temps et planning', 4], ['Conformité', 5], ['Logistique', 4], ['Recrutement', 2], ['Finance', 2]]
+const OFFER_LABEL = { option: 'En option', included: 'Inclus dans votre formule', quote: 'Sur devis', plan: 'Formule supérieure' }
 
 function catalogue(t, dk = 'logistique') {
   const d = DOMAINS[dk]
+  const rows = dk === 'restauration' ? [SOLUTIONS[1], SOLUTIONS[4], SOLUTIONS[0], SOLUTIONS[3]] : SOLUTIONS
   const body = `
 <h1 class="h1-xl">Développez votre entreprise.</h1>
 <p class="lead">Découvrez les services qui enrichissent votre espace Leezr.</p>
@@ -690,15 +872,22 @@ ${tabs('Découvrir')}
   <div class="hubwrap">${hub(d.sel.nodes)}</div>
 </section>
 <section aria-labelledby="sols">
-  <div class="sec-head has-filters"><h2 class="h2" id="sols">Les solutions pour votre entreprise</h2>
-  <div class="filters" role="group" aria-label="Filtrer par domaine"><button class="chip" aria-pressed="true">Toutes · 3</button><button class="chip" aria-pressed="false">Ressources humaines</button><button class="chip" aria-pressed="false">Conformité</button><button class="chip" aria-pressed="false">Recrutement</button></div></div>
-  <div class="panel"><ul class="sol">${(dk === 'restauration' ? [SOLUTIONS[1], SOLUTIONS[2], SOLUTIONS[0]] : SOLUTIONS).map(([i, hue, n, b, cat, pr]) => `
-    <li><span class="tile" style="color:var(--${hue === 'idBlue' ? 'id-blue' : hue === 'idGreen' ? 'id-green' : 'id-violet'})">${ic(i)}</span>
+  <div class="sec-head"><h2 class="h2" id="sols">Les solutions pour votre entreprise</h2><span class="meta num">24 solutions</span></div>
+  <div class="cat-tools">
+    <label class="search cat-search">${ic('search')}<span class="sr">Rechercher une solution</span><input type="search" placeholder="Rechercher une solution, un besoin…"></label>
+    <div class="filters" role="group" aria-label="Filtrer par domaine">${CATS.map(([c, n], i) => `<button class="chip" aria-pressed="${i === 0}">${c}<span class="chip-n num">${n}</span></button>`).join('')}</div>
+    <label class="sort meta">Trier <select><option>Recommandées</option><option>Nom</option><option>Prix</option></select></label>
+  </div>
+  <div class="panel"><ul class="sol">${rows.map(([i, hue, n, b, cat, kind, pr, unit]) => `
+    <li><span class="tile" style="color:var(--${hue})">${ic(i)}</span>
       <div><h3><a href="#">${n}</a></h3><p>${b}</p></div>
       <span class="tag cat">${cat}</span>
-      <p class="price">${pr[0]}<small>${pr[1]}</small></p>
+      <p class="price offer-${kind}"><span class="offer-k">${OFFER_LABEL[kind]}</span>${kind === 'option' ? `${pr}<small>${unit}</small>` : kind === 'included' ? `<small>Activable sans surcoût</small>` : kind === 'quote' ? `<small>${unit}</small>` : `<small>Disponible avec la ${pr}</small>`}</p>
       <a class="go" href="#" aria-label="Découvrir ${n}">${ic('chevron-right')}</a></li>`).join('')}
-  </ul></div>
+  </ul>
+  <div class="more"><span class="meta num">6 sur 24</span><button class="btn btn-quiet btn-sm" type="button">Afficher 6 solutions de plus</button></div></div>
+  <div class="prep"><h3 class="h3">En préparation</h3><p class="meta">Pas encore proposées : aucune activation ni aucun prix tant qu’elles ne sont pas qualifiées.</p>
+    <ul>${[['scale', 'Discipline', 'Procédures disciplinaires et leur traçabilité.'], ['route', 'Suivi de flotte', 'Véhicules, entretiens et affectations.']].map(([i, n, b]) => `<li><span class="tile sm">${ic(i)}</span><span><b>${n}</b><span class="meta">${b}</span></span><span class="st neutral ring">En préparation</span></li>`).join('')}</ul></div>
 </section>
 ${d.soon.length ? `<section aria-labelledby="soon">
   <div class="sec-head"><h2 class="h2" id="soon">Futures intégrations professionnelles</h2><span class="meta">Pas encore disponibles</span></div>
@@ -709,23 +898,31 @@ ${d.soon.length ? `<section aria-labelledby="soon">
 }
 
 function tabs(active) {
-  return `<nav class="tabs" aria-label="Vues des modules">${[['Découvrir'], ['Mes modules', '9'], ['Intégrations'], ['Nouveautés']].map(([l, n]) => `<a href="#" ${l === active ? 'aria-current="page"' : ''}>${l}${n ? `<span class="n">${n}</span>` : ''}</a>`).join('')}</nav>`
+  return `<nav class="tabs" aria-label="Vues des modules">${[['Découvrir'], ['Mes modules', String(INSTALLED.length)], ['Intégrations'], ['Nouveautés']].map(([l, n]) => `<a href="#" ${l === active ? 'aria-current="page"' : ''}>${l}${n ? `<span class="n num">${n}</span>` : ''}</a>`).join('')}</nav>`
 }
 
+// Three dimensions, three visual languages (one source each, ModuleCatalogReadModel) :
+//  commercial  → a tag            (is_included / purchase_mode addon / contact_sales)
+//  activation  → a switch glyph   (is_active · activation_state)
+//  operational → the Leezr dot    (setup_status ready / to_configure · market_not_ready / suspended)
+// [icon, hue, name, commercial, activated, op, feeds, last, action]
 const INSTALLED = [
-  ['users', 'idViolet', 'Équipe', 'Inclus', ['ok', 'En service'], ['Planning', 'Paie', 'Documents'], 'Aujourd’hui, 09:12', 'Ouvrir'],
-  ['calendar-time', 'idBlue', 'Planning et temps', '', ['ok', 'En service'], ['Paie', 'Activité'], 'Aujourd’hui, 11:30', 'Ouvrir'],
-  ['beach', 'idTeal', 'Congés', '', ['ok', 'En service'], ['Planning', 'Paie'], 'Hier, 17:04', 'Ouvrir'],
-  ['writing-sign', 'idAmber', 'Contrats', '', ['warn ring', 'À configurer'], ['Signature', 'Documents'], '2 modèles à préparer', 'Configurer'],
-  ['file-text', 'idBlue', 'Signature électronique', '', ['ok', 'En service'], ['Contrats', 'Documents'], 'Hier, 10:20', 'Ouvrir'],
-  ['files', 'idViolet', 'Documents', 'Inclus', ['ok', 'En service'], ['Équipe'], 'Aujourd’hui, 08:02', 'Ouvrir'],
-  ['receipt', 'idGreen', 'Paie', '', ['ok', 'En service'], ['Finance'], 'Clôture de décembre le 31', 'Ouvrir'],
-  ['truck', 'idTeal', 'Expéditions', '', ['ok', 'En service'], ['Activité'], 'Aujourd’hui, 11:41', 'Ouvrir'],
-  ['route', 'idAmber', 'Suivi de flotte', 'Inclus', ['neutral ring', 'Non activé'], ['Planning'], 'Inclus dans votre offre', 'Activer'],
+  ['users', 'id-violet', 'Équipe', ['incl', 'Inclus dans votre formule'], true, ['ok', 'En service'], ['Planning', 'Paie', 'Documents'], 'Aujourd’hui, 09:12', 'Ouvrir'],
+  ['calendar-time', 'id-blue', 'Planning', ['incl', 'Inclus dans votre formule'], true, ['ok', 'En service'], ['Paie'], 'Aujourd’hui, 11:30', 'Ouvrir'],
+  ['beach', 'id-teal', 'Absences et congés', ['incl', 'Inclus dans votre formule'], true, ['ok', 'En service'], ['Planning', 'Paie'], 'Hier, 17:04', 'Ouvrir'],
+  ['files', 'id-violet', 'Documents RH', ['incl', 'Inclus dans votre formule'], true, ['ok', 'En service'], ['Contrats', 'Signature'], 'Aujourd’hui, 08:02', 'Ouvrir'],
+  ['writing-sign', 'id-amber', 'Contrats de travail', ['opt', 'En option · 14,99 €'], true, ['warn ring', 'À configurer'], ['Signature', 'Documents'], '2 modèles à préparer', 'Configurer'],
+  ['signature', 'id-blue', 'Signature électronique', ['opt', 'En option · 9,99 €'], true, ['ok', 'En service'], ['Contrats'], 'Hier, 10:20', 'Ouvrir'],
+  ['receipt', 'id-green', 'Préparation de la paie', ['quote', 'Sur devis'], true, ['err ring', 'Indisponible'], ['Finance'], 'Règles françaises en cours de validation', 'Détails'],
+  ['truck', 'id-teal', 'Expéditions', ['opt', 'En option · 19,99 €'], true, ['ok', 'En service'], ['Activité'], 'Aujourd’hui, 11:41', 'Ouvrir'],
+  ['user-heart', 'id-green', 'Parrainage', ['incl', 'Inclus dans votre formule'], false, ['neutral ring', 'Pas encore utilisé'], ['Recrutement'], 'Activable sans surcoût', 'Activer'],
 ]
 function mesModules(t) {
   const d = DOMAINS.logistique
-  const hueVar = h => ({ idViolet: 'id-violet', idBlue: 'id-blue', idTeal: 'id-teal', idAmber: 'id-amber', idGreen: 'id-green' }[h])
+  const n = INSTALLED.length
+  const cnt = k => INSTALLED.filter(r => r[5][1] === k).length
+  const off = INSTALLED.filter(r => !r[4]).length
+  const incl = INSTALLED.filter(r => r[3][0] === 'incl').length
   const body = `
 <h1 class="h1-xl">Développez votre entreprise.</h1>
 <p class="lead">Ce qui tourne dans votre espace, ce qu’il reste à configurer et votre capacité.</p>
@@ -733,91 +930,185 @@ ${tabs('Mes modules')}
 <div class="cap">
   <section class="panel todo" aria-labelledby="todo">
     <span class="st warn ring">1 module à configurer</span>
-    <h2 class="h3" id="todo" style="margin-top:10px">Contrats n’est pas encore prêt</h2>
+    <h2 class="h3" id="todo" style="margin-top:10px">Contrats de travail n’est pas encore prêt</h2>
     <p>Préparez vos 2 modèles de contrat (CDI, CDD) : les prochaines embauches les utiliseront, puis la signature électronique.</p>
     <a class="btn btn-primary" href="#">Préparer les modèles de contrat</a>
   </section>
   <section class="panel" aria-labelledby="cap">
-    <div class="row"><h2 class="h3" id="cap">Votre capacité</h2><a class="link" href="#">Comparer les solutions ${ic('arrow-right', 'i-sm')}</a></div>
+    <div class="row"><h2 class="h3" id="cap">Votre capacité</h2><a class="link" href="#">Comparer les abonnements ${ic('arrow-right', 'i-sm')}</a></div>
     <div class="row" style="margin-top:12px"><p class="big num">42 <small>sur 45 collaborateurs</small></p><span class="st warn">Presque complet</span></div>
     <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="45" aria-valuenow="42" aria-label="Collaborateurs actifs"><i style="width:93.3%"></i></div>
-    <p class="meta">Offre Pro (illustrative) · 9 modules dans votre espace, dont 3 inclus d’office.</p>
+    <p class="meta num">Formule Pro (illustrative) · ${n} modules dans votre espace, dont ${incl} inclus dans votre formule.</p>
   </section>
 </div>
 <section aria-labelledby="inst">
-  <div class="sec-head"><h2 class="h2" id="inst">Modules de votre espace</h2><span class="meta">8 en service · 1 à configurer · 1 inclus non activé</span></div>
+  <div class="sec-head"><h2 class="h2" id="inst">Modules de votre espace <span class="meta num">· ${n}</span></h2>
+    <p class="meta num legend-sum">${cnt('En service')} en service · ${cnt('À configurer')} à configurer · ${cnt('Indisponible')} indisponible · ${off} non activé</p></div>
+  <p class="legend meta"><span><span class="tag tag-c">Formule</span> ce que prévoit votre abonnement</span><span><span class="sw on" aria-hidden="true"></span> activé ou non</span><span><span class="st ok">État</span> ce qu’il fait aujourd’hui</span></p>
   <div class="panel tablewrap"><table>
-    <caption class="sr">Modules installés, leur état et ce qu’ils alimentent</caption>
-    <thead><tr><th scope="col">Module</th><th scope="col">État</th><th scope="col">Alimente</th><th scope="col">Dernière activité</th><th scope="col"><span class="sr">Action</span></th></tr></thead>
-    <tbody>${INSTALLED.map(([i, h, n, inc, st, feeds, last, act]) => `
-      <tr><td><div class="mname"><span class="tile" style="color:var(--${hueVar(h)})">${ic(i)}</span><span><b>${n}</b>${inc ? `<span class="meta">${inc === 'Inclus' ? 'Inclus dans votre offre' : inc}</span>` : ''}</span></div></td>
-      <td class="c-state"><span class="st ${st[0]}">${st[1]}</span></td>
+    <caption class="sr">Modules de votre espace : formule, activation, état et ce qu’ils alimentent</caption>
+    <thead><tr><th scope="col">Module</th><th scope="col">Formule</th><th scope="col">Activation</th><th scope="col">État</th><th scope="col" class="c-feeds">Alimente</th><th scope="col"><span class="sr">Action</span></th></tr></thead>
+    <tbody>${INSTALLED.map(([i, h, name, com, on, st, feeds, last, act]) => `
+      <tr class="${on ? '' : 'is-off'}"><td><div class="mname"><span class="tile" style="color:var(--${h})">${ic(i)}</span><span><b>${name}</b><span class="meta">${last}</span></span></div></td>
+      <td class="c-com"><span class="tag tag-c c-${com[0]}">${com[1]}</span></td>
+      <td class="c-on"><span class="sw-l"><span class="sw ${on ? 'on' : ''}" aria-hidden="true"></span>${on ? 'Activé' : 'Non activé'}</span></td>
+      <td class="c-state">${on ? `<span class="st ${st[0]}">${st[1]}</span>` : `<span class="meta">—</span>`}</td>
       <td class="c-feeds"><div class="feeds"><span class="meta m-inline" style="margin-right:2px">Alimente</span>${feeds.map(f => `<span class="tag">${f}</span>`).join('')}</div></td>
-      <td class="c-last meta">${last}</td>
-      <td class="c-act" style="text-align:right">${act === 'Configurer' ? `<a class="btn btn-quiet btn-sm" href="#">Configurer</a>` : `<a class="btn btn-quiet btn-sm" href="#">${act}<span class="sr"> ${n}</span></a>`}</td></tr>`).join('')}
+      <td class="c-act" style="text-align:right"><a class="btn ${act === 'Configurer' || act === 'Activer' ? 'btn-quiet' : 'btn-quiet'} btn-sm" href="#">${act}<span class="sr"> ${name}</span></a></td></tr>`).join('')}
     </tbody></table></div>
 </section>`
   return shell(t, d, { title: 'Mes modules', crumbs: [d.company, 'Modules', 'Mes modules'], active: 'Modules', tabActive: 'Modules', body })
 }
 
+// ───────────── register : the REAL flow (resources/js/pages/register/index.vue:87 stepKeys) ─────────────
+// company → [convention if lookup.needs_choice] → [scope if scopeNeeded] → prepared → account → summary
 const REG = {
-  salon: { name: 'Salon Hélène Martin', mono: 'HM', where: 'Coiffure · Lyon 3e', siret: '812 345 678 00021', naf: '96.02A · Coiffure', staff: '6 salariés', idcc: 'Coiffure et professions connexes', idccN: 'IDCC 2596', prep: 'Planning, congés, contrats' },
-  bistrot: { name: 'Bistrot Lemaire', mono: 'BL', where: 'Restauration · Nantes', siret: '853 210 947 00018', naf: '56.10A · Restauration traditionnelle', staff: '16 salariés', idcc: 'Hôtels, cafés, restaurants (HCR)', idccN: 'IDCC 1979', prep: 'Planning, congés, contrats d’extra' },
+  name: 'Transports Morel', mono: 'TM', where: 'Transport et logistique · Rungis', siret: '853 214 907 00026', naf: '49.41A · Transports routiers de fret interurbains',
+  idcc: 'Transports routiers et activités auxiliaires du transport', idccN: 'IDCC 0016',
 }
-function register(t, k) {
-  const r = REG[k]
-  const steps = ['Entreprise', 'Votre configuration', 'Compte', 'Récapitulatif']
+const REG_STEPS = ['Entreprise', 'Votre configuration', 'Compte', 'Récapitulatif']
+
+function regShell(t, { step, file, title, lead, form, extraStep }) {
+  const steps = extraStep ? ['Entreprise', extraStep, ...REG_STEPS.slice(1)] : REG_STEPS
+  const cur = steps.indexOf(step)
   return doc(t, 'Créer votre espace', `<a class="skip" href="#main">Aller au formulaire</a>
 <div class="reg">
   <aside class="dark-pane" aria-label="Votre fiche entreprise">
     <a class="wordmark" href="#" aria-label="leezr, retour au site">leezr<span class="dot">.</span></a>
     <div class="file" aria-live="polite">
-      <div class="file-head"><span class="mono" aria-hidden="true">${r.mono}</span><div><b>${r.name}</b><small>${r.where}</small></div></div>
-      <dl>
-        <div><span class="d" aria-hidden="true"></span><dt>SIRET · trouvé</dt><dd class="num">${r.siret}</dd></div>
-        <div><span class="d" aria-hidden="true"></span><dt>Activité · trouvée</dt><dd>${r.naf}</dd></div>
-        <div><span class="d" aria-hidden="true"></span><dt>Effectif déclaré · trouvé</dt><dd>${r.staff}</dd></div>
-        <div><span class="d ring" aria-hidden="true"></span><dt>Convention collective · à confirmer</dt><dd>${r.idcc} <span style="color:var(--rail-muted);font-weight:400">· ${r.idccN}</span></dd></div>
-        <div><span class="d off" aria-hidden="true"></span><dt>Ce que Leezr préparera · étape suivante</dt><dd class="pending">${r.prep}, réglés selon votre convention</dd></div>
-      </dl>
+      <div class="file-head"><span class="mono" aria-hidden="true">${REG.mono}</span><div><b>${REG.name}</b><small>${REG.where}</small></div></div>
+      <dl>${file.map(([dot, dt, dd, pending]) => `<div><span class="d ${dot}" aria-hidden="true"></span><dt>${dt}</dt><dd class="${pending ? 'pending' : ''}">${dd}</dd></div>`).join('')}</dl>
     </div>
-    <p class="src">Identité issue du répertoire officiel des entreprises. Rien n’est créé avant le récapitulatif.</p>
+    <p class="src">Identité issue de l’annuaire public des entreprises. Rien n’est créé avant le récapitulatif.</p>
   </aside>
   <main id="main" class="form-pane" tabindex="-1">
     <div class="top"><span class="m-only m-brand"><span class="wordmark" style="font:700 26px/1 Poppins;letter-spacing:-.035em;color:var(--strong)">leezr<span class="dot" style="color:var(--primary)">.</span></span></span><span>Déjà un espace ? <a class="link" href="#">Se connecter</a></span></div>
-    <ol class="steps" aria-label="Étapes de l’inscription">${steps.map((s, i) => `<li ${i === 0 ? 'aria-current="step"' : ''}>${s}</li>`).join('')}</ol>
-    <p class="steps-m">Étape 1 sur 4 · Entreprise</p>
+    <ol class="steps" aria-label="Étapes de l’inscription">${steps.map((s, i) => `<li class="${i < cur ? 'done' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${s}${s === extraStep ? '<span class="sr"> (étape ajoutée : un choix est nécessaire)</span>' : ''}</li>`).join('')}</ol>
+    <p class="steps-m">Étape ${cur + 1} sur ${steps.length} · ${step}</p>
     <form class="form" onsubmit="return false">
-      <h1 class="h1">Votre entreprise</h1>
-      <p class="lead">Saisissez votre SIRET : Leezr retrouve le reste et prépare votre espace selon votre métier.</p>
-      <div class="field"><label for="siret">Numéro SIRET</label>
-        <div class="input valid"><input id="siret" value="${r.siret}" inputmode="numeric" autocomplete="off" style="all:unset;flex:1" aria-describedby="siret-ok">${ic('circle-check')}</div>
-        <p class="hint st ok" id="siret-ok">Entreprise trouvée : ${r.name}</p></div>
-      <div class="found">
-        <p class="meta">Convention collective proposée</p>
-        <p class="h3" style="margin-top:2px">${r.idcc} <span class="meta" style="display:inline">· ${r.idccN}</span></p>
-        <label class="check"><span class="box" aria-hidden="true">${ic('check')}</span><input type="checkbox" checked class="sr"><span>C’est bien la convention de mon entreprise.<span class="meta" style="display:block">Sinon, vous la choisirez à l’étape suivante.</span></span></label>
-      </div>
-      <div class="actions"><button class="btn btn-primary" type="submit">Continuer ${ic('arrow-right', 'i-sm')}</button><span class="meta">Environ 3 minutes au total</span></div>
+      <h1 class="h1">${title}</h1>
+      <p class="lead">${lead}</p>
+      ${form}
     </form>
   </main>
 </div>`)
 }
+const FILE_BASE = [['', 'SIRET · trouvé', `<span class="num">${REG.siret}</span>`], ['', 'Activité déclarée (NAF) · trouvée', REG.naf]]
+
+function regStep1(t) {
+  return regShell(t, {
+    step: 'Entreprise', title: 'Votre entreprise', lead: 'Choisissez votre métier, puis saisissez votre SIRET : Leezr retrouve votre identité et prépare votre espace.',
+    file: [['', 'Métier · choisi par vous', 'Transport et logistique'], ...FILE_BASE, ['ring', 'Convention collective · à confirmer à l’étape suivante', `${REG.idcc} <span style="color:var(--rail-muted);font-weight:400">· ${REG.idccN}</span>`], ['off', 'Ce que Leezr préparera · étape suivante', 'Équipe, planning, congés, contrats', true]],
+    form: `
+      <fieldset class="field trade"><legend>Votre métier</legend>
+        <label class="trade-card is-on"><input type="radio" name="jd" checked class="sr"><span class="tile sm" style="color:var(--id-teal)">${ic('truck')}</span><span><b>Transport et logistique</b><span class="meta">Conducteurs, tournées, dépôts</span></span><span class="radio" aria-hidden="true"></span></label>
+        <p class="meta hint">Le seul métier proposé aujourd’hui ; vous pourrez le changer. Le SIRET ne le choisit jamais à votre place.</p>
+      </fieldset>
+      <div class="field"><label for="siret">Numéro SIRET <span class="meta" style="display:inline">· facultatif</span></label>
+        <div class="input-row"><div class="input valid"><input id="siret" value="${REG.siret}" inputmode="numeric" autocomplete="off" style="all:unset;flex:1" aria-describedby="siret-ok">${ic('circle-check')}</div><button class="btn btn-quiet" type="button">Rechercher</button></div>
+        <p class="hint st ok" id="siret-ok">Entreprise trouvée : ${REG.name}. Les champs ci-dessous sont remplis, vous pouvez les modifier.</p></div>
+      <div class="grid2">
+        <div class="field"><label for="cn">Nom de l’entreprise</label><div class="input"><input id="cn" value="${REG.name}" style="all:unset;flex:1"></div></div>
+        <div class="field"><label for="lf">Forme juridique</label><div class="input"><input id="lf" value="SAS" style="all:unset;flex:1">${ic('chevron-down')}</div></div>
+      </div>
+      <button class="disclose" type="button" aria-expanded="false">${ic('plus', 'i-sm')} Compléter (TVA, adresse de facturation, téléphone)</button>
+      <div class="actions"><button class="btn btn-primary" type="submit">Continuer ${ic('arrow-right', 'i-sm')}</button><span class="meta">Environ 3 minutes au total</span></div>`,
+  })
+}
+
+function regConvention(t) {
+  return regShell(t, {
+    step: 'Convention', extraStep: 'Convention', title: 'Votre convention collective', lead: 'Plusieurs conventions peuvent s’appliquer à votre activité. Choisissez la vôtre : Leezr règle congés, temps de travail et contrats en conséquence.',
+    file: [['', 'Métier · choisi par vous', 'Transport et logistique'], ...FILE_BASE, ['ring', 'Convention collective · à choisir', '2 possibles', true]],
+    form: `<fieldset class="field opts"><legend class="sr">Convention collective</legend>
+      ${[['Transports routiers et activités auxiliaires du transport', 'IDCC 0016', 'Déclarée par votre siège dans l’annuaire public.', 'Correspond le mieux'], ['Commerce de gros', 'IDCC 0573', 'Fréquente pour les activités d’entreposage.', ''], ['Je ne sais pas', '', 'Les règles nationales s’appliquent ; l’accueil vous le redemandera.', '']].map(([n, id, why, best], i) => `<label class="opt ${i === 0 ? '' : ''}"><input type="radio" name="cc" class="sr"><span class="radio" aria-hidden="true"></span><span><b>${n}</b> ${id ? `<span class="meta" style="display:inline">· ${id}</span>` : ''}<span class="meta">${why}</span></span>${best ? `<span class="tag">${best}</span>` : ''}</label>`).join('')}
+      </fieldset>
+      <p class="meta" style="margin-top:12px">Rien n’est présélectionné : la recommandation reste une indication.</p>
+      <div class="actions"><button class="btn btn-primary" type="submit" disabled aria-disabled="true">Continuer ${ic('arrow-right', 'i-sm')}</button><button class="btn btn-quiet" type="button">Retour</button></div>`,
+  })
+}
+
+function regPrepared(t) {
+  return regShell(t, {
+    step: 'Votre configuration', title: 'Ce que Leezr a préparé', lead: 'Votre espace est réglé pour le transport routier. Vérifiez, confirmez votre convention, puis choisissez votre formule.',
+    file: [['', 'Métier · choisi par vous', 'Transport et logistique'], ...FILE_BASE, ['ring', 'Convention collective · à confirmer', `${REG.idcc} <span style="color:var(--rail-muted);font-weight:400">· ${REG.idccN}</span>`], ['', 'Préparé · 38 réglages', 'Postes, absences, temps de travail, modèles']],
+    form: `
+      <div class="field"><p class="lbl-s">Votre équipe</p><div class="seg" role="radiogroup" aria-label="Taille de l’équipe">${['1 à 5', '6 à 20', '21 à 50', '51 et plus'].map((x, i) => `<button type="button" role="radio" aria-checked="${i === 2}">${x}</button>`).join('')}</div></div>
+      <div class="found conv"><p class="meta">Convention collective proposée</p>
+        <p class="h3" style="margin-top:2px">${REG.idcc} <span class="meta" style="display:inline">· ${REG.idccN}</span></p>
+        <label class="check"><span class="box" aria-hidden="true">${ic('check')}</span><input type="checkbox" checked class="sr"><span>C’est bien ma convention.<span class="meta" style="display:block">Sans confirmation, Leezr applique les règles nationales et vous la redemande à l’accueil.</span></span></label></div>
+      <div class="prep-list panel">${[['users', 'Postes', 'Conducteur, chef de quai, exploitant, administratif'], ['beach', 'Absences', '9 types, dont congés conventionnels'], ['clock', 'Temps de travail', '35 h, heures d’équivalence conducteurs'], ['writing-sign', 'Modèles de contrat', 'CDI, CDD conducteur'], ['alert-circle', 'À vérifier', '3 réglages à relire après création']].map(([i, h, p], k) => `<div class="pl"><span class="tile sm">${ic(i)}</span><span><b>${h}</b><span class="meta">${p}</span></span>${k === 4 ? '<span class="st warn ring">3 à relire</span>' : '<span class="st ok">Prêt</span>'}</div>`).join('')}</div>
+      <div class="field"><div class="row-b"><p class="lbl-s">Votre formule</p><div class="seg sm" role="radiogroup" aria-label="Facturation">${['Mensuel', 'Annuel'].map((x, i) => `<button type="button" role="radio" aria-checked="${i === 0}">${x}</button>`).join('')}</div></div>
+        <div class="plans">${[['Starter', '29 €', 'Jusqu’à 5 collaborateurs'], ['Pro', '79 €', 'Collaborateurs illimités'], ['Business', '149 €', 'Analyse, multi-sites']].map(([n, p, s], i) => `<label class="plan ${i === 1 ? 'is-on' : ''}"><input type="radio" name="plan" class="sr" ${i === 1 ? 'checked' : ''}><span class="radio" aria-hidden="true"></span><b>${n}</b><span class="price num">${p}<small>HT par mois</small></span><span class="meta">${s}</span></label>`).join('')}</div></div>
+      <button class="disclose" type="button" aria-expanded="false">${ic('plus', 'i-sm')} Ajouter des options <span class="meta" style="display:inline">· 4 disponibles, aucune cochée</span></button>
+      <div class="actions"><button class="btn btn-primary" type="submit">Continuer ${ic('arrow-right', 'i-sm')}</button><button class="btn btn-quiet" type="button">Retour</button></div>`,
+  })
+}
+
+function regAccount(t) {
+  return regShell(t, {
+    step: 'Compte', title: 'Votre compte', lead: 'Vous serez l’administrateur de l’espace Transports Morel.',
+    file: [['', 'Métier', 'Transport et logistique'], ...FILE_BASE, ['', 'Convention collective · confirmée', `${REG.idcc} <span style="color:var(--rail-muted);font-weight:400">· ${REG.idccN}</span>`], ['', 'Formule', 'Pro · mensuel']],
+    form: `
+      <div class="grid2"><div class="field"><label for="fn">Prénom</label><div class="input"><input id="fn" value="Nicolas" autocomplete="given-name" style="all:unset;flex:1"></div></div>
+      <div class="field"><label for="ln">Nom</label><div class="input"><input id="ln" value="Morel" autocomplete="family-name" style="all:unset;flex:1"></div></div></div>
+      <div class="field"><label for="em">Adresse e-mail professionnelle</label><div class="input invalid"><input id="em" value="nicolas@transports-morel.fr" type="email" autocomplete="email" aria-invalid="true" aria-describedby="em-err" style="all:unset;flex:1"></div>
+        <p class="hint st err" id="em-err">Un compte existe déjà avec cette adresse. <a class="link" href="#">Se connecter</a></p></div>
+      <div class="field"><label for="pw">Mot de passe</label><div class="input focus"><input id="pw" type="password" value="Morel-2027" autocomplete="new-password" aria-describedby="pw-rules" style="all:unset;flex:1">${ic('eye')}</div>
+        <ul class="rules" id="pw-rules">${[['8 caractères au moins', 1], ['Majuscule et minuscule', 1], ['Un chiffre', 1], ['Un symbole', 1], ['Absent des fuites connues (vérifié à l’envoi)', 0]].map(([r, ok]) => `<li class="${ok ? 'ok' : ''}">${ic(ok ? 'circle-check' : 'circle', 'i-sm')}${r}</li>`).join('')}</ul></div>
+      <div class="actions"><button class="btn btn-primary" type="submit">Continuer ${ic('arrow-right', 'i-sm')}</button><button class="btn btn-quiet" type="button">Retour</button></div>`,
+  })
+}
+
+function regSummary(t) {
+  return regShell(t, {
+    step: 'Récapitulatif', title: 'Récapitulatif', lead: 'Vérifiez avant de créer votre espace. Le montant est calculé par Leezr au moment de l’envoi.',
+    file: [['', 'Métier', 'Transport et logistique'], ...FILE_BASE, ['', 'Convention collective · confirmée', `${REG.idcc} <span style="color:var(--rail-muted);font-weight:400">· ${REG.idccN}</span>`], ['', 'Administrateur', 'Nicolas Morel']],
+    form: `
+      <div class="panel recap"><dl>
+        <div><dt>Formule Pro · mensuel</dt><dd class="num">79,00 €</dd></div>
+        <div><dt>Options</dt><dd class="meta">Aucune</dd></div>
+        <div class="sub"><dt>Total HT par mois</dt><dd class="num">79,00 €</dd></div>
+        <div><dt>TVA (20 %)</dt><dd class="num">15,80 €</dd></div>
+        <div class="tot"><dt>Total TTC par mois</dt><dd class="num">94,80 €</dd></div>
+      </dl>
+      <p class="trial">${ic('calendar-check', 'i-sm')} Essai gratuit : aucun prélèvement aujourd’hui. Premier paiement à la fin de l’essai.</p></div>
+      <button class="disclose" type="button" aria-expanded="false">${ic('ticket', 'i-sm')} J’ai un code promo</button>
+      <ul class="trust">${[['lock', 'Paiement sécurisé'], ['shield-check', 'Données hébergées en France'], ['door-exit', 'Sans engagement']].map(([i, l]) => `<li>${ic(i, 'i-sm')}${l}</li>`).join('')}</ul>
+      <div class="actions"><button class="btn btn-primary" type="submit">Démarrer l’essai gratuit</button><button class="btn btn-quiet" type="button">Retour</button></div>`,
+  })
+}
 
 // ───────────────────────── build ─────────────────────────
+export { css, ic, doc, shell, rail, topbar, DOMAINS, TABLER, FONT, home }
 const LEEZR = P.LEEZR_BRAND, TEAL = '#0F766E'
-const L = tokens('light', LEEZR), D = tokens('dark', LEEZR), LT = tokens('light', TEAL), DT = tokens('dark', TEAL)
+// L = theme light + semi_dark ON (the validated LEEZR ONE look) ; LN = theme light + semi_dark OFF (Platform default) ; D = theme dark
+const L = tokens('light', LEEZR, { nav: 'dark' }), LN = tokens('light', LEEZR, { nav: 'light' }), D = tokens('dark', LEEZR)
+const L0 = tokens('light', LEEZR, { nav: 'dark', canvas: '#F8F7FA' })
+const LT = tokens('light', TEAL, { nav: 'dark' }), DT = tokens('dark', TEAL)
+export const TOK = { L, LN, D, L0, LT, DT }
 const files = {
   'accueil-light.html': home(L), 'accueil-dark.html': home(D),
+  'accueil-nav-claire.html': home(LN), 'accueil-nav-reduite.html': home(L, 'logistique', { collapsed: true }),
+  'accueil-nav-reduite-claire.html': home(LN, 'logistique', { collapsed: true }),
+  'accueil-nav-horizontale.html': home(LN, 'logistique', { horizontal: true }),
+  'accueil-dark-nav-reduite.html': home(D, 'logistique', { collapsed: true }),
+  'accueil-light-canevas-actuel.html': home(L0),
   'accueil-light-marque-teal.html': home(LT),
   'accueil-light-espace-collaborateur.html': homeEmployee(L),
   'accueil-light-restauration.html': home(L, 'restauration'),
   'catalogue-light.html': catalogue(L), 'catalogue-dark.html': catalogue(D),
   'catalogue-light-restauration.html': catalogue(L, 'restauration'),
-  'votre-leezr-light.html': mesModules(L),
-  'inscription-light.html': register(L, 'salon'), 'inscription-dark.html': register(D, 'bistrot'),
+  'votre-leezr-light.html': mesModules(L), 'votre-leezr-dark.html': mesModules(D),
+  'inscription-light.html': regStep1(L), 'inscription-dark.html': regStep1(D),
+  'inscription-convention-light.html': regConvention(L),
+  'inscription-configuration-light.html': regPrepared(L), 'inscription-configuration-dark.html': regPrepared(D),
+  'inscription-compte-light.html': regAccount(L), 'inscription-recapitulatif-light.html': regSummary(L),
 }
-for (const [f, h] of Object.entries(files)) fs.writeFileSync(`${OUT}/${f}`, h)
-const report = { light: checks(L), dark: checks(D), tealLight: checks(LT), tealDark: checks(DT), tokens: { L, D, LT, DT } }
-fs.writeFileSync(new URL('./contrast.json', import.meta.url), JSON.stringify(report, null, 1))
-for (const [k, rows] of Object.entries(report)) if (Array.isArray(rows)) { const bad = rows.filter(r => !r.pass); console.log(k, bad.length ? 'FAIL ' + bad.map(b => b.k + ' ' + b.r).join('; ') : 'all ≥ 4.5', 'min', Math.min(...rows.map(r => r.r))) }
+if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
+  for (const [f, h] of Object.entries(files)) fs.writeFileSync(`${OUT}/${f}`, h)
+  const report = { light: checks(L), lightNavLight: checks(LN), dark: checks(D), tealLight: checks(LT), tealDark: checks(DT), tokens: { L, LN, D, LT, DT } }
+  fs.writeFileSync(new URL('./contrast.json', import.meta.url), JSON.stringify(report, null, 1))
+  for (const [k, rows] of Object.entries(report)) if (Array.isArray(rows)) { const bad = rows.filter(r => !r.pass); console.log(k, bad.length ? 'FAIL ' + bad.map(b => b.k + ' ' + b.r).join('; ') : 'all ≥ 4.5', 'min', Math.min(...rows.map(r => r.r)).toFixed(2)) }
+  console.log('written', Object.keys(files).length)
+}

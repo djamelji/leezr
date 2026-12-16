@@ -1,5 +1,83 @@
 # R2 — LEEZR ONE : direction artistique approfondie
 
+> **Révision 2 (2026-12-16, après-midi) : identité validée par le propriétaire, définitive.** Cette révision ne change ni la composition ni l'identité. Elle applique les corrections D2, ajoute le système de composants D1, les contrats fonctionnels D3, le diagnostic de netteté et l'étude comparative. **Ce qui suit la section « Révision 2 » est l'historique de la révision 1.** Quand un point de l'historique contredit la révision 2, c'est la révision 2 qui fait foi (navigation, inscription, compteurs, police).
+
+## Révision 2 : ce qui change
+
+### Documents
+| Sujet | Fichier |
+|---|---|
+| D1 · système de design (évolution de MF-DS) + étude | `DESIGN-SYSTEM.md`, `composants-light.html/.png`, `composants-dark.html/.png`, `etude/*.png` (typographie clair/sombre + détail @2x, échelle, colorimétrie, espacements, personnalisation) |
+| D3 · contrats fonctionnels de l'accueil | `CONTRATS-ACCUEIL.md` |
+| Netteté : réel contre maquette | `SHARPNESS-DIAGNOSIS.md`, `nettete/` (réel et maquette en 2560, 1920, 1440, 1440@2x, 1280, 1024, 390 et 390@2x, plus `cote-a-cote-*`) |
+
+### La navigation suit les réglages Plateforme › Paramètres › Thème
+Le rail sombre n'est plus une règle de design. La nav prend la `surface` du thème qui l'habille : clair, semi-sombre (thème opposé, comme Vuexy `useSkins.js`) ou sombre. Elle se réduit (`nav_collapsed`), passe en horizontal (`layout`) et suit `skin`, `primary_color` et `content_width`. Aucun réglage n'est retiré et il n'y a pas de moteur parallèle.
+
+| Réglage | Fichier |
+|---|---|
+| light, semi_dark off (défaut plateforme) | `accueil-nav-claire` |
+| light, semi_dark on | `accueil-light` et toutes les maquettes « light » |
+| dark | `accueil-dark` |
+| nav réduite | `accueil-nav-reduite`, `accueil-nav-reduite-claire`, `accueil-dark-nav-reduite` |
+| horizontal | `accueil-nav-horizontale` |
+| skin bordered | `accueil-skin-bordee` |
+| marque | `accueil-light-marque-teal` |
+| boxed / fluid à 1920 | `accueil-light-1920`, `accueil-largeur-fluide-1920` |
+
+La planche `etude/personnalisation.png` les réunit. L'encre `contrast` reste la signature du contenu : bandeau, bannière, panneau d'inscription.
+
+### Corrections D2
+1. **Surfaces** : canevas clair proposé #F3F2F7, contre #F8F7FA. Le rapport panneau/canevas passe de 1,07 à 1,11. On passe par la surcharge `background` existante. Le texte reste à ≥ 12,3:1, le secondaire à 4,98 et la primaire à 5,02. Comparaison : `accueil-light-canevas-actuel` contre `accueil-light`, et `etude/colorimetrie.png`.
+2. **Compteurs cohérents** : 9 modules partout. Le détail est de 6 en service, 1 à configurer, 1 indisponible et 1 non activé, avec « 5 inclus » ; l'onglet indique aussi 9. Tous les compteurs sont calculés à partir des mêmes lignes.
+3. **Mes modules : trois dimensions et trois langages visuels**, avec une légende.
+   - Formule : étiquette « Inclus dans votre formule / En option · prix / Sur devis ».
+   - Activation : interrupteur + « Activé / Non activé ».
+   - État : point Leezr + « En service / À configurer / Indisponible », affiché seulement si le module est activé.
+   - Sources : voir `DESIGN-SYSTEM.md` §3.
+4. **Catalogue à l'échelle** : recherche, 7 domaines avec compteurs, tri, 6 lignes puis « Afficher 6 solutions de plus » (6 sur 24), section « En préparation ». Chaque ligne porte sa disponibilité commerciale (en option, inclus, sur devis, formule supérieure).
+5. **Module non qualifié** : Discipline (et Suivi de flotte, `preview`) apparaissent sous « En préparation », **sans prix ni action**.
+   - Écart relevé : le manifeste de Discipline ne déclare pas de `commercialStatus`, il vaut donc `available` par défaut. La qualification ne tient qu'à la base.
+6. **Inscription, étapes 1 à 4, selon le vrai parcours** (`register/index.vue:87` : company → [convention] → [scope] → prepared → account → summary).
+   - Étape 1 : **le métier est choisi par l'utilisateur, avant le SIRET**. Il est présélectionné seulement s'il est seul et reste modifiable. Le SIRET remplit l'identité mais n'impose jamais le métier. La convention n'est **pas** confirmée à cette étape.
+   - Convention (étape insérée si plusieurs candidates) : aucune présélection, option « Je ne sais pas ».
+   - Configuration : besoins, ce que Leezr a préparé, **case de confirmation de la convention**, formule mensuelle ou annuelle, options repliées et jamais cochées.
+   - Compte : règles de mot de passe et erreur « e-mail déjà utilisé ».
+   - Récapitulatif : montant calculé côté serveur, essai, code promo, garanties.
+   - Les maquettes coiffure et restaurant de la révision 1 sont **retirées** : ces JobDomain n'existent pas (`JobdomainRegistry` : `logistique` seul).
+   - Constat à arbitrer (non dessiné) : aucune case CGU ni consentement n'existe dans le parcours actuel.
+7. **Promotions sur mobile** : l'encart devient une ligne compacte (titre, « 42 sur 45 collaborateurs inclus », « Comparer les abonnements », fermer). C'était auparavant une carte de 260 px.
+8. **iPhone** :
+   - `viewport` couvert par `env(safe-area-inset-top/right/bottom/left)` sur la barre haute, la barre basse, la feuille « Plus » et la page ;
+   - barre basse en `position: fixed` ;
+   - page réservant `96 px + safe-area-bottom` ;
+   - `scroll-padding-bottom` pour qu'un élément atteint au clavier ne passe jamais sous la barre.
+9. **États interactifs** : survol, focus visible (anneau de 2 px, à la couleur d'accent de la nav sur une nav sombre), actif et désactivé sur les boutons, la nav, les puces, les lignes, les champs et les options. Tableau complet dans `composants-*.png`.
+10. **Date** : « Mercredi 16 décembre » (le 16 décembre 2026 est un mercredi).
+11. **Libellé** : « Comparer les abonnements », libellé i18n existant `companyPlan.comparePlans`. « Comparer les solutions » n'existait pas.
+12. **Correction de la révision 1** : Poppins **n'a pas** de chiffres tabulaires (`tnum` sans effet, mesuré). La mention « chiffres tabulaires partout » était fausse ; voir `DESIGN-SYSTEM.md` §4 pour la recommandation Inter.
+
+### Contrôles exécutés (révision 2)
+- `node _generateur/gen.mjs`, contrôle des paires de jetons : toutes ≥ 4,5:1. Minimum 4,60 en clair (nav claire et nav sombre), 4,53 en sombre, 4,50 en sarcelle sombre.
+- `node _generateur/scan.cjs`, contraste de chaque nœud de texte visible des 27 HTML à 1440 et 390 : **0 échec**.
+- `render.cjs` : **0 px de débordement horizontal** sur toutes les captures (1440, 1024, 390) ; 0 requête réseau.
+- axe **n'a pas été passé** (non installé). Les scripts des compétences ne sont pas installés : aucune porte automatique de compétence n'a été exécutée.
+- Validation sur l'iPhone réel du propriétaire : **à faire**. Les rendus 390 sont des émulations Chrome, avec des zones sûres à 0 dans Chrome bureau.
+
+### Critère de réception permanent (toute implémentation LEEZR ONE)
+Un écran n'est reçu que si les cinq points suivants sont réunis :
+1. **Capture de référence contre capture du vrai navigateur, aux mêmes dimensions.** La maquette de ce dossier est comparée à l'application servie (clone marqué, jamais la DEV ou la PROD), côte à côte, en 1440 et 1440@2x, 1024 et 390@2x, comme `nettete/cote-a-cote-*`.
+2. **Clair et sombre**, et chaque mode de navigation concerné (nav claire, semi-sombre, réduite, horizontale).
+3. **Responsive** : 0 px de débordement à 390 ; barre basse et zones sûres ; pas de contenu masqué.
+4. **Revue Design Guardian** (`.claude/agents/leezr-design-guardian.md`) : points 1 à 11, rapport au format imposé.
+5. **Validation sur l'iPhone réel du propriétaire.**
+
+Les écarts de composition, de typographie, de surfaces ou de couleur se corrigent avant réception. **Une CI verte ne valide pas la fidélité visuelle.**
+
+---
+
+# Historique — révision 1
+
 - **Statut** : maquettes statiques haute fidélité, proposition de conception. Aucun code applicatif modifié, aucun commit.
 - **Date** : 2026-12-16.
 - **Décision de départ** : le propriétaire a retenu « LEEZR ONE » (nom de travail), définie par deux croquis ChatGPT (`reference-sketches/`). Ce dossier **perfectionne** cette direction ; il ne revient pas aux directions A/B/C (`../R2-directions/`, réutilisées seulement comme leçons fonctionnelles : file « À traiter » unique, emplacements commerciaux autorisés, point Leezr).
@@ -14,7 +92,7 @@
 | Modules › Découvrir, clair | `catalogue-light.html/.png` | `catalogue-light-1024.png` | `catalogue-light-390.png`, `catalogue-light-390-ecran.png` |
 | Modules › Découvrir, sombre | `catalogue-dark.html/.png` | — | — |
 | Modules › Mes modules (« Votre Leezr ») | `votre-leezr-light.html/.png` | `votre-leezr-light-1024.png` | `votre-leezr-light-390.png` |
-| Inscription `/register`, clair (salon de coiffure) | `inscription-light.html/.png` | `inscription-light-1024.png` | `inscription-light-390.png` |
+| Inscription `/register` (révision 2 : transport, étapes 1 à 4) | `inscription-light`, `-convention-light`, `-configuration-light/-dark`, `-compte-light`, `-recapitulatif-light` | `inscription-light-1024.png`, `inscription-configuration-light-1024.png`, `inscription-compte-light-1024.png` | idem en `-390` |
 | Inscription, sombre (restaurant) | `inscription-dark.html/.png` | — | — |
 | Marque alternative (teal #0F766E) | `accueil-light-marque-teal.html/.png` | — | — |
 | Espace collaborateur (navigation Employee) | `accueil-light-espace-collaborateur.html/.png` | — | — |
@@ -35,7 +113,7 @@ Les sources de génération sont dans `_generateur/` : `gen.mjs` (importe **le v
 
 ## Décisions de conception (ce qui a été perfectionné)
 
-1. **Le rail et le bandeau sont la même encre.** Leur couleur n'est pas choisie à la main : c'est le `contrast` que `buildPalette()` dérive de la marque (`mix(brand, #0E0D17, 0.86)` en clair, soit #191634 pour #5D50E6 ; très proche du #1E1B33 du croquis). Changer la marque change le rail, le bandeau et la bannière du catalogue sans retouche (preuve : variante teal).
+1. *(Révision 2 : seuls le bandeau, la bannière et l'inscription gardent l'encre ; la nav suit les réglages.)* **Le rail et le bandeau sont la même encre.** Leur couleur n'est pas choisie à la main : c'est le `contrast` que `buildPalette()` dérive de la marque (`mix(brand, #0E0D17, 0.86)` en clair, soit #191634 pour #5D50E6 ; très proche du #1E1B33 du croquis). Changer la marque change le rail, le bandeau et la bannière du catalogue sans retouche (preuve : variante teal).
 2. **Mot-symbole plus présent** : Poppins 700, 34 px dans le rail, 40 px sur l'inscription, interlettrage −0,035 em. Le point est la couleur de marque sur fond clair (en-tête mobile, 5,59:1 sur blanc) et la couleur du texte sur fond sombre (rail, panneau d'inscription), comme décidé.
 3. **Une seule teinte de marque, rare.** Sur l'Accueil la marque n'apparaît que : (a) dans l'encart commercial (étiquette, jauge, bouton — un seul groupe), (b) au repère « Maintenant » de la frise, (c) au point de Modules (nuance claire de la marque, lisible sur le rail). « Traiter » devient un bouton neutre contourné : trois boutons violets identiques (croquis) se disputaient l'action principale. « Tout consulter » passe en lien encre.
 4. **Statut = point + mot, jamais la couleur seule.** Le point d'en-tête de chaque priorité (plein = à faire maintenant, anneau = à compléter) est doublé d'un mot coloré (« Échéance proche », « En attente », « À compléter »). Couleurs d'état : le jeu **accessible** désormais livré (clair #177340 / #00707D / #8F5926 / #B8373A ; sombre #42CE80 / #33C8DA / #FF9F43 / #FF9B9E) — ce sont exactement les valeurs que `buildPalette()` produit.
@@ -151,7 +229,7 @@ Deux échecs trouvés puis corrigés pendant la recette : la pastille de notific
 | Corps | 14/22 (mobile 15) | 400 / 500 |
 | Méta | 13/20 · 12/18 | 400 |
 
-Chiffres tabulaires partout (`font-feature-settings: "tnum"`), libellés en casse de phrase, aucune capitale espacée.
+~~Chiffres tabulaires partout~~ **(révision 2 : faux avec Poppins, qui n'a pas de `tnum` ; voir DESIGN-SYSTEM.md §4)**. Libellés en casse de phrase, aucune capitale espacée.
 
 ### Espacements, rayons, élévation
 

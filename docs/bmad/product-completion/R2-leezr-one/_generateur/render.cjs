@@ -3,10 +3,10 @@ const path = require('path')
 const DIR = '/Users/djamel/Sites/leezr-pc/docs/bmad/product-completion/R2-leezr-one'
 const only = process.argv[2]
 const jobs = []
-const all = ['accueil-light','accueil-dark','accueil-light-marque-teal','accueil-light-espace-collaborateur','accueil-light-restauration','catalogue-light','catalogue-dark','catalogue-light-restauration','votre-leezr-light','inscription-light','inscription-dark']
+const all = require('fs').readdirSync(DIR).filter(f => f.endsWith('.html') && !f.startsWith('composants') ).map(f => f.replace('.html', ''))
 for (const f of all) jobs.push([f, 1440, ''])
-for (const f of ['accueil-light','catalogue-light','votre-leezr-light','inscription-light']) { jobs.push([f, 1024, '']); jobs.push([f, 390, '']) }
-jobs.push(['accueil-light', 390, '#plus']); jobs.push(['accueil-light', 390, '#ecran']); jobs.push(['catalogue-light', 390, '#ecran'])
+for (const f of ['accueil-light', 'catalogue-light', 'votre-leezr-light', 'inscription-light', 'inscription-configuration-light', 'inscription-compte-light']) { jobs.push([f, 1024, '']); jobs.push([f, 390, '']) }
+jobs.push(['accueil-light', 390, '#plus']); jobs.push(['accueil-light', 390, '#ecran']); jobs.push(['catalogue-light', 390, '#ecran']); jobs.push(['accueil-nav-claire', 390, '#ecran']); jobs.push(['accueil-dark', 390, '#ecran'])
 ;(async () => {
   const b = await chromium.launch({ channel: 'chrome' })
   const blocked = []

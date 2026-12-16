@@ -1,0 +1,1664 @@
+{
+ "light": [
+  {
+   "k": "Texte / canevas",
+   "fg": "#2F2B3D",
+   "bg": "#F3F2F7",
+   "r": 12.29,
+   "pass": true
+  },
+  {
+   "k": "Texte / panneau",
+   "fg": "#2F2B3D",
+   "bg": "#FFFFFF",
+   "r": 13.69,
+   "pass": true
+  },
+  {
+   "k": "Texte / creux (inset)",
+   "fg": "#2F2B3D",
+   "bg": "#EAE9EF",
+   "r": 11.34,
+   "pass": true
+  },
+  {
+   "k": "Titre / canevas",
+   "fg": "#1B1830",
+   "bg": "#F3F2F7",
+   "r": 15.46,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / panneau",
+   "fg": "#696772",
+   "bg": "#FFFFFF",
+   "r": 5.55,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / canevas",
+   "fg": "#696772",
+   "bg": "#F3F2F7",
+   "r": 4.98,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / creux",
+   "fg": "#696772",
+   "bg": "#EAE9EF",
+   "r": 4.6,
+   "pass": true
+  },
+  {
+   "k": "Primaire (lien, bouton) / panneau",
+   "fg": "#5D50E6",
+   "bg": "#FFFFFF",
+   "r": 5.59,
+   "pass": true
+  },
+  {
+   "k": "Primaire / canevas",
+   "fg": "#5D50E6",
+   "bg": "#F3F2F7",
+   "r": 5.02,
+   "pass": true
+  },
+  {
+   "k": "Texte sur primaire",
+   "fg": "#FFFFFF",
+   "bg": "#5D50E6",
+   "r": 5.59,
+   "pass": true
+  },
+  {
+   "k": "Primaire / teinte marque",
+   "fg": "#5D50E6",
+   "bg": "#F4F3FD",
+   "r": 5.08,
+   "pass": true
+  },
+  {
+   "k": "Texte / teinte marque",
+   "fg": "#2F2B3D",
+   "bg": "#F4F3FD",
+   "r": 12.44,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé",
+   "fg": "#D6D5DA",
+   "bg": "#191634",
+   "r": 11.93,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé / survol actif",
+   "fg": "#D6D5DA",
+   "bg": "#302D48",
+   "r": 9.02,
+   "pass": true
+  },
+  {
+   "k": "Rail : actif (blanc) / actif",
+   "fg": "#FFFFFF",
+   "bg": "#302D48",
+   "r": 13.17,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire",
+   "fg": "#9E9DAA",
+   "bg": "#191634",
+   "r": 6.52,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire / carte société",
+   "fg": "#9E9DAA",
+   "bg": "#292642",
+   "r": 5.42,
+   "pass": true
+  },
+  {
+   "k": "Rail : accent (Modules)",
+   "fg": "#9B93F0",
+   "bg": "#191634",
+   "r": 6.49,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : chiffres",
+   "fg": "#FFFFFF",
+   "bg": "#191634",
+   "r": 17.42,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : libellés",
+   "fg": "#ACABB6",
+   "bg": "#191634",
+   "r": 7.68,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : « en direct »",
+   "fg": "#42CE80",
+   "bg": "#191634",
+   "r": 8.6,
+   "pass": true
+  },
+  {
+   "k": "Succès / panneau",
+   "fg": "#177340",
+   "bg": "#FFFFFF",
+   "r": 5.89,
+   "pass": true
+  },
+  {
+   "k": "Succès / sa teinte",
+   "fg": "#177340",
+   "bg": "#E8F1EC",
+   "r": 5.12,
+   "pass": true
+  },
+  {
+   "k": "Info / panneau",
+   "fg": "#00707D",
+   "bg": "#FFFFFF",
+   "r": 5.81,
+   "pass": true
+  },
+  {
+   "k": "Info / sa teinte",
+   "fg": "#00707D",
+   "bg": "#E6F1F2",
+   "r": 5.04,
+   "pass": true
+  },
+  {
+   "k": "Alerte / panneau",
+   "fg": "#8F5926",
+   "bg": "#FFFFFF",
+   "r": 5.79,
+   "pass": true
+  },
+  {
+   "k": "Alerte / sa teinte",
+   "fg": "#8F5926",
+   "bg": "#F4EEE9",
+   "r": 5.04,
+   "pass": true
+  },
+  {
+   "k": "Erreur / panneau",
+   "fg": "#B8373A",
+   "bg": "#FFFFFF",
+   "r": 5.76,
+   "pass": true
+  },
+  {
+   "k": "Erreur / sa teinte",
+   "fg": "#B8373A",
+   "bg": "#F8EBEB",
+   "r": 4.96,
+   "pass": true
+  },
+  {
+   "k": "Pastille notifications",
+   "fg": "#FFFFFF",
+   "bg": "#B8373A",
+   "r": 5.76,
+   "pass": true
+  },
+  {
+   "k": "Étiquette (tag) / creux",
+   "fg": "#2F2B3D",
+   "bg": "#EAE9EF",
+   "r": 11.34,
+   "pass": true
+  },
+  {
+   "k": "Filtre actif",
+   "fg": "#F3F2F7",
+   "bg": "#1B1830",
+   "r": 15.46,
+   "pass": true
+  },
+  {
+   "k": "Encart offre : texte secondaire",
+   "fg": "#2F2B3D",
+   "bg": "#F4F3FD",
+   "r": 12.44,
+   "pass": true
+  },
+  {
+   "k": "Nav sombre : libellé",
+   "fg": "#DEDEE2",
+   "bg": "#2F3349",
+   "r": 9.26,
+   "pass": true
+  },
+  {
+   "k": "Nav : libellé / survol",
+   "fg": "#DEDEE2",
+   "bg": "#3B3F54",
+   "r": 7.73,
+   "pass": true
+  },
+  {
+   "k": "Nav : actif",
+   "fg": "#FFFFFF",
+   "bg": "#44475B",
+   "r": 9.14,
+   "pass": true
+  },
+  {
+   "k": "Nav : secondaire",
+   "fg": "#B6B7BF",
+   "bg": "#2F3349",
+   "r": 6.22,
+   "pass": true
+  },
+  {
+   "k": "Nav : accent (Modules)",
+   "fg": "#B7B1F4",
+   "bg": "#2F3349",
+   "r": 6.28,
+   "pass": true
+  },
+  {
+   "k": "Nav : titre carte société",
+   "fg": "#FFFFFF",
+   "bg": "#393D52",
+   "r": 10.7,
+   "pass": true
+  }
+ ],
+ "lightNavLight": [
+  {
+   "k": "Texte / canevas",
+   "fg": "#2F2B3D",
+   "bg": "#F3F2F7",
+   "r": 12.29,
+   "pass": true
+  },
+  {
+   "k": "Texte / panneau",
+   "fg": "#2F2B3D",
+   "bg": "#FFFFFF",
+   "r": 13.69,
+   "pass": true
+  },
+  {
+   "k": "Texte / creux (inset)",
+   "fg": "#2F2B3D",
+   "bg": "#EAE9EF",
+   "r": 11.34,
+   "pass": true
+  },
+  {
+   "k": "Titre / canevas",
+   "fg": "#1B1830",
+   "bg": "#F3F2F7",
+   "r": 15.46,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / panneau",
+   "fg": "#696772",
+   "bg": "#FFFFFF",
+   "r": 5.55,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / canevas",
+   "fg": "#696772",
+   "bg": "#F3F2F7",
+   "r": 4.98,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / creux",
+   "fg": "#696772",
+   "bg": "#EAE9EF",
+   "r": 4.6,
+   "pass": true
+  },
+  {
+   "k": "Primaire (lien, bouton) / panneau",
+   "fg": "#5D50E6",
+   "bg": "#FFFFFF",
+   "r": 5.59,
+   "pass": true
+  },
+  {
+   "k": "Primaire / canevas",
+   "fg": "#5D50E6",
+   "bg": "#F3F2F7",
+   "r": 5.02,
+   "pass": true
+  },
+  {
+   "k": "Texte sur primaire",
+   "fg": "#FFFFFF",
+   "bg": "#5D50E6",
+   "r": 5.59,
+   "pass": true
+  },
+  {
+   "k": "Primaire / teinte marque",
+   "fg": "#5D50E6",
+   "bg": "#F4F3FD",
+   "r": 5.08,
+   "pass": true
+  },
+  {
+   "k": "Texte / teinte marque",
+   "fg": "#2F2B3D",
+   "bg": "#F4F3FD",
+   "r": 12.44,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé",
+   "fg": "#D6D5DA",
+   "bg": "#191634",
+   "r": 11.93,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé / survol actif",
+   "fg": "#D6D5DA",
+   "bg": "#302D48",
+   "r": 9.02,
+   "pass": true
+  },
+  {
+   "k": "Rail : actif (blanc) / actif",
+   "fg": "#FFFFFF",
+   "bg": "#302D48",
+   "r": 13.17,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire",
+   "fg": "#9E9DAA",
+   "bg": "#191634",
+   "r": 6.52,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire / carte société",
+   "fg": "#9E9DAA",
+   "bg": "#292642",
+   "r": 5.42,
+   "pass": true
+  },
+  {
+   "k": "Rail : accent (Modules)",
+   "fg": "#9B93F0",
+   "bg": "#191634",
+   "r": 6.49,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : chiffres",
+   "fg": "#FFFFFF",
+   "bg": "#191634",
+   "r": 17.42,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : libellés",
+   "fg": "#ACABB6",
+   "bg": "#191634",
+   "r": 7.68,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : « en direct »",
+   "fg": "#42CE80",
+   "bg": "#191634",
+   "r": 8.6,
+   "pass": true
+  },
+  {
+   "k": "Succès / panneau",
+   "fg": "#177340",
+   "bg": "#FFFFFF",
+   "r": 5.89,
+   "pass": true
+  },
+  {
+   "k": "Succès / sa teinte",
+   "fg": "#177340",
+   "bg": "#E8F1EC",
+   "r": 5.12,
+   "pass": true
+  },
+  {
+   "k": "Info / panneau",
+   "fg": "#00707D",
+   "bg": "#FFFFFF",
+   "r": 5.81,
+   "pass": true
+  },
+  {
+   "k": "Info / sa teinte",
+   "fg": "#00707D",
+   "bg": "#E6F1F2",
+   "r": 5.04,
+   "pass": true
+  },
+  {
+   "k": "Alerte / panneau",
+   "fg": "#8F5926",
+   "bg": "#FFFFFF",
+   "r": 5.79,
+   "pass": true
+  },
+  {
+   "k": "Alerte / sa teinte",
+   "fg": "#8F5926",
+   "bg": "#F4EEE9",
+   "r": 5.04,
+   "pass": true
+  },
+  {
+   "k": "Erreur / panneau",
+   "fg": "#B8373A",
+   "bg": "#FFFFFF",
+   "r": 5.76,
+   "pass": true
+  },
+  {
+   "k": "Erreur / sa teinte",
+   "fg": "#B8373A",
+   "bg": "#F8EBEB",
+   "r": 4.96,
+   "pass": true
+  },
+  {
+   "k": "Pastille notifications",
+   "fg": "#FFFFFF",
+   "bg": "#B8373A",
+   "r": 5.76,
+   "pass": true
+  },
+  {
+   "k": "Étiquette (tag) / creux",
+   "fg": "#2F2B3D",
+   "bg": "#EAE9EF",
+   "r": 11.34,
+   "pass": true
+  },
+  {
+   "k": "Filtre actif",
+   "fg": "#F3F2F7",
+   "bg": "#1B1830",
+   "r": 15.46,
+   "pass": true
+  },
+  {
+   "k": "Encart offre : texte secondaire",
+   "fg": "#2F2B3D",
+   "bg": "#F4F3FD",
+   "r": 12.44,
+   "pass": true
+  },
+  {
+   "k": "Nav claire : libellé",
+   "fg": "#2F2B3D",
+   "bg": "#FFFFFF",
+   "r": 13.69,
+   "pass": true
+  },
+  {
+   "k": "Nav : libellé / survol",
+   "fg": "#2F2B3D",
+   "bg": "#EAE9EF",
+   "r": 11.34,
+   "pass": true
+  },
+  {
+   "k": "Nav : actif",
+   "fg": "#5D50E6",
+   "bg": "#EFEEFD",
+   "r": 4.88,
+   "pass": true
+  },
+  {
+   "k": "Nav : secondaire",
+   "fg": "#696772",
+   "bg": "#FFFFFF",
+   "r": 5.55,
+   "pass": true
+  },
+  {
+   "k": "Nav : accent (Modules)",
+   "fg": "#5D50E6",
+   "bg": "#FFFFFF",
+   "r": 5.59,
+   "pass": true
+  },
+  {
+   "k": "Nav : titre carte société",
+   "fg": "#1B1830",
+   "bg": "#EAE9EF",
+   "r": 14.26,
+   "pass": true
+  }
+ ],
+ "dark": [
+  {
+   "k": "Texte / canevas",
+   "fg": "#E1DEF5",
+   "bg": "#25293C",
+   "r": 10.93,
+   "pass": true
+  },
+  {
+   "k": "Texte / panneau",
+   "fg": "#E1DEF5",
+   "bg": "#2F3349",
+   "r": 9.45,
+   "pass": true
+  },
+  {
+   "k": "Texte / creux (inset)",
+   "fg": "#E1DEF5",
+   "bg": "#202334",
+   "r": 11.82,
+   "pass": true
+  },
+  {
+   "k": "Titre / canevas",
+   "fg": "#FFFFFF",
+   "bg": "#25293C",
+   "r": 14.37,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / panneau",
+   "fg": "#AFAEC5",
+   "bg": "#2F3349",
+   "r": 5.73,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / canevas",
+   "fg": "#AFAEC5",
+   "bg": "#25293C",
+   "r": 6.63,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / creux",
+   "fg": "#AFAEC5",
+   "bg": "#202334",
+   "r": 7.17,
+   "pass": true
+  },
+  {
+   "k": "Primaire (lien, bouton) / panneau",
+   "fg": "#9B93F0",
+   "bg": "#2F3349",
+   "r": 4.63,
+   "pass": true
+  },
+  {
+   "k": "Primaire / canevas",
+   "fg": "#9B93F0",
+   "bg": "#25293C",
+   "r": 5.36,
+   "pass": true
+  },
+  {
+   "k": "Texte sur primaire",
+   "fg": "#1B1830",
+   "bg": "#9B93F0",
+   "r": 6.41,
+   "pass": true
+  },
+  {
+   "k": "Primaire / teinte marque",
+   "fg": "#B3ADF4",
+   "bg": "#404264",
+   "r": 4.68,
+   "pass": true
+  },
+  {
+   "k": "Texte / teinte marque",
+   "fg": "#E1DEF5",
+   "bg": "#404264",
+   "r": 7.32,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé",
+   "fg": "#D5D4D8",
+   "bg": "#131126",
+   "r": 12.54,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé / survol actif",
+   "fg": "#D5D4D8",
+   "bg": "#2B293C",
+   "r": 9.59,
+   "pass": true
+  },
+  {
+   "k": "Rail : actif (blanc) / actif",
+   "fg": "#FFFFFF",
+   "bg": "#2B293C",
+   "r": 14.14,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire",
+   "fg": "#9C9BA4",
+   "bg": "#131126",
+   "r": 6.72,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire / carte société",
+   "fg": "#9C9BA4",
+   "bg": "#242235",
+   "r": 5.64,
+   "pass": true
+  },
+  {
+   "k": "Rail : accent (Modules)",
+   "fg": "#9B93F0",
+   "bg": "#131126",
+   "r": 6.89,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : chiffres",
+   "fg": "#FFFFFF",
+   "bg": "#131126",
+   "r": 18.49,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : libellés",
+   "fg": "#AAA9B1",
+   "bg": "#131126",
+   "r": 7.94,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : « en direct »",
+   "fg": "#42CE80",
+   "bg": "#131126",
+   "r": 9.13,
+   "pass": true
+  },
+  {
+   "k": "Succès / panneau",
+   "fg": "#42CE80",
+   "bg": "#2F3349",
+   "r": 6.14,
+   "pass": true
+  },
+  {
+   "k": "Succès / sa teinte",
+   "fg": "#42CE80",
+   "bg": "#324C52",
+   "r": 4.53,
+   "pass": true
+  },
+  {
+   "k": "Info / panneau",
+   "fg": "#33C8DA",
+   "bg": "#2F3349",
+   "r": 6.16,
+   "pass": true
+  },
+  {
+   "k": "Info / sa teinte",
+   "fg": "#33C8DA",
+   "bg": "#304B60",
+   "r": 4.53,
+   "pass": true
+  },
+  {
+   "k": "Alerte / panneau",
+   "fg": "#FF9F43",
+   "bg": "#2F3349",
+   "r": 6.09,
+   "pass": true
+  },
+  {
+   "k": "Alerte / sa teinte",
+   "fg": "#FF9F43",
+   "bg": "#504448",
+   "r": 4.55,
+   "pass": true
+  },
+  {
+   "k": "Erreur / panneau",
+   "fg": "#FF9B9E",
+   "bg": "#2F3349",
+   "r": 6.17,
+   "pass": true
+  },
+  {
+   "k": "Erreur / sa teinte",
+   "fg": "#FF9B9E",
+   "bg": "#504457",
+   "r": 4.53,
+   "pass": true
+  },
+  {
+   "k": "Pastille notifications",
+   "fg": "#1B1830",
+   "bg": "#FF9B9E",
+   "r": 8.55,
+   "pass": true
+  },
+  {
+   "k": "Étiquette (tag) / creux",
+   "fg": "#E1DEF5",
+   "bg": "#202334",
+   "r": 11.82,
+   "pass": true
+  },
+  {
+   "k": "Filtre actif",
+   "fg": "#25293C",
+   "bg": "#FFFFFF",
+   "r": 14.37,
+   "pass": true
+  },
+  {
+   "k": "Encart offre : texte secondaire",
+   "fg": "#E1DEF5",
+   "bg": "#404264",
+   "r": 7.32,
+   "pass": true
+  },
+  {
+   "k": "Nav sombre : libellé",
+   "fg": "#DEDEE2",
+   "bg": "#2F3349",
+   "r": 9.26,
+   "pass": true
+  },
+  {
+   "k": "Nav : libellé / survol",
+   "fg": "#DEDEE2",
+   "bg": "#3B3F54",
+   "r": 7.73,
+   "pass": true
+  },
+  {
+   "k": "Nav : actif",
+   "fg": "#FFFFFF",
+   "bg": "#44475B",
+   "r": 9.14,
+   "pass": true
+  },
+  {
+   "k": "Nav : secondaire",
+   "fg": "#B6B7BF",
+   "bg": "#2F3349",
+   "r": 6.22,
+   "pass": true
+  },
+  {
+   "k": "Nav : accent (Modules)",
+   "fg": "#B7B1F4",
+   "bg": "#2F3349",
+   "r": 6.28,
+   "pass": true
+  },
+  {
+   "k": "Nav : titre carte société",
+   "fg": "#FFFFFF",
+   "bg": "#393D52",
+   "r": 10.7,
+   "pass": true
+  }
+ ],
+ "tealLight": [
+  {
+   "k": "Texte / canevas",
+   "fg": "#2F2B3D",
+   "bg": "#F3F2F7",
+   "r": 12.29,
+   "pass": true
+  },
+  {
+   "k": "Texte / panneau",
+   "fg": "#2F2B3D",
+   "bg": "#FFFFFF",
+   "r": 13.69,
+   "pass": true
+  },
+  {
+   "k": "Texte / creux (inset)",
+   "fg": "#2F2B3D",
+   "bg": "#EAE9EF",
+   "r": 11.34,
+   "pass": true
+  },
+  {
+   "k": "Titre / canevas",
+   "fg": "#1B1830",
+   "bg": "#F3F2F7",
+   "r": 15.46,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / panneau",
+   "fg": "#696772",
+   "bg": "#FFFFFF",
+   "r": 5.55,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / canevas",
+   "fg": "#696772",
+   "bg": "#F3F2F7",
+   "r": 4.98,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / creux",
+   "fg": "#696772",
+   "bg": "#EAE9EF",
+   "r": 4.6,
+   "pass": true
+  },
+  {
+   "k": "Primaire (lien, bouton) / panneau",
+   "fg": "#0F766E",
+   "bg": "#FFFFFF",
+   "r": 5.47,
+   "pass": true
+  },
+  {
+   "k": "Primaire / canevas",
+   "fg": "#0F766E",
+   "bg": "#F3F2F7",
+   "r": 4.91,
+   "pass": true
+  },
+  {
+   "k": "Texte sur primaire",
+   "fg": "#FFFFFF",
+   "bg": "#0F766E",
+   "r": 5.47,
+   "pass": true
+  },
+  {
+   "k": "Primaire / teinte marque",
+   "fg": "#0F766E",
+   "bg": "#EEF5F5",
+   "r": 4.96,
+   "pass": true
+  },
+  {
+   "k": "Texte / teinte marque",
+   "fg": "#2F2B3D",
+   "bg": "#EEF5F5",
+   "r": 12.4,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé",
+   "fg": "#D4D6D7",
+   "bg": "#0E1C23",
+   "r": 11.91,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé / survol actif",
+   "fg": "#D4D6D7",
+   "bg": "#263339",
+   "r": 8.92,
+   "pass": true
+  },
+  {
+   "k": "Rail : actif (blanc) / actif",
+   "fg": "#FFFFFF",
+   "bg": "#263339",
+   "r": 13,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire",
+   "fg": "#9AA0A3",
+   "bg": "#0E1C23",
+   "r": 6.56,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire / carte société",
+   "fg": "#9AA0A3",
+   "bg": "#1F2C32",
+   "r": 5.42,
+   "pass": true
+  },
+  {
+   "k": "Rail : accent (Modules)",
+   "fg": "#65A7A2",
+   "bg": "#0E1C23",
+   "r": 6.29,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : chiffres",
+   "fg": "#FFFFFF",
+   "bg": "#0E1C23",
+   "r": 17.37,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : libellés",
+   "fg": "#A8ADB0",
+   "bg": "#0E1C23",
+   "r": 7.67,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : « en direct »",
+   "fg": "#42CE80",
+   "bg": "#0E1C23",
+   "r": 8.58,
+   "pass": true
+  },
+  {
+   "k": "Succès / panneau",
+   "fg": "#177340",
+   "bg": "#FFFFFF",
+   "r": 5.89,
+   "pass": true
+  },
+  {
+   "k": "Succès / sa teinte",
+   "fg": "#177340",
+   "bg": "#E8F1EC",
+   "r": 5.12,
+   "pass": true
+  },
+  {
+   "k": "Info / panneau",
+   "fg": "#00707D",
+   "bg": "#FFFFFF",
+   "r": 5.81,
+   "pass": true
+  },
+  {
+   "k": "Info / sa teinte",
+   "fg": "#00707D",
+   "bg": "#E6F1F2",
+   "r": 5.04,
+   "pass": true
+  },
+  {
+   "k": "Alerte / panneau",
+   "fg": "#8F5926",
+   "bg": "#FFFFFF",
+   "r": 5.79,
+   "pass": true
+  },
+  {
+   "k": "Alerte / sa teinte",
+   "fg": "#8F5926",
+   "bg": "#F4EEE9",
+   "r": 5.04,
+   "pass": true
+  },
+  {
+   "k": "Erreur / panneau",
+   "fg": "#B8373A",
+   "bg": "#FFFFFF",
+   "r": 5.76,
+   "pass": true
+  },
+  {
+   "k": "Erreur / sa teinte",
+   "fg": "#B8373A",
+   "bg": "#F8EBEB",
+   "r": 4.96,
+   "pass": true
+  },
+  {
+   "k": "Pastille notifications",
+   "fg": "#FFFFFF",
+   "bg": "#B8373A",
+   "r": 5.76,
+   "pass": true
+  },
+  {
+   "k": "Étiquette (tag) / creux",
+   "fg": "#2F2B3D",
+   "bg": "#EAE9EF",
+   "r": 11.34,
+   "pass": true
+  },
+  {
+   "k": "Filtre actif",
+   "fg": "#F3F2F7",
+   "bg": "#1B1830",
+   "r": 15.46,
+   "pass": true
+  },
+  {
+   "k": "Encart offre : texte secondaire",
+   "fg": "#2F2B3D",
+   "bg": "#EEF5F5",
+   "r": 12.4,
+   "pass": true
+  },
+  {
+   "k": "Nav sombre : libellé",
+   "fg": "#DEDEE2",
+   "bg": "#2F3349",
+   "r": 9.26,
+   "pass": true
+  },
+  {
+   "k": "Nav : libellé / survol",
+   "fg": "#DEDEE2",
+   "bg": "#3B3F54",
+   "r": 7.73,
+   "pass": true
+  },
+  {
+   "k": "Nav : actif",
+   "fg": "#FFFFFF",
+   "bg": "#44475B",
+   "r": 9.14,
+   "pass": true
+  },
+  {
+   "k": "Nav : secondaire",
+   "fg": "#B6B7BF",
+   "bg": "#2F3349",
+   "r": 6.22,
+   "pass": true
+  },
+  {
+   "k": "Nav : accent (Modules)",
+   "fg": "#90C0BC",
+   "bg": "#2F3349",
+   "r": 6.18,
+   "pass": true
+  },
+  {
+   "k": "Nav : titre carte société",
+   "fg": "#FFFFFF",
+   "bg": "#393D52",
+   "r": 10.7,
+   "pass": true
+  }
+ ],
+ "tealDark": [
+  {
+   "k": "Texte / canevas",
+   "fg": "#E1DEF5",
+   "bg": "#25293C",
+   "r": 10.93,
+   "pass": true
+  },
+  {
+   "k": "Texte / panneau",
+   "fg": "#E1DEF5",
+   "bg": "#2F3349",
+   "r": 9.45,
+   "pass": true
+  },
+  {
+   "k": "Texte / creux (inset)",
+   "fg": "#E1DEF5",
+   "bg": "#202334",
+   "r": 11.82,
+   "pass": true
+  },
+  {
+   "k": "Titre / canevas",
+   "fg": "#FFFFFF",
+   "bg": "#25293C",
+   "r": 14.37,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / panneau",
+   "fg": "#AFAEC5",
+   "bg": "#2F3349",
+   "r": 5.73,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / canevas",
+   "fg": "#AFAEC5",
+   "bg": "#25293C",
+   "r": 6.63,
+   "pass": true
+  },
+  {
+   "k": "Secondaire / creux",
+   "fg": "#AFAEC5",
+   "bg": "#202334",
+   "r": 7.17,
+   "pass": true
+  },
+  {
+   "k": "Primaire (lien, bouton) / panneau",
+   "fg": "#65A7A2",
+   "bg": "#2F3349",
+   "r": 4.5,
+   "pass": true
+  },
+  {
+   "k": "Primaire / canevas",
+   "fg": "#65A7A2",
+   "bg": "#25293C",
+   "r": 5.2,
+   "pass": true
+  },
+  {
+   "k": "Texte sur primaire",
+   "fg": "#1B1830",
+   "bg": "#65A7A2",
+   "r": 6.23,
+   "pass": true
+  },
+  {
+   "k": "Primaire / teinte marque",
+   "fg": "#8ABCB8",
+   "bg": "#384657",
+   "r": 4.57,
+   "pass": true
+  },
+  {
+   "k": "Texte / teinte marque",
+   "fg": "#E1DEF5",
+   "bg": "#384657",
+   "r": 7.32,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé",
+   "fg": "#D3D5D6",
+   "bg": "#0C151C",
+   "r": 12.51,
+   "pass": true
+  },
+  {
+   "k": "Rail : libellé / survol actif",
+   "fg": "#D3D5D6",
+   "bg": "#242C33",
+   "r": 9.61,
+   "pass": true
+  },
+  {
+   "k": "Rail : actif (blanc) / actif",
+   "fg": "#FFFFFF",
+   "bg": "#242C33",
+   "r": 14.16,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire",
+   "fg": "#999DA0",
+   "bg": "#0C151C",
+   "r": 6.74,
+   "pass": true
+  },
+  {
+   "k": "Rail : secondaire / carte société",
+   "fg": "#999DA0",
+   "bg": "#1D252C",
+   "r": 5.68,
+   "pass": true
+  },
+  {
+   "k": "Rail : accent (Modules)",
+   "fg": "#65A7A2",
+   "bg": "#0C151C",
+   "r": 6.67,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : chiffres",
+   "fg": "#FFFFFF",
+   "bg": "#0C151C",
+   "r": 18.43,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : libellés",
+   "fg": "#A8ABAD",
+   "bg": "#0C151C",
+   "r": 7.98,
+   "pass": true
+  },
+  {
+   "k": "Bandeau : « en direct »",
+   "fg": "#42CE80",
+   "bg": "#0C151C",
+   "r": 9.1,
+   "pass": true
+  },
+  {
+   "k": "Succès / panneau",
+   "fg": "#42CE80",
+   "bg": "#2F3349",
+   "r": 6.14,
+   "pass": true
+  },
+  {
+   "k": "Succès / sa teinte",
+   "fg": "#42CE80",
+   "bg": "#324C52",
+   "r": 4.53,
+   "pass": true
+  },
+  {
+   "k": "Info / panneau",
+   "fg": "#33C8DA",
+   "bg": "#2F3349",
+   "r": 6.16,
+   "pass": true
+  },
+  {
+   "k": "Info / sa teinte",
+   "fg": "#33C8DA",
+   "bg": "#304B60",
+   "r": 4.53,
+   "pass": true
+  },
+  {
+   "k": "Alerte / panneau",
+   "fg": "#FF9F43",
+   "bg": "#2F3349",
+   "r": 6.09,
+   "pass": true
+  },
+  {
+   "k": "Alerte / sa teinte",
+   "fg": "#FF9F43",
+   "bg": "#504448",
+   "r": 4.55,
+   "pass": true
+  },
+  {
+   "k": "Erreur / panneau",
+   "fg": "#FF9B9E",
+   "bg": "#2F3349",
+   "r": 6.17,
+   "pass": true
+  },
+  {
+   "k": "Erreur / sa teinte",
+   "fg": "#FF9B9E",
+   "bg": "#504457",
+   "r": 4.53,
+   "pass": true
+  },
+  {
+   "k": "Pastille notifications",
+   "fg": "#1B1830",
+   "bg": "#FF9B9E",
+   "r": 8.55,
+   "pass": true
+  },
+  {
+   "k": "Étiquette (tag) / creux",
+   "fg": "#E1DEF5",
+   "bg": "#202334",
+   "r": 11.82,
+   "pass": true
+  },
+  {
+   "k": "Filtre actif",
+   "fg": "#25293C",
+   "bg": "#FFFFFF",
+   "r": 14.37,
+   "pass": true
+  },
+  {
+   "k": "Encart offre : texte secondaire",
+   "fg": "#E1DEF5",
+   "bg": "#384657",
+   "r": 7.32,
+   "pass": true
+  },
+  {
+   "k": "Nav sombre : libellé",
+   "fg": "#DEDEE2",
+   "bg": "#2F3349",
+   "r": 9.26,
+   "pass": true
+  },
+  {
+   "k": "Nav : libellé / survol",
+   "fg": "#DEDEE2",
+   "bg": "#3B3F54",
+   "r": 7.73,
+   "pass": true
+  },
+  {
+   "k": "Nav : actif",
+   "fg": "#FFFFFF",
+   "bg": "#44475B",
+   "r": 9.14,
+   "pass": true
+  },
+  {
+   "k": "Nav : secondaire",
+   "fg": "#B6B7BF",
+   "bg": "#2F3349",
+   "r": 6.22,
+   "pass": true
+  },
+  {
+   "k": "Nav : accent (Modules)",
+   "fg": "#90C0BC",
+   "bg": "#2F3349",
+   "r": 6.18,
+   "pass": true
+  },
+  {
+   "k": "Nav : titre carte société",
+   "fg": "#FFFFFF",
+   "bg": "#393D52",
+   "r": 10.7,
+   "pass": true
+  }
+ ],
+ "tokens": {
+  "L": {
+   "mode": "light",
+   "navMode": "dark",
+   "brand": "#5D50E6",
+   "primary": "#5D50E6",
+   "primaryHover": "#5045C6",
+   "onPrimary": "#FFFFFF",
+   "canvas": "#F3F2F7",
+   "panel": "#FFFFFF",
+   "inset": "#EAE9EF",
+   "text": "#2F2B3D",
+   "strong": "#1B1830",
+   "line": "#E6E6E8",
+   "lineSoft": "#F0F0F1",
+   "rail": "#191634",
+   "onRail": "#FFFFFF",
+   "railActive": "#302D48",
+   "railHover": "#272440",
+   "railLine": "#393750",
+   "railCard": "#292642",
+   "success": "#177340",
+   "info": "#00707D",
+   "warning": "#8F5926",
+   "error": "#B8373A",
+   "muted": "#696772",
+   "railText": "#D6D5DA",
+   "railMuted": "#9E9DAA",
+   "railAccent": "#9B93F0",
+   "brandTint": "#F4F3FD",
+   "brandTintLine": "#DFDCFA",
+   "primaryOnTint": "#5D50E6",
+   "bandMuted": "#ACABB6",
+   "successTint": "#E8F1EC",
+   "infoTint": "#E6F1F2",
+   "warningTint": "#F4EEE9",
+   "errorTint": "#F8EBEB",
+   "onError": "#FFFFFF",
+   "live": "#42CE80",
+   "idBlue": "#2F5FD0",
+   "idGreen": "#177340",
+   "idViolet": "#5D50E6",
+   "idTeal": "#00707D",
+   "idAmber": "#8F5926",
+   "nav": "#2F3349",
+   "navText": "#DEDEE2",
+   "navStrong": "#FFFFFF",
+   "navLine": "#484B5F",
+   "navHover": "#3B3F54",
+   "navActive": "#44475B",
+   "navActiveText": "#FFFFFF",
+   "navCard": "#393D52",
+   "navAccent": "#B7B1F4",
+   "navOnAccent": "#1B1830",
+   "navDot": "#FFFFFF",
+   "navMuted": "#B6B7BF",
+   "navFocus": "#B7B1F4"
+  },
+  "LN": {
+   "mode": "light",
+   "navMode": "light",
+   "brand": "#5D50E6",
+   "primary": "#5D50E6",
+   "primaryHover": "#5045C6",
+   "onPrimary": "#FFFFFF",
+   "canvas": "#F3F2F7",
+   "panel": "#FFFFFF",
+   "inset": "#EAE9EF",
+   "text": "#2F2B3D",
+   "strong": "#1B1830",
+   "line": "#E6E6E8",
+   "lineSoft": "#F0F0F1",
+   "rail": "#191634",
+   "onRail": "#FFFFFF",
+   "railActive": "#302D48",
+   "railHover": "#272440",
+   "railLine": "#393750",
+   "railCard": "#292642",
+   "success": "#177340",
+   "info": "#00707D",
+   "warning": "#8F5926",
+   "error": "#B8373A",
+   "muted": "#696772",
+   "railText": "#D6D5DA",
+   "railMuted": "#9E9DAA",
+   "railAccent": "#9B93F0",
+   "brandTint": "#F4F3FD",
+   "brandTintLine": "#DFDCFA",
+   "primaryOnTint": "#5D50E6",
+   "bandMuted": "#ACABB6",
+   "successTint": "#E8F1EC",
+   "infoTint": "#E6F1F2",
+   "warningTint": "#F4EEE9",
+   "errorTint": "#F8EBEB",
+   "onError": "#FFFFFF",
+   "live": "#42CE80",
+   "idBlue": "#2F5FD0",
+   "idGreen": "#177340",
+   "idViolet": "#5D50E6",
+   "idTeal": "#00707D",
+   "idAmber": "#8F5926",
+   "nav": "#FFFFFF",
+   "navText": "#2F2B3D",
+   "navStrong": "#1B1830",
+   "navMuted": "#696772",
+   "navLine": "#E6E6E8",
+   "navHover": "#EAE9EF",
+   "navActive": "#EFEEFD",
+   "navActiveText": "#5D50E6",
+   "navCard": "#EAE9EF",
+   "navAccent": "#5D50E6",
+   "navOnAccent": "#FFFFFF",
+   "navDot": "#5D50E6",
+   "navFocus": "#5D50E6"
+  },
+  "D": {
+   "mode": "dark",
+   "navMode": "dark",
+   "brand": "#5D50E6",
+   "primary": "#9B93F0",
+   "primaryHover": "#A7A0F2",
+   "onPrimary": "#1B1830",
+   "canvas": "#25293C",
+   "panel": "#2F3349",
+   "inset": "#202334",
+   "text": "#E1DEF5",
+   "strong": "#FFFFFF",
+   "line": "#484B61",
+   "lineSoft": "#3F4258",
+   "rail": "#131126",
+   "onRail": "#FFFFFF",
+   "railActive": "#2B293C",
+   "railHover": "#211F33",
+   "railLine": "#343244",
+   "railCard": "#242235",
+   "success": "#42CE80",
+   "info": "#33C8DA",
+   "warning": "#FF9F43",
+   "error": "#FF9B9E",
+   "muted": "#AFAEC5",
+   "railText": "#D5D4D8",
+   "railMuted": "#9C9BA4",
+   "railAccent": "#9B93F0",
+   "brandTint": "#404264",
+   "brandTintLine": "#52527E",
+   "primaryOnTint": "#B3ADF4",
+   "bandMuted": "#AAA9B1",
+   "successTint": "#324C52",
+   "infoTint": "#304B60",
+   "warningTint": "#504448",
+   "errorTint": "#504457",
+   "onError": "#1B1830",
+   "live": "#42CE80",
+   "idBlue": "#8AB4FF",
+   "idGreen": "#42CE80",
+   "idViolet": "#9B93F0",
+   "idTeal": "#33C8DA",
+   "idAmber": "#FF9F43",
+   "nav": "#2F3349",
+   "navText": "#DEDEE2",
+   "navStrong": "#FFFFFF",
+   "navLine": "#484B5F",
+   "navHover": "#3B3F54",
+   "navActive": "#44475B",
+   "navActiveText": "#FFFFFF",
+   "navCard": "#393D52",
+   "navAccent": "#B7B1F4",
+   "navOnAccent": "#1B1830",
+   "navDot": "#FFFFFF",
+   "navMuted": "#B6B7BF",
+   "navFocus": "#B7B1F4"
+  },
+  "LT": {
+   "mode": "light",
+   "navMode": "dark",
+   "brand": "#0F766E",
+   "primary": "#0F766E",
+   "primaryHover": "#0D655F",
+   "onPrimary": "#FFFFFF",
+   "canvas": "#F3F2F7",
+   "panel": "#FFFFFF",
+   "inset": "#EAE9EF",
+   "text": "#2F2B3D",
+   "strong": "#1B1830",
+   "line": "#E6E6E8",
+   "lineSoft": "#F0F0F1",
+   "rail": "#0E1C23",
+   "onRail": "#FFFFFF",
+   "railActive": "#263339",
+   "railHover": "#1C2A30",
+   "railLine": "#303C42",
+   "railCard": "#1F2C32",
+   "success": "#177340",
+   "info": "#00707D",
+   "warning": "#8F5926",
+   "error": "#B8373A",
+   "muted": "#696772",
+   "railText": "#D4D6D7",
+   "railMuted": "#9AA0A3",
+   "railAccent": "#65A7A2",
+   "brandTint": "#EEF5F5",
+   "brandTintLine": "#CFE4E2",
+   "primaryOnTint": "#0F766E",
+   "bandMuted": "#A8ADB0",
+   "successTint": "#E8F1EC",
+   "infoTint": "#E6F1F2",
+   "warningTint": "#F4EEE9",
+   "errorTint": "#F8EBEB",
+   "onError": "#FFFFFF",
+   "live": "#42CE80",
+   "idBlue": "#2F5FD0",
+   "idGreen": "#177340",
+   "idViolet": "#0F766E",
+   "idTeal": "#00707D",
+   "idAmber": "#8F5926",
+   "nav": "#2F3349",
+   "navText": "#DEDEE2",
+   "navStrong": "#FFFFFF",
+   "navLine": "#484B5F",
+   "navHover": "#3B3F54",
+   "navActive": "#44475B",
+   "navActiveText": "#FFFFFF",
+   "navCard": "#393D52",
+   "navAccent": "#90C0BC",
+   "navOnAccent": "#1B1830",
+   "navDot": "#FFFFFF",
+   "navMuted": "#B6B7BF",
+   "navFocus": "#90C0BC"
+  },
+  "DT": {
+   "mode": "dark",
+   "navMode": "dark",
+   "brand": "#0F766E",
+   "primary": "#65A7A2",
+   "primaryHover": "#77B2AD",
+   "onPrimary": "#1B1830",
+   "canvas": "#25293C",
+   "panel": "#2F3349",
+   "inset": "#202334",
+   "text": "#E1DEF5",
+   "strong": "#FFFFFF",
+   "line": "#484B61",
+   "lineSoft": "#3F4258",
+   "rail": "#0C151C",
+   "onRail": "#FFFFFF",
+   "railActive": "#242C33",
+   "railHover": "#1B232A",
+   "railLine": "#2E363C",
+   "railCard": "#1D252C",
+   "success": "#42CE80",
+   "info": "#33C8DA",
+   "warning": "#FF9F43",
+   "error": "#FF9B9E",
+   "muted": "#AFAEC5",
+   "railText": "#D3D5D6",
+   "railMuted": "#999DA0",
+   "railAccent": "#65A7A2",
+   "brandTint": "#384657",
+   "brandTintLine": "#405865",
+   "primaryOnTint": "#8ABCB8",
+   "bandMuted": "#A8ABAD",
+   "successTint": "#324C52",
+   "infoTint": "#304B60",
+   "warningTint": "#504448",
+   "errorTint": "#504457",
+   "onError": "#1B1830",
+   "live": "#42CE80",
+   "idBlue": "#8AB4FF",
+   "idGreen": "#42CE80",
+   "idViolet": "#65A7A2",
+   "idTeal": "#33C8DA",
+   "idAmber": "#FF9F43",
+   "nav": "#2F3349",
+   "navText": "#DEDEE2",
+   "navStrong": "#FFFFFF",
+   "navLine": "#484B5F",
+   "navHover": "#3B3F54",
+   "navActive": "#44475B",
+   "navActiveText": "#FFFFFF",
+   "navCard": "#393D52",
+   "navAccent": "#90C0BC",
+   "navOnAccent": "#1B1830",
+   "navDot": "#FFFFFF",
+   "navMuted": "#B6B7BF",
+   "navFocus": "#90C0BC"
+  }
+ }
+}
