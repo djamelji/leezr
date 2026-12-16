@@ -82,7 +82,7 @@ const selectedJobdomain = defineModel('selectedJobdomain', { type: String })
 .lzr-step-lead {
   max-inline-size: 60ch;
   margin-block-end: 24px;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgb(var(--v-theme-muted));
 }
 
 .lzr-choices {
@@ -145,7 +145,7 @@ const selectedJobdomain = defineModel('selectedJobdomain', { type: String })
 .lzr-choice__title { font-weight: 500; }
 
 .lzr-choice__desc {
-  color: rgba(var(--v-theme-on-surface), 0.76);
+  color: rgb(var(--v-theme-muted));
   font-size: 0.875rem;
 }
 </style>

@@ -1403,8 +1403,8 @@ const dossier = computed(() => {
   --lzr-on-ink-2: rgba(var(--v-theme-on-contrast), 0.76);
   --lzr-paper: rgb(var(--v-theme-surface));
   --lzr-text: rgb(var(--v-theme-on-surface));
-  --lzr-text-2: rgba(var(--v-theme-on-surface), 0.7);
-  --lzr-text-3: rgba(var(--v-theme-on-surface), 0.66);
+  --lzr-text-2: rgb(var(--v-theme-muted)); // R2.1 : opaque secondary ink
+  --lzr-text-3: rgb(var(--v-theme-muted));
   --lzr-rule: rgba(var(--v-theme-on-surface), 0.1);
   --lzr-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
@@ -1644,7 +1644,7 @@ const dossier = computed(() => {
   align-items: center;
   justify-content: space-between;
   padding: 24px 48px 0;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgb(var(--v-theme-muted));
   font-size: 0.875rem;
   gap: 16px;
 
@@ -1726,7 +1726,7 @@ const dossier = computed(() => {
 
   .lzr-route__label {
     max-inline-size: 13ch;
-    color: rgba(var(--v-theme-on-surface), 0.62);
+    color: rgb(var(--v-theme-muted));
     font-size: 0.8125rem;
     line-height: 1.3;
     padding-inline-end: 8px;
@@ -1758,12 +1758,12 @@ const dossier = computed(() => {
   margin-block: 36px;
 }
 
-.lzr-lookup__title { margin-block-end: 4px; font-size: 1.125rem; font-weight: 600; }
+.lzr-lookup__title { margin-block-end: 4px; font-size: var(--lz-type-component-size); font-weight: 600; }
 
 .lzr-lookup__intro {
   max-inline-size: 62ch;
   margin-block-end: 16px;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgb(var(--v-theme-muted));
   font-size: 0.875rem;
 }
 
@@ -1771,7 +1771,7 @@ const dossier = computed(() => {
   display: flex;
   align-items: baseline;
   margin: 12px 0 0;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgb(var(--v-theme-muted));
   font-size: 0.875rem;
   gap: 10px;
 
@@ -1823,7 +1823,7 @@ const dossier = computed(() => {
   .lzr-route__now {
     display: block;
     margin: 12px 0 0;
-    color: rgba(var(--v-theme-on-surface), 0.7);
+    color: rgb(var(--v-theme-muted));
     font-size: 0.8125rem;
   }
 
@@ -1839,7 +1839,7 @@ const dossier = computed(() => {
   }
 
   .lzr-strip__name { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-  .lzr-strip__offer { margin-inline-start: auto; color: rgba(var(--v-theme-on-surface), 0.7); white-space: nowrap; }
+  .lzr-strip__offer { margin-inline-start: auto; color: rgb(var(--v-theme-muted)); white-space: nowrap; }
 }
 
 // ADR-962.7 (H2) — on a phone the next step stays in reach at the bottom of long screens (« prepared » : 4 500 px)
@@ -1869,7 +1869,7 @@ const dossier = computed(() => {
 
   h4.text-h4 + p.text-body-1 {
     max-inline-size: 62ch;
-    color: rgba(var(--v-theme-on-surface), 0.7) !important;
+    color: rgb(var(--v-theme-muted)) !important;
   }
 
   .v-card {

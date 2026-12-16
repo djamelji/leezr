@@ -123,9 +123,14 @@ const props = defineProps({
 .lz-hero--workspace {
   color: #fff;
   /* R2.1 : no halo, no coloured glow (the band is redesigned in R2.3) */
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, color-mix(in srgb, rgb(var(--v-theme-primary)) 62%, #0b1530) 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, color-mix(in srgb, rgb(var(--v-theme-primary)) 62%, rgb(var(--v-theme-contrast))) 100%);
 }
-.lz-hero--workspace .lz-hero__subtitle { color: rgba(255, 255, 255, .82); }
+/* R2.1 minimal contrast fix (the band itself is R2.3) : the dark-mode primary is a light violet (white on it 2.7:1) ;
+   the band starts from the brand deepened by the palette's ink, so white reads (>= 4.5:1) along the whole gradient */
+.v-theme--dark .lz-hero--workspace {
+  background: linear-gradient(135deg, color-mix(in srgb, rgb(var(--v-theme-primary)) 45%, rgb(var(--v-theme-contrast))) 0%, rgb(var(--v-theme-contrast)) 100%);
+}
+.lz-hero--workspace .lz-hero__subtitle { color: #fff; /* R2.1 : the band's ink, no opacity */ }
 .lz-hero__aside { display: flex; flex-direction: column; align-items: center; gap: 1rem; flex: 0 0 auto; }
 .lz-ring__value { font-size: 1.625rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; line-height: 1; }
 .lz-ring__label { font-size: .75rem; color: rgba(255, 255, 255, .8); margin-block-start: .25rem; max-inline-size: 90px; }

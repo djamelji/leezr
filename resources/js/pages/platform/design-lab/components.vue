@@ -383,7 +383,7 @@ const confirm = ref(false)
 </template>
 
 <style scoped>
-.lz-h { font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(var(--v-theme-on-surface), .55); margin-block-end: .75rem; }
+.lz-h { font-size: .8125rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgb(var(--v-theme-muted)); margin-block-end: .75rem; }
 .lz-tight { letter-spacing: -.03em; }
 .lz-drawer-mock { overflow: hidden; }
 .lz-drawer-mock__head { display: flex; align-items: flex-start; justify-content: space-between; padding: 1.25rem 1.25rem 1rem; }

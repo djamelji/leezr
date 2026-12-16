@@ -141,6 +141,30 @@ test('R2.1 : the PHP policy BASE canvas mirrors palette.js', async () => {
   const fs = await import('node:fs')
   const php = fs.readFileSync(new URL('../../app/Core/Theme/ThemePalettePolicy.php', import.meta.url), 'utf8')
 
-  assert.match(php, /'light' => \['background' => '#F3F2F7', 'surface' => '#FFFFFF'\]/)
-  assert.match(php, /'dark' => \['background' => '#25293C', 'surface' => '#2F3349'\]/)
+  assert.match(php, /'light' => \['background' => '#F3F2F7', 'surface' => '#FFFFFF', 'text' => '#2F2B3D'\]/)
+  assert.match(php, /'dark' => \['background' => '#25293C', 'surface' => '#2F3349', 'text' => '#E1DEF5'\]/)
+})
+
+test('R2.1 : the derived tokens and checks match the shared fixture (PHP ThemePalettePolicy reads the same file)', async () => {
+  const fs = await import('node:fs')
+  const fixture = JSON.parse(fs.readFileSync(new URL('../fixtures/theme-derived-tokens.json', import.meta.url), 'utf8'))
+
+  assert.ok(fixture.cases.length >= 6)
+  for (const c of fixture.cases) {
+    const p = buildPalette(c.mode, c.brand, c.overrides)
+    const checks = Object.fromEntries(paletteChecks(p).filter(r => r.key in c.checks).map(r => [r.key, r.ratio]))
+
+    assert.deepEqual(Object.fromEntries(Object.keys(c.tokens).map(k => [k, p[k]])), c.tokens, `${c.case} ${c.mode}`)
+    assert.deepEqual(checks, c.checks, `${c.case} ${c.mode}`)
+  }
+})
+
+test('R2.1 : the hover of a filled status keeps its label readable (darken-1 moves away from the content colour)', () => {
+  for (const brand of ['#5D50E6', '#FFC107'])
+    for (const mode of ['light', 'dark']) {
+      const p = buildPalette(mode, brand)
+
+      for (const k of ['success', 'info', 'warning', 'error'])
+        assert.ok(contrast(p[`on-${k}`], p[`${k}-darken-1`]) >= contrast(p[`on-${k}`], p[k]), `${mode} ${k}`)
+    }
 })

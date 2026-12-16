@@ -320,8 +320,8 @@ const chartOptions = computed(() => {
 .app-kpi--accent .app-kpi__label, .app-kpi--accent .app-kpi__muted { color: rgba(255, 255, 255, .84); }
 .app-kpi__value { white-space: nowrap; font-size: var(--lz-type-kpi-size); font-variant-numeric: tabular-nums; color: rgb(var(--v-theme-on-surface)); }
 .app-kpi--accent .app-kpi__value { color: #fff; }
-.app-kpi--micro .app-kpi__value, .app-kpi--compact .app-kpi__value { font-size: 1.5rem; }
-.app-kpi--wide .app-kpi__value { font-size: 2.25rem; }
+.app-kpi--micro .app-kpi__value, .app-kpi--compact .app-kpi__value { font-size: var(--lz-type-banner-size); } /* R2.1 : compact tiles on the banner step (28 / 24) */
+.app-kpi--wide .app-kpi__value { font-size: var(--lz-type-kpi-size); }
 .app-kpi--expanded .app-kpi__value { font-size: var(--lz-type-kpi-size); }
 .app-kpi__delta { font-size: .8125rem; font-weight: 600; display: flex; align-items: center; gap: .25rem; margin-block-start: .25rem; white-space: nowrap; }
 .app-kpi__muted { font-size: .8125rem; font-weight: 400; color: rgb(var(--v-theme-muted)); }

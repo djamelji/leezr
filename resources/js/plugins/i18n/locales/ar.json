@@ -1227,9 +1227,25 @@
     }
   },
   "platformSettings": {
-    "tabs": {
-      "notifications": "مواضيع الإشعارات",
-      "featureFlags": "ميزات تجريبية"
+    "theme": {
+      "palettes": {
+        "checks": {
+          "text-background": "النص على الخلفية",
+          "text-surface": "النص على الأسطح",
+          "primary-surface": "اللون الرئيسي على الأسطح",
+          "on-primary": "نص الأزرار الرئيسية",
+          "on-contrast": "نص اللوحة المتباينة",
+          "muted-surface": "النص الثانوي على الأسطح",
+          "muted-background": "النص الثانوي على الخلفية",
+          "muted-inset": "النص الثانوي على المناطق الغائرة",
+          "text-inset": "النص على المناطق الغائرة",
+          "primary-tint": "اللون الرئيسي على درجته الفاتحة",
+          "success-surface": "نجاح (نص، 4.5 : 1)",
+          "info-surface": "معلومة (نص، 4.5 : 1)",
+          "warning-surface": "تحذير (نص، 4.5 : 1)",
+          "error-surface": "خطأ (نص، 4.5 : 1)"
+        }
+      }
     }
   },
   "companyStorage": {

@@ -726,14 +726,14 @@ const chip = (state, map) => map[state]
 .lz-row { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem; padding: .875rem 1.125rem; border-bottom: 1px solid rgba(var(--v-border-color), .08); transition: background-color .6s; }
 .lz-row--flash { background: rgba(var(--v-theme-primary), .07); }
 .lz-mini { display: grid; grid-template-columns: minmax(84px, 1.4fr) repeat(7, minmax(26px, 1fr)) minmax(48px, .8fr); gap: .25rem; align-items: center; }
-.lz-mini__h { font-size: .6875rem; text-align: center; color: rgba(var(--v-theme-on-surface), .55); }
+.lz-mini__h { font-size: .6875rem; text-align: center; color: rgb(var(--v-theme-muted)); }
 .lz-mini__n { font-size: .8125rem; display: flex; align-items: center; }
-.lz-mini__c { text-align: center; font-size: .75rem; font-weight: 700; border-radius: 6px; padding: .2rem 0; background: rgba(var(--v-theme-on-surface), .05); color: rgba(var(--v-theme-on-surface), .45); transition: background-color .4s; }
+.lz-mini__c { text-align: center; font-size: .75rem; font-weight: 700; border-radius: 6px; padding: .2rem 0; background: rgba(var(--v-theme-on-surface), .05); color: rgb(var(--v-theme-muted)); transition: background-color .4s; }
 .lz-mini__c--info { background: rgba(var(--v-theme-info), .18); color: rgb(var(--v-theme-info)); }
 .lz-mini__c--success { background: rgba(var(--v-theme-success), .18); color: rgb(var(--v-theme-success)); }
 .lz-mini__c--error { background: rgba(var(--v-theme-error), .16); color: rgb(var(--v-theme-error)); }
 .lz-mini__t { text-align: end; font-size: .8125rem; }
-.lz-day { inline-size: 26px; block-size: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: .75rem; color: rgba(var(--v-theme-on-surface), .6); }
+.lz-day { inline-size: 26px; block-size: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: .75rem; color: rgb(var(--v-theme-muted)); }
 .lz-day--pending { outline: 1px dashed rgb(var(--v-theme-warning)); color: rgb(var(--v-theme-warning)); }
 .lz-day--on { background: rgb(var(--v-theme-warning)); color: #fff; }
 .min-w-0 { min-width: 0; }

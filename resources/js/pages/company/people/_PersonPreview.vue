@@ -367,15 +367,15 @@ const actions = computed(() => {
 .lz-preview__chip { background: rgba(255, 255, 255, .16) !important; color: #fff !important; }
 .lz-dot { display: inline-block; inline-size: 8px; block-size: 8px; border-radius: 50%; }
 .lz-preview__body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.25rem 1.5rem 1.5rem; display: flex; flex-direction: column; gap: 1.375rem; }
-.lz-h { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(var(--v-theme-on-surface), .55); margin-block-end: .625rem; }
+.lz-h { font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgb(var(--v-theme-muted)); margin-block-end: .625rem; }
 .lz-kv { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; align-items: baseline; font-size: .875rem; }
-.lz-kv > span { color: rgba(var(--v-theme-on-surface), .6); }
+.lz-kv > span { color: rgb(var(--v-theme-muted)); }
 .lz-kv > strong { justify-self: end; font-weight: 500; text-align: end; min-inline-size: 0; overflow-wrap: anywhere; }
 .lz-next { display: flex; align-items: center; gap: .75rem; padding: .75rem .875rem; border-radius: 12px; color: rgb(var(--v-theme-warning)); background: rgba(var(--v-theme-warning), .1); }
 .lz-next .font-weight-medium { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
 .lz-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; font-size: .875rem; }
 .lz-steps li { display: flex; align-items: center; gap: .5rem; }
-.lz-steps li:not(.lz-steps--done) { color: rgba(var(--v-theme-on-surface), .75); }
+.lz-steps li:not(.lz-steps--done) { color: rgb(var(--v-theme-muted)); }
 .lz-preview__actions { flex: 0 0 auto; display: grid; gap: .625rem; padding: .875rem 1.5rem 1rem; border-block-start: 1px solid rgba(var(--v-border-color), .12); background: rgb(var(--v-theme-surface)); }
 .lz-preview__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .5rem; }
 @media (max-height: 760px) { .lz-preview__hero { padding-block: 1.25rem 1rem; } .lz-preview__avatar { inline-size: 52px; block-size: 52px; font-size: 1.125rem; } }

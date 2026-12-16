@@ -325,7 +325,7 @@ const isEmptyDay = iso => { const a = agg(iso)
   font-weight: 600;
   text-align: center;
   text-transform: capitalize;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgb(var(--v-theme-muted));
 }
 
 .month-day {

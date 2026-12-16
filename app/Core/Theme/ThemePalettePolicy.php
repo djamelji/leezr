@@ -20,10 +20,15 @@ final class ThemePalettePolicy
 
     private const INK = '#1B1830';
 
-    /** Mirror of BASE in palette.js : the generated canvas and panel of each mode. */
+    public const LEEZR_BRAND = '#5D50E6';
+
+    /** R2.1 : the contrast checks of the derived tokens (paletteChecks in palette.js), enforced on save. */
+    public const DERIVED_CHECKS = ['muted-surface', 'muted-background', 'muted-inset', 'text-inset', 'primary-tint'];
+
+    /** Mirror of BASE in palette.js : the generated canvas, panel and text of each mode. */
     private const BASE = [
-        'light' => ['background' => '#F3F2F7', 'surface' => '#FFFFFF'], // R2.1 LEEZR ONE canvas
-        'dark' => ['background' => '#25293C', 'surface' => '#2F3349'],
+        'light' => ['background' => '#F3F2F7', 'surface' => '#FFFFFF', 'text' => '#2F2B3D'], // R2.1 LEEZR ONE canvas
+        'dark' => ['background' => '#25293C', 'surface' => '#2F3349', 'text' => '#E1DEF5'],
     ];
 
     /**
@@ -55,6 +60,131 @@ final class ThemePalettePolicy
         }
 
         return $out;
+    }
+
+    /**
+     * R2.1 : mirror of derivedTokens() in palette.js — the tokens LEEZR ONE derives from the canvas, the panel, the
+     * text and the primary of a mode (overrides included). Same formulas, same rounding (tests/fixtures/theme-derived-tokens.json).
+     *
+     * @param  array<string, string>  $overrides  cleaned overrides of the mode
+     * @return array{inset: string, line: string, muted: string, brand-tint: string, primary-on-tint: string}
+     */
+    public static function derivedTokens(string $mode, string $brand, array $overrides = []): array
+    {
+        $dark = $mode === 'dark';
+        $base = self::BASE[$dark ? 'dark' : 'light'];
+        $background = strtoupper($overrides['background'] ?? $base['background']);
+        $surface = strtoupper($overrides['surface'] ?? $base['surface']);
+        $text = strtoupper($overrides['text'] ?? $base['text']);
+        $brand = preg_match('/^#[0-9A-Fa-f]{6}$/', $brand) ? strtoupper($brand) : self::LEEZR_BRAND;
+        $primary = strtoupper($overrides['primary'] ?? self::readablePrimary($brand, $surface, $background));
+
+        $inset = $dark ? self::mix($background, '#000000', 0.14) : self::mix($background, $text, 0.045);
+        $line = self::mix($surface, $text, $dark ? 0.14 : 0.12);
+        $muted = self::ensureContrast(self::mix($text, $surface, $dark ? 0.28 : 0.3), $dark ? $surface : $inset, 4.5);
+        $brandTint = self::mix($surface, $primary, $dark ? 0.16 : 0.07);
+
+        return [
+            'inset' => $inset,
+            'line' => $line,
+            'muted' => $muted,
+            'brand-tint' => $brandTint,
+            'primary-on-tint' => self::ensureContrast($primary, $brandTint, 4.5),
+        ];
+    }
+
+    /**
+     * R2.1 : the five derived checks of a mode (paletteChecks in palette.js), ratio rounded like the settings screen.
+     *
+     * @return array<string, float>
+     */
+    public static function derivedChecks(string $mode, string $brand, array $overrides = []): array
+    {
+        $base = self::BASE[$mode === 'dark' ? 'dark' : 'light'];
+        $background = $overrides['background'] ?? $base['background'];
+        $surface = $overrides['surface'] ?? $base['surface'];
+        $text = $overrides['text'] ?? $base['text'];
+        $d = self::derivedTokens($mode, $brand, $overrides);
+
+        return [
+            'muted-surface' => self::roundedContrast($d['muted'], $surface),
+            'muted-background' => self::roundedContrast($d['muted'], $background),
+            'muted-inset' => self::roundedContrast($d['muted'], $d['inset']),
+            'text-inset' => self::roundedContrast($text, $d['inset']),
+            'primary-tint' => self::roundedContrast($d['primary-on-tint'], $d['brand-tint']),
+        ];
+    }
+
+    /**
+     * R2.1 : the derived checks an override set breaks : ["light.muted-inset" => 4.12, …] (empty = compliant). Only a
+     * mode with overrides can fail — the generated palette is compliant by construction.
+     *
+     * @param  array<string, array<string, string>>  $palettes  cleaned overrides (ThemePayload::cleanPalettes)
+     * @return array<string, float>
+     */
+    public static function derivedViolations(string $brand, array $palettes): array
+    {
+        $out = [];
+        foreach (array_keys(self::BASE) as $mode) {
+            if (empty($palettes[$mode])) {
+                continue;
+            }
+            foreach (self::derivedChecks($mode, $brand, $palettes[$mode]) as $key => $ratio) {
+                if ($ratio < self::STATUS_MIN) {
+                    $out["{$mode}.{$key}"] = $ratio;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** Mirror of readablePrimary() in palette.js. */
+    public static function readablePrimary(string $color, string $surface, string $background): string
+    {
+        $chosen = strtoupper($color);
+        if (self::roundedPrimaryContrast($chosen, $surface, $background) >= self::STATUS_MIN) {
+            return $chosen;
+        }
+        $towards = self::luminance($surface) < 0.5 ? '#FFFFFF' : '#000000';
+        for ($t = 0.02; $t <= 1; $t += 0.02) {
+            $c = self::mix($color, $towards, $t);
+            if (self::roundedPrimaryContrast($c, $surface, $background) >= self::STATUS_MIN) {
+                return $c;
+            }
+        }
+
+        return $towards;
+    }
+
+    /** Mirror of ensureContrast() in palette.js : the nearest nuance of $color reaching $ratio against $against. */
+    public static function ensureContrast(string $color, string $against, float $ratio = 4.5): string
+    {
+        if (self::roundedContrast($color, $against) >= $ratio) {
+            return strtoupper($color);
+        }
+        $towards = self::luminance($against) < 0.5 ? '#FFFFFF' : '#000000';
+        for ($t = 0.04; $t <= 1; $t += 0.04) {
+            $c = self::mix($color, $towards, $t);
+            if (self::roundedContrast($c, $against) >= $ratio) {
+                return $c;
+            }
+        }
+
+        return $towards;
+    }
+
+    /** contrast() of palette.js : rounded to the hundredth like Math.round(x * 100) / 100. */
+    public static function roundedContrast(string $a, string $b): float
+    {
+        return floor(self::contrast($a, $b) * 100 + 0.5) / 100;
+    }
+
+    private static function roundedPrimaryContrast(string $color, string $surface, string $background): float
+    {
+        $onFill = max(self::roundedContrast('#FFFFFF', $color), self::roundedContrast(self::INK, $color));
+
+        return min(self::roundedContrast($color, $surface), self::roundedContrast($color, $background), $onFill);
     }
 
     public static function statusContrast(string $color, string $surface, string $background): float
@@ -100,11 +230,12 @@ final class ThemePalettePolicy
     }
 
     /** Same as mix() in palette.js : rounded channels. */
-    private static function mix(string $a, string $b, float $t): string
+    public static function mix(string $a, string $b, float $t): string
     {
         $x = self::rgb($a);
         $y = self::rgb($b);
 
-        return '#'.implode('', array_map(fn ($i) => sprintf('%02X', (int) round($x[$i] + ($y[$i] - $x[$i]) * $t)), [0, 1, 2]));
+        // Math.round : floor(v + 0.5) (PHP round() pre-rounds half values differently), clamped like toHex()
+        return '#'.implode('', array_map(fn ($i) => sprintf('%02X', max(0, min(255, (int) floor($x[$i] + ($y[$i] - $x[$i]) * $t + 0.5)))), [0, 1, 2]));
     }
 }

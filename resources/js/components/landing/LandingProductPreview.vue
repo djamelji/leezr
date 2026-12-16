@@ -232,7 +232,7 @@ const week = [
 }
 
 .nav-item {
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgb(var(--v-theme-muted));
 }
 
 .nav-active {

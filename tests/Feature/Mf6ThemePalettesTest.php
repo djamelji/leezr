@@ -132,4 +132,15 @@ class Mf6ThemePalettesTest extends TestCase
         }
         $this->assertLessThan(2.1, \App\Core\Theme\ThemePalettePolicy::statusViolations(['light' => ['warning' => '#FF9F43']])['light.warning']);
     }
+
+    public function test_r21_overrides_that_break_the_derived_checks_are_refused_on_save(): void
+    {
+        $this->actingAs($this->admin, 'platform')->putJson('/api/platform/theme', $this->payload([
+            'palettes' => ['light' => ['text' => '#8A8A8A']],
+        ]))->assertStatus(422)->assertJsonValidationErrors(['palettes.light.text-inset']);
+
+        $this->actingAs($this->admin, 'platform')->putJson('/api/platform/theme', $this->payload([
+            'palettes' => ['light' => ['surface' => '#FAFAF7', 'text' => '#222222']],
+        ]))->assertOk();
+    }
 }

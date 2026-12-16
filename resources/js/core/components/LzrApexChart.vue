@@ -150,7 +150,7 @@ const palette = computed(() => (props.colors || ['primary', 'success', 'warning'
 const isSpark = computed(() => props.mode === 'spark')
 
 // R2.1 : axis labels are secondary text — the opaque `muted` token (palette.js), never an opacity
-const labelColor = computed(() => tc.value.muted || `rgba(${hexToRgb(tc.value['on-surface'])},${tv.value['medium-emphasis-opacity']})`)
+const labelColor = computed(() => tc.value.muted)
 const borderColor = computed(() => `rgba(${hexToRgb(String(tv.value['border-color']).startsWith('#') ? tv.value['border-color'] : tc.value['on-surface'])},${tv.value['border-opacity']})`)
 
 const options = computed(() => {
@@ -188,7 +188,7 @@ const options = computed(() => {
     if (dual) {
       return {
         ...base,
-        colors: [tc.value.primary, `rgba(${hexToRgb(tc.value['on-surface'])},0.45)`],
+        colors: [tc.value.primary, tc.value.muted], // R2.1 : the N-1 line in the opaque muted ink (>= 3 : 1 as a graphic)
         stroke: { curve: 'smooth', width: [2.5, 2], dashArray: [0, 5] },
         fill: { type: ['gradient', 'solid'], gradient: { shadeIntensity: 0.8, opacityFrom: 0.35, opacityTo: 0.03, stops: [0, 95] }, opacity: [0.35, 0] },
         legend: { show: !isSpark.value, position: 'top', horizontalAlign: 'right', fontSize: '12px', labels: { colors: labelColor.value }, markers: { width: 9, height: 9 }, itemMargin: { horizontal: 8 } },

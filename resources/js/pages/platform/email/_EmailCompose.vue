@@ -543,7 +543,7 @@ watch(() => props.prefill, val => {
 .compose-toggle {
   border: none;
   background: transparent;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgb(var(--v-theme-muted));
   cursor: pointer;
   padding: 0 2px;
   font: inherit;

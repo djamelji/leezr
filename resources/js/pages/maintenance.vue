@@ -268,7 +268,7 @@ input {
   outline: none;
 
   &::placeholder {
-    color: rgba(var(--v-theme-on-surface), 0.4);
+    color: rgb(var(--v-theme-muted));
   }
 }
 

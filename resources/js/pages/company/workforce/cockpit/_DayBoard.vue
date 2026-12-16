@@ -269,7 +269,7 @@ const openCorrection = r => router.push({ name: 'company-workforce-time', params
 
 <style scoped>
 .day-axis-row { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 16px; padding-inline: calc(16px + 52px) calc(16px + 44px); }
-.day-axis { position: relative; block-size: 18px; font-size: 0.6875rem; color: rgb(var(--v-theme-muted)); }
+.day-axis { position: relative; block-size: 18px; font-size: var(--lz-type-caption-size); /* R2.1 caption step */ color: rgb(var(--v-theme-muted)); }
 .day-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .day-axis span:first-child { transform: none; }
 .day-axis span:last-child { transform: translateX(-100%); }

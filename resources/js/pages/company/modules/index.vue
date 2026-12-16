@@ -2205,11 +2205,11 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 }
 
 .module-name-link:hover {
-  color: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-primary-on-tint)) !important; /* R2.1 : >= 4.5 : 1 on the hovered row */
 }
 
 .module-soon {
-  opacity: 0.72;
+  color: rgb(var(--v-theme-muted)); /* R2.1 : opaque secondary ink, never an opacity on text */
 }
 
 /* Animated search placeholder — slide from top, exit to bottom */
@@ -2266,7 +2266,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 
 /* Leezr 2027 pilot (art direction : resources/styles/leezr/_lz27.scss) */
 /* the control-centre band : brand-tinted, the dot grid of the signature fading in on the right */
-.lz27-board { position: relative; display: grid; align-items: center; gap: 1.25rem 2.5rem; grid-template-columns: repeat(3, minmax(0, max-content)) 1fr; overflow: hidden; padding: 1.5rem 1.75rem; border: 1px solid rgba(var(--v-theme-primary), 0.18); border-radius: 16px; background: linear-gradient(120deg, rgba(var(--v-theme-primary), 0.1), rgba(var(--v-theme-primary), 0.03) 60%, rgb(var(--v-theme-surface))); }
+.lz27-board { position: relative; display: grid; align-items: center; gap: 1.25rem 2.5rem; grid-template-columns: repeat(3, minmax(0, max-content)) 1fr; overflow: hidden; padding: 1.5rem 1.75rem; border: 1px solid rgba(var(--v-theme-primary), 0.18); border-radius: 16px; background: linear-gradient(120deg, color-mix(in srgb, rgb(var(--v-theme-brand-tint)) 60%, rgb(var(--v-theme-surface))), rgb(var(--v-theme-surface)) 60%); /* R2.1 : opaque brand tint → panel (muted reads >= 4.5 : 1 on both) */ }
 .lz27-board::after { position: absolute; inset: 0 0 0 55%; background-image: radial-gradient(rgba(var(--v-theme-primary), 0.22) 1.5px, transparent 1.6px); background-size: 14px 14px; content: ""; mask-image: linear-gradient(90deg, transparent, #000 70%); pointer-events: none; }
 .lz27-board__cell { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.25rem; }
 .lz27-board__figure { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); font-size: var(--lz-type-page-size); font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
@@ -2278,7 +2278,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 .lz27-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin-block-start: 0.375rem; }
 .lz27-rel__label { color: rgb(var(--v-theme-muted)); font-size: 0.75rem; }
 .lz27-rel__node { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.125rem 0.5rem 0.125rem 0.375rem; border-radius: 999px; background: rgb(var(--v-theme-brand-tint)); color: rgb(var(--v-theme-primary-on-tint)); font-size: 0.75rem; font-weight: 500; transition: background-color 0.15s ease; }
-.lz27-rel__node:hover { background: rgba(var(--v-theme-primary), 0.16); }
+.lz27-rel__node:hover { box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary-on-tint)); } /* R2.1 : the tint stays (the text keeps 4.5 : 1) */
 @media (prefers-reduced-motion: reduce) { .lz27-rel__node { transition: none; } }
 .lz27-modules .lz27-row .module-name-link { font-weight: 600; }
 .lz27-offer :deep(.v-card-title) { font-size: 1rem; font-weight: 600; }

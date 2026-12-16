@@ -47,6 +47,15 @@ class ThemeController
             ], 422);
         }
 
+        // R2.1 : the secondary text, the text on the inset and the brand on its tint must still read with the overrides
+        $derived = ThemePalettePolicy::derivedViolations($validated['primary_color'], $validated['palettes']);
+        if ($derived) {
+            return response()->json([
+                'message' => __('platformTheme.derivedContrast'),
+                'errors' => collect($derived)->mapWithKeys(fn ($ratio, $path) => ["palettes.{$path}" => [__('platformTheme.derivedContrastItem', ['ratio' => number_format($ratio, 2, ',', ''), 'min' => '4,5'])]])->all(),
+            ], 422);
+        }
+
         // Explicit boolean cast (never trust request casting)
         $validated['nav_collapsed'] = (bool) $validated['nav_collapsed'];
         $validated['semi_dark'] = (bool) $validated['semi_dark'];

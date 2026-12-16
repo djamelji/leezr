@@ -212,7 +212,7 @@ const billingTo = { name: 'platform-billing-tab', params: { tab: 'overview' } }
 .cr-kpi__value { font-size: 2rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; color: rgb(var(--v-theme-on-surface)); white-space: nowrap; }
 .cr-kpi__value--sm { font-size: 1.25rem; font-weight: 600; letter-spacing: -.015em; }
 .cr-kpi__delta { font-size: .8125rem; font-weight: 600; display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }
-.cr-compare { display: inline-flex; align-items: center; gap: .5rem; font-size: .8125rem; padding: .3rem .625rem; border-radius: 8px; color: rgba(var(--v-theme-on-surface), .65); border: 1px dashed rgba(var(--v-border-color), .35); transition: background .18s, color .18s; }
+.cr-compare { display: inline-flex; align-items: center; gap: .5rem; font-size: .8125rem; padding: .3rem .625rem; border-radius: 8px; color: rgb(var(--v-theme-muted)); border: 1px dashed rgba(var(--v-border-color), .35); transition: background .18s, color .18s; }
 .cr-compare--on { color: rgb(var(--v-theme-on-surface)); background: rgba(var(--v-theme-on-surface), .05); }
 .cr-compare__swatch { inline-size: 16px; border-block-start: 2px dashed currentColor; }
 .cr-chart { cursor: pointer; margin-inline: -.5rem; }

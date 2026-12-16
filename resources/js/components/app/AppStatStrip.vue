@@ -167,7 +167,7 @@ const cols = computed(() => props.columns || Math.min(Math.max(props.items.lengt
   text-underline-offset: 0.3em;
 }
 
-.app-stat-strip--selectable .app-stat-strip__cell--active .app-stat-strip__label { color: rgb(var(--v-theme-primary)); }
+.app-stat-strip--selectable .app-stat-strip__cell--active .app-stat-strip__label { color: rgb(var(--v-theme-primary-on-tint)); } /* R2.1 : reads on the hover veil too */
 
 @media (prefers-reduced-motion: reduce) {
   .app-stat-strip--selectable .app-stat-strip__cell { transition: none; }

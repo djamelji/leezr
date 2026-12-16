@@ -105,7 +105,7 @@ defineExpose({ refetch })
 <style lang="scss">
 .leave-calendar {
   .fc {
-    .fc-toolbar-title { font-size: 1.1rem; }
+    .fc-toolbar-title { font-size: var(--lz-type-section-size); font-weight: 600; }
     .fc-event { cursor: pointer; font-size: 0.75rem; }
   }
 }

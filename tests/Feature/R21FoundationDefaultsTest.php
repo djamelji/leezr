@@ -113,6 +113,24 @@ class R21FoundationDefaultsTest extends TestCase
         $this->assertSame([], $t['font_faces']);
     }
 
+    public function test_a_saved_google_family_reaches_the_first_paint_of_the_page(): void
+    {
+        // the Public Sans loader plugin is gone : the saved Google family must still be delivered to the page, whose
+        // early init (application.blade.php) injects the Google <link> — tests/js/typography-google-saved.test.mjs
+        $this->withoutVite();
+        PlatformSetting::instance()->update(['typography' => [
+            'active_source' => 'google', 'active_family_id' => null, 'google_fonts_enabled' => true,
+            'google_active_family' => 'Poppins', 'google_weights' => [400, 600],
+        ]]);
+
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        $this->assertStringContainsString('"active_source":"google"', $html);
+        $this->assertStringContainsString('"active_family_name":"Poppins"', $html);
+        $this->assertStringContainsString("link.href = 'https://fonts.googleapis.com/css2?family='", $html);
+        $this->assertStringNotContainsString('as="font" type="font/woff2"', $html, 'no local preload for a Google family');
+    }
+
     public function test_a_saved_uploaded_family_is_kept(): void
     {
         $this->fakeBuild();
@@ -184,5 +202,38 @@ class R21FoundationDefaultsTest extends TestCase
         $this->assertStringContainsString('<link rel="preload" href="/build/assets/InterVariable-hash.woff2" as="font" type="font/woff2" crossorigin />', $html);
         $this->assertStringNotContainsString('InterVariable-Italic-hash.woff2" as="font"', $html, 'the italic is loaded on demand only');
         $this->assertStringNotContainsString('fonts.googleapis.com/css2?family=Inter', $html);
+    }
+
+    public function test_php_derived_tokens_and_checks_equal_the_js_fixture(): void
+    {
+        $fixture = json_decode(file_get_contents(base_path('tests/fixtures/theme-derived-tokens.json')), true);
+        $this->assertGreaterThanOrEqual(6, count($fixture['cases']));
+        $modes = [];
+        foreach ($fixture['cases'] as $c) {
+            $label = "{$c['case']} {$c['mode']}";
+            $this->assertSame($c['tokens'], ThemePalettePolicy::derivedTokens($c['mode'], $c['brand'], $c['overrides']), $label);
+            $checks = array_map('floatval', $c['checks']);
+            $this->assertSame($checks, ThemePalettePolicy::derivedChecks($c['mode'], $c['brand'], $c['overrides']), $label);
+            $modes[$c['case']][] = $c['mode'];
+        }
+        // the default brand and at least two override sets, both modes each
+        $this->assertSame(['light', 'dark'], $modes['default brand']);
+        $this->assertSame(['light', 'dark'], $modes['override set A']);
+        $this->assertSame(['light', 'dark'], $modes['override set B']);
+    }
+
+    public function test_derived_checks_are_only_enforced_where_overrides_can_break_them(): void
+    {
+        $this->assertSame([], ThemePalettePolicy::derivedViolations('#5D50E6', []));
+        $this->assertSame([], ThemePalettePolicy::derivedViolations('#FFC107', []));
+        $this->assertSame([], ThemePalettePolicy::derivedViolations('#5D50E6', ['light' => ['surface' => '#FAFAF7', 'text' => '#222222']]));
+
+        // a pale text override : the text no longer reads on the inset
+        $v = ThemePalettePolicy::derivedViolations('#5D50E6', ['light' => ['text' => '#8A8A8A']]);
+        $this->assertArrayHasKey('light.text-inset', $v);
+        $this->assertLessThan(4.5, $v['light.text-inset']);
+        // a dark canvas override under a light panel : the muted text (tuned for the panel) fails on the canvas
+        $v = ThemePalettePolicy::derivedViolations('#5D50E6', ['dark' => ['background' => '#9A98B0']]);
+        $this->assertArrayHasKey('dark.muted-background', $v);
     }
 }

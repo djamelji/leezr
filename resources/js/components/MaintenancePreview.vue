@@ -204,7 +204,7 @@ input {
   outline: none;
 
   &::placeholder {
-    color: rgba(var(--v-theme-on-surface), 0.4);
+    color: rgb(var(--v-theme-muted));
   }
 
   &:disabled {
@@ -253,7 +253,7 @@ input {
 
   &:empty::before {
     content: attr(data-placeholder);
-    color: rgba(var(--v-theme-on-background), 0.25);
+    color: rgb(var(--v-theme-muted));
     pointer-events: none;
   }
 }

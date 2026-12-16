@@ -1,0 +1,179 @@
+{
+  "_comment": "R2.1 : derived tokens and checks computed by resources/js/core/theme/palette.js — read by tests/js/theme-palette.test.mjs (JS == fixture) and tests/Feature/R21FoundationDefaultsTest.php (PHP == fixture). Regenerate only when the formulas change, in both languages.",
+  "cases": [
+    {
+      "case": "default brand",
+      "mode": "light",
+      "brand": "#5D50E6",
+      "overrides": {},
+      "tokens": {
+        "inset": "#EAE9EF",
+        "line": "#E6E6E8",
+        "muted": "#696772",
+        "brand-tint": "#F4F3FD",
+        "primary-on-tint": "#5D50E6"
+      },
+      "checks": {
+        "muted-surface": 5.55,
+        "muted-background": 4.98,
+        "muted-inset": 4.6,
+        "text-inset": 11.34,
+        "primary-tint": 5.08
+      }
+    },
+    {
+      "case": "default brand",
+      "mode": "dark",
+      "brand": "#5D50E6",
+      "overrides": {},
+      "tokens": {
+        "inset": "#202334",
+        "line": "#484B61",
+        "muted": "#AFAEC5",
+        "brand-tint": "#404264",
+        "primary-on-tint": "#B3ADF4"
+      },
+      "checks": {
+        "muted-surface": 5.73,
+        "muted-background": 6.63,
+        "muted-inset": 7.17,
+        "text-inset": 11.82,
+        "primary-tint": 4.68
+      }
+    },
+    {
+      "case": "override set A",
+      "mode": "light",
+      "brand": "#5D50E6",
+      "overrides": {
+        "surface": "#FAFAF7",
+        "text": "#222222"
+      },
+      "tokens": {
+        "inset": "#EAE9ED",
+        "line": "#E0E0DD",
+        "muted": "#636362",
+        "brand-tint": "#EFEEF6",
+        "primary-on-tint": "#5D50E6"
+      },
+      "checks": {
+        "muted-surface": 5.75,
+        "muted-background": 5.4,
+        "muted-inset": 4.98,
+        "text-inset": 13.17,
+        "primary-tint": 4.85
+      }
+    },
+    {
+      "case": "override set A",
+      "mode": "dark",
+      "brand": "#5D50E6",
+      "overrides": {
+        "background": "#1A1A24",
+        "surface": "#24243A",
+        "text": "#ECEAF7",
+        "primary": "#8F86FF"
+      },
+      "tokens": {
+        "inset": "#16161F",
+        "line": "#404054",
+        "muted": "#B4B3C2",
+        "brand-tint": "#35345A",
+        "primary-on-tint": "#9C95FF"
+      },
+      "checks": {
+        "muted-surface": 7.32,
+        "muted-background": 8.35,
+        "muted-inset": 8.7,
+        "text-inset": 15.13,
+        "primary-tint": 4.56
+      }
+    },
+    {
+      "case": "override set B",
+      "mode": "light",
+      "brand": "#0E7C66",
+      "overrides": {
+        "background": "#EEF2F6",
+        "primary": "#0E7C66"
+      },
+      "tokens": {
+        "inset": "#E5E9EE",
+        "line": "#E6E6E8",
+        "muted": "#696772",
+        "brand-tint": "#EEF6F4",
+        "primary-on-tint": "#0E7C66"
+      },
+      "checks": {
+        "muted-surface": 5.55,
+        "muted-background": 4.93,
+        "muted-inset": 4.55,
+        "text-inset": 11.23,
+        "primary-tint": 4.67
+      }
+    },
+    {
+      "case": "override set B",
+      "mode": "dark",
+      "brand": "#0E7C66",
+      "overrides": {
+        "surface": "#30304A",
+        "text": "#D0D0E0"
+      },
+      "tokens": {
+        "inset": "#202334",
+        "line": "#46465F",
+        "muted": "#A3A3B6",
+        "brand-tint": "#384357",
+        "primary-on-tint": "#80BAAE"
+      },
+      "checks": {
+        "muted-surface": 5.14,
+        "muted-background": 5.8,
+        "muted-inset": 6.27,
+        "text-inset": 10.2,
+        "primary-tint": 4.53
+      }
+    },
+    {
+      "case": "light brand",
+      "mode": "light",
+      "brand": "#FFC107",
+      "overrides": {},
+      "tokens": {
+        "inset": "#EAE9EF",
+        "line": "#E6E6E8",
+        "muted": "#696772",
+        "brand-tint": "#F7F4ED",
+        "primary-on-tint": "#8A6804"
+      },
+      "checks": {
+        "muted-surface": 5.55,
+        "muted-background": 4.98,
+        "muted-inset": 4.6,
+        "text-inset": 11.34,
+        "primary-tint": 4.71
+      }
+    },
+    {
+      "case": "light brand",
+      "mode": "dark",
+      "brand": "#FFC107",
+      "overrides": {},
+      "tokens": {
+        "inset": "#202334",
+        "line": "#484B61",
+        "muted": "#AFAEC5",
+        "brand-tint": "#504A3E",
+        "primary-on-tint": "#FFC107"
+      },
+      "checks": {
+        "muted-surface": 5.73,
+        "muted-background": 6.63,
+        "muted-inset": 7.17,
+        "text-inset": 11.82,
+        "primary-tint": 5.39
+      }
+    }
+  ]
+}

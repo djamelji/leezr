@@ -113,5 +113,43 @@ body,
 
 // the wordmark keeps its own font (never the interface font)
 .brand-logo {
+  direction: ltr; // the wordmark « leezr. » is a Latin logotype : its dot stays at the end in right-to-left pages
   font-family: var(--lz-font-wordmark);
+  unicode-bidi: isolate;
 }
+
+// R2.1 : the Vuexy `secondary` colour (#808390 : 3.4–3.8 : 1 on the panel) is used as a TEXT colour by the tonal,
+// outlined and text buttons, chips and avatars (`.text-secondary`) — the opaque muted ink instead. The `secondary`
+// token itself, its filled backgrounds (`bg-secondary`) and the decorative fills stay as shipped.
+:root .text-secondary { color: rgb(var(--v-theme-muted)) !important; }
+
+// R2.1 : field placeholders are read before typing — the opaque muted ink (Vuetify dims them to the disabled
+// opacity : 2.3 : 1)
+:root .v-field input::placeholder,
+:root .v-field textarea::placeholder {
+  color: rgb(var(--v-theme-muted)) !important; // Vuetify's own rule is !important
+  opacity: 1 !important;
+}
+
+// R2.1 : a visible keyboard focus everywhere (the navigation links and plain links had none) — the brand ring,
+// >= 3 : 1 on the panel and the canvas ; white on the brand band. Fields keep their own focused outline.
+:root :is(a, button, [role="tab"], [role="button"], [role="option"], [tabindex]:not([tabindex="-1"]):not(input, textarea, .v-field__input)):focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+:root .lz-hero--workspace :focus-visible {
+  outline-color: #fff;
+}
+
+// R2.1 : interactive states keep 4.5 : 1 — a hovered text link and a hovered muted (`secondary`) button read on the
+// hover veil (the primary is tuned for the bare panel ; primary-on-tint for tinted grounds)
+:root .text-link:hover { color: rgb(var(--v-theme-primary-on-tint)); }
+:root .v-btn.text-secondary:hover,
+:root .v-btn.text-medium-emphasis:hover,
+:root .v-tab:not(.v-tab--selected):hover { color: rgb(var(--v-theme-on-surface)) !important; }
+
+// R2.1 : buttons and labels are 14 / 500 at every density ; the extra-small control (badges, inline actions) takes the
+// caption step (Vuetify : 12 px and 10 px). Text only — the icon size and the button height are unchanged.
+:root .v-btn--size-small:not(.v-btn--icon) .v-btn__content { font-size: var(--lz-type-label-size); }
+:root .v-btn--size-x-small:not(.v-btn--icon) .v-btn__content { font-size: var(--lz-type-caption-size); }

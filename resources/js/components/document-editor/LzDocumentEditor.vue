@@ -570,12 +570,12 @@ defineExpose({ insertField, insertText, focus: () => body.value?.commands.focus(
   }
 
   &__fields-title { font-size: 0.9375rem; font-weight: 600; }
-  &__fields-hint { color: rgba(var(--v-theme-on-surface), 0.6); font-size: 0.8125rem; margin-block: 0.25rem 0.75rem; }
+  &__fields-hint { color: rgb(var(--v-theme-muted)); font-size: 0.8125rem; margin-block: 0.25rem 0.75rem; }
 
   &__group { margin-block-start: 1rem; }
 
   &__group-label {
-    color: rgba(var(--v-theme-on-surface), 0.55);
+    color: rgb(var(--v-theme-muted));
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.06em;

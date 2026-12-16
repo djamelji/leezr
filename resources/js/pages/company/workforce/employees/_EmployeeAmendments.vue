@@ -819,6 +819,6 @@ const originLabel = o => (o?.startsWith('amendment:') ? t('amendments.originAmen
 .amd-row__main { min-inline-size: 0; flex: 1 1 320px; }
 .amd-row__actions { display: flex; gap: 4px; flex-wrap: wrap; }
 .amd-steps { display: flex; flex-wrap: wrap; gap: 4px; }
-.amd-steps__step { font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; background: rgba(var(--v-theme-on-surface), 0.06); color: rgba(var(--v-theme-on-surface), 0.55); }
+.amd-steps__step { font-size: 0.7rem; padding: 1px 8px; border-radius: 999px; background: rgba(var(--v-theme-on-surface), 0.06); color: rgb(var(--v-theme-muted)); }
 .amd-steps__step--done { background: rgba(var(--v-theme-primary), 0.14); color: rgb(var(--v-theme-primary)); font-weight: 600; }
 </style>

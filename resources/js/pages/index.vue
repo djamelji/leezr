@@ -529,7 +529,7 @@ const vReveal = {
   border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 
   a {
-    color: rgba(var(--v-theme-on-background), 0.7);
+    color: rgb(var(--v-theme-muted));
     text-decoration: none;
 
     &:hover {

@@ -40,7 +40,7 @@ const norm = computed(() => props.items.map(i => (typeof i === 'object' ? i : { 
 
 <style scoped>
 .app-seg { display: inline-flex; flex-shrink: 0; padding: 3px; border-radius: 10px; background: rgba(var(--v-theme-on-surface), .06); }
-.app-seg__btn { display: inline-flex; align-items: center; gap: .375rem; font-size: .8125rem; padding: .3rem .75rem; border-radius: 8px; color: rgba(var(--v-theme-on-surface), .7); white-space: nowrap; transition: background .18s, color .18s, box-shadow .18s; }
+.app-seg__btn { display: inline-flex; align-items: center; gap: .375rem; font-size: .8125rem; padding: .3rem .75rem; border-radius: 8px; color: rgb(var(--v-theme-muted)); white-space: nowrap; transition: background .18s, color .18s, box-shadow .18s; }
 .app-seg--small .app-seg__btn { font-size: .75rem; padding: .25rem .625rem; }
 .app-seg__btn:hover { color: rgb(var(--v-theme-on-surface)); }
 .app-seg__btn:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 1px; }

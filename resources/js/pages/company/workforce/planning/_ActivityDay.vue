@@ -343,7 +343,7 @@ const removeActivity = async a => { try { await store.deleteActivity(a.id); toas
     position: relative;
     flex: 0 0 44px;
     font-size: 0.68rem;
-    color: rgba(var(--v-theme-on-surface), 0.6);
+    color: rgb(var(--v-theme-muted));
     font-variant-numeric: tabular-nums;
   }
   &__tick { position: absolute; inset-inline-end: 0; transform: translateY(-50%); }
@@ -368,7 +368,7 @@ const removeActivity = async a => { try { await store.deleteActivity(a.id); toas
     background: repeating-linear-gradient(45deg, rgba(var(--v-theme-on-surface), 0.05), rgba(var(--v-theme-on-surface), 0.05) 6px, transparent 6px, transparent 12px);
     border-radius: 4px;
     font-size: 0.62rem;
-    color: rgba(var(--v-theme-on-surface), 0.6);
+    color: rgb(var(--v-theme-muted));
   }
 
   &__block {
@@ -382,7 +382,7 @@ const removeActivity = async a => { try { await store.deleteActivity(a.id); toas
   &__block-inner { display: flex; align-items: flex-start; justify-content: space-between; block-size: 100%; padding: 3px 5px; }
   &__block-main { min-inline-size: 0; }
   &__block-label { display: block; font-size: 0.76rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &__block-time { font-size: 0.66rem; color: rgba(var(--v-theme-on-surface), 0.6); font-variant-numeric: tabular-nums; }
+  &__block-time { font-size: 0.66rem; color: rgb(var(--v-theme-muted)); font-variant-numeric: tabular-nums; }
   &__block-actions { display: flex; flex-shrink: 0; opacity: 0; transition: opacity 0.12s ease; }
   &__block:hover &__block-actions { opacity: 1; }
 

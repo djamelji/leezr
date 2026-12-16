@@ -184,6 +184,14 @@ export function buildPalette(mode, brand, overrides = {}) {
 
     // the content on a filled status (buttons, badges) : the more readable of white and the ink
     ...Object.fromEntries(STATUS_KEYS.map(k => [`on-${k}`, onColor(o[k] ?? statusColor(base[k], surface, background))])),
+
+    // R2.1 : the hover of a filled status (Vuexy uses `<status>-darken-1`) moves AWAY from its content colour, so the
+    // label keeps its contrast (the shipped static #24B364… were lighter than the accessible statuses : 2.7 : 1)
+    ...Object.fromEntries(STATUS_KEYS.map(k => {
+      const c = o[k] ?? statusColor(base[k], surface, background)
+
+      return [`${k}-darken-1`, mix(c, onColor(c) === '#FFFFFF' ? '#000000' : '#FFFFFF', 0.14)]
+    })),
     border: o.border ?? text,
     ...derivedTokens(mode, { background, surface, text, primary }),
   }

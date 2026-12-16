@@ -10,50 +10,61 @@ defineProps({
   statusText: { type: String, default: '' },
   live: { type: Boolean, default: false },
 })
+
 const COLOR = { ok: 'success', healthy: 'success', warning: 'warning', critical: 'error', unknown: 'secondary' }
 </script>
 
 <template>
-  <div class="app-live h-100">
-    <div class="app-live__inner">
-      <div class="d-flex align-start gap-3">
-        <div class="flex-grow-1 min-w-0">
-          <div
-            v-if="eyebrow"
-            class="app-live__eyebrow"
+  <!--
+    R2.1 : a dark surface in both modes — its content takes the DARK palette (status colours lightened to read on
+    the navy panel ; the light-mode ones, deepened for white, fell to 1.8–2 : 1 here)
+  -->
+  <VThemeProvider
+    theme="dark"
+    with-background
+    class="app-live-theme h-100"
+  >
+    <div class="app-live h-100">
+      <div class="app-live__inner">
+        <div class="d-flex align-start gap-3">
+          <div class="flex-grow-1 min-w-0">
+            <div
+              v-if="eyebrow"
+              class="app-live__eyebrow"
+            >
+              <span
+                class="app-live__dot"
+                :class="[`bg-${COLOR[status] || 'secondary'}`, { 'app-live__dot--live': live }]"
+              />{{ eyebrow }}
+            </div>
+            <div class="app-live__title text-truncate">
+              {{ title }}
+            </div>
+            <div
+              v-if="subtitle"
+              class="app-live__muted text-truncate"
+            >
+              {{ subtitle }}
+            </div>
+          </div>
+          <VChip
+            v-if="statusText"
+            class="flex-shrink-0"
+            :color="COLOR[status] || 'secondary'"
+            size="small"
+            variant="flat"
+            label
           >
-            <span
-              class="app-live__dot"
-              :class="[`bg-${COLOR[status] || 'secondary'}`, { 'app-live__dot--live': live }]"
-            />{{ eyebrow }}
-          </div>
-          <div class="app-live__title text-truncate">
-            {{ title }}
-          </div>
-          <div
-            v-if="subtitle"
-            class="app-live__muted text-truncate"
-          >
-            {{ subtitle }}
-          </div>
+            {{ statusText }}
+          </VChip>
         </div>
-        <VChip
-          v-if="statusText"
-          class="flex-shrink-0"
-          :color="COLOR[status] || 'secondary'"
-          size="small"
-          variant="flat"
-          label
-        >
-          {{ statusText }}
-        </VChip>
+        <div class="app-live__body">
+          <slot />
+        </div>
+        <slot name="footer" />
       </div>
-      <div class="app-live__body">
-        <slot />
-      </div>
-      <slot name="footer" />
     </div>
-  </div>
+  </VThemeProvider>
 </template>
 
 <style scoped>
@@ -66,10 +77,11 @@ const COLOR = { ok: 'success', healthy: 'success', warning: 'warning', critical:
 }
 .app-live__inner { block-size: 100%; display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem; }
 .app-live__body { flex: 1 1 auto; min-block-size: 0; overflow: hidden; }
-.app-live__eyebrow { display: flex; align-items: center; gap: .5rem; font-size: .6875rem; letter-spacing: .12em; font-weight: 700; color: #7ef0c7; text-transform: uppercase; }
+.app-live-theme { background: transparent !important; } /* the provider only scopes the palette */
+.app-live__eyebrow { display: flex; align-items: center; gap: .5rem; font-size: var(--lz-type-caption-size); letter-spacing: .12em; font-weight: 700; color: #7ef0c7; text-transform: uppercase; }
 .app-live__dot { inline-size: 8px; block-size: 8px; border-radius: 50%; }
 .app-live__dot--live { animation: app-live-blink 1.6s ease-in-out infinite; }
-.app-live__title { font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; margin-block-start: .25rem; }
+.app-live__title { font-size: var(--lz-type-section-size); font-weight: 600; letter-spacing: -.02em; margin-block-start: .25rem; }
 .app-live__muted { color: rgba(255, 255, 255, .62); font-size: .8125rem; }
 @keyframes app-live-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .app-live__dot--live { animation: none; } }

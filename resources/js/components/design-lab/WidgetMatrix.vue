@@ -143,7 +143,7 @@ const STATES = [
 .wm-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .75rem; margin-block-end: .75rem; }
 .wm-row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
 .wm-row--states { margin-block-start: 1rem; }
-.wm-cap { font-size: .75rem; color: rgba(var(--v-theme-on-surface), .6); margin-block-end: .25rem; }
+.wm-cap { font-size: .75rem; color: rgb(var(--v-theme-muted)); margin-block-end: .25rem; }
 .wm-tile {
   max-inline-size: 100%;
   overflow: hidden; /* = the grid tile (DashboardGrid .dashboard-widget) */

@@ -767,10 +767,10 @@ async function exportCsv() {
 .lz-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-block-end: 1px solid rgba(var(--v-border-color), .1); }
 .lz-toolbar__search { flex: 1 1 260px; max-inline-size: 360px; }
 .lz-toolbar__select { flex: 0 1 190px; min-inline-size: 150px; }
-.lz-table :deep(thead th) { font-size: .75rem !important; letter-spacing: .06em; text-transform: uppercase; color: rgba(var(--v-theme-on-surface), .55) !important; }
+.lz-table :deep(thead th) { font-size: .75rem !important; letter-spacing: .06em; text-transform: uppercase; color: rgb(var(--v-theme-muted)) !important; }
 .lz-table :deep(tbody tr) { cursor: pointer; transition: background-color .15s ease; }
 .lz-name { font-weight: 600; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); text-align: start; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-.lz-name:hover, .lz-name:focus-visible { color: rgb(var(--v-theme-primary)); }
+.lz-name:hover, .lz-name:focus-visible { color: rgb(var(--v-theme-primary-on-tint)); } /* R2.1 : >= 4.5 : 1 on the hovered row */
 .lz-name--missing { font-style: italic; font-weight: 500; color: rgb(var(--v-theme-muted)); }
 .lz-next-btn { text-transform: none; letter-spacing: 0; }
 .lz-empty { padding: 2.5rem 1rem; text-align: center; color: rgb(var(--v-theme-muted)); }

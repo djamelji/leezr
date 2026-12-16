@@ -222,7 +222,7 @@ const shiftMinutes = x => formatMinutes(shiftMins(x.s)) // ADR-893.1 real time
 .dt__track--clickable { cursor: copy; }
 .dt__track--clickable:hover { background: rgba(var(--v-theme-on-surface), 0.03); }
 .dt__track--absent { background: repeating-linear-gradient(135deg, rgba(var(--v-theme-info), 0.08) 0 6px, transparent 6px 12px); }
-.dt__tick { position: absolute; transform: translateX(-50%); font-size: 0.68rem; color: rgb(var(--v-theme-muted)); font-variant-numeric: tabular-nums; }
+.dt__tick { position: absolute; transform: translateX(-50%); font-size: var(--lz-type-caption-size); /* R2.1 caption step */ color: rgb(var(--v-theme-muted)); font-variant-numeric: tabular-nums; }
 .dt__tick:first-child { transform: none; }
 .dt__tick:last-child { transform: translateX(-100%); }
 .dt__grid { position: absolute; inset-block: 0; inline-size: 1px; background: rgba(var(--v-border-color), calc(var(--v-border-opacity) * 0.5)); }

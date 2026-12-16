@@ -14,7 +14,7 @@
   --lz27-inset: rgba(var(--v-theme-on-surface), 0.035);
   --lz27-line: rgba(var(--v-theme-on-surface), 0.08);
   --lz27-line-strong: rgba(var(--v-theme-on-surface), 0.14);
-  --lz27-text-2: rgba(var(--v-theme-on-surface), 0.72);
+  --lz27-text-2: rgb(var(--v-theme-muted)); // R2.1 : opaque secondary ink (was 0.72 alpha)
   --lz27-text-3: rgb(var(--v-theme-muted)); // R2.1 : was 0.56 alpha (3.4:1)
   --lz27-radius: 12px;
   --lz27-radius-sm: 8px;
@@ -50,11 +50,11 @@
 }
 
 .lz27 .lz27-section-title {
-  color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
-  font-size: 1.0625rem;
+  color: rgb(var(--v-theme-on-surface));
+  font-size: var(--lz-type-section-size); // R2.1 : the section step (20 / 600)
   font-weight: 600;
   letter-spacing: -0.01em;
-  line-height: 1.4;
+  line-height: var(--lz-type-section-line);
 }
 
 .lz27 .lz27-section-desc {
@@ -168,6 +168,6 @@
 .v-theme--light .lz27 .v-btn--variant-text.text-primary,
 .v-theme--light .lz27 .lz27-offer .v-btn--variant-tonal { color: rgb(var(--v-theme-primary-darken-1)) !important; }
 // « not set » placeholders stay quiet but readable (the 38 % disabled grey fails AA)
-.lz27 .text-disabled { color: rgba(var(--v-theme-on-surface), 0.7) !important; }
+.lz27 .text-disabled { color: rgb(var(--v-theme-muted)) !important; }
 // a secondary text action next to the block's accent : neutral, readable on every theme
 .lz27 .lz27-btn-quiet-text.v-btn { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)) !important; }
