@@ -264,3 +264,9 @@ Q1 à Q3 profitent aussi au français (logique CSS, formats, typographie). On pe
 - tout calendrier hégirien sur des données légales ;
 - toute traduction des documents légaux français ;
 - tout téléchargement ou installation sans accord du propriétaire.
+
+## Addendum 16/12 — vérifications demandées par l'architecte
+
+- **Couverture recomptée** : en.json 18 143 clés ; ar.json 906 clés, dont 744 présentes dans en.json et 162 orphelines (absentes de en.json). Couverture utile = 744 / 18 143 = **4,10 %**. Le calcul 906 / (906 + 17 399) ≈ 4,95 % compte à tort les 162 orphelines.
+- **Exposition dans le sélecteur** : l'arabe est déjà retiré comme langue non qualifiée (ADR-912 U0) : `themeConfig.js` le déclare `selectable: false` ; `NavbarGlobalWidgets.vue:43` ne le liste que pour un compte qui l'avait déjà choisi (préférence et RTL conservés). Aucun nouveau choix possible. Exposition résiduelle : les seuls comptes ayant choisi l'arabe avant ADR-912.
+- **Décision architecte** : préparation Q0–Q6 validée, chantier **non lancé** (terminer d'abord les langues qualifiées). Chiffres occidentaux et calendrier grégorien **non imposés universellement** : à définir par marché et par nature de donnée.
