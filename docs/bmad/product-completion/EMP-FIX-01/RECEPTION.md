@@ -26,7 +26,21 @@ Branch `fix/emp-fix-01` from `7bfd2d2e`. Input : `R2-leezr-one/preparation/EMPLO
 
 Tests round 2 : `EmpFix01FormerEmployeeReadOnlyTest` + real departure through the departure flow (`POST /workforce/employees/{id}/departure`, keep_until) : reads 200, letter download 200, observations / contest 403, former operational route 403, access ended → 403 (fails without the B1 prefixes, checked) ; on leave / suspended keep section and actions. `EmpFix01*` 9/9 ; related suites (+ Departure / Adr940 / Adr944 / CompanyContext) 895 green ; `node --test tests/js` 144/144. e2e : the former case now uses a departure recorded as the departure flow schedules it and **applied by the real mechanism** at his first request (asserted `terminated:personal`) ; `emp-fix-01` + `mf2-self-service` + `smoke-critical` **22/22** on a fresh clone (build `8e27674e`). The 17 reference specs on a fresh clone, same build (head `1d9e4a69`) : **61/61**. (An earlier 61 run on `b317e4d0` was cut by an external SIGTERM — another session killing Playwright — and gave no verdict.)
 
-**Found, not fixed (outside this lot)** : for ANY departed person with access kept, the app shell calls `/api/modules`, `/api/live/config`, `/api/realtime/stream`, which the ADR-940.1 personal surface refuses (403, raw English toast « Since your departure, only your personal documents remain available. »). Opening the realtime stream to a departed person is not acceptable ; the shell should skip these calls in the departure state (and the toast be translated). Recorded by the e2e as an annotation, not hidden.
+**Departed shell (found in round 2) : RESOLVED in round 3** — see below.
+
+## Round 3 (departed shell, coordinator decision : no route opened)
+
+`/api/modules`, `/api/live/config`, `/api/realtime/stream` stay refused to a departed person (ADR-940.1 surface unchanged ; the PHP test asserts 403 `departure_personal_only`). The client stops calling them :
+
+| Piece | Change |
+|---|---|
+| Source of the state | `UserCompaniesReadModel` (my-companies) adds `departed` = `DepartureAccess::state() === 'personal'` ; `auth.isDepartedPersonal` getter (same pattern as `suspended`) |
+| Boot / resources | `skipWhenDeparted` on `features:modules` and `tenant:jobdomain` (job runner skips them) |
+| Realtime | `_initRealtime` returns before `live.start` (no `/live/config`, no EventSource) ; the 30 s poll only refreshes the personal space (no nav, no companies, no module fetch) |
+| Navigation | `DEPARTED_ROUTES` (my-space, account settings, notifications, 403) ; menu, widgets, footer, actions and search limited to the personal space ; any other route redirects to « Mes documents » ; module guard skipped |
+| Messages | `departures.personal_only` / `departures.access_ended` (FR default, EN) server-side ; the client stays silent on a leftover `departure_personal_only` 403 and shows one translated toast when access has ended (`departure.accessEnded`) |
+
+Tests round 3 : `tests/js/departed-shell.test.mjs` (6) ; `node --test tests/js` **150/150** ; `EmpFix01*` + `Adr940*` 25 green ; related PHP suites (`EmpFix01|Invariant|Architecture|Boundary|M7Lot3|M7Lot4|PersonalSpace|MyWork|MyHours|Incident|Discipline|Module|CompanyAccess|Adr839|Adr9501|Adr943|Adr940|Adr944|Departure|SelfService|Rbac|RBAC|CompanyContext|Auth|Companies|Realtime|Sse|Suspend`) **1225 tests, 0 failure**. e2e, former case tightened : every response ≥ 400 on the whole traffic is recorded from before login → **zero** ; no call to modules / live config / realtime stream / jobdomain, over one full polling period (35 s) ; no toast ; the write still 403. The annotation tolerance is removed. `emp-fix-01` + `mf2-self-service` + `smoke-critical` **22/22** on a fresh clone. The 17 reference specs on a fresh clone from `4abfc43b` : **61/61** (build `fe104d58`, head `4abfc43b`, port 8992, clone `leezr_recipe_emp1` ; an earlier run was cut by an external SIGTERM at 60/60, rerun in full).
 
 Re-check of the 13 « conform » call families (every `$api` / `openApiFile` of `my-space/*`, `_My*.vue`, `[tab].vue`, `PersonalHome`, home stores, `workforce-clock`, `AssistantPanel`, `WorkDayDrawer`, matched to `routes/company.php`) : confirmed, no other predictable 403. The discipline letters / contest calls live inside `_MyWorkIncidents` (now gated) and are fed only when `workforce_discipline` is active (server).
 
@@ -44,7 +58,7 @@ Re-check of the 13 « conform » call families (every `$api` / `openApiFile` of 
 - `today-incidents-off-before.png` — red toast « … activez-la dans Réglages › Fonctionnalités ».
 - `today-incidents-off-after.png` — no toast, no section, no 403.
 - `today-incidents-on-after.png` — module on : « Incidents professionnels » with the incident told to her.
-- `former-read-only-after.png` — a former employee (mf2-sanscontrat@, real departure applied) : « Mes documents › Incidents professionnels », read-only, pointer to the former employer, no action (the shell toast above is the pre-existing finding).
+- `former-read-only-after.png` — a former employee (mf2-sanscontrat@, real departure applied) : « Mes documents › Incidents professionnels », read-only, pointer to the former employer, no action, no shell toast, menu limited to « Mon espace » (round 3).
 
 ## Not verified
 
