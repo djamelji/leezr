@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1480">
+<meta name="color-scheme" content="light dark">
+<title>Leezr R2 — Direction A « Registre » (maquette statique)</title>
+<style>
+/* Direction A — Registre : encre et papier.
+   Polices de production (OFL, à auto-héberger) : Newsreader (titres), Instrument Sans (texte).
+   Cette maquette n'effectue aucune requête : elle s'affiche avec les polices locales les plus proches. */
+:root{
+  --f-display:"Newsreader","Iowan Old Style","Charter","New York",ui-serif,Georgia,serif;
+  --f-body:"Instrument Sans","Helvetica Neue",Helvetica,Arial,sans-serif;
+}
+.theme-light{
+  --canvas:#F5F2EC; --panel:#FFFFFF; --inset:#EEEAE2; --hair:#E3DDD2; --hair-strong:#D3CBBE;
+  --text:#1C1A2B; --text-2:#5B566A; --text-3:#696376; --warning-ink:#8A5320;
+  --primary:#5D50E6; --on-primary:#FFFFFF; --primary-ink:#4337C9; --tint:#ECEAFD;
+  --rail:#1A1633; --on-rail:#EEECF8; --on-rail-2:#A8A3C7; --rail-active:#2B2652; --rail-mark:#9C94FF;
+  --success:#1B874B; --warning:#A3662B; --error:#CC3D41; --warning-tint:#F6EBDD;
+  --shadow:0 1px 2px rgba(28,26,43,.05),0 6px 18px -8px rgba(28,26,43,.12);
+  --wm-dot:var(--primary);
+}
+.theme-dark{
+  --canvas:#13111F; --panel:#1B1830; --inset:#24203D; --hair:#2E2A48; --hair-strong:#3B3659;
+  --text:#EDEBF7; --text-2:#A9A5C2; --text-3:#8C88A6; --warning-ink:#E0A458;
+  --primary:#8C82FF; --on-primary:#14112B; --primary-ink:#A9A2FF; --tint:#26214A;
+  --rail:#0C0B16; --on-rail:#EDEBF7; --on-rail-2:#A9A5C2; --rail-active:#1F1B3A; --rail-mark:#A9A2FF;
+  --success:#4CC38A; --warning:#E0A458; --error:#FF7074; --warning-tint:#3A2C1C;
+  --shadow:none;
+  --wm-dot:var(--text);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#D9D4CB;font-family:var(--f-body);color:#1C1A2B;-webkit-font-smoothing:antialiased;padding:40px 20px 80px;min-width:1480px}
+.sheet-label{width:1440px;margin:56px auto 12px;font:500 15px/1.4 var(--f-body);color:#3A3646;display:flex;gap:16px;align-items:baseline}
+.sheet-label b{font:600 20px/1.2 var(--f-display);color:#1C1A2B}
+.frame{width:1440px;margin:0 auto;background:var(--canvas);color:var(--text);border-radius:6px;overflow:hidden;box-shadow:0 20px 60px -30px rgba(0,0,0,.45);font-feature-settings:"tnum" 1,"lnum" 1}
+.frame ::selection{background:var(--tint);color:var(--text)}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.wm{display:block;height:26px;width:auto;color:currentColor}
+.wm path{fill:none;stroke:currentColor;stroke-width:22;stroke-linecap:butt;stroke-linejoin:round}
+.wm circle{fill:var(--wm-dot)}
+h1,h2,h3{margin:0;font-weight:500}
+p{margin:0}
+a{color:inherit}
+
+/* --- Coquille : rail d'encre --- */
+.app{display:grid;grid-template-columns:248px 1fr;min-height:900px}
+.rail{background:var(--rail);color:var(--on-rail);padding:26px 16px 20px;display:flex;flex-direction:column;--wm-dot:var(--on-rail)}
+.rail .wm{margin:0 10px 34px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:8px;text-decoration:none;font-size:15px;color:var(--on-rail-2);transition:background-color .16s ease-out,color .16s ease-out}
+.nav a:hover{background:rgba(255,255,255,.05);color:var(--on-rail)}
+.nav a[aria-current]{background:var(--rail-active);color:#fff}
+.nav a[aria-current]::after{content:"";margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--rail-mark)}
+.nav .count{margin-left:auto;font-size:12px;color:var(--on-rail-2)}
+.rail-foot{margin-top:auto;border-top:1px solid rgba(255,255,255,.09);padding-top:14px}
+.org{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px}
+.org .mono{width:32px;height:32px;border-radius:8px;background:#2B2652;display:grid;place-items:center;font:600 13px var(--f-body);color:#fff}
+.org small{display:block;color:var(--on-rail-2);font-size:12px}
+.main{padding:22px 40px 48px;min-width:0}
+.top{display:flex;align-items:center;gap:16px;height:44px;margin-bottom:26px}
+.crumb{font-size:14px;color:var(--text-2)}
+.crumb a{text-decoration:none}.crumb span{margin:0 6px;color:var(--text-3)}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;width:320px;height:38px;padding:0 12px;border:1px solid var(--hair-strong);border-radius:8px;background:var(--panel);color:var(--text-2);font-size:14px}
+.search kbd{margin-left:auto;font:500 11px var(--f-body);border:1px solid var(--hair-strong);border-radius:4px;padding:1px 5px;color:var(--text-3)}
+.iconbtn{width:38px;height:38px;border-radius:8px;display:grid;place-items:center;color:var(--text-2);border:0;background:none}
+.avatar{width:36px;height:36px;border-radius:50%;background:#E6DCCB;color:#4A3B22;display:grid;place-items:center;font:600 13px var(--f-body)}
+.theme-dark .avatar{background:#3A3150;color:#E8E1F4}
+
+/* --- Titres, contrôles --- */
+.title{font:500 44px/1.05 var(--f-display);letter-spacing:-.015em}
+.lede{margin-top:8px;font-size:16px;line-height:1.5;color:var(--text-2);max-width:66ch}
+.seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--inset);gap:2px}
+.seg button{height:34px;padding:0 16px;border:0;border-radius:8px;background:none;font:500 14px var(--f-body);color:var(--text-2)}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font:500 14px var(--f-body);border:1px solid transparent;cursor:pointer;white-space:nowrap;transition:background-color .16s ease-out,transform .1s ease-out}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{background:color-mix(in oklab,var(--primary) 88%,black)}
+.btn-quiet{background:var(--panel);color:var(--text);border-color:var(--hair-strong)}
+.btn-text{background:none;color:var(--text-2);padding:0 8px}
+.btn-sm{height:34px;padding:0 12px;font-size:13px}
+.is-focus{outline:2px solid var(--primary);outline-offset:2px}
+.link{color:var(--primary-ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.panel{background:var(--panel);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--shadow)}
+.inset{background:var(--inset);border-radius:10px}
+.state{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text-2)}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.dot.on{background:var(--success)}
+.dot.todo{border:2px solid var(--warning)}
+.dot.next{border:2px solid var(--primary)}
+.dot.off{border:2px solid var(--text-3);opacity:.6}
+.state.warn{color:var(--warning)}
+.feeds{font-size:13px;color:var(--text-2)}
+.feeds b{font-weight:500;color:var(--primary-ink)}
+.num{font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--inset);font-size:12px;color:var(--text-2)}
+
+/* --- Registre : le tableau à marge (signature) --- */
+.ledger{width:100%;border-collapse:collapse}
+.ledger th{font:500 13px var(--f-body);color:var(--text-2);text-align:left;padding:0 16px 10px;border-bottom:1px solid var(--hair-strong)}
+.ledger td{padding:16px;border-bottom:1px solid var(--hair);vertical-align:middle}
+.ledger tr:last-child td{border-bottom:0}
+.ledger .margin{width:104px;white-space:nowrap;color:var(--text-3);font-size:13px;border-right:1px solid var(--hair-strong)}
+.ledger .name{font:500 16px/1.3 var(--f-body)}
+.ledger .sub{font-size:13px;color:var(--text-2);margin-top:2px}
+.ledger tr.hot td{background:color-mix(in oklab,var(--warning-tint) 60%,transparent)}
+.ledger td.act{text-align:right;white-space:nowrap}
+.ledger .state{white-space:nowrap}
+.ledger tr.hot .state.warn{color:var(--warning-ink)}
+.ledger th:nth-child(2){width:330px}.ledger th:nth-child(3){width:140px}.ledger th:nth-child(4){width:170px}
+
+/* --- Accueil : la journée en registre --- */
+.day{display:grid;grid-template-columns:1fr 400px;gap:28px;align-items:start;margin-top:30px}
+.hours{position:relative}
+.hrow{display:grid;grid-template-columns:72px 1fr;min-height:66px}
+.hrow .h{font:500 15px var(--f-body);color:var(--text-3);padding-top:18px;border-right:1px solid var(--hair-strong)}
+.hrow .ev{border-bottom:1px solid var(--hair);padding:16px 0 16px 22px;display:flex;gap:16px;align-items:flex-start}
+.hrow:last-child .ev{border-bottom:0}
+.hrow .ev .what{font-size:15px;line-height:1.45}
+.hrow .ev .what small{display:block;color:var(--text-2);font-size:13px;margin-top:2px}
+.hrow.now .h{color:var(--primary-ink)}
+.hrow.now .ev{border-bottom-color:var(--primary)}
+.hrow.now .h::after{content:"";position:absolute;}
+.queue{padding:22px 22px 8px}
+.queue h2{font:500 24px/1.2 var(--f-display)}
+.queue .cnt{color:var(--text-3);font:400 15px var(--f-body);margin-left:6px}
+.qi{padding:16px 0;border-top:1px solid var(--hair)}
+.qi:first-of-type{margin-top:14px}
+.qi .t{font:500 15px/1.4 var(--f-body)}
+.qi .why{font-size:13px;line-height:1.5;color:var(--text-2);margin-top:4px}
+.qi .src{font-size:12px;color:var(--text-3);margin-top:6px}
+.qi .row{display:flex;gap:8px;margin-top:12px;align-items:center}
+.qi .row .btn-text{margin-left:auto}
+.qi.offer .t::before{content:"Offre";display:inline-block;margin-right:8px;font:500 11px var(--f-body);padding:2px 6px;border-radius:5px;border:1px solid var(--hair-strong);color:var(--text-2);vertical-align:2px}
+.facts{display:flex;gap:0;margin-top:8px;font-size:15px;color:var(--text-2);flex-wrap:wrap}
+.facts a{text-decoration:none;color:var(--text);padding-right:14px;margin-right:14px;border-right:1px solid var(--hair-strong)}
+.facts a:last-child{border:0}
+.facts a b{font-weight:500}
+
+/* --- Catalogue persuade --- */
+.reco{display:grid;grid-template-columns:1.05fr 1fr;gap:0;overflow:hidden}
+.reco .copy{padding:40px 40px 36px}
+.reco h2{font:500 40px/1.08 var(--f-display);letter-spacing:-.012em;max-width:16ch;text-wrap:balance}
+.reco .why{margin-top:14px;font-size:16px;line-height:1.55;color:var(--text-2);max-width:52ch}
+.price{display:flex;align-items:baseline;gap:10px;margin-top:26px}
+.price .amt{font:500 34px/1 var(--f-display)}
+.price .per{font-size:14px;color:var(--text-2)}
+.reco .actions{display:flex;gap:10px;margin-top:22px;align-items:center}
+.reco .fine{margin-top:14px;font-size:13px;color:var(--text-3)}
+.reco .frag{background:var(--inset);padding:32px;border-left:1px solid var(--hair)}
+.fragcap{font-size:13px;color:var(--text-2);margin-bottom:12px;display:flex;justify-content:space-between}
+.mini{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--hair);border-radius:10px;overflow:hidden;font-size:14px}
+.mini th{font:500 12px var(--f-body);color:var(--text-2);text-align:left;padding:10px 14px;background:var(--canvas);border-bottom:1px solid var(--hair)}
+.mini td{padding:12px 14px;border-bottom:1px solid var(--hair)}
+.mini tr:last-child td{border-bottom:0}
+.mini td.r,.mini th.r{text-align:right}
+.offers .o{display:grid;grid-template-columns:1fr 260px 150px 210px;gap:24px;align-items:center;padding:22px 26px;border-top:1px solid var(--hair)}
+.offers .o:first-child{border-top:0}
+.offers .o .name{font:500 18px/1.3 var(--f-display)}
+.offers .o .what{font-size:14px;color:var(--text-2);margin-top:4px;line-height:1.45}
+.offers .o .amt{text-align:right;font:500 17px var(--f-body)}
+.offers .o .amt small{display:block;font:400 12px var(--f-body);color:var(--text-3)}
+.offers .o .go{text-align:right}
+
+/* --- Inscription --- */
+.reg{display:grid;grid-template-columns:560px 1fr;min-height:1000px}
+.desk{background:var(--rail);color:var(--on-rail);padding:34px 56px 48px;display:flex;flex-direction:column;--wm-dot:var(--on-rail)}
+.desk h1{font:500 40px/1.1 var(--f-display);margin-top:72px;letter-spacing:-.012em;max-width:15ch}
+.desk .lede{color:var(--on-rail-2);max-width:42ch}
+.file{margin-top:36px;background:#FBF9F5;color:#1C1A2B;border-radius:4px;padding:30px 32px 26px;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.file .co{font:500 34px/1.1 var(--f-display);letter-spacing:-.01em}
+.file .siren{font-size:13px;color:#5B566A;margin-top:6px}
+.file dl{margin:22px 0 0;display:grid;grid-template-columns:150px 1fr;row-gap:0}
+.file dt,.file dd{margin:0;height:44px;display:flex;align-items:center;font-size:14px;border-bottom:1px solid #E8E2D7}
+.file dt{color:#5B566A;gap:10px}
+.file dd{color:#1C1A2B}
+.file dd.empty{color:#6E687B}
+.file .offer{margin-top:18px;display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid #1C1A2B;padding-top:14px}
+.file .offer b{font:500 15px var(--f-body)}
+.file .offer .amt{font:500 26px var(--f-display)}
+.form{padding:30px 72px 48px;max-width:880px}
+.form .signin{text-align:right;font-size:14px;color:var(--text-2)}
+.route{display:flex;gap:0;margin-top:34px;list-style:none;padding:0}
+.route li{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-2);position:relative}
+.route li::before{content:"";position:absolute;top:5px;left:14px;right:0;height:1px;background:var(--hair-strong)}
+.route li:last-child::before{display:none}
+.route .dot{position:relative;background:var(--canvas)}
+.route li[aria-current] {color:var(--text);font-weight:500}
+.q{font:500 36px/1.12 var(--f-display);margin-top:44px;letter-spacing:-.01em}
+.qsub{color:var(--text-2);font-size:16px;margin-top:8px;line-height:1.5}
+.radio{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid var(--hair-strong);border-radius:10px;background:var(--panel);margin-top:22px;max-width:520px}
+.radio .r{width:20px;height:20px;border-radius:50%;border:6px solid var(--primary);flex:none;margin-top:1px;background:#fff}
+.radio b{font-weight:500;display:block}
+.radio span{font-size:14px;color:var(--text-2)}
+.radio.sel{border-color:var(--primary);background:var(--tint)}
+.radio.sel span{color:var(--text-2)}
+.sec{margin-top:34px;padding-top:28px;border-top:1px solid var(--hair)}
+.sec h2{font:500 22px/1.25 var(--f-display)}
+.sec p{font-size:14px;color:var(--text-2);margin-top:6px;line-height:1.5;max-width:60ch}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px 20px;margin-top:18px}
+.f label{display:block;font-size:13px;color:var(--text-2);margin-bottom:6px}
+.f .in{height:44px;border:1px solid var(--hair-strong);border-radius:8px;background:var(--panel);display:flex;align-items:center;padding:0 14px;font-size:15px}
+.f .in.focus{border-color:var(--primary);outline:2px solid color-mix(in oklab,var(--primary) 30%,transparent)}
+.f.wide{grid-column:1/-1}
+.found{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:14px;color:var(--text-2)}
+.found b{color:var(--text);font-weight:500}
+.formfoot{display:flex;justify-content:flex-end;gap:12px;margin-top:36px;padding-top:24px;border-top:1px solid var(--hair)}
+
+/* --- Planche direction --- */
+.board{width:1440px;margin:0 auto;background:#FBF9F5;border-radius:6px;padding:48px 56px;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:48px;color:#1C1A2B}
+.board h1{font:500 48px/1.05 var(--f-display);letter-spacing:-.015em}
+.board .intro{font-size:16px;line-height:1.55;color:#5B566A;margin-top:12px;max-width:56ch}
+.board h3{font:500 18px var(--f-display);margin-bottom:12px}
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw div{height:54px;border-radius:6px;padding:6px;font-size:11px;display:flex;align-items:flex-end;border:1px solid rgba(0,0,0,.06)}
+.ctable{font-size:12px;width:100%;border-collapse:collapse;margin-top:10px}
+.ctable td{padding:4px 0;border-bottom:1px solid #E8E2D7}
+.ctable td:last-child{text-align:right;font-weight:500}
+.construct{background:#fff;border:1px solid #E3DDD2;border-radius:8px;padding:16px}
+.construct svg{width:100%;height:auto}
+.note{font-size:13px;line-height:1.5;color:#5B566A;margin-top:10px}
+.foot-note{width:1440px;margin:40px auto 0;font-size:13px;color:#3A3646}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.8a3 3 0 0 1 0 6M18 14.6c1.9.8 3 2.7 3 5.4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-pay" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-mod" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><path d="M16.5 13v7M13 16.5h7"/></symbol>
+  <symbol id="i-adj" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <!-- Mot-symbole A : monolinéaire 22 u, hauteur d'x 100 u, « l » à queue de plume, barre de « e » inclinée de 10 u, point = cercle r 14 posé sur la ligne de base. -->
+  <symbol id="wm" viewBox="0 -2 440 154"><g fill="none" stroke="currentColor" stroke-width="22" stroke-linejoin="round">
+    <path d="M11 0V128Q11 150 33 150"/>
+    <path d="M56.3 105L133.7 95A39 39 0 1 0 122.6 127.6"/>
+    <path d="M168.3 105L245.7 95A39 39 0 1 0 234.6 127.6"/>
+    <path d="M280 61H330L280 139H330" stroke-linejoin="miter"/>
+    <path d="M366 150V96Q366 61 404 61"/></g>
+    <circle cx="424" cy="136" r="14" style="fill:var(--wm-dot)"/>
+  </symbol>
+</svg>
+
+<!-- ============ PLANCHE ============ -->
+<section class="board" aria-label="Planche de la direction A">
+  <div>
+    <h1>Direction A — Registre</h1>
+    <p class="intro">Leezr comme le registre tenu proprement d'une PME de transport : un rail d'encre (la marque mêlée au noir), un papier chaud, des titres en Newsreader qui donnent aux noms de personnes et de sociétés le poids d'un acte. Signature : la marge horaire du registre — chaque liste a sa colonne de marge (heure, date, depuis), séparée d'un filet vertical, et le point Leezr dit l'état.</p>
+    <div class="construct" style="margin-top:24px">
+      <svg viewBox="-120 -30 600 220" aria-label="Construction du mot-symbole A">
+        <g stroke="#C9C2B6" stroke-width="1" fill="none" stroke-dasharray="4 4">
+          <line x1="-120" y1="0" x2="480" y2="0"/><line x1="-120" y1="50" x2="480" y2="50"/><line x1="-120" y1="150" x2="480" y2="150"/>
+          <circle cx="95" cy="100" r="50"/><circle cx="207" cy="100" r="50"/>
+        </g>
+        <g fill="#7A7486" font-size="11" font-family="Helvetica Neue,Arial">
+          <text x="-115" y="4">ascendante 150</text><text x="-115" y="54">hauteur d'x 100</text><text x="-115" y="154">ligne de base</text>
+          <text x="360" y="172">point r 14</text>
+        </g>
+        <use href="#wm" x="0" y="0" width="440" height="154" style="color:#1C1A2B;--wm-dot:#5D50E6"/>
+      </svg>
+      <p class="note">Tracé vectoriel, pas une police : trait 22 u (0,22 × hauteur d'x), « e » ronds de 100 u à barre inclinée de 10 u (le geste de la plume), « l » terminé en queue qui touche le premier « e », « z » à angles vifs, « r » à épaule tendue. Approche serrée (12 u). Point : cercle plein posé sur la ligne de base. Clair : point #5D50E6 (5,59:1 sur blanc). Sombre et rail d'encre : point couleur du texte.</p>
+    </div>
+  </div>
+  <div>
+    <h3>Couleurs — clair</h3>
+    <div class="sw">
+      <div style="background:#5D50E6;color:#fff">#5D50E6 marque</div>
+      <div style="background:#1A1633;color:#EEECF8">#1A1633 encre</div>
+      <div style="background:#F5F2EC">#F5F2EC papier</div>
+      <div style="background:#EEEAE2">#EEEAE2 encart</div>
+      <div style="background:#4337C9;color:#fff">#4337C9 marque-texte</div>
+      <div style="background:#1B874B;color:#fff">#1B874B fait</div>
+      <div style="background:#A3662B;color:#fff">#A3662B à faire</div>
+      <div style="background:#CC3D41;color:#fff">#CC3D41 bloquant</div>
+    </div>
+    <table class="ctable" aria-label="Contrastes clairs">
+      <tr><td>Texte #1C1A2B / papier</td><td>15,26:1</td></tr>
+      <tr><td>Texte secondaire #5B566A / encart</td><td>5,87:1</td></tr>
+      <tr><td>Blanc / marque #5D50E6</td><td>5,59:1</td></tr>
+      <tr><td>Marque / papier</td><td>5,00:1</td></tr>
+      <tr><td>Marque-texte #4337C9 / teinte #ECEAFD</td><td>6,75:1</td></tr>
+      <tr><td>Texte rail #EEECF8 / encre</td><td>14,91:1</td></tr>
+      <tr><td>Rail secondaire #A8A3C7 / encre</td><td>7,23:1</td></tr>
+      <tr><td>À faire #A3662B / blanc</td><td>4,67:1</td></tr>
+    </table>
+  </div>
+  <div>
+    <h3>Couleurs — sombre</h3>
+    <div class="sw">
+      <div style="background:#8C82FF;color:#14112B">#8C82FF marque</div>
+      <div style="background:#0C0B16;color:#EDEBF7">#0C0B16 rail</div>
+      <div style="background:#13111F;color:#EDEBF7">#13111F canevas</div>
+      <div style="background:#1B1830;color:#EDEBF7">#1B1830 panneau</div>
+    </div>
+    <table class="ctable" aria-label="Contrastes sombres">
+      <tr><td>Texte #EDEBF7 / panneau</td><td>14,61:1</td></tr>
+      <tr><td>Texte secondaire #A9A5C2 / encart</td><td>6,56:1</td></tr>
+      <tr><td>Marque #8C82FF / panneau</td><td>5,53:1</td></tr>
+      <tr><td>Encre #14112B / marque sombre</td><td>5,90:1</td></tr>
+      <tr><td>Avertissement #E0A458 / panneau</td><td>7,89:1</td></tr>
+      <tr><td>Erreur #FF7074 / panneau</td><td>6,41:1</td></tr>
+    </table>
+    <h3 style="margin-top:22px">Typographie</h3>
+    <p class="note" style="margin-top:0"><b>Newsreader</b> (OFL) 500, titres de page, noms, montants clés — 44 / 36 / 24. <b>Instrument Sans</b> (OFL) 400 / 500, interface — 16 / 15 / 13. Chiffres tabulaires partout. Mouvement : 160 ms ease-out, état seulement ; le registre « s'écrit » une fois, à la validation d'une ligne (trait qui se trace sous la ligne, 240 ms).</p>
+  </div>
+</section>
+
+<!-- ============ 1. INSCRIPTION ============ -->
+<div class="sheet-label"><b>1. Inscription</b> /register — étape « Entreprise », SIRET trouvé · Persuade puis Operate · 1440</div>
+<section class="frame theme-light" aria-label="Inscription">
+  <div class="reg">
+    <aside class="desk">
+      <svg class="wm" role="img" aria-label="Leezr" viewBox="0 -2 440 154"><use href="#wm"/></svg>
+      <h1>Le logiciel RH et exploitation des PME du transport</h1>
+      <p class="lede" style="margin-top:14px">Dites-nous qui vous êtes : Leezr ouvre le dossier de votre entreprise et prépare ce qu'il faut pour gérer vos salariés, vos plannings et vos expéditions.</p>
+      <div class="file" aria-label="Dossier en cours">
+        <div class="co">Transports Morel</div>
+        <div class="siren">SIRET 732 829 320 00074 · trouvé au répertoire Sirene</div>
+        <dl>
+          <dt><span class="dot on"></span>Métier</dt><dd>Transport et logistique</dd>
+          <dt><span class="dot on"></span>Adresse</dt><dd>12 quai Rambaud, 69002 Lyon</dd>
+          <dt><span class="dot on"></span>Effectif déclaré</dt><dd>20 à 49 salariés</dd>
+          <dt><span class="dot on"></span>Convention</dt><dd>Transports routiers (IDCC 16)</dd>
+          <dt><span class="dot todo"></span>Modules</dt><dd class="empty">Préparés à l'étape suivante</dd>
+        </dl>
+        <div class="offer"><span><b>Essentiel</b><br><span style="font-size:12px;color:#5B566A">par mois, hors taxes, jusqu'à 45 salariés</span></span><span class="amt num">0,00 €</span></div>
+      </div>
+    </aside>
+    <div class="form">
+      <p class="signin">Déjà un compte ? <a class="link" href="#">Se connecter</a></p>
+      <ol class="route" aria-label="Étapes">
+        <li aria-current="step"><span class="dot next" style="width:11px;height:11px"></span>Entreprise</li>
+        <li><span class="dot off" style="width:11px;height:11px"></span>Votre configuration</li>
+        <li><span class="dot off" style="width:11px;height:11px"></span>Compte</li>
+        <li><span class="dot off" style="width:11px;height:11px"></span>Récapitulatif</li>
+      </ol>
+      <h2 class="q">Quelle est votre entreprise ?</h2>
+      <p class="qsub">Votre SIRET suffit : Leezr reprend les informations publiques. Vous pouvez tout corriger.</p>
+      <div class="radio sel" role="radio" aria-checked="true"><span class="r"></span><div><b>Transport et logistique</b><span>Transport routier, livraison, expéditions</span></div></div>
+      <div class="sec">
+        <h2>Retrouver votre entreprise</h2>
+        <div class="fields" style="grid-template-columns:1fr auto">
+          <div class="f"><label for="a-siret">SIRET</label><div class="in num" id="a-siret">732 829 320 00074</div></div>
+          <div class="f" style="align-self:end"><button class="btn btn-quiet" style="height:44px">Rechercher le SIRET</button></div>
+        </div>
+        <p class="found" role="status"><span class="dot on"></span><span><b>Transports Morel</b> trouvée · SAS · Lyon 2e · convention IDCC 16</span></p>
+      </div>
+      <div class="sec">
+        <h2>Coordonnées de facturation</h2>
+        <div class="fields">
+          <div class="f"><label>Nom de l'entreprise</label><div class="in">Transports Morel</div></div>
+          <div class="f"><label>Forme juridique</label><div class="in">SAS</div></div>
+          <div class="f wide"><label>Adresse</label><div class="in">12 quai Rambaud, 69002 Lyon</div></div>
+          <div class="f wide"><label for="a-mail">E-mail de facturation</label><div class="in focus" id="a-mail">compta@transports-morel.fr</div></div>
+        </div>
+      </div>
+      <div class="formfoot"><button class="btn btn-primary is-focus" style="height:46px;padding:0 22px">Continuer vers la configuration <svg class="i"><use href="#i-arrow"/></svg></button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2a. CATALOGUE — VOTRE LEEZR ============ -->
+<div class="sheet-label"><b>2a. Modules — « Votre Leezr »</b> ce que l'entreprise fait tourner · Operate · 1440</div>
+<section class="frame theme-light" aria-label="Modules, vue Votre Leezr">
+  <div class="app">
+    <nav class="rail" aria-label="Navigation principale">
+      <svg class="wm" role="img" aria-label="Leezr" viewBox="0 -2 440 154"><use href="#wm"/></svg>
+      <div class="nav">
+        <a href="#"><svg class="i"><use href="#i-home"/></svg>Accueil</a>
+        <a href="#"><svg class="i"><use href="#i-users"/></svg>Équipe</a>
+        <a href="#"><svg class="i"><use href="#i-cal"/></svg>Planning et temps</a>
+        <a href="#"><svg class="i"><use href="#i-file"/></svg>Documents</a>
+        <a href="#"><svg class="i"><use href="#i-pay"/></svg>Paie</a>
+        <a href="#"><svg class="i"><use href="#i-truck"/></svg>Expéditions</a>
+        <a href="#" aria-current="page"><svg class="i"><use href="#i-mod"/></svg>Modules</a>
+      </div>
+      <div class="rail-foot">
+        <a class="nav" href="#" style="text-decoration:none"><span style="display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;color:var(--on-rail-2);font-size:15px"><svg class="i"><use href="#i-adj"/></svg>Réglages</span></a>
+        <div class="org"><span class="mono">TM</span><div>Transports Morel<small>42 salariés · Lyon</small></div></div>
+      </div>
+    </nav>
+    <main class="main">
+      <div class="top">
+        <div class="crumb"><a href="#">Modules</a><span>›</span>Votre Leezr</div>
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>Rechercher<kbd>⌘K</kbd></div>
+        <button class="iconbtn" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></button>
+        <span class="avatar">NM</span>
+      </div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px">
+        <div>
+          <h1 class="title">Modules</h1>
+          <p class="lede">Ce que Transports Morel fait tourner dans Leezr, et ce que chaque module alimente.</p>
+        </div>
+        <div class="seg" role="group" aria-label="Vue"><button aria-pressed="true">Votre Leezr</button><button aria-pressed="false">Catalogue</button></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:28px;margin-top:30px;align-items:start">
+        <div class="panel" style="padding:20px 8px 8px">
+          <table class="ledger" aria-label="Modules en service">
+            <thead><tr><th class="margin">Depuis</th><th>Module</th><th>État</th><th>Alimente</th><th></th></tr></thead>
+            <tbody>
+              <tr class="hot">
+                <td class="margin num">—</td>
+                <td><div class="name">Contrats de travail</div><div class="sub">Modèles, génération et archivage des contrats</div></td>
+                <td><span class="state warn"><span class="dot todo"></span>À configurer</span></td>
+                <td class="feeds">→ <b>Signature électronique</b></td>
+                <td class="act"><button class="btn btn-primary btn-sm">Préparer les modèles de contrat</button></td>
+              </tr>
+              <tr>
+                <td class="margin num">mars 2026</td>
+                <td><div class="name">Absences et congés</div><div class="sub">214 demandes traitées cette année</div></td>
+                <td><span class="state"><span class="dot on"></span>En service</span></td>
+                <td class="feeds">→ <b>Paie</b></td>
+                <td class="act"><button class="btn btn-text btn-sm">Ouvrir les réglages</button></td>
+              </tr>
+              <tr>
+                <td class="margin num">mars 2026</td>
+                <td><div class="name">Planning</div><div class="sub">Tournées, créneaux et lieux d'intervention</div></td>
+                <td><span class="state"><span class="dot on"></span>En service</span></td>
+                <td class="feeds">→ <b>Paie</b> · <b>Expéditions</b></td>
+                <td class="act"><button class="btn btn-text btn-sm">Ouvrir les réglages</button></td>
+              </tr>
+              <tr>
+                <td class="margin num">avr. 2026</td>
+                <td><div class="name">Documents RH</div><div class="sub">1 284 documents, 6 à renouveler ce mois</div></td>
+                <td><span class="state"><span class="dot on"></span>En service</span></td>
+                <td class="feeds">→ <b>Contrats</b> · <b>Signature</b></td>
+                <td class="act"><button class="btn btn-text btn-sm">Ouvrir les réglages</button></td>
+              </tr>
+              <tr>
+                <td class="margin num">avr. 2026</td>
+                <td><div class="name">Signature électronique</div><div class="sub">38 documents signés en novembre</div></td>
+                <td><span class="state"><span class="dot on"></span>En service</span></td>
+                <td class="feeds">—</td>
+                <td class="act"><button class="btn btn-text btn-sm">Ouvrir les réglages</button></td>
+              </tr>
+              <tr>
+                <td class="margin num">juin 2026</td>
+                <td><div class="name">Préparation de la paie</div><div class="sub">Variables de décembre ouvertes jusqu'au 28</div></td>
+                <td><span class="state"><span class="dot on"></span>En service</span></td>
+                <td class="feeds">—</td>
+                <td class="act"><button class="btn btn-text btn-sm">Ouvrir les réglages</button></td>
+              </tr>
+              <tr>
+                <td class="margin num">juin 2026</td>
+                <td><div class="name">Expéditions</div><div class="sub">27 tournées prévues aujourd'hui</div></td>
+                <td><span class="state"><span class="dot on"></span>En service</span></td>
+                <td class="feeds">—</td>
+                <td class="act"><button class="btn btn-text btn-sm">Ouvrir les réglages</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <aside>
+          <div class="inset" style="padding:22px">
+            <h2 style="font:500 22px var(--f-display)">Votre offre</h2>
+            <p style="margin-top:12px;font-size:15px"><b style="font-weight:500">Essentiel</b> · <span class="num">42 salariés sur 45</span></p>
+            <div style="display:flex;gap:3px;margin-top:10px" aria-hidden="true">
+              <span style="flex:42;height:6px;border-radius:3px;background:var(--text)"></span><span style="flex:3;height:6px;border-radius:3px;background:var(--hair-strong)"></span>
+            </div>
+            <p style="margin-top:14px;font-size:14px;color:var(--text-2);line-height:1.5">Prochaine facture le 1<sup>er</sup> janvier 2027 : <span class="num" style="color:var(--text)">189,00 € HT</span></p>
+            <p style="margin-top:16px"><a class="link" href="#" style="font-size:14px">Comparer les offres</a></p>
+          </div>
+          <div style="padding:22px 4px">
+            <h2 style="font:500 18px var(--f-display)">Inclus dans Leezr</h2>
+            <p style="font-size:14px;color:var(--text-2);line-height:1.55;margin-top:8px">Rôles, notifications, documents de base, préférences : toujours là, réglés dans Réglages.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 2b. CATALOGUE — PERSUADE ============ -->
+<div class="sheet-label"><b>2b. Modules — « Catalogue »</b> une recommandation motivée, puis la liste · Persuade · 1440</div>
+<section class="frame theme-light" aria-label="Modules, vue Catalogue">
+  <div class="app">
+    <nav class="rail" aria-label="Navigation principale">
+      <svg class="wm" role="img" aria-label="Leezr" viewBox="0 -2 440 154"><use href="#wm"/></svg>
+      <div class="nav">
+        <a href="#"><svg class="i"><use href="#i-home"/></svg>Accueil</a>
+        <a href="#"><svg class="i"><use href="#i-users"/></svg>Équipe</a>
+        <a href="#"><svg class="i"><use href="#i-cal"/></svg>Planning et temps</a>
+        <a href="#"><svg class="i"><use href="#i-file"/></svg>Documents</a>
+        <a href="#"><svg class="i"><use href="#i-pay"/></svg>Paie</a>
+        <a href="#"><svg class="i"><use href="#i-truck"/></svg>Expéditions</a>
+        <a href="#" aria-current="page"><svg class="i"><use href="#i-mod"/></svg>Modules</a>
+      </div>
+      <div class="rail-foot"><div class="org"><span class="mono">TM</span><div>Transports Morel<small>42 salariés · Lyon</small></div></div></div>
+    </nav>
+    <main class="main">
+      <div class="top">
+        <div class="crumb"><a href="#">Modules</a><span>›</span>Catalogue</div>
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>Rechercher<kbd>⌘K</kbd></div>
+        <button class="iconbtn" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></button>
+        <span class="avatar">NM</span>
+      </div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px">
+        <div><h1 class="title">Modules</h1><p class="lede">Ce que Leezr peut ajouter à Transports Morel. Prix pour vos 42 salariés, hors taxes.</p></div>
+        <div class="seg" role="group" aria-label="Vue"><button aria-pressed="false">Votre Leezr</button><button aria-pressed="true">Catalogue</button></div>
+      </div>
+
+      <article class="panel reco" style="margin-top:30px">
+        <div class="copy">
+          <h2>Pointage des heures pour vos 31 conducteurs</h2>
+          <p class="why">Vos plannings comptent 31 conducteurs en tournée, et la paie de décembre attend leurs heures. Le pointage relève l'arrivée et le départ sur téléphone et envoie les heures réelles à la préparation de la paie.</p>
+          <p class="feeds" style="margin-top:14px">Alimente → <b>Préparation de la paie</b> · Utilise → <b>Planning</b></p>
+          <div class="price"><span class="amt num">77,50 €</span><span class="per">par mois HT · 2,50 € par salarié pointé</span></div>
+          <div class="actions"><button class="btn btn-primary" style="height:44px">Ajouter le pointage</button><button class="btn btn-text">Lire le détail du module</button></div>
+          <p class="fine">Ajouté à la prochaine facture, au prorata. Retirable à tout moment depuis « Votre Leezr ».</p>
+        </div>
+        <div class="frag">
+          <div class="fragcap"><span>Relevé du mardi 15 décembre · exemple avec vos tournées</span><span>3 sur 31</span></div>
+          <table class="mini">
+            <thead><tr><th>Conducteur</th><th>Tournée</th><th class="r">Arrivée</th><th class="r">Départ</th><th class="r">Heures</th></tr></thead>
+            <tbody>
+              <tr><td>Mehdi Laurent</td><td>Lyon Est 04</td><td class="r num">05:28</td><td class="r num">13:41</td><td class="r num">8 h 13</td></tr>
+              <tr><td>Sofia Marchand</td><td>Vénissieux 11</td><td class="r num">05:55</td><td class="r num">14:02</td><td class="r num">8 h 07</td></tr>
+              <tr><td>Julien Roche</td><td>Givors 02</td><td class="r num">06:10</td><td class="r num">15:37</td><td class="r num"><span class="state warn" style="font-size:14px"><span class="dot todo"></span>9 h 27</span></td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:13px;color:var(--text-2);margin-top:12px;line-height:1.5">Au-delà de 9 heures, la ligne est signalée au responsable d'exploitation avant l'envoi en paie.</p>
+        </div>
+      </article>
+
+      <h2 style="font:500 24px var(--f-display);margin:40px 0 14px">Autres modules</h2>
+      <div class="panel offers">
+        <div class="o"><div><div class="name">Recrutement</div><div class="what">Annonces, candidatures et embauches jusqu'au premier jour.</div></div><div class="feeds">Alimente → <b>Contrats de travail</b></div><div class="amt num">39,00 €<small>par mois HT</small></div><div class="go"><button class="btn btn-quiet btn-sm">Ajouter le recrutement</button></div></div>
+        <div class="o"><div><div class="name">Discipline</div><div class="what">Procédures disciplinaires, délais légaux et courriers.</div></div><div class="feeds">Utilise → <b>Documents RH</b></div><div class="amt num">29,00 €<small>par mois HT</small></div><div class="go"><button class="btn btn-quiet btn-sm">Ajouter la discipline</button></div></div>
+        <div class="o"><div><div class="name">Parrainage</div><div class="what">Vos salariés recommandent un proche ; les RH examinent et ouvrent l'embauche.</div></div><div class="feeds">Nécessite → <b>Recrutement</b></div><div class="amt">Sur devis<small>selon le volume</small></div><div class="go"><button class="btn btn-quiet btn-sm">Demander un devis</button></div></div>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 3. ACCUEIL ============ -->
+<div class="sheet-label"><b>3. Accueil Company — la journée</b> une file « À traiter » de 3 éléments · Operate · 1440</div>
+<section class="frame theme-light" aria-label="Accueil Company">
+  <div class="app">
+    <nav class="rail" aria-label="Navigation principale">
+      <svg class="wm" role="img" aria-label="Leezr" viewBox="0 -2 440 154"><use href="#wm"/></svg>
+      <div class="nav">
+        <a href="#" aria-current="page"><svg class="i"><use href="#i-home"/></svg>Accueil</a>
+        <a href="#"><svg class="i"><use href="#i-users"/></svg>Équipe</a>
+        <a href="#"><svg class="i"><use href="#i-cal"/></svg>Planning et temps</a>
+        <a href="#"><svg class="i"><use href="#i-file"/></svg>Documents</a>
+        <a href="#"><svg class="i"><use href="#i-pay"/></svg>Paie</a>
+        <a href="#"><svg class="i"><use href="#i-truck"/></svg>Expéditions</a>
+        <a href="#"><svg class="i"><use href="#i-mod"/></svg>Modules</a>
+      </div>
+      <div class="rail-foot"><div class="org"><span class="mono">TM</span><div>Transports Morel<small>42 salariés · Lyon</small></div></div></div>
+    </nav>
+    <main class="main">
+      <div class="top">
+        <div class="crumb">Accueil</div>
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>Rechercher<kbd>⌘K</kbd></div>
+        <button class="iconbtn" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></button>
+        <span class="avatar">NM</span>
+      </div>
+      <h1 class="title">Mercredi 16 décembre</h1>
+      <nav class="facts" aria-label="L'équipe aujourd'hui">
+        <a href="#"><b class="num">38</b> en poste</a>
+        <a href="#"><b class="num">3</b> en congé</a>
+        <a href="#"><b class="num">1</b> en arrêt</a>
+        <a href="#"><b class="num">27</b> tournées prévues</a>
+      </nav>
+      <div class="day">
+        <section class="panel" style="padding:10px 26px 6px" aria-label="La journée">
+          <div class="hours">
+            <div class="hrow"><div class="h num">05:30</div><div class="ev"><span class="dot on" style="margin-top:6px"></span><div class="what">12 tournées parties du dépôt de Vénissieux<small>Toutes les feuilles de route ont été remises</small></div></div></div>
+            <div class="hrow"><div class="h num">07:00</div><div class="ev"><span class="dot on" style="margin-top:6px"></span><div class="what">15 tournées parties de Lyon Est<small>Julien Roche remplace Hugo Petit, absent</small></div></div></div>
+            <div class="hrow now"><div class="h num">10:20</div><div class="ev"><span class="dot next" style="margin-top:6px"></span><div class="what">Maintenant<small>2 retours de tournée attendus avant 11:00</small></div></div></div>
+            <div class="hrow"><div class="h num">14:00</div><div class="ev"><span class="dot off" style="margin-top:6px"></span><div class="what">Visite médicale de Sofia Marchand<small>Service de santé au travail, Lyon 7e</small></div></div></div>
+            <div class="hrow"><div class="h num">16:30</div><div class="ev"><span class="dot off" style="margin-top:6px"></span><div class="what">Entretien annuel de Karim Benali<small>Avec Nadia Morel, bureau du dépôt</small></div></div></div>
+            <div class="hrow"><div class="h num">18:00</div><div class="ev"><span class="dot off" style="margin-top:6px"></span><div class="what">Clôture des heures de la journée<small>Envoyées à la préparation de la paie de décembre</small></div></div></div>
+          </div>
+        </section>
+        <section class="panel queue" aria-labelledby="a-q">
+          <h2 id="a-q">À traiter <span class="cnt num">3</span></h2>
+          <div class="qi">
+            <div class="t">Contrat de Karim Benali à préparer</div>
+            <p class="why">Il passe en CDI le 4 janvier : le contrat doit être signé avant.</p>
+            <p class="src">Contrats de travail · arrivée dans 19 jours</p>
+            <div class="row"><button class="btn btn-primary btn-sm">Préparer le contrat</button><button class="btn btn-text btn-sm">Ignorer</button></div>
+          </div>
+          <div class="qi">
+            <div class="t">2 demandes de congés en attente</div>
+            <p class="why">Inès Garnier et Lucas Faure attendent depuis 3 jours, pour la semaine du 28 décembre.</p>
+            <p class="src">Absences et congés</p>
+            <div class="row"><button class="btn btn-quiet btn-sm">Examiner les demandes</button><button class="btn btn-text btn-sm">Ignorer</button></div>
+          </div>
+          <div class="qi offer">
+            <div class="t">Plus que 3 places dans votre offre</div>
+            <p class="why">42 salariés actifs sur 45 inclus. L'embauche de janvier vous amènerait à 43.</p>
+            <p class="src">Abonnement · fait constaté le 16 décembre</p>
+            <div class="row"><button class="btn btn-quiet btn-sm">Comparer les offres</button><button class="btn btn-text btn-sm">Ignorer</button></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ 3. ACCUEIL — SOMBRE ============ -->
+<div class="sheet-label"><b>3. Accueil Company — sombre</b> même écran, palette sombre (point du logo = couleur du texte) · 1440</div>
+<section class="frame theme-dark" aria-label="Accueil Company, mode sombre">
+  <div class="app">
+    <nav class="rail" aria-label="Navigation principale">
+      <svg class="wm" role="img" aria-label="Leezr" viewBox="0 -2 440 154"><use href="#wm"/></svg>
+      <div class="nav">
+        <a href="#" aria-current="page"><svg class="i"><use href="#i-home"/></svg>Accueil</a>
+        <a href="#"><svg class="i"><use href="#i-users"/></svg>Équipe</a>
+        <a href="#"><svg class="i"><use href="#i-cal"/></svg>Planning et temps</a>
+        <a href="#"><svg class="i"><use href="#i-file"/></svg>Documents</a>
+        <a href="#"><svg class="i"><use href="#i-pay"/></svg>Paie</a>
+        <a href="#"><svg class="i"><use href="#i-truck"/></svg>Expéditions</a>
+        <a href="#"><svg class="i"><use href="#i-mod"/></svg>Modules</a>
+      </div>
+      <div class="rail-foot"><div class="org"><span class="mono">TM</span><div>Transports Morel<small>42 salariés · Lyon</small></div></div></div>
+    </nav>
+    <main class="main">
+      <div class="top">
+        <div class="crumb">Accueil</div>
+        <div class="search"><svg class="i"><use href="#i-search"/></svg>Rechercher<kbd>⌘K</kbd></div>
+        <button class="iconbtn" aria-label="Notifications"><svg class="i"><use href="#i-bell"/></svg></button>
+        <span class="avatar">NM</span>
+      </div>
+      <h1 class="title">Mercredi 16 décembre</h1>
+      <nav class="facts" aria-label="L'équipe aujourd'hui">
+        <a href="#"><b class="num">38</b> en poste</a><a href="#"><b class="num">3</b> en congé</a><a href="#"><b class="num">1</b> en arrêt</a><a href="#"><b class="num">27</b> tournées prévues</a>
+      </nav>
+      <div class="day">
+        <section class="panel" style="padding:10px 26px 6px" aria-label="La journée">
+          <div class="hrow"><div class="h num">05:30</div><div class="ev"><span class="dot on" style="margin-top:6px"></span><div class="what">12 tournées parties du dépôt de Vénissieux<small>Toutes les feuilles de route ont été remises</small></div></div></div>
+          <div class="hrow"><div class="h num">07:00</div><div class="ev"><span class="dot on" style="margin-top:6px"></span><div class="what">15 tournées parties de Lyon Est<small>Julien Roche remplace Hugo Petit, absent</small></div></div></div>
+          <div class="hrow now"><div class="h num">10:20</div><div class="ev"><span class="dot next" style="margin-top:6px"></span><div class="what">Maintenant<small>2 retours de tournée attendus avant 11:00</small></div></div></div>
+          <div class="hrow"><div class="h num">14:00</div><div class="ev"><span class="dot off" style="margin-top:6px"></span><div class="what">Visite médicale de Sofia Marchand<small>Service de santé au travail, Lyon 7e</small></div></div></div>
+          <div class="hrow"><div class="h num">18:00</div><div class="ev"><span class="dot off" style="margin-top:6px"></span><div class="what">Clôture des heures de la journée<small>Envoyées à la préparation de la paie de décembre</small></div></div></div>
+        </section>
+        <section class="panel queue" aria-labelledby="a-q2">
+          <h2 id="a-q2">À traiter <span class="cnt num">3</span></h2>
+          <div class="qi"><div class="t">Contrat de Karim Benali à préparer</div><p class="why">Il passe en CDI le 4 janvier : le contrat doit être signé avant.</p><p class="src">Contrats de travail · arrivée dans 19 jours</p><div class="row"><button class="btn btn-primary btn-sm">Préparer le contrat</button><button class="btn btn-text btn-sm">Ignorer</button></div></div>
+          <div class="qi"><div class="t">2 demandes de congés en attente</div><p class="why">Inès Garnier et Lucas Faure attendent depuis 3 jours.</p><p class="src">Absences et congés</p><div class="row"><button class="btn btn-quiet btn-sm">Examiner les demandes</button><button class="btn btn-text btn-sm">Ignorer</button></div></div>
+          <div class="qi offer"><div class="t">Plus que 3 places dans votre offre</div><p class="why">42 salariés actifs sur 45 inclus.</p><p class="src">Abonnement · fait constaté le 16 décembre</p><div class="row"><button class="btn btn-quiet btn-sm">Comparer les offres</button><button class="btn btn-text btn-sm">Ignorer</button></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</section>
+
+<!-- ============ EMPLACEMENTS COMMERCIAUX ============ -->
+<div class="sheet-label"><b>Emplacements commerciaux</b> limite atteinte (à l'endroit du blocage) · état vide contextuel · 1440</div>
+<section class="frame theme-light" aria-label="Emplacements commerciaux" style="padding:40px;display:grid;grid-template-columns:1fr 1fr;gap:28px">
+  <div class="panel" style="padding:26px">
+    <p class="crumb">Équipe › Ajouter une personne</p>
+    <h2 style="font:500 26px var(--f-display);margin-top:10px">Votre offre couvre 45 salariés</h2>
+    <p style="font-size:15px;color:var(--text-2);line-height:1.55;margin-top:8px">Transports Morel en compte 45. Pour ajouter Théo Vasseur, passez à l'offre Pro (jusqu'à 80 salariés) : <span class="num" style="color:var(--text)">+ 60,00 € HT par mois</span>, au prorata dès aujourd'hui. Le récapitulatif s'affiche avant toute validation.</p>
+    <div style="display:flex;gap:10px;margin-top:18px"><button class="btn btn-primary">Voir le récapitulatif Pro</button><button class="btn btn-text">Enregistrer en brouillon</button></div>
+  </div>
+  <div class="panel" style="padding:26px">
+    <p class="crumb">Planning et temps › Heures</p>
+    <h2 style="font:500 26px var(--f-display);margin-top:10px">Aucune heure relevée pour l'instant</h2>
+    <p style="font-size:15px;color:var(--text-2);line-height:1.55;margin-top:8px">Les heures réelles apparaissent ici quand vos conducteurs pointent. Ce relevé vient du module Pointage, absent de votre Leezr.</p>
+    <div style="display:flex;gap:10px;margin-top:18px"><button class="btn btn-quiet">Voir le module Pointage</button></div>
+  </div>
+</section>
+
+<p class="foot-note">Maquette statique R2 — données, personnes et prix fictifs (Transports Morel n'existe pas ; les montants ne sont pas les tarifs Leezr). Polices affichées : substituts locaux de Newsreader et Instrument Sans.</p>
+</body>
+</html>
