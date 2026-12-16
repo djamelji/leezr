@@ -209,3 +209,21 @@ des brouillons (`docs/bmad/ES/drafts/`), non chargés par Claude Code, jusqu'à 
 
 **Rollback** : supprimer `.claude/agents/leezr-*.md` et `scripts/verify/leezr-verify.sh` (aucun hook, aucun réglage,
 aucune dépendance installée ; CLAUDE.md inchangé).
+
+## 10. Activation du Design Guardian (arbitrage ChatGPT du 2026-12-16, LEEZR PRODUCT COMPLETION)
+
+Activation autorisée « sur un périmètre de conception et de réception graphique », après qualification du brouillon.
+Qualification faite le 2026-12-16 ; le brouillon passe dans `.claude/agents/leezr-design-guardian.md` (une seule
+version, le brouillon est supprimé). Points vérifiés :
+
+| Point | Constat sur le brouillon | Correction |
+|---|---|---|
+| Périmètre et responsabilités | UI, parcours, accessibilité, sombre, responsive, captures sur clone marqué — conforme | — |
+| Écriture autonome | outils `Read, Grep, Glob, Bash`, « never edits UI », aucune build laissée non restaurée — conforme | — |
+| Dépendances / réseau | `npx -y modern-web-guidance@latest` téléchargeait un paquet à l'exécution (dépendance non autorisée) | retiré : Modern Web Guidance est consulté par le fil principal via le skill installé |
+| Hooks | aucun | — |
+| Compatibilité MF-DS et directives propriétaire | ordre d'autorité des skills « unslop = direction » contraire à l'arbitrage (chrome engagé d'impeccable, marque #5D50E6 prioritaire, pilote MF-6 rejeté) | ordre et rôle de chaque skill réécrits ; décisions propriétaire, ADR, BMAD et MF-DS priment ; les gates automatiques non installés ne sont jamais déclarés exécutés |
+| Critères de réception | absents | contrôle 11 : critères mesurables des missions graphiques |
+
+Knowledge Manager reste un brouillon (`docs/bmad/ES/drafts/`). Release Guardian : chargé depuis ES-1 §9 ; le tableau
+de ChatGPT du 2026-12-16 le dit « à qualifier » — écart signalé, il n'a pas été sollicité.
