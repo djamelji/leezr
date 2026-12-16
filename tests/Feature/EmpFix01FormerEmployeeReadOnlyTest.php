@@ -8,6 +8,7 @@ use App\Modules\Workforce\Discipline\DisciplineFact;
 use Carbon\Carbon;
 use Database\Seeders\DisciplineLetterTemplateSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\Support\BuildsDisciplineScene;
 use Tests\TestCase;
 
@@ -184,6 +185,130 @@ class EmpFix01FormerEmployeeReadOnlyTest extends TestCase
         $this->assertSame(__('departures.access_ended'), $this->mine()->assertForbidden()->assertJsonPath('reason', 'departure')->json('message'));
         $this->api($this->salU)->get("/api/workforce/me/discipline-convocations/{$case}/letter")->assertForbidden();
         $this->api($this->salU)->getJson('/api/profile/space')->assertForbidden();
+    }
+
+    /**
+     * Round 4 (L3, decided : read only, within the communicable scope) — a REAL former employee is served his communicated
+     * items and NOTHING else : no HR draft (prepared letter, sanction pronounced but not notified), no confidential internal
+     * note (description, case summary, interview report, decision grounds, dismissal / cancellation reasons), no third party
+     * (witness, another employee, the HR author), no non-communicable piece — in the index JSON and in the downloads.
+     * « The mere fact that a piece of data concerns the employee does not authorise exposing it. »
+     */
+    public function test_a_real_former_employee_is_served_only_the_communicated_items(): void
+    {
+        $tiers = $this->presenceEmployee('Tierscollegue');
+        $declare = fn (string $tag, string $occurred, string $known, array $extra = []) => $this->api($this->hr)->post('/api/workforce/work-incidents', ['employee_id' => $this->sal->id,
+            'category' => 'safety', 'occurred_on' => $occurred, 'known_on' => $known, 'title' => "Incident {$tag}", 'description' => "NOTE-INTERNE-{$tag}",
+            'employee_summary' => "Résumé communiqué {$tag}"] + $extra)->assertCreated()->json('incident.id');
+        $establish = function (int $incident, string $tag): int {
+            $this->api($this->hr)->postJson("/api/workforce/work-incidents/{$incident}/qualify", ['outcome' => 'established', 'reason' => "Décision communiquée {$tag}"])->assertOk();
+
+            return (int) DisciplineFact::where('source_type', 'work_incident')->where('source_id', $incident)->sole()->id;
+        };
+        $open = fn (int $fact, string $tag) => $this->api($this->hr)->postJson('/api/workforce/discipline-cases', ['employee_id' => $this->sal->id, 'fact_ids' => [$fact],
+            'path' => 'interview', 'planned_sanction' => 'blame', 'summary' => "SYNTHESE-INTERNE-{$tag}"])->assertCreated()->json('case.id');
+
+        // A — communicated end to end : incident (a witness, a communicable and an internal piece), convocation, contest
+        // answered, sanction pronounced and NOTIFIED (letter + send proof)
+        $a = $declare('A', '2026-12-01', '2026-12-02', ['witnesses' => ['Marc Temoinx'], 'documents' => [
+            ['file' => UploadedFile::fake()->create('piece-communicable.pdf', 5, 'application/pdf'), 'communicable' => true],
+            ['file' => UploadedFile::fake()->create('piece-interne.pdf', 5, 'application/pdf'), 'communicable' => false]]]);
+        $factA = $establish($a, 'A');
+        $caseA = $open($factA, 'A');
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseA}/convoke", ['sent_on' => '2026-12-03', 'mode' => 'registered_mail', 'interview_on' => '2026-12-11'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseA}/interview", ['held_on' => '2026-12-11', 'report' => 'RAPPORT-INTERNE-A'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseA}/decide", ['sanction' => 'blame', 'decision_text' => 'MOTIF-INTERNE-A'])->assertOk();
+        $this->api($this->salU)->postJson("/api/workforce/me/discipline-facts/{$factA}/contest", ['reason' => 'Ma contestation A'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-facts/{$factA}/resolve-contest", ['upheld' => false, 'resolution' => 'Issue communiquée A'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseA}/pronounce", ['pronounced_on' => '2026-12-15'])->assertOk();
+        $this->api($this->hr)->post("/api/workforce/discipline-cases/{$caseA}/notify", ['mode' => 'registered_mail', 'sent_on' => '2026-12-15', 'letter' => $this->letter(),
+            'send_proof' => UploadedFile::fake()->create('depot.pdf', 5, 'application/pdf')])->assertOk();
+        $sanctionA = (int) \App\Modules\Workforce\Discipline\DisciplineSanction::where('case_id', $caseA)->sole()->id;
+
+        // B — an HR DRAFT only : a convocation letter prepared, never sent
+        $caseB = $open($establish($b = $declare('B', '2026-12-05', '2026-12-06'), 'B'), 'B');
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseB}/letters", ['purpose' => 'convocation'] + self::SIGN
+            + ['interview_on' => '2026-12-22', 'interview_time' => '10:30', 'interview_place' => 'Bureau RH'])->assertOk();
+
+        // C — convoked (communicated), sanction PRONOUNCED but not notified, its letter only prepared (drafts)
+        $caseC = $open($establish($c = $declare('C', '2026-12-04', '2026-12-05'), 'C'), 'C');
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseC}/convoke", ['sent_on' => '2026-12-07', 'mode' => 'registered_mail', 'interview_on' => '2026-12-11'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseC}/interview", ['held_on' => '2026-12-11', 'report' => 'RAPPORT-INTERNE-C'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseC}/decide", ['sanction' => 'blame', 'decision_text' => 'MOTIF-INTERNE-C'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseC}/pronounce", ['pronounced_on' => '2026-12-15'])->assertOk();
+        $this->api($this->hr)->postJson("/api/workforce/discipline-cases/{$caseC}/letters", ['purpose' => 'sanction'] + self::SIGN + ['motivation' => 'MOTIVATION-BROUILLON-C'])->assertOk();
+        $sanctionC = \App\Modules\Workforce\Discipline\DisciplineSanction::where('case_id', $caseC)->sole();
+        $this->assertNull($sanctionC->notified_on, 'C : pronounced, not notified');
+
+        // D — a fact DISMISSED by HR (internal reason) ; E — an incident CANCELLED by HR (internal reason)
+        $factD = $establish($d = $declare('D', '2026-12-08', '2026-12-09'), 'D');
+        $this->api($this->hr)->postJson("/api/workforce/discipline-facts/{$factD}/dismiss", ['reason' => 'REJET-INTERNE-D'])->assertOk();
+        $e = $declare('E', '2026-12-10', '2026-12-10');
+        $this->api($this->hr)->postJson("/api/workforce/work-incidents/{$e}/cancel", ['reason' => 'ANNULATION-INTERNE-E'])->assertOk();
+
+        // a THIRD PARTY's incident
+        $other = $this->api($this->hr)->post('/api/workforce/work-incidents', ['employee_id' => $tiers->id, 'category' => 'conduct', 'occurred_on' => '2026-12-01',
+            'known_on' => '2026-12-02', 'title' => 'TITRE-TIERS', 'description' => 'NOTE-INTERNE-TIERS', 'employee_summary' => 'RESUME-TIERS'])->assertCreated()->json('incident.id');
+
+        // the REAL departure (access kept until 2027-01-15), then read after the exit
+        $this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->co->id])->postJson("/api/workforce/employees/{$this->sal->id}/departure",
+            ['termination_date' => '2026-12-31', 'end_kind' => 'other', 'reason' => 'Départ volontaire', 'access_policy' => 'keep_until', 'access_until' => '2027-01-15'])->assertOk();
+        Carbon::setTestNow('2027-01-10 10:00:00');
+        $r = $this->mine()->assertOk();
+        $this->assertSame('terminated', $this->sal->fresh()->status, 'a real departure, applied by the request');
+        $this->assertTrue($r->json('read_only'));
+
+        // communicated : present
+        $this->assertEqualsCanonicalizing([$a, $b, $c, $d, $e], array_column($r->json('incidents'), 'id'), 'his incidents, all told at once (none hidden by the model)');
+        $this->assertNotContains($other, array_column($r->json('incidents'), 'id'), 'never a third party\'s incident');
+        $incA = collect($r->json('incidents'))->firstWhere('id', $a);
+        $this->assertSame('Résumé communiqué A', $incA['employee_summary']);
+        $this->assertSame('Décision communiquée A', $incA['qualification_reason'], 'the decision told to him');
+        $this->assertSame(['piece-communicable.pdf'], array_column($incA['documents'], 'name'), 'only the communicable piece');
+        $this->assertSame('cancelled', collect($r->json('incidents'))->firstWhere('id', $e)['status']);
+        $facts = collect($r->json('facts'));
+        $this->assertSame(['status' => 'rejected', 'resolution' => 'Issue communiquée A'], $facts->firstWhere('id', $factA)['contest'], 'the contest outcome');
+        $this->assertNull($facts->firstWhere('id', $factD), 'a dismissed fact is not his to read');
+        $this->assertEqualsCanonicalizing([$caseA, $caseC], array_column($r->json('convocations'), 'id'), 'sent convocations only — never B\'s draft');
+        $this->assertSame([$sanctionA], array_column($r->json('sanctions'), 'id'), 'the notified sanction only — never C, pronounced but not notified');
+
+        // forbidden : no internal field, no internal text, no third-party identity anywhere in the JSON
+        $json = $r->getContent();
+        foreach (['NOTE-INTERNE', 'SYNTHESE-INTERNE', 'RAPPORT-INTERNE', 'MOTIF-INTERNE', 'MOTIVATION-BROUILLON', 'REJET-INTERNE', 'ANNULATION-INTERNE',
+            'Marc Temoinx', 'Tierscollegue', 'TITRE-TIERS', 'RESUME-TIERS', 'piece-interne.pdf', 'depot.pdf', 'Ma contestation A', $this->hr->email, 'RH P0'] as $leak) {
+            $this->assertStringNotContainsString($leak, $json, "leak : {$leak}");
+        }
+        $keys = [];
+        $walk = function ($v) use (&$walk, &$keys) {
+            if (is_array($v)) {
+                foreach ($v as $k => $x) {
+                    is_string($k) && $keys[] = $k;
+                    $walk($x);
+                }
+            }
+        };
+        $walk($r->json());
+        foreach (['description', 'witnesses', 'summary', 'interview_report', 'decision_text', 'state_reason', 'declared_by_user_id', 'actor_user_id', 'decided_by',
+            'pronounced_by', 'notified_by', 'uploaded_by', 'cancel_reason', 'reason', 'path'] as $field) {
+            $this->assertNotContains($field, $keys, "internal field served : {$field}");
+        }
+
+        // downloads : the communicated ones only
+        $pieces = \App\Modules\Workforce\Discipline\WorkIncidentDocument::where('incident_id', $a)->pluck('id', 'name');
+        $this->api($this->salU)->get("/api/workforce/me/work-incidents/{$a}/documents/{$pieces['piece-communicable.pdf']}")->assertOk();
+        $this->api($this->salU)->get("/api/workforce/me/work-incidents/{$a}/documents/{$pieces['piece-interne.pdf']}")->assertNotFound();
+        $this->api($this->salU)->get("/api/workforce/me/discipline-sanctions/{$sanctionA}/letter")->assertOk();
+        $this->assertStringNotContainsString('depot.pdf', (string) $this->api($this->salU)->get("/api/workforce/me/discipline-sanctions/{$sanctionA}/letter?kind=send_proof")->assertOk()->headers->get('Content-Disposition'), 'never the send proof');
+        $this->api($this->salU)->get("/api/workforce/me/discipline-sanctions/{$sanctionC->id}/letter")->assertNotFound();
+        $this->api($this->salU)->get("/api/workforce/me/discipline-convocations/{$caseB}/letter")->assertNotFound();
+        $otherPiece = \App\Modules\Workforce\Discipline\WorkIncidentDocument::where('incident_id', $other)->value('id') ?? 1;
+        $this->api($this->salU)->get("/api/workforce/me/work-incidents/{$other}/documents/{$otherPiece}")->assertNotFound();
+
+        // after expiry : nothing
+        Carbon::setTestNow('2027-01-16 10:00:00');
+        $this->mine()->assertForbidden();
+        $this->api($this->salU)->get("/api/workforce/me/discipline-sanctions/{$sanctionA}/letter")->assertForbidden();
+        $this->api($this->salU)->get("/api/workforce/me/work-incidents/{$a}/documents/{$pieces['piece-communicable.pdf']}")->assertForbidden();
     }
 
     /** R3 — on leave or suspended (still employed) : the section is offered with its actions, as the server allows */
