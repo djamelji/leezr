@@ -1,6 +1,6 @@
 # ADR-988 — R6 Pipeline de proposition : du signal vérifiable au registre de valeur, par convergence des mécanismes existants
 
-**Statut** : PROPOSÉ (conception seule, aucune implémentation, aucune migration de l'existant décidée ici) — 2026-12-16
+**Statut** : ACCEPTÉ avec compléments (ChatGPT, 2026-12-16 ; section « Compléments ») — conception seule, aucune implémentation, aucune migration de l'existant décidée ici
 **Directive** : ChatGPT, R6 de `docs/bmad/ROADMAP-LEEZR-PRODUCT-COMPLETION.md` (« l'ADR Pipeline de proposition passe avant R6 ») ; arbitrages n° 5 (Ollama prioritaire), 6 (surveillance : cadrage juridique et AIPD), 7 (règles non relues jamais validées), 12 (pas de validation humaine imposée aux automatisations déterministes autorisées ; l'IA n'a aucun droit d'exécution implicite), 13 (registre de valeur sur événements vérifiables).
 **Relectures appliquées** : leezr-architect (ADR-562, ADR-802, pas de réécriture globale) et leezr-tenant-guardian (core + **Workforce** : aucune règle légale inventée ; garde-fous de l'autonomie, `PRODUCT-COMPLETION-CC1` §D).
 
@@ -33,7 +33,7 @@ Un **contrat de pipeline unique en neuf étapes**, implémenté par les pièces 
 |---|---|---|
 | 1. **Signal** | Fait vérifiable, daté, scopé société, sans donnée personnelle | `DomainEvent` (outbox). Les détecteurs planifiés publient leur résultat en `DomainEvent` (`detected.*`). Le bus SSE reste la source de `WorkflowRule` jusqu'à la phase P2. |
 | 2. **Détection** | Règle **déterministe** qui retient un signal | `ConditionEvaluator`, détecteurs de module (`PresenceIncidentDetector`, règles Discipline), `MarketRuleSet` **validé** seulement. Ajout : `ProposalSignalConsumer` (`LiveConsumer`) enregistré dans `LiveDispatcher`. |
-| 3. **Évaluation** | Périmètre, permission du destinataire, classe d'autonomie (§2.3), statut de la règle | Ajout : `ProposalEvaluator` ; lit `effectiveReviewStatus()`, la sensibilité du domaine, les plafonds. |
+| 3. **Évaluation** | Périmètre, permission du destinataire, classe d'autonomie (§2.3), statut de la règle | Ajout : `ProposalEvaluator` ; lit `effectiveReviewStatus()`, la classe déclarée du type d'action (§12.1), l'autorisation préalable, les plafonds. |
 | 4. **Recommandation** | Motif lisible : fait, source, règle et version | Texte déterministe par défaut ; formulation IA facultative, étiquetée « Proposé », traitée comme non fiable. |
 | 5. **Proposition** | Brouillon typé et motivé, jamais exécuté | Ajout : `Proposal` (généralisation d'`AiDraft`) ; exposé par un `DecisionProvider` (à valider) ou un `HomePriorityProvider` (alerte en lecture seule). |
 | 6. **Autorisation** | Préalable (règle autorisée) ou à l'unité (validation humaine) | Préalable : `WorkflowRule` et `AiStandingOrder` portent l'autorisation, complétés d'un `authorised_by`. À l'unité : endpoint du module, avec ses permissions. |
@@ -41,12 +41,16 @@ Un **contrat de pipeline unique en neuf étapes**, implémenté par les pièces 
 | 8. **Vérification du résultat** | Relecture de l'état après exécution ; succès, échec, partiel | Ajout : `ProposalOutcome` ; idempotence par clé ; coupe-circuit. |
 | 9. **Registre de valeur** | Événements **vérifiables** liés à une proposition aboutie | Ajout : `ValueRecord` ; jamais d'estimation IA ni de montant supposé. |
 
-### 2.3 Classes d'autonomie
+### 2.3 Classes d'autonomie : par conséquence et autorisation préalable
 
-- **A0 — Signal** : lecture seule (« À traiter »). Aucun effet.
-- **A1 — Automatisation déterministe autorisée** : s'exécute **sans validation humaine imposée**, indépendamment de toute IA (Ollama inclus). Conditions cumulatives : action déterministe ; domaine non sensible ; autorisation préalable par une personne détenant la permission de l'action ; réversible ou sans effet sur les droits ; plafonnée ; auditée. Exemples : rappel d'un document manquant (`documents:auto-remind`), notification interne, préparation d'un brouillon.
-- **A2 — Proposition à valider** : tout le reste, et **toujours** pour les domaines sensibles : paie, DSN, DPAE, contrat, discipline, facturation, envoi externe (hors Leezr : administration, tiers, webhook), suppression, règle juridique. La préparation peut être automatique ; la décision et l'émission restent humaines. ADR-962.84 est conforme : il **ouvre un dossier préparatoire**, sans convocation ni décision.
-- **A3 — Interdit à l'automatisation** : `AiToolRegistry::EXCLUDED_FROM_AUTOMATION` et toute action qui prononce, signe, déclare ou supprime.
+*(Réécrit le 2026-12-16, §12 : la classe dépend de la conséquence de l'action et de l'existence d'une autorisation préalable, **pas du domaine métier**. L'ancienne règle « domaines sensibles toujours A2 » est abandonnée.)*
+
+- **A0 — Observer** : mesurer, détecter, alerter. Aucun effet sur les données ni sur les droits ; une alerte ou une ligne « À traiter ».
+- **A1 — Automatiser** : règle **déterministe**, **pré-autorisée** par une personne détenant la permission de l'action, dans un périmètre contrôlé (§12.2). S'exécute sans validation humaine par occurrence, avec ou sans IA disponible. Une automatisation déterministe déjà autorisée **ne redevient jamais manuelle**, quel que soit son domaine (paie, facturation, documents) : rappel planifié, prélèvement récurrent déjà autorisé, notification opérationnelle ou réglementaire configurée, création d'un brouillon, application à sa date d'une décision déjà prise et signée.
+- **A2 — Proposer et faire valider** : la conséquence exige une **décision humaine explicite** à l'unité : décision disciplinaire, modification d'un contrat, nouvelle dépense, suppression exceptionnelle, émission d'une action de `AiToolRegistry::EXCLUDED_FROM_AUTOMATION` (`app/Modules/Core/Assistant/AiToolRegistry.php:22`, « always needs a human »). La préparation peut être automatique (A1) ; la décision reste humaine.
+- **A3 — Interdire** : hors permission, hors politique ou hors loi : automatiser une action de `EXCLUDED_FROM_AUTOMATION` ; appliquer avec effet une règle non relue ; supprimer sur une durée non qualifiée (ADR-985) ; ajouter un signal nominatif sans décision et AIPD (§2.5) ; exécuter depuis une sortie IA sans autorisation (§2.4).
+
+La classe est fixée **par type d'action dans le code** (table §12.1), jamais calculée par l'IA ni par la règle elle-même.
 
 ### 2.4 Place de l'IA
 
@@ -66,7 +70,7 @@ Seule une règle dont `effectiveReviewStatus()` vaut validé peut fonder une dé
 2. **`company_id` issu du contexte** (`CompanyContext::runFor`), jamais du payload, de l'événement brut ni de la sortie IA.
 3. **Permission vérifiée à l'exécution** (patron `StandingOrderService` : un droit perdu arrête l'action).
 4. **Audit sans donnée personnelle** : `AuditLogger::logCompany` par exécution (identifiants techniques, comptes, règle et version).
-5. **Réversible ou validé** : sinon A2.
+5. **Conséquence couverte** : un effet irréversible ou engageant (droits, argent, contrat) non couvert par l'autorisation préalable relève d'A2.
 6. **Plafonds et coupe-circuit** : par règle, par société et par jour (`max_executions_per_day`, `cooldown_minutes` existants), plus un coupe-circuit qui suspend une règle après N échecs ou un volume anormal ; « Suspendre l'automatisation » par société, comme « Suspendre l'IA ».
 7. **Sortie IA non fiable** : jamais une clé, un identifiant de société ou une destination n'est pris dans une sortie IA ; appels sortants via `OutboundUrlGuard`.
 
@@ -98,7 +102,7 @@ actor_type, actor_id, idempotency_key, expires_at
 
 1. **Contrat arrivant à échéance** : détecteur → `DomainEvent detected.contract_expiring` → évaluation (domaine contrat = A2) → proposition « Préparer l'avenant » dans « À décider » des détenteurs de la permission → validation par l'endpoint Contrats → vérification → `ValueRecord contract_renewed_before_end`.
 2. **Document obligatoire manquant** : règle A1 autorisée → rappel interne plafonné, audité → document déposé → `ValueRecord missing_document_supplied`.
-3. **Stockage proche de la limite** : A0 → ligne « À traiter » (et, côté commercial, ADR-987).
+3. **Stockage proche de la limite** : A0 (alerte), la vente éventuelle restant une dépense A2 → ligne « À traiter » (et, côté commercial, ADR-987).
 4. **Assistant** : question → brouillon `Proposal` (type `ai_draft`) → application par une personne.
 
 ## 5. Lentilles appliquées
@@ -109,14 +113,16 @@ actor_type, actor_id, idempotency_key, expires_at
 
 ## 6. Reste décision propriétaire
 
-Surveillance nominative et AIPD ; pilote IA externe ; relecteurs juridiques ; liste définitive des domaines sensibles ; seuils du coupe-circuit ; réintroduction des workflows Company ; contenu et diffusion du rapport du registre de valeur.
+Surveillance nominative et AIPD ; pilote IA externe ; relecteurs juridiques ; table de classification définitive (§12.1) ; seuils du coupe-circuit ; réintroduction des workflows Company ; contenu et diffusion du rapport du registre de valeur.
 
 ## 7. Invariants et tests à ajouter (plus tard)
 
 - `AiCallRequiresCompanyId` : tout appel d'adaptateur IA hors usage Platform déclaré porte un `company_id` et produit un `AiRequestLog` rattaché.
 - `AutonomousActionAudited` : toute exécution A1 produit une entrée `AuditLogger` avec acteur, règle et version, sans donnée personnelle.
 - `NoAiExecution` : aucun chemin ne passe d'une sortie IA à un use case d'écriture sans `Proposal` validée.
-- `SensitiveDomainsNeverAutonomous` : un type de proposition d'un domaine sensible ne peut être classé A1.
+- `AutonomyClassFixedPerActionType` : chaque type d'action a une classe déclarée (§12.1) ; décision disciplinaire, modification de contrat, nouvelle dépense, suppression exceptionnelle ne peuvent être classées A1.
+- `AuthorisedAutomationStaysAutomatic` : les tâches A1 de §12.1 s'exécutent sans validation par occurrence (non-régression).
+- `A1RequiresAuthorisationScopeCapKillSwitch` : une automatisation A1 sans auteur d'autorisation, périmètre, plafond ou coupe-circuit est refusée à l'enregistrement.
 - `UnvalidatedRuleNeverExecutes`.
 - `PermissionCheckedAtExecution` : droit retiré entre autorisation et exécution → refus.
 - `CompanyIdFromContext` : `company_id` jamais lu dans un payload ou une sortie IA.
@@ -145,15 +151,57 @@ Surveillance nominative et AIPD ; pilote IA externe ; relecteurs juridiques ; li
 1. Chaque proposition affiche motif, source, règle et version ; validée ou refusée, elle est auditée.
 2. 0 appel IA sans `company_id` (invariant vert).
 3. Une automatisation A1 tourne sans IA ni validation unitaire, plafonnée et auditée ; un droit retiré l'arrête.
-4. Aucune action sensible exécutée sans validation humaine (tests par domaine).
+4. Aucune action A2 (décision disciplinaire, modification de contrat, nouvelle dépense, suppression exceptionnelle) exécutée sans validation humaine ; les A1 de §12.1 restent automatiques (tests par type d'action).
 5. Une règle non relue n'exécute rien et n'est jamais affichée « validée ».
 6. Registre de valeur alimenté uniquement par des événements existants ; recette multi-sociétés sans fuite.
 7. Recette sur clone MySQL, plusieurs sessions, temps réel.
 
 ## 11. Questions ouvertes
 
-1. Les rappels aux salariés (`documents:auto-remind`) sont-ils A1 par défaut, ou soumis à une autorisation explicite par société ?
+1. ~~Rappels `documents:auto-remind` : A1 par défaut ?~~ Tranché : A1, l'autorisation étant la configuration des relances par la société (§12.1).
 2. `Proposal` remplace-t-elle à terme la table `ai_drafts` (contract) ou la garde comme vue ?
 3. Le registre de valeur est-il visible des managers ou seulement des administrateurs ?
 4. `AiToolRegistry` doit-il migrer vers `app/Core/Ai` (registre transverse) ?
 5. Quel seuil et quelle fenêtre pour le coupe-circuit ?
+
+## 12. Compléments — réception ChatGPT 2026-12-16
+
+### 12.1 Classification des actions existantes (code vérifié, `app/Core/Automation/ScheduledTaskRegistry.php` sauf mention)
+
+| Action | Source | Classe | Motif |
+|---|---|---|---|
+| Détection d'incidents de présence | `workforce:detect-presence-incidents` (ADR-903) | A0 | Constat et alerte ; nominatif : périmètre AIPD (ADR-985 §11.7), aucune extension |
+| Alertes et leur escalade | `alerts:evaluate`, `alerts:escalate` (ADR-469) | A0 | Notification d'un fait |
+| Essai ou carte arrivant à échéance | `billing:check-trial-expiring`, `billing:check-expiring-cards` | A0 | Avertissement |
+| Relances de documents | `documents:auto-remind` (tiers configurables, ADR-760) | A1 | Rappel planifié configuré par la société |
+| Relances et escalades de demandes | `workforce:escalate-requests` (ADR-873), `workforce:sweep-absence-justifications` | A1 | Rappel planifié |
+| Rappels de facturation | `billing:send-reminders` (ADR-964.4) | A1 | Notification configurée |
+| Renouvellement, prélèvements SEPA échus, relance d'impayés | `billing:renew`, `billing:collect-scheduled` (marquée `sensitive`), `billing:process-dunning` | A1 | Récurrence et mandat déjà autorisés par le contrat ; exécution manuelle depuis le cockpit sous confirmation et permission dédiée (`ScheduledTaskRegistry::isSensitive`, `AutomationController.php:82`) |
+| Avenants signés à leur date, départs datés, activations programmées | `workforce:apply-amendments` (ADR-867), `workforce:apply-departures` (ADR-940), `modules:execute-due` | A1 | Décision humaine déjà prise ; exécution déterministe, revérifiée, idempotente |
+| Acquisition des congés | `leave:accrue` | A1 | Calcul réglementaire déterministe, sous réserve de règles validées (§2.6) |
+| Dossier disciplinaire préparatoire | `workforce:discipline-automation` (ADR-962.84) | A1 (brouillon) | Ouvre un dossier, sans convocation ni décision ; nominatif : périmètre AIPD |
+| Sanction, convocation, décision disciplinaire | module Discipline | A2 | Décision sur la personne |
+| Proposition d'avenant, renouvellement de contrat | flux §4.1 | A2 | Modification de contrat |
+| Activation payante, capacité, changement de plan | ADR-986 §12, ADR-987 | A2 | Nouvelle dépense (`billing.manage`) |
+| Purges de rétention | `referrals:purge`, `workforce:purge-time-positions`, `devices:prune`, `company-exports:prune` | A1 sous politique autorisée | ADR-985 §2.3 ; suppression exceptionnelle = A2 renforcée |
+| Ordres permanents de l'assistant | `assistant:run-orders` (ADR-872) | A1 | Outil déterministe niveau 3 pré-autorisé, plafonné, suspendable |
+| Actions `WorkflowRule` `send_notification`, `webhook`, `log` | `ActionExecutor` (ADR-437) | A1 | Configurées par un détenteur de la permission ; webhook via `OutboundUrlGuard` |
+| `planning.publish`, `leave.decide`, `contract.sign`, `payroll.send`… | `AiToolRegistry.php:22` | A2 ; leur automatisation = A3 | « Always needs a human » |
+
+### 12.2 Conditions d'une automatisation A1
+
+1. **Autorisation préalable** : auteur identifié détenant la permission de l'action, horodatage, version de la règle autorisée ; perte du droit = arrêt (patron `StandingOrderService`).
+2. **Périmètre** : société (contexte, jamais payload), population ou objets visés, types d'action permis.
+3. **Expiration facultative** : date au-delà de laquelle l'autorisation tombe.
+4. **Plafonds** : par passage, par jour, par société (existants : `max_executions_per_day`, `cooldown_minutes` de `WorkflowRule.php:31-32`, plafond par passage d'`AiStandingOrder`).
+5. **Audit** : `AuditLogger::logCompany` par exécution (acteur `rule`/`standing_order`/`system`, autorisation d'origine), sans donnée personnelle.
+6. **Coupe-circuit** : par règle (N échecs, volume anormal), par société (« Suspendre l'automatisation », comme « Suspendre l'IA »), et global Platform (désactivation d'une tâche depuis le cockpit, `AutomationController.php:186`).
+
+### 12.3 IA
+
+L'IA (Ollama ou autre) n'a **aucun droit d'exécution implicite** et n'est **jamais une autorité indépendante** : elle ne crée ni n'élargit une autorisation A1, ne classe pas une action, ne lève pas un plafond. Elle formule et rédige ; ce qui s'exécute est soit une A1 autorisée par une personne, soit une A2 validée par une personne.
+
+### 12.4 Constats reportés dans la mission R6
+
+1. **IA sans `company_id` imposé** : `complete($prompt, $options)` lit `company_id` dans les options (`app/Core/Ai/Adapters/OllamaAiAdapter.php:203,236`) ; le journal dépend de chaque appelant. Invariant `AiCallRequiresCompanyId` (§7), et `nullOnDelete` du journal traité par R1 (ADR-985 §11.7).
+2. **`WorkflowRule`** : déclencheurs enregistrés en dur (`app/Providers/AppServiceProvider.php:171-193`), pas dans les manifestes ; branché sur le bus SSE, pas sur l'outbox ADR-868 ; aucun acteur dans `$fillable` (`app/Core/Automation/WorkflowRule.php:23`) ; aucun `AuditLogger` dans le job ni l'exécuteur. Traités en P2 (§2.8), avec l'autorisation A1 (§12.2).

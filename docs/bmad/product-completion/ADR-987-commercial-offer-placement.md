@@ -1,6 +1,6 @@
 # ADR-987 — R3 Architecture commerciale : capacités, CommercialOffer, PlacementRegistry, OfferEvent, sur le Billing existant
 
-**Statut** : PROPOSÉ (conception seule, aucune implémentation) — 2026-12-16
+**Statut** : ACCEPTÉ avec compléments (ChatGPT, 2026-12-16 ; section « Compléments ») — conception seule, aucune implémentation
 **Directive** : ChatGPT, R3 de `docs/bmad/ROADMAP-LEEZR-PRODUCT-COMPLETION.md` (« l'ADR Offer/Placement passe avant R3 ») ; arbitrage n° 9 : registre transverse **sans limite architecturale**, pression commerciale **limitée opérationnellement** ; emplacements activés : catalogue, contexte, ligne « À traiter » de l'Accueil adossée à un fait réel, limite atteinte.
 **Relectures appliquées** : leezr-architect (ADR-562, ADR-802, ADR-324 « tout prix converge vers PricingEngine ») et leezr-tenant-guardian (profils core + **billing** : aucun tarif inventé, aucun abonnement existant modifié). Lien : ADR-985 (rétention), ADR-986 (entrée Modules).
 
@@ -20,6 +20,7 @@
 | Emplacement contextuel existant | `resources/js/pages/company/module-unavailable.vue:46-62` | État vide qui nomme le module ; masque l'action aux non-habilités. |
 | Mesure | `app/Core/Billing/ReadModels/LifecycleMetricsReadService.php` (ADR-968.2 : churn, conversion d'essai depuis le journal) ; `RegistrationFunnelEvent` (ADR-849 : `funnel_id` aléatoire, jamais personnel) | Pas de mesure d'offre. |
 | Demande commerciale | `resources/js/pages/company/modules/index.vue:173` (`mailto:`) | Hors produit. |
+| Intégrations | `app/Modules/Integrations/Models/ApiClient.php`, `routes/integration_v1.php` (API v1, ADR-871), permission `integrations.manage` (`WorkflowsModule.php:31`) | Comptes de service et webhooks, **non vendus** ; aucun connecteur tiers (grep « geotab » négatif), aucune application partenaire. |
 
 ## 2. Décision
 
@@ -29,7 +30,9 @@ Une **couche Offre/Emplacement** au-dessus du Billing. Elle **décide quoi montr
 
 Ordre de construction : (1) capacités, (2) `CommercialOffer`, (3) `PlacementRegistry`, (4) `OfferEvent`, (5) mesure.
 
-### 2.2 Étape 1 — Extensions de capacité (sièges, stockage)
+### 2.2 Étape 1 — Extensions de capacité (stockage d'abord, puis utilisateurs)
+
+*(Amendé le 2026-12-16 : l'extension de stockage est la première vente automatique de capacité, §13.2.)*
 
 - `CompanyEntitlements::memberLimit()` et `storageQuotaGb()` deviennent **limite du plan + Σ extensions actives**. Ce sont les seuls points modifiés : `MemberQuota`, `TenantStorage::limitBytes()`, `StorageQuotaService` et les read models en héritent sans changement.
 - **`CapacityProduct`** (Platform, administré comme les plans, ADR-832) : `key` (`seats`, `storage_gb`), `unit_size`, `prices` par intervalle et devise, `allowed_plan_keys`, `is_sellable`. **Prix = décision propriétaire** (R3) ; tant qu'il manque, le produit n'est pas vendable.
@@ -41,7 +44,7 @@ Ordre de construction : (1) capacités, (2) `CommercialOffer`, (3) `PlacementReg
 
 Une offre décrit **un objet** et **une cible**, jamais un prix :
 
-- `object_type` (`module` | `plan` | `capacity`), `object_key` ;
+- `object_type` : typologie complète du §13.1 (`module` | `integration` | `capacity` | `extension` | `plan_change` | `bundle` | `promotion` | `partner_service`), `object_key`. Le contrat accepte tous les types ; seuls ceux dont l'objet de facturation existe sont résolus (§13.1), les autres sont refusés par le résolveur ;
 - `kind` (`editorial` | `campaign` | `recommendation` | `upsell` | `cross_sell` | `limit_relief`) ;
 - `targeting` : conditions JSON évaluées par le **`ConditionEvaluator` existant** (`app/Core/Automation/ConditionEvaluator.php`) sur des **agrégats de la société courante** uniquement (plan, modules actifs, JobDomain, marché, état de quota, ancienneté), jamais sur une donnée personnelle ;
 - `jobdomain_keys`, `market_keys` (vides = tous, puis filtrés par `presentable()` et le marché) ;
@@ -74,7 +77,7 @@ interface Placement {
 
 ### 2.5 Résolution d'une offre (une seule chaîne)
 
-`OfferResolver::for(placement, context)` : (1) audience du lecteur (permissions réelles, ADR-786) ; (2) fait du placement ; (3) offres `active` dans leur fenêtre ; (4) `targeting` par `ConditionEvaluator` ; (5) JobDomain et marché ; (6) **`ModuleCommercialPolicy::isPurchasable`** (module) ou `CapacityProduct.is_sellable` + plan ; (7) coupon valide ; (8) plafonds de pression ; (9) priorité. Le prix affiché vient **du devis serveur** au moment de l'affichage, jamais de l'offre.
+`OfferResolver::for(placement, context)` : (1) audience du lecteur (permissions réelles, ADR-786) ; (2) fait du placement ; (3) offres `active` dans leur fenêtre ; (4) `targeting` par `ConditionEvaluator` ; (5) JobDomain et marché ; (6) **`ModuleCommercialPolicy::isPurchasable`** (module) ou `CapacityProduct.is_sellable` + plan ; (7) coupon valide ; (8) plafonds de pression ; (9) priorité ; (10) meilleure solution pour le client (§13.3). Le prix affiché vient **du devis serveur** au moment de l'affichage, jamais de l'offre ; l'offre est **réévaluée avant l'achat** (§13.4).
 
 ### 2.6 Plafonnement de la pression commerciale
 
@@ -101,7 +104,7 @@ Valeurs = configuration Platform, pas des constantes du registre. Un plafond mas
 ### 2.9 Permissions d'achat
 
 - Voir une offre : audience du placement (`modules.manage` ou `billing.manage`, ADR-986).
-- Acheter : `billing.manage` (+ `modules.manage` pour une activation), contrôlé par le serveur (`CompanyModuleController.php:104`, `/settle`).
+- Acheter : `billing.manage` (+ `modules.manage` pour une activation de module ; `billing.manage` seul pour une capacité ou un plan), contrôlé par le serveur (`CompanyModuleController.php:104`, `/settle`). Trois niveaux voir / configurer / engager une dépense : ADR-986 §12.
 - L'Employee ne reçoit **aucune** offre : `audience()` vide pour l'espace personnel, invariant.
 
 ### 2.10 Demande commerciale en ligne
@@ -161,6 +164,9 @@ Prix des capacités (sièges, stockage) et pas de vente ; OD-01, OD-02 ; seuil k
 - `NoCrossTenantAggregationInGrowth` : les read models Growth ne joignent jamais deux sociétés hors agrégats ≥ k ; `OfferEvent` sans `withoutGlobalScopes` non compensé.
 - `OfferEventHasNoPersonalData`, `ConversionIsBillingFact`.
 - `CouponOnlyThroughCouponService`.
+- `BestOptionFromServerQuotes` : la recommandation extension / plan n'utilise que des devis serveur ; option sans prix absente (§13.3).
+- `OfferReevaluatedBeforePurchase` : une offre expirée entre affichage et achat n'applique ni son coupon ni son prix (§13.4).
+- `UnimplementedObjectTypeNeverResolved` : `bundle`, `partner_service`, `integration` sans module ne produisent aucune offre (§13.1).
 
 ## 9. Alternatives rejetées
 
@@ -190,6 +196,56 @@ Prix des capacités (sièges, stockage) et pas de vente ; OD-01, OD-02 ; seuil k
 ## 12. Questions ouvertes
 
 1. Une offre peut-elle cibler un **plan** depuis « À traiter », ou seulement depuis Abonnement ?
-2. Les coupons doivent-ils s'appliquer au devis module (`applicable_addon_keys`) dès 1.0, ce qui étend `ModuleQuoteCalculator` ?
-3. Extension de sièges sur un plan à membres illimités : interdite (proposition) ?
+2. Les coupons doivent-ils s'appliquer au devis module dès 1.0 ? Réponse de conception : anticipé dans le contrat (§13.5), implémentation non décidée.
+3. ~~Extension de sièges sur un plan à membres illimités ?~~ Sans objet : `extension` n'est éligible que si la limite du plan est finie (§13.1).
 4. Valeur de k et période de renouvellement de la clé `viewer_ref` ?
+5. Prix unitaires des extensions de stockage et d'utilisateurs (décision propriétaire, prérequis de §13.2).
+
+## 13. Compléments — réception ChatGPT 2026-12-16
+
+Rien n'est implémenté ici : le contrat anticipe, la mission R3 livre par étapes avec GO.
+
+### 13.1 Typologie des objets vendables
+
+| Type | Exemple | Objet de facturation | Éligibilité / prix | État |
+|---|---|---|---|---|
+| `module` | Signature, Parrainage | `CompanyAddonSubscription` existant | `ModuleCommercialPolicy` / `ModuleQuoteCalculator` | Existe |
+| `integration` | Connecteur télématique (ex. Geotab) | Livré comme module (manifeste), sauf décision contraire | Idem module | Aucun connecteur dans le code |
+| `capacity` | +N Go de stockage | `CompanyCapacityAddon` (`storage_gb`) | `CapacityProduct` / `PricingEngine::forCapacityChange()` | À construire en premier (§13.2) |
+| `extension` | Utilisateurs supplémentaires | `CompanyCapacityAddon` (`seats`) | Idem ; éligible **seulement si la limite du plan est finie** (seul `starter` en a une : `app/Core/Plans/PlanRegistry.php:52` ; `pro` et `business` illimités, l. 69, 86) | Anticipé |
+| `plan_change` | Starter → Business | `PlanChangeExecutor`, kind `plan_change` de `SpendIntentService` | `planChangePreview` (`CompanyBillingController.php:104`) | Existe |
+| `bundle` | Pack de modules | Somme d'objets existants ; prix de pack = décision propriétaire | Chaque composant éligible | Anticipé |
+| `promotion` | Remise temporaire | `BillingCoupon` via `CouponService` (`app/Modules/Core/Billing/Services/CouponService.php:18`) | Jamais un moteur de promotions distinct | Abonnement seulement (§13.5) |
+| `partner_service` | Application d'un développeur externe | À définir (contrat partenaire, reversement, portées API v1, qualification sous-traitant ADR-985) | Décision propriétaire | Anticipé, rien n'existe |
+
+### 13.2 Stockage : première vente automatique de capacité
+
+Parcours de bout en bout sans intervention commerciale : `StorageQuotaService` (`near`/`full`) ou `StorageQuotaExceeded` → emplacement `limit_reached` ou `home_todo` → devis serveur → consentement `quote_hash` → `SpendIntentService` kind `capacity_change` → `CompanyCapacityAddon` → `CompanyEntitlements::storageQuotaGb()` relu. Bloqué tant que le prix unitaire n'est pas fixé par le propriétaire.
+
+### 13.3 Meilleure solution pour le client
+
+Pour un besoin exprimé en capacité (Go, utilisateurs), le serveur compare les options **éligibles et chiffrables** : extensions sur le plan actuel, et chaque plan supérieur qui couvre le besoin. Règle : même base de comparaison (montant TTC, même devise, de maintenant jusqu'au renouvellement puis sur une période pleine de l'intervalle courant), **uniquement à partir des devis serveur** (`PricingEngine`, `planChangePreview`). On recommande la moins chère ; à égalité, celle qui change le moins (extension). Une option sans prix propriétaire est absente, jamais estimée. Un changement de plan qui retirerait un module actif n'est jamais recommandé. L'alternative écartée reste visible avec son devis.
+
+### 13.4 Réévaluation avant achat
+
+Entre affichage et achat, l'offre est résolue à nouveau (statut, fenêtre, éligibilité, coupon, permission) et le devis recalculé sous verrou de dépense (patron existant : `ModuleSpendQuote::consentRefusal`, `CompanyModuleController.php:113`). Offre devenue invalide : achat au prix courant sans l'offre, avec explication, ou refus ; jamais un prix affiché périmé appliqué en silence.
+
+### 13.5 Coupons sur devis module
+
+Fait : `ModuleQuoteCalculator` n'applique aucun coupon (aucune occurrence) ; seul `PricingEngine` l'applique, à l'abonnement (`PricingEngine.php:74-90`) ; `CouponService::validate()` raisonne par plan. Tant que le devis module ne le gère pas, une offre portant un `coupon_id` ne vise qu'un `plan_change` ou l'abonnement. L'extension au devis module (champs `applicable_addon_keys`, `addon_mode` existants) est une décision R3 avec son propre test devis = facture.
+
+### 13.6 Sollicitations répétées
+
+En plus de §2.6 : l'objet acquis éteint toutes ses offres ; un refus explicite (« Ignorer » répété) éteint l'offre pour la société jusqu'à un nouveau fait ; aucune sollicitation pendant une tâche bloquante ni pendant le parcours d'achat d'un autre objet ; plafonds identiques sur tous les emplacements. Valeurs en configuration Platform.
+
+### 13.7 Attribution des conversions
+
+L'`offer_id` voyage avec le devis jusqu'au `BillingSpendIntent` (champ `payload` existant, `app/Core/Billing/SpendIntents/BillingSpendIntent.php:27`) puis au fait de facturation. Une conversion = un fait de facturation, une seule offre (celle du devis accepté). Aucune attribution par proximité temporelle ; un achat sans `offer_id` est organique.
+
+### 13.8 Recommandations obsolètes
+
+Chaque recommandation porte l'empreinte de sa base (fait, plan, modules actifs, état de quota) et une échéance. Elle est invalidée dès que le fait disparaît (quota libéré), que l'objet est acquis, que le plan change, que l'offre est suspendue ou expirée, ou que l'éligibilité change ; recalculée à l'affichage, jamais servie depuis un cache plus ancien que sa base.
+
+### 13.9 Éligibilité
+
+Cumulative : **JobDomain** (`ModuleCommercialPolicy::presentable`), **marché** (`market_not_ready` exclu), **abonnement** (aucune offre si le statut est `past_due`, `suspended`, `cancelled` ou `expired` — `app/Core/Billing/Subscription.php:18-21` — ni pendant la fenêtre de clôture ADR-984), **permissions** (audience « voir » pour afficher, « engager une dépense » pour l'action, ADR-986 §12).

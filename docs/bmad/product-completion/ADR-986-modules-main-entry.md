@@ -1,6 +1,6 @@
 # ADR-986 — « Modules » redevient une entrée principale Company : « Votre Leezr » (exploiter) et « Catalogue » (choisir), un seul endroit canonique
 
-**Statut** : PROPOSÉ (conception seule, aucune implémentation) — 2026-12-16
+**Statut** : ACCEPTÉ avec compléments (ChatGPT, 2026-12-16 ; section « Compléments ») — conception seule, aucune implémentation
 **Décision propriétaire** : « Modules » en entrée principale Company, **validée par le propriétaire** (arbitrage n° 4 de `docs/bmad/ROADMAP-LEEZR-PRODUCT-COMPLETION.md`). Cet ADR remplace **ADR-914 A, clause DP-2 = a appliquée aux modules** (ADR-914.3, décision 1 : « « Modules » devient la section « Fonctionnalités » de Réglages »). Le reste d'ADR-914.3 est inchangé.
 **Lot** : R2 (identité 2027 : ADR « Modules en entrée principale », suppression de « Réglages › Fonctionnalités »), surface signature « catalogue ».
 **Relectures appliquées** : leezr-architect (ADR-562, ADR-802, ADR-775/782, aucun second moteur de navigation) et leezr-tenant-guardian (ADR-786 visibilité = autorisation, profil Billing). Hiérarchie : décision propriétaire > gouvernance/invariants > ADR > mission.
@@ -46,12 +46,14 @@ Le pilote catalogue a été rejeté parce qu'il traitait une intention commercia
 |---|---|---|
 | Voir l'entrée « Modules » et « Votre Leezr » | `modules.manage` **ou** `billing.manage` | `anyPermission` sur le navItem ; `GET /modules` (prix filtrés l. 41-45) |
 | Activer / désactiver un module **gratuit ou inclus**, configurer | `modules.manage` | routes `routes/company.php:571-605` |
-| Activer un module **payant**, acheter une capacité, régler | `modules.manage` **et** `billing.manage` | `CompanyModuleController.php:104` ; `/settle` l. 582 |
+| Activer un module **payant**, régler | `modules.manage` **et** `billing.manage` | `CompanyModuleController.php:104` ; `/settle` l. 582 |
+| Acheter une capacité (ADR-987, futur) | `billing.manage` | à créer, même groupe que le plan (§12) |
 | Changer de plan | `billing.manage` | groupe `routes/company.php:120` |
 | Voir un prix | `modules.manage` ou `billing.manage` | déjà en place |
 
 - Un lecteur qui n'a qu'une des deux permissions voit l'offre et la raison pour laquelle il ne peut pas conclure (« Seul un responsable de la facturation peut valider cet achat »), sans bouton actif trompeur. Aucune permission n'est créée ni élargie.
 - Le titre « administrateur » ne donne rien (ADR-914.3 §7) : seules les permissions comptent.
+- Les trois permissions distinctes (voir, configurer, engager une dépense) sont précisées en §12.
 
 ### 2.4 L'Employee ne voit jamais d'achat
 
@@ -158,3 +160,17 @@ definePage({ meta: { surface: 'structure', module: 'core.modules', anyPermission
 2. Le plafond de 7 entrées de `PRODUCT-COMPLETION-CC1` §E s'applique-t-il, alors qu'ADR-914.1 a retiré la cible « ≤ 7 » ?
 3. Le badge de l'entrée Modules signale-t-il un module à configurer (`setup_status` incomplet) ? Proposition : non en 1.0 (simplicité).
 4. `nav_profile` : à supprimer (donnée morte) ou à garder pour R4 ?
+
+## 12. Compléments — réception ChatGPT 2026-12-16
+
+### 12.1 Trois permissions distinctes
+
+| Permission fonctionnelle | Clé existante | Ce qu'elle couvre | Garde serveur vérifiée |
+|---|---|---|---|
+| **Voir les modules** (lire « Votre Leezr » et « Catalogue », prix compris) | aucune clé dédiée : audience `modules.manage` **ou** `billing.manage` | Entrée de menu, montants contractés, offres (ADR-987) | `GET /modules` reste ouvert à tout membre (états d'activation lus par l'application, `routes/company.php:570`, commentaire ADR-784 `CompanyModuleController.php:40`) mais les montants sont masqués hors de ces deux clés (l. 43-47) |
+| **Configurer les modules** (activer/désactiver gratuit ou inclus, programmer, assistant, aperçus) | `modules.manage` | Périmètre fonctionnel de la société | `routes/company.php:571-612` ; écrire les accès dans l’assistant exige **en plus** `roles.manage` (l. 595) ; les réglages internes d'un module gardent leurs propres clés (ex. `documents.configure`, `workforce_discipline.settings`) |
+| **Engager une dépense** (activation payante, règlement, changement de plan, capacité, demain toute vente d'ADR-987) | `billing.manage` (+ `modules.manage` quand l'objet est une activation de module) | Argent de la société | `CompanyModuleController.php:104-105` (`billing_permission_required`) ; `/settle` l. 582-583 ; groupe Billing `routes/company.php:120` |
+
+**Ce qui est nouveau** : aucune clé de permission. Sont nouveaux (a) le contrat écrit de ces trois niveaux, que toute surface commerciale (ADR-987) doit respecter ; (b) l'audience « voir » comme **union** des deux clés, appliquée à l'entrée de menu et aux emplacements d'offres ; (c) l'achat de capacité, rattaché à `billing.manage` seul (ce n'est pas un module).
+
+**Écart constaté** : le devis module `GET /modules/quote` exige `modules.manage` (`routes/company.php:609-610`) ; un détenteur de `billing.manage` seul voit les montants mais ne peut pas obtenir de devis, donc ne peut pas conclure seul une activation. Cohérent avec la règle « activation = les deux clés », mais l'interface doit le dire (§2.3) ; la question ouverte n° 1 (demande d'achat transmise) reste à trancher.
