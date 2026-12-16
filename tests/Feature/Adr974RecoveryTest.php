@@ -207,6 +207,8 @@ class Adr974RecoveryTest extends TestCase
 
     public function test_the_recovery_budget_is_bounded_and_the_failure_told_once(): void
     {
+        // the delay is read against now() : a real clock ticking between the dispatch and the read gave 599 (CI MariaDB)
+        $this->freezeTime();
         $e = $this->pending('t0');
         $delays = [];
         foreach ([1, 2] as $recovery) {
