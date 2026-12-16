@@ -2248,19 +2248,24 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
   gap: 6px;
 }
 
+/* R2.2 (R2.1 reception, 4 hits) : the name slides in and out of the clipped slot at full ink — no opacity fade, so no
+   frame of the rotation reads under 4.5 : 1 ; no motion at all when the user asks for less */
 .slide-v-enter-active,
 .slide-v-leave-active {
-  transition: transform 0.3s ease, opacity 0.3s ease;
+  transition: transform 0.3s ease;
 }
 
 .slide-v-enter-from {
-  transform: translateY(-100%);
-  opacity: 0;
+  transform: translateY(-110%);
 }
 
 .slide-v-leave-to {
-  transform: translateY(100%);
-  opacity: 0;
+  transform: translateY(110%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-v-enter-active,
+  .slide-v-leave-active { transition: none; }
 }
 .modules-summary :deep(.app-status-text) { white-space: nowrap; }
 
