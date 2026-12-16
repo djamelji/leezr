@@ -170,6 +170,9 @@
     }
   }
 
+  // top-level links share the groups' inline padding (the template pads links its own way)
+  .nav-items > .nav-link > a { padding-inline: 1.0625rem 0.375rem; }
+
   .nav-group.active > .nav-group-label,
   .nav-group.open > .nav-group-label {
     background: transparent;
