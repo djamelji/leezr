@@ -44,8 +44,21 @@ echo "== rehearsal $STAMP : old $(git -C "$OLD" rev-parse --short HEAD) → cand
 [ -z "$(git -C "$NEW" status --porcelain --untracked-files=no)" ] || { echo "candidate checkout not clean" >&2; exit 3; }
 mysqlc -e "CREATE DATABASE \`$DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
 if [ -n "$DUMP" ]; then
-  echo "== 1. load the PROD copy (owner authorisation required)"
-  case "$DUMP" in *.gz) gunzip -c "$DUMP" | mysqlc "$DB";; *) mysqlc "$DB" < "$DUMP";; esac
+  echo "== 1. load the PROD copy (owner authorisation required) — and prove the RESTORE, not only the backup"
+  # B3/B6 — a PROD copy holds real companies : nothing may leave this machine. Jobs are discarded (null queue), mail is
+  # kept in memory, broadcasting is off, and every outbound HTTP call (webhooks, Stripe, Urssaf, AI) goes to a dead proxy.
+  # The PROD-encrypted secrets are unreadable anyway (random APP_KEY). The scheduler is never run by this script.
+  export REH_ENV="$REH_ENV QUEUE_CONNECTION=null HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9 NO_PROXY= no_proxy="
+  echo "neutralised: queue=null mail=array broadcast=null outbound-http=dead-proxy scheduler=not-run"
+  cat_dump() { case "$DUMP" in *.gz) gunzip -c "$DUMP";; *) cat "$DUMP";; esac; }
+  case "$DUMP" in *.gz) gzip -t "$DUMP" || { echo "FAILED: corrupted gzip" >&2; exit 6; };; esac
+  cat_dump | tail -c 4096 | grep -q "Dump completed" || { echo "FAILED: incomplete dump (no 'Dump completed' marker)" >&2; exit 6; }
+  CT=$(cat_dump | grep -c "^CREATE TABLE" || true)
+  # a MySQL (GTID) dump restored on a GTID server : the GTID_PURGED line is filtered (MariaDB dumps carry none)
+  cat_dump | sed '/^SET @@GLOBAL.GTID_PURGED/,/;$/d' | mysqlc "$DB"
+  RT=$(mysqlc -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB' AND table_type='BASE TABLE'")
+  echo "restore: $RT tables restored / $CT CREATE TABLE in the dump"
+  [ "$RT" = "$CT" ] && [ "$RT" -gt 0 ] || { echo "FAILED: the restore is incomplete" >&2; exit 6; }
 else
   echo "== 1. synthetic PROD : the old code migrates and seeds (system data + the local demo dataset : companies, people, billing)"
   art "$OLD" migrate --force | tail -1
