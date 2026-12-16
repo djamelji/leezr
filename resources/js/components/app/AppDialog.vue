@@ -63,7 +63,7 @@ const open = computed({ get: () => props.modelValue, set: v => emit('update:mode
 .app-dialog__close { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; z-index: 1; }
 .app-dialog__head { padding: 20px 56px 16px 24px; }
 .app-dialog__title { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.4; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
-.app-dialog__subtitle { margin: 4px 0 0; font-size: 0.875rem; line-height: 1.5; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.app-dialog__subtitle { margin: 4px 0 0; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--v-theme-muted)); }
 .app-dialog__body { padding: 20px 24px !important; }
 .app-dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 14px 24px; }
 @media (max-width: 599px) {

@@ -315,16 +315,16 @@ const chartOptions = computed(() => {
 .app-kpi__body { padding: 1rem 1.125rem; block-size: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: .375rem; min-block-size: 0; }
 .app-kpi--micro .app-kpi__body { padding: .75rem .875rem; }
 .app-kpi--expanded .app-kpi__body { justify-content: flex-start; gap: .75rem; }
-.app-kpi__label { font-size: .875rem; font-weight: 500; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); min-inline-size: 0; }
+.app-kpi__label { font-size: .875rem; font-weight: 500; color: rgb(var(--v-theme-muted)); min-inline-size: 0; }
 .app-kpi__label--wrap { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .app-kpi--accent .app-kpi__label, .app-kpi--accent .app-kpi__muted { color: rgba(255, 255, 255, .84); }
-.app-kpi__value { white-space: nowrap; font-size: 1.875rem; color: rgb(var(--v-theme-on-surface)); }
+.app-kpi__value { white-space: nowrap; font-size: var(--lz-type-kpi-size); font-variant-numeric: tabular-nums; color: rgb(var(--v-theme-on-surface)); }
 .app-kpi--accent .app-kpi__value { color: #fff; }
 .app-kpi--micro .app-kpi__value, .app-kpi--compact .app-kpi__value { font-size: 1.5rem; }
 .app-kpi--wide .app-kpi__value { font-size: 2.25rem; }
-.app-kpi--expanded .app-kpi__value { font-size: 2.75rem; }
+.app-kpi--expanded .app-kpi__value { font-size: var(--lz-type-kpi-size); }
 .app-kpi__delta { font-size: .8125rem; font-weight: 600; display: flex; align-items: center; gap: .25rem; margin-block-start: .25rem; white-space: nowrap; }
-.app-kpi__muted { font-size: .8125rem; font-weight: 400; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.app-kpi__muted { font-size: .8125rem; font-weight: 400; color: rgb(var(--v-theme-muted)); }
 .app-kpi__clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .app-kpi--compact .app-kpi__clamp, .app-kpi--micro .app-kpi__clamp { -webkit-line-clamp: 1; }
 .app-kpi__spark { min-inline-size: 80px; margin-block-end: -6px; }
@@ -337,8 +337,8 @@ const chartOptions = computed(() => {
 .app-kpi__stat { display: flex; flex-direction: column; color: inherit; text-decoration: none; min-inline-size: 0; }
 .app-kpi__stat--card { padding: .5rem .75rem; border-radius: 10px; background: rgba(var(--v-theme-on-surface), .035); transition: background .15s; }
 a.app-kpi__stat--card:hover { background: rgba(var(--v-theme-on-surface), .07); }
-.app-kpi__stat-value { font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
-.app-kpi__stat-label { font-size: .75rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.app-kpi__stat-value { font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; line-height: 1.2; }
+.app-kpi__stat-label { font-size: .75rem; color: rgb(var(--v-theme-muted)); }
 .app-kpi__skeleton { display: flex; flex-direction: column; gap: .5rem; }
 .app-kpi__sk { border-radius: 8px; background: linear-gradient(90deg, rgba(var(--v-theme-on-surface), .06) 25%, rgba(var(--v-theme-on-surface), .11) 50%, rgba(var(--v-theme-on-surface), .06) 75%); background-size: 200% 100%; animation: app-kpi-shimmer 1.4s infinite linear; }
 .app-kpi__sk--value { inline-size: 45%; block-size: 1.75rem; }

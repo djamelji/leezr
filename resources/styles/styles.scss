@@ -280,5 +280,6 @@
 }
 
 // M-F design system — the Leezr identity layer (loaded last)
+@import "./leezr/foundation"; // R2.1 LEEZR ONE : type scale tokens, solid ink, wordmark font
 @import "./leezr/identity";
 @import "./leezr/lz27"; // Leezr 2027 pilot art direction (scoped .lz27)

@@ -975,7 +975,7 @@ const estimatedInvoice = computed(() => {
                       <VIcon
                         size="8"
                         icon="tabler-circle-filled"
-                        color="rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity))"
+                        color="rgb(var(--v-theme-muted))"
                       />
                     </template>
                     <VListItemTitle class="text-body-1 text-wrap">

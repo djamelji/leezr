@@ -110,26 +110,24 @@ const props = defineProps({
 <style scoped>
 .lz-hero { position: relative; display: flex; gap: 1.5rem; align-items: center; border-radius: 20px; padding: 1.75rem 2rem; overflow: hidden; animation: lz-rise .5s cubic-bezier(.22, 1, .36, 1) both; }
 .lz-hero__main { flex: 1 1 auto; min-inline-size: 0; position: relative; z-index: 1; }
-.lz-hero__title { font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.05; font-weight: 700; letter-spacing: -.035em; margin: 0; }
-.lz-hero__accent { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-weight: 400; letter-spacing: -.01em; }
-.lz-hero__subtitle { margin: .75rem 0 0; font-size: 1rem; max-inline-size: 60ch; }
+.lz-hero__title { font-size: var(--lz-type-page-size); line-height: var(--lz-type-page-line); font-weight: 600; letter-spacing: -.02em; margin: 0; color: inherit; /* R2.1 : the band's ink (white on the brand band), not the page's */ }
+/* R2.1 : one family — the accent is the interface font (no Georgia italic) */
+.lz-hero__subtitle { margin: .75rem 0 0; font-size: var(--lz-type-body-size); line-height: var(--lz-type-body-line); max-inline-size: 60ch; }
 
 /* cockpit — light, typographic, airy (V35) */
 .lz-hero--cockpit { padding-inline: .25rem; padding-block: .5rem 1rem; border-radius: 0; animation-duration: .4s; }
 .lz-hero--cockpit .lz-hero__accent { color: rgb(var(--v-theme-primary)); }
-.lz-hero--cockpit .lz-hero__subtitle { color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.lz-hero--cockpit .lz-hero__subtitle { color: rgb(var(--v-theme-muted)); }
 
 /* workspace — deep brand band (V22) */
 .lz-hero--workspace {
   color: #fff;
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, .16) 0%, transparent 55%),
-    linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, color-mix(in srgb, rgb(var(--v-theme-primary)) 62%, #0b1530) 100%);
-  box-shadow: 0 18px 40px -18px rgba(var(--v-theme-primary), .55);
+  /* R2.1 : no halo, no coloured glow (the band is redesigned in R2.3) */
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, color-mix(in srgb, rgb(var(--v-theme-primary)) 62%, #0b1530) 100%);
 }
 .lz-hero--workspace .lz-hero__subtitle { color: rgba(255, 255, 255, .82); }
 .lz-hero__aside { display: flex; flex-direction: column; align-items: center; gap: 1rem; flex: 0 0 auto; }
-.lz-ring__value { font-size: 1.625rem; font-weight: 700; color: #fff; line-height: 1; }
+.lz-ring__value { font-size: 1.625rem; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; line-height: 1; }
 .lz-ring__label { font-size: .75rem; color: rgba(255, 255, 255, .8); margin-block-start: .25rem; max-inline-size: 90px; }
 .lz-stack { display: flex; align-items: center; }
 .lz-stack__item { border: 2px solid rgba(255, 255, 255, .9); margin-inline-start: -8px; }

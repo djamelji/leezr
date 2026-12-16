@@ -586,7 +586,7 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
 .wk-total-head, .wk-total { padding-inline: 12px !important; text-align: end; } // VTable cell padding is a component rule
 .wk-total { vertical-align: middle; font-variant-numeric: tabular-nums; }
 .wk-total__value { font-weight: 600; }
-.wk-row--inactive .plan-emp-name { color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.wk-row--inactive .plan-emp-name { color: rgb(var(--v-theme-muted)); }
 .wk-row--inactive .planning-cell { cursor: default; background: rgba(var(--v-theme-on-surface), 0.02); }
 .wk-absence {
   display: flex;

@@ -273,6 +273,6 @@ const freshnessDetail = item => item.quality === 'unavailable' ? '—' : [t('liv
 
 <style scoped>
 .cockpit-detail { display: grid; gap: 4px 24px; grid-template-columns: max-content 1fr; margin: 0; }
-.cockpit-detail dt { color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.cockpit-detail dt { color: rgb(var(--v-theme-muted)); }
 .cockpit-detail dd { margin: 0; white-space: normal; }
 </style>

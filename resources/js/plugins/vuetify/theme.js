@@ -1,9 +1,13 @@
+import { DERIVED_TOKENS, buildPalette } from '@/core/theme/palette'
+
 // ADR-332: Read platform primary color injected by Blade (application.blade.php)
 // ADR-743: primary Leezr accessible WCAG AA. Un primary unique ne peut satisfaire AA
 // en LIGHT (texte/bouton sur blanc → plus foncé) ET en DARK (texte sur fond foncé →
 // plus clair) : contraintes opposées. On garde donc un défaut PAR THÈME, identité
 // violette préservée (nuance ajustée, pas changée). Un override plateforme, s'il existe,
 // prime sur les deux (responsabilité de la plateforme).
+const pickDerived = p => Object.fromEntries(DERIVED_TOKENS.map(k => [k, p[k]]))
+
 const platformPrimary = (typeof window !== 'undefined' && window.__PLATFORM_PRIMARY__) || null
 
 // Éclaircit un hex (0..1) — sert à dériver une variante DARK accessible à partir d'une
@@ -13,11 +17,13 @@ function lighten(hex, amt) {
   const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '')
   if (!m) return hex
   const ch = i => Math.round(parseInt(m[i], 16) + (255 - parseInt(m[i], 16)) * amt)
+  
   return '#' + [ch(1), ch(2), ch(3)].map(c => c.toString(16).padStart(2, '0')).join('')
 }
 
 export const staticPrimaryColor = platformPrimary || '#5D50E6'   // défaut clair (AA sur blanc)
 export const staticPrimaryDarkenColor = '#4C40D0'
+
 // Variante DARK accessible, dérivée du primary de marque (éclaircie pour le contraste
 // sur fond foncé). Exportée car le runtime (index.js) fait défaut le primary dark dessus.
 export const staticDarkPrimaryColor = lighten(platformPrimary || '#5D50E6', 0.45)
@@ -46,13 +52,17 @@ export const themes = {
       'error': '#FF4C51',
       'on-error': '#fff',
       'error-darken-1': '#E64449',
-      'background': '#F8F7FA',
+      'background': '#F3F2F7', // R2.1 LEEZR ONE canvas (palette.js BASE)
       'on-background': '#2F2B3D',
       'surface': '#fff',
       'on-surface': '#2F2B3D',
+
       // MF-6 : the contrasted panel (auth desk, hero bands) — generated from the brand, set in Platform › Thème
       'contrast': '#191634',
       'on-contrast': '#FFFFFF',
+
+      // R2.1 LEEZR ONE tokens (derived by palette.js buildPalette ; first frame before /me or /public/theme)
+      ...pickDerived(buildPalette('light', lightPrimary)),
       'grey-50': '#FAFAFA',
       'grey-100': '#F5F5F5',
       'grey-200': '#EEEEEE',
@@ -84,7 +94,7 @@ export const themes = {
       'border-color': '#2F2B3D',
       'border-opacity': 0.12,
       'table-header-color': '#EAEAEC',
-      'high-emphasis-opacity': 0.9,
+      'high-emphasis-opacity': 1, // R2.1 : titles in solid ink (secondary text = the opaque `muted` token)
       'medium-emphasis-opacity': 0.7,
       'switch-opacity': 0.2,
       'switch-disabled-track-opacity': 0.3,
@@ -128,6 +138,7 @@ export const themes = {
       'on-surface': '#E1DEF5',
       'contrast': '#131126',
       'on-contrast': '#E1DEF5',
+      ...pickDerived(buildPalette('dark', platformPrimary || '#5D50E6')),
       'grey-50': '#26293A',
       'grey-100': '#2F3349',
       'grey-200': '#26293A',
@@ -158,7 +169,7 @@ export const themes = {
       'border-color': '#E1DEF5',
       'border-opacity': 0.12,
       'table-header-color': '#535876',
-      'high-emphasis-opacity': 0.9,
+      'high-emphasis-opacity': 1, // R2.1 : titles in solid ink (secondary text = the opaque `muted` token)
       'medium-emphasis-opacity': 0.7,
       'switch-opacity': 0.4,
       'switch-disabled-track-opacity': 0.4,

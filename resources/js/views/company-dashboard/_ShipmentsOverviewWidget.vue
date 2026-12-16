@@ -113,7 +113,7 @@ const dayStats = computed(() => [
 .so-day { display: grid; grid-template-columns: repeat(2, minmax(90px, 1fr)); gap: .5rem; flex: 0 0 auto; }
 .so-stat { display: flex; flex-direction: column; padding: .5rem .75rem; border-radius: 10px; background: rgba(var(--v-theme-on-surface), .035); }
 .so-stat strong { font-size: 1.375rem; letter-spacing: -.02em; line-height: 1.1; }
-.so-stat span { font-size: .75rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.so-stat span { font-size: .75rem; color: rgb(var(--v-theme-muted)); }
 .so-donut { inline-size: 200px; max-inline-size: 40%; flex-shrink: 0; display: flex; justify-content: center; }
 .so--expanded .so-donut { inline-size: 240px; }
 .so-donut :deep(.apexcharts-legend) { display: none; }

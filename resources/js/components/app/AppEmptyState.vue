@@ -54,5 +54,5 @@ defineEmits(['action'])
 .app-empty { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: .375rem; padding: 1.5rem 1rem; }
 .app-empty--compact { padding: .5rem; }
 .app-empty__title { font-weight: 600; color: rgb(var(--v-theme-on-surface)); }
-.app-empty__text { font-size: .8125rem; max-inline-size: 36ch; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.app-empty__text { font-size: .8125rem; max-inline-size: 36ch; color: rgb(var(--v-theme-muted)); }
 </style>

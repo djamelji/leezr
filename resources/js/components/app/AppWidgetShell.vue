@@ -155,7 +155,7 @@ const retry = () => {
 .app-widget--micro .app-widget__head { padding: .75rem .875rem .25rem; min-block-size: 44px; gap: .5rem; }
 .app-widget__title { font-size: 1rem; font-weight: 600; letter-spacing: -.01em; color: rgb(var(--v-theme-on-surface)); }
 .app-widget--micro .app-widget__title { font-size: .875rem; }
-.app-widget__subtitle { font-size: .8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.app-widget__subtitle { font-size: .8125rem; color: rgb(var(--v-theme-muted)); }
 .app-widget__body { padding: .25rem 1.125rem 1rem; min-block-size: 0; display: flex; flex-direction: column; position: relative; }
 .app-widget--micro .app-widget__body { padding: 0 .875rem .75rem; }
 .app-widget__loading { flex: 1 1 auto; display: flex; flex-direction: column; gap: .75rem; padding-block-start: .25rem; }

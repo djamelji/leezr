@@ -37,6 +37,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{{ ucfirst($appName) }}</title>
   <link rel="stylesheet" type="text/css" href="{{ asset('loader.css') }}?v={{ filemtime(public_path('loader.css')) }}" />
+  {{-- R2.1 LEEZR ONE — the interface font (bundled local family, Inter by default) is requested with the page, not
+       after the script : same URL as the @font-face injected below (TypographyResolverService) --}}
+  @if (($typography['active_source'] ?? null) === 'local')
+    @foreach ($typography['font_faces'] ?? [] as $face)
+      @if (! empty($face['preload']))
+  <link rel="preload" href="{{ $face['url'] }}" as="font" type="font/woff2" crossorigin />
+      @endif
+    @endforeach
+  @endif
   @vite(['resources/js/main.js'])
 </head>
 

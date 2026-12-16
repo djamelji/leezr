@@ -405,7 +405,7 @@ const { absenceChipColor, absenceChipLabel, can, canRedo, canUndo, clipboard, co
   min-block-size: 52px; // touch target
   padding-block: 6px;
   border-radius: 10px;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  color: rgb(var(--v-theme-muted));
   &__name { font-size: 0.7rem; text-transform: uppercase; }
   &__num { font-size: 1rem; font-weight: 600; color: rgb(var(--v-theme-on-surface)); }
   &__dot { inline-size: 6px; block-size: 6px; border-radius: 50%; }

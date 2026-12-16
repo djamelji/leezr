@@ -15,8 +15,10 @@ const _defaults = {
   layout: 'vertical',
   nav_collapsed: false,
   semi_dark: false,
-  navbar_blur: true,
-  content_width: 'boxed',
+
+  // R2.1 LEEZR ONE recommended defaults (ThemePayload::defaults) : an opaque top bar, the full width of the screen
+  navbar_blur: false,
+  content_width: 'fluid',
   palettes: { light: {}, dark: {} },
 }
 
@@ -86,7 +88,7 @@ const selectPresetColor = color => {
 }
 
 const applyCustomColor = val => {
-  if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+  if (/^#[0-9A-F]{6}$/i.test(val)) {
     form.primary_color = val.toUpperCase()
     form.primary_darken_color = val.toUpperCase()
   }
@@ -95,6 +97,7 @@ const applyCustomColor = val => {
 const loadSettings = data => {
   // palettes : only overrides are stored ; an empty set arrives as [] from the JSON column
   const p = data?.palettes && !Array.isArray(data.palettes) ? data.palettes : {}
+
   Object.assign(form, data, { palettes: { light: { ...(p.light || {}) }, dark: { ...(p.dark || {}) } } })
 }
 

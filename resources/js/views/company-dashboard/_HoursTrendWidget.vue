@@ -101,7 +101,7 @@ const chartH = h => Math.max(140, Math.min(380, Math.floor((h - 150) / 30) * 30)
 
 <style scoped>
 .ht-kpis { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin-block-end: .5rem; }
-.ht-kpis > div { display: flex; flex-direction: column; font-size: .8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.ht-kpis > div { display: flex; flex-direction: column; font-size: .8125rem; color: rgb(var(--v-theme-muted)); }
 .ht-kpis strong { font-size: 1.125rem; color: rgb(var(--v-theme-on-surface)); }
 .ht-kpis .ht-big { font-size: 1.75rem; letter-spacing: -.02em; }
 .ht-days { flex: 0 0 170px; border-inline-start: 1px solid rgba(var(--v-border-color), .12); padding-inline-start: 1rem; display: flex; flex-direction: column; gap: .125rem; }

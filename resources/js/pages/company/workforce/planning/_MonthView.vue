@@ -379,13 +379,13 @@ const isEmptyDay = iso => { const a = agg(iso)
 
   b { font-variant-numeric: tabular-nums; }
   &--draft { background: transparent; box-shadow: none; border: 1px dashed rgba(var(--v-theme-secondary), 0.8); }
-  &--more { background: transparent; box-shadow: none; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+  &--more { background: transparent; box-shadow: none; color: rgb(var(--v-theme-muted)); }
 }
 
 .month-day__figures {
   font-size: 0.66rem;
   font-variant-numeric: tabular-nums;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  color: rgb(var(--v-theme-muted));
 
   @media (max-width: 599px) { display: none; }
 }

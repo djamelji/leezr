@@ -80,7 +80,7 @@ const TONES = ['primary', 'success', 'info', 'warning', 'secondary', 'error']
 }
 .lz-action:hover, .lz-action:focus-visible { transform: translateY(-2px); border-color: rgba(var(--v-theme-primary), .35); box-shadow: 0 8px 20px -10px rgba(var(--v-theme-primary), .45); }
 .lz-action__label { flex: 1 1 auto; min-inline-size: 0; font-weight: 500; font-size: .9375rem; line-height: 1.25; }
-.lz-action__chev { color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); transition: transform .18s ease; }
+.lz-action__chev { color: rgb(var(--v-theme-muted)); transition: transform .18s ease; }
 .lz-action:hover .lz-action__chev { transform: translateX(3px); }
 @media (max-width: 599px) { .lz-actions { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .lz-action, .lz-action__chev { transition: none; } .lz-action:hover { transform: none; } }

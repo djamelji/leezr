@@ -173,6 +173,6 @@ onMounted(() => {
 /* ADR-858 (L5) — V22 page header : strong title, the real headcount sentence, actions aligned to the right */
 .lz-phead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 1.5rem; }
 .lz-phead__txt { flex: 1 1 320px; min-inline-size: 0; }
-.lz-phead__title { font-size: clamp(1.75rem, 2.4vw, 2.25rem); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; margin: 0; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
-.lz-phead__sub { margin: .375rem 0 0; font-size: 1rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.lz-phead__title { font-size: var(--lz-type-page-size); font-weight: 600; letter-spacing: -.02em; line-height: var(--lz-type-page-line); margin: 0; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
+.lz-phead__sub { margin: .375rem 0 0; font-size: 1rem; color: rgb(var(--v-theme-muted)); }
 </style>

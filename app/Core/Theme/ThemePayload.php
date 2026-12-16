@@ -71,8 +71,10 @@ final class ThemePayload
             layout: 'vertical',
             navCollapsed: false,
             semiDark: false,
-            navbarBlur: true,
-            contentWidth: 'boxed',
+            // R2.1 LEEZR ONE (owner + ChatGPT 2026-12-16) : an opaque top bar and the full width are the recommended
+            // defaults. They apply only where nothing is saved — UIResolverService keeps every saved key.
+            navbarBlur: false,
+            contentWidth: 'fluid',
         );
     }
 

@@ -1,0 +1,117 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// R2.1 LEEZR ONE — graphic foundation (docs/bmad/product-completion/R2.1/RECEPTION.md). Loaded before the identity
+// layer ; never edits @core / @layouts. Three things only :
+//   • the canonical type scale as tokens (rem : the user's zoom and text size are respected), phone steps included ;
+//   • solid ink : the text is the theme's text colour at full strength, the secondary text the opaque `muted` token
+//     (resources/js/core/theme/palette.js — at least 4.5 : 1 on the panel, the canvas and the inset), never an opacity ;
+//   • the wordmark « leezr. » keeps Poppins 700 (bundled file, no network) whatever the interface font is.
+// The interface font itself is the Typography setting (--lzr-font-family) : Inter by default (bundled local family).
+// ─────────────────────────────────────────────────────────────────────────────
+
+@font-face {
+  font-display: swap;
+  font-family: "Leezr Wordmark";
+  font-style: normal;
+  font-weight: 700;
+  src: url("../../fonts/poppins/poppins-700.ttf") format("truetype");
+}
+
+:root {
+  --lz-font-wordmark: "Leezr Wordmark", "Poppins", sans-serif;
+
+  // size / line height (desktop) — the phone steps follow
+  --lz-type-logo-size: 2.125rem;          // 34
+  --lz-type-commercial-size: 2.625rem;    // 42
+  --lz-type-commercial-line: 3.125rem;
+  --lz-type-page-size: 2rem;              // 32
+  --lz-type-page-line: 2.5rem;
+  --lz-type-kpi-size: 2.25rem;            // 36
+  --lz-type-kpi-line: 2.75rem;
+  --lz-type-banner-size: 1.75rem;         // 28
+  --lz-type-banner-line: 2.25rem;
+  --lz-type-section-size: 1.25rem;        // 20
+  --lz-type-section-line: 1.75rem;
+  --lz-type-component-size: 1rem;         // 16
+  --lz-type-component-line: 1.5rem;
+  --lz-type-body-size: 0.875rem;          // 14
+  --lz-type-body-line: 1.375rem;
+  --lz-type-label-size: 0.875rem;         // 14 (buttons, labels)
+  --lz-type-secondary-size: 0.8125rem;    // 13
+  --lz-type-secondary-line: 1.25rem;
+  --lz-type-caption-size: 0.75rem;        // 12
+  --lz-type-caption-line: 1.125rem;
+
+  // weights : 400 text, 500 buttons and labels, 600 titles and figures ; 700 is the wordmark's only
+  --lz-weight-regular: 400;
+  --lz-weight-medium: 500;
+  --lz-weight-semibold: 600;
+}
+
+@media (max-width: 599.98px) {
+  :root {
+    --lz-type-logo-size: 1.625rem;        // 26
+    --lz-type-commercial-size: 1.875rem;  // 30
+    --lz-type-commercial-line: 2.375rem;
+    --lz-type-page-size: 1.625rem;        // 26
+    --lz-type-page-line: 2.125rem;
+    --lz-type-kpi-size: 1.75rem;          // 28
+    --lz-type-kpi-line: 2.25rem;
+    --lz-type-banner-size: 1.5rem;        // 24
+    --lz-type-banner-line: 2rem;
+    --lz-type-body-size: 0.9375rem;       // 15
+    --lz-type-body-line: 1.5rem;
+  }
+
+  // the Vuetify title classes take their phone step (the classes carry !important)
+  .text-h1 { font-size: var(--lz-type-commercial-size) !important; line-height: var(--lz-type-commercial-line) !important; }
+  .text-h2 { font-size: var(--lz-type-kpi-size) !important; line-height: var(--lz-type-kpi-line) !important; }
+  .text-h3 { font-size: var(--lz-type-banner-size) !important; line-height: var(--lz-type-banner-line) !important; }
+  .text-body-1 { font-size: var(--lz-type-body-size) !important; line-height: var(--lz-type-body-line) !important; }
+}
+
+// ── Text : solid ink ────────────────────────────────────────────────────────
+// (replaces the 70 % / 90 % opacities of @core/base/libs/vuetify/_overrides.scss for body and titles)
+html body {
+  color: rgb(var(--v-theme-on-background));
+  font-size: var(--lz-type-body-size) !important;
+  line-height: var(--lz-type-body-line);
+}
+
+body,
+.text-body-1,
+.text-body-2,
+.text-subtitle-1,
+.text-subtitle-2 {
+  color: rgb(var(--v-theme-on-background));
+}
+
+// titles : `high-emphasis-opacity` is 1 (resources/js/plugins/vuetify/theme.js), the @core rule then gives solid ink
+
+:root .v-card {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+// the secondary text : an opaque token, not an opacity (Vuetify's medium-emphasis / disabled utilities and the
+// caption rule of @core used 70 % and 40 % of the text colour — 40 % is 2.3 : 1)
+:root .text-medium-emphasis,
+:root .text-disabled {
+  color: rgb(var(--v-theme-muted)) !important;
+}
+
+:root .text-caption {
+  color: rgb(var(--v-theme-muted));
+}
+
+// a numeric value never dances : tabular figures for amounts, counters, hours and durations
+.lz-num,
+.v-table,
+.lzr-kpi__value,
+.app-stat-strip,
+.app-kpi__value {
+  font-variant-numeric: tabular-nums;
+}
+
+// the wordmark keeps its own font (never the interface font)
+.brand-logo {
+  font-family: var(--lz-font-wordmark);
+}

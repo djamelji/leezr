@@ -23,10 +23,13 @@ const props = defineProps({
 const appName = useAppName()
 const theme = useTheme()
 
+// R2.1 : rem (the user's text size is respected) ; md is the canonical logo step (34 desktop / 26 phone). The family is
+// always the wordmark's — Poppins 700, bundled (`.brand-logo`, resources/styles/leezr/_foundation.scss) —, never the
+// interface font.
 const sizes = {
-  sm: '20px',
-  md: '34px',
-  lg: '42px',
+  sm: '1.25rem',
+  md: 'var(--lz-type-logo-size)',
+  lg: '2.625rem',
   display: 'clamp(3.5rem, 12vmin, 8rem)', // a wall screen (/display waiting for content)
 }
 

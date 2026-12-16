@@ -48,7 +48,10 @@ class TypographyResolverService
                 ->where('is_enabled', true)
                 ->first();
 
-            if ($family) {
+            if ($family && $family->fonts->isEmpty() && BundledFontFamilies::has($family->slug)) {
+                // R2.1 : a family shipped with the application (Inter) chosen explicitly, without uploaded files
+                $result = self::withBundled($result, $family->slug);
+            } elseif ($family) {
                 $result['active_family_name'] = $family->name;
                 $result['font_faces'] = $family->fonts->map(fn ($font) => [
                     'weight' => $font->weight,
@@ -59,9 +62,27 @@ class TypographyResolverService
             }
         }
 
+        // R2.1 LEEZR ONE : no family chosen (local source, none selected) → the bundled interface font (Inter).
+        // Never applied over a saved choice : a selected family, or the Google source, wins.
+        if ($activeSource === 'local' && ! $payload->activeFamilyId) {
+            $result = self::withBundled($result, BundledFontFamilies::DEFAULT_SLUG);
+        }
+
         // Resolve Google font name
         if ($activeSource === 'google' && $payload->googleActiveFamily) {
             $result['active_family_name'] = $payload->googleActiveFamily;
+        }
+
+        return $result;
+    }
+
+    /** The bundled family's faces, or the payload unchanged when its files are not in the build (fallback stack). */
+    private static function withBundled(array $result, string $slug): array
+    {
+        $faces = BundledFontFamilies::faces($slug);
+        if ($faces !== []) {
+            $result['active_family_name'] = BundledFontFamilies::name($slug);
+            $result['font_faces'] = $faces;
         }
 
         return $result;

@@ -59,5 +59,5 @@ const state = computed(() => (props.loading && !props.data ? 'loading' : d.value
 <style scoped>
 .dn { display: flex; flex-direction: column; gap: .375rem; justify-content: center; flex: 1 1 auto; }
 .dn-ref { font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; }
-.dn-dest { display: flex; gap: .375rem; align-items: flex-start; font-size: .875rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.dn-dest { display: flex; gap: .375rem; align-items: flex-start; font-size: .875rem; color: rgb(var(--v-theme-muted)); }
 </style>

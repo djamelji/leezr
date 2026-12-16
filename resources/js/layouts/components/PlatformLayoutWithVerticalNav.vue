@@ -94,11 +94,11 @@ const canCustomizeTheme = computed(() => usePlatformAuthStore().hasPermission('m
     margin-block-start: 0.75rem;
 
     .title-text {
-      font-size: 0.6875rem;
+      font-size: 0.75rem; // R2.1 caption step (no 11px)
       font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      opacity: 0.6;
+      color: rgb(var(--v-theme-muted)); // R2.1 : opaque muted ink (was opacity .6 on a .4 alpha → 1.6:1)
     }
   }
 

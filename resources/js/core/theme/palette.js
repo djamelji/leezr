@@ -13,9 +13,11 @@ export const PALETTE_TOKENS = ['primary', 'background', 'surface', 'contrast', '
 export const LEEZR_BRAND = '#5D50E6'
 
 // Leezr neutrals and semantic colours per mode (the Vuexy-derived defaults the product has always shipped)
+// R2.1 LEEZR ONE : the light canvas is #F3F2F7 (panel / canvas 1.07 → 1.11 : the panels read without a heavy shadow).
+// A platform that chose its own `background` keeps it (an override always wins).
 const BASE = {
   light: {
-    background: '#F8F7FA', surface: '#FFFFFF', text: '#2F2B3D',
+    background: '#F3F2F7', surface: '#FFFFFF', text: '#2F2B3D',
     success: '#28C76F', info: '#00BAD1', warning: '#FF9F43', error: '#FF4C51',
   },
   dark: {
@@ -183,7 +185,30 @@ export function buildPalette(mode, brand, overrides = {}) {
     // the content on a filled status (buttons, badges) : the more readable of white and the ink
     ...Object.fromEntries(STATUS_KEYS.map(k => [`on-${k}`, onColor(o[k] ?? statusColor(base[k], surface, background))])),
     border: o.border ?? text,
+    ...derivedTokens(mode, { background, surface, text, primary }),
   }
+}
+
+/** The tokens LEEZR ONE adds (R2.1, DESIGN-SYSTEM.md §1) — derived, never stored : they follow the brand, the canvas,
+ * the panel and the text of the mode (overrides included), with the formulas of the validated design generator. */
+export const DERIVED_TOKENS = ['inset', 'line', 'muted', 'brand-tint', 'primary-on-tint']
+
+function derivedTokens(mode, { background, surface, text, primary }) {
+  const dark = mode === 'dark'
+
+  // the third surface level (search, tabs, tiles, side column of a record) : below the canvas
+  const inset = dark ? mix(background, '#000000', 0.14) : mix(background, text, 0.045)
+
+  // a hairline that can be measured and does not change with what it crosses (replaces rgba(border, .12) + shadow)
+  const line = mix(surface, text, dark ? 0.14 : 0.12)
+
+  // secondary text : an opaque colour, never an opacity — at least 4.5 : 1 on the lowest surface it sits on
+  const muted = ensureContrast(mix(text, surface, dark ? 0.28 : 0.3), dark ? surface : inset, 4.5)
+
+  // the rare brand tint (the offer, the selection, the selected row) and the brand as text on it
+  const brandTint = mix(surface, primary, dark ? 0.16 : 0.07)
+
+  return { inset, line, muted, 'brand-tint': brandTint, 'primary-on-tint': ensureContrast(primary, brandTint, 4.5) }
 }
 
 /** The WCAG checks shown in the settings (and enforced on save, ThemePalettePolicy) : AA 4.5. */
@@ -194,6 +219,15 @@ export function paletteChecks(p) {
     { key: 'primary-surface', fg: p.primary, bg: p.surface, min: 4.5 },
     { key: 'on-primary', fg: p['on-primary'], bg: p.primary, min: 4.5 },
     { key: 'on-contrast', fg: p['on-contrast'], bg: p.contrast, min: 4.5 },
+
+    // R2.1 : the secondary text reads on the three surfaces, the text on the inset, the brand on its tint
+    ...(p.muted ? [
+      { key: 'muted-surface', fg: p.muted, bg: p.surface, min: 4.5 },
+      { key: 'muted-background', fg: p.muted, bg: p.background, min: 4.5 },
+      { key: 'muted-inset', fg: p.muted, bg: p.inset, min: 4.5 },
+      { key: 'text-inset', fg: p['on-surface'], bg: p.inset, min: 4.5 },
+      { key: 'primary-tint', fg: p['primary-on-tint'], bg: p['brand-tint'], min: 4.5 },
+    ] : []),
   ].map(r => ({ ...r, ratio: contrast(r.fg, r.bg) }))
 
 

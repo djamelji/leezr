@@ -208,7 +208,7 @@ const billingTo = { name: 'platform-billing-tab', params: { tab: 'overview' } }
 .cr-kpis { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem 1.75rem; margin-block-end: .5rem; }
 .cr-kpis--tight { gap: .5rem 1rem; }
 .cr-kpi { display: flex; flex-direction: column; min-inline-size: 0; }
-.cr-kpi__label { font-size: .8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.cr-kpi__label { font-size: .8125rem; color: rgb(var(--v-theme-muted)); }
 .cr-kpi__value { font-size: 2rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; color: rgb(var(--v-theme-on-surface)); white-space: nowrap; }
 .cr-kpi__value--sm { font-size: 1.25rem; font-weight: 600; letter-spacing: -.015em; }
 .cr-kpi__delta { font-size: .8125rem; font-weight: 600; display: inline-flex; align-items: center; gap: .25rem; white-space: nowrap; }

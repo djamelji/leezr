@@ -37,13 +37,13 @@ defineProps({
 .app-settings-group + .app-settings-group { margin-block-start: 28px; }
 .app-settings-group__head { margin-block-end: 8px; }
 .app-settings-group__title { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.4; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
-.app-settings-group__description { margin: 2px 0 0; font-size: 0.875rem; line-height: 1.5; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.app-settings-group__description { margin: 2px 0 0; font-size: 0.875rem; line-height: 1.5; color: rgb(var(--v-theme-muted)); }
 .app-settings-group__list {
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   border-radius: 10px;
   background: rgb(var(--v-theme-surface));
   overflow: hidden;
 }
-.app-settings-group--quiet .app-settings-group__title { font-size: 0.875rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.app-settings-group--quiet .app-settings-group__title { font-size: 0.875rem; color: rgb(var(--v-theme-muted)); }
 .app-settings-group--quiet .app-settings-group__list { background: transparent; }
 </style>

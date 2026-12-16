@@ -1,7 +1,38 @@
 // ❗ Path must be relative
-@forward "../@core/template/libs/vuetify/variables";
-
-// ℹ️ Remove above import and uncomment below to override core variables.
-// @forward "../@core/template/libs/vuetify/variables" with (
-//   $<variable-name>: <variable-value>
-// )
+// R2.1 LEEZR ONE — the canonical type scale (docs/bmad/product-completion/R2.1/RECEPTION.md) replaces the Vuexy one.
+// Desktop values in rem (they follow the user's zoom and text size) ; the phone steps (body 15, titles smaller) are in
+// resources/styles/leezr/_foundation.scss. Weights 400 / 500 / 600 only (700 is the wordmark's). Numbers, not
+// var() : Vuetify derives the button sizes from them.
+@forward "../@core/template/libs/vuetify/variables" with (
+  $typography: (
+    // commercial title 42/50
+    "h1": ("size": 2.625rem, "weight": 600, "line-height": 3.125rem, "letter-spacing": -0.02em),
+    // main figure 36/44
+    "h2": ("size": 2.25rem, "weight": 600, "line-height": 2.75rem, "letter-spacing": -0.02em),
+    // banner title 28/36
+    "h3": ("size": 1.75rem, "weight": 600, "line-height": 2.25rem, "letter-spacing": -0.01em),
+    // banner title, phone step 24/32 (dialogs, empty states)
+    "h4": ("size": 1.5rem, "weight": 600, "line-height": 2rem, "letter-spacing": -0.01em),
+    // section title 20/28
+    "h5": ("size": 1.25rem, "weight": 600, "line-height": 1.75rem, "letter-spacing": normal),
+    // component title 16/24
+    "h6": ("size": 1rem, "weight": 600, "line-height": 1.5rem, "letter-spacing": normal),
+    // body 14/22
+    "body-1": ("size": 0.875rem, "weight": 400, "line-height": 1.375rem, "letter-spacing": normal),
+    // secondary 13/20
+    "body-2": ("size": 0.8125rem, "weight": 400, "line-height": 1.25rem, "letter-spacing": normal),
+    // label 14/20
+    "subtitle-1": ("size": 0.875rem, "weight": 500, "line-height": 1.25rem, "letter-spacing": normal),
+    // secondary label 13/20
+    "subtitle-2": ("size": 0.8125rem, "weight": 500, "line-height": 1.25rem, "letter-spacing": normal),
+    // buttons 14/20, sentence case
+    "button": ("size": 0.875rem, "weight": 500, "line-height": 1.25rem, "letter-spacing": normal, "text-transform": none),
+    // captions 12/18
+    "caption": ("size": 0.75rem, "weight": 400, "line-height": 1.125rem, "letter-spacing": normal),
+    "overline": ("size": 0.75rem, "weight": 500, "line-height": 1rem, "letter-spacing": 0.04em, "text-transform": uppercase),
+  ),
+  $card-subtitle-font-size: 0.8125rem,
+  $field-font-size: 0.875rem,
+  $label-font-size: 0.875rem,
+  $table-font-size: 0.875rem,
+);

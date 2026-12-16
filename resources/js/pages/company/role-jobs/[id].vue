@@ -940,7 +940,7 @@ onBeforeUnmount(() => clearInterval(poll))
 .lz-job__wide { grid-column: 1 / -1; }
 .lz-job__asks { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.25rem 1rem; padding-block: 0.75rem; border-block-end: 1px solid var(--lz-hairline); }
 @media (max-width: 600px) { .lz-job__asks { grid-template-columns: 1fr; } }
-.lz-job__asks-label { font-size: 0.875rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.lz-job__asks-label { font-size: 0.875rem; color: rgb(var(--v-theme-muted)); }
 .lz-job__apply { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-block: 0.875rem; font-size: 0.875rem; }
 .lz-job__reprise { padding-block: 0.5rem 1rem; }
 </style>

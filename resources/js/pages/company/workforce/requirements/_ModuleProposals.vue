@@ -254,8 +254,8 @@ const refLabel = (m, ref) => {
 .req-row--pending { background: rgba(var(--v-theme-primary), 0.04); }
 .req-row__main { flex: 1; min-inline-size: 220px; }
 .req-row__title { font-size: 0.9375rem; font-weight: 500; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
-.req-row__sub { font-size: 0.8125rem; font-weight: 400; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
-.req-empty { margin: 0; padding: 12px 20px; font-size: 0.875rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.req-row__sub { font-size: 0.8125rem; font-weight: 400; color: rgb(var(--v-theme-muted)); }
+.req-empty { margin: 0; padding: 12px 20px; font-size: 0.875rem; color: rgb(var(--v-theme-muted)); }
 .req-add { display: flex; justify-content: flex-end; padding: 12px 20px; border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
 .req-diff { padding: 4px 0; font-size: 0.9375rem; }
 @media (max-width: 599px) {

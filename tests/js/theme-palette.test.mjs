@@ -88,3 +88,59 @@ test('status colours (RELEASE-FIX-01 B) : accessible for everyone — 4.5 on the
   assert.equal(custom.success, '#00FF00')
   assert.deepEqual(paletteChecks(custom).filter(c => !c.pass).map(c => c.key), ['success-surface'])
 })
+
+// ─── R2.1 LEEZR ONE : canvas, derived tokens, solid secondary text ──────────────────────────────────────────────
+test('R2.1 : the default light canvas is #F3F2F7 and a platform background override still wins', () => {
+  assert.equal(buildPalette('light', '#5D50E6').background, '#F3F2F7')
+  assert.equal(buildPalette('dark', '#5D50E6').background, '#25293C')
+  assert.equal(buildPalette('light', '#5D50E6', { background: '#F8F7FA' }).background, '#F8F7FA')
+})
+
+test('R2.1 : the derived tokens are the validated ones (DESIGN-SYSTEM.md §1) in both modes', async () => {
+  const { DERIVED_TOKENS } = await import('../../resources/js/core/theme/palette.js')
+
+  assert.deepEqual(DERIVED_TOKENS, ['inset', 'line', 'muted', 'brand-tint', 'primary-on-tint'])
+
+  const light = buildPalette('light', '#5D50E6')
+  const dark = buildPalette('dark', '#5D50E6')
+
+  assert.deepEqual([light.inset, light.line, light.muted, light['brand-tint'], light['primary-on-tint']], ['#EAE9EF', '#E6E6E8', '#696772', '#F4F3FD', '#5D50E6'])
+  assert.deepEqual([dark.inset, dark.line, dark.muted, dark['brand-tint']], ['#202334', '#484B61', '#AFAEC5', '#404264'])
+})
+
+test('R2.1 : the secondary text reads (4.5 : 1) on the panel, the canvas and the inset, for any brand and mode', () => {
+  for (const brand of ['#5D50E6', '#FFC107', '#00BAD1', '#7367F0', '#808080', '#0E7C66']) {
+    for (const mode of ['light', 'dark']) {
+      const p = buildPalette(mode, brand)
+
+      for (const bg of [p.surface, p.background, p.inset])
+        assert.ok(contrast(p.muted, bg) >= 4.5, `${mode} ${brand} muted on ${bg}`)
+      assert.ok(contrast(p['on-surface'], p.inset) >= 4.5, `${mode} ${brand} text on the inset`)
+      assert.ok(contrast(p['primary-on-tint'], p['brand-tint']) >= 4.5, `${mode} ${brand} brand on its tint`)
+      assert.deepEqual(paletteChecks(p).filter(c => !c.pass).map(c => c.key), [], `${mode} ${brand}`)
+    }
+  }
+})
+
+test('R2.1 : the status colours and the readable primary are unchanged by the new canvas', () => {
+  const before = buildPalette('light', '#5D50E6', { background: '#F8F7FA' })
+  const after = buildPalette('light', '#5D50E6')
+
+  for (const k of ['primary', 'on-primary', 'success', 'info', 'warning', 'error', 'on-success', 'on-info', 'on-warning', 'on-error'])
+    assert.equal(after[k], before[k], k)
+})
+
+test('R2.1 : the derived tokens follow the platform overrides (never stored)', () => {
+  const p = buildPalette('light', '#5D50E6', { surface: '#FAFAF7', text: '#222222' })
+
+  assert.ok(contrast(p.muted, p.inset) >= 4.5)
+  assert.deepEqual(cleanPalettes({ light: { muted: '#000000', inset: '#111111' } }), {})
+})
+
+test('R2.1 : the PHP policy BASE canvas mirrors palette.js', async () => {
+  const fs = await import('node:fs')
+  const php = fs.readFileSync(new URL('../../app/Core/Theme/ThemePalettePolicy.php', import.meta.url), 'utf8')
+
+  assert.match(php, /'light' => \['background' => '#F3F2F7', 'surface' => '#FFFFFF'\]/)
+  assert.match(php, /'dark' => \['background' => '#25293C', 'surface' => '#2F3349'\]/)
+})

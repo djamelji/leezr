@@ -102,9 +102,9 @@ const cols = computed(() => props.columns || Math.min(Math.max(props.items.lengt
 
 .app-stat-strip__value {
   color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity));
-  font-size: clamp(1.5rem, 1.2rem + 0.8vw, 1.875rem);
+  font-size: var(--lz-type-banner-size); /* R2.1 scale : 28 desktop / 24 phone, no vw */
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.1;
   white-space: nowrap;
@@ -120,7 +120,7 @@ const cols = computed(() => props.columns || Math.min(Math.max(props.items.lengt
 .app-stat-strip__label {
   display: flex;
   align-items: baseline;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  color: rgb(var(--v-theme-muted));
   font-size: 0.8125rem;
   font-weight: 500;
   gap: 0.375rem;
@@ -134,7 +134,7 @@ const cols = computed(() => props.columns || Math.min(Math.max(props.items.lengt
 .app-stat-strip__text { min-inline-size: 0; }
 
 .app-stat-strip__sub {
-  color: rgba(var(--v-theme-on-surface), var(--v-disabled-opacity));
+  color: rgb(var(--v-theme-muted));
   font-size: 0.75rem;
   line-height: 1.35;
 }

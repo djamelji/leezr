@@ -9,6 +9,10 @@ import { router } from '@/plugins/1.router'
 import '@core-scss/template/index.scss'
 import '@styles/styles.scss'
 
+// R2.1 LEEZR ONE — the bundled font files go through Vite (hashed, immutable URLs in the build manifest) : the server
+// resolves them with Vite::asset() (app/Core/Typography/BundledFontFamilies.php). Referenced only, never loaded here.
+import.meta.glob('../fonts/inter/*.woff2')
+
 // ─── Global error monitoring (ADR-046 F2) ────────────
 initErrorReporter()
 

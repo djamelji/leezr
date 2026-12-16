@@ -59,12 +59,14 @@ let ro = null; let rTimer = null; let settleTimer = null
 // pie / donut / radial with no positive total, or an axis chart with no finite point, is not drawn.
 const num = v => (typeof v === 'number' ? v : (v === null || v === undefined || v === '' ? NaN : Number(v)))
 const RADIAL = ['donut', 'pie', 'radial', 'radialBar', 'polarArea']
+
 const safeSeries = computed(() => {
   const series = Array.isArray(props.series) ? props.series : []
   if (RADIAL.includes(props.type)) return series.map(v => (Number.isFinite(num(v)) ? num(v) : 0))
 
   return series.map(sr => ({ ...sr, data: (sr?.data || []).map(v => (v && typeof v === 'object' ? v : (Number.isFinite(num(v)) ? num(v) : null))) }))
 })
+
 const hasData = computed(() => (RADIAL.includes(props.type)
   ? safeSeries.value.some(v => v > 0)
   : safeSeries.value.some(sr => (sr.data || []).some(v => v !== null))))
@@ -103,6 +105,7 @@ onMounted(() => {
     // l'accueil) qui se redessinaient sur un élément détaché, largeur 0 → « translate(NaN, -10) ».
     clearTimeout(rTimer)
     rTimer = setTimeout(redrawIfVisible, 130)
+
     // (2) remount propre à la stabilisation → récupération garantie si le canvas a été perdu.
     clearTimeout(settleTimer)
     settleTimer = setTimeout(() => { if (hostVisible()) instanceKey.value++ }, 240)
@@ -111,6 +114,7 @@ onMounted(() => {
 })
 
 let unmounted = false
+
 // ADR-889 — a redraw only for a chart that is still mounted, attached to the document and measurable.
 function hostVisible() {
   const el = hostRef.value
@@ -144,7 +148,9 @@ function resolveColor(c) {
 }
 const palette = computed(() => (props.colors || ['primary', 'success', 'warning', 'info']).map(resolveColor))
 const isSpark = computed(() => props.mode === 'spark')
-const labelColor = computed(() => `rgba(${hexToRgb(tc.value['on-surface'])},${tv.value['medium-emphasis-opacity']})`)
+
+// R2.1 : axis labels are secondary text — the opaque `muted` token (palette.js), never an opacity
+const labelColor = computed(() => tc.value.muted || `rgba(${hexToRgb(tc.value['on-surface'])},${tv.value['medium-emphasis-opacity']})`)
 const borderColor = computed(() => `rgba(${hexToRgb(String(tv.value['border-color']).startsWith('#') ? tv.value['border-color'] : tc.value['on-surface'])},${tv.value['border-opacity']})`)
 
 const options = computed(() => {
@@ -152,6 +158,7 @@ const options = computed(() => {
     chart: {
       parentHeightOffset: 0,
       toolbar: { show: false },
+
       // ADR-889 — ApexCharts' OWN observers redraw on a parent that collapses to 0 px (page leaving, hidden widget)
       // → « translate(NaN, -10) ». Resizing is driven by this component only (host ResizeObserver, visible host).
       redrawOnParentResize: false,

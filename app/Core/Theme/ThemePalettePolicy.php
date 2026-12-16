@@ -22,7 +22,7 @@ final class ThemePalettePolicy
 
     /** Mirror of BASE in palette.js : the generated canvas and panel of each mode. */
     private const BASE = [
-        'light' => ['background' => '#F8F7FA', 'surface' => '#FFFFFF'],
+        'light' => ['background' => '#F3F2F7', 'surface' => '#FFFFFF'], // R2.1 LEEZR ONE canvas
         'dark' => ['background' => '#25293C', 'surface' => '#2F3349'],
     ];
 

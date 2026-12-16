@@ -10,7 +10,7 @@ export const { themeConfig, layoutConfig } = defineThemeConfig({
   app: {
     title: '',
     logo: h(BrandLogo, { size: 'md' }),
-    contentWidth: ContentWidth.Boxed,
+    contentWidth: ContentWidth.Fluid, // R2.1 : default only — the Platform setting (ThemePayload) always wins
     contentLayoutNav: AppContentLayoutNav.Vertical,
     overlayNavFromBreakpoint: breakpointsVuetifyV3.lg - 1, // 1 for matching with vuetify breakpoint. Docs: https://next.vuetifyjs.com/en/features/display-and-platform/
     i18n: {
@@ -44,7 +44,7 @@ export const { themeConfig, layoutConfig } = defineThemeConfig({
   },
   navbar: {
     type: NavbarType.Sticky,
-    navbarBlur: true,
+    navbarBlur: false, // R2.1 : default only — the Platform setting (ThemePayload) always wins
   },
   footer: { type: FooterType.Static },
   verticalNav: {

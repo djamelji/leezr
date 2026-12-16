@@ -2,21 +2,21 @@
 
 namespace Database\Seeders;
 
+use App\Core\Jobdomains\JobdomainRegistry;
+use App\Core\Modules\ModuleRegistry;
 use App\Core\Settings\MaintenanceSettingsPayload;
 use App\Core\Settings\SessionSettingsPayload;
+use App\Core\System\SystemSync;
 use App\Core\Theme\ThemePayload;
+use App\Core\Typography\BundledFontFamilies;
 use App\Core\Typography\TypographyPayload;
 use App\Platform\Models\PlatformFontFamily;
 use App\Platform\Models\PlatformPermission;
 use App\Platform\Models\PlatformRole;
 use App\Platform\Models\PlatformSetting;
 use App\Platform\Models\PlatformUser;
-use App\Core\Jobdomains\JobdomainRegistry;
-use App\Core\Modules\ModuleRegistry;
 use App\Platform\RBAC\PlatformPermissionCatalog;
-use App\Core\System\SystemSync;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Str;
 
 class PlatformSeeder extends Seeder
 {
@@ -69,15 +69,9 @@ class PlatformSeeder extends Seeder
             PlatformSetting::create([
                 'theme' => ThemePayload::defaults()->toArray(),
                 'session' => SessionSettingsPayload::defaults()->toArray(),
-                'typography' => [
-                    'active_source' => 'google',
-                    'active_family_id' => null,
-                    'google_fonts_enabled' => true,
-                    'google_active_family' => 'Poppins',
-                    'google_weights' => [100, 200, 300, 400, 500, 600, 700, 800, 900],
-                    'headings_family_id' => null,
-                    'body_family_id' => null,
-                ],
+                // R2.1 LEEZR ONE : local source, no family chosen → the bundled interface font (Inter, no network).
+                // Only for a new platform (this block runs when no settings exist) : a saved choice is never touched.
+                'typography' => TypographyPayload::defaults()->toArray(),
                 'maintenance' => MaintenanceSettingsPayload::defaults()->toArray(),
             ]);
         }
@@ -117,6 +111,11 @@ class PlatformSeeder extends Seeder
         PlatformFontFamily::firstOrCreate(
             ['slug' => 'poppins'],
             ['name' => 'Poppins', 'source' => 'google', 'is_enabled' => true],
+        );
+        // R2.1 : the bundled interface font, selectable in Platform › Typographie (files : resources/fonts/inter)
+        PlatformFontFamily::firstOrCreate(
+            ['slug' => BundledFontFamilies::DEFAULT_SLUG],
+            ['name' => 'Inter', 'source' => 'local', 'is_enabled' => true],
         );
     }
 }

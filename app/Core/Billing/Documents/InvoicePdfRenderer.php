@@ -40,6 +40,13 @@ class InvoicePdfRenderer
         $fontFamily = $typography['active_family_name'] ?? null;
         $fontSource = $typography['active_source'] ?? null;
         $fontFaceCss = $fontFamily ? self::localFontFaceCss($fontFamily) : null;
+        // R2.1 : the interface font may ship as woff2 only (Inter), which dompdf cannot embed — the document keeps the
+        // bundled Poppins TTF (the brand's typeface) rather than falling back to DejaVu Sans
+        if ($fontFamily && ! $fontFaceCss && ($poppins = self::localFontFaceCss('Poppins'))) {
+            $fontFamily = 'Poppins';
+            $fontFaceCss = $poppins;
+            $typography['active_family_name'] = 'Poppins';
+        }
 
         // Resolve platform primary color for PDF branding
         try {
@@ -92,6 +99,7 @@ class InvoicePdfRenderer
             return $render($viewData);
         } catch (\Throwable) {
             $viewData['typography'] = ['active_family_name' => null, 'active_source' => null];
+
             return $render($viewData);
         }
 

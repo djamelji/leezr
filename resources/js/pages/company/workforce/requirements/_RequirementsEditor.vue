@@ -512,20 +512,20 @@ defineExpose({ load })
 .req-page { padding-block-end: 72px; }
 .req-toolbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-block-end: 24px; }
 .req-toolbar__select { flex: 0 1 360px; min-inline-size: 240px; }
-.req-toolbar__meta { font-size: 0.8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.req-toolbar__meta { font-size: 0.8125rem; color: rgb(var(--v-theme-muted)); }
 .req-row { display: flex; align-items: center; gap: 12px; min-block-size: 56px; padding: 8px 12px 8px 20px; }
 .req-row + .req-row { border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
 .req-row--pending { background: rgba(var(--v-theme-primary), 0.04); }
 .req-row__main { flex: 1; min-inline-size: 0; }
 .req-row__title { display: flex; align-items: center; font-size: 0.9375rem; font-weight: 500; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); }
-.req-row__sub { font-size: 0.8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.req-row__sub { font-size: 0.8125rem; color: rgb(var(--v-theme-muted)); }
 .req-row__state { flex: none; text-transform: none; letter-spacing: normal; }
 .req-dot { display: inline-block; inline-size: 8px; block-size: 8px; margin-inline-end: 8px; border-radius: 50%; }
 .req-dot--warning { background: rgb(var(--v-theme-warning)); }
 .req-dot--info { background: rgb(var(--v-theme-info)); }
 .req-dot--success { background: rgb(var(--v-theme-success)); }
 .req-dot--error { background: rgb(var(--v-theme-error)); }
-.req-empty { margin: 0; padding: 16px 20px; font-size: 0.875rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.req-empty { margin: 0; padding: 16px 20px; font-size: 0.875rem; color: rgb(var(--v-theme-muted)); }
 .req-add { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-block-start: 1px solid rgba(var(--v-border-color), var(--v-border-opacity)); }
 .req-add__input { flex: 1; max-inline-size: 420px; }
 .req-legacy-toggle { padding: 14px 20px; font-size: 0.875rem; color: rgb(var(--v-theme-primary)); background: none; border: 0; cursor: pointer; text-align: start; inline-size: 100%; }

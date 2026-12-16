@@ -90,7 +90,7 @@ const highestOpenLayer = () => Math.max(0, ...[...document.querySelectorAll('.ap
 </template>
 
 <style scoped>
-.app-drawer__subtitle { margin: -8px 24px 12px; font-size: 0.8125rem; color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)); }
+.app-drawer__subtitle { margin: -8px 24px 12px; font-size: 0.8125rem; color: rgb(var(--v-theme-muted)); }
 .app-drawer__body { block-size: calc(100% - 64px); overflow-y: auto; padding: 20px 24px 0; }
 .app-drawer__body :deep(.app-drawer-actions) {
   position: sticky; inset-block-end: 0; z-index: 1;

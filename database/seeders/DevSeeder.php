@@ -4,6 +4,9 @@ namespace Database\Seeders;
 
 use App\Company\RBAC\CompanyPermissionCatalog;
 use App\Company\RBAC\CompanyRole;
+use App\Core\Ai\PlatformAiModule;
+use App\Core\Billing\PlatformBillingPolicy;
+use App\Core\Billing\Subscription;
 use App\Core\Documents\CompanyDocument;
 use App\Core\Documents\DocumentRequest;
 use App\Core\Documents\DocumentType;
@@ -13,8 +16,6 @@ use App\Core\Fields\FieldActivation;
 use App\Core\Fields\FieldDefinition;
 use App\Core\Fields\FieldValue;
 use App\Core\Jobdomains\JobdomainGate;
-use App\Core\Billing\PlatformBillingPolicy;
-use App\Core\Billing\Subscription;
 use App\Core\Models\Company;
 use App\Core\Models\Shipment;
 use App\Core\Models\User;
@@ -22,7 +23,6 @@ use App\Core\Modules\CompanyModule;
 use App\Core\Modules\EntitlementResolver;
 use App\Core\Modules\ModuleActivationEngine;
 use App\Core\Modules\ModuleRegistry;
-use App\Core\Ai\PlatformAiModule;
 use App\Core\Modules\PlatformModule;
 use App\Platform\Models\PlatformFontFamily;
 use App\Platform\Models\PlatformRole;
@@ -61,21 +61,14 @@ class DevSeeder extends Seeder
         );
 
         $adminRole = PlatformRole::where('key', 'admin')->first();
-        if ($platformCreated && $adminRole && !$platformUser->hasRole('admin')) { // a role is given at creation only
+        if ($platformCreated && $adminRole && ! $platformUser->hasRole('admin')) { // a role is given at creation only
             $platformUser->roles()->attach($adminRole->id);
         }
 
-        // ─── Typography — ensure Poppins Google Font (ADR-073) ─────
+        // ─── Typography — R2.1 LEEZR ONE : the bundled interface font (Inter, local, no network) ─────
+        // (was : Google Poppins, ADR-073 ; Poppins stays the wordmark's font and a selectable Google family)
         PlatformSetting::instance()->update([
-            'typography' => [
-                'active_source' => 'google',
-                'active_family_id' => null,
-                'google_fonts_enabled' => true,
-                'google_active_family' => 'Poppins',
-                'google_weights' => [100, 200, 300, 400, 500, 600, 700, 800, 900],
-                'headings_family_id' => null,
-                'body_family_id' => null,
-            ],
+            'typography' => \App\Core\Typography\TypographyPayload::defaults()->toArray(),
         ]);
 
         PlatformFontFamily::firstOrCreate(
@@ -491,7 +484,7 @@ class DevSeeder extends Seeder
     {
         // Product/commercial config promoted to a system seeder (audit 13) so it is
         // seeded in production too, not only in dev.
-        (new ModuleProductConfigSeeder())->run();
+        (new ModuleProductConfigSeeder)->run();
     }
 
     /**
