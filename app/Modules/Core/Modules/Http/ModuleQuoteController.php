@@ -31,9 +31,14 @@ class ModuleQuoteController
         ]);
 
         // COM-FIX-01 (CF2) — a module that cannot be sold gets no quote (no price, no consent hash) : refused as such
+        // R2 : a quote includes the requirements — a non-sellable one (not already active) refuses the quote too
         foreach ($validated['keys'] as $key) {
-            if (ModuleCommercialPolicy::activationRefusal($company, $key) !== null) {
-                return response()->json(['message' => __('modules.activation.not_commercialisable', ['module' => \App\Core\Modules\ModuleActivationEngine::label($key)]), 'reason' => 'not_commercialisable'], 422);
+            if (($sale = ModuleCommercialPolicy::saleRefusal($company, $key)) !== null) {
+                $label = fn (string $k) => \App\Core\Modules\ModuleActivationEngine::label($k);
+                $message = $sale['module'] === $key ? __('modules.activation.not_commercialisable', ['module' => $label($key)])
+                    : __('modules.activation.dependency_not_commercialisable', ['module' => $label($key), 'required' => $label($sale['module'])]);
+
+                return response()->json(['message' => $message, 'reason' => $sale['reason'], 'missing' => [$sale['module']]], 422);
             }
         }
 

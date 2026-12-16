@@ -115,8 +115,15 @@ class ComFix01CommercialExposureTest extends TestCase
             }
         }
         $this->assertSame([], $payload['addon_subscriptions']);
+        // R1 — no offer / plan / upsell hint either : the state is active, or not active (reason withheld) ; nor the plan
+        $this->assertNull($payload['company_plan_key']);
+        $this->assertNull($payload['addon_deactivation_timing']);
+        foreach ($payload['modules'] as $m) {
+            $this->assertContains($m['display_state'], ['active', 'inactive', 'market_not_ready'], "{$m['key']} : no commercial display state");
+            $this->assertSame($m['is_active'], $m['display_state'] === 'active');
+        }
         $raw = json_encode($payload);
-        foreach (['pricing_model', 'pricing_params', 'price_monthly', '1700'] as $needle) {
+        foreach (['pricing_model', 'pricing_params', 'price_monthly', '1700', 'locked_plan', 'locked_addon', 'contact_sales', '"business"'] as $needle) {
             $this->assertStringNotContainsString($needle, $raw, "no catalogue price nor contracted amount in the payload ($needle)");
         }
     }
@@ -131,6 +138,9 @@ class ComFix01CommercialExposureTest extends TestCase
             $this->assertNotNull($priced['pricing_mode'], "$who sees the pricing mode");
             $this->assertSame(1700, $priced['contracted_amount_cents'], "$who sees the contracted amount");
             $this->assertSame(1700, $payload['addon_subscriptions'][0]['amount_cents'] ?? null, "$who sees the subscription");
+            $this->assertSame('business', $payload['company_plan_key'], "$who sees the plan");
+            $this->assertNotNull($priced['commercial_status']);
+            $this->assertNotSame('inactive', $priced['display_state'], "$who reads the real display state");
         }
     }
 
@@ -181,7 +191,8 @@ class ComFix01CommercialExposureTest extends TestCase
         }
         $this->assertSame([], $undeclared, 'Company add-ons without an explicit commercialStatus : '.implode(', ', $undeclared));
         $this->assertSame('preview', ModuleCommercialPolicy::statusFor('workforce_discipline'));
-        foreach (['workforce', 'workforce_leave', 'workforce_planning', 'workforce_documents', 'workforce_referral', 'workforce_incidents',
+        $this->assertSame('preview', ModuleCommercialPolicy::statusFor('workforce_incidents'), 'architect rule : no price, no quote path → not purchasable');
+        foreach (['workforce', 'workforce_leave', 'workforce_planning', 'workforce_documents', 'workforce_referral',
             'workforce_contract', 'workforce_signature', 'workforce_payroll', 'logistics_shipments'] as $k) {
             $this->assertSame('available', ModuleCommercialPolicy::statusFor($k), "$k explicitly qualified");
         }
@@ -281,5 +292,139 @@ class ComFix01CommercialExposureTest extends TestCase
         $this->assertSame('not_commercialisable', ModuleCommercialPolicy::activationRefusal($this->company, $key));
         $this->api($this->owner)->putJson("/api/modules/$key/enable")->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
         $this->assertNull($this->entry($this->catalogue($this->owner), $key));
+    }
+
+    // ── Tenant Guardian round : R2 (dependencies), R3 (holders stay listed), R4 (Platform creation), Incidents ──────────
+
+    private function grantByActivity(array $extra): void
+    {
+        Jobdomain::where('key', 'logistique')->update(['default_modules' => array_merge(['workforce', 'workforce_planning', 'logistics_shipments'], $extra)]);
+        $this->company->refresh();
+    }
+
+    public function test_a_non_sellable_requirement_not_held_refuses_the_whole_activation_quote_and_payment(): void
+    {
+        // a sellable, priced add-on requiring a « preview » module the company does not hold
+        $ref = new \ReflectionProperty(ModuleRegistry::class, 'cache');
+        $defs = ModuleRegistry::definitions();
+        $defs['comfix_needs_tracking'] = new ModuleManifest(key: 'comfix_needs_tracking', name: 'Needs tracking', description: 'X', surface: 'operations',
+            sortOrder: 999, capabilities: new Capabilities(navItems: [], routeNames: ['x']), permissions: [], bundles: [], scope: 'company', type: 'addon',
+            requires: ['logistics_tracking'], commercialStatus: 'available');
+        $ref->setValue(null, $defs);
+        try {
+            Model::unguard();
+            PlatformModule::create(['key' => 'comfix_needs_tracking', 'name' => 'Needs tracking', 'is_enabled_globally' => true, 'is_listed' => true, 'is_sellable' => true,
+                'addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 9]]]);
+            Model::reguard();
+            $this->assertSame(['reason' => 'dependency_not_commercialisable', 'module' => 'logistics_tracking'], ModuleCommercialPolicy::saleRefusal($this->company, 'comfix_needs_tracking'));
+            $r = ModuleActivationEngine::enable($this->company, 'comfix_needs_tracking');
+            $this->assertFalse($r['success']);
+            $this->assertSame('dependency_not_commercialisable', $r['data']['reason']);
+            $this->assertSame(['logistics_tracking'], $r['data']['missing']);
+            $this->api($this->owner)->getJson('/api/modules/quote?keys[]=comfix_needs_tracking')->assertStatus(422)->assertJsonPath('reason', 'dependency_not_commercialisable');
+            $this->api($this->owner)->postJson('/api/modules/comfix_needs_tracking/settle', ['quote_hash' => str_repeat('a', 64)])
+                ->assertStatus(422)->assertJsonPath('reason', 'dependency_not_commercialisable');
+            $this->assertFalse(ModuleGate::isActive($this->company, 'logistics_tracking'), 'the requirement was never activated');
+            $this->assertDatabaseMissing('billing_spend_intents', ['company_id' => $this->company->id]);
+        } finally {
+            ModuleRegistry::clearCache();
+        }
+    }
+
+    public function test_current_sellable_pairs_still_activate_with_their_requirements(): void
+    {
+        foreach (['workforce_leave', 'workforce_payroll', 'workforce_contract', 'workforce_signature', 'workforce_planning', 'workforce_documents'] as $k) {
+            $this->assertNull(ModuleCommercialPolicy::saleRefusal($this->company, $k), "$k and its requirements are sellable");
+        }
+        $this->api($this->owner)->getJson('/api/modules/quote?keys[]=workforce_payroll')->assertOk();
+    }
+
+    public function test_discipline_holder_through_activity_keeps_incidents_as_dependency_disable_and_re_enable(): void
+    {
+        // Platform grant of Discipline ONLY : Incidents comes as its dependency (jobdomain_dependency)
+        $this->grantByActivity(['workforce_discipline']);
+        $this->assertTrue(ModuleCommercialPolicy::holdsRight($this->company, 'workforce_incidents'), 'the dependency of a granted module is a right');
+        $this->assertNull(ModuleCommercialPolicy::saleRefusal($this->company, 'workforce_discipline'));
+        $this->assertTrue(ModuleActivationEngine::enable($this->company, 'workforce')['success']);
+        $this->api($this->owner)->putJson('/api/modules/workforce_discipline/enable')->assertOk();
+        $this->assertTrue(ModuleGate::isActive($this->company, 'workforce_discipline'));
+        $this->assertTrue(ModuleGate::isActive($this->company, 'workforce_incidents'), 'Incidents activated as its requirement');
+
+        // disabled : still listed, re-activatable (put back in service), never priced
+        $this->assertTrue(ModuleActivationEngine::disable($this->company, 'workforce_discipline')['success']);
+        $entry = $this->entry($this->catalogue($this->owner), 'workforce_discipline');
+        $this->assertNotNull($entry, 'R3 : a holder keeps seeing its module after disabling it');
+        $this->assertTrue($entry['reactivatable']);
+        $this->assertFalse($entry['is_active']);
+        $this->assertNull($entry['addon_pricing']);
+        $this->api($this->owner)->getJson('/api/modules/quote?keys[]=workforce_discipline')->assertOk()->assertJsonPath('total', 0);
+        $this->api($this->owner)->getJson('/api/modules/workforce_discipline/activation-preview')->assertOk()->assertJsonPath('can_activate', true);
+        $this->api($this->owner)->putJson('/api/modules/workforce_discipline/enable')->assertOk();
+        $this->assertTrue(ModuleGate::isActive($this->company->fresh(), 'workforce_incidents'));
+    }
+
+    public function test_incidents_holder_directly_keeps_it_re_enables_and_schedules(): void
+    {
+        $this->grantByActivity(['workforce_incidents']);
+        $this->assertTrue(ModuleActivationEngine::enable($this->company, 'workforce')['success']);
+        $this->api($this->owner)->putJson('/api/modules/workforce_incidents/enable')->assertOk();
+        $entry = $this->entry($this->catalogue($this->owner), 'workforce_incidents');
+        $this->assertTrue($entry['is_active']);
+        $this->assertSame('preview', $entry['commercial_status']);
+        $this->assertFalse($entry['reactivatable'], 'active : nothing to put back');
+
+        $this->assertTrue(ModuleActivationEngine::disable($this->company, 'workforce_incidents')['success']);
+        $this->assertTrue($this->entry($this->catalogue($this->owner), 'workforce_incidents')['reactivatable']);
+        // scheduled activation of a held module : accepted (no price, no consent needed)
+        $this->api($this->owner)->postJson('/api/modules/workforce_incidents/schedule-activation', ['effective_at' => now()->addWeek()->toDateString()])->assertOk();
+        $this->api($this->owner)->postJson('/api/modules/workforce_incidents/lifecycle/cancel')->assertOk();
+        $this->api($this->owner)->putJson('/api/modules/workforce_incidents/enable')->assertOk();
+        $this->assertTrue(ModuleGate::isActive($this->company->fresh(), 'workforce_incidents'));
+    }
+
+    public function test_a_priced_module_off_sale_the_company_has_is_listed_but_never_put_back_in_service(): void
+    {
+        // ADR-732 unchanged : a price on a module off sale never sells it again, even to a company that had it
+        CompanyModule::create(['company_id' => $this->company->id, 'module_key' => 'logistics_fleet', 'is_enabled_for_company' => true]);
+        $entry = $this->entry($this->catalogue($this->owner), 'logistics_fleet');
+        $this->assertNotNull($entry, 'still listed (its holder sees it)');
+        $this->assertFalse($entry['is_active']);
+        $this->assertFalse($entry['reactivatable']);
+        $this->assertNull($entry['addon_pricing']);
+        $this->api($this->owner)->putJson('/api/modules/logistics_fleet/enable')->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+    }
+
+    public function test_incidents_is_not_offered_to_a_company_without_any_right(): void
+    {
+        $this->assertNull($this->entry($this->catalogue($this->owner), 'workforce_incidents'));
+        $this->api($this->owner)->getJson('/api/modules/workforce_incidents/activation-preview')->assertOk()
+            ->assertJsonPath('can_activate', false)->assertJsonPath('blocked.0.reason', 'not_commercialisable');
+        $this->api($this->owner)->putJson('/api/modules/workforce_incidents/enable')->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+        $this->api($this->owner)->getJson('/api/modules/quote?keys[]=workforce_incidents')->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+    }
+
+    public function test_platform_company_creation_uses_the_single_commercial_authority(): void
+    {
+        $classes = fn () => collect(\App\Modules\Platform\Companies\Creation\PlatformCompanyCreationCatalog::modules('logistique', 'business'))->pluck('class', 'key');
+        $c = $classes();
+        $this->assertSame('unavailable', $c['logistics_tracking'], 'priced preview');
+        $this->assertSame('unavailable', $c['workforce_discipline']);
+        $this->assertSame('unavailable', $c['workforce_incidents']);
+        $this->assertSame('option', $c['workforce_leave'], 'sellable priced add-on');
+
+        // an undeclared add-on (fail-safe), even unpriced : the shared authority refuses it
+        $ref = new \ReflectionProperty(ModuleRegistry::class, 'cache');
+        $defs = ModuleRegistry::definitions();
+        $defs['comfix_unqualified'] = new ModuleManifest(key: 'comfix_unqualified', name: 'X', description: 'X', surface: 'operations', sortOrder: 999,
+            capabilities: new Capabilities(navItems: [], routeNames: ['x']), permissions: [], bundles: [], scope: 'company', type: 'addon');
+        $ref->setValue(null, $defs);
+        try {
+            Model::unguard();
+            PlatformModule::create(['key' => 'comfix_unqualified', 'name' => 'X', 'is_enabled_globally' => true]);
+            Model::reguard();
+            $this->assertSame('unavailable', $classes()['comfix_unqualified']);
+        } finally {
+            ModuleRegistry::clearCache();
+        }
     }
 }

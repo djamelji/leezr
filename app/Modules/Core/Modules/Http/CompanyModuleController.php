@@ -40,14 +40,14 @@ class CompanyModuleController
         // ADR-784 / COM-FIX-01 (CF1) : every member reads the activation states (the UI gates features on them) ; prices, pricing
         // modes, contracted amounts and paid subscriptions are commercial data — only for modules.manage / billing.manage
         $modules = ModuleCatalogReadModel::forViewer($company, $request->user());
-        if (! \App\Core\Modules\ModuleCommercialPolicy::viewsCommercialData($request->user(), $company)) {
-            $addonSubs = collect();
+        if (! ($sees = \App\Core\Modules\ModuleCommercialPolicy::viewsCommercialData($request->user(), $company))) {
+            $addonSubs = collect(); // R1 : nor the plan, nor the add-on billing policy
         }
 
         return response()->json([
             'modules' => $modules,
-            'company_plan_key' => CompanyEntitlements::planKey($company),
-            'addon_deactivation_timing' => $policy->addon_deactivation_timing ?? 'end_of_period',
+            'company_plan_key' => $sees ? CompanyEntitlements::planKey($company) : null,
+            'addon_deactivation_timing' => $sees ? ($policy->addon_deactivation_timing ?? 'end_of_period') : null,
             'addon_subscriptions' => $addonSubs->map(fn ($s) => [
                 'module_key' => $s->module_key,
                 'amount_cents' => $s->amount_cents,

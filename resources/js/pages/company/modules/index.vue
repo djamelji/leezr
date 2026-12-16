@@ -41,7 +41,8 @@ const matchesFilter = (m, f) => f === 'all' || (FILTER_STATES[f] || []).includes
 // module that is not in service stays listed so it can be put back in service.
 // The server decides what is an offer (ModuleCommercialPolicy::presentable, the same rule as the public pages) : a module
 // not commercially available is not offered — unless the company already runs it (it stays manageable).
-const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core' && (m.presentable !== false || m.is_active) && !(m.display_state === 'included' && m.is_active)))
+// COM-FIX-01 (R3) : a module off sale the company holds a right to (`reactivatable`) stays listed so it can be put back in service
+const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core' && (m.presentable !== false || m.is_active || m.reactivatable) && !(m.display_state === 'included' && m.is_active)))
 const filterCount = f => offerModules.value.filter(m => matchesFilter(m, f)).length
 
 const catalogModules = computed(() => {
@@ -62,6 +63,7 @@ const SECTION_META = {
 }
 
 const sectionOf = m => {
+  if (m.reactivatable) return 'toAdd' // R3 : held right, put back in service — never « soon »
   if (isPreview(m)) return 'soon'
   if (m.is_active || m.display_state === 'active') return 'active'
   if (['locked_plan', 'contact_sales', 'market_not_ready'].includes(m.display_state)) return 'elsewhere'
@@ -321,6 +323,7 @@ const modDesc = m => (m && te(`moduleCatalog.${catKey(m)}.description`) ? t(`mod
 const isPreview = module => module?.commercial_status === 'preview'
 
 const stateChip = module => {
+  if (module.reactivatable) return { text: t('companyModules.stateAvailable'), color: 'info' } // R3 : held right
   if (isPreview(module)) return { text: t('companyModules.statePreparing'), color: 'secondary' }
 
   const map = {
@@ -1222,7 +1225,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                     </VMenu>
                   </IconBtn>
                   <VBtn
-                    v-else-if="!mod.is_active && ['included', 'available'].includes(mod.display_state) && !isPreview(mod)"
+                    v-else-if="!mod.is_active && ((['included', 'available'].includes(mod.display_state) && !isPreview(mod)) || mod.reactivatable)"
                     color="primary"
                     size="small"
                     :loading="togglingKey === mod.key"
@@ -1230,7 +1233,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
                     @click="activateModule(mod)"
                   >
                     <!-- ADR-962.31 — an included feature is put in service, never « bought » -->
-                    {{ mod.display_state === 'included' ? t('companyModules.putInService') : t('companyModules.activate') }}
+                    {{ (mod.display_state === 'included' || mod.reactivatable) ? t('companyModules.putInService') : t('companyModules.activate') }}
                   </VBtn>
                   <VBtn
                     v-else-if="mod.display_state === 'locked_plan'"

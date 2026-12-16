@@ -168,6 +168,32 @@ class ModuleActivationEngineTest extends TestCase
         $this->assertSame('plan_required', \App\Core\Modules\EntitlementResolver::check($this->company, 'logistics_fleet')['reason']);
     }
 
+    public function test_enable_rejects_a_sellable_module_whose_plan_is_not_reached(): void
+    {
+        // COM-FIX-01 (R5) — the plan gate keeps its own coverage on a SELLABLE add-on : no shipped add-on declares a minimum
+        // plan today (EntitlementResolver reads the manifest minPlan, not min_plan_override), so a declared one is registered
+        $ref = new \ReflectionProperty(ModuleRegistry::class, 'cache');
+        $defs = ModuleRegistry::definitions();
+        $defs['comfix_pro_option'] = new \App\Core\Modules\ModuleManifest(key: 'comfix_pro_option', name: 'Pro option', description: 'X',
+            surface: 'operations', sortOrder: 999, capabilities: new \App\Core\Modules\Capabilities(navItems: [], routeNames: ['x']), permissions: [],
+            bundles: [], scope: 'company', type: 'addon', minPlan: 'pro', commercialStatus: 'available');
+        $ref->setValue(null, $defs);
+        try {
+            \App\Core\Modules\PlatformModule::create(['key' => 'comfix_pro_option', 'name' => 'Pro option', 'is_enabled_globally' => true]);
+            $this->assertNull(\App\Core\Modules\ModuleCommercialPolicy::activationRefusal($this->company, 'comfix_pro_option'), 'sellable');
+
+            $result = ModuleActivationEngine::enable($this->company, 'comfix_pro_option');
+
+            $this->assertFalse($result['success']);
+            $this->assertEquals(422, $result['status']);
+            $this->assertSame('plan_required', $result['data']['reason']);
+            $this->assertStringContainsString('plan', $result['data']['message']);
+            $this->assertFalse(ModuleGate::isActive($this->company, 'comfix_pro_option'));
+        } finally {
+            ModuleRegistry::clearCache();
+        }
+    }
+
     public function test_enable_rejects_when_required_module_globally_disabled(): void
     {
         // Disable shipments globally, then try to enable tracking

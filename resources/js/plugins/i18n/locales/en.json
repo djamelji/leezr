@@ -5205,7 +5205,8 @@
       "incompatible_jobdomain": "{module} is not available for your business.",
       "unavailable": "{module} is not available at the moment.",
       "unknown_module": "{module} cannot be found: contact support.",
-      "dependency_cycle": "{module} has inconsistent dependencies: contact support."
+      "dependency_cycle": "{module} has inconsistent dependencies: contact support.",
+      "not_commercialisable": "{module} is not offered for purchase at the moment."
     },
     "dependentsWarning": "{list} depend(s) on {module}. Switching {module} off alone would leave them without what they need.",
     "dependentsCascade": "Also switch off {list} (data is kept)",

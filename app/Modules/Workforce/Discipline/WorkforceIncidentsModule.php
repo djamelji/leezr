@@ -39,7 +39,9 @@ class WorkforceIncidentsModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
-            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
+            // COM-FIX-01 (architect rule) — no price, no quote path (« Contacter les ventes » is a mailto, nothing recorded), no
+            // entitlement outside a Platform grant : not purchasable → « En préparation ». Holders (Discipline included) keep it.
+            commercialStatus: 'preview',
             requires: ['workforce'],
             dataExtract: [\App\Modules\Workforce\Discipline\Extract\IncidentsExtract::class], // P1b-7c — Data Extract Engine (ADR-966.13)
         );

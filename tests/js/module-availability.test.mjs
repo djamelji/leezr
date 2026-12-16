@@ -38,3 +38,9 @@ test('dependencies are listed with their activation state', () => {
     [{ key: 'workforce', ok: true }, { key: 'workforce_documents', ok: false }])
   assert.deepEqual(moduleDependencies({}, () => true), [])
 })
+
+test('COM-FIX-01 (R1) — an employee receives `inactive` (commercial reason withheld) → « not activated », never a plan or an option', () => {
+  assert.equal(moduleAvailabilityState({ key: 'workforce_planning', is_active: false, display_state: 'inactive', upgrade_target_plan: null }), 'inactive')
+  assert.equal(moduleAvailabilityState({ is_active: true, display_state: 'active' }), 'active')
+  assert.equal(moduleAvailabilityState({ is_active: false, display_state: 'market_not_ready' }), 'unavailable')
+})

@@ -190,6 +190,13 @@ final class ModuleDependencyResolver
 
                 continue;
             }
+            // COM-FIX-01 (R2) — the same commercial authority as the activation : a module (or requirement) off sale that the
+            // company holds no right to is announced as such, before the confirmation
+            if (ModuleCommercialPolicy::activationRefusal($company, $k) !== null) {
+                $blocked[] = ['module' => $k, 'reason' => 'not_commercialisable'];
+
+                continue;
+            }
             $e = EntitlementResolver::check($company, $k);
             if (! $e['entitled']) {
                 $blocked[] = ['module' => $k, 'reason' => $e['reason'] ?? 'not_available'];

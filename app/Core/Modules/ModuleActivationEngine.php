@@ -44,14 +44,15 @@ class ModuleActivationEngine
         // demo/deprecated, ou non déclaré : 'unqualified', COM-FIX-01) ne peut PAS être activé/acheté, même si le frontend est
         // contourné : jamais s'il porte un prix ; sans prix, seulement par une société qui en détient déjà le droit (historique,
         // octroi Platform). Ne bloque PAS un module 'available' non self-service (contact_sales), ni les activations en place.
-        if (ModuleCommercialPolicy::activationRefusal($company, $key) !== null) {
+        // R2 : the same check on every requirement the activation would bring along (not already active)
+        if (($sale = ModuleCommercialPolicy::saleRefusal($company, $key)) !== null) {
             return [
                 'success' => false,
                 'status' => 422,
-                'data' => [
-                    'message' => __('modules.activation.not_commercialisable', ['module' => self::label($key)]),
-                    'reason' => 'not_commercialisable',
-                ],
+                'data' => $sale['module'] === $key
+                    ? ['message' => __('modules.activation.not_commercialisable', ['module' => self::label($key)]), 'reason' => 'not_commercialisable']
+                    : ['message' => __('modules.activation.dependency_not_commercialisable', ['module' => self::label($key), 'required' => self::label($sale['module'])]),
+                        'reason' => 'dependency_not_commercialisable', 'missing' => [$sale['module']]],
             ];
         }
 

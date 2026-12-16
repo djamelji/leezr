@@ -12,7 +12,9 @@ import { expect, test } from '@playwright/test'
 import { loginCompany } from './helpers'
 import { recipePhp } from './recipe.js'
 
-const COMMERCIAL = ['addon_pricing', 'pricing_mode', 'purchasable', 'purchase_mode', 'category', 'is_subscribed', 'contracted_amount_cents', 'subscribed_interval']
+const COMMERCIAL = ['addon_pricing', 'pricing_mode', 'purchasable', 'purchase_mode', 'category', 'is_subscribed', 'contracted_amount_cents', 'subscribed_interval',
+  'presentable', 'min_plan', 'upgrade_target_plan', 'is_entitled', 'entitlement_source', 'entitlement_reason', 'is_included', 'recommended_for_jobdomain',
+  'is_featured', 'commercial_status']
 const PROOF = process.env.COMFIX_PROOF_DIR || ''
 
 test.beforeAll(() => {
@@ -70,8 +72,13 @@ test('CF1 — a plain employee receives no commercial data in GET /api/modules',
   expect(body.modules.length, 'activation states still served').toBeGreaterThan(0)
   expect(commercialValues(body), 'no commercial field carries a value').toEqual([])
   expect(body.addon_subscriptions).toEqual([])
+  // R1 — no offer / plan / upsell hint : active, or not active with the reason withheld ; no plan
+  expect(body.company_plan_key).toBeNull()
+  expect(body.addon_deactivation_timing).toBeNull()
+  for (const m of body.modules)
+    expect(['active', 'inactive', 'market_not_ready'], `${m.key}.display_state`).toContain(m.display_state)
   const raw = JSON.stringify(body)
-  for (const needle of ['pricing_model', 'pricing_params', 'price_monthly'])
+  for (const needle of ['pricing_model', 'pricing_params', 'price_monthly', 'locked_plan', 'locked_addon', 'contact_sales'])
     expect(raw, needle).not.toContain(needle)
 
   // the management page stays closed to the employee (no entry, no catalogue to buy from)
@@ -94,6 +101,7 @@ for (const [who, email] of [['owner', 'owner@leezr.test'], ['billing.manage only
 test('CF2 — Discipline is not offered, quoted nor activated by a company that does not hold it', async ({ page }) => {
   const body = await modulesPayload(page, 'owner@leezr.test', '/company/modules')
   expect(body.modules.find(m => m.key === 'workforce_discipline'), 'absent from the catalogue (ADR-818)').toBeUndefined()
+  expect(body.modules.find(m => m.key === 'workforce_incidents'), 'Incidents (preview) absent for a company without any right').toBeUndefined()
 
   const quote = await api(page, 'GET', '/api/modules/quote?keys[]=workforce_discipline')
   const enable = await api(page, 'PUT', '/api/modules/workforce_discipline/enable')
@@ -102,4 +110,48 @@ test('CF2 — Discipline is not offered, quoted nor activated by a company that 
   expect(quote.body.reason).toBe('not_commercialisable')
   expect(enable.status).toBe(422)
   expect(enable.body.reason).toBe('not_commercialisable')
+})
+
+// Holders keep their right (« non commercialisable ≠ non utilisable ») : the activity profile of Leezr Logistics grants Incidents
+// (Platform grant) — it is listed, put back in service from the page, and the grant is restored afterwards.
+test('R3 — a company granted Incidents sees it, puts it in service from the page, without any price', async ({ page }) => {
+  const original = recipePhp(String.raw`<?php
+$jd = App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->firstOrFail();
+echo json_encode($jd->default_modules);
+$jd->update(['default_modules' => array_values(array_unique(array_merge((array) $jd->default_modules, ['workforce_incidents'])))]);
+`).trim()
+  try {
+    await loginCompany(page, 'owner@leezr.test')
+    await page.goto('/company/modules', { waitUntil: 'networkidle' })
+    const { body } = await api(page, 'GET', '/api/modules')
+    const inc = body.modules.find(m => m.key === 'workforce_incidents')
+    proof('holder-incidents-entry.json', inc)
+    expect(inc, 'listed for a holder').toBeTruthy()
+    expect(inc.reactivatable).toBe(true)
+    expect(inc.addon_pricing).toBeNull()
+    // a PRICED module off sale the company has (Fleet / Tracking) is never put back in service (ADR-732) : not re-activatable
+    for (const k of ['logistics_fleet', 'logistics_tracking']) {
+      const m = body.modules.find(x => x.key === k)
+      if (m && !m.is_active) expect(m.reactivatable, k).toBe(false)
+    }
+    await page.reload({ waitUntil: 'networkidle' })
+    const btn = page.locator('[data-test="module-activate-workforce_incidents"]')
+    await expect(btn).toBeVisible()
+    if (PROOF) await page.screenshot({ path: path.join(PROOF, 'holder-incidents-catalogue.png'), fullPage: true })
+    await btn.click()
+    // the activation preview (ADR-821) : nothing blocked, no purchase — confirmed
+    const confirm = page.locator('[data-test="activation-confirm"]')
+    await expect(confirm).toBeEnabled({ timeout: 15000 })
+    if (PROOF) await page.screenshot({ path: path.join(PROOF, 'holder-incidents-activation-preview.png') })
+    await confirm.click()
+    await expect.poll(async () => (await api(page, 'GET', '/api/modules')).body.modules.find(m => m.key === 'workforce_incidents')?.is_active, { timeout: 20000 }).toBe(true)
+  }
+  finally {
+    recipePhp(String.raw`<?php
+$c = App\Core\Models\Company::where('slug', 'leezr-logistics')->firstOrFail();
+App\Core\Modules\ModuleActivationEngine::disable($c, 'workforce_incidents');
+App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->update(['default_modules' => json_decode(${JSON.stringify(original)}, true)]);
+echo "restored\n";
+`)
+  }
 })

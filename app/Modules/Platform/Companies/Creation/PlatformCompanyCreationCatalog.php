@@ -73,7 +73,8 @@ final class PlatformCompanyCreationCatalog
                 continue; // incompatible with the activity : never shown as a choice
             }
             $status = ModuleDependencyResolver::commercialStatus($key, $planKey);
-            $sellable = $pm?->addon_pricing === null || in_array(ModuleCommercialPolicy::statusFor($key), ModuleCommercialPolicy::SELLABLE_STATUSES, true);
+            // COM-FIX-01 (R4) — the single commercial authority (same rule as the company activation, quote and payment)
+            $sellable = ModuleCommercialPolicy::activationRefusal($probe, $key) === null;
             $entitlement = EntitlementResolver::check($probe, $key, $pm);
             $class = match (true) {
                 ! ModuleGate::isEnabledGlobally($key), ! $sellable, $status === ModuleDependencyResolver::NOT_ON_SALE => 'unavailable', // ADR-962.42

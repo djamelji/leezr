@@ -50,8 +50,11 @@ class ModuleCommercialPolicy
      * COM-FIX-01 (CF2) — refus COMMERCIAL d'une activation (achat, devis, règlement, activation programmée), null si permis.
      * Disponibilité à la vente ≠ droit d'usage : un addon non commercialisable
      *  - qui porte un prix n'est jamais activé ni facturé (un prix sur un module non qualifié ne vend rien — ADR-732) ;
-     *  - sans prix, n'est activable que par une société qui en détient déjà le droit : historique (déjà activé une fois,
-     *    abonnement actif) ou octroi Platform non commercial (profil métier). Rien n'est retiré à une société qui l'a.
+     *  - sans prix, n'est activable que par une société qui en détient déjà le droit d'usage, au sens EXACT de holdsRight() :
+     *    actif aujourd'hui (ligne active ou raison d'activation), données d'un usage passé conservées (archivé), abonnement
+     *    actif, ou octroi Platform non commercial (profil métier). « Déjà activé une fois » n'est PAS retenu : une ligne
+     *    `company_modules` inactive ne le prouve pas (la réconciliation system:sync en écrit une par module) ; la preuve d'un
+     *    usage passé est la donnée conservée. Rien n'est retiré à une société qui l'a.
      */
     public static function activationRefusal(Company $company, string $key): ?string
     {
@@ -64,6 +67,27 @@ class ModuleCommercialPolicy
         }
 
         return self::holdsRight($company, $key) ? null : 'not_commercialisable';
+    }
+
+    /**
+     * COM-FIX-01 (Tenant Guardian R2) — the module or one of its (transitive) requirements cannot be sold to this company :
+     * an activation / quote / payment brings its requirements along, so a non-sellable requirement that is not already
+     * active for the company refuses the whole operation (it would otherwise be activated without any commercial check).
+     *
+     * @return array{reason: string, module: string}|null
+     */
+    public static function saleRefusal(Company $company, string $key): ?array
+    {
+        if (($reason = self::activationRefusal($company, $key)) !== null) {
+            return ['reason' => $reason, 'module' => $key];
+        }
+        foreach (ModuleActivationEngine::collectTransitiveRequires($key) as $req) {
+            if (! ModuleGate::isActive($company, $req) && self::activationRefusal($company, $req) !== null) {
+                return ['reason' => 'dependency_not_commercialisable', 'module' => $req];
+            }
+        }
+
+        return null;
     }
 
     /**
