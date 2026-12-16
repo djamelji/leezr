@@ -10,9 +10,9 @@ Rule (ADR-986 §12): **see** a price = `modules.manage` OR `billing.manage` in T
 
 | Change | Where |
 |---|---|
-| Audience of commercial data, one authority (per-company permission check) | `app/Core/Modules/ModuleCommercialPolicy.php:88` `viewsCommercialData()` |
+| Audience of commercial data, one authority (per-company permission check) | `app/Core/Modules/ModuleCommercialPolicy.php:112` `viewsCommercialData()` |
 | Commercial fields of a catalogue entry : `addon_pricing`, `pricing_mode`, `purchasable`, `purchase_mode`, `category` (premium = priced), `is_subscribed`, `contracted_amount_cents`, `subscribed_interval` | `app/Core/Modules/ModuleCatalogReadModel.php:23` `COMMERCIAL_FIELDS` |
-| Catalogue as THIS viewer reads it (keys kept, values null : graceful absence) | `ModuleCatalogReadModel.php:30` `forViewer()`, `:38` `withoutCommercialData()` |
+| Catalogue as THIS viewer reads it (keys kept, values null : graceful absence) | `ModuleCatalogReadModel.php:41` `forViewer()`, `:49` `withoutCommercialData()` |
 | `GET /api/modules` uses it ; paid subscriptions emptied outside the audience (was : only contracted amounts masked, catalogue price leaked) | `app/Modules/Core/Modules/Http/CompanyModuleController.php:42-45` |
 
 Kept for every member (no price) : `is_active`, `display_state`, `activation_state`, `requires`, `upgrade_target_plan`
@@ -40,8 +40,8 @@ Kept for every member (no price) : `is_active`, `display_state`, `activation_sta
 |---|---|
 | Manifest status nullable : undeclared = `null` | `app/Core/Modules/ModuleManifest.php:22,50` |
 | A Company add-on without declaration reads `unqualified` (not sellable) ; core / platform unchanged (`available`, never an object of sale) ; unknown key → `unqualified` | `ModuleCommercialPolicy.php:26,33` `statusFor()`, `:44` `sellableStatus()` (used by `blockReason` / `presentable`) |
-| Single commercial refusal of an activation : non-sellable + priced → always refused ; non-sellable unpriced → refused unless the company already holds the right | `ModuleCommercialPolicy.php:56` `activationRefusal()` |
-| Right of use = active row, activation reason, retained data of past use (archived, P3-b), active add-on subscription, or Platform grant through the activity profile. An inactive reconciliation row (system:sync) is **not** a right | `ModuleCommercialPolicy.php:74` `holdsRight()` |
+| Single commercial refusal of an activation : non-sellable + priced → always refused ; non-sellable unpriced → refused unless the company already holds the right | `ModuleCommercialPolicy.php:59` `activationRefusal()` |
+| Right of use = active row, activation reason, retained data of past use (archived, P3-b), active add-on subscription, or Platform grant through the activity profile. An inactive reconciliation row (system:sync) is **not** a right | `ModuleCommercialPolicy.php:98` `holdsRight()` |
 | Activation engine (enable, scheduled activation, registration add-ons, due scheduled intents) | `app/Core/Modules/ModuleActivationEngine.php:47` |
 | Quote | `app/Modules/Core/Modules/Http/ModuleQuoteController.php:33-38` |
 | Immediate settlement (refused before any intent / payment) | `app/Core/Billing/SpendIntents/SpendIntentService.php:35-38` ; message `lang/{fr,en}/billing.php:41` |
@@ -59,14 +59,14 @@ Kept for every member (no price) : `is_active`, `display_state`, `activation_sta
 | `workforce_contract` | available | `app/Modules/Workforce/Contract/WorkforceContractModule.php:55` |
 | `workforce_signature` | available | `app/Modules/Workforce/Signature/WorkforceSignatureModule.php:61` |
 | `workforce_referral` | available | `app/Modules/Workforce/Referral/WorkforceReferralModule.php:47` |
-| `workforce_incidents` | available (to confirm, see below) | `app/Modules/Workforce/Discipline/WorkforceIncidentsModule.php:42` |
+| `workforce_incidents` | **preview** (round 2, architect rule) | `app/Modules/Workforce/Discipline/WorkforceIncidentsModule.php:44` |
 | `workforce_discipline` | **preview** | `app/Modules/Workforce/Discipline/WorkforceDisciplineModule.php:49` |
 | `logistics_shipments` | available | `app/Modules/Logistics/Shipments/ShipmentsModule.php:66` |
 | `logistics_tracking`, `logistics_fleet`, `logistics_analytics` | preview (unchanged) | `app/Modules/Logistics/*/…Module.php:30-31` |
 
-`available` = the status every one of them already had by default : no commercial change for them. Only Discipline changes
-(declared non-sellable, as `PRODUCT-COMPLETION-CC1-2026-12-16.md` « Discipline (jamais proposé) »). **To confirm by the
-architect** : `workforce_incidents` (no price in base, `contact_sales`) kept `available`.
+`available` = the status every one of them already had by default : no commercial change for them. Discipline (as
+`PRODUCT-COMPLETION-CC1-2026-12-16.md` « Discipline (jamais proposé) ») and, in round 2, Incidents (architect rule : no price,
+no quote path — « Contacter les ventes » is a mailto, nothing recorded — entitlement `not_available`) are declared `preview`.
 
 No price, plan, `platform_modules` row, subscription or historical right modified.
 
@@ -111,7 +111,75 @@ Discipline (owner) : absent from the catalogue ; `GET /modules/quote?keys[]=work
 Reference specs (17 files incl. company-module-toggle, company-billing-pay, smoke-critical-recipe) : **61 passed / 61**
 (12.7 min, 1 worker) ; tracked files rewritten by the specs restored.
 
+
+## Round 2 — Tenant Guardian reserves (GO WITH RESERVES) and architect imperative
+
+Commits : `1df95a29` (round 1), `45b66f76` (round 2), then a catalogue fix + this document (round 2b, see below).
+
+### The four dimensions, kept apart (« non commercialisable ≠ non utilisable »)
+
+| Dimension | Question | Authority | Effect of `preview` |
+|---|---|---|---|
+| **Commercial availability** | may it be offered, quoted, sold, paid ? | `ModuleCommercialPolicy::statusFor / blockReason / activationRefusal / saleRefusal` (`:33`, `:59`, `:79`) | none for a holder : no offer, no price, no quote amount, no payment |
+| **Acquired right** | does THIS company already hold it ? | `ModuleCommercialPolicy::holdsRight` (`:98`) : active row or activation reason, data of a past use retained (archived), active add-on subscription, Platform grant through the activity profile (`jobdomain` / `jobdomain_dependency`) | none : a right is never withdrawn ; an unpriced module off sale is activable by its holder only |
+| **Activation** | is it switched on ? | `ModuleActivationEngine` (reasons) / `ModuleGate::isActive` | unchanged : holders enable, disable, re-enable, schedule |
+| **Operational state** | configured, archived, to regularise ? | `setup_status`, `lifecycle_state`, `history_readable`, `to_regularise` | unchanged ; a held module stays listed (R3) so its history stays reachable |
+
+Rule decided from evidence (R3, docblock `ModuleCommercialPolicy.php:50-58`) : « already activated once » is **not** a right on
+its own — a `company_modules` row does not prove it (DevSeeder writes one per module from the entitlement ; the recipe clone has
+inactive Discipline / Incidents rows in 4 companies that never had them). The proof of a past use is the retained data. No holder
+loses anything : an unpriced module (Discipline, Incidents) can only ever be activated with an entitlement, and the only
+entitlement of an unpriced module is the Platform grant, which `holdsRight` counts ; a priced module off sale (Fleet, Tracking,
+Analytics) was already never re-activated (ADR-732, unchanged).
+
+### Changes
+
+| Reserve | Change | Where |
+|---|---|---|
+| R1 | Non-commercial viewer : additionally null `presentable`, `min_plan`, `upgrade_target_plan`, `is_entitled`, `entitlement_source`, `entitlement_reason`, `is_included`, `recommended_for_jobdomain`, `is_featured`, `commercial_status` ; `display_state` = `active` / `inactive` (reason withheld) / `market_not_ready` (regulatory, kept) ; `company_plan_key` and `addon_deactivation_timing` null | `app/Core/Modules/ModuleCatalogReadModel.php:25,35,49` ; `CompanyModuleController.php:43-49` |
+| R1 front | `inactive` → « not activated, ask your manager » (never a plan nor an option) ; the store defaults the two nulls | `resources/js/core/modules/moduleAvailability.js:15` ; `tests/js/module-availability.test.mjs` (+1) |
+| R2 | `saleRefusal()` : the module, then every transitive requirement not already active, through `activationRefusal` ; used by the engine (enable, scheduled, registration), quote, settle ; activation preview announces `not_commercialisable` | `ModuleCommercialPolicy.php:79` ; `ModuleActivationEngine.php:48` ; `ModuleQuoteController.php:36` ; `SpendIntentService.php:36` ; `ModuleDependencyResolver.php:195` ; lang `modules.activation.dependency_not_commercialisable`, `billing.spend_intent.dependency_not_commercialisable`, `companyModules.blocked.not_commercialisable` |
+| R3 | A module off sale the company holds a right to stays listed (round 2b : a Platform grant alone exposes it only if it declares a real capability — an undelivered shell, Tracking / Fleet / Analytics, stays hidden until in place, ADR-818, `ModuleEntitlementEnforcementTest::test_catalog_includes_dependents_for_shipments`) ; `reactivatable` = held + not active + entitled + no sale refusal → « Mettre en service » in « À ajouter », chip « Disponible », no price ; priced modules off sale never re-activatable | `ModuleCatalogReadModel.php:122,207` ; `resources/js/pages/company/modules/index.vue:45,66,326,1228,1236` |
+| R4 | Platform company creation : `activationRefusal($probe, $key)` instead of its own rule | `PlatformCompanyCreationCatalog.php:77` |
+| R5 | `plan_required` on enable for a SELLABLE add-on (declared `available`, `minPlan: pro` — `EntitlementResolver` reads the manifest minPlan, not `min_plan_override`, so a registered manifest is used) | `tests/Unit/ModuleActivationEngineTest.php::test_enable_rejects_a_sellable_module_whose_plan_is_not_reached` |
+| Incidents | `preview` | `WorkforceIncidentsModule.php:44` |
+
+Current sellable pairs unaffected (test) : Leave, Payroll (→ Leave, Workforce), Contract / Signature (→ Documents, Workforce),
+Planning, Documents. Only Discipline → Incidents involves a non-sellable requirement.
+
+### Tests (round 2)
+
+- `ComFix01CommercialExposureTest` : **18 tests / 1106 assertions** (was 11). Added : employee gets no hint (display states, plan,
+  policy, `locked_*` / `contact_sales` absent) and viewers keep them ; non-sellable requirement refuses enable / quote / settle
+  (nothing activated, no intent) ; current pairs ; **Discipline holder via Platform grant of Discipline only** → Incidents is its
+  right as dependency, enable, disable, still listed `reactivatable`, quote 0, activation preview `can_activate`, re-enable,
+  Incidents active again ; **Incidents holder directly** → enable, disable, listed, scheduled activation accepted then cancelled,
+  re-enable ; Incidents refused (enable, quote, preview `blocked`) to a company without right ; priced module off sale held →
+  listed, never re-activatable ; Platform creation catalogue through the shared authority.
+- Related classes + gate (`ComFix01|ModuleActivationEngineTest|BillingLotJTest|ModuleQuoteEndpointTest|Adr784SecurityTest|
+  ModuleCommercialPolicyP0ATest|Invariant|Architecture|Boundary|Incident|Discipline|Adr962H52|FunnelCommercial|Adr821|Adr806|
+  PlatformCompan|CompanyCreation`) : **293 tests, 0 failure** (2 skipped) ; then `ComFix01|Adr821` 28/28 after the preview change.
+- Full suite on `45b66f76` : 6709 tests — 1 failure `ModuleEntitlementEnforcementTest::test_catalog_includes_dependents_for_shipments`
+  (an unpriced Tracking granted by the test's activity profile became listed / a dependent : fixed in round 2b, assertion
+  untouched) + the 3 `Adr853PdfsigOpenBasedirTest` errors (open_basedir with linked vendor packages, CI). After round 2b :
+  gate + related (`ComFix01|ModuleEntitlementEnforcementTest|…|Catalog|Incident|Discipline|Invariant|Architecture|Boundary`)
+  **350 tests, 0 failure** ; targeted `Module|Billing|Entitlement|Catalog|Commercial|Discipline|Incident|Signup|Funnel|Quote|
+  SpendIntent|Adr784|ComFix|Addon|Registration|Plan|Jobdomain|Company` **2475 tests, 0 failure** (2 skipped).
+- `node --test tests/js` : **137/137**. Pint clean. ESLint on `index.vue` : 22 findings, identical to the base (no new one).
+
+### Browser (fresh clone `leezr_recipe_com3` built from `45b66f76`, build of `45b66f76`, :8993)
+
+- `com-fix-01-commercial-exposure-recipe.spec.js` : **6/6** (on `45b66f76`, and again after round 2b) — includes R1 on the employee payload, and R3 : the
+  activity profile of Leezr Logistics grants Incidents → listed in « À ajouter », « Disponible », « Mettre en service »,
+  activation preview enabled, confirmed → active ; Fleet / Tracking (priced, off sale, held) not re-activatable ; grant restored.
+- 17 reference specs on `45b66f76` : **61 passed / 61** (11.2 min, 1 worker). After round 2b (PHP catalogue visibility only) :
+  com-fix + company-module-toggle + company-billing-pay + smoke-critical **20 passed / 20** on the same clone ; the 61 not rerun.
+  Tracked files rewritten by the specs restored.
+
 ## Not verified
+
+- Round 2b : full PHP suite not rerun after the last catalogue fix (targeted 2475 + gate run instead) ; the 61 reference specs
+  ran on `45b66f76`, before it (the 4 named specs + com-fix ran after it).
 
 - Full PHP suite green in one run : the 6 fixed tests were rerun separately ; Adr853 needs a full vendor copy (CI).
 - The 61 reference specs ran before the 6 test-fixture edits and the i18n label (no runtime impact on Company screens).

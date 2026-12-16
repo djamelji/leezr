@@ -119,8 +119,11 @@ class ModuleCatalogReadModel
                 // COM-FIX-01 (R3) : « l'a déjà » = un droit d'usage détenu (ModuleCommercialPolicy::holdsRight : actif, données
                 // d'un usage passé, abonnement actif, octroi du profil métier) — désactivé, il reste listé, réactivable, avec
                 // son historique archivé.
+                // Un module NON LIVRÉ (aucune capacité réelle : suivi, flotte, analytique) n'est exposé que s'il est déjà en place
+                // (ADR-818) : un octroi du profil métier ne fait pas apparaître une coquille vide.
                 $heldOffSale = ! ModuleCommercialPolicy::sellableStatus($pm->key)
-                    && (($cm?->is_enabled_for_company) || $addonSubs->has($pm->key) || ModuleCommercialPolicy::holdsRight($company, $pm->key));
+                    && (($cm?->is_enabled_for_company) || $addonSubs->has($pm->key)
+                        || (ModuleCommercialPolicy::declaresRealCapability($pm->key) && ModuleCommercialPolicy::holdsRight($company, $pm->key)));
                 if (! ModuleCommercialPolicy::sellableStatus($pm->key) && ! $heldOffSale) {
                     return null;
                 }
@@ -200,7 +203,8 @@ class ModuleCatalogReadModel
                     'recommended_for_jobdomain' => in_array($pm->key, (array) ($jobdomain->recommended_modules ?? []), true),
                     // Logistics Only : « requis par » ne nomme jamais un module non livré absent de la société.
                     'dependents' => array_values(array_filter($dependentsMap[$pm->key] ?? [], fn ($d) => in_array(ModuleCommercialPolicy::statusFor($d), ModuleCommercialPolicy::SELLABLE_STATUSES, true)
-                        || ($companyModules->get($d)?->is_enabled_for_company) || ModuleCommercialPolicy::holdsRight($company, $d))),
+                        || ($companyModules->get($d)?->is_enabled_for_company)
+                        || (ModuleCommercialPolicy::declaresRealCapability($d) && ModuleCommercialPolicy::holdsRight($company, $d)))),
                     // R3 — a module off sale the company holds a right to, not active, that it may put back in service itself
                     // (the activation engine accepts it : same holdsRight, entitlement granted) — never an offer, never a price
                     // (a priced module off sale is never re-activated : ADR-732, saleRefusal says so — it stays « in preparation »)
