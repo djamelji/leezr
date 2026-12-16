@@ -1,10 +1,12 @@
 // @ts-check
 // Leezr 4.2 — AUDIT : non-destructive isolation probes (GET only, marked clone only — global-setup, ADR-831).
-// A member of company 22 / 3 tries to reach data of company 1 or 5 by manipulating ids or the company header ;
-// a company session tries Platform APIs ; a driver tries management APIs. Expected : refusal (401/403/404).
+// A member of « Sec Recette » / the owner of « Pending Approval Co » tries to reach data of Leezr Logistics or Beta Services
+// by manipulating ids or the company header ; a company session tries Platform APIs ; a driver tries management APIs.
+// Expected : refusal (401/403/404). Ids by stable keys (recipe-refs.js, R0 reference environment).
 import fs from 'node:fs'
 import { test } from '@playwright/test'
 import { apiRequest, loginCompany } from './helpers.js'
+import { REF } from './recipe-refs.js'
 
 // audit campaign only : skipped by a normal E2E run
 test.skip(!process.env.AUDIT_PASSWORD_FILE, 'Leezr 4.2 audit campaign only (AUDIT_PASSWORD_FILE)')
@@ -28,33 +30,41 @@ const probe = async (page, who, label, path, headers = {}) => {
 
 test('isolation probes', async ({ page }) => {
   test.setTimeout(6 * 60 * 1000)
-  // member of company 22 (limited) → company 1 data
+  const L = REF.company.logistics
+  const B = REF.company.beta
+  const employeeL = REF.employee['admin@leezr.test'] // an employee of Leezr Logistics
+  const memberL = REF.membership['admin@leezr.test'] // a member of Leezr Logistics
+  const employeeB = REF.employee['ownerb@leezr.test'] // the employee of Beta Services
+  const shipmentL = REF.shipment['SHP-DEMO-0001']
+  const invoiceL = REF.invoice['INV-RECETTE-OWNER']
+
+  // limited member of Sec Recette → Leezr Logistics data
   await loginCompany(page, 'sec-member@test.test', PASSWORD)
-  await probe(page, 'membre société 22', 'en-tête X-Company-Id = 1 (non membre)', '/api/company', { company: '1' })
-  await probe(page, 'membre société 22', 'liste des personnes de la société 1', '/api/company/people', { company: '1' })
-  await probe(page, 'membre société 22', 'salarié 1 (société 1) via sa propre société', '/api/workforce/employees/1/file')
-  await probe(page, 'membre société 22', 'membre 3 (société 1)', '/api/company/members/3')
-  await probe(page, 'membre société 22', 'expédition 1 (société 1)', '/api/shipments/1')
-  await probe(page, 'membre société 22', 'facture 1 (société 1)', '/api/billing/invoices/1')
-  await probe(page, 'membre société 22', 'ticket 1 (société 1)', '/api/support/tickets/1')
-  await probe(page, 'membre société 22', 'API Platform avec session Company', '/api/platform/companies')
-  await probe(page, 'membre société 22', 'gestion des rôles sans droit', '/api/company/roles')
+  await probe(page, 'membre Sec Recette', `en-tête X-Company-Id = ${L} (non membre)`, '/api/company', { company: String(L) })
+  await probe(page, 'membre Sec Recette', 'liste des personnes de Leezr Logistics', '/api/company/people', { company: String(L) })
+  await probe(page, 'membre Sec Recette', `salarié ${employeeL} (Leezr Logistics) via sa propre société`, `/api/workforce/employees/${employeeL}/file`)
+  await probe(page, 'membre Sec Recette', `membre ${memberL} (Leezr Logistics)`, `/api/company/members/${memberL}`)
+  await probe(page, 'membre Sec Recette', `expédition ${shipmentL} (Leezr Logistics)`, `/api/shipments/${shipmentL}`)
+  await probe(page, 'membre Sec Recette', `facture ${invoiceL} (Leezr Logistics)`, `/api/billing/invoices/${invoiceL}`)
+  await probe(page, 'membre Sec Recette', 'ticket 1 (autre société)', '/api/support/tickets/1')
+  await probe(page, 'membre Sec Recette', 'API Platform avec session Company', '/api/platform/companies')
+  await probe(page, 'membre Sec Recette', 'gestion des rôles sans droit', '/api/company/roles')
   await page.context().clearCookies()
 
-  // owner of company 3 → company 1 / 5
+  // owner of Pending Approval Co → Leezr Logistics / Beta Services
   await loginCompany(page, 'pending@leezr.test', PASSWORD)
-  await probe(page, 'propriétaire société 3', 'salarié 13 (société 5)', '/api/workforce/employees/13/file')
-  await probe(page, 'propriétaire société 3', 'membre 3 (société 1)', '/api/company/members/3')
-  await probe(page, 'propriétaire société 3', 'document membre 1 (société 1)', '/api/company/members/3/documents')
-  await probe(page, 'propriétaire société 3', 'en-tête X-Company-Id = 5', '/api/company/people', { company: '5' })
+  await probe(page, 'propriétaire Pending Approval Co', `salarié ${employeeB} (Beta Services)`, `/api/workforce/employees/${employeeB}/file`)
+  await probe(page, 'propriétaire Pending Approval Co', `membre ${memberL} (Leezr Logistics)`, `/api/company/members/${memberL}`)
+  await probe(page, 'propriétaire Pending Approval Co', `documents du membre ${memberL} (Leezr Logistics)`, `/api/company/members/${memberL}/documents`)
+  await probe(page, 'propriétaire Pending Approval Co', `en-tête X-Company-Id = ${B}`, '/api/company/people', { company: String(B) })
   await page.context().clearCookies()
 
-  // driver of company 1 → management APIs of its own company
+  // driver of Leezr Logistics → management APIs of its own company
   await loginCompany(page, 'bob@leezr.test', PASSWORD)
-  await probe(page, 'chauffeur société 1', 'liste des membres', '/api/company/members')
-  await probe(page, 'chauffeur société 1', 'rôles', '/api/company/roles')
-  await probe(page, 'chauffeur société 1', 'facturation', '/api/billing/subscription')
-  await probe(page, 'chauffeur société 1', 'export salariés', '/api/workforce/employees/export')
-  await probe(page, 'chauffeur société 1', 'journal d\'audit', '/api/audit')
-  await probe(page, 'chauffeur société 1', 'paie', '/api/workforce/payroll')
+  await probe(page, 'chauffeur Leezr Logistics', 'liste des membres', '/api/company/members')
+  await probe(page, 'chauffeur Leezr Logistics', 'rôles', '/api/company/roles')
+  await probe(page, 'chauffeur Leezr Logistics', 'facturation', '/api/billing/subscription')
+  await probe(page, 'chauffeur Leezr Logistics', 'export salariés', '/api/workforce/employees/export')
+  await probe(page, 'chauffeur Leezr Logistics', 'journal d\'audit', '/api/audit')
+  await probe(page, 'chauffeur Leezr Logistics', 'paie', '/api/workforce/payroll')
 })

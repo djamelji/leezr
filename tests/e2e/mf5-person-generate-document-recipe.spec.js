@@ -1,5 +1,6 @@
 import { test, expect } from './support/guarded.js'
 import { loginCompany, clickAndExpectApi } from './helpers.js'
+import { REF } from './recipe-refs.js'
 
 // MF-5 — « Générer un document » from the person file : choose an employee template, generate through the one
 // document pipeline, land on the file's documents area where the new document is listed.
@@ -10,7 +11,7 @@ const OUT = process.env.E2E_OUT || '/tmp'
 test('person file → Actions → Générer un document → listed in the file documents', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await loginCompany(page)
-  await page.goto('/company/people/employee-2', { waitUntil: 'load' })
+  await page.goto(`/company/people/employee-${REF.employee['admin@leezr.test']}`, { waitUntil: 'load' }) // R0 : by email
   await page.locator('[data-test="person-actions-menu"]').click()
   await page.locator('[data-test="person-action-generate-document"]').click()
   const dialog = page.locator('[data-test="person-generate-document"]')

@@ -1,13 +1,14 @@
 import { expect, expectRendered, test } from './support/guarded.js'
 import { loginCompany } from './helpers.js'
 import { recipePhp } from './recipe.js'
+import { REF } from './recipe-refs.js'
 
 /*
  * MF-2 — employee self-service, browser recipe on the marked recipe clone (ADR-830/831 ; never the DEV).
  *
  *   E2E_BASE_URL=http://127.0.0.1:8983 E2E_DB_DATABASE=leezr_recipe_md1 npx playwright test tests/e2e/mf2-self-service-recipe.spec.js --reporter=line
  *
- * Profiles of the clone (company #1) : salarie@ (active contract recorded after its start : rights to take over, no
+ * Profiles of the clone (« Leezr Logistics » ; ids by email and leave type by code — recipe-refs.js, R0) : salarie@ (active contract recorded after its start : rights to take over, no
  * balance until HR decides), mf2-sanscontrat@ (no contract), mf2-partiel@ (part-time 24 h, recorded before its start :
  * days being acquired only), mf2-manager@ (an employee record AND direct reports). An EMPLOYER field (vehicle_type) is
  * mandatory on the clone and empty for the mf2 people (J-02). Serial : HR's take-over changes the salarie's balance.
@@ -17,10 +18,12 @@ test.use({ locale: 'fr-FR' })
 test.describe.configure({ mode: 'serial' })
 test.setTimeout(3 * 60 * 1000)
 
-const SALARIE = { email: 'salarie@leezr.test', id: 1237 }
+const SALARIE = { email: 'salarie@leezr.test', get id() { return REF.employee['salarie@leezr.test'] } }
 const NONE = 'mf2-sanscontrat@leezr.test'
 const PART = 'mf2-partiel@leezr.test'
 const MANAGER = 'mf2-manager@leezr.test'
+const ANNUAL = REF.leaveType.annual_leave // the paid-leave type of the company (by code)
+const COMPANY = String(REF.company.logistics)
 
 const absences = '/company/my-space/absences'
 
@@ -41,12 +44,12 @@ foreach ($q('rights_takeover')->get()->groupBy('leave_type_id') as $type => $row
 $m = (array) $c->metadata; unset($m['leave_rights_takeover']); $c->metadata = $m; $c->save();
 echo 'ok';`)
 
-const api = (page, method, path, body) => page.evaluate(async ([m, u, b]) => {
+const api = (page, method, path, body) => page.evaluate(async ([m, u, b, c]) => {
   const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) || [])[1] || '')
-  const r = await fetch(u, { method: m, credentials: 'include', headers: { 'X-Company-Id': '1', 'X-XSRF-TOKEN': xsrf, 'X-Locale': 'fr', Accept: 'application/json', 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined })
+  const r = await fetch(u, { method: m, credentials: 'include', headers: { 'X-Company-Id': c, 'X-XSRF-TOKEN': xsrf, 'X-Locale': 'fr', Accept: 'application/json', 'Content-Type': 'application/json' }, body: b ? JSON.stringify(b) : undefined })
 
   return { status: r.status, body: await r.json().catch(() => null) }
-}, [method, path, body])
+}, [method, path, body, COMPANY])
 const hours = '/company/my-space/hours'
 
 test.beforeEach(async ({ page }) => {
@@ -69,7 +72,7 @@ test('J-03 — salarie before take-over : rights explained, no impossible reques
   await expect(page.locator(`[data-test="home-card-request-leave"]`)).toHaveCount(0)
 
   // HR endpoints stay HR's : the person cannot take over her own rights
-  const r = await api(page, 'POST', `/api/workforce/employees/${SALARIE.id}/leave-rights-takeover`, { lines: [{ leave_type_id: 1, amount_hundredths: 2500 }], reason: 'moi' })
+  const r = await api(page, 'POST', `/api/workforce/employees/${SALARIE.id}/leave-rights-takeover`, { lines: [{ leave_type_id: ANNUAL, amount_hundredths: 2500 }], reason: 'moi' })
   expect(r.status).toBe(403)
 })
 
@@ -80,7 +83,7 @@ test('J-03 — HR takes the backdated rights over explicitly', async ({ page }) 
   await page.locator(`[data-test="leave-takeover-open"]`).click()
   const dialog = page.locator(`[data-test="leave-takeover-dialog"]`)
   await expect(dialog).toBeVisible()
-  await dialog.locator(`[data-test="leave-takeover-days-1"]`).locator('input').fill('12.5')
+  await dialog.locator(`[data-test="leave-takeover-days-${ANNUAL}"]`).locator('input').fill('12.5')
   await dialog.locator(`[data-test="leave-takeover-reason"]`).locator('textarea').first().fill('Recette MF-2 : reprise du relevé')
   const saved = page.waitForResponse(res => res.url().includes(`/employees/${SALARIE.id}/leave-rights-takeover`) && res.request().method() === 'POST')
   await dialog.locator(`[data-test="leave-takeover-submit"]`).click()
@@ -92,7 +95,7 @@ test('J-03 / J-04 / J-09 — salarie after take-over : balance, direct form, my 
   await loginCompany(page, SALARIE.email)
   await expectRendered(page, absences)
   await expect(page.locator(`[data-test="me-leave-rights-pending"]`)).toHaveCount(0)
-  await expect(page.locator(`[data-test="me-leave-usable-1"]`)).toContainText('12,5')
+  await expect(page.locator(`[data-test="me-leave-usable-${ANNUAL}"]`)).toContainText('12,5')
   await expect(page.locator(`[data-test="me-request-leave"]`)).toBeVisible()
 
   // the shortcut opens the form directly
@@ -114,7 +117,7 @@ test('J-03 / J-04 / J-09 — salarie after take-over : balance, direct form, my 
   await page.goto('/company/workforce/time/timesheets')
   await expect(page).toHaveURL(/\/company\/my-space\/hours/)
   const get = async q => (await api(page, 'GET', `/api/workforce/me/hours/history?from=2027-01-01&to=2027-01-31${q}`)).body
-  expect(await get('&employee_id=1878'), 'a parameter never reaches another person').toEqual(await get(''))
+  expect(await get(`&employee_id=${REF.employee[MANAGER]}`), 'a parameter never reaches another person').toEqual(await get(''))
 })
 
 test('J-03 — no contract : the person is told, in her words', async ({ page }) => {

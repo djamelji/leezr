@@ -1,5 +1,6 @@
 <?php
-// ADR-982 (P2) recipe fixture — MARKED recipe clone only (leezr_recipe*, ADR-827), fictitious company 1 « Transports Fictifs 59 » only.
+// ADR-982 (P2) recipe fixture — MARKED recipe clone only (leezr_recipe*, ADR-827), fictitious company « Transports Fictifs 59 » only
+// (selected BY NAME — R0 : its id depends on the environment ; it must be unique).
 // Nothing is deleted : rows are moved in time or switched, as the old audit842 M8 fixture did.
 //   age        : the company's extraction requests are aged past the request cooldown (a new one can be requested)
 //   expire <id> : that extraction is moved past its expiry date (simulates the 7-day TTL)
@@ -15,11 +16,12 @@ if (! str_starts_with($db, 'leezr_recipe') || DB::table('_recipe_clone_identity'
     fwrite(STDERR, "refused: $db\n");
     exit(2);
 }
-$c = 1;
-if (! DB::table('companies')->where('id', $c)->where('name', 'Transports Fictifs 59')->exists()) {
-    fwrite(STDERR, "fictitious company 1 not found\n");
+$ids = DB::table('companies')->where('name', 'Transports Fictifs 59')->pluck('id');
+if ($ids->count() !== 1) {
+    fwrite(STDERR, "fictitious company « Transports Fictifs 59 » not found (or not unique)\n");
     exit(2);
 }
+$c = (int) $ids->first();
 $mode = $argv[1] ?? '';
 $minutes = (int) config('company_lifecycle.export.cooldown_minutes') + 1;
 match ($mode) {

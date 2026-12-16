@@ -2,11 +2,13 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test } from '@playwright/test'
 import { loginCompany, clickAndExpectApi } from './helpers'
+import { REF } from './recipe-refs.js'
 
 // Start from a deterministic 'available' baseline: clear any add-on subscription / grace-period
 // row left by a previous run (end-of-period deactivation keeps the module active until period end).
+// R0 : the company is the reference « Leezr Logistics », resolved by its slug (recipe-refs.js).
 test.beforeAll(() => {
-  execFileSync('php', ['artisan', 'e2e:reset-module-addon', '--company=1', '--module=workforce_contract'],
+  execFileSync('php', ['artisan', 'e2e:reset-module-addon', `--company=${REF.company.logistics}`, '--module=workforce_contract'],
     { cwd: process.cwd(), stdio: 'pipe' })
 })
 

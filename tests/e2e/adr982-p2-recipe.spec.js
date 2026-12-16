@@ -1,6 +1,6 @@
 // @ts-check
-// ADR-982 (P2) — company data extraction, browser recipe on a MARKED clone of the recette database (scripts/recipe/make-clone.sh), fictitious company 1
-// « Transports Fictifs 59 » only. It replays on the new interfaces the journeys of the audit842 M8 recipes whose steps drove
+// ADR-982 (P2) — company data extraction, browser recipe on a MARKED recipe clone (R0 reference environment : scripts/recipe/reference-env.sh),
+// fictitious company « Transports Fictifs 59 » only (its id resolved by name : recipe-refs.js). It replays on the new interfaces the journeys of the audit842 M8 recipes whose steps drove
 // the removed Billing / lifecycle cards : identity refused then confirmed, real archive opened, request cooldown, expiry,
 // Platform withdrawal, member custom request, suspended company, exceptional procedure (two operators, designated
 // recipient). Fixture : scripts/adr982-p2-fixture.php (age | expire <id> | suspend | activate) — nothing is deleted.
@@ -12,6 +12,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { loginCompany, loginPlatform } from './helpers'
+import { REF } from './recipe-refs.js'
 
 const FILES = ['P2_PASSWORD_FILE', 'P2_OWNER_PASSWORD_FILE', 'P2_RECIPIENT_PASSWORD_FILE']
 
@@ -47,7 +48,7 @@ const openData = async page => {
 }
 
 const newestId = async page => {
-  const ids = await page.evaluate(async () => (await (await fetch('/api/company/data-extracts', { headers: { 'Accept': 'application/json', 'X-Company-Id': '1' } })).json()).data.map(e => e.id))
+  const ids = await page.evaluate(async c => (await (await fetch('/api/company/data-extracts', { headers: { 'Accept': 'application/json', 'X-Company-Id': c } })).json()).data.map(e => e.id), String(REF.company.p59))
 
   return ids[0]
 }
@@ -121,7 +122,7 @@ test('Owner : identity, real archive, cooldown, expiry, Platform withdrawal ; cl
 
   for (const f of ['manifest.json', 'company.json', 'members.csv'])
     expect(list, f).toContain(f)
-  expect(JSON.parse(entry('manifest.json')).company.id).toBe(1)
+  expect(JSON.parse(entry('manifest.json')).company.id).toBe(REF.company.p59)
   expect(list.filter(f => !f.endsWith('/')).map(entry).join('\n')).not.toMatch(/\$2y\$|remember_token|two_factor_secret/)
 
   // one request per window : refused with its reason
@@ -151,7 +152,7 @@ test('Owner : identity, real archive, cooldown, expiry, Platform withdrawal ; cl
   const opProblems = watch(op)
 
   await loginPlatform(op, 'p2b.gestion@platform.test', PASSWORD)
-  await op.goto('/platform/companies/1/extractions', { waitUntil: 'networkidle' })
+  await op.goto(`/platform/companies/${REF.company.p59}/extractions`, { waitUntil: 'networkidle' })
   await op.locator('[data-test="platform-extracts-table"] tbody tr').first().click()
   await expect(op.locator('[data-test="platform-extracts-detail"]')).toBeVisible()
   await expect(op.locator('[data-test="platform-extracts-detail"]')).not.toContainText('Télécharger')
@@ -221,7 +222,7 @@ test('Exceptional procedure : one operator prepares, another approves, the recip
 
   a.setDefaultTimeout(20000)
   await loginPlatform(a, 'p2b.except1@platform.test', PASSWORD)
-  await a.goto('/platform/companies/1/extractions', { waitUntil: 'networkidle' })
+  await a.goto(`/platform/companies/${REF.company.p59}/extractions`, { waitUntil: 'networkidle' })
   await a.locator('[data-test="platform-extracts-exceptional"]').click()
   await a.locator('[data-test="platform-extracts-exceptional-recipient"]').click()
   await a.locator('.v-overlay--active .v-list-item', { hasText: RECIPIENT }).click()
@@ -241,7 +242,7 @@ test('Exceptional procedure : one operator prepares, another approves, the recip
 
   b.setDefaultTimeout(20000)
   await loginPlatform(b, 'p2b.except2@platform.test', PASSWORD)
-  await b.goto('/platform/companies/1/extractions', { waitUntil: 'networkidle' })
+  await b.goto(`/platform/companies/${REF.company.p59}/extractions`, { waitUntil: 'networkidle' })
   await b.locator('[data-test="platform-extracts-table"] tbody tr').first().click()
   await b.locator('[data-test="platform-extracts-approve"]').click()
   await b.locator('[data-test="platform-extracts-confirm"]').click()

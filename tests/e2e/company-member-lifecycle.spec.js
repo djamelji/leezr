@@ -29,10 +29,16 @@ test('owner: create member → change role → delete (persisted, with owner pro
 
   await loginCompany(page, 'owner@leezr.test')
   run.useCompany((await apiRequest(page, { path: '/api/profile/space' })).json.company_id)
+  // R0 : the access roles are found by their KEY ; their label is the trade's (« Driver » on an old clone, « Chauffeur-livreur »
+  // on a base built from empty) and is read from the API, never assumed
+  const roles = (await apiRequest(page, { path: '/api/company/roles' })).json.roles
+  const DRIVER = roles.find(r => r.key === 'driver')?.name
+  const MANAGER = roles.find(r => r.key === 'manager')?.name
+  expect(DRIVER && MANAGER, 'the company has its driver and manager roles').toBeTruthy()
   await page.goto('/company/people', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
 
-  // ─── Create (role = Driver) ───────────────────────────────────────────────
+  // ─── Create (role = driver) ───────────────────────────────────────────────
   await page.locator('[data-test="people-add"]').click(); await page.locator('[data-test="people-add-quick"]').click({ timeout: 5000 }).catch(() => {}) // ADR-894.1 : the button opens a menu (full hire · quick add)
   await page.locator('[data-test="person-add-first-name"] input').fill('E2E')
   await page.locator('[data-test="person-add-last-name"] input').fill('Lifecycle')
@@ -40,7 +46,7 @@ test('owner: create member → change role → delete (persisted, with owner pro
   await page.locator('[data-test="person-add-email"] input').fill(email)
   await page.locator('[data-test="person-add-staff"] input').uncheck()
   await page.locator('[data-test="person-add-role"]').click()
-  await page.getByRole('option', { name: 'Driver' }).first().click()
+  await page.getByRole('option', { name: DRIVER, exact: true }).first().click()
   const createdResp = await clickAndExpectApi(page, { urlIncludes: '/api/company/members', method: 'POST' },
     () => page.locator('[data-test="person-add-submit"]').click())
   const createdMember = (await createdResp.json()).member
@@ -51,7 +57,7 @@ test('owner: create member → change role → delete (persisted, with owner pro
 
   const ref = await findRef(page, email)
   expect(ref, 'listed in the unified people list').toMatch(/^user-\d+$/)
-  expect((await person(page, ref)).account.role.name, 'created with Driver role').toBe('Driver')
+  expect((await person(page, ref)).account.role.name, 'created with the driver role').toBe(DRIVER)
   await page.goto('/company/people', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
   await page.locator('[data-test="people-search"] input') /* ADR-894.1 : stable hook (the placeholder wording changed) */.fill(email)
@@ -65,19 +71,19 @@ test('owner: create member → change role → delete (persisted, with owner pro
   await expect(page.locator('[data-test="person-remove"]'), 'owner cannot be removed').toHaveCount(0)
   await expect(page.locator('[data-test="person-role-select"]'), 'owner role is not editable').toHaveCount(0)
 
-  // ─── Edit role → Manager ────────────────────────────────────────────────────
+  // ─── Edit role → manager ────────────────────────────────────────────────────
   const memberId = createdMember.id
   await page.goto(`/company/people/${ref}`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
   await openAccess(page)
   await page.locator('[data-test="person-role-select"]').click()
-  await page.getByRole('option', { name: 'Manager', exact: true }).first().click()
+  await page.getByRole('option', { name: MANAGER, exact: true }).first().click()
   await clickAndExpectApi(page, { urlIncludes: `/api/company/members/${memberId}`, method: 'PUT' },
     () => page.locator('[data-test="person-role-save"]').click())
 
-  // Persistence of the role change: reload → Manager.
+  // Persistence of the role change: reload → manager.
   await page.reload({ waitUntil: 'networkidle' })
-  expect((await person(page, ref)).account.role.name, 'role change persisted').toBe('Manager')
+  expect((await person(page, ref)).account.role.name, 'role change persisted').toBe(MANAGER)
 
   // ─── Delete ──────────────────────────────────────────────────────────────
   await openAccess(page)

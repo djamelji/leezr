@@ -1,5 +1,6 @@
 import { expect, expectRefused, expectRendered, test } from './support/guarded.js'
 import { loginCompany, loginPlatform } from './helpers.js'
+import { REF } from './recipe-refs.js'
 
 /*
  * MF-1 — browser smoke of the critical pages, one profile at a time, on a marked recipe clone (ADR-830/831 : E2E
@@ -11,20 +12,21 @@ import { loginCompany, loginPlatform } from './helpers.js'
  * tests/e2e/support/guarded.js), and the refusals a partial profile must meet stay explicit 403 pages.
  * The list is deliberately short (high-value pages per scope): the 222-surface characterisation sweep
  * (me4-surface-sweep.spec.js) stays an on-demand audit tool, not a per-commit gate.
- * Ids are those of the recipe clone (company #1 logistics) — override with SMOKE_* if the clone changes.
+ * Ids are resolved by stable keys on the clone (tests/e2e/recipe-refs.js, R0 reference environment) — SMOKE_* still
+ * override one of them.
  */
 test.skip(!process.env.E2E_BASE_URL, 'recipe clone only')
 test.use({ locale: 'fr-FR' })
 test.setTimeout(6 * 60 * 1000)
 
 const ID = {
-  person: process.env.SMOKE_PERSON || 'm-3',
-  position: process.env.SMOKE_POSITION || '11',
-  payRun: process.env.SMOKE_PAY_RUN || '14',
-  timesheet: process.env.SMOKE_TIMESHEET || '135',
-  invoice: process.env.SMOKE_INVOICE || '62',
-  platformInvoice: process.env.SMOKE_PLATFORM_INVOICE || '384',
-  company: process.env.SMOKE_COMPANY || '1',
+  get person() { return process.env.SMOKE_PERSON || `employee-${REF.employee['admin@leezr.test']}` },
+  get position() { return process.env.SMOKE_POSITION || String(REF.jobRole) },
+  get payRun() { return process.env.SMOKE_PAY_RUN || String(REF.payRun) },
+  get timesheet() { return process.env.SMOKE_TIMESHEET || String(REF.timesheet) },
+  get invoice() { return process.env.SMOKE_INVOICE || String(REF.invoice['INV-RECETTE-V2-LARGE']) },
+  get platformInvoice() { return process.env.SMOKE_PLATFORM_INVOICE || String(REF.invoice['INV-RECETTE-0002']) },
+  get company() { return process.env.SMOKE_COMPANY || String(REF.company.logistics) },
 }
 
 // No page.clock here, on purpose: a faked clock swallows exceptions thrown inside timers (see support/guarded.js).

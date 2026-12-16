@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { apiRequest, loginCompany } from './helpers.js'
+import { apiRequest, cleanEmployeeRange, loginCompany } from './helpers.js'
+import { REF } from './recipe-refs.js'
 
 /*
  * Permanent recipe — Planning smoke (M-E.2 J-01, P0 : the page rendered blank for every profile after 6d7e1c38 —
@@ -14,8 +15,9 @@ import { apiRequest, loginCompany } from './helpers.js'
 test.skip(!process.env.E2E_BASE_URL, 'recipe clone only')
 test.use({ locale: 'fr-FR' })
 
-const CLONE_NOW = new Date(process.env.E2E_CLONE_NOW || '2027-01-20T06:00:00Z') // the clone's frozen server clock
-const EMPLOYEE = Number(process.env.E2E_PLANNING_EMPLOYEE || 3)
+const CLONE_NOW = new Date(process.env.E2E_CLONE_NOW || '2027-01-20T06:00:00Z') // the clone's server clock starts there (R0 : a running recipe clock)
+// R0 : the employee by email (bob@, a driver with a current contract) on the reference environment
+const employee = () => Number(process.env.E2E_PLANNING_EMPLOYEE || REF.employee['bob@leezr.test'])
 const WRITE_ACTIONS = ['shift-add', 'prepare-week-open']
 
 function jsErrors(page) {
@@ -57,7 +59,9 @@ test('operational : planning and library render, a shift is created and publishe
   expect(await writeActions(page)).toEqual(WRITE_ACTIONS)
 
   const day = new Date(CLONE_NOW.getTime() + 86400000).toISOString().slice(0, 10)
-  const body = { employee_id: EMPLOYEE, date: day, start_at: `${day}T13:00:00`, end_at: `${day}T15:00:00`, timezone: 'Europe/Paris' }
+  // independent of earlier runs (R0) : the day of that employee starts empty — drafts deleted, published shifts cancelled
+  await cleanEmployeeRange(page, employee(), day, day)
+  const body = { employee_id: employee(), date: day, start_at: `${day}T13:00:00`, end_at: `${day}T15:00:00`, timezone: 'Europe/Paris' }
   let created = await apiRequest(page, { method: 'POST', path: '/api/workforce/planning/shifts', body })
 
   // a reused clone may already staff that day : the over-staffing rule is exercised, never bypassed (server signature)

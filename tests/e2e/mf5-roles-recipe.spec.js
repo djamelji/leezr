@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test'
 import { test } from './support/guarded.js'
 import { apiRequest, loginPlatform } from './helpers.js'
+import { REF } from './recipe-refs.js'
 
 /*
  * MF-5 — recipe of « Rôles du métier » on the marked clone (fictitious data only) : one list of roles, one sheet per
@@ -35,16 +36,17 @@ test('MF-5 : one list of roles, one sheet, explicit links, shared common contrac
   page.on('console', m => { if (m.type() === 'error' && !/favicon|realtime|EventSource|stream/i.test(m.text())) bad.push(m.text()) })
   await page.setViewportSize({ width: 1440, height: 900 })
   await loginPlatform(page)
+  const LOG = REF.jobdomain.logistique // R0 : the logistics trade by its key, never by an id
 
   // the former addresses lead to the single section
   for (const old of ['functions', 'contracts']) {
-    await page.goto(`/platform/jobdomains/1/${old}`, { waitUntil: 'networkidle' })
+    await page.goto(`/platform/jobdomains/${LOG}/${old}`, { waitUntil: 'networkidle' })
     await expect(page.locator(dt('jd-roles'))).toBeVisible({ timeout: 30000 })
   }
   await expect(page.locator(dt('jd-space-functions'))).toHaveCount(0)
   await expect(page.locator(dt('jd-space-contracts'))).toHaveCount(0)
 
-  await openRoles(page, 1)
+  await openRoles(page, LOG)
   await expect(page.locator(dt('jd-role-chauffeur_livreur'))).toBeVisible()
   await expect(page.locator(dt('jd-role-owner'))).toBeVisible()
   await shot(page, 'roles-list')
@@ -74,7 +76,7 @@ test('MF-5 : one list of roles, one sheet, explicit links, shared common contrac
     await confirm.click()
     await expect(confirm).toHaveCount(0, { timeout: 15000 })
   }
-  const roles = (await api(page, 'GET', '/jobdomains/1/roles')).json.roles
+  const roles = (await api(page, 'GET', `/jobdomains/${LOG}/roles`)).json.roles
   expect(roles.find(r => r.key === 'ops_manager').access_link).toBe('confirmed')
   await page.keyboard.press('Escape')
 
@@ -86,7 +88,7 @@ test('MF-5 : one list of roles, one sheet, explicit links, shared common contrac
   await page.keyboard.press('Escape')
 
   // a common template serves the role, without a copy
-  const common = (await api(page, 'GET', '/jobdomains/1/contract-library')).json.templates.find(x => !x.jobdomain_key)
+  const common = (await api(page, 'GET', `/jobdomains/${LOG}/contract-library`)).json.templates.find(x => !x.jobdomain_key)
   expect(common, 'a common contract template on the clone').toBeTruthy()
   const already = roles.find(r => r.key === 'preparateur_commandes').contracts.some(c => c.id === common.id)
   await page.locator(dt('jd-role-preparateur_commandes')).click()
@@ -116,7 +118,7 @@ test('MF-5 : one list of roles, one sheet, explicit links, shared common contrac
   expect(serveur.kind).toBe('professional')
   if (!serveur.contracts.some(c => c.id === common.id))
     expect((await api(page, 'POST', `/jobdomains/${resto.id}/roles/${serveur.id}/contracts`, { template_id: common.id })).status).toBe(200)
-  await openRoles(page, 1)
+  await openRoles(page, LOG)
   const row = page.locator(dt(`contract-tpl-${common.id}`))
   await expect(row).toContainText('autre(s) métier(s)', { timeout: 15000 })
   await row.scrollIntoViewIfNeeded()
@@ -126,16 +128,16 @@ test('MF-5 : one list of roles, one sheet, explicit links, shared common contrac
   const ctx2 = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 860 } })
   const other = await ctx2.newPage()
   await loginPlatform(other)
-  await openRoles(other, 1)
+  await openRoles(other, LOG)
   const label = `Coordinateur fiction ${Date.now() % 100000}`
   await expect(other.locator(dt('jd-roles'))).not.toContainText(label)
-  const created = await api(page, 'POST', '/jobdomains/1/roles', { label, kind: 'administrative', access_role_key: 'manager' })
+  const created = await api(page, 'POST', `/jobdomains/${LOG}/roles`, { label, kind: 'administrative', access_role_key: 'manager' })
   expect(created.status).toBe(201)
   await expect(other.locator(dt('jd-roles'))).toContainText(label, { timeout: 40000 })
   await shot(other, 'realtime-other-session', false)
   // tidy the clone : the probe role goes away, and from the other session too
-  const probe = (await api(page, 'GET', '/jobdomains/1/roles')).json.roles.find(r => r.label === label)
-  expect((await api(page, 'DELETE', `/jobdomains/1/roles/${probe.id}`)).status).toBe(200)
+  const probe = (await api(page, 'GET', `/jobdomains/${LOG}/roles`)).json.roles.find(r => r.label === label)
+  expect((await api(page, 'DELETE', `/jobdomains/${LOG}/roles/${probe.id}`)).status).toBe(200)
   await expect(other.locator(dt('jd-roles'))).not.toContainText(label, { timeout: 40000 })
   await ctx2.close()
 
@@ -147,7 +149,7 @@ test('MF-5 : one list of roles, one sheet, explicit links, shared common contrac
 
   // mobile and dark
   await page.setViewportSize({ width: 390, height: 844 })
-  await openRoles(page, 1)
+  await openRoles(page, LOG)
   await shot(page, 'roles-mobile')
   await page.locator(dt('jd-role-chauffeur_livreur')).click()
   await expect(page.locator(dt('jd-role-sheet'))).toBeVisible()
