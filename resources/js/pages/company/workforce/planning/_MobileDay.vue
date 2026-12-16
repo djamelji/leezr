@@ -406,13 +406,13 @@ const { absenceChipColor, absenceChipLabel, can, canRedo, canUndo, clipboard, co
   padding-block: 6px;
   border-radius: 10px;
   color: rgb(var(--v-theme-muted));
-  &__name { font-size: 0.7rem; text-transform: uppercase; }
+  &__name { font-size: var(--lz-type-caption-size); text-transform: uppercase; }
   &__num { font-size: 1rem; font-weight: 600; color: rgb(var(--v-theme-on-surface)); }
   &__dot { inline-size: 6px; block-size: 6px; border-radius: 50%; }
   &--today &__num { color: rgb(var(--v-theme-primary)); }
   // R2.1 : the selected day on the brand tint, its number in primary-on-tint (>= 4.5 : 1 ; the primary was 3.8 in dark)
   &--active { background: rgb(var(--v-theme-brand-tint)); }
-  &--active &__num { color: rgb(var(--v-theme-primary-on-tint)); }
+  &--active &__num, &--active &__name { color: rgb(var(--v-theme-primary-on-tint)); }
 }
 .mob-conflict { outline: 2px solid rgb(var(--v-theme-error)); outline-offset: -1px; }
 </style>
