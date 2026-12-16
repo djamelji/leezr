@@ -224,7 +224,7 @@ if (SET === 'config') {
   for (const scheme of ['light', 'dark']) {
     test(`R2.2 config ${CONFIG} ${TAG} ${scheme}`, async ({ browser }) => {
       const audits = {}
-      const widths = pick(['default', 'boxed'].includes(CONFIG) ? [2560, 1920, 1440, 1024, 390] : [1440, 1024, 390], process.env.E2E_R22_SIZES)
+      const widths = pick(['default', 'boxed'].includes(CONFIG) ? [2560, 1920, 1440, 1024, 390] : CONFIG === 'horizontal' ? [1920, 1440, 1024, 390] : [1440, 1024, 390], process.env.E2E_R22_SIZES)
       const company = await signedIn(browser, 'owner@leezr.test', { scheme })
       const platform = await signedIn(browser, 'platform', { scheme })
       const employee = await signedIn(browser, 'salarie@leezr.test', { scheme })
@@ -279,7 +279,9 @@ if (SET === 'roles') {
       // transverse actions (1440)
       r.actions = {}
       await page.keyboard.press('Escape')
-      await page.locator('[data-test="global-search-trigger"]').first().click()
+
+      // before R2.2 the Platform trigger had no data-test (an icon button labelled « Rechercher »)
+      await page.locator('[data-test="global-search-trigger"]:visible, .layout-navbar button[aria-label="Rechercher"]:visible').first().click({ timeout: 8000 }).catch(() => {})
       r.actions.search = await page.locator('.app-bar-search-dialog, [role="dialog"]').first().isVisible({ timeout: 4000 }).catch(() => false)
       await shoot(page, `${TAG}-action-${role}-search-1440-light@1x`)
       await page.keyboard.press('Escape')
@@ -288,12 +290,14 @@ if (SET === 'roles') {
       r.actions.searchShortcut = await page.locator('.app-bar-search-dialog, [role="dialog"]').first().isVisible({ timeout: 4000 }).catch(() => false)
       await page.keyboard.press('Escape')
       await page.waitForTimeout(400)
-      await page.locator('#notification-btn').click()
+      await page.locator('#notification-btn').first().click({ timeout: 8000 }).catch(() => {})
       r.actions.notifications = await page.locator('.v-overlay--active .v-card').first().isVisible({ timeout: 4000 }).catch(() => false)
       await shoot(page, `${TAG}-action-${role}-notifications-1440-light@1x`)
       await page.keyboard.press('Escape')
       await page.waitForTimeout(400)
-      await page.locator('.layout-navbar [aria-label="Menu du compte"]').last().click()
+
+      // before R2.2 the Platform avatar had no label : its avatar is the bar's last one
+      await page.locator('.layout-navbar [aria-label="Menu du compte"]').or(page.locator('.layout-navbar .v-avatar')).last().click({ timeout: 8000 }).catch(() => {})
       r.actions.account = await page.locator('.v-overlay--active .v-list').first().isVisible({ timeout: 4000 }).catch(() => false)
       r.actions.accountEntries = (await page.locator('.v-overlay--active .v-list').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
       await shoot(page, `${TAG}-action-${role}-account-1440-light@1x`)
@@ -304,7 +308,7 @@ if (SET === 'roles') {
 
       r.actions.contextSwitch = await switcher.count() ? await switcher.first().isVisible() : false
       if (r.actions.contextSwitch) {
-        await switcher.first().click()
+        await switcher.first().click({ timeout: 8000 }).catch(() => {})
         r.actions.contextList = (await page.locator('.v-overlay--active .v-list').first().innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
         await shoot(page, `${TAG}-action-${role}-context-1440-light@1x`)
         await page.keyboard.press('Escape')
@@ -318,7 +322,7 @@ if (SET === 'roles') {
 
       const more = page.locator('[data-test="shell-bottom-more"]')
       if (await more.count()) {
-        await more.click()
+        await more.click({ timeout: 8000 }).catch(() => {})
         await page.waitForTimeout(600)
         r.sheet = (await page.locator('[data-test="shell-bottom-sheet"]').innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
         r.sheetFocusInside = await page.evaluate(() => !!document.activeElement?.closest('.v-overlay'))
@@ -332,7 +336,7 @@ if (SET === 'roles') {
         // before R2.2 : the drawer behind the hamburger
         const burger = page.locator('#vertical-nav-toggle-btn')
         if (await burger.isVisible().catch(() => false)) {
-          await burger.click()
+          await burger.click({ timeout: 8000 }).catch(() => {})
           await page.waitForTimeout(600)
           await shoot(page, `${TAG}-role-${role}-390-sheet-light@1x`)
           r.sheet = (await page.locator('.layout-vertical-nav').innerText().catch(() => '')).replace(/\s+/g, ' ').trim()
