@@ -108,6 +108,33 @@ export function statusContrast(color, surface, background = surface) {
   return Math.min(...grounds.map(g => contrast(color, g)), onFill)
 }
 
+/** The contrast the primary really gets : as text / link / focus ring on the panel and the canvas, and for the
+ * content of a filled primary button (white or the ink). */
+export function primaryContrast(color, surface, background = surface) {
+  const onFill = Math.max(contrast('#FFFFFF', color), contrast('#1B1830', color))
+
+  return Math.min(contrast(color, surface), contrast(color, background), onFill)
+}
+
+/**
+ * The primary of a mode (RELEASE-FIX-01 B, ChatGPT 2026-12-16 : customisation never makes the main button, the focus
+ * or the links unreadable). The brand as chosen when it reads (Leezr's does : 5.59 : 1) ; otherwise moved only as far
+ * as needed — light deepens, dark lightens.
+ */
+export function readablePrimary(color, surface, background = surface) {
+  const chosen = color.toUpperCase()
+  if (primaryContrast(chosen, surface, background) >= STATUS_MIN)
+    return chosen
+  const towards = luminance(surface) < 0.5 ? '#FFFFFF' : '#000000'
+  for (let t = 0.02; t <= 1; t += 0.02) {
+    const c = mix(color, towards, t)
+    if (primaryContrast(c, surface, background) >= STATUS_MIN)
+      return c
+  }
+
+  return towards
+}
+
 /**
  * The status colour of a mode (RELEASE-FIX-01 B, ChatGPT reception 2026-12-16 : the accessible palette for everyone,
  * no legacy switch). The shipped hue moved only as far as needed to read on the panel, the canvas AND its own tonal
@@ -135,8 +162,8 @@ export function buildPalette(mode, brand, overrides = {}) {
   const surface = o.surface ?? base.surface
   const text = o.text ?? base.text
 
-  // light : the brand as chosen ; dark : its nuance readable as text on the dark surface
-  const primary = o.primary ?? (mode === 'dark' ? ensureContrast(b, surface, 4.5) : b)
+  // the brand as chosen when it reads as a button, a link and a focus ring ; else its nearest readable nuance
+  const primary = o.primary ?? readablePrimary(b, surface, background)
 
   // the contrasted panel (auth desk, hero bands) : the brand's ink, deeper than everything else in both modes
   const contrastPanel = o.contrast ?? (mode === 'dark' ? mix(mix(b, '#07060C', 0.9), background, 0.15) : mix(b, '#0E0D17', 0.86))

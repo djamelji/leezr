@@ -7,7 +7,8 @@ namespace App\Core\Theme;
  * contrast failures the accessible palette removed. Mirror of statusContrast() in resources/js/core/theme/palette.js :
  * a status colour is read as text, so it must reach 4.5 : 1 on the panel, the page canvas, its own tonal tint (16 %
  * over the panel) and for the content on its filled form (white or the palette's ink).
- * The brand colour is not policed here : it stays the platform's choice (its checks are shown in the settings).
+ * The primary (main button, links, focus ring) follows the same rule : an explicit override below it is refused ; the
+ * brand colour itself is never refused — the palette uses its nearest readable nuance (readablePrimary in palette.js).
  */
 final class ThemePalettePolicy
 {
@@ -38,6 +39,10 @@ final class ThemePalettePolicy
             $o = $palettes[$mode] ?? [];
             $surface = $o['surface'] ?? $base['surface'];
             $background = $o['background'] ?? $base['background'];
+            // the primary is the main button, the links and the focus ring : same rule (generated : compliant by construction)
+            if (isset($o['primary']) && ($ratio = self::primaryContrast($o['primary'], $surface, $background)) < self::STATUS_MIN) {
+                $out["{$mode}.primary"] = round($ratio, 2);
+            }
             foreach (self::STATUS_KEYS as $key) {
                 if (! isset($o[$key])) {
                     continue; // generated : compliant by construction
@@ -59,6 +64,13 @@ final class ThemePalettePolicy
         $onFill = max(self::contrast('#FFFFFF', $color), self::contrast(self::INK, $color));
 
         return min([...$grounds, $onFill]);
+    }
+
+    public static function primaryContrast(string $color, string $surface, string $background): float
+    {
+        $onFill = max(self::contrast('#FFFFFF', $color), self::contrast(self::INK, $color));
+
+        return min(self::contrast($color, $surface), self::contrast($color, $background), $onFill);
     }
 
     public static function contrast(string $a, string $b): float

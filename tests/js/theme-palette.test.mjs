@@ -7,13 +7,24 @@ test('contrast follows WCAG (black on white 21, same colour 1)', () => {
   assert.equal(contrast('#5D50E6', '#5D50E6'), 1)
 })
 
-test('light keeps the brand as chosen ; dark derives a nuance readable on the dark surface (ADR-743)', () => {
-  const light = buildPalette('light', '#7367F0')
-  const dark = buildPalette('dark', '#7367F0')
+test('the brand is kept as chosen when it reads ; otherwise its nearest readable nuance (button, link, focus — RELEASE-FIX-01 B)', async () => {
+  const { primaryContrast } = await import('../../resources/js/core/theme/palette.js')
 
-  assert.equal(light.primary, '#7367F0')
-  assert.notEqual(dark.primary, '#7367F0')
-  assert.ok(contrast(dark.primary, dark.surface) >= 4.5)
+  // Leezr's brand reads (5.59 : 1) : untouched in light
+  assert.equal(buildPalette('light', '#5D50E6').primary, '#5D50E6')
+
+  // a brand too light for a link or a button label (yellow 1.63 : 1, cyan 2.35, Vuexy violet 4.26, grey) moves minimally
+  for (const brand of ['#FFC107', '#00BAD1', '#7367F0', '#808080']) {
+    for (const mode of ['light', 'dark']) {
+      const p = buildPalette(mode, brand)
+
+      assert.ok(contrast(p.primary, p.surface) >= 4.5, `${mode} ${brand} link / focus on the panel`)
+      assert.ok(contrast(p.primary, p.background) >= 4.5, `${mode} ${brand} on the canvas`)
+      assert.ok(contrast(p['on-primary'], p.primary) >= 4.5, `${mode} ${brand} main button label`)
+      assert.ok(primaryContrast(p.primary, p.surface, p.background) < 5.2 || primaryContrast(brand, p.surface, p.background) >= 4.5, `${mode} ${brand} minimal move`)
+    }
+  }
+  assert.notEqual(buildPalette('dark', '#7367F0').primary, '#7367F0')
 })
 
 test('the contrasted panel follows the mode : deeper than the background in dark, its text readable in both', () => {

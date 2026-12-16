@@ -111,6 +111,11 @@ class Mf6ThemePalettesTest extends TestCase
         // also against a custom panel : a dark surface makes a deep green unreadable
         $api()->putJson('/api/platform/theme', $this->payload(['palettes' => ['dark' => ['success' => '#177340']]]))
             ->assertStatus(422)->assertJsonValidationErrors(['palettes.dark.success']);
+        // the primary is the main button, the links and the focus ring : an unreadable override is refused too…
+        $api()->putJson('/api/platform/theme', $this->payload(['palettes' => ['light' => ['primary' => '#FFC107']]]))
+            ->assertStatus(422)->assertJsonValidationErrors(['palettes.light.primary']);
+        // …while the brand colour itself is never refused (the palette uses its nearest readable nuance)
+        $api()->putJson('/api/platform/theme', $this->payload(['primary_color' => '#FFC107']))->assertOk();
         // a readable one is kept
         $api()->putJson('/api/platform/theme', $this->payload(['palettes' => ['light' => ['warning' => '#8F5926']]]))
             ->assertOk()->assertJsonPath('theme.palettes.light.warning', '#8F5926');
