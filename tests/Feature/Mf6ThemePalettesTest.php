@@ -71,40 +71,25 @@ class Mf6ThemePalettesTest extends TestCase
             ->assertJsonPath('theme.palettes', []);
     }
 
-    // ─── logos for light / dark backgrounds ─────
+    // ─── RELEASE-FIX-01 : the logo is the typographic wordmark only (owner directive) ─────
 
-    public function test_logos_per_background_are_uploaded_kept_by_a_theme_save_and_removable(): void
+    public function test_no_logo_can_be_uploaded_and_no_payload_carries_one(): void
     {
-        \Illuminate\Support\Facades\Storage::fake('public');
         $api = fn () => $this->actingAs($this->admin, 'platform');
+        $png = fn () => ['logo' => \Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 96)];
 
-        $light = $api()->post('/api/platform/theme/logos/light', ['logo' => \Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 96)], ['Accept' => 'application/json'])
-            ->assertOk()->json('logos');
-        $this->assertNotNull($light['light']);
-        $this->assertNull($light['dark']);
+        // the upload endpoints are gone
+        $api()->post('/api/platform/theme/logos/light', $png(), ['Accept' => 'application/json'])->assertNotFound();
+        $api()->deleteJson('/api/platform/theme/logos/dark')->assertNotFound();
 
-        // a theme save (colours) keeps the logos
-        $api()->putJson('/api/platform/theme', $this->payload())->assertOk()->assertJsonPath('theme.logos.light', $light['light']);
+        // a logo left by the withdrawn feature is neither served nor kept by the next save
+        $setting = \App\Platform\Models\PlatformSetting::instance();
+        $setting->update(['theme' => ($setting->theme ?? []) + ['logos' => ['light' => 'branding/logo-light-old.png']]]);
         \Illuminate\Support\Facades\Cache::flush();
-        $this->getJson('/api/public/theme')->assertOk()->assertJsonPath('logos.light', $light['light'])->assertJsonPath('logos.dark', null);
-
-        // replaced : the previous file goes
-        $old = \App\Platform\Models\PlatformSetting::instance()->theme['logos']['light'];
-        $api()->post('/api/platform/theme/logos/light', ['logo' => \Illuminate\Http\UploadedFile::fake()->image('other.webp', 300, 80)], ['Accept' => 'application/json'])->assertOk();
-        \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($old);
-
-        $api()->deleteJson('/api/platform/theme/logos/light')->assertOk()->assertJsonPath('logos.light', null);
-    }
-
-    public function test_a_logo_must_be_a_sharp_raster_image(): void
-    {
-        \Illuminate\Support\Facades\Storage::fake('public');
-        $api = fn () => $this->actingAs($this->admin, 'platform');
-        $post = fn ($file, $variant = 'dark') => $api()->post("/api/platform/theme/logos/$variant", ['logo' => $file], ['Accept' => 'application/json']);
-
-        $post(\Illuminate\Http\UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'))->assertStatus(422);
-        $post(\Illuminate\Http\UploadedFile::fake()->image('tiny.png', 120, 32))->assertStatus(422);
-        $post(\Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 96), 'sepia')->assertStatus(404);
+        $this->getJson('/api/public/theme')->assertOk()->assertJsonMissingPath('logos');
+        $api()->getJson('/api/platform/theme')->assertOk()->assertJsonMissingPath('theme.logos');
+        $api()->putJson('/api/platform/theme', $this->payload())->assertOk()->assertJsonMissingPath('theme.logos');
+        $this->assertArrayNotHasKey('logos', \App\Platform\Models\PlatformSetting::instance()->theme);
     }
 
     public function test_the_status_colour_scheme_is_legacy_until_chosen(): void
@@ -115,24 +100,5 @@ class Mf6ThemePalettesTest extends TestCase
         $api()->putJson('/api/platform/theme', $this->payload(['status_colors' => 'neon']))->assertStatus(422);
         \Illuminate\Support\Facades\Cache::flush();
         $this->getJson('/api/public/theme')->assertJsonPath('status_colors', 'accessible');
-    }
-
-    public function test_only_a_theme_manager_can_change_the_logos(): void
-    {
-        \Illuminate\Support\Facades\Storage::fake('public');
-        $viewer = PlatformUser::create(['first_name' => 'No', 'last_name' => 'Theme', 'email' => 'no-theme@test.com', 'password' => 'P@ssw0rd!Strong']);
-        $role = PlatformRole::create(['key' => 'r'.uniqid(), 'name' => 'Modules only']);
-        $role->permissions()->sync(\App\Platform\Models\PlatformPermission::whereIn('key', ['view_modules'])->pluck('id')->all());
-        $viewer->roles()->attach($role);
-
-        $file = fn () => ['logo' => \Illuminate\Http\UploadedFile::fake()->image('logo.png', 400, 96)];
-        $this->actingAs($viewer, 'platform')->post('/api/platform/theme/logos/light', $file(), ['Accept' => 'application/json'])->assertForbidden();
-        $this->actingAs($viewer, 'platform')->deleteJson('/api/platform/theme/logos/light')->assertForbidden();
-        $this->assertNull(\App\Platform\Models\PlatformSetting::instance()->theme['logos']['light'] ?? null);
-        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('public')->allFiles('branding'));
-
-        // nobody signed in : refused too
-        \Illuminate\Support\Facades\Auth::forgetGuards();
-        $this->post('/api/platform/theme/logos/light', $file(), ['Accept' => 'application/json'])->assertUnauthorized();
     }
 }

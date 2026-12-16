@@ -106,46 +106,37 @@ test('theme settings — light and dark colours', async ({ page }) => {
   expect(found, found.join('\n')).toHaveLength(0)
 })
 
-// the logos : one for light backgrounds, one for dark ; each screen takes the one of its real background
-test('theme logos — light and dark backgrounds, in context and on /register', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await loginPlatform(page, 'admin@leezr.com', FIXTURE_PASSWORD)
-  await page.goto('/platform/settings/theme', { waitUntil: 'networkidle' })
+// RELEASE-FIX-01 — the logo is the typographic wordmark « leezr. » only (owner directive) : never an image ; the dot is
+// the brand colour on a light background and the text colour on a dark one
+const wordmarks = page => page.locator('.brand-logo').evaluateAll(els => els.filter(e => e.getClientRects().length).map(e => ({
+  dark: e.classList.contains('brand-logo--on-dark'),
+  img: e.querySelectorAll('img').length,
+  text: e.querySelector('.brand-text')?.textContent,
+  textColor: getComputedStyle(e.querySelector('.brand-text')).color,
+  dotColor: getComputedStyle(e.querySelector('.brand-dot')).color,
+})))
 
-  // two fictitious logos drawn in the browser (dark ink for light backgrounds, white ink for dark ones)
-  const draw = ink => page.evaluate(color => {
-    const c = document.createElement('canvas')
-    c.width = 480; c.height = 120
-    const x = c.getContext('2d')
-    x.fillStyle = color; x.font = 'bold 84px sans-serif'; x.textBaseline = 'middle'
-    x.fillText('Morel', 10, 62)
-
-    return c.toDataURL('image/png').split(',')[1]
-  }, ink)
-  for (const [variant, ink] of [['light', '#1B1830'], ['dark', '#FFFFFF']]) {
-    const buffer = Buffer.from(await draw(ink), 'base64')
-    await page.locator(`[data-test="theme-logo-${variant}-file"]`).setInputFiles({ name: `morel-${variant}.png`, mimeType: 'image/png', buffer })
-    await expect(page.locator(`[data-test="theme-logo-${variant}"] img`)).toBeVisible()
-  }
-  const section = page.locator('[data-test="theme-logos"]')
-  await section.scrollIntoViewIfNeeded()
-  await expect(page.locator('[data-test="theme-logos-contexts"] img')).toHaveCount(4)
-  await section.screenshot({ path: `${OUT}/${TAG}-theme-logos.jpg`, type: 'jpeg', quality: 75 })
-  await page.waitForTimeout(600)
-  const res = await new AxeBuilder({ page }).include('[data-test="theme-logos"]').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
-  const found = res.violations.flatMap(v => v.nodes.map(n => `${v.id} ${n.target.join(' ')} ${n.failureSummary?.split('\n')[1] ?? ''}`))
-  expect(found, found.join('\n')).toHaveLength(0)
-
-  // /register : the desk (contrasted panel) wears the logo for dark backgrounds
-  const visitor = await page.context().browser().newPage({ viewport: { width: 1440, height: 900 }, locale: 'fr-FR' })
-  await visitor.goto('/register', { waitUntil: 'networkidle' })
-  await expect(visitor.locator('.lzr-dossier .brand-logo__img')).toHaveAttribute('src', /logo-dark-/)
-  await visitor.screenshot({ path: `${OUT}/${TAG}-reg-desktop-logo.jpg`, type: 'jpeg', quality: 70 })
-  await visitor.close()
-
-  // back to the Leezr wordmark (the clone keeps its defaults)
-  for (const variant of ['light', 'dark']) {
-    await page.locator(`[data-test="theme-logo-${variant}"]`).getByRole('button', { name: 'Revenir au logo par défaut' }).click()
-    await expect(page.locator(`[data-test="theme-logo-${variant}"] img`)).toHaveCount(0)
-  }
-})
+for (const scheme of ['light', 'dark']) {
+  test(`brand wordmark — ${scheme} mode, sign-in and /register`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const seen = []
+    for (const path of ['/login', '/register']) {
+      await page.goto(path, { waitUntil: 'networkidle' })
+      const marks = await wordmarks(page)
+      expect(marks.length, `${path} shows the wordmark`).toBeGreaterThan(0)
+      for (const m of marks) {
+        expect(m.img, `${path} : no image logo`).toBe(0)
+        expect(m.text).toBe('leezr')
+        if (m.dark)
+          expect(m.dotColor, `${path} : dot in the text colour on a dark background`).toBe(m.textColor)
+        else
+          expect(m.dotColor, `${path} : dot in the brand colour on a light background`).not.toBe(m.textColor)
+        seen.push(m.dark)
+      }
+      await page.screenshot({ path: `${OUT}/${TAG}-wordmark-${scheme}${path.replace('/', '-')}.jpg`, type: 'jpeg', quality: 70 })
+    }
+    if (scheme === 'dark')
+      expect(seen.every(Boolean), 'dark mode : every visible wordmark sits on a dark background').toBe(true)
+  })
+}

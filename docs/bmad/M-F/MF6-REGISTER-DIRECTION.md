@@ -100,22 +100,20 @@ night-blue and the sheet white. The existing theme engine (Platform › Paramèt
   warning 2.0:1 on white) stay below 3:1 for icons. The settings screen shows this. Darkening them would change chips
   and alerts across the whole app, a visual generalisation left to the owner.
 
-### Logo for light / dark backgrounds (owner + ChatGPT, 2026-12-15)
+### Logo — typographic wordmark only (owner directive; RELEASE-FIX-01, 2026-12-16)
 
-- Two variants in Platform › Thème › Logo: for light backgrounds and for dark backgrounds (`theme.logos`, own
-  endpoints `POST|DELETE /api/platform/theme/logos/{light|dark}`; a colour save keeps them).
-- One component (`BrandLogo`) for every place: layouts, vertical/horizontal navigation (semi-dark included), auth,
-  public pages, invoices, wall screen. It takes the variant matching the luminance of its real background (the theme
-  of its area, or the contrasted panel with `on="contrast"`) — /register's desk uses it; its local colour override is
-  gone.
-- Fallback: without the needed variant, the platform name as text in the readable colour of that background (the
-  Leezr default). « Revenir au logo par défaut » per variant.
-- Sharpness and safety: PNG / WebP only (an SVG served from our origin can carry scripts), at least 64 px high;
-  max 1 MB. The previous file is deleted on replacement.
-- Preview in context (light header, contrasted panel light, dark mode, contrasted panel dark), each with the variant
-  the rule picks and the measured contrast of the image against that background (≥ 3:1 shown as passing).
-- Recipe on the clone: two fictitious logos uploaded, contexts and /register checked (desk = dark-background logo),
-  axe 0 on the section, defaults restored.
+- The image-logo upload shipped on 2026-12-15 (`theme.logos`, `POST|DELETE /api/platform/theme/logos/{variant}`,
+  Platform › Thème › Logo) was a deviation from the owner's directive and is withdrawn: endpoints, store, settings
+  section, payload field and translations removed. A leftover `theme.logos` key is neither served nor kept by the next
+  theme save (`Mf6ThemePalettesTest::test_no_logo_can_be_uploaded_and_no_payload_carries_one`). Files possibly left in
+  `storage/app/public/branding/` are not deleted automatically (no destructive operation); they are no longer referenced.
+- One component (`BrandLogo`) for every place: layouts, navigation (semi-dark included), auth, public pages, invoices,
+  wall screen. It renders « leezr. » in text: the name in the readable colour of its real background; the dot in the
+  brand colour on a light background and in the text colour on a dark background (dark mode, semi-dark navigation,
+  contrasted panel with `on="contrast"` such as /register's desk).
+- Recipe: `tests/e2e/mf6-register-captures.spec.js` « brand wordmark » in light and dark mode on /login and /register
+  (no image, text « leezr », dot rule checked on the computed colours).
+- A more assertive drawn wordmark belongs to R2 (identity 2027), not to this fix.
 
 ### Status colours (proposal, owner's validation)
 

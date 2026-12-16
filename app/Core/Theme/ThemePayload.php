@@ -21,8 +21,6 @@ final class ThemePayload
         // MF-6 : per-mode overrides of the generated palettes ({light: {token: #hex}, dark: {…}}) — only what the
         // platform chose ; the rest is generated from the brand colour (resources/js/core/theme/palette.js)
         public readonly array $palettes = [],
-        // MF-6 : public URLs of the logo for light / dark backgrounds (null : the text wordmark)
-        public readonly array $logos = ['light' => null, 'dark' => null],
         // MF-6 : status colours — 'legacy' (shipped) or 'accessible' (proposal, owner's validation)
         public readonly string $statusColors = 'legacy',
     ) {}
@@ -93,7 +91,6 @@ final class ThemePayload
             'navbar_blur' => $this->navbarBlur,
             'content_width' => $this->contentWidth,
             'palettes' => (object) $this->palettes,
-            'logos' => $this->logos,
             'status_colors' => $this->statusColors,
         ];
     }

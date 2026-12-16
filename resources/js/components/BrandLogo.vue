@@ -1,10 +1,10 @@
 <script setup>
-// The brand mark everywhere (layouts, navigation, auth, invoices, wall screen). MF-6 : the platform's logo for light or
-// dark backgrounds, chosen from the real background where it sits (the theme of its area — semi-dark navigation
-// included — or the contrasted panel with on="contrast") ; without that variant, the text wordmark in the readable colour.
+// The brand mark everywhere (layouts, navigation, auth, invoices, wall screen). Owner directive (RELEASE-FIX-01) :
+// the logo is the typographic wordmark « leezr. » only — no uploaded image. The dot is the brand colour on a light
+// background and the text colour on a dark one, read from the real background where the mark sits (the theme of its
+// area — semi-dark navigation included — or the contrasted panel with on="contrast").
 import { useTheme } from 'vuetify'
 import { useAppName } from '@/composables/useAppName'
-import { useBrandLogos } from '@/composables/useBrandLogos'
 import { isDarkColor } from '@/core/theme/palette'
 
 const props = defineProps({
@@ -21,7 +21,6 @@ const props = defineProps({
 })
 
 const appName = useAppName()
-const logos = useBrandLogos()
 const theme = useTheme()
 
 const sizes = {
@@ -37,41 +36,23 @@ const darkBackground = computed(() => {
   return isDarkColor(colors[props.on] ?? colors.surface)
 })
 
-const src = computed(() => darkBackground.value ? logos.value.dark : logos.value.light)
 const textColor = computed(() => props.on === 'contrast' ? 'rgb(var(--v-theme-on-contrast))' : 'rgb(var(--v-theme-on-surface))')
+const dotColor = computed(() => darkBackground.value ? textColor.value : 'rgb(var(--v-theme-primary))')
 </script>
 
 <template>
   <span
     class="brand-logo d-inline-flex align-center"
+    :class="darkBackground ? 'brand-logo--on-dark' : 'brand-logo--on-light'"
     :style="{ fontSize: sizes[size], fontWeight: 700, lineHeight: 1 }"
   >
-    <img
-      v-if="src"
-      :src="src"
-      :alt="appName"
-      class="brand-logo__img"
-    >
-    <template v-else>
-      <span
-        class="brand-text"
-        :style="{ color: textColor }"
-      >{{ appName.toLowerCase() }}</span>
-      <span
-        class="brand-dot"
-        :style="{ color: 'rgb(var(--v-theme-primary))', fontWeight: 700 }"
-      >.</span>
-    </template>
+    <span
+      class="brand-text"
+      :style="{ color: textColor }"
+    >{{ appName.toLowerCase() }}</span>
+    <span
+      class="brand-dot"
+      :style="{ color: dotColor, fontWeight: 700 }"
+    >.</span>
   </span>
 </template>
-
-<style scoped>
-/* the image takes the wordmark's height (1em of the requested size) : every place that sizes the logo keeps working */
-.brand-logo__img {
-  display: block;
-  block-size: 1em;
-  inline-size: auto;
-  max-inline-size: 8em;
-  object-fit: contain;
-}
-</style>

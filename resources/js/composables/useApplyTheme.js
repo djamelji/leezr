@@ -3,7 +3,6 @@ import { useConfigStore } from '@core/stores/config'
 import { cookieRef, namespaceConfig, useLayoutConfigStore } from '@layouts/stores/config'
 import { vuetifyInstance } from '@/plugins/vuetify'
 import { buildPalette } from '@/core/theme/palette'
-import { setBrandLogos } from '@/composables/useBrandLogos'
 
 /**
  * Apply a platform-governed UI theme to the frontend.
@@ -65,9 +64,6 @@ export function applyTheme(payload, userThemePreference = null) {
     layoutStore.appContentWidth = payload.content_width
   }
 
-  // MF-6 — the logos for light / dark backgrounds
-  if (payload.logos)
-    setBrandLogos(payload.logos)
 
   // MF-6 — light and dark palettes, each generated from the brand colour and the platform's per-mode overrides
   // (Platform › Paramètres › Thème). Before : the brand colour was written as-is into BOTH modes, so the dark primary

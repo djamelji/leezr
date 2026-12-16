@@ -4852,26 +4852,6 @@
         "fail": "Insufficient contrast (minimum {min}:1)",
         "accessibleStatus": "Accessible status colours (proposal)",
         "accessibleStatusHint": "Success, information, warning and error adjusted just enough to stay readable as text and icons, in each mode. Badges, alerts and buttons across the application follow."
-      },
-      "logos": {
-        "title": "Logo",
-        "lead": "One logo for light backgrounds, one for dark backgrounds: each screen takes the one that fits its actual background (header, navigation, contrasted panel, dark mode). Without a logo, the platform name is shown as text.",
-        "light": "Logo for light backgrounds",
-        "dark": "Logo for dark backgrounds",
-        "custom": "Custom logo",
-        "default": "Default: the name as text",
-        "upload": "Choose a file",
-        "replace": "Replace",
-        "backToDefault": "Back to the default logo",
-        "saved": "Logo saved.",
-        "format": "PNG or WebP with a transparent background, at least 64 px high to stay sharp on high-density screens.",
-        "inContext": "In the interface",
-        "contexts": {
-          "header": "Light header",
-          "panel": "Contrasted panel (light)",
-          "darkHeader": "Dark mode",
-          "darkPanel": "Contrasted panel (dark)"
-        }
       }
     },
     "maintenance": {

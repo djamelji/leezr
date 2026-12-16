@@ -52,8 +52,8 @@ class ThemeController
         // Transaction: read singleton + update
         $theme = DB::transaction(function () use ($validated) {
             $setting = PlatformSetting::instance();
-            // MF-6 : the logos have their own endpoints — a theme save keeps them
-            $setting->update(['theme' => $validated + array_filter(['logos' => $setting->theme['logos'] ?? null])]);
+            // RELEASE-FIX-01 : the logo is the typographic wordmark only — a save no longer carries uploaded logos
+            $setting->update(['theme' => $validated]);
 
             return $setting->fresh()->theme;
         });
