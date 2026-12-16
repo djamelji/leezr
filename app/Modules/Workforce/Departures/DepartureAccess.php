@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  */
 final class DepartureAccess
 {
-    /** GET only — the person's own documents, payslips, signed acts, profile, notifications and the shell (nav). */
+    /** GET only, matched by whole path segment — the person's own documents, payslips, signed acts, profile, notifications and the shell (nav). */
     private const PERSONAL_PREFIXES = [
         'api/nav', 'api/notifications', 'api/profile', 'api/2fa/status',
         'api/workforce/me/documents', 'api/workforce/me/generated-documents/', 'api/workforce/signature/me',
@@ -46,8 +46,11 @@ final class DepartureAccess
         if (in_array($path, self::PERSONAL_EXACT, true)) {
             return true;
         }
+        // EMP-FIX-01 (round 4, L1) — a prefix is a path segment : the path itself or below it ('…/work-incidents/12'),
+        // never a sibling sharing its first letters ('…/work-incidents-export')
         foreach (self::PERSONAL_PREFIXES as $p) {
-            if ($path === rtrim($p, '/') || str_starts_with($path, rtrim($p, '/').'/') || str_starts_with($path, $p)) {
+            $p = rtrim($p, '/');
+            if ($path === $p || str_starts_with($path, $p.'/')) {
                 return true;
             }
         }

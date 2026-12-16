@@ -9,6 +9,7 @@ import { $api } from '@/utils/api'
 import { openApiFile } from '@/utils/pdf'
 import { useAppToast } from '@/composables/useAppToast'
 import { formatDate } from '@/utils/datetime'
+import { useAuthStore } from '@/core/stores/auth'
 
 // EMP-FIX-01 (Option A) — `emptyState` : a section of its own (former employee's « Mes documents ») says when there is nothing
 const props = defineProps({ emptyState: { type: Boolean, default: false } })
@@ -37,9 +38,25 @@ const readOnly = ref(false)
 // EMP-FIX-01 (B1) — a failed load is never shown as « nothing communicated » : a neutral state, retry offered
 const failed = ref(false)
 
+// EMP-FIX-01 (round 4, L4) — these lists belong to ONE company. A switch made in another tab (broadcast, no reload) :
+// the layout's AppShellGate unmounts the page while the context reboots and remounts it afterwards (a fresh load) ; on top
+// of that, the lists are cleared as soon as the current company changes and an answer that arrives for the company left
+// (or for an older request) is dropped — company A's incidents are never shown under company B.
+const auth = useAuthStore()
+let generation = 0
+
+function clear() {
+  incidents.value = []; facts.value = []; convocations.value = []; sanctions.value = []
+  readOnly.value = false; failed.value = false; loaded.value = false; open.value = false; current.value = null
+}
+
 async function load() {
+  const gen = ++generation
+  const company = String(auth.currentCompanyId ?? '')
+  const stale = () => gen !== generation || company !== String(auth.currentCompanyId ?? '')
   try {
     const r = await $api('/workforce/me/work-incidents')
+    if (stale()) return
 
     incidents.value = r.incidents || []
     facts.value = r.facts || []
@@ -47,11 +64,19 @@ async function load() {
     sanctions.value = r.sanctions || []
     readOnly.value = !!r.read_only
     failed.value = false
+    loaded.value = true
   }
-  catch { incidents.value = []; facts.value = []; convocations.value = []; sanctions.value = []; failed.value = true }
-  finally { loaded.value = true }
+  catch {
+    if (stale()) return
+    incidents.value = []; facts.value = []; convocations.value = []; sanctions.value = []; loaded.value = true; failed.value = true }
 }
 onMounted(load)
+watch(() => auth.currentCompanyId, (now, before) => {
+  if (String(now ?? '') === String(before ?? '')) return
+  generation++
+  clear()
+  if (now) load()
+})
 
 const mine = i => (i.events || []).filter(e => e.event === 'observation')
 function observe(i) { current.value = i; mode.value = 'observe'; form.value = { text: '', files: [] }; errors.value = {}; open.value = true }
