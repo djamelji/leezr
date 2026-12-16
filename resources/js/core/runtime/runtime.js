@@ -507,6 +507,12 @@ export const useRuntimeStore = defineStore('runtime', {
 
     /** Invalidate cache + background-refetch nav and auth companies. */
     _refreshNavAndAuth() {
+      // EMP-FIX-01 (round 3) — a departed person : only his personal space (no company topic, no company feed)
+      if (resolveStore('auth').isDepartedPersonal) {
+        refreshTenantScoped()
+
+        return
+      }
       cacheRemove('features:nav')
       cacheRemove('auth:companies')
 
@@ -612,6 +618,9 @@ export const useRuntimeStore = defineStore('runtime', {
 
       if (!companyId) return
       if (authStore.isCompanySuspended) return // ADR-847 : the stream is refused to a suspended company
+      // EMP-FIX-01 (round 3) : a departed person gets no live config and no stream (refused : personal surface only) ;
+      // the polling below refreshes only his personal space
+      if (authStore.isDepartedPersonal) return
 
       // ADR-868 — living core (domain events, sequence, resync): one client per company session, alongside the
       // historical SSE invalidation stream (kept for cache invalidations until migrated).

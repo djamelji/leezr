@@ -6,6 +6,7 @@ import { safeRedirect } from '@/utils/safeRedirect'
 import { sameBuild } from '@/utils/versionCheck'
 
 let suspendedNoticeShown = false // ADR-847 : one suspension notice per page load
+let departureEndedShown = false // EMP-FIX-01 : one « access ended » notice per page load
 
 function getCurrentCompanyId() {
   return useCookie('currentCompanyId').value
@@ -146,6 +147,19 @@ export const $api = ofetch.create({
               window.location.assign(auth.hasPermission('billing.manage') ? '/company/billing/closure' : '/company/support')
           })
           .catch(() => {})
+
+        return
+      }
+      // EMP-FIX-01 (round 3) — a departed person's shell never calls outside his personal surface ; a refusal left there
+      // is handled silently (no raw toast). The end of his access is said once, in his language, and the shell reloads.
+      if (response._data?.reason === 'departure_personal_only')
+        return
+      if (response._data?.reason === 'departure') {
+        if (!departureEndedShown) {
+          departureEndedShown = true
+          toast(getI18n().global.t('departure.accessEnded'), 'warning')
+          import('@/core/runtime/cache').then(({ cacheRemove }) => cacheRemove('auth:companies')).catch(() => {})
+        }
 
         return
       }

@@ -72,8 +72,8 @@ class SetCompanyContext
             app(\App\Modules\Workforce\Departures\DepartureService::class)->applyDue((int) $company->id);
             if ($departure === 'ended' || ! \App\Modules\Workforce\Departures\DepartureAccess::personalRequest($request)) {
                 return response()->json([
-                    'message' => $departure === 'ended' ? 'Your access to this company has ended with your departure.'
-                        : 'Since your departure, only your personal documents remain available.',
+                    // EMP-FIX-01 (round 3) — in the person's language (was a raw English sentence)
+                'message' => $departure === 'ended' ? __('departures.access_ended') : __('departures.personal_only'),
                     'code' => 'membership_suspended',
                     'reason' => $departure === 'ended' ? 'departure' : 'departure_personal_only',
                 ], 403);

@@ -18,6 +18,17 @@ const suspended = () => {
   catch { return false }
 }
 
+// EMP-FIX-01 (round 3) — a departed person (access kept) : the menu is limited to his personal space
+export const DEPARTED_ROUTES = ['company-my-space', 'account-settings', 'notifications', 'company403']
+const departedOpen = item => typeof item?.to?.name === 'string' && DEPARTED_ROUTES.some(n => item.to.name === n || item.to.name.startsWith(`${n}-`))
+
+const departed = () => {
+  try { return useAuthStore().isDepartedPersonal }
+  catch { return false }
+}
+
+const personalOnly = groups => groups.map(g => ({ ...g, items: (g.items || []).filter(departedOpen) })).filter(g => g.items.length)
+
 export const useNavStore = defineStore('nav', {
   state: () => ({
     _platformGroups: [],
@@ -33,17 +44,17 @@ export const useNavStore = defineStore('nav', {
 
   getters: {
     platformGroups: state => state._platformGroups,
-    companyGroups: state => (suspended() ? SUSPENDED_GROUPS : state._companyGroups),
+    companyGroups: state => (suspended() ? SUSPENDED_GROUPS : departed() ? personalOnly(state._companyGroups) : state._companyGroups),
     platformWidgets: state => state._platformWidgets,
-    companyWidgets: state => (suspended() ? [] : state._companyWidgets),
+    companyWidgets: state => (suspended() || departed() ? [] : state._companyWidgets),
     platformFooterLinks: state => state._platformFooterLinks,
-    companyFooterLinks: state => (suspended() ? [] : state._companyFooterLinks),
+    companyFooterLinks: state => (suspended() || departed() ? [] : state._companyFooterLinks),
 
     /** ADR-775 — contextual actions the user may perform (server-filtered : module + RBAC). */
-    companyActions: state => (suspended() ? [] : state._companyActions),
+    companyActions: state => (suspended() || departed() ? [] : state._companyActions),
 
     /** ADR-775 — personal entries shown in the avatar menu (groups placed in 'menu'). */
-    companyPersonalMenu: state => (suspended() ? [] : state._companyGroups).filter(g => g.placement === 'menu').flatMap(g => g.items),
+    companyPersonalMenu: state => (suspended() ? [] : departed() ? personalOnly(state._companyGroups) : state._companyGroups).filter(g => g.placement === 'menu').flatMap(g => g.items),
     platformLoaded: state => state._platformLoaded,
     companyLoaded: state => state._companyLoaded || suspended(), // ADR-847 : the suspended menu is local
 

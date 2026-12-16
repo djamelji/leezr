@@ -63,6 +63,14 @@ export class Job {
       return
     }
 
+    // EMP-FIX-01 (round 3) : resources the server refuses to a departed person (personal surface only) are not requested
+    if (this.resource.skipWhenDeparted && deps.resolveStore('auth').isDepartedPersonal) {
+      this.status = 'done'
+      deps.journal.log('job:skip-departed', { key: this.key })
+
+      return
+    }
+
     this.status = 'running'
     this.error = null
     const start = Date.now()

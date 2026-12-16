@@ -13417,6 +13417,9 @@
     "expired": "The invitation from {company} has expired. Ask the company to send it again.",
     "validUntil": " Valid until {date}."
   },
+  "departure": {
+    "accessEnded": "Your access to this company has ended with your departure."
+  },
   "mySpace": {
     "sections": {
       "today": "Today",

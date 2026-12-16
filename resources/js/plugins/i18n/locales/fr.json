@@ -13421,6 +13421,9 @@
     "expired": "L'invitation de {company} a expiré. Demandez à l'entreprise de vous la renvoyer.",
     "validUntil": " Valable jusqu'au {date}."
   },
+  "departure": {
+    "accessEnded": "Votre accès à cette entreprise a pris fin avec votre départ."
+  },
   "mySpace": {
     "sections": {
       "today": "Aujourd'hui",

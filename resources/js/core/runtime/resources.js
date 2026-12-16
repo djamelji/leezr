@@ -15,6 +15,7 @@
  * @property {boolean}  critical    - If true, failure → error phase
  * @property {boolean}  [cacheable] - If false, never cache (default true)
  * @property {boolean}  [skipWhenSuspended] - ADR-847 : not requested while the current company is suspended
+ * @property {boolean}  [skipWhenDeparted] - EMP-FIX-01 : not requested by a departed person (personal surface only)
  */
 
 /** @type {ResourceDef[]} */
@@ -51,6 +52,7 @@ export const companyResources = [
     critical: false, // Non-blocking — app works with default jobdomain
     permission: 'jobdomain.view', // ADR-418: scheduler skips if user lacks permission
     skipWhenSuspended: true, // ADR-847
+    skipWhenDeparted: true, // EMP-FIX-01 : refused to a departed person
   },
   {
     key: 'features:modules',
@@ -62,6 +64,7 @@ export const companyResources = [
     dependsOn: ['auth:companies'], // Needs X-Company-Id header set
     critical: false, // Nav falls back to static items
     skipWhenSuspended: true, // ADR-847 : the module gate is bypassed for the routes open while suspended
+    skipWhenDeparted: true, // EMP-FIX-01 : refused to a departed person ; his routes (« Mon espace ») carry no module gate
   },
   {
     key: 'features:nav',

@@ -2,6 +2,9 @@
 
 // ADR-940 — dated departure and rehire
 return [
+    // EMP-FIX-01 (round 3) — the departure refusals of SetCompanyContext, in the person's language
+    'access_ended' => 'Your access to this company has ended with your departure.',
+    'personal_only' => 'Since your departure, only your personal documents and information remain available.',
     'already_left' => 'This person has already left the company: use « Rehire ».',
     'recruit_not_started' => 'This recruit has not started yet: abandon the hiring instead.',
     'already_scheduled' => 'A departure is already planned: change or cancel it.',

@@ -184,22 +184,32 @@ test('live — the owner switches the module in another session : the employee\'
   }
 })
 
-test('Option A — a former employee consults his incidents read-only, no action offered', async ({ page }) => {
+test('Option A — a former employee consults his incidents read-only : zero refusal, no raw toast, personal shell only', async ({ page }) => {
+  test.setTimeout(4 * 60 * 1000)
   expect(incidents('on', true)).toBe('on')
+
+  // EVERY response of the session, from the login on (round 3 : no tolerance), and every call to the company shell
+  const refused = []
+  const shellCalls = []
+  const toasts = []
+
+  page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400) refused.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`) })
+  page.on('request', r => { if (/\/api\/(?:modules|live\/config|realtime\/stream|company\/jobdomain)(?:\/|\?|$)/.test(r.url())) shellCalls.push(new URL(r.url()).pathname) })
+  await page.exposeFunction('__lzrToast', t => toasts.push(t))
+  await page.addInitScript(() => {
+    new MutationObserver(() => document.querySelectorAll('.v-snackbar--active .v-snackbar__content').forEach(n => window.__lzrToast?.(n.textContent.trim())))
+      .observe(document, { childList: true, subtree: true })
+  })
+
   await loginCompany(page, FORMER)
-
-  const space = await api(page, '/api/profile/space')
-
-  expect(space.body.capabilities.work_incidents).toBe(false)
-  expect(space.body.capabilities.work_incidents_readonly).toBe(true)
 
   // the departure mechanism really applied it : terminated, personal read-only access (not a status flipped by hand)
   expect(recipeEval(`$e = App\\Core\\Workforce\\Employee::withoutGlobalScopes()->findOrFail(${Number(REF.employee[FORMER])});
 echo $e->status.':'.App\\Modules\\Workforce\\Departures\\DepartureAccess::state((int) $e->company_id, (int) $e->user_id);`)).toBe('terminated:personal')
 
-  const refused = []
-
-  page.on('response', r => { if (r.url().includes('/api/') && r.status() === 403) refused.push(new URL(r.url()).pathname) })
+  // any company screen leads to « Mon espace » ; the menu offers only the personal space
+  await page.goto('/home', { waitUntil: 'networkidle' })
+  await expect(page).toHaveURL(/\/company\/my-space\//)
   await page.goto('/company/my-space/work-incidents', { waitUntil: 'networkidle' })
 
   const section = page.locator('[data-test="me-work-incidents"]')
@@ -213,14 +223,22 @@ echo $e->status.':'.App\\Modules\\Workforce\\Departures\\DepartureAccess::state(
   await expect(section).not.toContainText('Témoin interne')
   await expect(page.locator('[data-test^="me-wi-observe-"]')).toHaveCount(0)
   await expect(page.locator('[data-test^="me-fact-contest-"]')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Temps & pointages' })).toHaveCount(0)
+
+  const space = await api(page, '/api/profile/space')
+
+  expect(space.body.capabilities.work_incidents).toBe(false)
+  expect(space.body.capabilities.work_incidents_readonly).toBe(true)
   await capture(page, 'former-read-only')
 
-  // his personal surface answers ; the app shell's own calls (/api/modules, /api/live/config, /api/realtime/stream) are
-  // refused to ANY departed person (ADR-940.1 personal surface) — pre-existing, outside this lot : recorded, not hidden
-  expect(refused.filter(p => p.startsWith('/api/workforce/me') || p.startsWith('/api/profile'))).toEqual([])
-  test.info().annotations.push({ type: 'departed-shell-403', description: [...new Set(refused)].join(' ') })
+  // one polling period (30 s) : still nothing outside his personal surface
+  await page.waitForTimeout(35_000)
+  expect(shellCalls, 'no modules / live config / realtime stream / job domain call').toEqual([])
+  expect(refused, 'zero refusal in the whole session').toEqual([])
+  expect(toasts.filter(t => /departure|personal documents|Unauthorized/i.test(t)), 'no raw / English refusal toast').toEqual([])
+  expect(toasts, 'no toast at all').toEqual([])
 
-  // the server refuses the action anyway
+  // the server refuses the action anyway (asked on purpose, after the traffic check)
   const id = (await api(page, '/api/workforce/me/work-incidents')).body.incidents[0].id
   const write = await api(page, `/api/workforce/me/work-incidents/${id}/observations`, 'POST', { text: 'x' })
 

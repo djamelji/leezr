@@ -4,6 +4,7 @@ import { bootMachine } from '@/core/runtime/bootMachine'
 import { useAuthStore } from '@/core/stores/auth'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { useModuleStore } from '@/core/stores/module'
+import { DEPARTED_ROUTES } from '@/core/stores/nav'
 import { useWorldStore } from '@/core/stores/world'
 import { refusalFor, takeRestored } from '@/utils/postLoginLanding'
 import { codeFromRoute, rememberPairingCode, safeFrom } from '@/modules/platform-admin/devices/pairingLink'
@@ -148,6 +149,14 @@ export const setupGuards = router => {
         return auth.hasPermission('billing.manage') ? { name: 'company-billing-tab', params: { tab: 'closure' } } : { name: 'company-support' }
     }
 
+    // EMP-FIX-01 (round 3) — a departed person (access kept, ADR-940.1) : the server serves only his personal read-only
+    // surface ; every other screen leads to « Mon espace » (no request to a refused feature, no raw 403)
+    if (auth.isDepartedPersonal) {
+      const open = typeof to.name === 'string' && DEPARTED_ROUTES.some(n => to.name === n || to.name.startsWith(`${n}-`))
+      if (!open)
+        return { name: 'company-my-space-tab', params: { tab: 'documents' } }
+    }
+
     // Surface guard — structure routes require tenant hydration + management level
     if (to.meta.surface === 'structure') {
       if (!auth.currentCompany) {
@@ -161,7 +170,7 @@ export const setupGuards = router => {
 
     // Module guard — boot is already complete, modules are hydrated (not while suspended : modules are not loaded,
     // and the routes still open there — billing, support — belong to core modules)
-    if (to.meta.module && !auth.isCompanySuspended) {
+    if (to.meta.module && !auth.isCompanySuspended && !auth.isDepartedPersonal) {
       const moduleStore = useModuleStore()
 
       // ADR-839 (Leezr 4.2 M3, UXC-02) — never a silent redirect : an explicit page says whether the module is

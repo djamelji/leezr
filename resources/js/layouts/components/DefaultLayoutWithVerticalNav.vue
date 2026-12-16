@@ -96,7 +96,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
         <!-- ADR-935 : global search (rights read by the server ; not while the company is suspended) -->
         <CompanySearchBar
-          v-if="navStore.companyLoaded && !authStore.isCompanySuspended"
+          v-if="navStore.companyLoaded && !authStore.isCompanySuspended && !authStore.isDepartedPersonal"
           class="ms-lg-n3"
         />
 

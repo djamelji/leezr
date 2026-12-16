@@ -30,7 +30,7 @@ const authStore = useAuthStoreForSearch() // ADR-935
         <BrandLogo size="md" />
       </RouterLink>
       <CompanySearchBar
-        v-if="!authStore.isCompanySuspended"
+        v-if="!authStore.isCompanySuspended && !authStore.isDepartedPersonal"
         class="ms-4"
       />
       <VSpacer />

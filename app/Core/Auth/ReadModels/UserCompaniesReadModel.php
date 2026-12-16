@@ -39,6 +39,9 @@ class UserCompaniesReadModel
                 'suspended' => $membership->company->status === 'suspended',
                 // P4-a (D-P4-2) — the recovery window after the end of the contract is over : same restricted shell, its own words
                 'contract_closed' => \App\Core\Billing\Closure\ContractClosureService::phase($membership->company) === \App\Core\Billing\Closure\ContractClosure::CLOSED,
+                // EMP-FIX-01 (round 3) — a departed person whose access is kept (ADR-940.1) : the server serves only the personal
+                // read-only surface ; the SPA then calls nothing else (no modules, no live config, no realtime stream)
+                'departed' => \App\Modules\Workforce\Departures\DepartureAccess::state((int) $membership->company_id, (int) $membership->user_id) === 'personal',
                 'role' => $membership->role,
                 'is_administrative' => $isAdministrative,
                 'plan_key' => CompanyEntitlements::planKey($membership->company),

@@ -151,11 +151,14 @@ class EmpFix01FormerEmployeeReadOnlyTest extends TestCase
             'prepared_letter_id' => DisciplineCaseDocument::where('kind', 'prepared_letter')->sole()->id, 'interview_on' => '2026-12-22'])->assertOk();
         $incident = $this->mine()->assertOk()->json('incidents.0.id');
         $fact = DisciplineFact::where('employee_id', $this->sal->id)->value('id');
+        $departed = fn () => collect($this->actingAs($this->salU)->getJson('/api/my-companies')->assertOk()->json('companies'))->firstWhere('id', $this->co->id)['departed'] ?? null;
+        $this->assertFalse($departed(), 'in post : the full shell');
 
         $this->actingAs($this->owner)->withHeaders(['X-Company-Id' => $this->co->id])->postJson("/api/workforce/employees/{$this->sal->id}/departure",
             ['termination_date' => '2026-12-31', 'end_kind' => 'other', 'reason' => 'Départ volontaire', 'access_policy' => 'keep_until', 'access_until' => '2027-01-15'])->assertOk();
 
         Carbon::setTestNow('2027-01-10 10:00:00'); // after the exit, access kept
+        $this->assertTrue($departed(), 'round 3 : the shell knows it serves only the personal surface');
         $space = $this->space();
         $this->assertFalse($space['work_incidents']);
         $this->assertTrue($space['work_incidents_readonly']);
@@ -170,10 +173,15 @@ class EmpFix01FormerEmployeeReadOnlyTest extends TestCase
         $this->api($this->salU)->postJson("/api/workforce/me/discipline-facts/{$fact}/contest", ['reason' => 'x'])->assertForbidden();
         $this->assertSame(0, \App\Modules\Workforce\Discipline\WorkIncidentEvent::where('incident_id', $incident)->where('event', 'observation')->count());
         // never the former operational surface
-        $this->api($this->salU)->getJson('/api/workforce/me/shifts')->assertForbidden()->assertJsonPath('reason', 'departure_personal_only');
+        $refused = $this->api($this->salU)->getJson('/api/workforce/me/shifts')->assertForbidden()->assertJsonPath('reason', 'departure_personal_only');
+        $this->assertSame(__('departures.personal_only'), $refused->json('message'), 'in the person\'s language');
+        // the shell calls these only for a person in post : refused here (never widened)
+        foreach (['/api/modules', '/api/live/config'] as $shell) {
+            $this->api($this->salU)->getJson($shell)->assertForbidden()->assertJsonPath('reason', 'departure_personal_only');
+        }
 
         Carbon::setTestNow('2027-01-16 10:00:00'); // access ended
-        $this->mine()->assertForbidden()->assertJsonPath('reason', 'departure');
+        $this->assertSame(__('departures.access_ended'), $this->mine()->assertForbidden()->assertJsonPath('reason', 'departure')->json('message'));
         $this->api($this->salU)->get("/api/workforce/me/discipline-convocations/{$case}/letter")->assertForbidden();
         $this->api($this->salU)->getJson('/api/profile/space')->assertForbidden();
     }
