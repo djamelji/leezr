@@ -52,6 +52,7 @@ class WorkforceContractModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce', 'workforce_documents'],
             iconRef: 'tabler-file-text',
             // ADR-805 — un contrat se génère depuis un modèle PUBLIÉ (géré dans Documents → Modèles).

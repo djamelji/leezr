@@ -38,6 +38,7 @@ return [
         'quote_changed' => 'The amount has changed since your quote: check the new amount and accept it again.',
         'immediate_settlement_not_needed' => 'No immediate settlement is needed: the activation can be done directly.',
         'immediate_settlement_unavailable' => 'Immediate card settlement is not available right now.',
+        'not_commercialisable' => 'This feature is not offered for purchase at the moment: no payment is requested.',
         'provider_unavailable' => 'The payment service is not responding: try again in a moment. Nothing was charged.',
         'wallet_insufficient' => 'Your prepaid credit no longer covers this amount: nothing was activated or charged.',
         'activation_pending' => 'Your payment is recorded; the activation is being completed.',
@@ -48,7 +49,7 @@ return [
         'billing_identity_required' => 'First complete the company\'s billing identity.',
     ],
     // ADR-964.1 — a paid plan without trial : the billing identity is required at signup
-    'registration_identity_required' => "Required to invoice your subscription, paid today.",
+    'registration_identity_required' => 'Required to invoice your subscription, paid today.',
     // ADR-964.4 — automatic reminders
     'reminders' => [
         'greeting' => 'Hello :name,',

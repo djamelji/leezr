@@ -33,10 +33,12 @@ use Tests\TestCase;
  */
 class BillingLotJTest extends TestCase
 {
-    use RefreshDatabase, GivesFinancialBasis;
+    use GivesFinancialBasis, RefreshDatabase;
 
     private Company $company;
+
     private User $owner;
+
     private Subscription $subscription;
 
     protected function setUp(): void
@@ -97,13 +99,15 @@ class BillingLotJTest extends TestCase
 
     public function test_module_quote_includes_tax_info(): void
     {
+        // COM-FIX-01 (CF2) : a « preview » module (Tracking / Fleet) is no longer quoted — the quote mechanics are proved on
+        // sellable add-ons (Leave / Planning, requiring Workforce), same assertions
         $policy = PlatformBillingPolicy::instance();
         $policy->update([
             'tax_mode' => 'exclusive',
             'default_tax_rate_bps' => 2000, // 20%
         ]);
 
-        PlatformModule::where('key', 'logistics_tracking')
+        PlatformModule::where('key', 'workforce_leave')
             ->update([
                 'addon_pricing' => [
                     'pricing_model' => 'flat',
@@ -112,7 +116,7 @@ class BillingLotJTest extends TestCase
             ]);
 
         $response = $this->actAs()
-            ->getJson('/api/modules/quote?keys[]=logistics_tracking');
+            ->getJson('/api/modules/quote?keys[]=workforce_leave');
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -368,7 +372,9 @@ class BillingLotJTest extends TestCase
 
     public function test_quote_returns_already_invoiced_flag(): void
     {
-        PlatformModule::where('key', 'logistics_tracking')
+        // COM-FIX-01 (CF2) : a « preview » module (Tracking / Fleet) is no longer quoted — the quote mechanics are proved on
+        // sellable add-ons (Leave / Planning, requiring Workforce), same assertions
+        PlatformModule::where('key', 'workforce_leave')
             ->update([
                 'addon_pricing' => [
                     'pricing_model' => 'flat',
@@ -378,11 +384,11 @@ class BillingLotJTest extends TestCase
 
         // Create invoice for current period
         $invoice = InvoiceIssuer::createDraft($this->company, $this->subscription->id, now()->subDays(5)->toDateString(), now()->addDays(25)->toDateString());
-        InvoiceIssuer::addLine($invoice, 'addon', 'Tracking', 2900, 1, moduleKey: 'logistics_tracking');
+        InvoiceIssuer::addLine($invoice, 'addon', 'Leave', 2900, 1, moduleKey: 'workforce_leave');
         InvoiceIssuer::finalize($invoice);
 
         $response = $this->actAs()
-            ->getJson('/api/modules/quote?keys[]=logistics_tracking');
+            ->getJson('/api/modules/quote?keys[]=workforce_leave');
 
         $response->assertOk()
             ->assertJson([
@@ -427,7 +433,7 @@ class BillingLotJTest extends TestCase
 
         $response = $this->actAs()
             ->postJson('/api/billing/plan-change', [
-                'idempotency_key' => 'test-default-interval-' . uniqid(),
+                'idempotency_key' => 'test-default-interval-'.uniqid(),
                 'to_plan_key' => 'business',
             ]);
 

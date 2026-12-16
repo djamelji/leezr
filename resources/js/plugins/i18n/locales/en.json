@@ -15419,7 +15419,8 @@
       "preview": "In preparation",
       "internal": "Internal",
       "demo": "Demo",
-      "deprecated": "Retired"
+      "deprecated": "Retired",
+      "unqualified": "Not qualified (not sellable)"
     },
     "empty": "No module matches."
   },

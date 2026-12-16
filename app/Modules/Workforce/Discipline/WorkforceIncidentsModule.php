@@ -39,6 +39,7 @@ class WorkforceIncidentsModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce'],
             dataExtract: [\App\Modules\Workforce\Discipline\Extract\IncidentsExtract::class], // P1b-7c — Data Extract Engine (ADR-966.13)
         );

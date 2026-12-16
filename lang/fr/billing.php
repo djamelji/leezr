@@ -38,6 +38,7 @@ return [
         'quote_changed' => 'Le montant a changé depuis votre devis : vérifiez le nouveau montant et acceptez-le à nouveau.',
         'immediate_settlement_not_needed' => 'Ce règlement immédiat n\'est pas nécessaire : l\'activation peut se faire directement.',
         'immediate_settlement_unavailable' => 'Le règlement immédiat par carte n\'est pas disponible pour le moment.',
+        'not_commercialisable' => 'Cette fonctionnalité n\'est pas proposée à l\'achat pour le moment : aucun paiement n\'est demandé.',
         'provider_unavailable' => 'Le service de paiement ne répond pas : réessayez dans quelques instants. Rien n\'a été prélevé.',
         'wallet_insufficient' => 'Votre crédit prépayé ne couvre plus ce montant : rien n\'a été activé ni prélevé.',
         'activation_pending' => 'Votre paiement est enregistré ; l\'activation est en cours de finalisation.',

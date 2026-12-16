@@ -6,6 +6,7 @@ use App\Core\Billing\CompanyAddonSubscription;
 use App\Core\Billing\Invoice;
 use App\Core\Billing\PlatformBillingPolicy;
 use App\Core\Billing\TaxResolver;
+use App\Core\Modules\ModuleCommercialPolicy;
 use App\Core\Modules\Pricing\ModuleQuoteCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,13 @@ class ModuleQuoteController
             'keys.*' => ['required', 'string'],
             'effective_at' => ['nullable', 'date'], // MF-3A : the terms of an activation on a chosen date
         ]);
+
+        // COM-FIX-01 (CF2) — a module that cannot be sold gets no quote (no price, no consent hash) : refused as such
+        foreach ($validated['keys'] as $key) {
+            if (ModuleCommercialPolicy::activationRefusal($company, $key) !== null) {
+                return response()->json(['message' => __('modules.activation.not_commercialisable', ['module' => \App\Core\Modules\ModuleActivationEngine::label($key)]), 'reason' => 'not_commercialisable'], 422);
+            }
+        }
 
         try {
             $quote = ModuleQuoteCalculator::quoteForCompany($company, $validated['keys']);

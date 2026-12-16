@@ -1,0 +1,285 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Company\RBAC\CompanyPermission;
+use App\Company\RBAC\CompanyRole;
+use App\Core\Billing\CompanyAddonSubscription;
+use App\Core\Jobdomains\Jobdomain;
+use App\Core\Markets\Market;
+use App\Core\Models\Company;
+use App\Core\Models\User;
+use App\Core\Modules\Capabilities;
+use App\Core\Modules\CompanyModule;
+use App\Core\Modules\ModuleActivationEngine;
+use App\Core\Modules\ModuleCatalogReadModel;
+use App\Core\Modules\ModuleCommercialPolicy;
+use App\Core\Modules\ModuleGate;
+use App\Core\Modules\ModuleManifest;
+use App\Core\Modules\ModuleRegistry;
+use App\Core\Modules\PlatformModule;
+use App\Core\Plans\PlanRegistry;
+use Database\Seeders\ModuleProductConfigSeeder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\SetsUpCompanyRbac;
+use Tests\TestCase;
+
+/**
+ * COM-FIX-01 — commercial exposure.
+ *  CF1 (ADR-986 §2.4, §12) : catalogue prices, pricing modes, purchasability and contracted amounts are served, per company and
+ *      per role, only to modules.manage / billing.manage ; a plain member reads activation states only (server-side filtering).
+ *  CF2 (ADR-732, ADR-818) : a Company add-on that declares no commercial status is NOT sellable (fail-safe) ; Discipline is
+ *      declared « preview » ; every purchase / activation path refuses a module that cannot be sold ; a company that already
+ *      holds it keeps it (sale availability ≠ right of use).
+ */
+class ComFix01CommercialExposureTest extends TestCase
+{
+    use RefreshDatabase, SetsUpCompanyRbac;
+
+    private Company $company;
+
+    private User $owner;
+
+    private const PRICED = 'workforce_leave'; // seeded catalogue price (ModuleProductConfigSeeder)
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Model::unguard();
+        Jobdomain::create(['key' => 'logistique', 'label' => 'Logistique', 'default_modules' => ['workforce', 'workforce_planning', 'logistics_shipments']]);
+        Market::create(['key' => 'FR', 'name' => 'France', 'currency' => 'EUR', 'locale' => 'fr-FR', 'timezone' => 'Europe/Paris', 'vat_rate_bps' => 2000, 'dial_code' => '+33', 'flag_code' => 'fr', 'flag_svg' => '']);
+        PlanRegistry::sync();
+        ModuleRegistry::sync();
+        (new ModuleProductConfigSeeder)->run();
+        PlatformModule::query()->update(['is_enabled_globally' => true]);
+        Model::reguard();
+        [$this->company, $this->owner] = $this->companyWithOwner('Com A');
+        CompanyAddonSubscription::create(['company_id' => $this->company->id, 'module_key' => self::PRICED, 'amount_cents' => 1700,
+            'currency' => 'EUR', 'interval' => 'monthly', 'activated_at' => now()]);
+    }
+
+    /** @return array{0: Company, 1: User} */
+    private function companyWithOwner(string $name): array
+    {
+        Model::unguard();
+        $c = Company::create(['name' => $name, 'slug' => 'comfix-'.uniqid(), 'plan_key' => 'business', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        Model::reguard();
+        $admin = $this->setUpCompanyRbac($c);
+        $u = User::factory()->create();
+        $c->memberships()->create(['user_id' => $u->id, 'role' => 'owner', 'company_role_id' => $admin->id]);
+
+        return [$c, $u];
+    }
+
+    private function member(array $perms, ?Company $c = null, ?User $u = null): User
+    {
+        $c ??= $this->company;
+        $role = CompanyRole::create(['company_id' => $c->id, 'key' => 'r-'.uniqid(), 'name' => 'R', 'is_administrative' => false]);
+        $role->permissions()->sync(CompanyPermission::whereIn('key', $perms)->pluck('id')->all());
+        $u ??= User::factory()->create();
+        $c->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $role->id]);
+
+        return $u;
+    }
+
+    private function api(User $u, ?Company $c = null)
+    {
+        return $this->actingAs($u)->withHeaders(['X-Company-Id' => ($c ?? $this->company)->id, 'Accept' => 'application/json']);
+    }
+
+    private function catalogue(User $u, ?Company $c = null): array
+    {
+        return $this->api($u, $c)->getJson('/api/modules')->assertOk()->json();
+    }
+
+    private function entry(array $payload, string $key): ?array
+    {
+        return collect($payload['modules'])->firstWhere('key', $key);
+    }
+
+    // ── CF1 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    public function test_a_plain_employee_receives_no_commercial_data_but_keeps_activation_states(): void
+    {
+        $employee = $this->member(['shipments.view_own']);
+        $payload = $this->catalogue($employee);
+
+        $this->assertNotEmpty($payload['modules'], 'the catalogue (activation states) is still served');
+        foreach ($payload['modules'] as $m) {
+            $this->assertArrayHasKey('is_active', $m);
+            $this->assertArrayHasKey('display_state', $m);
+            foreach (ModuleCatalogReadModel::COMMERCIAL_FIELDS as $field) {
+                $this->assertArrayHasKey($field, $m, "graceful absence : the key $field stays");
+                $this->assertNull($m[$field], "{$m['key']}.$field must not reach a plain member");
+            }
+        }
+        $this->assertSame([], $payload['addon_subscriptions']);
+        $raw = json_encode($payload);
+        foreach (['pricing_model', 'pricing_params', 'price_monthly', '1700'] as $needle) {
+            $this->assertStringNotContainsString($needle, $raw, "no catalogue price nor contracted amount in the payload ($needle)");
+        }
+    }
+
+    public function test_modules_manage_billing_manage_and_owner_see_prices(): void
+    {
+        foreach (['owner' => $this->owner, 'modules.manage' => $this->member(['modules.manage']), 'billing.manage' => $this->member(['billing.manage'])] as $who => $u) {
+            $payload = $this->catalogue($u);
+            $priced = $this->entry($payload, self::PRICED);
+            $this->assertNotNull($priced, "$who : ".self::PRICED.' listed');
+            $this->assertNotNull($priced['addon_pricing'], "$who sees the catalogue price");
+            $this->assertNotNull($priced['pricing_mode'], "$who sees the pricing mode");
+            $this->assertSame(1700, $priced['contracted_amount_cents'], "$who sees the contracted amount");
+            $this->assertSame(1700, $payload['addon_subscriptions'][0]['amount_cents'] ?? null, "$who sees the subscription");
+        }
+    }
+
+    public function test_the_filter_is_per_company_a_billing_manager_elsewhere_is_a_plain_member_here(): void
+    {
+        [$other] = $this->companyWithOwner('Com B');
+        $u = $this->member(['billing.manage'], $other); // billing.manage in B…
+        $this->member(['shipments.view_own'], $this->company, $u); // …plain member in A
+
+        $inA = $this->catalogue($u, $this->company);
+        $this->assertNull($this->entry($inA, self::PRICED)['addon_pricing'] ?? null, 'no price in A : the right held in B does not cross');
+        $this->assertSame([], $inA['addon_subscriptions']);
+
+        $inB = $this->catalogue($u, $other);
+        $this->assertNotNull($this->entry($inB, self::PRICED)['addon_pricing'], 'prices in B where the right is held');
+        $this->assertSame([], $inB['addon_subscriptions'], "A's subscription never appears in B");
+        $this->assertStringNotContainsString('1700', json_encode($inB), "A's contracted amount never leaks into B");
+    }
+
+    public function test_no_cross_tenant_read_of_the_catalogue(): void
+    {
+        [$other] = $this->companyWithOwner('Com C');
+        $this->api($this->owner, $other)->getJson('/api/modules')->assertForbidden();
+    }
+
+    public function test_every_other_endpoint_serving_prices_is_closed_to_a_plain_member(): void
+    {
+        $employee = $this->member(['shipments.view_own']);
+        $this->api($employee)->getJson('/api/modules/quote?keys[]='.self::PRICED)->assertForbidden();
+        $this->api($employee)->getJson('/api/modules/'.self::PRICED.'/deactivation-preview')->assertForbidden();
+        $this->api($employee)->getJson('/api/modules/'.self::PRICED.'/activation-preview')->assertForbidden();
+        $this->api($employee)->getJson('/api/modules/'.self::PRICED.'/settings')->assertForbidden();
+        $this->api($employee)->getJson('/api/billing/overview')->assertForbidden();
+        $this->api($employee)->getJson('/api/billing/subscription')->assertForbidden();
+        // and the configuration audience (modules.manage) does get a priced quote
+        $this->api($this->member(['modules.manage']))->getJson('/api/modules/quote?keys[]='.self::PRICED)->assertOk()->assertJsonPath('quote_hash', fn ($h) => is_string($h));
+    }
+
+    // ── CF2 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    public function test_every_company_addon_declares_its_commercial_status_explicitly(): void
+    {
+        $undeclared = [];
+        foreach (ModuleRegistry::definitions() as $key => $m) {
+            if ($m->scope === 'company' && $m->type === 'addon' && $m->commercialStatus === null) {
+                $undeclared[] = $key;
+            }
+        }
+        $this->assertSame([], $undeclared, 'Company add-ons without an explicit commercialStatus : '.implode(', ', $undeclared));
+        $this->assertSame('preview', ModuleCommercialPolicy::statusFor('workforce_discipline'));
+        foreach (['workforce', 'workforce_leave', 'workforce_planning', 'workforce_documents', 'workforce_referral', 'workforce_incidents',
+            'workforce_contract', 'workforce_signature', 'workforce_payroll', 'logistics_shipments'] as $k) {
+            $this->assertSame('available', ModuleCommercialPolicy::statusFor($k), "$k explicitly qualified");
+        }
+    }
+
+    public function test_an_addon_without_declaration_is_not_sellable_fail_safe(): void
+    {
+        $ref = new \ReflectionProperty(ModuleRegistry::class, 'cache');
+        $defs = ModuleRegistry::definitions();
+        $defs['comfix_unqualified'] = new ModuleManifest(key: 'comfix_unqualified', name: 'X', description: 'X', surface: 'operations', sortOrder: 999,
+            capabilities: new Capabilities(navItems: [], routeNames: ['x']), permissions: [], bundles: [], scope: 'company', type: 'addon');
+        $ref->setValue(null, $defs);
+        try {
+            Model::unguard();
+            PlatformModule::create(['key' => 'comfix_unqualified', 'name' => 'X', 'is_enabled_globally' => true, 'is_listed' => true, 'is_sellable' => true,
+                'addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 9]]]);
+            Model::reguard();
+            $this->assertSame(ModuleCommercialPolicy::UNQUALIFIED, ModuleCommercialPolicy::statusFor('comfix_unqualified'));
+            $this->assertSame('not_commercialisable', ModuleCommercialPolicy::blockReason($this->company, 'comfix_unqualified'), 'listed, sellable and priced : still not sold');
+            $this->assertFalse(ModuleCommercialPolicy::presentable('comfix_unqualified', 'logistique'));
+            $this->assertSame('not_commercialisable', ModuleCommercialPolicy::activationRefusal($this->company, 'comfix_unqualified'));
+            // core / platform modules are not objects of sale : unchanged
+            $this->assertSame('available', ModuleCommercialPolicy::statusFor('core.members'));
+        } finally {
+            ModuleRegistry::clearCache();
+        }
+    }
+
+    public function test_discipline_is_never_offered_quoted_activated_scheduled_or_paid_by_a_company_without_it(): void
+    {
+        $key = 'workforce_discipline';
+        $this->assertSame('not_commercialisable', ModuleCommercialPolicy::blockReason($this->company, $key));
+        $this->assertNull($this->entry($this->catalogue($this->owner), $key), 'not exposed to a company that does not hold it (ADR-818)');
+
+        // without a price : self-service activation refused as such
+        $this->api($this->owner)->putJson("/api/modules/$key/enable")->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+        $this->api($this->owner)->getJson("/api/modules/quote?keys[]=$key")->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+        $this->api($this->owner)->postJson("/api/modules/$key/schedule-activation", ['effective_at' => now()->addWeek()->toDateString()])
+            ->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+
+        // even if Platform puts a price on it : nothing is sold, quoted or paid
+        PlatformModule::where('key', $key)->update(['is_listed' => true, 'is_sellable' => true,
+            'addon_pricing' => json_encode(['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 49]])]);
+        $this->assertSame('not_commercialisable', ModuleCommercialPolicy::blockReason($this->company, $key));
+        $this->api($this->owner)->putJson("/api/modules/$key/enable")->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+        $this->api($this->owner)->getJson("/api/modules/quote?keys[]=$key")->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+        $this->api($this->owner)->postJson("/api/modules/$key/settle", ['quote_hash' => str_repeat('a', 64)])
+            ->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+        $this->assertFalse(ModuleGate::isActive($this->company, $key));
+        $this->assertSame(0, CompanyAddonSubscription::where('company_id', $this->company->id)->where('module_key', $key)->count(), 'nothing contracted');
+        $this->assertDatabaseMissing('billing_spend_intents', ['company_id' => $this->company->id]);
+    }
+
+    public function test_a_company_that_already_holds_discipline_keeps_it(): void
+    {
+        $key = 'workforce_discipline';
+        // historical holder : granted before (Platform, through the activity profile) and activated
+        Jobdomain::where('key', 'logistique')->update(['default_modules' => ['workforce', 'workforce_planning', 'logistics_shipments', 'workforce_incidents', $key]]);
+        $this->company->refresh();
+        foreach (['workforce', 'workforce_incidents', $key] as $k) {
+            $this->assertTrue(ModuleActivationEngine::enable($this->company, $k)['success'], "$k : a Platform grant is a right of use, not a sale");
+        }
+        $this->assertTrue(ModuleGate::isActive($this->company, $key));
+
+        // the right of use stays : active, listed, without any price or purchase
+        $entry = $this->entry($this->catalogue($this->owner), $key);
+        $this->assertNotNull($entry, 'a holder keeps seeing its module');
+        $this->assertTrue($entry['is_active']);
+        $this->assertSame('preview', $entry['commercial_status']);
+        $this->assertNull($entry['addon_pricing']);
+        $this->assertFalse($entry['purchasable']);
+        $this->assertNull($entry['purchase_mode']);
+
+        // deactivated then reactivated by the holder : its historical right, never a purchase
+        $this->assertTrue(ModuleActivationEngine::disable($this->company, $key)['success']);
+        $this->assertNull(ModuleCommercialPolicy::activationRefusal($this->company, $key));
+        $this->api($this->owner)->putJson("/api/modules/$key/enable")->assertOk();
+        $this->assertTrue(ModuleGate::isActive($this->company->fresh(), $key));
+    }
+
+    public function test_a_historical_holder_without_activity_grant_keeps_its_activation(): void
+    {
+        $key = 'workforce_discipline';
+        // a company activated before the module was declared « preview » (row + activation reason) and not granted by its profile
+        CompanyModule::create(['company_id' => $this->company->id, 'module_key' => $key, 'is_enabled_for_company' => true]);
+        $this->assertTrue(ModuleCommercialPolicy::holdsRight($this->company, $key));
+        $this->assertNull(ModuleCommercialPolicy::activationRefusal($this->company, $key), 'never refused as a sale : it already has it');
+        $this->assertNotNull($this->entry($this->catalogue($this->owner), $key), 'still listed for its holder');
+    }
+
+    public function test_a_reconciliation_row_is_not_a_right_of_use(): void
+    {
+        $key = 'workforce_discipline';
+        // system:sync (ReconcileModuleEntitlementsCommand) writes an INACTIVE row for every module : never a right
+        CompanyModule::create(['company_id' => $this->company->id, 'module_key' => $key, 'is_enabled_for_company' => false]);
+        $this->assertFalse(ModuleCommercialPolicy::holdsRight($this->company, $key));
+        $this->assertSame('not_commercialisable', ModuleCommercialPolicy::activationRefusal($this->company, $key));
+        $this->api($this->owner)->putJson("/api/modules/$key/enable")->assertStatus(422)->assertJsonPath('reason', 'not_commercialisable');
+        $this->assertNull($this->entry($this->catalogue($this->owner), $key));
+    }
+}

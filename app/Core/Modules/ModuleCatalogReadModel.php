@@ -5,7 +5,6 @@ namespace App\Core\Modules;
 use App\Core\Billing\CompanyAddonSubscription;
 use App\Core\Billing\CompanyEntitlements;
 use App\Core\Models\Company;
-use App\Core\Plans\PlanRegistry;
 
 /**
  * Read model that builds the full module catalog for a company.
@@ -16,6 +15,33 @@ use App\Core\Plans\PlanRegistry;
  */
 class ModuleCatalogReadModel
 {
+    /**
+     * COM-FIX-01 (CF1, ADR-986 §2.4) — the commercial fields of a catalogue entry : catalogue price, pricing / purchase mode,
+     * purchasability, category (premium = priced), paid subscription and its frozen amount. Served only to the commercial
+     * audience (ModuleCommercialPolicy::viewsCommercialData) ; null for everyone else, decided by the server.
+     */
+    public const COMMERCIAL_FIELDS = ['addon_pricing', 'pricing_mode', 'purchasable', 'purchase_mode', 'category',
+        'is_subscribed', 'contracted_amount_cents', 'subscribed_interval'];
+
+    /**
+     * The catalogue as THIS member of THIS company may read it : activation states for every member (the application gates
+     * its features on them), commercial data only for modules.manage / billing.manage (ADR-986 §12 « Voir un prix »).
+     */
+    public static function forViewer(Company $company, ?\App\Core\Models\User $user): array
+    {
+        $modules = static::forCompany($company);
+
+        return ModuleCommercialPolicy::viewsCommercialData($user, $company) ? $modules : static::withoutCommercialData($modules);
+    }
+
+    /** Every commercial field nulled (graceful absence : the keys stay, the values are gone). */
+    public static function withoutCommercialData(array $modules): array
+    {
+        $blank = array_fill_keys(self::COMMERCIAL_FIELDS, null);
+
+        return array_map(fn (array $m) => array_merge($m, $blank), $modules);
+    }
+
     /**
      * Get the full module catalog for a company.
      * Returns all visible, jobdomain-compatible modules with their display state.

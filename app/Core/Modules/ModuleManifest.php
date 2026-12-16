@@ -19,6 +19,9 @@ namespace App\Core\Modules;
  *   'internal'     — outillage interne, hors commerce ;
  *   'demo'         — démonstration ;
  *   'deprecated'   — obsolète/legacy.
+ * COM-FIX-01 (CF2) — FAIL-SAFE : un module Company de type addon SANS déclaration (null) n'est PAS commercialisable
+ * (`ModuleCommercialPolicy::statusFor` le lit 'unqualified'). Seule une déclaration explicite 'available' ouvre la vente ;
+ * les modules core / platform ne sont jamais un objet de vente (le statut ne s'y applique pas).
  * Un prix (`addon_pricing`) ne rend JAMAIS un module achetable : seule l'autorité serveur
  * `ModuleCommercialPolicy` (statut 'available' + règles) l'autorise.
  */
@@ -44,7 +47,7 @@ final class ModuleManifest
         public readonly ?string $settingsRoute = null,
         public readonly bool $hidden = false,
         public readonly array $marketplace = [],
-        public readonly string $commercialStatus = 'available',
+        public readonly ?string $commercialStatus = null,
         // ADR-794 (L4) — contributions déclarées (champs, documents, exigences PROPOSÉES), validées par
         // ModuleContributionSchema. Une contribution n'impose jamais rien : elle est proposée puis adoptée.
         public readonly array $contributions = [],

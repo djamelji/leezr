@@ -4,7 +4,6 @@ namespace Tests\Unit;
 
 use App\Core\Jobdomains\Jobdomain;
 use App\Core\Models\Company;
-use App\Core\Models\User;
 use App\Core\Modules\CompanyModule;
 use App\Core\Modules\CompanyModuleActivationReason;
 use App\Core\Modules\ModuleActivationEngine;
@@ -157,12 +156,16 @@ class ModuleActivationEngineTest extends TestCase
 
     public function test_enable_rejects_unentitled_module(): void
     {
-        // logistics_fleet requires minPlan='pro', company has no plan (starter)
+        // logistics_fleet requires minPlan='pro', company has no plan (starter) — and it is « preview » : COM-FIX-01 (CF2), the
+        // commercial authority speaks first (a plan upgrade would not make it available either), named as such
         $result = ModuleActivationEngine::enable($this->company, 'logistics_fleet');
 
         $this->assertFalse($result['success']);
         $this->assertEquals(422, $result['status']);
-        $this->assertStringContainsString('plan', $result['data']['message']);
+        $this->assertSame('not_commercialisable', $result['data']['reason']);
+        $this->assertSame('not_commercialisable', \App\Core\Modules\ModuleCommercialPolicy::activationRefusal($this->company, 'logistics_fleet'));
+        $this->assertFalse(\App\Core\Modules\EntitlementResolver::check($this->company, 'logistics_fleet')['entitled'], 'and still unentitled by its plan');
+        $this->assertSame('plan_required', \App\Core\Modules\EntitlementResolver::check($this->company, 'logistics_fleet')['reason']);
     }
 
     public function test_enable_rejects_when_required_module_globally_disabled(): void

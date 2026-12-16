@@ -1055,7 +1055,8 @@
       "preview": "قيد التحضير",
       "internal": "داخلي",
       "demo": "عرض توضيحي",
-      "deprecated": "مسحوب"
+      "deprecated": "مسحوب",
+      "unqualified": "غير مؤهل (غير معروض للبيع)"
     }
   },
   "platformModules": {
