@@ -127,27 +127,21 @@ const LazyAppBarSearch = defineAsyncComponent(() => import('@core/components/App
 </script>
 
 <template>
-  <!-- R2.2 LEEZR ONE : one real button, a search field's shape (icon, invitation, shortcut) ; an icon on a phone -->
-  <button
-    type="button"
-    class="lz-search-trigger"
+  <div
+    class="d-flex align-center cursor-pointer"
     v-bind="$attrs"
-    :aria-label="t('globalSearch.open')"
-    aria-haspopup="dialog"
+    style="user-select: none;"
     data-test="global-search-trigger"
     @click="isOpen = true"
   >
-    <VIcon
-      icon="tabler-search"
-      size="20"
-      aria-hidden="true"
-    />
-    <span class="lz-search-trigger__text">{{ t('common.search') }}</span>
-    <kbd
-      class="lz-search-trigger__kbd"
-      aria-hidden="true"
-    >{{ isMac ? '⌘ K' : 'Ctrl K' }}</kbd>
-  </button>
+    <IconBtn :aria-label="t('globalSearch.open')">
+      <VIcon icon="tabler-search" />
+    </IconBtn>
+    <span class="d-none d-md-flex align-center text-disabled ms-1">
+      <span class="me-2">{{ t('globalSearch.companyPlaceholder') }}</span>
+      <span class="meta-key">{{ isMac ? '⌘K' : 'Ctrl K' }}</span>
+    </span>
+  </div>
 
   <LazyAppBarSearch
     v-model:is-dialog-visible="isOpen"

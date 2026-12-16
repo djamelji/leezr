@@ -34,10 +34,16 @@ const isOpen = ref(false)
 const active = item => {
   void route.fullPath
 
-  return item.children?.length ? isNavGroupActive(item.children, router) : isNavLinkActive(item, router)
+  const children = item.group?.children || item.children
+
+  return children?.length ? isNavGroupActive(children, router) : isNavLinkActive(item, router)
 }
 
 const moreActive = computed(() => split.value.more.some(i => !i.heading && active(i)))
+
+// the sheet : first the other pages of the groups that are tabs (one tap from their group), then the other entries
+const sheetItems = computed(() => [...split.value.barGroups, ...split.value.more])
+const hasSheet = computed(() => sheetItems.value.length > 0)
 
 watch(() => route.fullPath, () => { isOpen.value = false })
 </script>
@@ -75,7 +81,7 @@ watch(() => route.fullPath, () => { isOpen.value = false })
         >{{ item.badgeContent }}</span>
       </RouterLink>
       <button
-        v-if="split.more.length"
+        v-if="hasSheet"
         type="button"
         class="lz-tabbar__item"
         :class="{ 'lz-tabbar__item--active': moreActive }"
@@ -112,7 +118,7 @@ watch(() => route.fullPath, () => { isOpen.value = false })
       <nav :aria-label="t('appShell.moreTitle')">
         <ul class="lz-sheet__list">
           <template
-            v-for="(item, i) in split.more"
+            v-for="(item, i) in sheetItems"
             :key="i"
           >
             <li

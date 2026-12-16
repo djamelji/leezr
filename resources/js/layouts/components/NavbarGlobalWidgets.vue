@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { useDisplay } from 'vuetify'
 import { useNavStore } from '@/core/stores/nav'
 import NavBarNotifications from '@/layouts/components/NavBarNotifications.vue'
 import NotificationToast from '@/layouts/components/NotificationToast.vue'
@@ -16,12 +15,16 @@ import { themeConfig } from '@themeConfig'
 const route = useRoute()
 const navStore = useNavStore()
 
-// E3-R / R2 — app bar mobile : sous md, les OUTILS SECONDAIRES (langue, thème, apps, aide)
-// passent dans un menu « plus ». Restent VISIBLES : pointeuse (action primaire employé) et
-// notifications. Rien n'est supprimé — tout reste accessible. Desktop inchangé.
-// R2.2 LEEZR ONE : inline from 1280 ; between 960 and 1279 the full rail leaves the bar narrower, the four tools go to
-// the same « plus » menu (the trail and the search keep their room)
-const { lgAndUp: inlineTools } = useDisplay()
+// E3-R / R2 — les OUTILS SECONDAIRES (langue, thème, raccourcis, aide) passent dans un menu « plus » ; restent
+// VISIBLES : pointeuse (action primaire employé) et notifications. Rien n'est supprimé — tout reste accessible.
+// R2.2 LEEZR ONE (owner's reference sketch : breadcrumb, search, ONE round action, avatar) : the same « outils » menu at
+// every width — the four occasional tools never compete with the search, the bell and the account.
+// A row opens its tool : a click on the row is forwarded to the tool's own button (one click, as before).
+const openTool = event => {
+  if (event.target.closest('button, a, [role="button"]') && event.target.closest('.v-list-item__prepend'))
+    return
+  event.currentTarget.querySelector('.v-list-item__prepend button, .v-list-item__prepend [role="button"]')?.click()
+}
 
 // ADR-161: Component registry — maps backend component key → Vue component
 const widgetComponents = {
@@ -50,37 +53,13 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.valu
   <!-- Pointeuse : action primaire employé — toujours visible (se masque elle-même hors contexte) -->
   <WorkforceClockWidget />
 
-  <!-- Desktop/tablette large : tous les outils inline (R2.2 : one quiet group, separated from notifications + account) -->
-  <div
-    v-if="inlineTools"
-    class="lz-topbar__tools"
-  >
-    <NavBarI18n
-      :aria-label="$t('navbar.language')"
-      v-if="i18nEnabled"
-      :languages="languages"
-    />
-    <component
-      v-for="widget in activeWidgets"
-      :key="widget.key"
-      :is="widgetComponents[widget.component]"
-    />
-    <NavbarShortcuts />
-    <NavBarSupport />
-  </div>
-  <span
-    v-if="inlineTools"
-    class="lz-topbar__sep"
-    aria-hidden="true"
-  />
-
-  <!-- Mobile : outils secondaires regroupés dans un menu « plus » (reste accessible, cibles ≥44px) -->
+  <!-- Outils secondaires regroupés dans un menu « plus » (reste accessible, cibles ≥44px) -->
   <IconBtn
-    v-else
     :aria-label="$t('navbar.moreTools')"
+    class="lz-topbar__tools-btn"
     data-test="navbar-more"
   >
-    <VIcon icon="tabler-dots-vertical" />
+    <VIcon icon="tabler-dots" />
     <VMenu
       activator="parent"
       location="bottom end"
@@ -92,7 +71,10 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.valu
         min-width="200"
         class="pa-1"
       >
-        <VListItem v-if="i18nEnabled">
+        <VListItem
+          v-if="i18nEnabled"
+          @click="openTool"
+        >
           <template #prepend>
             <NavBarI18n
               :aria-label="$t('navbar.language')"
@@ -104,19 +86,20 @@ const i18nEnabled = computed(() => themeConfig.app.i18n.enable && languages.valu
         <VListItem
           v-for="widget in activeWidgets"
           :key="widget.key"
+          @click="openTool"
         >
           <template #prepend>
             <component :is="widgetComponents[widget.component]" />
           </template>
           <VListItemTitle>{{ $t('navbar.theme', 'Thème') }}</VListItemTitle>
         </VListItem>
-        <VListItem>
+        <VListItem @click="openTool">
           <template #prepend>
             <NavbarShortcuts />
           </template>
           <VListItemTitle>{{ $t('navbar.shortcuts', 'Raccourcis') }}</VListItemTitle>
         </VListItem>
-        <VListItem>
+        <VListItem @click="openTool">
           <template #prepend>
             <NavBarSupport />
           </template>

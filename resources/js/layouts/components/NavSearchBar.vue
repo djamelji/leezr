@@ -160,27 +160,27 @@ const LazyAppBarSearch = defineAsyncComponent(() => import('@core/components/App
 </script>
 
 <template>
-  <!-- R2.2 LEEZR ONE : the same search trigger as Company (one real button : icon, invitation, shortcut) -->
-  <button
-    type="button"
-    class="lz-search-trigger"
+  <div
+    class="d-flex align-center cursor-pointer"
     v-bind="$attrs"
-    :aria-label="$t('common.search')"
-    aria-haspopup="dialog"
-    data-test="global-search-trigger"
-    @click="Shepherd.activeTour?.cancel(); isAppSearchBarVisible = !isAppSearchBarVisible"
+    style="user-select: none;"
+    @click="isAppSearchBarVisible = !isAppSearchBarVisible"
   >
-    <VIcon
-      icon="tabler-search"
-      size="20"
-      aria-hidden="true"
-    />
-    <span class="lz-search-trigger__text">{{ t('common.search') }}</span>
-    <kbd
-      class="lz-search-trigger__kbd"
-      aria-hidden="true"
-    >&#8984; K</kbd>
-  </button>
+    <!-- 👉 Search Trigger button -->
+    <!-- close active tour while opening search bar using icon -->
+    <IconBtn :aria-label="$t('common.search')" @click="Shepherd.activeTour?.cancel()">
+      <VIcon icon="tabler-search" />
+    </IconBtn>
+
+    <span
+      v-if="configStore.appContentLayoutNav === 'vertical'"
+      class="d-none d-md-flex align-center text-disabled ms-2"
+      @click="Shepherd.activeTour?.cancel()"
+    >
+      <span class="me-2">{{ t('globalSearch.placeholder') }}</span>
+      <span class="meta-key">&#8984;K</span>
+    </span>
+  </div>
 
   <!-- 👉 App Bar Search -->
   <LazyAppBarSearch

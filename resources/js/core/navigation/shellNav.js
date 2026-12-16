@@ -7,23 +7,44 @@ export function topLevelEntries(items = []) {
   return (items || []).filter(item => item && !item.heading)
 }
 
+/** A hub entry (Réglages : `hub` in the server's space registry, marked on its icon by useCompanyNav) sits at the foot. */
+export function isHubEntry(item) {
+  return !!(item?.hub || String(item?.icon?.class || '').split(/\s+/).includes('lz-nav-hub'))
+}
+
+/** The page a group's tab opens : its first child that is a page (the group's main entry). */
+export function groupLanding(item) {
+  return (item?.children || []).find(c => c && c.to && !c.children?.length) || null
+}
+
 /**
- * Phone bottom bar (iOS tab bar model, DESIGN-SYSTEM §3) : the first `max` top-level entries that are direct links,
- * in the server's order ; everything else goes to the « Plus » sheet, in order, headings kept. A group (an entry with
- * children) never sits in the bar — its pages would be one tap away from nowhere — it is listed in the sheet with its
- * pages. When every entry fits, there is no sheet (`more` is empty).
+ * Phone bottom bar (iOS tab bar model, DESIGN-SYSTEM §3). The selection is the navigation's own priority : the first
+ * `max` top-level destinations in the server's order — the order the module manifests and the space registry declare
+ * (group priority, then item order), already filtered by permissions and context. A group is a destination like any
+ * other : its tab opens its main entry (its first page, `groupLanding`) and is active on any of its pages ; its other
+ * pages are listed in the « Plus » sheet under the group (`barGroups`). Hub entries (Réglages) never take a tab — they
+ * are the menu's foot — and go to the sheet. When exactly `max + 1` destinations exist and nothing else, all five are
+ * tabs (no sheet holding a single entry). Nothing is invented, nothing is lost : every top-level entry is a tab or in
+ * the sheet, exactly once.
  */
 export function splitForBottomBar(items = [], max = 4) {
   const list = (items || []).filter(Boolean)
-  const links = list.filter(item => !item.heading && !item.children?.length && item.to)
+  const destinations = list.filter(item => !item.heading && !isHubEntry(item) && (item.to || groupLanding(item)))
+  const others = list.filter(item => !item.heading && !destinations.includes(item))
+  const limit = (destinations.length === max + 1 && !others.length) ? max + 1 : max
+  const chosen = destinations.slice(0, limit)
 
-  // 5 slots : when exactly max + 1 links and nothing else, the fifth is shown instead of a sheet holding one entry
-  const others = list.filter(item => !item.heading && !links.includes(item))
-  const limit = (links.length === max + 1 && !others.length) ? max + 1 : max
-  const bar = links.slice(0, limit)
-  const rest = list.filter(item => !bar.includes(item))
+  const bar = chosen.map(item => item.children?.length
+    ? { ...item, to: groupLanding(item).to, group: item }
+    : item)
 
-  return { bar, more: dropOrphanHeadings(rest) }
+  const rest = list.filter(item => !chosen.includes(item))
+
+  return {
+    bar,
+    more: dropOrphanHeadings(rest),
+    barGroups: chosen.filter(item => item.children?.length > 1),
+  }
 }
 
 /** A heading followed by another heading (or by nothing) is dropped. */
