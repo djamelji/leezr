@@ -46,6 +46,33 @@ const sheetItems = computed(() => [...split.value.barGroups, ...split.value.more
 const hasSheet = computed(() => sheetItems.value.length > 0)
 
 watch(() => route.fullPath, () => { isOpen.value = false })
+
+// keyboard : the sheet takes the focus when it opens, Escape closes it, the focus goes back to « Plus »
+const moreBtn = ref(null)
+const sheetEl = ref(null)
+
+const onKey = event => {
+  if (event.key === 'Escape' && isOpen.value) {
+    event.stopPropagation()
+    isOpen.value = false
+  }
+}
+
+watch(isOpen, async open => {
+  if (open) {
+    window.addEventListener('keydown', onKey, true)
+    await nextTick()
+    setTimeout(() => sheetEl.value?.querySelector('a[href], button')?.focus(), 50)
+  }
+  else {
+    window.removeEventListener('keydown', onKey, true)
+
+    // after the overlay's own focus handling (its leave transition), unless the user navigated away
+    setTimeout(() => { if (moreBtn.value && !document.activeElement?.closest('.v-overlay--active')) moreBtn.value.focus() }, 350)
+  }
+})
+
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 </script>
 
 <template>
@@ -82,6 +109,7 @@ watch(() => route.fullPath, () => { isOpen.value = false })
       </RouterLink>
       <button
         v-if="hasSheet"
+        ref="moreBtn"
         type="button"
         class="lz-tabbar__item"
         :class="{ 'lz-tabbar__item--active': moreActive }"
@@ -107,6 +135,7 @@ watch(() => route.fullPath, () => { isOpen.value = false })
     :aria-label="t('appShell.moreTitle')"
   >
     <div
+      ref="sheetEl"
       class="lz-sheet"
       data-test="shell-bottom-sheet"
     >

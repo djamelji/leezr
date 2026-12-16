@@ -19,6 +19,9 @@ const VIEWPORTS = { desktop: { width: 1440, height: 900 }, mobile: { width: 390,
 async function openNav(page, j) {
   const burger = page.locator('#vertical-nav-toggle-btn')
   if (await burger.isVisible().catch(() => false)) await j.click(burger)
+  // R2.2 LEEZR ONE : on a phone the navigation is the bottom bar (+ its « Plus » sheet when entries remain)
+  const more = page.locator('[data-test="shell-bottom-more"]')
+  if (await more.isVisible().catch(() => false)) await j.click(more)
 }
 
 for (const [vp, size] of Object.entries(VIEWPORTS)) {
@@ -53,7 +56,7 @@ for (const [vp, size] of Object.entries(VIEWPORTS)) {
       // the employee's own nav entry « Temps & pointages »
       await safe(p, 'nav-time', async () => {
         await openNav(page, p)
-        await p.click(page.locator('a[href="/company/workforce/time"]').first())
+        await p.click(page.locator('a[href="/company/workforce/time"]:visible').first())
         await p.step('time-page')
         await p.dump('time-page')
       })

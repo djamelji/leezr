@@ -31,6 +31,7 @@ test('exactly one sidebar link is active on a hub page (no multiple highlight)',
   await loginPlatform(page, 'admin@leezr.com')
   await page.goto('/platform/billing/invoices', { waitUntil: 'networkidle' })
   await expect(nav(page)).toBeVisible({ timeout: 8000 })
+
   // Only the single Billing hub link is active.
   await expect(nav(page).locator('a.router-link-active')).toHaveCount(1)
   await expect(nav(page).locator('a.router-link-active')).toContainText(/Billing|Facturation/i)
@@ -53,10 +54,13 @@ test('internal hub tabs still work (billing invoices tab active in page)', async
   await expect(page.locator('.v-tab', { hasText: /Invoices|Factures/i }).first()).toHaveClass(/v-tab--selected|v-slide-group-item--active/, { timeout: 8000 })
 })
 
-test('mobile viewport exposes the nav via the hamburger toggle', async ({ page }) => {
+// R2.2 LEEZR ONE : on a phone the navigation is the bottom bar + the « Plus » sheet (the drawer is gone) — the same
+// modular, grouped navigation must be reachable : the first destination as a tab, the other groups in the sheet
+test('mobile viewport exposes the nav via the bottom bar and its « Plus » sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await loginPlatform(page, 'admin@leezr.com')
   await page.goto('/platform/dashboard/overview', { waitUntil: 'networkidle' })
-  await page.locator('#vertical-nav-toggle-btn').click()
-  await expect(nav(page).locator('.nav-section-title', { hasText: /Cockpit/i }).first()).toBeVisible({ timeout: 8000 })
+  await expect(page.locator('[data-test="shell-bottom-bar"] a[href^="/platform/dashboard"]').first()).toBeVisible({ timeout: 8000 })
+  await page.locator('[data-test="shell-bottom-more"]').click()
+  await expect(page.locator('[data-test="shell-bottom-sheet"] .lz-sheet__heading', { hasText: /Finance/i }).first()).toBeVisible({ timeout: 8000 })
 })

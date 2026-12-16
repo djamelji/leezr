@@ -871,3 +871,21 @@ body .layout-wrapper.layout-nav-type-vertical.layout-navbar-sticky .layout-page-
     outline-offset: -2px;
   }
 }
+
+// phone top bar : the account keeps a 40 px target, the bar's actions sit closer (320 px screens keep every action)
+@media (max-width: 599.98px) {
+  .lz-topbar { gap: 0; }
+  .lz-account { padding: 2px; } // 44 px target around the 40 px avatar
+
+  .lz-account .v-avatar {
+    --v-avatar-height: 40px;
+
+    block-size: 40px !important;
+    inline-size: 40px !important;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .lz-topbar .v-btn--icon { inline-size: 2.5rem !important; block-size: 2.5rem !important; }
+  .lz-topbar__brand { margin-inline-end: 0; }
+}

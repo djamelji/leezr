@@ -25,11 +25,16 @@ test('app bar mobile : outils secondaires regroupés, notifications visibles', a
   await page.waitForTimeout(400)
   await expect(page.getByText('Langue', { exact: false }).first()).toBeVisible({ timeout: 6000 })
 
-  // Desktop : pas de bouton « plus » (outils inline).
+  // Desktop (R2.2 LEEZR ONE, owner's sketch : one round action for the occasional tools) : the same « plus » menu,
+  // language reachable from it ; notifications stay visible
+  await page.keyboard.press('Escape')
   await page.setViewportSize({ width: 1366, height: 900 })
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(1000)
-  await expect(page.locator('[data-test="navbar-more"]')).toHaveCount(0)
+  await expect(page.locator('.layout-navbar .tabler-bell').first()).toBeVisible()
+  await page.locator('[data-test="navbar-more"]').click()
+  await page.waitForTimeout(400)
+  await expect(page.getByText('Langue', { exact: false }).first()).toBeVisible({ timeout: 6000 })
 })
 
 test('débordements corrigés (portail/paie/congés) + non-régression desktop', async ({ page }) => {
@@ -52,37 +57,31 @@ test('débordements corrigés (portail/paie/congés) + non-régression desktop',
   expect(await overflow(page)).toBeLessThanOrEqual(2)
 })
 
-test('drawer mobile : ouverture, fermeture après navigation, Escape + focus', async ({ page }) => {
+// R2.2 LEEZR ONE : the phone navigation is the bottom bar + its « Plus » sheet (the drawer is gone) — same contract :
+// it opens, Escape closes it with the focus back on its trigger, navigating from it closes it
+test('navigation mobile : barre + « Plus » : ouverture, Escape + focus, fermeture après navigation', async ({ page }) => {
   await loginCompany(page, 'owner@leezr.test')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(1500)
 
-  const hamburger = page.locator('#vertical-nav-toggle-btn')
-  await expect(hamburger).toBeVisible()
+  const more = page.locator('[data-test="shell-bottom-more"]')
+  const sheet = page.locator('[data-test="shell-bottom-sheet"]')
+  await expect(page.locator('[data-test="shell-bottom-bar"]')).toBeVisible()
+  await expect(more).toBeVisible()
 
-  // Ouvre : l'overlay/scrim devient visible.
-  await hamburger.click()
-  await page.waitForTimeout(500)
-  await expect(page.locator('.layout-overlay.visible')).toBeVisible()
-
-  // Escape ferme.
+  // Ouvre ; Escape ferme et rend le focus au déclencheur.
+  await more.click()
+  await expect(sheet).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(500)
-  await expect(page.locator('.layout-overlay.visible')).toHaveCount(0)
+  await expect(sheet).toBeHidden()
+  await expect(more).toBeFocused()
 
-  // Réouvre puis navigue : le drawer se ferme après navigation.
-  await hamburger.click()
-  await page.waitForTimeout(400)
-  // ADR-766/802 : l'entrée de menu des personnes est Équipe (/company/people).
-  // ADR-831 (D-21 bis) — for a Workforce company it sits in the collapsible « Équipe » group (Équipe, Embauches,
-  // Contrats) : open the group first when the link is not already shown.
-  const peopleLink = page.locator('.layout-vertical-nav a[href*="/company/people"]').first()
-  if (!(await peopleLink.isVisible()))
-    await page.locator('.layout-vertical-nav .nav-group-label', { hasText: 'Équipe' }).first().click()
-  await peopleLink.click()
+  // Réouvre puis navigue depuis la feuille (les pages du groupe Équipe y sont listées) : la feuille se ferme.
+  await more.click()
+  await sheet.locator('a[href*="/company/people"]').first().click()
   await page.waitForTimeout(800)
-  await expect(page.locator('.layout-overlay.visible')).toHaveCount(0)
+  await expect(sheet).toBeHidden()
   await expect(page).toHaveURL(/people/)
 })
 

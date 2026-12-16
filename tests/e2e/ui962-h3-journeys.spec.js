@@ -8,6 +8,7 @@ import { FIXTURE_PASSWORD, loginCompany } from './helpers.js'
 
 const LABEL = process.env.UI962_H3_LABEL || 'after'
 const OUT = path.resolve(`docs/bmad/ui-audit-962/captures/h3-${LABEL}`)
+
 fs.mkdirSync(OUT, { recursive: true })
 
 const JOURNEYS = [
@@ -15,6 +16,7 @@ const JOURNEYS = [
   { profile: 'salarie', email: 'salarie@leezr.test', key: 'send-sheet', label: 'Envoyer sa feuille de temps', steps: [{ nav: '/company/workforce/time' }, { click: '[data-test="asn-tab-timesheets"]:visible, [data-test="asn-mtab-timesheets"]:visible' }], target: '[data-test="ts-row-submit"]' },
   { profile: 'salarie', email: 'salarie@leezr.test', key: 'request-leave', label: 'Demander une absence', steps: [{ nav: '/company/my-space' }, { click: '[data-test="asn-tab-absences"]:visible, [data-test="asn-mtab-absences"]:visible' }], target: '[data-test="me-request-leave"]' },
   { profile: 'salarie', email: 'salarie@leezr.test', key: 'find-document', label: 'Retrouver un document', steps: [{ nav: '/company/my-space' }, { click: '[data-test="asn-tab-documents"]:visible, [data-test="asn-mtab-documents"]:visible' }], target: 'text=/Mes documents|À fournir/' },
+
   // MF-2 : the home card « feuilles à envoyer » leads to « Mon espace › Mes heures », where the sheet is sent
   { profile: 'salarie', email: 'salarie@leezr.test', key: 'send-sheet-home', label: 'Envoyer sa feuille (raccourci accueil)', steps: [{ click: '[data-test="home-card-sheets"]' }], target: '[data-test="my-hours"]:visible' },
   { profile: 'salarie', email: 'salarie@leezr.test', key: 'request-leave-home', label: 'Demander une absence (raccourci)', steps: [{ click: '[data-test="home-card-request-leave"]' }], target: '[data-test="me-leave-from"]:visible' },
@@ -23,12 +25,23 @@ const JOURNEYS = [
 ]
 
 async function navTo(page, href, mobile, count) {
-  const link = page.locator(`.layout-vertical-nav a[href^="${href}"]`).first()
-  if (mobile) { // an off-canvas drawer still reads « visible » : always open it on a phone
-    await page.locator('#vertical-nav-toggle-btn').first().click({ timeout: 3000 })
+  // R2.2 LEEZR ONE : on a phone the navigation is the bottom bar + its « Plus » sheet (the off-canvas drawer is gone) ;
+  // same journey : the entry is reached from the navigation, one tap more when it sits in the sheet
+  if (mobile) {
+    const tab = page.locator(`[data-test="shell-bottom-bar"] a[href^="${href}"]`).first()
+    if (!(await tab.isVisible().catch(() => false))) {
+      await page.locator('[data-test="shell-bottom-more"]').click({ timeout: 3000 })
+      count()
+      await page.waitForTimeout(400)
+    }
+    const target = (await tab.isVisible().catch(() => false)) ? tab : page.locator(`[data-test="shell-bottom-sheet"] a[href^="${href}"]`).first()
+
+    await target.click({ timeout: 5000 })
     count()
-    await page.waitForTimeout(400)
+
+    return
   }
+  const link = page.locator(`.layout-vertical-nav a[href^="${href}"]`).first()
   if (!(await link.isVisible())) {
     await page.locator(`.layout-vertical-nav .nav-group:has(a[href^="${href}"]) > .nav-group-label`).first().click({ timeout: 3000 })
     count()
@@ -41,12 +54,14 @@ async function navTo(page, href, mobile, count) {
 for (const device of ['desktop', 'mobile']) {
   test(`h3 journeys — ${device}`, async ({ browser }) => {
     test.setTimeout(420000)
+
     const results = []
     for (const j of JOURNEYS) {
       const page = await browser.newPage(device === 'mobile' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } })
       let clicks = 0
       const count = () => { clicks++ }
       const screens = new Set()
+
       page.on('framenavigated', f => { if (f === page.mainFrame()) screens.add(new URL(f.url()).pathname) })
       let outcome = 'ok'
       try {
@@ -63,6 +78,7 @@ for (const device of ['desktop', 'mobile']) {
           await page.waitForTimeout(1500)
         }
         const target = page.locator(j.target).first()
+
         await target.waitFor({ state: 'visible', timeout: 10000 })
         if (await target.isDisabled().catch(() => false)) outcome = 'disabled'
         clicks++ // the action itself
