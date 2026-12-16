@@ -32,3 +32,15 @@ Critère GO : `with_seconds = 0` (sinon lister ces lignes et décider au cas par
 
 ## 4. Idempotence
 La conversion n'est **pas** idempotente si on la rejoue à la main : elle s'exécute une seule fois via la table `migrations`. Ne jamais la relancer hors `migrate`. Un rollback applicatif (code ancien) sans `migrate:rollback` afficherait les heures décalées : rollback = code **et** migration ensemble.
+
+## 5. Fenêtre d'écriture pendant la bascule (B3, 2026-12-16)
+La migration `2026_12_31_000050` convertit chaque ligne ayant des secondes à `00` (valeur saisie par l'ancien code)
+de l'heure murale de l'entreprise (fuseau du Market) vers l'UTC, une seule fois. Une expédition écrite par l'**ancien**
+code après ce passage (pendant le `migrate`, entre migration et bascule, ou après un `rollback.sh`) reste en heure murale
+et sera lue comme UTC par le nouveau code : décalage de +1 h (hiver) / +2 h (été) à Paris, silencieux.
+- Prévention : fenêtre de maintenance obligatoire (`artisan down`, cron ISPConfig suspendu, workers arrêtés) avant le
+  merge, sortie seulement après la bascule et les contrôles (`docs/bmad/prod/RUNBOOK-PROD-RELEASE.md`).
+- Contrôle après déploiement (lecture seule) : `SELECT COUNT(*) FROM shipments WHERE updated_at >= '<heure du merge>'
+  AND scheduled_at IS NOT NULL;` doit être 0 pendant la fenêtre.
+- Après un `rollback.sh` : toute expédition créée ou modifiée par l'ancien code doit être reconvertie avant de revenir
+  au nouveau code (décision propriétaire, script de correction à écrire au cas par cas, jamais automatique).

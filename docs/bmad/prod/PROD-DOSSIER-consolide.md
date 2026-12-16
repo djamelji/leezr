@@ -89,7 +89,7 @@ To check before merging (names only, never the values): that the PROD environmen
 5. **Verifications:**
    - `/up` 200, and `/api/public/version` = SHA;
    - workers active (`queue-default`, `ai/long`, `exports`) — `leezr-queue-billing` is a template only
-     (`deploy/templates/*.example`, not wired): billing jobs run on the default worker;
+     (`deploy/templates/*.example`, not wired): the `billing` queues have no consumer and async billing dispatch is refused while `BILLING_ASYNC_QUEUES_ENABLED` is off;
    - scheduler heartbeat;
    - logins Company and Platform;
    - an invoice and a payment read;
