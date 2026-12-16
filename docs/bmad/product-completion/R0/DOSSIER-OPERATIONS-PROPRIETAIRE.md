@@ -7,7 +7,7 @@ Toutes les opérations ci-dessous sont **faites par le propriétaire** ou sur so
 
 | # | Opération | Nature | Données touchées | Qui |
 |---|---|---|---|---|
-| B1 | Webhook Stripe TEST sur DEV | configuration DEV | aucune donnée PROD | propriétaire, puis CC1 |
+| B1 | Webhook Stripe TEST sur DEV, pour les **événements asynchrones** uniquement (Stripe fonctionne déjà : clés, carte, Checkout, renouvellements) | configuration DEV | aucune donnée PROD | propriétaire, puis CC1 |
 | B2 | Détection checkout_pending | **lecture seule PROD** | agrégats et ids | propriétaire |
 | B5 | Audit `shipments.scheduled_at` | **lecture seule PROD** | agrégats | propriétaire, puis GO 000050 |
 | B6 | Répétition sur copie de sauvegarde | **copie de données PROD**, en local | sauvegarde copiée sur la machine de recette | autorisation propriétaire, puis CC1 |
@@ -17,6 +17,18 @@ Toutes les opérations ci-dessous sont **faites par le propriétaire** ou sur so
 ---
 
 ## B1 — Webhook Stripe TEST sur DEV (environ 5 min)
+
+**Ce qui fonctionne déjà, preuves relevées le 16/12/2026 en lecture seule via l'API Platform :**
+- 1 paiement Stripe « succeeded », 34,80 €, le 12/12 à 00:00:05 UTC : débit de renouvellement par carte, confirmé de façon synchrone.
+- Checkout par carte : activation par le retour navigateur (`CheckoutStatusController:65`) et par le rattrapage planifié (`BillingRecoverCheckoutsCommand:102`), indépendants du webhook.
+- Récupération : 0 lettre morte, 0 checkout bloqué, 0 confirmation en retard.
+
+**Ce qui manque, et que B1 couvre seulement :** la réception des événements asynchrones (SEPA différé, remboursements, litiges, mandats, moyen détaché). Sans secret, `StripePaymentAdapter:446-455` refuse chaque événement.
+
+**Traitement des événements dupliqués, retardés ou hors ordre** (qualifié sur `7bfd2d2e`, sans paiement) :
+- 279 tests ciblés au vert (doublons, rejeux, idempotence, retards, ordre, convergence) ;
+- plus 67 tests des suites webhook, litiges, refus et attentes de confirmation.
+Les 17 événements traités sont tous couverts par des tests. `refund.failed` passe par le même traitement que `refund.updated`, et l'échec de remboursement est testé dans `Adr96297PaymentRefundTest`.
 
 État vérifié sur DEV le 16/12/2026 (lecture de l'API Platform, sans aucune valeur) : module Stripe installé, actif, **mode test**, clés publique et secrète test **présentes**, santé « healthy ». `configuration_status = webhook_missing`. Il ne manque que le webhook. Sans lui, Stripe reçoit un refus 400 sur chaque événement : paiements, mandats SEPA et remboursements ne sont jamais confirmés à Leezr.
 
@@ -83,6 +95,7 @@ Résultat à partager : les comptes. Le comportement déployé est maintenu à t
 | B2 — résultat lu, aucune anomalie bloquante | comptes | ☐ |
 | B5 — critères GO remplis et GO écrit pour 000050 | agrégats et décision | ☐ |
 | B6 — répétition sur copie de sauvegarde : 0 incompatibilité | rapport CC1 | ☐ |
+| Secret du webhook Stripe présent en PROD : `STRIPE_WEBHOOK_SECRET` défini, ou champ « Webhook Secret » du module renseigné. Contrôle **sans afficher la valeur**, par exemple l'état du module « Actif » et non « webhook manquant » dans Platform › Facturation › Configuration ; et endpoint PROD `https://<domaine PROD>/api/webhooks/payments/stripe` déclaré en mode LIVE avec les 17 événements | oui / non | ☐ |
 | Sauvegarde PROD vérifiée juste avant la fenêtre | horodatage, taille, marqueur | ☐ |
 | Fenêtre de maintenance : date, heure, durée prévue, personne présente | — | ☐ |
 | Procédure de retour arrière relue (`rollback.sh` = court terme ; restauration de la sauvegarde = retour complet ; **jamais** `migrate:rollback` en PROD) | `RUNBOOK-PROD-RELEASE.md` | ☐ |
