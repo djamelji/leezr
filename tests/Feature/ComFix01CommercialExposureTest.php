@@ -427,4 +427,51 @@ class ComFix01CommercialExposureTest extends TestCase
             ModuleRegistry::clearCache();
         }
     }
+
+    // ── « non commercialisable ≠ non utilisable » : a module off sale granted by the activity profile is switched on ──────
+
+    private function profileGrants(array $modules): void
+    {
+        // the activity profile (Platform) grants these modules ; Workforce covered by the plan (no price) so the grant is complete
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => null]);
+        Jobdomain::where('key', 'logistique')->update(['default_modules' => array_merge(['logistics_shipments', 'workforce'], $modules)]);
+    }
+
+    public function test_a_new_company_gets_incidents_and_discipline_granted_by_its_profile_switched_on(): void
+    {
+        $this->profileGrants(['workforce_incidents', 'workforce_discipline']);
+        $classes = collect(\App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::classifyModules(
+            ['workforce_incidents', 'workforce_discipline', 'logistics_tracking'], 'logistique', 'business'))->keyBy('key');
+        $this->assertTrue($classes['workforce_incidents']['activated_at_creation'], 'granted, no price : a right of use');
+        $this->assertTrue($classes['workforce_discipline']['activated_at_creation']);
+        $this->assertFalse($classes['logistics_tracking']['activated_at_creation'], 'a priced module off sale is never given');
+
+        Model::unguard();
+        $new = Company::create(['name' => 'New Co', 'slug' => 'comfix-new-'.uniqid(), 'plan_key' => 'business', 'jobdomain_key' => 'logistique', 'market_key' => 'FR']);
+        Model::reguard();
+        $newOwner = User::factory()->create();
+        $new->memberships()->create(['user_id' => $newOwner->id, 'role' => 'owner']);
+        $out = \App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::initializeNew($new->fresh(), 'logistique', ['rbac' => ['owner']], $newOwner->id);
+        $this->assertContains('workforce_incidents', $out['modules']['activated']);
+        $this->assertContains('workforce_discipline', $out['modules']['activated']);
+        $this->assertTrue(ModuleGate::isActive($new->fresh(), 'workforce_incidents'));
+        $this->assertTrue(ModuleGate::isActive($new->fresh(), 'workforce_discipline'));
+
+        // Platform creation catalogue : the granted modules are part of the base, never « unavailable »
+        $c = collect(\App\Modules\Platform\Companies\Creation\PlatformCompanyCreationCatalog::modules('logistique', 'business'))->pluck('class', 'key');
+        $this->assertSame('base', $c['workforce_incidents']);
+        $this->assertSame('base', $c['workforce_discipline']);
+    }
+
+    public function test_activate_included_command_switches_on_incidents_granted_by_the_profile(): void
+    {
+        $this->profileGrants(['workforce_incidents']);
+        $c = $this->company->fresh();
+        $this->assertContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c));
+        $this->artisan('modules:activate-included', ['--company' => $c->id, '--apply' => true])->assertExitCode(0);
+        $this->assertTrue(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
+        $this->assertNotContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()), 'idempotent');
+        // without the grant : never switched on, never offered
+        $this->assertNotContains('workforce_discipline', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()));
+    }
 }

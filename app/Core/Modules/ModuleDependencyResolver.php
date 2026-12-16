@@ -108,6 +108,35 @@ final class ModuleDependencyResolver
         return 'included';
     }
 
+    /**
+     * COM-FIX-01 (« non commercialisable ≠ non utilisable ») — the status that governs USE when the Platform grants a module
+     * through an activity profile (automatic activation at creation, ActivateIncludedModulesCommand, Platform creation) :
+     * a delivered module off sale WITHOUT a price (Incidents, Discipline) is covered at no charge like an included one — its
+     * right comes from the grant, never from a sale. A priced module off sale, or an undelivered one (no real capability),
+     * stays « not on sale ». Every other module : commercialStatus(). Callers still require the entitlement (the grant).
+     */
+    public static function usageStatus(string $key, string $planKey): string
+    {
+        $status = self::commercialStatus($key, $planKey);
+        if ($status !== self::NOT_ON_SALE) {
+            return $status;
+        }
+        $m = ModuleRegistry::definitions()[$key] ?? null;
+        $pm = PlatformModule::where('key', $key)->first();
+        $minPlan = $pm?->min_plan_override ?? $m?->minPlan;
+        if (! $m || $pm?->addon_pricing !== null || ! ModuleCommercialPolicy::declaresRealCapability($key)
+            || ($minPlan !== null && ! PlanRegistry::meetsRequirement($planKey, $minPlan))) {
+            return self::NOT_ON_SALE;
+        }
+        foreach (self::requiresOf($key) as $dep) {
+            if (self::usageStatus($dep, $planKey) !== 'included') {
+                return 'with_dependency';
+            }
+        }
+
+        return 'included';
+    }
+
     private static function baseCommercialStatus(string $key, string $planKey, ?array $override = null): string
     {
         $m = ModuleRegistry::definitions()[$key] ?? null;

@@ -80,8 +80,9 @@ class ActivateIncludedModulesCommand extends Command
             if (EntitlementResolver::check($company, $key)['source'] !== 'jobdomain') {
                 continue;
             }
-            if (ModuleDependencyResolver::commercialStatus($key, $plan) !== 'included'
-                || collect(ModuleDependencyResolver::requiresOf($key))->contains(fn ($d) => ModuleDependencyResolver::commercialStatus($d, $plan) !== 'included')) {
+            // COM-FIX-01 : the right of use granted by the profile, not the commercial availability (usageStatus)
+            if (ModuleDependencyResolver::usageStatus($key, $plan) !== 'included'
+                || collect(ModuleDependencyResolver::requiresOf($key))->contains(fn ($d) => ModuleDependencyResolver::usageStatus($d, $plan) !== 'included')) {
                 continue;
             }
             if (CompanyModule::where('company_id', $company->id)->where('module_key', $key)->exists()) {

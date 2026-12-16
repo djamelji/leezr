@@ -176,6 +176,20 @@ Planning, Documents. Only Discipline → Incidents involves a non-sellable requi
   com-fix + company-module-toggle + company-billing-pay + smoke-critical **20 passed / 20** on the same clone ; the 61 not rerun.
   Tracked files rewritten by the specs restored.
 
+## Round 3 — automatic activation of profile-granted modules (Tenant Guardian minor reserve)
+
+`VersionedCompanyInitializer::classifyModules/activateModules` (new company), `ActivateIncludedModulesCommand::candidates`
+(existing company) and `PlatformCompanyCreationCatalog` read the commercial status : a module off sale (Incidents,
+Discipline = `preview`) granted by the activity profile was no longer switched on. They now read
+`ModuleDependencyResolver::usageStatus()` — the right of use : a delivered module off sale **without a price**, granted by
+the profile (entitlement source `jobdomain` still required by the callers), counts as included ; a **priced** module off
+sale (Fleet, Tracking) or an undelivered one stays « not on sale » (never given away, ADR-821 unchanged) ; every other
+module keeps `commercialStatus()`. Tests (`ComFix01CommercialExposureTest`) : profile grants Incidents + Discipline →
+classified `activated_at_creation`, a new company is created with both active, Platform creation catalogue shows them as
+`base` ; `modules:activate-included --apply` switches Incidents on for an existing company of that profile, idempotent,
+Discipline (not granted) never offered ; priced Tracking never activated. Both tests fail when `usageStatus` falls back to
+the commercial status (mutation checked).
+
 ## Not verified
 
 - Round 2b : full PHP suite not rerun after the last catalogue fix (targeted 2475 + gate run instead) ; the 61 reference specs

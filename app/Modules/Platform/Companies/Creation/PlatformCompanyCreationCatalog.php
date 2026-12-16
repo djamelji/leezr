@@ -72,7 +72,7 @@ final class PlatformCompanyCreationCatalog
             if ($compatible !== null && ! in_array($jobdomainKey, $compatible, true)) {
                 continue; // incompatible with the activity : never shown as a choice
             }
-            $status = ModuleDependencyResolver::commercialStatus($key, $planKey);
+            $status = ModuleDependencyResolver::usageStatus($key, $planKey); // COM-FIX-01 : a granted module off sale stays usable
             // COM-FIX-01 (R4) — the single commercial authority (same rule as the company activation, quote and payment)
             $sellable = ModuleCommercialPolicy::activationRefusal($probe, $key) === null;
             $entitlement = EntitlementResolver::check($probe, $key, $pm);
