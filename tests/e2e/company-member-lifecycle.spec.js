@@ -84,7 +84,8 @@ test('owner: create member → change role → delete (persisted, with owner pro
   await clickAndExpectApi(page, { urlIncludes: `/api/company/members/${memberId}`, method: 'DELETE' },
     async () => {
       await page.locator('[data-test="person-remove"]').click()
-      await page.getByRole('button', { name: 'Confirm' }).click()
+      // ADR-962.22 (6c843661) : the confirmation is « Retirer l'accès » (optional audited reason)
+      await page.getByRole('dialog').getByRole('button', { name: "Retirer l'accès", exact: true }).click()
     })
 
   // Persistence of the delete.
