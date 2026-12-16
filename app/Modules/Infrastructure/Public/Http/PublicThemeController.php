@@ -33,7 +33,6 @@ class PublicThemeController
             'primary_color' => $theme->primaryColor,
             'primary_darken_color' => $theme->primaryDarkenColor,
             'palettes' => (object) $theme->palettes,
-            'status_colors' => $theme->statusColors,
             'typography' => [
                 'active_source' => $typo['active_source'],
                 'active_family_name' => $typo['active_family_name'],

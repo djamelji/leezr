@@ -4843,15 +4843,13 @@
           "primary-surface": "Primary colour on surfaces",
           "on-primary": "Primary button text",
           "on-contrast": "Contrasted panel text",
-          "success-surface": "Success (icons, 3:1)",
-          "info-surface": "Information (icons, 3:1)",
-          "warning-surface": "Warning (icons, 3:1)",
-          "error-surface": "Error (icons, 3:1)"
+          "success-surface": "Success (text, 4.5:1)",
+          "info-surface": "Information (text, 4.5:1)",
+          "warning-surface": "Warning (text, 4.5:1)",
+          "error-surface": "Error (text, 4.5:1)"
         },
         "pass": "Sufficient contrast",
-        "fail": "Insufficient contrast (minimum {min}:1)",
-        "accessibleStatus": "Accessible status colours (proposal)",
-        "accessibleStatusHint": "Success, information, warning and error adjusted just enough to stay readable as text and icons, in each mode. Badges, alerts and buttons across the application follow."
+        "fail": "Insufficient contrast (minimum {min}:1)"
       }
     },
     "maintenance": {

@@ -2,6 +2,7 @@
 
 namespace App\Modules\Platform\Settings\Http;
 
+use App\Core\Theme\ThemePalettePolicy;
 use App\Core\Theme\ThemePayload;
 use App\Core\Theme\UIResolverService;
 use App\Platform\Models\PlatformSetting;
@@ -34,9 +35,17 @@ class ThemeController
             'palettes' => 'sometimes|nullable|array:light,dark',
             'palettes.*' => 'nullable|array:'.implode(',', ThemePayload::PALETTE_TOKENS),
             'palettes.*.*' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'status_colors' => 'sometimes|in:legacy,accessible',
         ]);
         $validated['palettes'] = ThemePayload::cleanPalettes($validated['palettes'] ?? []);
+
+        // RELEASE-FIX-01 B : a platform's own status colour must read as text (4.5 : 1) — no silent regression
+        $violations = ThemePalettePolicy::statusViolations($validated['palettes']);
+        if ($violations) {
+            return response()->json([
+                'message' => __('platformTheme.statusContrast'),
+                'errors' => collect($violations)->mapWithKeys(fn ($ratio, $path) => ["palettes.{$path}" => [__('platformTheme.statusContrastItem', ['ratio' => number_format($ratio, 2, ',', ''), 'min' => '4,5'])]])->all(),
+            ], 422);
+        }
 
         // Explicit boolean cast (never trust request casting)
         $validated['nav_collapsed'] = (bool) $validated['nav_collapsed'];

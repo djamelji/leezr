@@ -4843,15 +4843,13 @@
           "primary-surface": "Couleur principale sur les surfaces",
           "on-primary": "Texte des boutons principaux",
           "on-contrast": "Texte du panneau contrasté",
-          "success-surface": "Succès (pictogrammes, 3 : 1)",
-          "info-surface": "Information (pictogrammes, 3 : 1)",
-          "warning-surface": "Avertissement (pictogrammes, 3 : 1)",
-          "error-surface": "Erreur (pictogrammes, 3 : 1)"
+          "success-surface": "Succès (texte, 4,5 : 1)",
+          "info-surface": "Information (texte, 4,5 : 1)",
+          "warning-surface": "Avertissement (texte, 4,5 : 1)",
+          "error-surface": "Erreur (texte, 4,5 : 1)"
         },
         "pass": "Contraste suffisant",
-        "fail": "Contraste insuffisant (minimum {min} : 1)",
-        "accessibleStatus": "Couleurs d'état accessibles (proposition)",
-        "accessibleStatusHint": "Succès, information, avertissement et erreur ajustés au minimum pour rester lisibles en texte et en pictogramme, dans chaque mode. Les badges, alertes et boutons de toute l'application suivent."
+        "fail": "Contraste insuffisant (minimum {min} : 1)"
       }
     },
     "maintenance": {

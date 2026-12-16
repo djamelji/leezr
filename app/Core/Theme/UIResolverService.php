@@ -31,7 +31,6 @@ class UIResolverService
             navbarBlur: $dbTheme['navbar_blur'] ?? $defaults->navbarBlur,
             contentWidth: $dbTheme['content_width'] ?? $defaults->contentWidth,
             palettes: ThemePayload::cleanPalettes($dbTheme['palettes'] ?? []),
-            statusColors: ($dbTheme['status_colors'] ?? null) === 'accessible' ? 'accessible' : 'legacy',
         );
     }
 

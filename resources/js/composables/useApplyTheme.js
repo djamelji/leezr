@@ -72,8 +72,8 @@ export function applyTheme(payload, userThemePreference = null) {
     const brand = payload.primary_color || vuetifyInstance?.theme.themes.value.light.colors.primary
 
     const palettes = {
-      light: buildPalette('light', brand, payload.palettes?.light, { status: payload.status_colors }),
-      dark: buildPalette('dark', brand, payload.palettes?.dark, { status: payload.status_colors }),
+      light: buildPalette('light', brand, payload.palettes?.light),
+      dark: buildPalette('dark', brand, payload.palettes?.dark),
     }
 
     for (const mode of ['light', 'dark']) {

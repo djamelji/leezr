@@ -92,13 +92,39 @@ class Mf6ThemePalettesTest extends TestCase
         $this->assertArrayNotHasKey('logos', \App\Platform\Models\PlatformSetting::instance()->theme);
     }
 
-    public function test_the_status_colour_scheme_is_legacy_until_chosen(): void
+    public function test_status_colours_are_accessible_for_everyone_and_a_custom_one_must_read(): void
     {
         $api = fn () => $this->actingAs($this->admin, 'platform');
-        $api()->getJson('/api/platform/theme')->assertJsonPath('theme.status_colors', 'legacy');
-        $api()->putJson('/api/platform/theme', $this->payload(['status_colors' => 'accessible']))->assertOk()->assertJsonPath('theme.status_colors', 'accessible');
-        $api()->putJson('/api/platform/theme', $this->payload(['status_colors' => 'neon']))->assertStatus(422);
+
+        // the transitional legacy/accessible switch is gone : nothing carries it, a stored one is dropped by the next save
+        $setting = \App\Platform\Models\PlatformSetting::instance();
+        $setting->update(['theme' => ($setting->theme ?? []) + ['status_colors' => 'legacy']]);
         \Illuminate\Support\Facades\Cache::flush();
-        $this->getJson('/api/public/theme')->assertJsonPath('status_colors', 'accessible');
+        $this->getJson('/api/public/theme')->assertOk()->assertJsonMissingPath('status_colors');
+        $api()->getJson('/api/platform/theme')->assertOk()->assertJsonMissingPath('theme.status_colors');
+        $api()->putJson('/api/platform/theme', $this->payload(['status_colors' => 'legacy']))->assertOk()->assertJsonMissingPath('theme.status_colors');
+        $this->assertArrayNotHasKey('status_colors', \App\Platform\Models\PlatformSetting::instance()->theme);
+
+        // a custom status colour that does not read as text (the shipped light warning, 2.04 : 1 on white) is refused
+        $api()->putJson('/api/platform/theme', $this->payload(['palettes' => ['light' => ['warning' => '#FF9F43']]]))
+            ->assertStatus(422)->assertJsonValidationErrors(['palettes.light.warning']);
+        // also against a custom panel : a dark surface makes a deep green unreadable
+        $api()->putJson('/api/platform/theme', $this->payload(['palettes' => ['dark' => ['success' => '#177340']]]))
+            ->assertStatus(422)->assertJsonValidationErrors(['palettes.dark.success']);
+        // a readable one is kept
+        $api()->putJson('/api/platform/theme', $this->payload(['palettes' => ['light' => ['warning' => '#8F5926']]]))
+            ->assertOk()->assertJsonPath('theme.palettes.light.warning', '#8F5926');
+    }
+
+    public function test_the_php_policy_mirrors_the_generated_palette(): void
+    {
+        // the generated colours (palette.js) pass the server rule ; the shipped legacy ones do not
+        foreach (['#177340', '#00707D', '#8F5926', '#B8373A'] as $hex) {
+            $this->assertSame([], \App\Core\Theme\ThemePalettePolicy::statusViolations(['light' => ['success' => $hex]]), $hex);
+        }
+        foreach (['#42CE80', '#33C8DA', '#FF9F43', '#FF9B9E'] as $hex) {
+            $this->assertSame([], \App\Core\Theme\ThemePalettePolicy::statusViolations(['dark' => ['info' => $hex]]), $hex);
+        }
+        $this->assertLessThan(2.1, \App\Core\Theme\ThemePalettePolicy::statusViolations(['light' => ['warning' => '#FF9F43']])['light.warning']);
     }
 }

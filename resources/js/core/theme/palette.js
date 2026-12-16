@@ -93,17 +93,41 @@ export function onColor(bg, ink = '#1B1830') {
  */
 export const STATUS_KEYS = ['success', 'info', 'warning', 'error']
 
-/**
- * The status colour of a mode. 'legacy' : the colours the product has always shipped (Vuexy). 'accessible' (MF-6
- * proposal, owner's validation) : each one moved only as far as needed to read as text and icons on the surface
- * (4.5 : 1) — which also makes the content on a filled status (buttons, badges) readable, and the muted backgrounds
- * (derived by opacity) follow. Light deepens, dark lightens ; a hue already compliant is untouched.
- */
-export function statusColor(color, surface, scheme = 'legacy') {
-  return scheme === 'accessible' ? ensureContrast(color, surface, 4.5) : color.toUpperCase()
+/** The opacity of the tonal variants (Vuexy chips, alerts, avatars) : the status colour over the panel. */
+export const TONAL_OPACITY = 0.16
+
+/** The minimum a status colour reaches : it is read as text (badges, alerts, links, figures). WCAG AA. */
+export const STATUS_MIN = 4.5
+
+/** The contrast a status colour really gets : the worst of where it sits — the panel, the page canvas, its own tonal
+ * tint — and of the content on its filled form (buttons, badges ; white or the palette's ink). */
+export function statusContrast(color, surface, background = surface) {
+  const grounds = [surface, background, mix(color, surface, 1 - TONAL_OPACITY)]
+  const onFill = Math.max(contrast('#FFFFFF', color), contrast('#1B1830', color))
+
+  return Math.min(...grounds.map(g => contrast(color, g)), onFill)
 }
 
-export function buildPalette(mode, brand, overrides = {}, { status = 'legacy' } = {}) {
+/**
+ * The status colour of a mode (RELEASE-FIX-01 B, ChatGPT reception 2026-12-16 : the accessible palette for everyone,
+ * no legacy switch). The shipped hue moved only as far as needed to read on the panel, the canvas AND its own tonal
+ * tint (4.5 : 1) : light deepens, dark lightens ; a hue already compliant is untouched.
+ */
+export function statusColor(color, surface, background = surface) {
+  const shipped = color.toUpperCase()
+  if (statusContrast(shipped, surface, background) >= STATUS_MIN)
+    return shipped
+  const towards = luminance(surface) < 0.5 ? '#FFFFFF' : '#000000'
+  for (let t = 0.02; t <= 1; t += 0.02) {
+    const c = mix(color, towards, t)
+    if (statusContrast(c, surface, background) >= STATUS_MIN)
+      return c
+  }
+
+  return towards
+}
+
+export function buildPalette(mode, brand, overrides = {}) {
   const b = isHex(brand) ? brand.toUpperCase() : LEEZR_BRAND
   const o = Object.fromEntries(Object.entries(overrides || {}).filter(([k, v]) => PALETTE_TOKENS.includes(k) && isHex(v)).map(([k, v]) => [k, v.toUpperCase()]))
   const base = BASE[mode] || BASE.light
@@ -127,15 +151,15 @@ export function buildPalette(mode, brand, overrides = {}, { status = 'legacy' } 
     'on-surface': text,
     contrast: contrastPanel,
     'on-contrast': onColor(contrastPanel, text),
-    ...Object.fromEntries(STATUS_KEYS.map(k => [k, o[k] ?? statusColor(base[k], surface, status)])),
-    // the content on a filled status : the shipped white in legacy (always written back, so leaving the proposal
-    // restores it), the readable one when the colours move
-    ...Object.fromEntries(STATUS_KEYS.map(k => [`on-${k}`, status === 'accessible' ? onColor(o[k] ?? statusColor(base[k], surface, status)) : '#FFFFFF'])),
+    ...Object.fromEntries(STATUS_KEYS.map(k => [k, o[k] ?? statusColor(base[k], surface, background)])),
+
+    // the content on a filled status (buttons, badges) : the more readable of white and the ink
+    ...Object.fromEntries(STATUS_KEYS.map(k => [`on-${k}`, onColor(o[k] ?? statusColor(base[k], surface, background))])),
     border: o.border ?? text,
   }
 }
 
-/** The WCAG checks shown in the settings : text AA 4.5, large / graphic elements 3. */
+/** The WCAG checks shown in the settings (and enforced on save, ThemePalettePolicy) : AA 4.5. */
 export function paletteChecks(p) {
   const rows = [
     { key: 'text-background', fg: p['on-background'], bg: p.background, min: 4.5 },
@@ -143,10 +167,13 @@ export function paletteChecks(p) {
     { key: 'primary-surface', fg: p.primary, bg: p.surface, min: 4.5 },
     { key: 'on-primary', fg: p['on-primary'], bg: p.primary, min: 4.5 },
     { key: 'on-contrast', fg: p['on-contrast'], bg: p.contrast, min: 4.5 },
-    ...['success', 'info', 'warning', 'error'].map(k => ({ key: `${k}-surface`, fg: p[k], bg: p.surface, min: 3 })),
-  ]
+  ].map(r => ({ ...r, ratio: contrast(r.fg, r.bg) }))
 
-  return rows.map(r => ({ ...r, ratio: contrast(r.fg, r.bg), pass: contrast(r.fg, r.bg) >= r.min }))
+
+  // a status colour is read as text : the worst of the panel, the canvas, its tonal tint and its filled content
+  const status = STATUS_KEYS.map(k => ({ key: `${k}-surface`, fg: p[k], bg: p.surface, min: STATUS_MIN, ratio: statusContrast(p[k], p.surface, p.background) }))
+
+  return [...rows, ...status].map(r => ({ ...r, pass: r.ratio >= r.min }))
 }
 
 /** Keeps only valid overrides (what is stored) : { light: {...}, dark: {...} } */

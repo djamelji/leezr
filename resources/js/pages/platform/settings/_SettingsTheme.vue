@@ -18,7 +18,6 @@ const _defaults = {
   navbar_blur: true,
   content_width: 'boxed',
   palettes: { light: {}, dark: {} },
-  status_colors: 'legacy',
 }
 
 const _form = reactive({ ..._defaults })
@@ -111,7 +110,6 @@ const previewPayload = computed(() => ({
   nav_collapsed: form.nav_collapsed,
   content_width: form.content_width,
   palettes: form.palettes,
-  status_colors: form.status_colors,
 }))
 
 watch(previewPayload, val => {
@@ -330,7 +328,6 @@ const resetToDefaults = async () => {
 
         <SettingsThemePalettes
           v-model="form.palettes"
-          v-model:status="form.status_colors"
           :brand="form.primary_color"
           class="mb-6"
         />

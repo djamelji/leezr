@@ -86,16 +86,11 @@ test('theme settings — light and dark colours', async ({ page }) => {
   await page.goto('/platform/settings/theme', { waitUntil: 'networkidle' })
   const section = page.locator('[data-test="theme-palettes"]')
   await expect(section).toBeVisible()
-  // light : every text contrast passes ; the inherited status colours (success, info, warning) stay below 3 : 1 on white
-  // and are SAID (changing them app-wide is a visual decision left to the owner) ; dark : everything passes
-  await expect(page.locator('[data-test="theme-palettes-checks"]')).toContainText('3 contraste(s) insuffisant(s)')
+  // RELEASE-FIX-01 B : the status colours are the accessible ones for everyone — every check passes in light too
+  await expect(page.locator('[data-test="theme-palettes-checks"]')).toContainText('Contrastes WCAG AA respectés')
+  await expect(page.locator('[data-test="theme-palettes-status"]')).toHaveCount(0)
   await section.scrollIntoViewIfNeeded()
   await page.screenshot({ path: `${OUT}/${TAG}-theme-settings-light.jpg`, type: 'jpeg', quality: 70 })
-  // the accessible status colours (proposal) : previewed live, every check passes — not saved (owner's validation)
-  await page.locator('[data-test="theme-palettes-status"] input').check()
-  await expect(page.locator('[data-test="theme-palettes-checks"]')).toContainText('Contrastes WCAG AA respectés')
-  await page.screenshot({ path: `${OUT}/${TAG}-theme-settings-light-accessible-status.jpg`, type: 'jpeg', quality: 70 })
-  await page.locator('[data-test="theme-palettes-status"] input').uncheck()
   await page.locator('[data-test="theme-palettes-mode"]').getByRole('button', { name: 'Sombre' }).click()
   await expect(page.locator('[data-test="theme-palettes-checks"]')).toContainText('Contrastes WCAG AA respectés')
   await page.locator('[data-test="theme-palettes-advanced"]').locator('input').check()
