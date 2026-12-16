@@ -1,5 +1,6 @@
 import { expect, expectRendered, test } from './support/guarded.js'
 import { loginCompany } from './helpers.js'
+import { recipePhp } from './recipe.js'
 
 /*
  * MF-2 — employee self-service, browser recipe on the marked recipe clone (ADR-830/831 ; never the DEV).
@@ -22,6 +23,23 @@ const PART = 'mf2-partiel@leezr.test'
 const MANAGER = 'mf2-manager@leezr.test'
 
 const absences = '/company/my-space/absences'
+
+// Independent of any earlier run (ChatGPT R0, 2026-12-16) : the take-over below is written once ; on the marked clone
+// the fixture brings the salarie back to « rights to take over » — the ledger is append-only, so earlier take-overs are
+// compensated by a traced adjustment (never deleted), then the contract's decision is withdrawn. Idempotent.
+recipePhp(String.raw`<?php
+use App\Core\Workforce\EmploymentContract; use App\Core\Workforce\LeaveLedgerEntry; use App\Core\Workforce\Services\LeaveLedger;
+$id = ${SALARIE.id};
+$c = EmploymentContract::withoutGlobalScopes()->where('employee_id', $id)->where('is_current', true)->firstOrFail();
+$q = fn ($src) => LeaveLedgerEntry::withoutCompanyScope()->where('employee_id', $id)->where('metadata->source', $src);
+foreach ($q('rights_takeover')->get()->groupBy('leave_type_id') as $type => $rows) {
+  $left = (int) $rows->sum('credit') - (int) $q('recipe_reset')->where('leave_type_id', $type)->sum('debit');
+  if ($left > 0) LeaveLedger::debit(companyId: (int) $c->company_id, employeeId: $id, leaveTypeId: (int) $type, amount: $left,
+    entryType: LeaveLedgerEntry::TYPE_ADJUSTMENT, periodKey: now()->format('Y-m'), correlationId: (string) \Illuminate\Support\Str::uuid(),
+    description: 'Recette MF-2 : annulation de la reprise précédente', metadata: ['source' => 'recipe_reset']);
+}
+$m = (array) $c->metadata; unset($m['leave_rights_takeover']); $c->metadata = $m; $c->save();
+echo 'ok';`)
 
 const api = (page, method, path, body) => page.evaluate(async ([m, u, b]) => {
   const xsrf = decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)/) || [])[1] || '')
