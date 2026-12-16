@@ -32,6 +32,11 @@ const askAdmin = t('moduleUnavailable.askAdmin')
 
 const state = computed(() => moduleAvailabilityState(mod.value))
 
+// EMP-FIX-01 (E3) — « contact sales from Réglages › Fonctionnalités » only for who can open it ; anyone else is told it is
+// on request, and the hint asks an administrator
+const optionMessageKey = m => (m.display_state !== 'contact_sales' ? 'moduleUnavailable.option.message'
+  : (canManageModules.value ? 'moduleUnavailable.option.contactSales' : 'moduleUnavailable.option.contactSalesMember'))
+
 const view = computed(() => {
   const m = mod.value
   switch (state.value) {
@@ -57,7 +62,7 @@ const view = computed(() => {
     return {
       icon: 'tabler-puzzle', color: 'primary',
       title: t('moduleUnavailable.option.title', { name: name.value }),
-      message: t(m.display_state === 'contact_sales' ? 'moduleUnavailable.option.contactSales' : 'moduleUnavailable.option.message'),
+      message: t(optionMessageKey(m)),
       hint: canManageModules.value ? '' : askAdmin,
       actions: canManageModules.value ? [{ label: t('moduleUnavailable.option.action'), to: { path: '/company/modules', query: { module: m.key } }, testid: 'module-unavailable-options' }] : [],
     }

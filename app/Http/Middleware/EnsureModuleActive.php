@@ -52,7 +52,9 @@ class EnsureModuleActive
 
         if (!ModuleGate::isActive($company, $moduleKey)) {
             return response()->json([
-                'message' => __('modules.inactive_for_company'), // ADR-950.1
+                // ADR-950.1 ; EMP-FIX-01 (E2) : only who can manage the features is told to activate it
+                'message' => \App\Company\Security\CompanyAccess::moduleInactiveMessage($request->user(), $company),
+                'code' => 'module_inactive',
                 'module' => $moduleKey,
             ], 403);
         }

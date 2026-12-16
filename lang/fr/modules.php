@@ -9,6 +9,8 @@ return [
     'workforce_market_not_ready' => 'Workforce n\'est pas encore disponible pour le marché :market : ses référentiels (règles de temps de travail, types de congés) ne sont pas validés.',
     // ADR-950.1 — a refused call on an inactive module, said in the person's language (never a raw key)
     'inactive_for_company' => 'Cette fonctionnalité n\'est pas activée pour votre entreprise : activez-la dans Réglages › Fonctionnalités.',
+    // EMP-FIX-01 (E2) — the same refusal for someone who cannot manage the features : no instruction they cannot follow
+    'inactive_for_member' => 'Cette fonctionnalité n\'est pas disponible pour votre compte. Contactez votre responsable.',
     // ADR-951 — a paid activation needs a complete billing identity
     'billing_identity_required' => 'Avant d\'activer une option payante, complétez l\'identité de facturation de votre entreprise (adresse et e-mail de facturation) dans Réglages › Profil de l\'entreprise : la facture doit les porter.',
     // ADR-952 — deferred payment is reserved to companies authorised by Platform

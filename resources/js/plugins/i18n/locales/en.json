@@ -15871,6 +15871,7 @@
       "title": "The « {name} » module is an add-on",
       "message": "This feature is added to your subscription as an option.",
       "contactSales": "This feature is offered on request: contact our sales team from the Modules page.",
+      "contactSalesMember": "This feature is offered on request.",
       "action": "See the add-on"
     },
     "active": {

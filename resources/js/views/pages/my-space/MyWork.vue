@@ -19,6 +19,7 @@ import { daysToHundredths, formatDays, formatMinutes } from '@/utils/workUnits'
 import TimeSpaceHeader from '@/components/workforce/TimeSpaceHeader.vue'
 import { useCompanyPermissionContext } from '@/composables/useCompanyPermissionContext'
 import { useModuleStore } from '@/core/stores/module'
+import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
 
 // ADR-947 — the former « Mon activité » page, rendered by part inside « Mon espace » :
 // today (clock, day, hours, planning) · absences (justifications, leave) · received (issued documents) · contract.
@@ -37,6 +38,9 @@ const router = useRouter()
 const { can, moduleActive } = useCompanyPermissionContext()
 const canOpenPayroll = computed(() => moduleActive('workforce_payroll') && can('workforce.payroll_prepare'))
 const clockStore = useWorkforceClockStore()
+
+// EMP-FIX-01 (E1) — the personal capabilities served by the server (`GET /profile/space`) decide which self-service APIs exist
+const space = usePersonalSpaceStore()
 const { toast } = useAppToast()
 
 // ── State ───────────────────────────────────────────────────
@@ -447,8 +451,8 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
     <!-- ADR-904 : ce qui est à régulariser (retard, absence présumée, oubli) passe en premier, avec l'action « Justifier » -->
     <template v-if="is('today')">
       <MyPresenceIncidents v-if="employee" />
-      <!-- ADR-962.79 (D4) — my professional incidents : told at once, I answer -->
-      <MyWorkIncidents v-if="employee" />
+      <!-- ADR-962.79 (D4) — my professional incidents : told at once, I answer ; EMP-FIX-01 (E1) : only with the capability `work_incidents` -->
+      <MyWorkIncidents v-if="employee && space.can('work_incidents')" />
       <!-- ADR-877 : « Mon aujourd'hui » d'abord (créneau du jour, état, raccourcis), puis le mode de suivi -->
       <MyToday
         v-if="employee"

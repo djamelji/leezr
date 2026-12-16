@@ -44,6 +44,18 @@ class CompanyAccess
     }
 
     /**
+     * EMP-FIX-01 (E2) — the refusal of an INACTIVE module, worded for its reader : only someone who can manage the
+     * company's features (owner, or `modules.manage`) is told to activate it in Réglages › Fonctionnalités ; anyone else
+     * gets a neutral sentence, never an instruction they cannot follow. The refusal itself (403) is unchanged.
+     */
+    public static function moduleInactiveMessage(?User $user, Company $company): string
+    {
+        return $user && static::can($user, $company, 'use-permission', ['permission' => 'modules.manage'])
+            ? __('modules.inactive_for_company')
+            : __('modules.inactive_for_member');
+    }
+
+    /**
      * Any-permission check (B3-checkpoint, ADR-699) : le droit d'ACTION est accordé si l'utilisateur
      * détient AU MOINS UNE des permissions listées (séparées par « | »). Le PÉRIMÈTRE de données est
      * contrôlé séparément (WorkforceAccess). Ex. approuver une feuille = timesheet_approve (Company) OU

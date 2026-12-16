@@ -15900,6 +15900,7 @@
       "title": "La fonctionnalité « {name} » est une option",
       "message": "Cette fonctionnalité s'ajoute en option à votre abonnement.",
       "contactSales": "Cette fonctionnalité est proposée sur demande : contactez notre équipe commerciale depuis Réglages › Fonctionnalités.",
+      "contactSalesMember": "Cette fonctionnalité est proposée sur demande.",
       "action": "Voir l'option"
     },
     "active": {

@@ -62,7 +62,8 @@ class EnsureCompanyAccess
             $message = match ($ability) {
                 // ADR-970.3 — in the person's language, never a permission key (the key stays in `debug`, debug only)
                 'access-surface' => __('access.surface_restricted'),
-                'use-module' => __('modules.inactive_for_company'), // ADR-950.1 (was a raw English text with the module key)
+                // ADR-950.1 (was a raw English text with the module key) ; EMP-FIX-01 (E2) : worded for the reader
+                'use-module' => CompanyAccess::moduleInactiveMessage($user, $company),
                 'use-permission', 'use-any-permission' => __('access.permission_required'),
                 'manage-structure' => __('access.administrative_required'),
                 default => __('access.denied'),
@@ -70,6 +71,8 @@ class EnsureCompanyAccess
 
             return response()->json([
                 'message' => $message,
+                // EMP-FIX-01 (E2) — a stable reason for the client when a module is off (the message is worded for the reader)
+                ...($ability === 'use-module' ? ['code' => 'module_inactive'] : []),
                 'debug' => config('app.debug') ? [
                     'ability' => $ability,
                     'key' => $key,
