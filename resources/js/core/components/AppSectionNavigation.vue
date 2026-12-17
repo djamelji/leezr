@@ -151,6 +151,7 @@ const overflowActive = computed(() => overflowSections.value.some(s => s.value =
   }
 
   .asn-mtab .v-btn__content {
+    inline-size: 100%;
     min-inline-size: 0;
     max-inline-size: 100%;
     overflow: hidden;
@@ -161,6 +162,7 @@ const overflowActive = computed(() => overflowSections.value.some(s => s.value =
     flex-direction: column;
     align-items: center;
     gap: 2px;
+    inline-size: 100%; // the label wraps at the tab's width, not at its own shortest syllable
     min-inline-size: 0;
     max-inline-size: 100%;
   }
