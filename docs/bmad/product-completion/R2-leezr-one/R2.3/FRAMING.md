@@ -32,7 +32,7 @@ decided **without network** (`canModule` + `can`, synchronous stores).
 | Owner (`owner@leezr.test`) | up to 4 | all providers + onboarding group | if limit (R3) | yes |
 | Manager (`manager@leezr.test`) | En activité (scope), À traiter; Couverture only after G4 | scoped providers | **never** (no `billing.manage`) | scoped |
 | RH without pay (`rh-nopay@leezr.test`) | per permissions | no payroll decisions | never | yes |
-| Plain member (`salarie@leezr.test`) | none → no B2 | own items only, or calm state | **never; no price, plan name, amount or « abonnement » word anywhere on /home** | not rendered |
+| Plain member (`bob@leezr.test`, field worker — `salarie@` holds management rights) | none → no B2 | own items only, or calm state | **never; no price, plan name, amount or « abonnement » word anywhere on /home** | not rendered |
 | Read-only (`consultation@leezr.test`) | view figures, no « Traiter » action that would 403 | rows link to view, not to act | never | yes if `workforce.view` |
 
 Invariant: a module disabled → its cell/rows/segments absent, never a 0 or an empty box.
@@ -67,7 +67,7 @@ Invariant: a module disabled → its cell/rows/segments absent, never a 0 or an 
 2. WHEN the home is shown THEN `AppPageHero` / `.lz-hero--workspace` is absent and B1 is one heading + one sentence — anchor spec « header ».
 3. WHEN a module is disabled or a permission missing THEN its cell/row is absent (not 0) — anchor unit `dayCells`.
 4. WHEN the live status is not `live` THEN « En direct » is absent — anchor unit `liveLabel` + spec.
-5. WHEN `salarie@leezr.test` opens /home THEN no price, currency, plan name, quota or « abonnement » text in the DOM — anchor spec « member never sees prices ».
+5. WHEN a real plain member (`bob@leezr.test`, non-administrative field-worker role, workspace « home ») opens /home THEN he gets the self-service home (no `r23-home-root`, no day band) and THEN no price, currency, plan name, quota or « abonnement » text in the DOM — anchor spec « member never sees prices ».
 6. WHEN loading THEN B2 skeleton has `--n` cells and CLS < 0.05 — anchor spec « CLS ».
 7. WHEN a provider fails THEN the block keeps its box height and shows « Réessayer » — anchor spec « error same box ».
 8. WHEN a decision changes in session A THEN session B updates without reload — anchor spec « two sessions ».
@@ -120,8 +120,10 @@ Invariant: a module disabled → its cell/rows/segments absent, never a 0 or an 
 - Sizes follow the design-system tokens (R2.2 directive), the sketch gives the proportions : page title 32, KPI 36, sections 20,
   rows 16 / 13, band and boxes radius 18 / 16. Deltas vs the sketch, by decision : the everyday actions row (Q4) ; no offer
   panel on a plan without member limit (Q2) ; the decision rows read « Congés 2 » (label + count, the same label as « À décider »).
-- Red-spec corrections after the answers : the « plain member » fixture `salarie@leezr.test` holds management rights (server
-  workspace « dashboard ») — the test keeps « no offer, no price, no day band » ; « En direct » reads the band's own
+- Red-spec corrections after the answers : the plain-member test now uses a REAL plain member, `bob@leezr.test` (seeded,
+  role « Chauffeur-livreur », non-administrative, archetype field_worker, server workspace « home » — all asserted from
+  `/api/my-companies`, no management permission) and asserts the self-service home (`workspace-hero`, no `r23-home-root`),
+  no day band, no offer, no price / plan / quota text (`salarie@` was rejected : it holds management rights) ; « En direct » reads the band's own
   `data-status` (no window hook) ; the two-session check uses a shipment (G3) ; the error box is compared to the reserved loading box.
 - Real vs SVG : `captures/accueil-1440-real-vs-svg.jpg` (real | SVG | 50/50), `accueil-1280-real.jpg`, `accueil-390-real.jpg`,
   `accueil-1440-full.jpg`.
@@ -137,6 +139,8 @@ Invariant: a module disabled → its cell/rows/segments absent, never a 0 or an 
 | `r23-company-home.spec.js` | 20 / 20 (CLS < 0.05 at 390 / 1440, two sessions without reload, geometry 1280 / 1440 / 390 FR / EN + long labels) |
 | The 17 reference specs | **61 / 61** (10.8 min) |
 | `ui-geometry-guard.spec.js` | 10 / 10 |
-| `ux1-home.spec.js` (migrated) | 5 passed, 1 skipped, 3 failed, none on the home : `pay@` / `consultation@` are not seeded by the reference environment (401) ; the owner's journey stops in the person drawer on the role option « Driver » (the fixture's role is « Chauffeur-livreur ») after the home action opened it |
-| `audit842-workspace857-recipe.spec.js` (migrated) | not run : needs the md1 profiles fixture (skipped without `AUDIT_PASSWORD_FILE` by design) |
+| `ux1-home.spec.js` (migrated), same clone, **r2.2 build vs r2.3 build** | identical on both : 5 passed, 1 skipped, 3 failed — `pay@` / `consultation@` 401 (accounts absent from the reference seed) ; owner journey times out on role option « Driver » (the role is « Chauffeur-livreur »). Pre-existing, not introduced by R2.3 |
+| `audit842-workspace857-recipe.spec.js` (migrated) | run on `leezr_audit_r23` (marked copy of the same clone ; the spec's guard needs a `leezr_audit*` name) with the missing accounts created by `scripts/recipe/r23-fixtures.php audit` (clone-guarded, not the seeders) : **9 / 10 on both builds, identical** — « Autre métier … paie » : the payroll role (`workforce.view`, `payroll_prepare`, `payroll_view`) has an EMPTY widget catalogue, so the home renders neither a tile nor `home-overview-empty` (container hidden when the catalogue is empty — r2.2 behaviour) ; consultation@ passes |
+| Offer panel (Q2), `r23-company-home` test « Starter plan at 80 % » | `scripts/recipe/r23-fixtures.php offer` : « Pending Approval Co » (Starter, 5 seats) → 4 / 5. Owner : panel visible « 4 collaborateurs sur 5 inclus » at 1440 / 1280 / 390 ; ops manager (management, no billing.manage) and driver of the same company : 0 panel node, no quota / price text. `captures/offer-{1440,1280,390}-real-vs-svg.jpg` |
+| `r23-company-home.spec.js` after these changes | **21 / 21** |
 Clone dropped, server stopped, generated files restored.

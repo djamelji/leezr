@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { expect, test } from './support/guarded.js'
 import { loginCompany } from './helpers.js'
 import { geometryAudit, stretchLabels } from './support/ui-geometry.js'
@@ -55,15 +56,46 @@ test('« En direct » only when the live client is live', async ({ browser }) =>
 })
 
 test('plain member never sees prices, plans or quota', async ({ browser }) => {
-  // the employee of the fixture : no billing right → no offer, no plan, no price ; no team figure either
-  const { context, page } = await openHome(browser, { who: 'salarie@leezr.test' })
-  await expect(page.locator('main')).toBeVisible()
-  await page.waitForTimeout(1500)
-  await expect(page.locator('[data-test="r23-home-offer"]')).toHaveCount(0)
+  // a REAL plain member of the seeded reference company : bob@leezr.test, role « Chauffeur-livreur » (field worker,
+  // own deliveries only, no management right). He gets the self-service home, never the company cockpit.
+  const { context, page } = await openHome(browser, { who: 'bob@leezr.test' })
+  const mine = await page.evaluate(async () => (await fetch('/api/my-companies', { headers: { Accept: 'application/json' }, credentials: 'include' })).json())
+  const company = (mine.companies || []).find(c => c.slug === 'leezr-logistics')
+  expect(company.workspace).toBe('home')
+  expect(company.company_role.is_administrative).toBeFalsy()
+  expect(company.company_role.archetype).toBe('field_worker')
+  for (const p of company.company_role.permissions.map(x => (typeof x === 'string' ? x : x.key)))
+    expect(p).not.toMatch(/^(billing|members|settings|roles|modules|workforce|documents|dashboard)\.|\.(admin|assign|approve|view_all)$|^shipments\.(view|create|manage|assign)$/)
+  await expect(page.locator('[data-test="workspace-hero"]')).toBeVisible() // PersonalHome (self-service)
+  await expect(page.locator('[data-test="r23-home-root"]')).toHaveCount(0)
   await expect(page.locator('[data-test="r23-home-day"]')).toHaveCount(0)
+  await expect(page.locator('[data-test="r23-home-offer"]')).toHaveCount(0)
   const text = await page.locator('main').innerText()
-  expect(text).not.toMatch(/€|abonnement|subscription|collaborateurs sur \d+ inclus|Comparer les abonnements/i)
+  expect(text).not.toMatch(/€|abonnement|subscription|\b(starter|pro|business)\b|\d+\s*(collaborateurs|members)\s*(sur|of)\s*\d+|quota|Comparer les abonnements|Compare plans/i)
   await context.close()
+})
+
+test('offer panel : Starter plan at 80 % of seats — the owner sees it, its ops manager and its driver never do', async ({ browser }) => {
+  // clone-guarded fixture (scripts/recipe/r23-fixtures.php, never the seeders) : « Pending Approval Co » (Starter,
+  // 5 seats) gets 3 more people → 4 / 5 = 80 %. The ops manager (management, no billing.manage) and the driver are the
+  // counter-proof inside the SAME company.
+  execFileSync('php', ['scripts/recipe/r23-fixtures.php', process.env.AUDIT_PASSWORD_FILE, 'offer'],
+    { env: { ...process.env, DB_DATABASE: process.env.E2E_DB_DATABASE } })
+  for (const width of WIDTHS) {
+    const { context, page } = await openHome(browser, { who: 'pending@leezr.test', width })
+    const offer = page.locator('[data-test="r23-home-offer"]')
+    await expect(offer).toBeVisible()
+    await expect(offer).toContainText('4 collaborateurs sur 5 inclus')
+    await expect(offer.locator('[data-test="r23-home-offer-compare"]')).toBeVisible()
+    await context.close()
+  }
+  for (const who of ['r23-ops@recipe.test', 'r23-driver@recipe.test']) {
+    const { context, page } = await openHome(browser, { who })
+    await page.waitForTimeout(1500)
+    await expect(page.locator('[data-test="r23-home-offer"]')).toHaveCount(0)
+    expect(await page.locator('main').innerText()).not.toMatch(/collaborateurs sur \d+ inclus|Comparer les abonnements|€/i)
+    await context.close()
+  }
 })
 
 test('manager never sees the offer panel', async ({ browser }) => {
