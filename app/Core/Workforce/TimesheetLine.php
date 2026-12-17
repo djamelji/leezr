@@ -13,6 +13,9 @@ class TimesheetLine extends Model
 
     // --- Anomaly type constants ---
 
+    /** PAY-FIX-B5 — absence code of a day decided « unjustified absence » in the presence file (unpaid, no leave type) */
+    const ABSENCE_UNJUSTIFIED = 'unjustified_absence';
+
     const ANOMALY_MISSING_CLOCK_OUT = 'missing_clock_out';
     const ANOMALY_MISSING_TIME_ENTRY = 'missing_time_entry';
     const ANOMALY_OVERTIME_DAILY = 'overtime_daily';

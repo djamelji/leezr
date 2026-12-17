@@ -124,4 +124,31 @@ class PayFixB1UnpaidBreakTest extends TestCase
         $this->assertSame(5 * 468, (int) $period->fresh()->total_worked_minutes);
         $this->assertSame(0, (int) $period->fresh()->total_overtime_minutes, '39 h worked on a 39 h contract');
     }
+    /** PAY-FIX-B5 — a day decided « unjustified absence » is an ABSENCE on the sheet (planned time, unpaid), not a missing punch */
+    public function test_an_unjustified_absence_is_an_absence_on_the_timesheet(): void
+    {
+        \App\Core\Workforce\Shift::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'employee_id' => $this->employee->id, 'date' => '2026-11-04',
+            'start_at' => '2026-11-04 08:00:00', 'end_at' => '2026-11-04 15:00:00', 'timezone' => 'Europe/Paris', 'status' => 'published']);
+        \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->forceCreate(['company_id' => $this->company->id, 'employee_id' => $this->employee->id,
+            'local_date' => '2026-11-04', 'dedupe_key' => 'b5-test', 'type' => 'presumed_absence', 'status' => 'confirmed', 'qualification' => 'unjustified_absence', 'detected_at' => now()]);
+        $line = app(GenerateTimesheetUseCase::class)->execute($this->company->id, $this->employee->id, '2026-11-04', '2026-11-05')
+            ->lines()->whereDate('date', '2026-11-04')->first();
+
+        $this->assertSame([0, 420, 'unjustified_absence', false], [$line->worked_minutes, $line->leave_minutes, $line->leave_type_code, $line->is_leave_day]);
+        $this->assertNotContains('missing_time_entry', array_column($line->anomalies ?? [], 'type'));
+    }
+
+    /** PAY-FIX-B10 — a shift sent in another zone than its place's (« UTC » for a Paris company) is refused, never stored shifted */
+    public function test_a_shift_in_a_zone_other_than_its_place_is_refused(): void
+    {
+        $create = fn (string $tz) => app(\App\Modules\Workforce\UseCases\CreateShiftUseCase::class)->execute(companyId: $this->company->id, employeeId: $this->employee->id,
+            date: '2026-11-10', startAt: '2026-11-10 08:00:00', endAt: '2026-11-10 15:00:00', timezone: $tz, skipOverstaffing: true);
+        try {
+            $create('UTC');
+            $this->fail('a UTC shift for a Paris workplace must be refused');
+        } catch (\DomainException $e) {
+            $this->assertStringContainsString('Europe/Paris', $e->getMessage());
+        }
+        $this->assertSame('Europe/Paris', $create('Europe/Paris')->timezone);
+    }
 }

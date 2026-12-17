@@ -238,6 +238,13 @@ class GenerateTimesheetUseCase
             $unknownReported = false;
             $todayLocal = \Carbon\CarbonImmutable::now($zone)->toDateString();
 
+            // PAY-FIX-B5 — days whose presence incident was DECIDED an unjustified absence (presence file) : an absence of the
+            // day on the sheet (unpaid, no leave type), not only a warning on the payroll line
+            $unjustifiedDays = \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)
+                ->where('status', \App\Modules\Workforce\Presence\PresenceIncident::STATUS_CONFIRMED)->where('qualification', 'unjustified_absence')
+                ->whereDate('local_date', '>=', $start->toDateString())->whereDate('local_date', '<=', $end->toDateString())
+                ->pluck('local_date')->map(fn ($d) => \Carbon\Carbon::parse($d)->toDateString())->unique()->flip();
+
             // Generate lines for each day in the period
             $dates = CarbonPeriod::create($start, $end);
 
@@ -340,6 +347,12 @@ class GenerateTimesheetUseCase
                     ];
                 }
 
+                $unjustifiedAbsence = $unjustifiedDays->has($dateString) && ! $isLeaveDay && empty($dayAllocations) && $plannedMinutes > 0;
+                if ($unjustifiedAbsence) {
+                    $leaveTypeCode ??= TimesheetLine::ABSENCE_UNJUSTIFIED;
+                    $leaveMinutes = max($leaveMinutes, $plannedMinutes);
+                }
+
                 // --- C2.3 : the day as it is tracked ---
                 $track = $trackingAt($dateString);
                 $countingSeen[$track['counting']] = true;
@@ -385,7 +398,7 @@ class GenerateTimesheetUseCase
                 // --- Anomaly detection ---
 
                 // Missing time entry: shift exists but no completed entry — only for a day tracked by PUNCH (C2.3)
-                if (! $declaredDay && $dayShifts->isNotEmpty() && empty($dayAllocations) && ! $isLeaveDay) {
+                if (! $declaredDay && $dayShifts->isNotEmpty() && empty($dayAllocations) && ! $isLeaveDay && ! $unjustifiedAbsence) {
                     $anomalies[] = [
                         'type' => TimesheetLine::ANOMALY_MISSING_TIME_ENTRY,
                         'severity' => TimesheetLine::SEVERITY_INFO,
