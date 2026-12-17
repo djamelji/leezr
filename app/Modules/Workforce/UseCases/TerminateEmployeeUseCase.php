@@ -26,6 +26,12 @@ class TerminateEmployeeUseCase
         }
 
         return DB::transaction(function () use ($employee, $reason, $terminationDate, $n, $notice) {
+            // DOC-SIGN-01 (round 2) — lock order employee → signature requests → … → live sequence : the employee save below
+            // records a live event (sequence lock) ; the signatures this exit cancels are locked BEFORE it (as DepartureService).
+            Employee::withoutGlobalScopes()->where('company_id', $employee->company_id)->where('id', $employee->id)->lockForUpdate()->first(['id']);
+            app(\App\Modules\Workforce\Signature\UseCases\CancelSignatureRequestUseCase::class)->lockActiveForEmployee((int) $employee->company_id, (int) $employee->id);
+            $actor = auth()->user() instanceof \App\Core\Models\User ? auth()->user() : null;
+
             $employee->transitionTo(Employee::STATUS_TERMINATED);
             $employee->termination_date = $terminationDate;
             if ($n['status'] !== 'not_applicable') { // the notice computed and the decision taken, kept with the person
@@ -38,18 +44,18 @@ class TerminateEmployeeUseCase
             // ADR-773 : un contrat EN VIGUEUR se termine ; un BROUILLON (jamais entré en vigueur) est
             // abandonné — jamais activé artificiellement, jamais « terminé ». La sortie n'est plus bloquée.
             if ($currentContract && $currentContract->status === \App\Core\Workforce\EmploymentContract::STATUS_DRAFT) {
-                app(CancelDraftContractUseCase::class)->execute($currentContract, auth()->user(), 'Fin de collaboration : '.$reason);
+                app(CancelDraftContractUseCase::class)->execute($currentContract, $actor, 'Fin de collaboration : '.$reason);
             } elseif ($currentContract && $currentContract->canTransitionTo('terminated')) {
                 $currentContract->transitionTo('terminated');
                 $currentContract->is_current = false;
                 $currentContract->save();
                 // ADR-867 — unsigned amendments of an ended contract are cancelled with a reason (never applied later).
-                app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->cancelOpenForContract($currentContract, 'Fin de collaboration : '.$reason);
+                app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->cancelOpenForContract($currentContract, 'Fin de collaboration : '.$reason, $actor);
             }
             // Autres brouillons éventuels du collaborateur sortant : abandonnés eux aussi.
             foreach (\App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('company_id', $employee->company_id)
                 ->where('employee_id', $employee->id)->where('status', \App\Core\Workforce\EmploymentContract::STATUS_DRAFT)->get() as $draft) {
-                app(CancelDraftContractUseCase::class)->execute($draft, auth()->user(), 'Fin de collaboration : '.$reason);
+                app(CancelDraftContractUseCase::class)->execute($draft, $actor, 'Fin de collaboration : '.$reason);
             }
 
             app(AuditLogger::class)->logCompany(

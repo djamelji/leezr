@@ -48,12 +48,13 @@ final class DepartureService
 
         return DB::transaction(function () use ($employee, $data, $actor) {
             $e = Employee::withoutGlobalScopes()->lockForUpdate()->findOrFail($employee->id);
+            $this->lockSignatures($e); // DOC-SIGN-01 (round 2) : before the employee save records its live event
             $e->termination_date = $data['termination_date'];
             $e->metadata = array_merge((array) $e->metadata, ['departure' => $data + ['status' => 'scheduled', 'scheduled_at' => now()->toIso8601String(), 'scheduled_by' => $actor?->id]]);
             $e->save();
             $this->audit($e, 'employee.departure_scheduled', $actor, ['departure' => $data]);
             $this->settle($e->fresh(), $actor);
-            $this->applyFor($e->fresh()); // a date already passed takes effect now
+            $this->applyFor($e->fresh(), null, $actor); // a date already passed takes effect now (by the person who recorded it)
 
             return $e->fresh();
         });
@@ -66,12 +67,13 @@ final class DepartureService
 
         return DB::transaction(function () use ($employee, $data, $before, $actor) {
             $e = Employee::withoutGlobalScopes()->lockForUpdate()->findOrFail($employee->id);
+            $this->lockSignatures($e); // DOC-SIGN-01 (round 2) : before the employee save records its live event
             $e->termination_date = $data['termination_date'];
             $e->metadata = array_merge((array) $e->metadata, ['departure' => array_merge((array) ($e->metadata['departure'] ?? []), $data, ['corrected_at' => now()->toIso8601String(), 'corrected_by' => $actor?->id])]);
             $e->save();
             $this->audit($e, 'employee.departure_corrected', $actor, ['before' => $before, 'after' => $data]);
             $this->settle($e->fresh(), $actor);
-            $this->applyFor($e->fresh());
+            $this->applyFor($e->fresh(), null, $actor);
 
             return $e->fresh();
         });
@@ -140,12 +142,13 @@ final class DepartureService
     }
 
     /** @return array{applied?: bool, access_closed?: bool} */
-    private function applyFor(?Employee $e, ?string $today = null): array
+    private function applyFor(?Employee $e, ?string $today = null, ?User $actor = null): array
     {
         $today ??= now()->toDateString();
         if (! $e || $e->termination_date === null || $e->termination_date->toDateString() >= $today) {
             return [];
         }
+        $this->lockSignatures($e); // DOC-SIGN-01 (round 2) : before the first contract closed records its live events
         $out = [];
         $dep = (array) ($e->metadata['departure'] ?? []);
         if (\App\Core\Workforce\EmploymentSituation::awaitsFormalities($dep) && $e->status !== Employee::STATUS_TERMINATED) {
@@ -154,7 +157,7 @@ final class DepartureService
         if ($e->status !== Employee::STATUS_TERMINATED) {
             $e->transitionTo(Employee::STATUS_TERMINATED);
             $reason = 'Fin de collaboration : '.($dep['reason'] ?? '—');
-            $this->closeContracts($e, $reason);
+            $this->closeContracts($e, $reason, $actor);
             $dep = $dep + ['status' => 'scheduled'];
             $dep['status'] = 'applied';
             $dep['applied_at'] = now()->toIso8601String();
@@ -190,12 +193,22 @@ final class DepartureService
     }
 
     /** contract in force → ended ; drafts → abandoned ; unsigned amendments → cancelled (as the former exit did, ADR-773 / 867) */
-    private function closeContracts(Employee $e, string $reason): void
+    /**
+     * DOC-SIGN-01 (round 2) — lock order employee → signature requests → contract → amendment → live sequence : the
+     * signatures an exit may cancel are locked right after the employee row, before any write that records a live event.
+     */
+    private function lockSignatures(Employee $e): void
+    {
+        app(\App\Modules\Workforce\Signature\UseCases\CancelSignatureRequestUseCase::class)->lockActiveForEmployee((int) $e->company_id, (int) $e->id);
+    }
+
+    /** $actor : the HR person whose action applies the exit now ; null when the daily run applies it at its date (system). */
+    private function closeContracts(Employee $e, string $reason, ?User $actor = null): void
     {
         foreach (EmploymentContract::withoutGlobalScopes()->where('company_id', $e->company_id)->where('employee_id', $e->id)
             ->whereIn('status', [EmploymentContract::STATUS_ACTIVE, EmploymentContract::STATUS_SUSPENDED, EmploymentContract::STATUS_DRAFT])->get() as $c) {
             if ($c->status === EmploymentContract::STATUS_DRAFT) {
-                app(CancelDraftContractUseCase::class)->execute($c, null, $reason);
+                app(CancelDraftContractUseCase::class)->execute($c, $actor, $reason);
 
                 continue;
             }
@@ -204,7 +217,7 @@ final class DepartureService
                 $c->end_date ??= $e->termination_date;
                 $c->is_current = false;
                 $c->save();
-                app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->cancelOpenForContract($c, $reason);
+                app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->cancelOpenForContract($c, $reason, $actor);
             }
         }
     }
@@ -309,7 +322,7 @@ final class DepartureService
         if (EmploymentSituation::of($employee)['situation'] !== 'former') {
             throw ValidationException::withMessages(['hire_date' => [__('departures.not_former')]]);
         }
-        $this->applyFor($employee); // a passed departure not applied yet is applied first (contract closed, history right)
+        $this->applyFor($employee, null, $actor); // a passed departure not applied yet is applied first (contract closed, history right)
         $employee->refresh();
         if ($employee->termination_date && $d['hire_date'] <= $employee->termination_date->toDateString()) {
             throw ValidationException::withMessages(['hire_date' => [__('departures.rehire_after_exit', ['date' => $employee->termination_date->isoFormat('L')])]]);

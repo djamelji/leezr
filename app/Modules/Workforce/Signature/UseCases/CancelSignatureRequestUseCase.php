@@ -91,6 +91,37 @@ class CancelSignatureRequestUseCase
         });
     }
 
+    /**
+     * DOC-SIGN-01 (round 2) — LOCK ORDER. Every signature write records a live event (WorkforceLive observer →
+     * LiveEvents::record), which locks the company's event sequence row until commit ; the signature paths therefore lock
+     * « request → (contract → amendment) → sequence ». A transaction that cascades into signature cancellations AFTER
+     * having recorded a live event (employee saved on a termination / departure, first contract of a departure closed…)
+     * would take « sequence → request » : the inverse order, a deadlock with a concurrent signature write. Such a
+     * transaction calls this FIRST (right after its employee row lock, before any write) : every still-active request that
+     * the termination / departure / contract replacement may cancel is locked in id order up front ; the later locks in
+     * the cascade only re-lock rows already held.
+     *
+     * Scope = the employee's contracts and amendments (as subject) and the documents generated for them.
+     *
+     * @return int[] ids of the locked requests
+     */
+    public function lockActiveForEmployee(int $companyId, int $employeeId): array
+    {
+        $contracts = \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->select('id');
+        $amendments = \App\Core\Workforce\EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $companyId)->where('employee_id', $employeeId)->select('id');
+        $documents = \App\Core\Documents\GeneratedDocument::withoutGlobalScopes()->where('company_id', $companyId)
+            ->where(fn ($d) => $d->where(fn ($c) => $c->where('subject_type', 'contract')->whereIn('subject_id', $contracts))
+                ->orWhere(fn ($a) => $a->where('subject_type', 'contract_amendment')->whereIn('subject_id', $amendments)))
+            ->select('id');
+
+        return SignatureRequest::withoutGlobalScopes()->where('company_id', $companyId)
+            ->where(fn ($q) => $q->where(fn ($c) => $c->where('subject_type', 'contract')->whereIn('subject_id', $contracts))
+                ->orWhere(fn ($a) => $a->where('subject_type', 'contract_amendment')->whereIn('subject_id', $amendments))
+                ->orWhereIn('generated_document_id', $documents))
+            ->whereNotIn('status', SignatureRequest::TERMINAL_STATUSES)
+            ->orderBy('id')->lockForUpdate()->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
     private function cancelLocked(SignatureRequest $request, ?int $actorId, ?string $reason): void
     {
         $actorType = $actorId !== null ? SignatureEvent::ACTOR_USER : SignatureEvent::ACTOR_SYSTEM;

@@ -215,21 +215,31 @@ class ExternalSignatureAdapter implements CancelsEnvelopeRemotely, SealsDocument
         return empty($request->metadata['final_document_url']);
     }
 
-    /** DOC-SIGN-01 — a real envelope exists only with credentials and a reference issued by the provider (never in sandbox). */
+    /**
+     * DOC-SIGN-01 — a real envelope exists when the provider issued a reference for this request (the sandbox's references
+     * are marked `ext-sandbox-`). Derived from the request's STORED state only, never from the current configuration : an
+     * envelope created at the provider still exists there even if the credentials were removed since (round 2).
+     */
     public function hasRemoteEnvelope(SignatureRequest $request): bool
     {
-        return (string) $this->config('api_base', '') !== '' && $this->config('api_key')
-            && ! empty($request->provider_reference) && ! str_starts_with((string) $request->provider_reference, 'ext-sandbox-');
+        return ! empty($request->provider_reference) && ! str_starts_with((string) $request->provider_reference, 'ext-sandbox-');
     }
 
-    /** DOC-SIGN-01 — cancels the envelope at the provider ; throws unless the provider confirmed (2xx). */
+    /**
+     * DOC-SIGN-01 — cancels the envelope at the provider ; throws unless the provider confirmed (2xx). Nothing is ever
+     * « confirmed » silently : no remote envelope, or no configuration to reach the provider, is an error (round 2).
+     */
     public function cancelEnvelope(SignatureRequest $request, ?string $reason): void
     {
         if (! $this->hasRemoteEnvelope($request)) {
-            return;
+            throw new \RuntimeException('No remote envelope to cancel for this request.');
+        }
+        $apiBase = (string) $this->config('api_base', '');
+        if ($apiBase === '' || ! $this->config('api_key')) {
+            throw new \RuntimeException('External signature provider is not configured (api_base / api_key) : the cancellation cannot be sent.');
         }
         $resp = Http::withToken((string) $this->config('api_key'))->timeout(20)
-            ->post(rtrim((string) $this->config('api_base'), '/').'/envelopes/'.rawurlencode((string) $request->provider_reference).'/cancel', [
+            ->post(rtrim($apiBase, '/').'/envelopes/'.rawurlencode((string) $request->provider_reference).'/cancel', [
                 'external_id' => (string) $request->id, 'reason' => $reason,
             ]);
         // only a 2xx is a confirmation : a 409 may mean « already COMPLETED » at the provider (signed meanwhile) — never assumed

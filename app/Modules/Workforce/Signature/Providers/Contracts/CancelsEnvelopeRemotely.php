@@ -11,11 +11,12 @@ use App\Modules\Workforce\Signature\Models\SignatureRequest;
  */
 interface CancelsEnvelopeRemotely
 {
-    /** True when a remote envelope really exists for this request (credentials configured, reference issued). */
+    /** True when a remote envelope exists for this request — from its stored state (reference issued), never from the current configuration. */
     public function hasRemoteEnvelope(SignatureRequest $request): bool;
 
     /**
-     * Cancels the envelope at the provider. MUST throw when the provider did not confirm (timeout, 5xx, refusal) :
+     * Cancels the envelope at the provider. MUST throw when the provider did not confirm (timeout, 5xx, refusal, missing
+     * configuration, no envelope) :
      * a cancellation is never reported as propagated without the provider's confirmation.
      */
     public function cancelEnvelope(SignatureRequest $request, ?string $reason): void;

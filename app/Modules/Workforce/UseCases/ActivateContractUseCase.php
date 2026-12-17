@@ -18,13 +18,16 @@ use Illuminate\Support\Facades\DB;
  */
 class ActivateContractUseCase
 {
-    public function execute(EmploymentContract $contract): EmploymentContract
+    public function execute(EmploymentContract $contract, ?\App\Core\Models\User $actor = null): EmploymentContract
     {
         if (! $contract->canTransitionTo(EmploymentContract::STATUS_ACTIVE)) {
             throw new \DomainException(__('contracts.cannot_activate'));
         }
 
-        $activated = DB::transaction(function () use ($contract) {
+        $activated = DB::transaction(function () use ($contract, $actor) {
+            // DOC-SIGN-01 (round 2) — signatures the replacement may cancel are locked first (request → contract → sequence)
+            app(\App\Modules\Workforce\Signature\UseCases\CancelSignatureRequestUseCase::class)->lockActiveForEmployee((int) $contract->company_id, (int) $contract->employee_id);
+
             // Supersede any other active contract (invariant: at most one active per employee).
             $superseded = EmploymentContract::where('employee_id', $contract->employee_id)
                 ->where('id', '!=', $contract->id)
@@ -35,7 +38,7 @@ class ActivateContractUseCase
                 $prev->transitionTo(EmploymentContract::STATUS_TERMINATED);
                 $prev->is_current = false;
                 $prev->save();
-                app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->cancelOpenForContract($prev, 'Contrat remplacé'); // ADR-867
+                app(\App\Modules\Workforce\Contract\Amendments\AmendmentService::class)->cancelOpenForContract($prev, 'Contrat remplacé', $actor); // ADR-867 ; the person who activated (DOC-SIGN-01 r2)
 
                 app(AuditLogger::class)->logCompany(
                     companyId: $prev->company_id,

@@ -136,7 +136,7 @@ class ContractController extends Controller
             ->findOrFail($contractId);
 
         try {
-            $contract = app(ActivateContractUseCase::class)->execute($contract);
+            $contract = app(ActivateContractUseCase::class)->execute($contract, $request->user());
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

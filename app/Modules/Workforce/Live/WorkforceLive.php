@@ -97,7 +97,8 @@ final class WorkforceLive
     /**
      * DOC-SIGN-01 — a signature request that changes state (sent, signed, cancelled, expired…) or whose provider
      * cancellation state moves : `signature.<status>` / `signature.provider_cancellation`. Audience = the perimeter of the
-     * employee concerned (HR / managers who see that file) + every signer with an account + the initiator : the employee
+     * employee concerned (HR / managers who see that file) + every signer with an account + the initiator — current members
+     * of the company only : the employee
      * space, the employee record, the documents registry and the counters of every open session refresh at once.
      */
     public static function signatureChanged(\App\Modules\Workforce\Signature\Models\SignatureRequest $r): void
@@ -128,8 +129,13 @@ final class WorkforceLive
             if ($r->initiator_id) {
                 $users[] = (int) $r->initiator_id;
             }
+            // round 2 — a signer / initiator / employee account is told only while it is a CURRENT member of the company
+            // (membership not suspended) : the user.{id} broadcast channel does not filter by company by itself.
+            $users = array_values(array_unique(array_map('intval', $users)));
+            $users = $users === [] ? [] : Membership::where('company_id', $r->company_id)->whereNull('suspended_at')->whereIn('user_id', $users)
+                ->pluck('user_id')->map(fn ($id) => (int) $id)->sort()->values()->all();
             $type = $statusChanged ? 'signature.'.$r->status : 'signature.provider_cancellation';
-            self::emit((int) $r->company_id, $type, 'signature_request', (int) $r->id, null, ['users' => array_values(array_unique($users))],
+            self::emit((int) $r->company_id, $type, 'signature_request', (int) $r->id, null, ['users' => $users],
                 ['document_id' => $r->generated_document_id, 'employee_id' => $employeeId, 'status' => $r->status,
                     'provider_cancellation' => $r->metadata['provider_cancellation']['state'] ?? null]);
         } catch (\Throwable $e) {

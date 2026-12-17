@@ -67,6 +67,11 @@ class ApplyProviderWebhookOutcomeUseCase
         // DOC-SIGN-01 — a late / out-of-order provider event on an ENDED request (cancelled in Leezr, expired…) changes
         // nothing, but it is kept in the evidence journal : a signature made at the provider after a cancellation must
         // be visible to HR, never silently lost nor silently applied.
+        // Round 2 — a REPLAY of what the request already says (completed → completed, declined → declined, failed → failed,
+        // a signer already signed → signed) stays the no-op it always was : nothing late, nothing to journal.
+        if (! $request->isActive() && $this->isReplay($request, $signer, $outcome->action)) {
+            return;
+        }
         if (! $request->isActive() && in_array($outcome->action, ['signed', 'declined', 'completed', 'failed'], true)) {
             app(\App\Modules\Workforce\Signature\Services\SignatureEventRecorder::class)->record($request, \App\Modules\Workforce\Signature\Models\SignatureEvent::TYPE_LATE_EVENT_IGNORED, [
                 'signer' => $signer, 'actorType' => \App\Modules\Workforce\Signature\Models\SignatureEvent::ACTOR_PROVIDER,
@@ -85,6 +90,17 @@ class ApplyProviderWebhookOutcomeUseCase
             'completed' => $this->completeIfAllSigned($request),
             'failed' => $this->finalize->failFromProvider($request->fresh(), $outcome->metadata['reason'] ?? null),
             default => null,
+        };
+    }
+
+    private function isReplay(SignatureRequest $request, ?SignatureSigner $signer, string $action): bool
+    {
+        return match ($action) {
+            'completed' => $request->status === SignatureRequest::STATUS_COMPLETED,
+            'declined' => $signer ? $signer->status === SignatureSigner::STATUS_DECLINED : $request->status === SignatureRequest::STATUS_DECLINED,
+            'failed' => $request->status === SignatureRequest::STATUS_FAILED,
+            'signed' => $signer ? $signer->status === SignatureSigner::STATUS_SIGNED : $request->status === SignatureRequest::STATUS_COMPLETED,
+            default => false,
         };
     }
 

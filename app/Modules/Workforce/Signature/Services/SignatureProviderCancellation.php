@@ -8,6 +8,8 @@ use App\Modules\Workforce\Signature\Models\SignatureEvent;
 use App\Modules\Workforce\Signature\Models\SignatureRequest;
 use App\Modules\Workforce\Signature\Providers\Contracts\CancelsEnvelopeRemotely;
 use App\Modules\Workforce\Signature\Providers\SignatureProviderManager;
+use Illuminate\Database\DetectsConcurrencyErrors;
+use Illuminate\Database\DetectsLostConnections;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -26,21 +28,61 @@ use Illuminate\Support\Facades\DB;
  */
 class SignatureProviderCancellation
 {
+    use DetectsConcurrencyErrors, DetectsLostConnections;
+
     public const MAX_ATTEMPTS = 5;
+
+    /** at most this many due propagations per scheduler run (each one is an HTTP call) — the next run takes the rest */
+    public const RETRY_BATCH = 50;
+
+    /** minutes before the scheduler may take over the FIRST attempt (owned by the job queued after commit) */
+    public const FIRST_ATTEMPT_GRACE_MINUTES = 5;
 
     /** minutes before attempt n+1 (index = attempts already made) */
     private const BACKOFF_MINUTES = [1 => 5, 2 => 30, 3 => 120, 4 => 720];
 
     public function __construct(private readonly SignatureEventRecorder $events) {}
 
-    /** Called inside the cancellation transaction, before save. */
+    /**
+     * Called inside the cancellation transaction, before save. Decided from the request's STORED state (its provider and
+     * the reference the provider issued), never from the current configuration (round 2) : a request with a real remote
+     * envelope stays « pending » until the provider confirms, even if the credentials are missing right now.
+     * The first attempt belongs to the job queued after commit : next_attempt_at is set a few minutes ahead so the
+     * scheduler's safety net does not fire at the same moment.
+     */
     public function markPending(SignatureRequest $request): void
     {
-        $adapter = SignatureProviderManager::adapterFor($request->provider);
-        $remote = $adapter instanceof CancelsEnvelopeRemotely && $adapter->hasRemoteEnvelope($request);
-        $request->metadata = array_merge($request->metadata ?? [], ['provider_cancellation' => $remote
-            ? ['state' => 'pending', 'attempts' => 0, 'next_attempt_at' => now()->toIso8601String()]
+        $request->metadata = array_merge($request->metadata ?? [], ['provider_cancellation' => $this->needsRemoteCancellation($request)
+            ? ['state' => 'pending', 'attempts' => 0, 'next_attempt_at' => now()->addMinutes(self::FIRST_ATTEMPT_GRACE_MINUTES)->toIso8601String()]
             : ['state' => 'not_required']]);
+    }
+
+    /**
+     * The adapter is resolved WITHOUT the production guard of SignatureProviderManager::adapterFor (which hides an adapter
+     * that is not configured enough to be ACTIVE) : here the question is only whether an envelope exists at that provider.
+     * A provider that cannot be resolved at all but did issue a reference : pending (never assumed to need nothing).
+     */
+    private function needsRemoteCancellation(SignatureRequest $request): bool
+    {
+        $adapter = $this->adapter($request);
+        if ($adapter === null) {
+            return ! empty($request->provider_reference) && $request->provider !== null && $request->provider !== \App\Modules\Workforce\Signature\Providers\Adapters\InternalSignatureAdapter::KEY;
+        }
+
+        return $adapter instanceof CancelsEnvelopeRemotely && $adapter->hasRemoteEnvelope($request);
+    }
+
+    private function adapter(SignatureRequest $request): ?object
+    {
+        $key = (string) ($request->provider ?? '');
+        if ($key === '') {
+            return null;
+        }
+        try {
+            return app(SignatureProviderManager::class)->driver($key);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     public function dispatchAfterCommit(SignatureRequest $request): void
@@ -55,35 +97,43 @@ class SignatureProviderCancellation
         return $request->metadata['provider_cancellation']['state'] ?? null;
     }
 
-    /** One attempt. Never throws : the outcome is recorded on the request. Returns the resulting state. */
+    /** One attempt. Never throws on a provider error : the outcome is recorded on the request. Returns the resulting state. */
     public function attempt(int $companyId, int $requestId, bool $force = false): ?string
     {
+        $allowed = $force ? ['pending', 'failed'] : ['pending'];
         // system job (no tenant bound) : the request is always read with ITS company, then handled inside that tenant
         $request = SignatureRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('id', $requestId)->first();
         if (! $request || $request->status !== SignatureRequest::STATUS_CANCELLED) {
             return null;
         }
         $state = self::state($request);
-        if (! in_array($state, $force ? ['pending', 'failed'] : ['pending'], true)) {
+        if (! in_array($state, $allowed, true)) {
             return $state;
         }
 
-        return CompanyContext::runFor((int) $request->company_id, function () use ($request) {
-            $adapter = SignatureProviderManager::adapterFor($request->provider);
+        return CompanyContext::runFor((int) $request->company_id, function () use ($request, $allowed) {
+            $adapter = $this->adapter($request);
             $error = null;
             if (! $adapter instanceof CancelsEnvelopeRemotely) {
                 $error = 'provider_unavailable';
             } else {
                 try {
+                    // outside any transaction : no row lock is held during the HTTP call
                     $adapter->cancelEnvelope($request, $request->cancelled_reason);
                 } catch (\Throwable $e) {
                     $error = mb_substr($e->getMessage(), 0, 300);
                 }
             }
 
-            return DB::transaction(function () use ($request, $error) {
+            return DB::transaction(function () use ($request, $error, $allowed) {
                 $locked = SignatureRequest::withoutGlobalScopes()->where('company_id', $request->company_id)->where('id', $request->id)->lockForUpdate()->first();
                 $pc = $locked->metadata['provider_cancellation'] ?? [];
+                // round 2 — another attempt (job, scheduler, HR retry) may have finished while this one waited for the
+                // provider : re-checked UNDER the lock. A confirmation is never downgraded nor recorded twice ; a failure
+                // decided meanwhile is not resumed by an automatic attempt.
+                if (! in_array($pc['state'] ?? null, $allowed, true)) {
+                    return $pc['state'] ?? null;
+                }
                 $attempts = (int) ($pc['attempts'] ?? 0) + 1;
                 if ($error === null) {
                     $pc = ['state' => 'confirmed', 'attempts' => $attempts, 'confirmed_at' => now()->toIso8601String()];
@@ -105,20 +155,31 @@ class SignatureProviderCancellation
         });
     }
 
-    /** Scheduler safety net : attempts every pending propagation whose next attempt is due. Returns [attempted, confirmed]. */
-    public function retryDue(): array
+    /**
+     * Scheduler safety net : attempts the pending propagations whose next attempt is due, at most $limit per run (oldest
+     * first ; the next run takes the rest). One request failing (a DB error…) is reported and the others still run —
+     * except a lost transaction (deadlock, lock wait, lost connection) inside an OUTER transaction : that work is gone,
+     * continuing would write on a rolled-back transaction, so it is rethrown. Returns [attempted, confirmed].
+     */
+    public function retryDue(int $limit = self::RETRY_BATCH): array
     {
         $attempted = $confirmed = 0;
         $due = SignatureRequest::withoutGlobalScopes()->where('status', SignatureRequest::STATUS_CANCELLED)
-            ->where('metadata->provider_cancellation->state', 'pending')->orderBy('id')->get(['id', 'company_id', 'metadata']);
+            ->where('metadata->provider_cancellation->state', 'pending')
+            ->where(fn ($q) => $q->whereNull('metadata->provider_cancellation->next_attempt_at')
+                ->orWhere('metadata->provider_cancellation->next_attempt_at', '<=', now()->toIso8601String()))
+            ->orderBy('id')->limit(max(1, $limit))->get(['id', 'company_id']);
         foreach ($due as $request) {
-            $next = $request->metadata['provider_cancellation']['next_attempt_at'] ?? null;
-            if ($next !== null && now()->lt(\Carbon\Carbon::parse($next))) {
-                continue;
-            }
             $attempted++;
-            if ($this->attempt((int) $request->company_id, (int) $request->id) === 'confirmed') {
-                $confirmed++;
+            try {
+                if ($this->attempt((int) $request->company_id, (int) $request->id) === 'confirmed') {
+                    $confirmed++;
+                }
+            } catch (\Throwable $e) {
+                if (DB::transactionLevel() > 0 && ($this->causedByConcurrencyError($e) || $this->causedByLostConnection($e))) {
+                    throw $e;
+                }
+                report($e);
             }
         }
 
