@@ -991,5 +991,27 @@ class DocSign01CancellationPropagationTest extends TestCase
         app(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::class)->markPending($sandbox);
         $this->assertSame(['state' => 'not_required', 'reason' => 'sandbox'], $sandbox->metadata['provider_cancellation']);
     }
+
+    // ── security : a FORMER employee account receives nothing, for any Workforce live event (not only signature.*) ──
+
+    public function test_r2_security_a_former_employee_account_receives_no_workforce_event(): void
+    {
+        $since = \App\Core\Live\LiveEvents::head($this->company->id);
+        // the employee's account leaves the company (membership removed) ; the employee file itself stays
+        \App\Core\Models\Membership::where('company_id', $this->company->id)->where('user_id', $this->person->id)->delete();
+
+        $e = $this->linked->fresh();
+        $e->first_name = 'Renamed'; // employee.updated : audience = perimeter + « the employee themself »
+        $e->save();
+
+        $events = DomainEvent::query()->where('company_id', $this->company->id)->where('seq', '>', $since)->get();
+        $this->assertTrue($events->contains('type', 'employee.updated'));
+        $audience = app(\App\Core\Live\LiveAudience::class);
+        foreach ($events as $event) {
+            $this->assertNotContains($this->person->id, $audience->users($event), "{$event->type} : not to a former member");
+            $this->assertNotContains("user.{$this->person->id}", $audience->channels($event));
+            $this->assertContains("user.{$this->owner->id}", $audience->channels($event), 'current HR still informed');
+        }
+    }
 }
 

@@ -319,3 +319,4 @@ rendre un test rouge ») ont été vérifiés par mutation : la ligne retirée �
   `confirmed` et `failed` jamais repris par une tentative automatique (seule la reprise RH explicite relance `failed`) ;
   événements tardifs — un webhook sur une demande terminée ne la modifie jamais (journalisé, ou no-op si rejeu), une tentative
   sur une demande non annulée ne fait rien. Tests : R2-3, R2-6, test 10 du §5, `…distinguishes…` (tentative après `failed`).
+- **Filtrage central (sécurité)** : `LiveAudience::users()` (donc `channels()` / `user.{id}`) ne retient plus que les membres actuels non suspendus de la société de l'événement, pour tout événement Workforce (dont `employeeAudience(self)`) — test `test_r2_security_a_former_employee_account_receives_no_workforce_event` (rouge sur `LiveAudience` d'avant).

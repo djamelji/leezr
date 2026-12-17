@@ -58,7 +58,7 @@ final class LiveAudience
     {
         $a = $e->audience ?? [];
         if (isset($a['users'])) {
-            return array_values(array_map('intval', (array) $a['users']));
+            return $this->currentMembers((int) $e->company_id, array_map('intval', (array) $a['users']));
         }
         if (isset($a['permission']) && ! isset($a['scope'])) {
             $company = Company::query()->where('id', $e->company_id)->firstOrFail();
@@ -70,11 +70,30 @@ final class LiveAudience
         if (isset($a['scope'], self::$scopes[$a['scope']])) {
             $key = $e->company_id.':'.json_encode($a);
 
-            return $this->cache[$key] ??= array_values(array_unique(array_map('intval',
-                (self::$scopes[$a['scope']])(Company::query()->where('id', $e->company_id)->firstOrFail(), $a['id'] ?? null, $a['permission'] ?? null, (bool) ($a['self'] ?? false), $a))));
+            return $this->cache[$key] ??= $this->currentMembers((int) $e->company_id, array_map('intval',
+                (self::$scopes[$a['scope']])(Company::query()->where('id', $e->company_id)->firstOrFail(), $a['id'] ?? null, $a['permission'] ?? null, (bool) ($a['self'] ?? false), $a)));
         }
 
         return [];
+    }
+
+    /**
+     * DOC-SIGN-01 round 2 (security) — an explicit or module-resolved audience (signers, initiator, « the employee
+     * themself »…) reaches only CURRENT, non-suspended members of the event's company : the user.{id} broadcast channel
+     * does not know the company, so a former member must be dropped here, for every event.
+     *
+     * @param  int[]  $ids
+     * @return int[]
+     */
+    private function currentMembers(int $companyId, array $ids): array
+    {
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            return [];
+        }
+        $members = Membership::where('company_id', $companyId)->whereNull('suspended_at')->whereIn('user_id', $ids)->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+
+        return array_values(array_intersect($ids, $members));
     }
 
     public function canSee(User $user, Company $company, DomainEvent $e): bool
