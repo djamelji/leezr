@@ -12,18 +12,27 @@ export const SETUP_PRIORITIES = ['documents_requirements']
 /** the most rows shown before « Tout afficher » (progressive disclosure) */
 export const PRIORITY_ROWS = 4
 
-const DECISION_PERMISSIONS = ['workforce.leave_approve', 'workforce.timesheet_approve', 'documents.manage', 'documents.view', 'workforce.time_manage', 'roles.manage', 'workforce.view']
+/**
+ * Q1 (DECISIONS.md) — does the viewer hold a source of « Vos priorités » / « À traiter » ? The SERVER says it
+ * (`/dashboard/priorities` → `sources`, computed by HomeSources from each provider's own gate) : no source → the block
+ * is not rendered (never an empty card for a right the viewer does not have). `null` while not yet known (the block
+ * keeps its loading box so the page does not jump).
+ * @returns {boolean|null}
+ */
+export function hasPrioritySource({ sources = null } = {}) {
+  return Array.isArray(sources) ? sources.length > 0 : null
+}
 
 /**
  * « Votre journée » : the cells, in the sketch order, decided WITHOUT network (so the skeleton has the final shape).
- * @param {{ modules: Record<string, boolean>, can: (p: string) => boolean, coverageScoped?: boolean }} ctx
+ * @param {{ modules: Record<string, boolean>, can: (p: string) => boolean, coverageScoped?: boolean, sources?: string[]|null }} ctx
  * @returns {{ key: string }[]}
  */
-export function dayCells({ modules = {}, can = () => false, coverageScoped = true } = {}) {
+export function dayCells({ modules = {}, can = () => false, coverageScoped = true, sources = null } = {}) {
   const active = !!modules.workforce && can('workforce.view')
   const shipments = !!modules.logistics_shipments && can('shipments.view')
   const coverage = !!modules.workforce_planning && can('workforce.planning_view') && coverageScoped
-  const todo = active || shipments || coverage || DECISION_PERMISSIONS.some(p => can(p))
+  const todo = active || shipments || coverage || hasPrioritySource({ sources }) === true
 
   return [
     active && { key: 'active' },

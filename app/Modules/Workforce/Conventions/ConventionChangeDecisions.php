@@ -6,11 +6,16 @@ use App\Core\Decisions\DecisionProvider;
 use App\Core\Home\HomeContext;
 
 /** ADR-916 — a convention change that needs the company's agreement is a decision of whoever manages the HR settings. */
-class ConventionChangeDecisions implements DecisionProvider
+class ConventionChangeDecisions implements \App\Core\Home\HomeSource, DecisionProvider
 {
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->can('workforce.manage');
+    }
+
     public function decisions(HomeContext $ctx): array
     {
-        if (! $ctx->can('workforce.manage')) {
+        if (! $this->appliesTo($ctx)) {
             return [];
         }
 

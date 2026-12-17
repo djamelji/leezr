@@ -15,11 +15,16 @@ use App\Core\Workforce\LeaveType;
  * validated Market floor) ; the row opens the absence types, where the existing confirmation (author, date, audit) is
  * made. One row for a single type ; several types = ONE grouped row (ADR-959). Tenant-scoped.
  */
-class AbsencePolicyDecisions implements DecisionProvider
+class AbsencePolicyDecisions implements \App\Core\Home\HomeSource, DecisionProvider
 {
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->can('workforce.leave_manage');
+    }
+
     public function decisions(HomeContext $ctx): array
     {
-        if (! $ctx->can('workforce.leave_manage')) {
+        if (! $this->appliesTo($ctx)) {
             return [];
         }
 

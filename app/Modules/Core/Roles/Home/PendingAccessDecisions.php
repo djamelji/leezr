@@ -10,11 +10,16 @@ use App\Core\Modules\Setup\PendingModuleAccess;
  * ADR-809 → ADR-912 (U1) — « Accès à confirmer » is a decision of whoever may manage roles (roles.manage) : one row per
  * role whose rights wait for a confirmation, opening the roles screen (the confirmation keeps its own flow).
  */
-class PendingAccessDecisions implements DecisionProvider
+class PendingAccessDecisions implements \App\Core\Home\HomeSource, DecisionProvider
 {
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->can('roles.manage');
+    }
+
     public function decisions(HomeContext $ctx): array
     {
-        if (! $ctx->can('roles.manage')) {
+        if (! $this->appliesTo($ctx)) {
             return [];
         }
 

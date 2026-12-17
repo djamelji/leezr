@@ -12,12 +12,17 @@ use App\Modules\Workforce\Security\WorkforceAccess;
  * one's own absences as the absence files queue (AbsenceQueueController) — nothing more is read. Grouped rows (as
  * documents) : the row opens THAT queue filtered on its state, where each file is decided with its documents.
  */
-class AbsenceFileDecisions implements DecisionProvider
+class AbsenceFileDecisions implements \App\Core\Home\HomeSource, DecisionProvider
 {
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->moduleActive('workforce_leave') && \App\Core\System\SchemaGate::ready('absences')
+            && ($ctx->can('workforce.leave_approve') || $ctx->can('workforce.leave_manage'));
+    }
+
     public function decisions(HomeContext $ctx): array
     {
-        if (! $ctx->moduleActive('workforce_leave') || ! \App\Core\System\SchemaGate::ready('absences')
-            || ! ($ctx->can('workforce.leave_approve') || $ctx->can('workforce.leave_manage'))) {
+        if (! $this->appliesTo($ctx)) {
             return [];
         }
         $request = $ctx->request;

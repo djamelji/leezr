@@ -98,6 +98,41 @@ test('offer panel : Starter plan at 80 % of seats — the owner sees it, its ops
   }
 })
 
+test('Q1 payroll role : no empty card — a block without access is not rendered, no forbidden request', async ({ browser }) => {
+  // clone-guarded fixture (scripts/recipe/r23-fixtures.php, never the seeders) : two REAL roles of Leezr Logistics with
+  // payroll rights only (no workforce, planning or leave right). The payroll bundle validates payroll → its decisions are
+  // a real source (« À traiter » + « Vos priorités », their own empty state) ; the preparer has no source at all.
+  execFileSync('php', ['scripts/recipe/r23-fixtures.php', process.env.AUDIT_PASSWORD_FILE, 'payroll'],
+    { env: { ...process.env, DB_DATABASE: process.env.E2E_DB_DATABASE } })
+  for (const [who, prioritiesShown] of [['r23-payroll@recipe.test', true], ['r23-payprep@recipe.test', false]]) {
+    const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } })
+    const page = await context.newPage()
+    const forbidden = []
+    page.on('response', r => { if (r.url().includes('/api/') && r.status() === 403) forbidden.push(r.url()) })
+    await loginCompany(page, who)
+    await page.goto('/home', { waitUntil: 'load' })
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await page.waitForTimeout(1500)
+    await expect(page.locator('[data-test="r23-home-root"]')).toBeVisible()
+    // no workforce / planning / shipments block or cell, no empty overview, no offer
+    for (const id of ['r23-home-activity', 'r23-home-offer', 'home-overview-empty'])
+      await expect(page.locator(`[data-test="${id}"]`), `${who} : ${id}`).toHaveCount(0)
+    for (const key of ['active', 'shipments', 'coverage'])
+      await expect(page.locator(`[data-test="r23-home-day-cell"][data-key="${key}"]`), `${who} : cell ${key}`).toHaveCount(0)
+    if (prioritiesShown) {
+      await expect(page.locator('[data-test="r23-home-day-cell"]')).toHaveCount(1)
+      await expect(page.locator('[data-test="r23-home-day-cell"][data-key="todo"]')).toBeVisible()
+      await expect(page.locator('[data-test="r23-home-priorities"]')).toBeVisible()
+    }
+    else {
+      await expect(page.locator('[data-test="r23-home-day"]'), `${who} : day band`).toHaveCount(0)
+      await expect(page.locator('[data-test="r23-home-priorities"]'), `${who} : priorities`).toHaveCount(0)
+    }
+    expect(forbidden, `${who} : no forbidden request`).toEqual([])
+    await context.close()
+  }
+})
+
 test('manager never sees the offer panel', async ({ browser }) => {
   const { context, page } = await openHome(browser, { who: 'manager@leezr.test' })
   await expect(page.locator('[data-test="r23-home-root"]')).toBeVisible()

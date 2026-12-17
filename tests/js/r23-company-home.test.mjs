@@ -86,3 +86,26 @@ test('timelineMilestones: derived from the cockpit payload today[] (no extra req
   assert.ok(m.some(x => x.kind === 'now' && x.at === '10:15'))
   assert.ok(m.some(x => x.kind === 'handover' && x.at === '14:00'))
 })
+
+// Q1 (DECISIONS.md) — the payroll role : no empty card. The SERVER says which sources the viewer holds (`sources` of
+// /dashboard/priorities, HomeSources) ; the client copies no gate.
+const payrollModules = { workforce: true, workforce_planning: true, logistics_shipments: true }
+const PAYROLL = ['workforce.payroll_prepare', 'workforce.payroll_validate', 'workforce.payroll_export', 'workforce.compensation_read']
+
+test('Q1 payroll validator : its decisions source keeps « À traiter » and the priorities, no workforce / planning / shipments cell', async () => {
+  const { dayCells, hasPrioritySource } = await load()
+  assert.deepEqual(dayCells({ modules: payrollModules, can: can(PAYROLL), sources: ['payroll_decisions'] }).map(c => c.key), ['todo'])
+  assert.equal(hasPrioritySource({ sources: ['payroll_decisions'] }), true)
+})
+
+test('Q1 payroll preparer (no source) : no day band, no priorities block', async () => {
+  const { dayCells, hasPrioritySource } = await load()
+  assert.deepEqual(dayCells({ modules: payrollModules, can: can(['workforce.payroll_prepare']), sources: [] }), [])
+  assert.equal(hasPrioritySource({ sources: [] }), false)
+})
+
+test('Q1 sources not yet known : null (block kept loading), never decided from client-side permissions', async () => {
+  const { dayCells, hasPrioritySource } = await load()
+  assert.equal(hasPrioritySource({}), null)
+  assert.deepEqual(dayCells({ modules: payrollModules, can: can(['roles.manage']) }), [])
+})
