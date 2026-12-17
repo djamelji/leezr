@@ -74,11 +74,11 @@ Colours, from `nav-config-1/2/3.svg` (expressed with palette tokens, so a saved 
 | Gate | Result |
 |---|---|
 | `node --test tests/js` | **156 / 156** (incl. 10 new `shell-nav` tests) |
-| PHP `--filter 'Invariant\|Architecture\|Boundary\|R0Recipe\|Theme\|Typography\|R21Foundation\|Mf6'` | **179 tests, 0 failure**, 2 skipped (as on R2.1) |
+| PHP `--filter 'Invariant\|Architecture\|Boundary\|R0Recipe\|Theme\|Typography\|R21Foundation\|Mf6'`, final build, ephemeral `APP_KEY` | **179 tests, 0 failure** (173 carry PHPUnit's doc-comment deprecation warning) |
 | Pint | no PHP file changed (repo-wide `pint --test` failures are pre-existing migrations) |
-| ESLint, the 30 touched / new JS-Vue files | files existing on R2.1 : **757 → 748** ; new files : 4 (spec-style rules, same as the R2.1 recipe) |
-| The 17 reference specs (61 tests), fresh clone `leezr_recipe_two1` | **61 / 61** (15.8 min). A first run gave 60/61 : `mf5-roles` timed out on « Thème d'affichage » (the switcher is now in the tools menu) ; its helper opens the menu first, behaviour identical, then 61/61 |
-| R2.2 recipe (`r22-shell-captures-recipe`) : matrix 7/7, roles 1/1 (search, ⌘K, bell, account, Plus sheet : Escape closes, focus back), 7 configs 2/2 each, states 1/1 | **all green**, no page error |
+| ESLint, the touched / new JS-Vue files (per file vs `7c86fc57` : equal or fewer everywhere) | files existing on R2.1 : **757 → 748** ; new files : 4 (spec-style rules, same as the R2.1 recipe) |
+| The 17 reference specs (61 tests), fresh clone `leezr_recipe_two1`, build identity head `2e52f305` (0 uncommitted front files) | **61 / 61** (14.3 min) on the final build ; earlier 61 / 61 (15.8 min) on the reception commit. A first run gave 60/61 : `mf5-roles` timed out on « Thème d'affichage » (the switcher is now in the tools menu) ; its helper opens the menu first, behaviour identical, then 61/61 |
+| R2.2 recipe (`r22-shell-captures-recipe`), re-run on the final build (`native/`, `audit/`, composites regenerated) : matrix 7/7, roles 1/1 (search, ⌘K, bell, account, Plus sheet : Escape closes, focus back), 7 configs 2/2 each, states 1/1 | **all green**, no page error |
 | Non-reference specs adapted to the shell (same behaviour, new access path) | `e3r-r2` 4/4 · `platform-nav-modular` mobile test green (tests 1, 3, 4 already fail on the R2.1 build) · `ui962-h3-journeys` and `me2-journeys-employee` : navigation helper only, see open points |
 
 ## Measures (R2.1 → R2.2)
@@ -99,6 +99,7 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
 | Page at 1440 / reading page at 2560 : x / width | 284 / 1132 · 284 / 2252 (stretched) | **300 / 1100 · 300 / 1600** (capped, start-aligned) |
 | Phone bar (390) | none (drawer) | company 4 tabs + Plus · Platform 4 + Plus · employee 3 tabs ; ≥ 44 px targets, safe-area insets |
 | Type roles off-step | 8 | the 46 px wordmark (the sketch's proportion ; the R2.1 table expects 34) + 12/700 table captions (pre-existing) |
+| Overflow items (all audited screens, final build) | 34 | **8** (16 before the MF-DS control fixes) |
 | New overflow items | — | **0** (Platform « 2 Factures en retard de plus de 7 jours », truncated at 1440 by the 40 px gutter, now wraps) |
 
 ## Captures
@@ -228,8 +229,5 @@ E2E runs against) : the guard stresses the real components in place instead.
   it non-focusable would touch @layouts.
 - Platform companies « Dernière activité » shows a future fixture date as « dans 2 947 365 s » (relative time without a
   readable unit) : functional, pre-existing, outside R2.2 — to log for the companies list.
-- Not re-run on the final SHA `ee8dab94` : the 61 reference specs (last 61 / 61 on the reception commit, before the
-  MF-DS control fixes) and the R2.2 shell recapture (matrix / configs / states, `native/`, `audit/`, composites date from
-  the 260 / 72 build) ; the guard (10 / 10) and its captures are from `ee8dab94`.
 - Not verified : a real iPhone (safe-area insets checked only in emulation), VoiceOver / TalkBack, Safari and Firefox
   (Chromium only), the multi-company context switch (no clone user has two companies : the menu renders, unexercised).

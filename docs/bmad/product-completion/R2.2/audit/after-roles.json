@@ -110,7 +110,7 @@
         "x": 300,
         "y": 93,
         "w": 1100,
-        "h": 1947,
+        "h": 2236,
         "titleX": 332
       },
       "scrollX": 0
@@ -138,7 +138,7 @@
       "searchShortcut": true,
       "notifications": true,
       "account": true,
-      "accountEntries": "D Djamel Propriétaire Mon espace Mon compte",
+      "accountEntries": "D Djamel Propriétaire Mon espace Mon compte Déconnexion",
       "contextSwitch": false
     },
     "phone": {
@@ -225,7 +225,7 @@
         "x": 16,
         "y": 69,
         "w": 358,
-        "h": 3168,
+        "h": 3573,
         "titleX": 36
       },
       "scrollX": 0
@@ -319,7 +319,7 @@
         "x": 300,
         "y": 93,
         "w": 1100,
-        "h": 783,
+        "h": 794,
         "titleX": 332
       },
       "scrollX": 0
@@ -347,7 +347,7 @@
       "searchShortcut": true,
       "notifications": true,
       "account": true,
-      "accountEntries": "MM Marc Manager Manager Equipe Mon espace Mon compte Déconnexion",
+      "accountEntries": "MM Marc Manager Manager Equipe Mon espace Mon compte",
       "contextSwitch": false
     },
     "phone": {
@@ -426,7 +426,7 @@
         "x": 16,
         "y": 69,
         "w": 358,
-        "h": 1212,
+        "h": 1239,
         "titleX": 36
       },
       "scrollX": 0
@@ -529,7 +529,7 @@
         "x": 300,
         "y": 93,
         "w": 1100,
-        "h": 1280,
+        "h": 1542,
         "titleX": 332
       },
       "scrollX": 0
@@ -644,7 +644,7 @@
         "x": 16,
         "y": 69,
         "w": 358,
-        "h": 2310,
+        "h": 2740,
         "titleX": 36
       },
       "scrollX": 0
@@ -775,7 +775,7 @@
       "searchShortcut": true,
       "notifications": true,
       "account": true,
-      "accountEntries": "RH Rita Humaines RH (Sans Paie) Mon espace Mon compte",
+      "accountEntries": "RH Rita Humaines RH (Sans Paie) Mon espace Mon compte Déconnexion",
       "contextSwitch": false
     },
     "phone": {
@@ -862,7 +862,7 @@
         "x": 16,
         "y": 69,
         "w": 358,
-        "h": 912,
+        "h": 944,
         "titleX": 36
       },
       "scrollX": 0
@@ -1185,7 +1185,7 @@
         "x": 300,
         "y": 105,
         "w": 1100,
-        "h": 1796,
+        "h": 1804,
         "titleX": 304
       },
       "scrollX": 0
@@ -1295,7 +1295,7 @@
         "x": 16,
         "y": 81,
         "w": 358,
-        "h": 3982,
+        "h": 3990,
         "titleX": 36
       },
       "scrollX": 0

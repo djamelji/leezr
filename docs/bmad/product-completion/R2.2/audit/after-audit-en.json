@@ -184,7 +184,7 @@
         "x": 300,
         "y": 93,
         "w": 1100,
-        "h": 1947,
+        "h": 2214,
         "titleX": 332
       },
       "scrollX": 0
@@ -404,20 +404,20 @@
       "14/500": 11,
       "28/600": 3,
       "13/500": 17,
-      "12/400": 17,
+      "12/400": 16,
       "12/700": 8,
       "14/600": 8
     },
     "distinctCouples": 17,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 95
+      "Inter": 94
     },
     "tabular": {
       "yes": 19,
       "no": 6
     },
-    "measured": 101,
+    "measured": 100,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
@@ -477,7 +477,7 @@
         "expected": "12/400",
         "measured": {
           "12/700": 8,
-          "12/400": 14
+          "12/400": 13
         },
         "match": false
       }
@@ -629,7 +629,7 @@
         "x": 300,
         "y": 105,
         "w": 1100,
-        "h": 940,
+        "h": 944,
         "titleX": null
       },
       "scrollX": 0
@@ -831,7 +831,7 @@
       "13/500": 8,
       "14/500": 11,
       "28/600": 5,
-      "12/400": 7,
+      "12/400": 8,
       "16.8/700": 7,
       "12/500": 7,
       "11/700": 6,
@@ -841,13 +841,13 @@
     "distinctCouples": 20,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 93
+      "Inter": 94
     },
     "tabular": {
       "yes": 35,
       "no": 2
     },
-    "measured": 96,
+    "measured": 97,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
@@ -906,7 +906,7 @@
         "role": "captions",
         "expected": "12/400",
         "measured": {
-          "12/400": 5
+          "12/400": 6
         },
         "match": true
       }
@@ -1058,7 +1058,7 @@
         "x": 300,
         "y": 105,
         "w": 1100,
-        "h": 926,
+        "h": 914,
         "titleX": 300
       },
       "scrollX": 0
@@ -1104,14 +1104,7 @@
     },
     "overflow": {
       "pageScrollX": 0,
-      "items": [
-        {
-          "kind": "truncated",
-          "el": "div.v-card-subtitle",
-          "text": "Contract ends (30 d), probation ends and amendment",
-          "over": 170
-        }
-      ]
+      "items": []
     },
     "scale": [
       {
@@ -1785,7 +1778,7 @@
       "18/400": 2,
       "18/500": 1,
       "16/400": 1,
-      "13/400": 5,
+      "13/400": 4,
       "12/600": 1,
       "32/600": 1,
       "14/500": 7,
@@ -1798,13 +1791,13 @@
     "distinctCouples": 15,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 48
+      "Inter": 47
     },
     "tabular": {
       "yes": 6,
       "no": 2
     },
-    "measured": 50,
+    "measured": 49,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
@@ -1945,7 +1938,7 @@
     "couples": {
       "26/700": 2,
       "12/600": 2,
-      "13/500": 3,
+      "13/500": 2,
       "26/600": 2,
       "15/400": 6,
       "14/500": 2,
@@ -1958,13 +1951,13 @@
     "distinctCouples": 11,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 28
+      "Inter": 27
     },
     "tabular": {
       "yes": 5,
-      "no": 5
+      "no": 4
     },
-    "measured": 30,
+    "measured": 29,
     "unknown": 0,
     "onGradient": 6,
     "fails": [],
@@ -2097,7 +2090,7 @@
         "x": 16,
         "y": 69,
         "w": 358,
-        "h": 3180,
+        "h": 3565,
         "titleX": 36
       },
       "scrollX": 0
@@ -2286,20 +2279,20 @@
       "13/500": 8,
       "12/400": 3,
       "12/700": 1,
-      "15/600": 2,
-      "13/400": 2,
+      "15/600": 1,
+      "13/400": 1,
       "12/500": 4
     },
     "distinctCouples": 12,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 30
+      "Inter": 28
     },
     "tabular": {
       "yes": 4,
       "no": 5
     },
-    "measured": 36,
+    "measured": 34,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
@@ -2448,7 +2441,7 @@
         "x": 16,
         "y": 81,
         "w": 358,
-        "h": 1532,
+        "h": 1564,
         "titleX": null
       },
       "scrollX": 0
@@ -2790,7 +2783,7 @@
       "26/600": 1,
       "15/400": 2,
       "13/500": 8,
-      "14/500": 3,
+      "14/500": 2,
       "24/600": 7,
       "12/400": 1,
       "16/600": 1,
@@ -2800,13 +2793,13 @@
     "distinctCouples": 11,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 32
+      "Inter": 31
     },
     "tabular": {
       "yes": 8,
       "no": 4
     },
-    "measured": 34,
+    "measured": 33,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
@@ -2818,14 +2811,7 @@
     },
     "overflow": {
       "pageScrollX": 0,
-      "items": [
-        {
-          "kind": "truncated",
-          "el": "div.v-card-subtitle",
-          "text": "0 people · workplace time (Paris)",
-          "over": 66
-        }
-      ]
+      "items": []
     },
     "scale": [
       {
@@ -2864,7 +2850,7 @@
         "role": "buttons",
         "expected": "14/500",
         "measured": {
-          "14/500": 3
+          "14/500": 2
         },
         "match": true
       }
@@ -2954,7 +2940,7 @@
         "x": 16,
         "y": 81,
         "w": 358,
-        "h": 1700,
+        "h": 1806,
         "titleX": 16
       },
       "scrollX": 0
@@ -3306,7 +3292,7 @@
       "14/500": 2,
       "12/500": 3,
       "16/600": 1,
-      "13/400": 2,
+      "13/400": 1,
       "12/400": 5,
       "24/600": 4,
       "13/500": 4
@@ -3314,13 +3300,13 @@
     "distinctCouples": 12,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 30
+      "Inter": 29
     },
     "tabular": {
       "yes": 2,
       "no": 1
     },
-    "measured": 32,
+    "measured": 31,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],

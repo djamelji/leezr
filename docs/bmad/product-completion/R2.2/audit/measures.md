@@ -3,7 +3,7 @@
 | screens | 118 | 118 |
 | text on gradients measured | 140 | 140 |
 | unmeasurable | 0 | 0 |
-| overflow items | 34 | 16 |
+| overflow items | 34 | 8 |
 | page scroll-x screens | 0 | 0 |
 | hovered texts | 462 | 444 |
 | hover fails | 0 | 0 |
@@ -24,9 +24,9 @@ Type scale, measured vs expected (after, union over screens):
 | banner title | phone | 24/600 | 24/600 ×38 |
 | body | desktop | 14/400 | 14/400 ×18 |
 | body | phone | 15/400 | 15/400 ×18 |
-| buttons | desktop | 14/500 | 14/500 ×106 |
-| buttons | phone | 14/500 | 14/500 ×68 |
-| captions | desktop | 12/400 | 12/400 ×38, 12/700 ×14 ⚠ |
+| buttons | desktop | 14/500 | 14/500 ×108 |
+| buttons | phone | 14/500 | 14/500 ×66 |
+| captions | desktop | 12/400 | 12/400 ×40, 12/700 ×16 ⚠ |
 | captions | phone | 12/400 | 12/400 ×4, 12/700 ×2 ⚠ |
 | logo | desktop | 34/700 | 46/700 ×36 ⚠ |
 | logo | phone | 26/700 | 26/700 ×36 |
@@ -36,7 +36,7 @@ Type scale, measured vs expected (after, union over screens):
 | section title | desktop | 20/600 | 20/600 ×2 |
 | section title | phone | 20/600 | 20/600 ×2 |
 
-Arabic RTL families : {'Leezr Wordmark': 36, 'Inter': 896} ; dir = {None}
+Arabic RTL families : {'Leezr Wordmark': 36, 'Inter': 892} ; dir = {None}
 
 | screen | R2.1 rail w / entry h | R2.2 rail w / entry h | R2.1 topbar h | R2.2 topbar h | R2.1 page x / w | R2.2 page x / w | R2.2 tabbar entries | scroll-x b/a |
 |---|---|---|---|---|---|---|---|---|

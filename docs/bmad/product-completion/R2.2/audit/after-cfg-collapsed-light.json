@@ -148,7 +148,7 @@
         "x": 120,
         "y": 93,
         "w": 1280,
-        "h": 1947,
+        "h": 2178,
         "titleX": 152
       },
       "scrollX": 0
@@ -166,20 +166,20 @@
       "14/500": 11,
       "28/600": 3,
       "13/500": 17,
-      "12/400": 17,
+      "12/400": 16,
       "12/700": 8,
       "14/600": 8
     },
     "distinctCouples": 13,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 82
+      "Inter": 81
     },
     "tabular": {
       "yes": 19,
       "no": 6
     },
-    "measured": 88,
+    "measured": 87,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
@@ -304,7 +304,7 @@
         "x": 120,
         "y": 105,
         "w": 1280,
-        "h": 940,
+        "h": 944,
         "titleX": null
       },
       "scrollX": 0
@@ -514,7 +514,7 @@
       "16/400": 1,
       "16/600": 2,
       "14/400": 2,
-      "13/400": 5,
+      "13/400": 4,
       "12/600": 1,
       "32/600": 1,
       "14/500": 7,
@@ -527,13 +527,13 @@
     "distinctCouples": 13,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 43
+      "Inter": 42
     },
     "tabular": {
       "yes": 6,
       "no": 2
     },
-    "measured": 45,
+    "measured": 44,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
@@ -666,7 +666,7 @@
         "x": 28,
         "y": 85,
         "w": 968,
-        "h": 2485,
+        "h": 2692,
         "titleX": 60
       },
       "scrollX": 0
@@ -710,7 +710,7 @@
         "x": 28,
         "y": 97,
         "w": 968,
-        "h": 1135,
+        "h": 1143,
         "titleX": null
       },
       "scrollX": 0
@@ -803,7 +803,7 @@
     "couples": {
       "26/700": 2,
       "12/600": 2,
-      "13/500": 3,
+      "13/500": 2,
       "26/600": 2,
       "15/400": 6,
       "14/500": 2,
@@ -816,13 +816,13 @@
     "distinctCouples": 11,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 28
+      "Inter": 27
     },
     "tabular": {
       "yes": 5,
-      "no": 5
+      "no": 4
     },
-    "measured": 30,
+    "measured": 29,
     "unknown": 0,
     "onGradient": 6,
     "fails": [],
@@ -920,7 +920,7 @@
         "x": 16,
         "y": 69,
         "w": 358,
-        "h": 3168,
+        "h": 3573,
         "titleX": 36
       },
       "scrollX": 0
@@ -934,7 +934,7 @@
       "16/400": 1,
       "14/500": 3,
       "24/600": 3,
-      "13/500": 8,
+      "13/500": 6,
       "12/400": 3,
       "12/700": 1,
       "15/600": 1,
@@ -944,13 +944,13 @@
     "distinctCouples": 12,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 28
+      "Inter": 26
     },
     "tabular": {
       "yes": 4,
       "no": 5
     },
-    "measured": 34,
+    "measured": 32,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
@@ -1048,7 +1048,7 @@
         "x": 16,
         "y": 81,
         "w": 358,
-        "h": 1578,
+        "h": 1610,
         "titleX": null
       },
       "scrollX": 0
@@ -1089,20 +1089,7 @@
     },
     "overflow": {
       "pageScrollX": 0,
-      "items": [
-        {
-          "kind": "truncated",
-          "el": "div.text-body-2.font-weight-medium",
-          "text": "2 Factures en retard de plus de 7 jours",
-          "over": 4
-        },
-        {
-          "kind": "truncated",
-          "el": "div.text-body-2.font-weight-medium",
-          "text": "1 Paiements échoués (7 derniers jours)",
-          "over": 7
-        }
-      ]
+      "items": []
     },
     "shell": {
       "viewport": {
@@ -1183,7 +1170,7 @@
         "x": 16,
         "y": 81,
         "w": 358,
-        "h": 3982,
+        "h": 3990,
         "titleX": 36
       },
       "scrollX": 0
@@ -1199,7 +1186,7 @@
       "14/500": 2,
       "12/500": 3,
       "16/600": 1,
-      "13/400": 2,
+      "13/400": 1,
       "12/400": 5,
       "24/600": 4,
       "13/500": 4
@@ -1207,13 +1194,13 @@
     "distinctCouples": 12,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 30
+      "Inter": 29
     },
     "tabular": {
       "yes": 2,
       "no": 1
     },
-    "measured": 32,
+    "measured": 31,
     "unknown": 0,
     "onGradient": 0,
     "fails": [],
