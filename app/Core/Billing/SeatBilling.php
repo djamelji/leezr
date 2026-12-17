@@ -112,11 +112,25 @@ final class SeatBilling
         if (! $company || ! $row->isSeatContract() || ! self::inBillablePeriod($row, $subscription)) {
             return false;
         }
+        if (! self::anchored($row, $subscription)) {
+            self::alertUnanchored($company, $row, $subscription);
+
+            return false;
+        }
 
         $invoice = DeferredPaymentPolicy::spendLock($company, fn () => DB::transaction(function () use ($company, $subscription, $row) {
             $row = CompanyAddonSubscription::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $row->id)->lockForUpdate()->first();
-            if (! $row || $row->deactivated_at !== null || ! self::inBillablePeriod($row, $subscription)) {
+            if (! $row || $row->deactivated_at !== null || ! self::inBillablePeriod($row, $subscription) || ! self::anchored($row, $subscription)) {
                 return null;
+            }
+            // round 2 (finding 2) : the paid period started after the mark (registration payment, first-period settlement,
+            // end of trial, checkout, approval rewrite current_period_start) — the seats of the mark were billed with that
+            // start : the mark is re-anchored on the current period, its quantity kept
+            $periodStart = CarbonImmutable::instance($subscription->current_period_start)->toDateString();
+            if ($row->billed_period_start->toDateString() !== $periodStart) {
+                Log::channel('billing')->info('[seat] mark re-anchored on the current period', ['company_id' => $company->id,
+                    'module_key' => $row->module_key, 'from' => $row->billed_period_start->toDateString(), 'to' => $periodStart]);
+                $row->update(['billed_period_start' => $periodStart]);
             }
             $price = self::contractPrice($row, $company, now()->startOfDay());
             if (! $price->isDetermined()) {
@@ -132,6 +146,9 @@ final class SeatBilling
             $added = max(0, $price->quantity - $included) - max(0, $billed - $included);
             $row->update(['billed_quantity' => $price->quantity, 'amount_cents' => $price->monthlyCents]);
             [$start, $end, $unit] = AddonBillingListener::alignedPeriod($subscription, $subscription->interval ?? 'monthly', (int) $row->unit_amount_cents);
+            if ($end !== CarbonImmutable::instance($subscription->current_period_end)->toDateString()) {
+                throw new \LogicException('seat recount outside the current period'); // never the « full period from today » fallback
+            }
             if ($added <= 0 || $unit <= 0) {
                 return null; // still within the included units (or no day left) : the mark moves, nothing to bill
             }
@@ -160,18 +177,46 @@ final class SeatBilling
         return true;
     }
 
-    /** the mark's period is the subscription's current, active, not ended period (no trial, no retroactive period) */
+    /**
+     * The subscription's current, active period, compared by DATE (round 2, finding 1) : the period's last day (end date ≤
+     * today, whatever the time of day of the end) belongs to the renewal, never to the recount ; no trial, no period not
+     * started yet.
+     */
     private static function inBillablePeriod(CompanyAddonSubscription $row, ?Subscription $subscription): bool
     {
         if (! $subscription || $subscription->status !== 'active' || ! $subscription->current_period_start || ! $subscription->current_period_end) {
             return false;
         }
-        if ($subscription->current_period_end->lte(now()) || $subscription->current_period_start->gt(now())) {
-            return false;
-        }
+        $today = CarbonImmutable::now()->startOfDay();
 
+        return CarbonImmutable::instance($subscription->current_period_end)->startOfDay()->gt($today)
+            && ! CarbonImmutable::instance($subscription->current_period_start)->startOfDay()->gt($today);
+    }
+
+    /** the mark belongs to the current period or to an earlier start of it (re-anchored) — never to a later or no date */
+    private static function anchored(CompanyAddonSubscription $row, Subscription $subscription): bool
+    {
         return $row->billed_period_start !== null
-            && $row->billed_period_start->toDateString() === $subscription->current_period_start->toDateString();
+            && ! $row->billed_period_start->startOfDay()->gt(CarbonImmutable::instance($subscription->current_period_start)->startOfDay());
+    }
+
+    private static function alertUnanchored(Company $company, CompanyAddonSubscription $row, Subscription $subscription): void
+    {
+        Log::channel('billing')->critical('[seat] contract not anchored on the current period — not recounted', [
+            'company_id' => $company->id, 'module_key' => $row->module_key, 'billed_period_start' => $row->billed_period_start?->toDateString(),
+            'current_period_start' => $subscription->current_period_start?->toDateString()]);
+        try {
+            \App\Core\Alerts\PlatformAlert::create(['source' => 'billing_seat', 'type' => 'seat_unanchored', 'severity' => 'critical',
+                'status' => 'active', 'company_id' => $company->id, 'title' => 'Per-seat contract not anchored: daily recount stopped',
+                'description' => 'The per-seat mark of '.$row->module_key.' does not belong to the current period: added seats are not billed until it is fixed.',
+                'metadata' => ['module_key' => $row->module_key, 'billed_period_start' => $row->billed_period_start?->toDateString()],
+                'target_type' => 'company', 'target_id' => $company->id,
+                'fingerprint' => \App\Core\Alerts\PlatformAlert::fingerprint('billing_seat', 'seat_unanchored', 'company', (int) $company->id)]);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            // already open for this company
+        } catch (\Throwable $e) {
+            Log::channel('billing')->error('[seat] alert not recorded', ['company_id' => $company->id, 'error' => $e->getMessage()]);
+        }
     }
 
     private static function periodStart(?Subscription $subscription): string
@@ -209,9 +254,10 @@ final class SeatBilling
      * Written by the renewal, in its locked transaction : each per-seat contract's mark restarts on the new period from
      * the count the renewal billed (Q8 : a decrease is taken into account here, without any credit).
      *
-     * @param  list<PriceLine>  $lines  the lines the renewal wrote
+     * @param  list<PriceLine>  $lines  the lines the renewal composed
+     * @param  list<string>  $alreadyBilled  module keys whose line the renewal skipped (already billed over the new period)
      */
-    public static function recordRenewal(Company $company, CarbonInterface $newPeriodStart, array $lines): void
+    public static function recordRenewal(Company $company, CarbonInterface $newPeriodStart, array $lines, array $alreadyBilled = []): void
     {
         $counted = [];
         foreach ($lines as $line) {
@@ -223,6 +269,12 @@ final class SeatBilling
             ->active()->lockForUpdate()->get();
         foreach ($rows as $row) {
             if (! $row->isSeatContract()) {
+                continue;
+            }
+            if (in_array($row->module_key, $alreadyBilled, true)) {
+                // its activation invoice already covers the new period (ADR-964.5) : the seats it billed stay the mark
+                $row->update(['billed_period_start' => CarbonImmutable::instance($newPeriodStart)->toDateString()]);
+
                 continue;
             }
             $quantity = $counted[$row->module_key] ?? null;

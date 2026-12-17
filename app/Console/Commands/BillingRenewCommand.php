@@ -335,6 +335,7 @@ class BillingRenewCommand extends Command implements Isolatable
             // ADR-962.94 — the recurring lines (plan + add-ons at their period price, ADR-224 / ADR-952) are composed by
             // RenewalQuote::lines, the composition the next-due projection prices : one composition, written here.
             $renewalLines = \App\Core\Billing\RenewalQuote::lines($company, $subscription->plan_key, $subscription->interval ?? 'monthly', $price);
+            $alreadyBilled = [];
             foreach ($renewalLines as $line) {
                 // ADR-964.5 — an add-on already billed over this new period (activated after the old period ended, before
                 // this run : its activation invoice is a full period from that day) is not billed a second time
@@ -342,12 +343,14 @@ class BillingRenewCommand extends Command implements Isolatable
                     ->whereNotIn('status', ['void', 'draft'])
                     ->where('period_start', '<', $newPeriodEnd)->where('period_end', '>', $newPeriodStart)
                     ->whereHas('lines', fn ($q) => $q->where('module_key', $line->moduleKey))->exists()) {
+                    $alreadyBilled[] = $line->moduleKey;
+
                     continue;
                 }
                 InvoiceIssuer::addLine($invoice, $line->type, $line->description, $line->unitAmount, $line->quantity, moduleKey: $line->moduleKey, metadata: $line->metadata);
             }
             // BILL-SEAT-01 (Q8) — the per-seat marks restart on the new period from the count this renewal billed
-            \App\Core\Billing\SeatBilling::recordRenewal($company, $newPeriodStart, $renewalLines);
+            \App\Core\Billing\SeatBilling::recordRenewal($company, $newPeriodStart, $renewalLines, $alreadyBilled);
 
             // ADR-320: Apply coupon discount if subscription has an active coupon
             if ($subscription->coupon_id) {

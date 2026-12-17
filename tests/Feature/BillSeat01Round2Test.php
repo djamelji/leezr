@@ -306,6 +306,7 @@ class BillSeat01Round2Test extends TestCase
         $this->travelTo(CarbonImmutable::parse('2026-12-15 03:00:00'));
         Artisan::call('billing:seat-recount');
         $this->assertCount($before, $this->lines($c), 'grace : a cancelled contract is not recounted');
+        $this->assertSame(0, \App\Core\Billing\SeatBilling::recountAll($c->id)['checked'], 'grace rows are not even selected');
         $this->assertSame(7, (int) $this->addon($c)->billed_quantity);
 
         ModuleEnabled::dispatch($c, 'workforce'); // reactivated within grace (ADR-341 : no new invoice)

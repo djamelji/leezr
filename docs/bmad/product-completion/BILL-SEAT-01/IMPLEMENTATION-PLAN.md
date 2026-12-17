@@ -350,3 +350,50 @@ Implémenté avec les seuls mécanismes existants (Billing V1, `ModuleQuoteCalcu
 - `ModuleAutomationInventoryTest` : `billing:seat-recount` classé (inventaire des tâches planifiées).
 
 **Limites connues** : avoir de désactivation immédiate calculé sur `amount_cents` (montant du plafond de période), pas ligne par ligne ; pas de supplément pour une ligne en période de grâce ; le recomptage ne facture pas une société `past_due` ; la ligne de renouvellement à 0 place au-delà des inclus n'est pas écrite (la ligne add-on reste).
+
+### 8.1 Round 2 — revue mi-parcours (NO-GO) : corrections
+
+Tests : `tests/Feature/BillSeat01Round2Test.php`. Les tests r1–r5 ont été commités rouges avant les corrections ; les tests qui tuent les mutations sont listés en fin de section. Les fins de période portent une heure, comme en réalité.
+
+1. **Dernier jour de période.**
+   - Constat : le recomptage acceptait un jour dont la date de fin est aujourd'hui, si la fin portait une heure. Il facturait alors une période entière (repli d'`alignedPeriod`). Le renouvellement sautait ensuite la ligne par place (garde de chevauchement), mais déplaçait quand même la marque.
+   - Correction : la période est comparée **par date**. Le dernier jour appartient au renouvellement, jamais au recomptage. Le recomptage refuse explicitement toute fin de période autre que celle de l'abonnement : jamais de « période entière depuis aujourd'hui ».
+   - Correction : `recordRenewal` reçoit la liste des modules dont le renouvellement a sauté la ligne, parce que leur facture d'activation couvre déjà la nouvelle période. Pour ces modules, la marque est seulement ré-ancrée et garde sa quantité.
+   - Tests : r1, r1b.
+2. **Début de période déplacé.**
+   - Plusieurs chemins réécrivent `current_period_start` : confirmation du paiement d'inscription, règlement de première période, fin d'essai (`end_trial`), activation par checkout, approbation.
+   - Correction : une marque dont le début de période est **antérieur ou égal** au début courant est ré-ancrée sur la période courante. Sa quantité est conservée, car ces places ont été facturées avec ce début.
+   - Une marque postérieure au début courant, ou absente, n'est pas recomptée : alerte Platform `seat_unanchored` et log critique.
+   - Tests : r2 (sonde de la revue), r2b (fin d'essai, telle qu'`end_trial` l'écrit), r2c (alerte). Les autres chemins aboutissent au même état, un début de période déplacé ; ils ne sont pas testés un par un.
+3. **`moduleOpen`.** Il exige désormais que la société soit suspendue **et** que le motif soit `billing`, comme `companyOpen`. Test : r3.
+4. **Marque d'activation.**
+   - L'instantané écrit à l'activation n'avance plus la marque : il conserve celle de la période en cours, ou 0 pour une nouvelle période.
+   - La marque n'avance (`markSettled`, jamais à la baisse) qu'une fois l'activation réglée :
+     - facture d'activation, dans **la même transaction** que la marque ;
+     - essai, ou première facture d'abonnement ;
+     - intention de dépense prépayée ;
+     - routage V2 ;
+     - supplément nul.
+   - Le saut « déjà facturé sur la période » garde la marque précédente.
+   - Une facture d'activation en échec n'est donc jamais gratuite : le recomptage suivant facture les places.
+   - Tests : r4, r4b.
+5. **P12.**
+   - Une tarification par place est refusée si, pour un plan qui a des contrats actifs du module, le nombre d'inclus ou le prix unitaire manque.
+   - Même refus pour une métrique non comptée ou un modèle inconnu.
+   - Les plans sans contrat ne sont pas concernés.
+   - Test : r5.
+6. **Période de grâce : règle retenue.**
+   - Un contrat en grâce (résilié par le client, droit jusqu'à la fin de période, ADR-341) **n'est pas recompté** : les places ajoutées pendant la grâce ne sont pas facturées tant que le contrat reste résilié.
+   - S'il est réactivé pendant la grâce (ADR-341 : sans nouvelle facture), la marque n'a pas bougé : le recomptage suivant facture les places au-delà de la marque, au prorata jusqu'à la fin de période.
+   - Justification : la grâce est la fin d'un contrat déjà payé jusqu'au terme. Facturer un module résilié créerait une facture sur un contrat que le client a arrêté. La reprise depuis la marque évite qu'un module **gardé** ait des places gratuites.
+   - Ce qui reste admis : l'usage des places ajoutées entre la résiliation et la fin de période d'un module résilié n'est pas facturé, et pas davantage entre l'ajout et la réactivation.
+   - Test : r6.
+
+**Mutations survivantes de la revue, désormais tuées :**
+- b — rb : add-ons différenciés selon le motif de désactivation ;
+- c — rc : renouvellement indéterminé : montant contracté facturé, marque et montant inchangés ;
+- d — rd : comptage rendu pour une autre société ;
+- e — r6 : `recountAll` ne sélectionne pas une ligne en grâce ;
+- f — rf : changement de plan vers `pro`, plan dont les paramètres sont semés, à la fois pour l'aperçu et pour l'écriture. Le contrat par place prend l'offre nouvelle, la ligne historique garde son montant.
+
+Chaque mutation a été appliquée à la main puis annulée : le test correspondant échoue.

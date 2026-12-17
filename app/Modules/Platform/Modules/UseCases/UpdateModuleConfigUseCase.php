@@ -43,8 +43,7 @@ class UpdateModuleConfigUseCase
 
         // BILL-SEAT-01 (P12) — a module with ACTIVE add-on subscriptions cannot be moved to a pricing whose price cannot be
         // determined (usage, tiered, a per-seat metric nobody counts) : its contracts would no longer be priceable
-        if (! empty($validated['addon_pricing']) && static::undeterminedModel($validated['addon_pricing'])
-            && \App\Core\Billing\CompanyAddonSubscription::withoutGlobalScopes()->where('module_key', $key)->active()->exists()) {
+        if (! empty($validated['addon_pricing']) && static::undeterminedForContracts($key, $validated['addon_pricing'])) {
             throw ValidationException::withMessages(['addon_pricing' => [__('modules.pricing_undetermined_with_subscriptions')]]);
         }
 
@@ -71,12 +70,19 @@ class UpdateModuleConfigUseCase
     }
 
     /** BILL-SEAT-01 — a model the billing engine cannot price (never read as 0) */
-    private static function undeterminedModel(array $addonPricing): bool
+    /**
+     * BILL-SEAT-01 (P12, round 2 finding 5) — the proposed pricing cannot be determined for a plan that has active add-on
+     * contracts of this module : unknown model, a metric nobody counts, or per_seat parameters (included, unit price)
+     * missing for that plan. Plans without contracts are not concerned (their activation is refused at quote time).
+     */
+    private static function undeterminedForContracts(string $key, array $addonPricing): bool
     {
-        $model = $addonPricing['pricing_model'] ?? 'flat';
+        $plans = \App\Core\Models\Company::query()
+            ->whereIn('id', \App\Core\Billing\CompanyAddonSubscription::withoutGlobalScopes()->where('module_key', $key)->active()->select('company_id'))
+            ->get()->map(fn ($c) => \App\Core\Billing\CompanyEntitlements::planKey($c))->unique();
+        $proposed = new \App\Core\Modules\PlatformModule(['addon_pricing' => $addonPricing]);
 
-        return ! in_array($model, ['flat', 'plan_flat', 'per_seat'], true)
-            || ($model === 'per_seat' && \App\Core\Billing\Metrics\BusinessMetricRegistry::for($addonPricing['pricing_metric'] ?? null) === null);
+        return $plans->contains(fn (string $plan) => ! \App\Core\Modules\Pricing\ModuleQuoteCalculator::determinable($proposed, $plan, null, newCompany: true));
     }
 
     /**

@@ -31,7 +31,7 @@ final class BillingSuspensionPersonalAccess
         if (! DepartureAccess::personalRequest($request)) {
             return false;
         }
-        if (($company->isSuspended() && $company->suspension_reason !== 'billing')
+        if (! $company->isSuspended() || $company->suspension_reason !== 'billing'
             || EntitlementResolver::check($company, $moduleKey)['reason'] !== 'addon_inactive') {
             return false;
         }
