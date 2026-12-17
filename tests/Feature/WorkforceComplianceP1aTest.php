@@ -123,7 +123,7 @@ class WorkforceComplianceP1aTest extends TestCase
     public function test_weekly_max_violation_on_full_regulatory_week(): void
     {
         foreach (['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07'] as $d) {
-            $this->entry($d, '08:00', '17:00', 540); // 6 × 9h = 54h > 48h
+            $this->entry($d, '07:00', '17:00', 540); // 10 h presence − 60' break = 9 h ; 6 × 9 h = 54 h > 48 h (PAY-FIX-B1 : the break is not work)
         }
         $period = $this->generate('2026-11-02', '2026-11-08');
         $r = app(WorkTimeComplianceChecker::class)->check($period);
