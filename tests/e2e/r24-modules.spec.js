@@ -44,22 +44,30 @@ foreach ($t as $table) {
 file_put_contents(storage_path('app/r24-planning-snapshot.json'), json_encode($snap));
 echo "ok\n";
 `)
-  execFileSync('php', ['artisan', 'e2e:reset-module-addon', `--company=${REF.company.logistics}`, `--module=${PAID}`], { cwd: process.cwd(), stdio: 'pipe' })
+  resetPlanning()
 })
 
-test.afterAll(() => {
-  recipePhp(String.raw`<?php
+// the recipe fixture's two states : Planning put back to « available » (a real, sellable, priced option whose requirement —
+// Workforce — runs) or restored to its snapshot (the seeded baseline)
+const resetPlanning = () => execFileSync('php', ['artisan', 'e2e:reset-module-addon', `--company=${REF.company.logistics}`, `--module=${PAID}`], { cwd: process.cwd(), stdio: 'pipe' })
+const restorePlanning = (forget = false) => recipePhp(String.raw`<?php
 use Illuminate\Support\Facades\DB;
-App\Core\Modules\PlatformModule::whereIn('key', ['logistics_fleet', 'workforce_discipline'])->update(['show_as_upcoming' => false]);
 $c = App\Core\Models\Company::where('slug', 'leezr-logistics')->firstOrFail();
 $snap = json_decode((string) @file_get_contents(storage_path('app/r24-planning-snapshot.json')), true) ?: [];
 foreach ($snap as $table => $rows) {
     DB::table($table)->where('company_id', $c->id)->where('module_key', 'workforce_planning')->delete();
     foreach ($rows as $r) DB::table($table)->insert($r);
 }
-@unlink(storage_path('app/r24-planning-snapshot.json'));
+if (${forget ? 'true' : 'false'}) @unlink(storage_path('app/r24-planning-snapshot.json'));
 echo "restored\n";
 `)
+
+test.afterAll(() => {
+  recipePhp(String.raw`<?php
+App\Core\Modules\PlatformModule::whereIn('key', ['logistics_fleet', 'workforce_discipline'])->update(['show_as_upcoming' => false]);
+echo "ok\n";
+`)
+  restorePlanning(true)
 })
 
 async function openModules(browser, { who = 'owner@leezr.test', width = 1440, locale = 'fr', view = 'catalogue' } = {}) {
@@ -106,6 +114,39 @@ test('catalogue blocks : search, domains, sort, rows ≤ 6 ; no third-party inte
   await chip.click()
   await expect(page.locator('[data-test="r24-catalogue-shown"]')).toContainText(new RegExp(`${Math.min(n, 6)}\\D+${n}`))
   await context.close()
+})
+
+test('recommendation (Q5) : the banner names a real candidate — and is absent when there is none', async ({ browser }) => {
+  const shots = process.env.R24_CAPTURES
+  for (const width of WIDTHS) {
+    const { context, page } = await openModules(browser, { width })
+    const banner = page.locator('[data-test="r24-catalogue-banner"]')
+    await expect(banner).toBeVisible()
+    // the candidate is real : listed, not active, every requirement in service, an action this reader can take
+    const modules = JSON.parse((await apiModules(page)).text).modules
+    const named = modules.filter(m => !m.is_active && m.type !== 'core' && (m.requires || []).every(k => modules.find(x => x.key === k)?.is_active))
+    const key = await banner.getAttribute('data-key')
+    expect(named.map(m => m.key)).toContain(key)
+    const m = modules.find(x => x.key === key)
+    expect(m.purchasable || m.is_included || m.display_state === 'included').toBe(true)
+    await expect(page.locator('[data-test="r24-catalogue-banner-cta"]')).toBeEnabled()
+    await expect(banner).not.toContainText(/\d+\s*(conducteurs|drivers|collaborateurs)/i)
+    if (shots) await page.screenshot({ path: `${shots}/banner-present-${width}.png`, fullPage: true })
+    await context.close()
+  }
+  restorePlanning()
+  try {
+    for (const width of WIDTHS) {
+      const { context, page } = await openModules(browser, { width })
+      await expect(page.locator('[data-test="r24-catalogue-list"][aria-busy="false"]')).toBeVisible()
+      await expect(page.locator('[data-test="r24-catalogue-banner"]')).toHaveCount(0)
+      if (shots) await page.screenshot({ path: `${shots}/banner-absent-${width}.png`, fullPage: true })
+      await context.close()
+    }
+  }
+  finally {
+    resetPlanning()
+  }
 })
 
 test('server price : every displayed amount equals GET /modules list_price', async ({ browser }) => {

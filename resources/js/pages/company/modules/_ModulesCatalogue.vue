@@ -92,6 +92,7 @@ const onRow = m => emit('details', m)
       v-if="reco && !loading"
       class="lz-cat__banner"
       data-test="r24-catalogue-banner"
+      :data-key="reco.module.key"
     >
       <div class="lz-cat__banner-text">
         <p class="lz-cat__eyebrow">

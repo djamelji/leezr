@@ -26,3 +26,34 @@
 - Aucun prix, module ou chiffre illustratif (FRAMING §1).
 - La phrase de bannière ne contient aucun fait chiffré (« 38 conducteurs » relève de R3).
 - Bloc capacité affiché seulement avec `billing.manage` et une vraie limite de collaborateurs.
+
+## Test COM-FIX modifié — soumis à l'arbitrage ChatGPT (2026-12-17)
+
+`tests/Feature/ComFix01CommercialExposureTest.php::test_buying_workforce_through_the_company_endpoint_switches_on_the_granted_modules` (fin du test).
+
+**Avant** (COM-FIX-01 seul) : coupure immédiate.
+
+```php
+$this->api($this->owner)->putJson('/api/modules/workforce/disable', ['cascade' => true])->assertOk();
+foreach (['workforce', 'workforce_incidents', 'workforce_discipline'] as $k) {
+    $this->assertFalse(ModuleGate::isActive($c->fresh(), $k), $k);
+}
+```
+
+**Après** (COM-FIX-01 + BILL-SEAT-01) : désactivation programmée à la fin de période, avec la cascade.
+
+```php
+$r = $this->api($this->owner)->putJson('/api/modules/workforce/disable', ['cascade' => true])->assertOk();
+$this->assertSame('deactivate', $r->json('scheduled.action'));
+$this->assertTrue((bool) $r->json('scheduled.cascade'));
+$this->assertEqualsCanonicalizing(['workforce_incidents', 'workforce_discipline'], $r->json('scheduled.dependents'));
+```
+
+**Justification.**
+- BILL-SEAT-01 (D1) fait de Workforce un add-on contracté par collaborateur : son activation enregistre un abonnement `company_addon_subscriptions`, même à montant déterminé nul.
+- La politique existante des add-ons s'applique donc : la période payée est conservée jusqu'à son terme, donc pas de coupure immédiate.
+- Incidents et Discipline, accordés par le profil métier, suivent **la même** cascade programmée. Aucun module ne reste orphelin et aucun n'est coupé avant Workforce.
+- Le test continue de vérifier les dépendants, la cascade et l'absence de vente (assertion `never sold` inchangée).
+- Seul le moment de la coupure change : fin de période au lieu d'immédiat.
+
+**Arbitrage demandé.** Garder la fin de période pour Workforce par collaborateur (comportement actuel) **ou** exiger une coupure immédiate quand le montant contracté est nul.
