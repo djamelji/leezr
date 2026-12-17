@@ -1357,6 +1357,17 @@ const singleTrade = computed(() => jobdomains.value.length === 1)
   background: rgb(var(--v-theme-background));
   grid-template-columns: clamp(340px, 36vw, 560px) minmax(0, 1fr);
   min-block-size: 100dvh;
+
+  // the rail's panel runs the full height of the page ; the file stays in view (sticky) above it
+  &::before {
+    background: var(--lzr-ink);
+    content: "";
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  > .lzr-rail { align-self: start; grid-column: 1; grid-row: 1; }
+  > .lzr-flow { grid-column: 2; grid-row: 1; }
 }
 
 .lzr-sr {
@@ -2052,6 +2063,8 @@ const singleTrade = computed(() => jobdomains.value.length === 1)
 // ── tablet and phone : one column, the file folded into one line ──────────────
 @media (max-width: 959px) {
   .lzr-register { grid-template-columns: minmax(0, 1fr); }
+  .lzr-register::before { display: none; }
+  .lzr-register > .lzr-flow { grid-column: 1; }
   .lzr-rail { display: none; }
   .lzr-flow__logo { display: inline-flex; }
   .lzr-flow__bar { justify-content: space-between; padding: 16px 20px 0; font-size: 0.875rem; }

@@ -54,7 +54,7 @@ test('A/B/C — signup : only sellable options, the paid requirement brought alo
   page.on('response', async r => { if (/\/api\/public\/addons/.test(r.url())) offered = await r.json().catch(() => null) })
 
   await page.goto('/register', { waitUntil: 'networkidle' })
-  await page.getByText('Logistique', { exact: false }).first().click()
+  await page.getByText('Logistique', { exact: false }).locator('visible=true').first().click()
   await page.getByLabel('Nom de l\'entreprise').fill('Recette MF3A Transports')
 
   const siret = page.getByRole('textbox', { name: /SIRET/ })

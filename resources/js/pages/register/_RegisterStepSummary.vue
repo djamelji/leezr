@@ -250,7 +250,7 @@ defineExpose({
   >
     <div class="lzr-bill__line">
       <span>{{ t('register.r25.summary.planLine', { plan: selectedPlanData?.name || '—', interval: annualToggle ? t('register.r25.summary.yearly') : t('register.r25.summary.monthly') }) }}</span>
-      <span class="is-num"><bdi v-if="planLine">{{ money(planLine.amount) }}</bdi><span
+      <span class="is-num"><bdi v-if="planLine">{{ money(planLine.amount) }}</bdi><bdi v-else-if="pricingEstimate && !(selectedPlanData?.price_monthly || selectedPlanData?.price_yearly)">{{ money(0) }}</bdi><span
         v-else
         class="lzr-skel is-amount"
       /></span>

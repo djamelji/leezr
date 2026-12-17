@@ -87,7 +87,7 @@ test('1 — signup : the per-seat terms are on the summary, no per-seat module i
   // the browser journey : Logistique → company → Pro → option « RH & Effectifs » → account → summary
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/register', { waitUntil: 'networkidle' })
-  await page.getByText('Logistique', { exact: false }).first().click()
+  await page.getByText('Logistique', { exact: false }).locator('visible=true').first().click()
   await page.getByLabel('Nom de l\'entreprise').fill('Recette BS1 Transports')
 
   const siret = page.getByRole('textbox', { name: /SIRET/ })

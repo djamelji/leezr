@@ -30,7 +30,7 @@ test.beforeAll(() => {
 
 async function fillUpToSummary(page, email) {
   await page.goto('/register', { waitUntil: 'networkidle' })
-  await page.getByText('Logistique', { exact: false }).first().click()
+  await page.getByText('Logistique', { exact: false }).locator('visible=true').first().click()
   await page.getByRole('button', { name: 'Continuer' }).click()
   // ADR-918 : company first (official lookup), then « what Leezr prepared » with the offer and its options
   await page.getByLabel('Nom de l\'entreprise').fill(`Promo ${email}`)

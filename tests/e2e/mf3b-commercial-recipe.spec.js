@@ -28,7 +28,7 @@ test('public pricing : real plans, per-employee options never shown as charged, 
 
 test.skip('signup : size + needs give ONE recommendation, applied on click, its requirements and price in view', async ({ page }) => {
   await page.goto('/register?plan=starter', { waitUntil: 'networkidle' })
-  await page.getByText('Logistique', { exact: false }).first().click()
+  await page.getByText('Logistique', { exact: false }).locator('visible=true').first().click()
   await page.getByLabel('Nom de l\'entreprise').fill('Recette MF3B Funnel')
 
   const siret = page.getByRole('textbox', { name: /SIRET/ })
@@ -72,7 +72,7 @@ const OUT = process.env.E2E_OUT || '/tmp'
 
 const toNeeds = async (page, name, plan = 'starter') => {
   await page.goto(`/register?plan=${plan}`, { waitUntil: 'networkidle' })
-  await page.getByText('Logistique', { exact: false }).first().click()
+  await page.getByText('Logistique', { exact: false }).locator('visible=true').first().click()
   await page.getByLabel('Nom de l\'entreprise').fill(name)
 
   const siret = page.getByRole('textbox', { name: /SIRET/ })

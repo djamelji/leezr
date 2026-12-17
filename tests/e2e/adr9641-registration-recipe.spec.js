@@ -22,7 +22,7 @@ test.afterAll(() => ctl('reg-restore'))
 
 async function register(page, email, { address = true, stopAtOffer = false, withModule = false, coupon = null, annual = false } = {}) {
   await page.goto('/register', { waitUntil: 'networkidle' })
-  await page.getByText('Logistique', { exact: false }).first().click()
+  await page.getByText('Logistique', { exact: false }).locator('visible=true').first().click()
   await page.getByLabel('Nom de l\'entreprise').fill(`Recette inscription ${email}`)
 
   const siret = page.getByRole('textbox', { name: /SIRET/ })

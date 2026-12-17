@@ -26,7 +26,7 @@ for (const [label, width, height] of [['desktop', 1440, 900], ['mobile', 390, 84
 
     await page.goto('/register', { waitUntil: 'networkidle' })
     await shot('1-arrival')
-    await page.getByText('Logistique', { exact: false }).first().click()
+    await page.getByText('Logistique', { exact: false }).locator('visible=true').first().click()
     await page.getByLabel('Nom de l\'entreprise').fill('Transports Morel')
     const siret = page.getByRole('textbox', { name: /SIRET/ })
     await siret.first().fill('73282932000074')
