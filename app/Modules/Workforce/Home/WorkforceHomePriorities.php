@@ -11,7 +11,7 @@ use App\Modules\Workforce\ReadModels\HomePrioritiesReadModel;
  * authorised, manager-scoped, salary-free read model (ADR-682) — same gate as its own endpoint
  * (`workforce.view`), nothing recomputed here.
  */
-class WorkforceHomePriorities implements HomePriorityProvider
+class WorkforceHomePriorities implements \App\Core\Home\HomeSource, HomePriorityProvider
 {
     private const SPACE = [
         'leave_to_approve' => 'time', 'timesheets_to_approve' => 'time', 'time_anomalies' => 'time',
@@ -20,9 +20,14 @@ class WorkforceHomePriorities implements HomePriorityProvider
 
     private const DECISIONS = ['leave_to_approve', 'timesheets_to_approve', 'time_anomalies'];
 
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->can('workforce.view');
+    }
+
     public function priorities(HomeContext $home): array
     {
-        if (! $home->can('workforce.view')) {
+        if (! $this->appliesTo($home)) {
             return [];
         }
 

@@ -140,4 +140,36 @@ class CompanyHomePrioritiesTest extends TestCase
         $this->assertSame('#cockpit-watch', $p['to']['hash'], 'opens the deadlines of the HR cockpit');
         \Carbon\Carbon::setTestNow();
     }
+
+    /** R2.3 Q1 — the home says which priority / decision sources the reader holds, from each provider's OWN gate. */
+    public function test_r23_q1_sources_follow_each_providers_own_gate(): void
+    {
+        $sources = fn (User $u) => $this->apiGet($u, '/dashboard/priorities')->assertOk()->json('sources');
+
+        // payroll preparer : payroll_validate denied → no payroll decisions ; workforce.view denied → no workforce priorities
+        $prep = $sources($this->userWith(['workforce.payroll_prepare', 'workforce.payroll_export', 'workforce.compensation_read']));
+        $this->assertSame([], $prep, 'no source at all → no priorities block');
+
+        // payroll validator : its decisions are its one source
+        $val = $sources($this->userWith(['workforce.payroll_prepare', 'workforce.payroll_validate', 'workforce.payroll_export', 'workforce.compensation_read']));
+        $this->assertContains('payroll_decisions', $val);
+        $this->assertNotContains('workforce_home_priorities', $val);
+        $this->assertNotContains('workforce_decisions', $val);
+
+        // owner : every gate granted
+        $own = $sources($this->owner());
+        foreach (['payroll_decisions', 'workforce_home_priorities', 'workforce_decisions'] as $key) {
+            $this->assertContains($key, $own);
+        }
+    }
+
+    /** R2.3 Q1 — every registered provider declares its gate (no provider can be left out of `sources`). */
+    public function test_r23_q1_every_provider_is_a_home_source(): void
+    {
+        foreach (\App\Core\Modules\ModuleRegistry::forScope('company') as $manifest) {
+            foreach ([...$manifest->capabilities->priorityProviders, ...$manifest->capabilities->decisionProviders] as $class) {
+                $this->assertTrue(is_subclass_of($class, \App\Core\Home\HomeSource::class), "{$class} implements HomeSource");
+            }
+        }
+    }
 }

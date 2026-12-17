@@ -17,11 +17,16 @@ use Carbon\CarbonImmutable;
  * read from THE coverage engine (CoverageReadModel, the planning's own « couverture » line), inside the reader's
  * planning perimeter (Q1). No need declared → nothing (a planning anomaly is never inferred from headcounts).
  */
-class PlanningHomePriorities implements HomePriorityProvider
+class PlanningHomePriorities implements \App\Core\Home\HomeSource, HomePriorityProvider
 {
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->can('workforce.planning_view');
+    }
+
     public function priorities(HomeContext $home): array
     {
-        if (! $home->can('workforce.planning_view')) {
+        if (! $this->appliesTo($home)) {
             return [];
         }
         $companyId = (int) $home->company->id;

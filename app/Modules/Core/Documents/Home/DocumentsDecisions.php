@@ -12,11 +12,16 @@ use App\Core\Home\HomeContext;
  * Same source as the « À vérifier » of the Documents space (submitted requests) — the home no longer counts a second
  * figure from the compliance summary.
  */
-class DocumentsDecisions implements DecisionProvider
+class DocumentsDecisions implements \App\Core\Home\HomeSource, DecisionProvider
 {
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->request->user()->hasCompanyPermission($ctx->company, 'documents.manage');
+    }
+
     public function decisions(HomeContext $ctx): array
     {
-        if (! $ctx->request->user()->hasCompanyPermission($ctx->company, 'documents.manage')) {
+        if (! $this->appliesTo($ctx)) {
             return [];
         }
         $docs = DocumentRequest::withoutGlobalScopes()->where('company_id', $ctx->company->id)->whereIn('status', [DocumentRequest::STATUS_SUBMITTED, DocumentRequest::STATUS_IN_REVIEW]); // same as the Documents « À vérifier » tab

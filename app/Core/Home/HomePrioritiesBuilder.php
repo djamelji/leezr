@@ -16,7 +16,7 @@ use App\Core\Navigation\NavGroupRegistry;
  */
 class HomePrioritiesBuilder
 {
-    /** @return array{priorities: array<int, array<string, mixed>>, unavailable: array<int, string>} */
+    /** @return array{priorities: array<int, array<string, mixed>>, unavailable: array<int, string>, sources: array<int, string>} */
     public static function build(HomeContext $home): array
     {
         $items = [];
@@ -45,6 +45,7 @@ class HomePrioritiesBuilder
         $items = array_values($items);
         usort($items, fn (array $a, array $b) => [$rank[$a['severity']] ?? 9, -$a['count']] <=> [$rank[$b['severity']] ?? 9, -$b['count']]);
 
-        return ['priorities' => $items, 'unavailable' => array_values(array_unique($unavailable))];
+        // R2.3 Q1 — the viewer's sources (additive) : no source → the home renders no priorities block
+        return ['priorities' => $items, 'unavailable' => array_values(array_unique($unavailable)), 'sources' => HomeSources::for($home)];
     }
 }

@@ -2,10 +2,10 @@
 
 namespace App\Modules\Core\Documents\Home;
 
+use App\Core\Documents\ReadModels\DocumentComplianceReadModel;
 use App\Core\Home\HomeContext;
 use App\Core\Home\HomePriority;
 use App\Core\Home\HomePriorityProvider;
-use App\Core\Documents\ReadModels\DocumentComplianceReadModel;
 
 /**
  * ADR-776 — Documents contribution to the company home. Counts come from the compliance read
@@ -13,11 +13,16 @@ use App\Core\Documents\ReadModels\DocumentComplianceReadModel;
  * Reviewing needs `documents.manage` ; expiry follow-up needs `documents.view` (same gates as
  * the tabs they open).
  */
-class DocumentsHomePriorities implements HomePriorityProvider
+class DocumentsHomePriorities implements \App\Core\Home\HomeSource, HomePriorityProvider
 {
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->can('documents.view');
+    }
+
     public function priorities(HomeContext $home): array
     {
-        if (! $home->can('documents.view')) {
+        if (! $this->appliesTo($home)) {
             return [];
         }
 

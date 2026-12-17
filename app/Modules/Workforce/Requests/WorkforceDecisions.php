@@ -17,8 +17,36 @@ use App\Modules\Workforce\Security\WorkforceAccess;
  * endpoint (same use case, same rules, same audit). Visibility per type = the right to decide it AND the perimeter of
  * the corresponding domain (never one's own request).
  */
-class WorkforceDecisions implements DecisionProvider
+class WorkforceDecisions implements \App\Core\Home\HomeSource, DecisionProvider
 {
+    /** the gates of each decision type below (module active when named) — ONE definition, used by decisions() and appliesTo() */
+    private function gate(HomeContext $ctx, string $type): bool
+    {
+        $can = fn (string $p) => $ctx->request->user()->hasCompanyPermission($ctx->company, $p);
+        $active = fn (string $m) => \App\Core\Modules\ModuleGate::isActive($ctx->company, $m);
+
+        return match ($type) {
+            'leave' => $active('workforce_leave') && $can('workforce.leave_approve'),
+            'timesheet' => $can('workforce.timesheet_approve') || $can('workforce.timesheet_approve_team'),
+            'expenses' => $can('workforce.expenses_approve'),
+            'planning' => $active('workforce_planning') && ($can('workforce.planning_publish') || $can('workforce.planning_publish_team')),
+            'contract' => $active('workforce_contract') && $can('workforce.contracts'),
+            'presence' => ($can('workforce.time_manage') || $can('workforce.timesheet_approve_team')) && \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents'),
+            'time' => $can('workforce.time_manage'),
+        };
+    }
+
+    public function appliesTo(HomeContext $ctx): bool
+    {
+        foreach (['leave', 'timesheet', 'expenses', 'planning', 'contract', 'presence', 'time'] as $type) {
+            if ($this->gate($ctx, $type)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function decisions(HomeContext $ctx): array
     {
         foreach (['workforce_requests', 'time_policies'] as $feature) { // ADR-889 — the builder names the module unavailable
@@ -32,7 +60,6 @@ class WorkforceDecisions implements DecisionProvider
         $items = [];
         $company = $request->attributes->get('company');
         // A decision right counts only if its module is ACTIVE (a dormant right of an inactive module lists nothing).
-        $active = fn (string $m) => \App\Core\Modules\ModuleGate::isActive($company, $m);
         $can = fn (string $p) => $request->user()->hasCompanyPermission($company, $p);
         $name = fn ($e) => $e ? trim($e->first_name.' '.$e->last_name) : null;
         $scope = function (string $domain) use ($request): ?array {
@@ -40,7 +67,7 @@ class WorkforceDecisions implements DecisionProvider
         };
         $inScope = fn (?array $visible, int $employeeId) => $employeeId !== (int) $self && ($visible === null || in_array($employeeId, $visible, true));
 
-        if ($active('workforce_leave') && $can('workforce.leave_approve')) {
+        if ($this->gate($ctx, 'leave')) {
             $visible = $scope('leave');
             LeaveRequest::withoutGlobalScopes()->where('company_id', $companyId)->where('status', LeaveRequest::STATUS_PENDING)
                 ->with(['employee:id,first_name,last_name', 'leaveType'])->orderBy('created_at')->limit(100)->get()
@@ -67,7 +94,7 @@ class WorkforceDecisions implements DecisionProvider
                 });
         }
 
-        if ($can('workforce.timesheet_approve') || $can('workforce.timesheet_approve_team')) {
+        if ($this->gate($ctx, 'timesheet')) {
             $visible = $can('workforce.timesheet_approve') ? $scope('time') : WorkforceAccess::visibleEmployeeIds($request, 'employee');
             TimesheetPeriod::withoutGlobalScopes()->where('company_id', $companyId)->where('status', TimesheetPeriod::STATUS_SUBMITTED)
                 ->with('employee:id,first_name,last_name')->orderBy('updated_at')->limit(100)->get()
@@ -83,7 +110,7 @@ class WorkforceDecisions implements DecisionProvider
         }
 
         // ADR-870 — mode B daily declarations waiting for a decision (same rights as timesheets).
-        if ($can('workforce.timesheet_approve') || $can('workforce.timesheet_approve_team')) {
+        if ($this->gate($ctx, 'timesheet')) {
             $visible = $can('workforce.timesheet_approve') ? $scope('time') : WorkforceAccess::visibleEmployeeIds($request, 'employee');
             \App\Core\Workforce\DayDeclaration::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'declared')
                 ->with('employee:id,first_name,last_name')->orderBy('date')->limit(100)->get()
@@ -96,7 +123,7 @@ class WorkforceDecisions implements DecisionProvider
         }
 
         // ADR-873 — expense reports
-        if ($can('workforce.expenses_approve')) {
+        if ($this->gate($ctx, 'expenses')) {
             $visible = $scope('employee');
             \App\Core\Workforce\Expense::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'submitted')
                 ->with('employee:id,first_name,last_name')->orderBy('created_at')->limit(100)->get()
@@ -109,7 +136,7 @@ class WorkforceDecisions implements DecisionProvider
                 });
         }
 
-        if ($active('workforce_planning') && ($can('workforce.planning_publish') || $can('workforce.planning_publish_team'))) { // ADR-910 R2
+        if ($this->gate($ctx, 'planning')) { // ADR-910 R2
             $all = WorkforceAccess::hasViewAll($request, 'planning');
             $visible = $all ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');
             ShiftSwap::withoutGlobalScopes()->where('company_id', $companyId)->where('status', 'accepted')
@@ -123,7 +150,7 @@ class WorkforceDecisions implements DecisionProvider
                 });
         }
 
-        if ($active('workforce_contract') && $can('workforce.contracts')) {
+        if ($this->gate($ctx, 'contract')) {
             // ADR-912 U1 — the perimeter of the HR file (as the cockpit counted it) and never one's own amendment
             $visible = $scope('employee');
             EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $companyId)->where('status', EmploymentContractAmendment::STATUS_TO_SIGN)
@@ -139,28 +166,28 @@ class WorkforceDecisions implements DecisionProvider
         // ADR-881 — punches to correct (open for more than 12 h) in the time perimeter: a link to the correction screen
         // (the correction itself stays the existing guided flow with a mandatory reason).
         $incidentEntries = [];
-        if (($can('workforce.time_manage') || $can('workforce.timesheet_approve_team')) && \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')) {
+        if ($this->gate($ctx, 'presence')) {
             // ADR-904 — open presence incidents of the perimeter : the work box of lateness / absence / forgotten punch
             // (time_manage : everyone ; timesheet_approve_team : the own team). A forgotten clock-out that has its
             // incident is listed once (as the incident), not twice.
             $visible = $scope('time');
-            {
-                \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)
-                    ->whereIn('status', \App\Modules\Workforce\Presence\PresenceIncident::OPEN)->where('fact_active', true)
-                    ->with('employee:id,first_name,last_name')->orderBy('detected_at')->limit(200)->get()
-                    ->filter(fn ($i) => $inScope($visible, (int) $i->employee_id))
-                    ->each(function ($i) use (&$items, &$incidentEntries, $name) {
-                        if ($i->time_entry_id) {
-                            $incidentEntries[$i->time_entry_id] = true;
-                        }
-                        $items[] = ['type' => 'presence_incident', 'id' => $i->id, 'employee' => ['id' => $i->employee_id, 'name' => $name($i->employee)],
-                            'summary' => ['kind' => $i->type, 'status' => $i->status, 'date' => $i->local_date?->toDateString(), 'start' => $i->expected_start?->format('H:i'),
-                                'end' => $i->expected_end?->format('H:i'), 'minutes' => $i->minutes, 'justified' => $i->justified_at !== null, 'blocks_timesheet' => (bool) $i->blocks_timesheet],
-                            'since' => $i->detected_at?->toIso8601String(), 'presence_incident_id' => $i->id];
-                    });
-            }
+
+            \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)
+                ->whereIn('status', \App\Modules\Workforce\Presence\PresenceIncident::OPEN)->where('fact_active', true)
+                ->with('employee:id,first_name,last_name')->orderBy('detected_at')->limit(200)->get()
+                ->filter(fn ($i) => $inScope($visible, (int) $i->employee_id))
+                ->each(function ($i) use (&$items, &$incidentEntries, $name) {
+                    if ($i->time_entry_id) {
+                        $incidentEntries[$i->time_entry_id] = true;
+                    }
+                    $items[] = ['type' => 'presence_incident', 'id' => $i->id, 'employee' => ['id' => $i->employee_id, 'name' => $name($i->employee)],
+                        'summary' => ['kind' => $i->type, 'status' => $i->status, 'date' => $i->local_date?->toDateString(), 'start' => $i->expected_start?->format('H:i'),
+                            'end' => $i->expected_end?->format('H:i'), 'minutes' => $i->minutes, 'justified' => $i->justified_at !== null, 'blocks_timesheet' => (bool) $i->blocks_timesheet],
+                        'since' => $i->detected_at?->toIso8601String(), 'presence_incident_id' => $i->id];
+                });
+
         }
-        if ($can('workforce.time_manage')) {
+        if ($this->gate($ctx, 'time')) {
             $visible = $scope('time');
             // P1-4 — the same « punch to correct » as the Vue RH and Temps & pointages (PunchAnomalies)
             \App\Modules\Workforce\Presence\PunchAnomalies::open($companyId)->pluck('entry')->take(100)
@@ -171,7 +198,6 @@ class WorkforceDecisions implements DecisionProvider
                         'link' => '/company/workforce/time/entries?'.http_build_query(['date' => $t->date?->toDateString(), 'employee' => $t->employee_id, 'entry' => $t->id])]; // ADR-912 U0 (UX-08) — opens THIS punch
                 });
         }
-
 
         return $items;
     }

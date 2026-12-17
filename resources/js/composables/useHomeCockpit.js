@@ -8,7 +8,7 @@ import { useCan } from '@/composables/useCan'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { live } from '@/core/live/liveClient'
 import { $api } from '@/utils/api'
-import { PRIORITY_MODULES, coverageOf, dayCells, hasPrioritySource, priorityRows, showOffer, todoCount } from '@/core/home/companyHome'
+import { coverageOf, dayCells, hasPrioritySource, priorityRows, showOffer, todoCount } from '@/core/home/companyHome'
 
 /** the company's calendar day (its market's time zone), never the browser's */
 const dayIn = timeZone => {
@@ -24,13 +24,13 @@ export function useHomeCockpit({ setupElsewhere = () => false } = {}) {
   const settings = useCompanySettingsStore()
   const { can, canModule } = useCan()
 
-  const modules = computed(() => Object.fromEntries(['workforce', 'logistics_shipments', 'workforce_planning', ...PRIORITY_MODULES].map(m => [m, canModule(m)])))
-  const cells = computed(() => dayCells({ modules: modules.value, can }))
-  const showPriorities = computed(() => hasPrioritySource({ modules: modules.value, can })) // Q1 : no source → no block
+  const modules = computed(() => ({ 'workforce': canModule('workforce'), 'logistics_shipments': canModule('logistics_shipments'), 'workforce_planning': canModule('workforce_planning') }))
+  const prio = reactive({ state: 'loading', items: [], unavailable: [], sources: null })
+  const cells = computed(() => dayCells({ modules: modules.value, can, sources: prio.sources }))
+  const showPriorities = computed(() => hasPrioritySource({ sources: prio.sources }) !== false) // Q1 : no source → no block
   const has = key => cells.value.some(c => c.key === key)
   const timeZone = computed(() => auth.currentCompany?.market?.timezone || null)
 
-  const prio = reactive({ state: 'loading', items: [], unavailable: [] })
   const cockpit = reactive({ state: 'idle', data: null })
   const coverage = reactive({ state: 'idle', today: null })
   const shipments = reactive({ state: 'idle', today: null, inTransit: null, departures: [] })
@@ -44,6 +44,7 @@ export function useHomeCockpit({ setupElsewhere = () => false } = {}) {
 
       prio.items = data.priorities ?? []
       prio.unavailable = data.unavailable ?? []
+      prio.sources = Array.isArray(data.sources) ? data.sources : null
       prio.state = 'ready'
       stamp()
     }

@@ -12,11 +12,16 @@ use App\Core\Workforce\PayrollRun;
  * between 35 h and its scale —, premiums whose rate is unknown) are PRIORITY decisions of whoever validates the payroll.
  * Read only : one row per open run, the decision itself is made on the run (existing hours decision, note, audit).
  */
-class PayrollDecisions implements DecisionProvider
+class PayrollDecisions implements \App\Core\Home\HomeSource, DecisionProvider
 {
+    public function appliesTo(\App\Core\Home\HomeContext $ctx): bool
+    {
+        return $ctx->can('workforce.payroll_validate');
+    }
+
     public function decisions(HomeContext $ctx): array
     {
-        if (! $ctx->can('workforce.payroll_validate')) {
+        if (! $this->appliesTo($ctx)) {
             return [];
         }
 
