@@ -24,7 +24,7 @@ const logout = async () => {
     data-test="shell-account"
   >
     <VAvatar
-      size="48"
+      size="40"
       class="lz-account__avatar"
     >
       <span aria-hidden="true">{{ initials || '·' }}</span>

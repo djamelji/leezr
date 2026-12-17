@@ -20,17 +20,18 @@
   --lz-safe-r: env(safe-area-inset-right, 0px);
   --lz-safe-b: env(safe-area-inset-bottom, 0px);
   --lz-safe-l: env(safe-area-inset-left, 0px);
-  // R2.2 — proportions transposed from the owner's sovereign vector sketch (svg-originals/accueil-cockpit.svg, viewBox
-  // 680 × 410) at k = 1440 / 680 = 2.118 (its 410 height ≈ an 868 px viewport) : rail 143 → 302 px, top bar 39 → 83 px
-  --lz-topbar-h: 5.1875rem;       // 83 px
-  --lz-rail-w: 302px;
+  // R2.2 — the sketch's PROPORTIONS (svg-originals/accueil-cockpit.svg, 680 × 410 : rail 143, top bar 39) at the design
+  // system's own scale : k = 2.118 (1440 / 680) is the comparison reference only ; the shell is the sketch × 0.86
+  // (effective 1.82) so the working surface stays R2.1's (rail 260 = 1180 px of page at 1440)
+  --lz-topbar-h: 4.5rem;          // 72 px (39 × 1.82 = 71)
+  --lz-rail-w: 260px;             // 143 × 1.82
   --lz-lilac: color-mix(in srgb, rgb(var(--v-theme-primary)) 45%, #FFFFFF); // #B5AEF4 for the default brand (sketch)
   --lz-tabbar-h: 4.25rem;         // 56 px entries + 6 px padding × 2
   --lz-radius-nav: 10px;
 }
 
 @media (max-width: 1279.98px) {
-  :root { --lz-page-pad-inline: 1.75rem; --lz-topbar-h: 4.5rem; }
+  :root { --lz-page-pad-inline: 1.75rem; --lz-topbar-h: 4rem; }
 }
 
 @media (max-width: 959.98px) {
@@ -105,18 +106,18 @@
 
   .nav-header {
     margin: 0;
-    padding: 1.75rem 1rem 0;            // the wordmark's box at 28 px, baseline at 70 px (sketch y 33 × k)
+    padding: 1.5rem 0.875rem 0;         // the wordmark's box at 24 px (sketch y 33 × 1.82 = 60 px baseline)
     min-block-size: auto;
   }
 
   .vertical-nav-items-shadow { display: none; } // the hairline header needs no fade
 
-  // entries (sketch × k) : pills 260 × 53 px inset 21 px, a 59 px pitch, the hub (Réglages) at the foot
+  // entries (sketch × 1.82) : pills 224 × 46 px inset 18 px, a 51 px pitch, the hub (Réglages) at the foot
   .nav-items {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 0 1.3125rem;
+    gap: 5px;
+    padding: 0 1.125rem;
   }
 
   .nav-link,
@@ -134,17 +135,17 @@
   .nav-link > a,
   .nav-group > .nav-group-label {
     gap: 0;
-    min-block-size: 3.3125rem;          // 53 px (25 × k)
+    min-block-size: 2.875rem;           // 46 px (25 × 1.82)
     block-size: auto;
     margin: 0 !important;
     padding-block: 0.25rem;
-    padding-inline: 1.0625rem 0.375rem; // 17 px (sketch 19) : « Planning & temps » holds on one line beside its chevron
+    padding-inline: 0.875rem 0.375rem;  // 14 px : « Planning & temps » holds on one line beside its chevron
     border-radius: var(--lz-radius-nav);
     color: var(--lz-nav-text);
-    font-size: 1.3125rem;               // 21 px / 400 (10 × k) : the sketch's labels
+    font-size: 1.125rem;                // 18 px / 400 (10 × 1.82) : the sketch's labels
     font-weight: 400;
     letter-spacing: -0.01em;            // Inter at a display size (the sketch's system font tracks tighter)
-    line-height: 1.5rem;
+    line-height: 1.375rem;
 
     .nav-item-title { white-space: normal; } // a long label wraps inside its pill rather than being cut
     transition: background-color 0.15s ease-out, color 0.15s ease-out;
@@ -155,8 +156,8 @@
 
     .nav-item-icon {
       margin: 0 !important;
-      margin-inline-end: 1.375rem !important; // label column at x 82 (sketch 85) — see padding
-      font-size: 1.375rem;
+      margin-inline-end: 1rem !important; // label column at x 68 (sketch 40 × 1.82 = 73) : « Planning & temps » on one line
+      font-size: 1.25rem;
       color: inherit;
     }
 
@@ -171,7 +172,7 @@
   }
 
   // top-level links share the groups' inline padding (the template pads links its own way)
-  .nav-items > .nav-link > a { padding-inline: 1.0625rem 0.375rem; }
+  .nav-items > .nav-link > a { padding-inline: 0.875rem 0.375rem; }
 
   .nav-group.active > .nav-group-label,
   .nav-group.open > .nav-group-label {
@@ -190,9 +191,9 @@
     padding-block: 2px;
 
     .nav-link > a {
-      min-block-size: 2.75rem;
-      padding-inline-start: 4rem;       // under the group's label (x 85)
-      font-size: 1.0625rem;
+      min-block-size: 2.75rem;          // 44 px target
+      padding-inline-start: 3.125rem;   // under the group's label (x 68)
+      font-size: 0.9375rem;
 
       .nav-item-icon { display: none; }
     }
@@ -200,7 +201,7 @@
 
   .nav-group-arrow {
     flex: none;
-    margin-inline-start: 0.125rem;
+    margin-inline-start: 0;
     color: var(--lz-nav-muted);
     font-size: 1rem;
   }
@@ -256,7 +257,7 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
   align-items: center;
   gap: 0.5rem;
   inline-size: 100%;
-  padding-inline-start: 1.125rem;      // wordmark at x 34 (16 × k)
+  padding-inline-start: 1rem;          // wordmark at x 30 (16 × 1.82)
 
   .lz-nav-head__brand {
     display: inline-flex;
@@ -269,25 +270,25 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
 
   .lz-nav-head__action { color: var(--lz-nav-muted); }
   .lz-nav-head__mono { display: none !important; }
-  .lz-nav-head__wordmark { font-size: 3.3125rem !important; letter-spacing: -0.04em; } // 53 px, -1 unit (25 × k)
+  .lz-nav-head__wordmark { font-size: 2.875rem !important; letter-spacing: -0.04em; } // 46 px (25 × 1.82)
 }
 
 .layout-vertical-nav .brand-logo { color: var(--lz-nav-strong, currentColor); }
 
 // context card (company / role / switch ; platform space)
 .lz-ctx {
-  padding: 1.6875rem 1.3125rem 1.75rem; // card at y 108 (51 × k), 28 px above the first pill, inset 21 px
+  padding: 1.375rem 1.125rem 1.5rem;   // card at y 93 (51 × 1.82), 24 px above the first pill, inset 18 px
 }
 
 .lz-ctx__card {
   display: flex;
   align-items: center;
-  gap: 0.6875rem;
+  gap: 0.625rem;
   inline-size: 100%;
-  min-block-size: 4.875rem;            // 78 px, two lines (37 × k)
-  padding: 0.5rem 0.9375rem;
+  min-block-size: 4.25rem;             // 68 px, two lines (37 × 1.82)
+  padding: 0.5rem 0.8125rem;
   border: 0;
-  border-radius: 15px;
+  border-radius: 13px;
   background: var(--lz-nav-card);
   box-shadow: inset 0 0 0 1px var(--lz-nav-line);
   color: var(--lz-nav-text);
@@ -307,8 +308,8 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
   display: inline-grid;
   flex: none;
   place-items: center;
-  inline-size: 2.625rem;               // 42 px (r 10 × k)
-  block-size: 2.625rem;
+  inline-size: 2.25rem;                // 36 px (r 10 × 1.82)
+  block-size: 2.25rem;
   border-radius: 999px;
   background: var(--lz-nav-mono);
   color: var(--lz-nav-on-mono);
@@ -333,7 +334,7 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
 .lz-ctx__name {
   overflow: hidden;
   color: var(--lz-nav-strong, inherit);
-  font-size: 1.1875rem;                // 19 px / 600 (9 × k)
+  font-size: 1rem;                     // 16 px / 600 (9 × 1.82)
   font-weight: 600;
   line-height: 1.5rem;
   text-overflow: ellipsis;
@@ -343,7 +344,7 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
 .lz-ctx__detail {
   overflow: hidden;
   color: var(--lz-nav-muted);
-  font-size: 1rem;                     // 16 px (7.5 × k)
+  font-size: 0.875rem;                 // 14 px (7.5 × 1.82)
   line-height: 1.25rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -409,7 +410,7 @@ html body .layout-wrapper.layout-nav-type-vertical .layout-vertical-nav .nav-lin
 }
 
 // ── 2. Overlay breakpoint ───────────────────────────────────────────────────
-// The template's (themeConfig lg) : the 302 px rail from 1280 ; below, the drawer behind the menu button (a 1024
+// The template's (themeConfig lg) : the 260 px rail from 1280 ; below, the drawer behind the menu button (a 1024
 // laptop keeps its full content width) ; under 600 the bottom bar + « Plus » sheet.
 
 // ── 3. Top bar ──────────────────────────────────────────────────────────────
@@ -491,7 +492,7 @@ body .layout-wrapper.layout-nav-type-vertical.layout-navbar-sticky .layout-page-
   overflow: hidden;
   list-style: none;
   color: rgb(var(--v-theme-muted));
-  font-size: 1.1875rem;                // 19 px (9 × k) ; the current page in 600 ink
+  font-size: 1rem;                     // 16 px (9 × 1.82) ; the current page in 600 ink
   line-height: 1.5rem;
   white-space: nowrap;
 }
@@ -561,7 +562,7 @@ body .layout-wrapper.layout-nav-type-vertical.layout-navbar-sticky .layout-page-
   display: inline-flex;
   flex: none;
   margin-inline-start: 0.25rem;
-  padding: 0;
+  padding: 2px;                        // a 44 px target around the 40 px avatar
   border: 0;
   border-radius: 999px;
   background: none;

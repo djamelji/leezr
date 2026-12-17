@@ -46,7 +46,7 @@ const userProfileList = computed(() => {
     data-test="shell-account"
   >
     <VAvatar
-      size="48"
+      size="40"
       class="lz-account__avatar"
     >
       <VImg

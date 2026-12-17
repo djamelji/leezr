@@ -1,11 +1,11 @@
-// R2.2 LEEZR ONE — shell proportions of the owner's sovereign vector sketch (svg-originals/accueil-cockpit.svg, × 2.118) :
-// side navigation 302 px, collapsed rail 80 px, top bar 83 px (pills, pitch and gutters : _shell.scss). Configured here
+// R2.2 LEEZR ONE — shell proportions of the owner's vector sketch (svg-originals/accueil-cockpit.svg) at the design system scale (× 1.82) :
+// side navigation 260 px, collapsed rail 80 px, top bar 72 px (pills, pitch and gutters : _shell.scss). Configured here
 // (the template's documented override point), never in @core / @layouts. Everything else stays the template's.
 @forward "@core-scss/template/variables" with (
-  $layout-vertical-nav-width: 302px,
+  $layout-vertical-nav-width: 260px,
   $layout-vertical-nav-collapsed-width: 80px,
-  $layout-vertical-nav-navbar-height: 83px,
-  $layout-horizontal-nav-navbar-height: 83px,
+  $layout-vertical-nav-navbar-height: 72px,
+  $layout-horizontal-nav-navbar-height: 72px,
   $vertical-nav-horizontal-spacing: 1rem,
   $vertical-nav-horizontal-padding: 0.75rem,
   $vertical-nav-header-padding: 1.75rem 0.5rem 0,
