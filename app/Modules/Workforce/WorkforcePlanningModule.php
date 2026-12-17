@@ -78,6 +78,7 @@ class WorkforcePlanningModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce'],
             // ADR-804 — pilote : aucune étape de réglage obligatoire → Accès → Confirmation.
             setup: [

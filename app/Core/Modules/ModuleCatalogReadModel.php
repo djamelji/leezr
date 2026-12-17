@@ -5,7 +5,6 @@ namespace App\Core\Modules;
 use App\Core\Billing\CompanyAddonSubscription;
 use App\Core\Billing\CompanyEntitlements;
 use App\Core\Models\Company;
-use App\Core\Plans\PlanRegistry;
 
 /**
  * Read model that builds the full module catalog for a company.
@@ -16,6 +15,48 @@ use App\Core\Plans\PlanRegistry;
  */
 class ModuleCatalogReadModel
 {
+    /**
+     * COM-FIX-01 (CF1, ADR-986 §2.4) — the commercial fields of a catalogue entry : catalogue price, pricing / purchase mode,
+     * purchasability, category (premium = priced), paid subscription and its frozen amount — and (Tenant Guardian R1) every
+     * offer / plan / upsell hint : the plan it needs or would unlock, the entitlement source and reason, whether it is
+     * included in the offer, presentable, recommended, featured, its commercial status. Served only to the commercial audience
+     * (ModuleCommercialPolicy::viewsCommercialData) ; null for everyone else, decided by the server.
+     */
+    public const COMMERCIAL_FIELDS = ['addon_pricing', 'pricing_mode', 'purchasable', 'purchase_mode', 'category',
+        'is_subscribed', 'contracted_amount_cents', 'subscribed_interval',
+        'presentable', 'min_plan', 'upgrade_target_plan', 'is_entitled', 'entitlement_source', 'entitlement_reason',
+        'is_included', 'recommended_for_jobdomain', 'is_featured', 'commercial_status'];
+
+    /**
+     * R1 — the display state an employee may read : active, or not active (`inactive`, reason withheld). The commercial states
+     * (included / available / locked_plan / locked_addon / contact_sales) are never told to a non-commercial viewer ; the
+     * regulatory unavailability (market_not_ready, not commercial) is kept.
+     */
+    public const NEUTRAL_INACTIVE = 'inactive';
+
+    /**
+     * The catalogue as THIS member of THIS company may read it : activation states for every member (the application gates
+     * its features on them), commercial data only for modules.manage / billing.manage (ADR-986 §12 « Voir un prix »).
+     */
+    public static function forViewer(Company $company, ?\App\Core\Models\User $user): array
+    {
+        $modules = static::forCompany($company);
+
+        return ModuleCommercialPolicy::viewsCommercialData($user, $company) ? $modules : static::withoutCommercialData($modules);
+    }
+
+    /** Every commercial field nulled (graceful absence : the keys stay, the values are gone). */
+    public static function withoutCommercialData(array $modules): array
+    {
+        $blank = array_fill_keys(self::COMMERCIAL_FIELDS, null);
+
+        return array_map(fn (array $m) => array_merge($m, $blank, ['display_state' => match (true) {
+            (bool) ($m['is_active'] ?? false) => ModuleDisplayState::ACTIVE->value,
+            ($m['display_state'] ?? null) === ModuleDisplayState::MARKET_NOT_READY->value => ModuleDisplayState::MARKET_NOT_READY->value,
+            default => self::NEUTRAL_INACTIVE,
+        }]), $modules);
+    }
+
     /**
      * Get the full module catalog for a company.
      * Returns all visible, jobdomain-compatible modules with their display state.
@@ -75,8 +116,15 @@ class ModuleCatalogReadModel
                 // Logistics Only (ADR-818) — un module non livré (« en préparation ») n'est plus exposé au
                 // catalogue d'une société qui ne l'a pas : aucun « bientôt disponible ». Une société qui l'a déjà
                 // (activation ou abonnement historique) le garde visible : rien n'est désactivé rétroactivement.
-                if (! in_array(ModuleCommercialPolicy::statusFor($pm->key), ModuleCommercialPolicy::SELLABLE_STATUSES, true)
-                    && ! ($cm?->is_enabled_for_company) && ! $addonSubs->has($pm->key)) {
+                // COM-FIX-01 (R3) : « l'a déjà » = un droit d'usage détenu (ModuleCommercialPolicy::holdsRight : actif, données
+                // d'un usage passé, abonnement actif, octroi du profil métier) — désactivé, il reste listé, réactivable, avec
+                // son historique archivé.
+                // Un module NON LIVRÉ (aucune capacité réelle : suivi, flotte, analytique) n'est exposé que s'il est déjà en place
+                // (ADR-818) : un octroi du profil métier ne fait pas apparaître une coquille vide.
+                $heldOffSale = ! ModuleCommercialPolicy::sellableStatus($pm->key)
+                    && (($cm?->is_enabled_for_company) || $addonSubs->has($pm->key)
+                        || (ModuleCommercialPolicy::declaresRealCapability($pm->key) && ModuleCommercialPolicy::holdsRight($company, $pm->key)));
+                if (! ModuleCommercialPolicy::sellableStatus($pm->key) && ! $heldOffSale) {
                     return null;
                 }
 
@@ -155,7 +203,12 @@ class ModuleCatalogReadModel
                     'recommended_for_jobdomain' => in_array($pm->key, (array) ($jobdomain->recommended_modules ?? []), true),
                     // Logistics Only : « requis par » ne nomme jamais un module non livré absent de la société.
                     'dependents' => array_values(array_filter($dependentsMap[$pm->key] ?? [], fn ($d) => in_array(ModuleCommercialPolicy::statusFor($d), ModuleCommercialPolicy::SELLABLE_STATUSES, true)
-                        || ($companyModules->get($d)?->is_enabled_for_company))),
+                        || ($companyModules->get($d)?->is_enabled_for_company)
+                        || (ModuleCommercialPolicy::declaresRealCapability($d) && ModuleCommercialPolicy::holdsRight($company, $d)))),
+                    // R3 — a module off sale the company holds a right to, not active, that it may put back in service itself
+                    // (the activation engine accepts it : same holdsRight, entitlement granted) — never an offer, never a price
+                    // (a priced module off sale is never re-activated : ADR-732, saleRefusal says so — it stays « in preparation »)
+                    'reactivatable' => $heldOffSale && ! $isActive && $entitlement['entitled'] && ModuleCommercialPolicy::saleRefusal($company, $pm->key) === null,
                     'min_plan' => $minPlan,
                     'commercial_status' => $commercialStatus,
                     'purchasable' => $purchasable,

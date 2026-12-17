@@ -44,6 +44,7 @@ class WorkforceReferralModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce'],
             dataExtract: [\App\Modules\Workforce\Referral\Extract\ReferralExtract::class], // P1b-5b — Data Extract Engine (ADR-966)
         );

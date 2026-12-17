@@ -5210,7 +5210,8 @@
       "incompatible_jobdomain": "{module} n'est pas disponible pour votre activité.",
       "unavailable": "{module} n'est pas disponible pour le moment.",
       "unknown_module": "{module} est introuvable : contactez le support.",
-      "dependency_cycle": "Les dépendances de {module} sont incohérentes : contactez le support."
+      "dependency_cycle": "Les dépendances de {module} sont incohérentes : contactez le support.",
+      "not_commercialisable": "{module} n'est pas proposé à l'achat pour le moment."
     },
     "dependentsWarning": "{list} dépend(ent) de {module}. Désactiver {module} seul laisserait ces modules sans ce dont ils ont besoin.",
     "dependentsCascade": "Désactiver aussi {list} (les données sont conservées)",
@@ -15503,7 +15504,8 @@
       "preview": "En préparation",
       "internal": "Interne",
       "demo": "Démonstration",
-      "deprecated": "Retiré"
+      "deprecated": "Retiré",
+      "unqualified": "Non qualifié (non vendable)"
     },
     "empty": "Aucun module ne correspond."
   },

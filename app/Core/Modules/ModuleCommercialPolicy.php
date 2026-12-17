@@ -22,12 +22,97 @@ class ModuleCommercialPolicy
     /** Statuts autorisant la vente. Bêta EXCLU par défaut : vente seulement sur politique explicite (§3). */
     public const SELLABLE_STATUSES = ['available'];
 
-    /** Statut déclaré du module (défaut 'available' si non précisé dans le manifeste). */
+    /** COM-FIX-01 (CF2) — statut d'un addon Company qui ne déclare rien : jamais vendable (fail-safe). */
+    public const UNQUALIFIED = 'unqualified';
+
+    /**
+     * Statut déclaré du module. COM-FIX-01 (CF2) : un addon Company SANS déclaration vaut 'unqualified' (non vendable) —
+     * l'absence de qualification ne rend plus un module vendable. Un module core / platform n'est pas un objet de vente
+     * (blockReason le refuse avant le statut) : sans déclaration il reste 'available' (livré), comme avant.
+     */
     public static function statusFor(string $key): string
     {
         $m = ModuleRegistry::definitions()[$key] ?? null;
+        if (! $m) {
+            return self::UNQUALIFIED;
+        }
 
-        return $m?->commercialStatus ?? 'available';
+        return $m->commercialStatus ?? (($m->scope === 'company' && $m->type === 'addon') ? self::UNQUALIFIED : 'available');
+    }
+
+    /** Le statut déclaré autorise-t-il la vente ? */
+    public static function sellableStatus(string $key): bool
+    {
+        return in_array(self::statusFor($key), self::SELLABLE_STATUSES, true);
+    }
+
+    /**
+     * COM-FIX-01 (CF2) — refus COMMERCIAL d'une activation (achat, devis, règlement, activation programmée), null si permis.
+     * Disponibilité à la vente ≠ droit d'usage : un addon non commercialisable
+     *  - qui porte un prix n'est jamais activé ni facturé (un prix sur un module non qualifié ne vend rien — ADR-732) ;
+     *  - sans prix, n'est activable que par une société qui en détient déjà le droit d'usage, au sens EXACT de holdsRight() :
+     *    actif aujourd'hui (ligne active ou raison d'activation), données d'un usage passé conservées (archivé), abonnement
+     *    actif, ou octroi Platform non commercial (profil métier). « Déjà activé une fois » n'est PAS retenu : une ligne
+     *    `company_modules` inactive ne le prouve pas (la réconciliation system:sync en écrit une par module) ; la preuve d'un
+     *    usage passé est la donnée conservée. Rien n'est retiré à une société qui l'a.
+     */
+    public static function activationRefusal(Company $company, string $key): ?string
+    {
+        $manifest = ModuleRegistry::definitions()[$key] ?? null;
+        if (! $manifest || $manifest->scope !== 'company' || $manifest->type === 'core' || self::sellableStatus($key)) {
+            return null;
+        }
+        if (PlatformModule::where('key', $key)->value('addon_pricing') !== null) {
+            return 'not_commercialisable';
+        }
+
+        return self::holdsRight($company, $key) ? null : 'not_commercialisable';
+    }
+
+    /**
+     * COM-FIX-01 (Tenant Guardian R2) — the module or one of its (transitive) requirements cannot be sold to this company :
+     * an activation / quote / payment brings its requirements along, so a non-sellable requirement that is not already
+     * active for the company refuses the whole operation (it would otherwise be activated without any commercial check).
+     *
+     * @return array{reason: string, module: string}|null
+     */
+    public static function saleRefusal(Company $company, string $key): ?array
+    {
+        if (($reason = self::activationRefusal($company, $key)) !== null) {
+            return ['reason' => $reason, 'module' => $key];
+        }
+        foreach (ModuleActivationEngine::collectTransitiveRequires($key) as $req) {
+            if (! ModuleGate::isActive($company, $req) && self::activationRefusal($company, $req) !== null) {
+                return ['reason' => 'dependency_not_commercialisable', 'module' => $req];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Droit d'usage déjà détenu (jamais un achat) : activé (ligne active ou raison d'activation), données conservées d'un usage
+     * passé (module archivé, P3-b), abonnement actif, ou octroi Platform du profil métier. Une ligne `company_modules` inactive
+     * seule n'est PAS un droit : la réconciliation des droits en crée pour chaque module (system:sync).
+     */
+    public static function holdsRight(Company $company, string $key): bool
+    {
+        return CompanyModule::where('company_id', $company->id)->where('module_key', $key)->where('is_enabled_for_company', true)->exists()
+            || CompanyModuleActivationReason::where('company_id', $company->id)->where('module_key', $key)->exists()
+            || ModuleLifecycle::retainsData($company, $key)
+            || \App\Core\Billing\CompanyAddonSubscription::where('company_id', $company->id)->where('module_key', $key)->active()->exists()
+            || in_array(EntitlementResolver::check($company, $key)['source'], ['jobdomain', 'jobdomain_dependency'], true);
+    }
+
+    /**
+     * COM-FIX-01 (CF1, ADR-986 §2.4 et §12) — qui VOIT les données commerciales (prix catalogue, mode de tarification, montants
+     * contractés, offres achetables) : `modules.manage` OU `billing.manage`, dans CETTE société. Un simple membre lit les
+     * états d'activation (l'application s'y règle) mais aucun prix. Consulter ≠ configurer ≠ dépenser.
+     */
+    public static function viewsCommercialData(?\App\Core\Models\User $user, Company $company): bool
+    {
+        return $user !== null
+            && ($user->hasCompanyPermission($company, 'modules.manage') || $user->hasCompanyPermission($company, 'billing.manage'));
     }
 
     /**
@@ -53,7 +138,7 @@ class ModuleCommercialPolicy
         if ($manifest->scope !== 'company' || $manifest->type === 'core') {
             return 'not_a_company_addon';
         }
-        if (! in_array($manifest->commercialStatus, self::SELLABLE_STATUSES, true)) {
+        if (! self::sellableStatus($key)) {
             return 'not_commercialisable';
         }
 
@@ -83,7 +168,7 @@ class ModuleCommercialPolicy
         if (! $manifest || $manifest->scope !== 'company' || $manifest->type === 'core' || $manifest->hidden) {
             return false;
         }
-        if (! in_array($manifest->commercialStatus, self::SELLABLE_STATUSES, true)) {
+        if (! self::sellableStatus($key)) {
             return false;
         }
         $pm = PlatformModule::where('key', $key)->first();

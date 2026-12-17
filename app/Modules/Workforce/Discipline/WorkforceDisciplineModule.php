@@ -44,6 +44,9 @@ class WorkforceDisciplineModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            // COM-FIX-01 (CF2) — procédure disciplinaire non qualifiée à la vente (« jamais proposé ») : « En préparation », ni prix
+            // ni achat ni activation commerciale. Les sociétés qui la détiennent la gardent (droit d'usage ≠ vente).
+            commercialStatus: 'preview',
             requires: ['workforce', 'workforce_incidents'],
             dataExtract: [\App\Modules\Workforce\Discipline\Extract\DisciplineExtract::class], // P1b-7c — Data Extract Engine (ADR-966.13)
         );

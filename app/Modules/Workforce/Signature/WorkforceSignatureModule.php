@@ -58,6 +58,7 @@ class WorkforceSignatureModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce', 'workforce_documents'],
             iconRef: 'tabler-signature',
             // ADR-805 — prérequis réel : un prestataire résolu (Réglages → Signature électronique).

@@ -32,6 +32,10 @@ final class SpendIntentService
     {
         return DeferredPaymentPolicy::spendLock($company, function () use ($company, $moduleKey, $quoteHash, $userId) {
             $company = Company::whereKey($company->id)->firstOrFail();
+            // COM-FIX-01 (CF2) — the commercial authority first : a module that cannot be sold is never paid for
+            if (($sale = \App\Core\Modules\ModuleCommercialPolicy::saleRefusal($company, $moduleKey)) !== null) {
+                throw new SpendIntentRefused($sale['reason'], 422, ['missing' => [$sale['module']]]);
+            }
             $quote = ModuleSpendQuote::for($company, $moduleKey);
             if ($quote === null) {
                 throw new SpendIntentRefused('nothing_to_settle', 409);

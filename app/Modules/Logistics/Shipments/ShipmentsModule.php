@@ -63,6 +63,7 @@ class ShipmentsModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             compatibleJobdomains: ['logistique'],
             // ADR-806 — common module assistant : access only (the module executes no setting).
             setup: ['steps' => ['access', 'data'], 'readiness' => \App\Modules\Logistics\Shipments\Setup\ShipmentsSetupReadiness::class,

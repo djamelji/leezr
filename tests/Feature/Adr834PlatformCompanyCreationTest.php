@@ -37,6 +37,7 @@ use Tests\TestCase;
 class Adr834PlatformCompanyCreationTest extends TestCase
 {
     use RefreshDatabase;
+    use \Tests\Support\PublishesStartingLibrary;
 
     private PlatformUser $operator;
 
@@ -193,6 +194,89 @@ class Adr834PlatformCompanyCreationTest extends TestCase
         $active = CompanyModule::where('company_id', $res->json('company.id'))->where('is_enabled_for_company', true)->pluck('module_key')->all();
         $this->assertContains('workforce_leave', $active);
         $this->assertContains('workforce', $active, 'dependency activated with it');
+    }
+
+    // COM-FIX-01 — a module off sale without a price granted by the profile (Incidents, preview) is switched on at creation
+    // once the module it requires (Workforce, chosen here) is active ; REAL seeded prices (Workforce per_seat)
+    public function test_creation_switches_on_a_granted_preview_module_over_the_workforce_chosen_at_creation(): void
+    {
+        // the seeded Workforce price, reproduced exactly (ModuleProductConfigSeeder)
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => ['pricing_model' => 'per_seat', 'pricing_metric' => 'employees', 'pricing_params' => [
+            'included' => ['starter' => 5, 'pro' => 15, 'business' => 50], 'overage_unit_price' => ['starter' => 3, 'pro' => 2, 'business' => 1]]]]);
+        $this->assertSame('per_seat', PlatformModule::where('key', 'workforce')->value('addon_pricing')['pricing_model']);
+        $jd = \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->first();
+        $jd->update(['default_modules' => array_values(array_unique(array_merge((array) $jd->default_modules, ['workforce_incidents'])))]);
+
+        // the effective creation path (ADR-820 versioned initialisation) : published starting library + RBAC preset
+        $rbac = \App\Core\Presets\PresetService::createDraft('rbac', ['family_key' => 'comfix_rbac', 'label' => 'comfix', 'jobdomain_key' => 'logistique',
+            'content' => ['roles' => [['key' => 'owner', 'name' => 'Propriétaire', 'is_administrative' => true, 'bundles' => ['members.team_management', 'modules.management']]]]], null);
+        \App\Core\Presets\PresetService::publish($rbac, null);
+        \App\Core\Presets\PresetService::setRecommendations('logistique', [$this->libraryLink(), ['kind' => 'rbac', 'family_key' => 'comfix_rbac']]);
+        $this->assertTrue(\App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::shouldUse('logistique', 'FR'));
+
+        $without = $this->create($this->payload())->assertCreated()->json('company.id');
+        $this->assertFalse(CompanyModule::where('company_id', $without)->where('module_key', 'workforce_incidents')->where('is_enabled_for_company', true)->exists(), 'Workforce not chosen : nothing given');
+        $this->assertFalse(CompanyModule::where('company_id', $without)->where('module_key', 'workforce')->where('is_enabled_for_company', true)->exists(), 'nothing bought by cascade');
+
+        $with = $this->create($this->payload(['module_keys' => ['workforce']]))->assertCreated()->json('company.id');
+        $active = CompanyModule::where('company_id', $with)->where('is_enabled_for_company', true)->pluck('module_key')->all();
+        $this->assertContains('workforce', $active);
+        $this->assertContains('workforce_incidents', $active, 'granted by the profile, covered by the Workforce chosen');
+        $this->assertNotContains('workforce_discipline', $active, 'not granted');
+    }
+
+    // COM-FIX-01 round 5 — the historical path (activity without a published library : JobdomainGate::assignToCompany)
+    // applies the same commercial filter : no paid module given away, nor through a requirement ; free modules still active
+    public function test_the_historical_creation_path_never_gives_a_paid_module_away(): void
+    {
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => ['pricing_model' => 'per_seat', 'pricing_metric' => 'employees', 'pricing_params' => [
+            'included' => ['starter' => 5, 'pro' => 15, 'business' => 50], 'overage_unit_price' => ['starter' => 3, 'pro' => 2, 'business' => 1]]]]);
+        PlatformModule::where('key', 'logistics_tracking')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 20]]]);
+        $jd = \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->first();
+        $jd->update(['default_modules' => array_values(array_unique(array_merge((array) $jd->default_modules,
+            ['workforce_incidents', 'workforce_discipline', 'workforce_leave', 'logistics_tracking'])))]);
+        $this->assertFalse(\App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::shouldUse('logistique', 'FR'), 'historical path');
+
+        $res = $this->create($this->payload())->assertCreated();
+        $active = CompanyModule::where('company_id', $res->json('company.id'))->where('is_enabled_for_company', true)->pluck('module_key')->all();
+        foreach (['workforce', 'workforce_leave', 'workforce_incidents', 'workforce_discipline', 'logistics_tracking'] as $paid) {
+            $this->assertNotContains($paid, $active, $paid.' : never given away (nor Workforce through Incidents)');
+        }
+        $this->assertContains('logistics_shipments', $active, 'free default still active');
+        $this->assertContains('core.members', $active, 'core still active');
+    }
+
+    // COM-FIX-01 round 6 (F3) — on the historical path, a granted unpriced preview default over another one switched on in
+    // the same pass is kept (chained : B requires A requires Shipments)
+    public function test_the_historical_path_keeps_chained_granted_preview_defaults(): void
+    {
+        $ref = new \ReflectionProperty(ModuleRegistry::class, 'cache');
+        $defs = ModuleRegistry::definitions();
+        foreach (['comfix_chain_a' => ['logistics_shipments'], 'comfix_chain_b' => ['logistics_shipments', 'comfix_chain_a']] as $key => $requires) {
+            $defs[$key] = new \App\Core\Modules\ModuleManifest(key: $key, name: $key, description: 'X', surface: 'operations', sortOrder: 999,
+                capabilities: new \App\Core\Modules\Capabilities(navItems: [], routeNames: ['x']), permissions: [], bundles: [], scope: 'company', type: 'addon',
+                requires: $requires, commercialStatus: 'preview');
+        }
+        $ref->setValue(null, $defs);
+        try {
+            foreach (['comfix_chain_a', 'comfix_chain_b'] as $key) {
+                PlatformModule::create(['key' => $key, 'name' => $key, 'is_enabled_globally' => true]);
+            }
+            $jd = \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->first();
+            $jd->update(['default_modules' => array_values(array_unique(array_merge((array) $jd->default_modules, ['comfix_chain_b', 'comfix_chain_a'])))]);
+
+            $res = $this->create($this->payload())->assertCreated();
+            $active = CompanyModule::where('company_id', $res->json('company.id'))->where('is_enabled_for_company', true)->pluck('module_key')->all();
+            $this->assertContains('comfix_chain_a', $active);
+            $this->assertContains('comfix_chain_b', $active, 'chained over A switched on in the same pass');
+
+            // the historical path itself (not only the creation catch-up activateAtCreation)
+            $direct = Company::create(['name' => 'Chain direct', 'slug' => 'chain-direct-'.Str::random(5), 'jobdomain_key' => 'logistique', 'market_key' => 'FR', 'plan_key' => 'pro']);
+            \App\Core\Jobdomains\JobdomainGate::assignToCompany($direct, 'logistique');
+            $this->assertTrue(\App\Core\Modules\ModuleGate::isActive($direct->fresh(), 'comfix_chain_b'), 'kept by the filter in the same pass');
+        } finally {
+            ModuleRegistry::clearCache();
+        }
     }
 
     // 6 — premium module outside the plan refused, no circumvention ; paid options only during a trial

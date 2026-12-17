@@ -42,6 +42,7 @@ use Illuminate\Validation\ValidationException;
 final class VersionedCompanyInitializer
 {
     public const AUTO = 'automatic';
+
     public const EXPLICIT = 'explicit_decision';
 
     public static function plan(string $jobdomainKey, ?string $marketKey, ?string $planKey = null): array
@@ -91,8 +92,9 @@ final class VersionedCompanyInitializer
             $m = ModuleRegistry::definitions()[$key] ?? null;
             $e = $m ? EntitlementResolver::check($probe, $key) : ['entitled' => false, 'source' => null, 'reason' => 'unknown_module'];
             // ADR-821 : le Plan gouverne les droits commerciaux — un module de démarrage proposé en OPTION payante
-            // (ou hors offre) n'est jamais activé gratuitement parce que le métier le prévoit.
-            $commercial = $m ? \App\Core\Modules\ModuleDependencyResolver::commercialStatus($key, $planKey ?? 'starter') : 'not_included';
+            // (ou hors offre) n'est jamais activé gratuitement parce que le métier le prévoit. COM-FIX-01 : un module hors vente
+            // SANS prix accordé par le profil (Incidents, Discipline) est un droit d'usage, activé comme un module inclus (usageStatus).
+            $commercial = $m ? \App\Core\Modules\ModuleDependencyResolver::usageStatus($key, $planKey ?? 'starter') : 'not_included';
             $class = match (true) {
                 ! $m || ! ModuleGate::isEnabledGlobally($key) => 'unavailable',
                 $e['reason'] === 'incompatible_jobdomain' => 'incompatible',
@@ -208,7 +210,7 @@ final class VersionedCompanyInitializer
         // d'activation partielle, jamais une dépendance premium offerte).
         $classes = $classes->map(function ($m) use ($company) {
             if ($m['activated_at_creation'] && collect(\App\Core\Modules\ModuleDependencyResolver::requiresOf($m['key']))
-                ->contains(fn ($d) => \App\Core\Modules\ModuleDependencyResolver::commercialStatus($d, $company->plan_key ?? 'starter') !== 'included')) {
+                ->contains(fn ($d) => \App\Core\Modules\ModuleDependencyResolver::usageStatus($d, $company->plan_key ?? 'starter') !== 'included')) {
                 return ['activated_at_creation' => false, 'class' => 'dependency_not_covered'] + $m;
             }
 
@@ -272,7 +274,6 @@ final class VersionedCompanyInitializer
 
         return $held;
     }
-
 
     private static function cloneCompanyDashboard(Company $company, Jobdomain $jd): void
     {

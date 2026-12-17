@@ -37,20 +37,17 @@ class CompanyModuleController
             ->keyBy('module_key');
 
         $policy = \App\Core\Billing\PlatformBillingPolicy::instance();
-        // ADR-784 : every member reads the catalogue (the UI gates features on it), but contracted
-        // amounts and paid subscriptions are billing data — only for modules.manage / billing.manage.
-        $user = $request->user();
-        $billingView = $user->hasCompanyPermission($company, 'modules.manage') || $user->hasCompanyPermission($company, 'billing.manage');
-        $modules = ModuleCatalogReadModel::forCompany($company);
-        if (! $billingView) {
-            $modules = array_map(fn (array $m) => array_merge($m, ['contracted_amount_cents' => null, 'subscribed_interval' => null]), $modules);
-            $addonSubs = collect();
+        // ADR-784 / COM-FIX-01 (CF1) : every member reads the activation states (the UI gates features on them) ; prices, pricing
+        // modes, contracted amounts and paid subscriptions are commercial data — only for modules.manage / billing.manage
+        $modules = ModuleCatalogReadModel::forViewer($company, $request->user());
+        if (! ($sees = \App\Core\Modules\ModuleCommercialPolicy::viewsCommercialData($request->user(), $company))) {
+            $addonSubs = collect(); // R1 : nor the plan, nor the add-on billing policy
         }
 
         return response()->json([
             'modules' => $modules,
-            'company_plan_key' => CompanyEntitlements::planKey($company),
-            'addon_deactivation_timing' => $policy->addon_deactivation_timing ?? 'end_of_period',
+            'company_plan_key' => $sees ? CompanyEntitlements::planKey($company) : null,
+            'addon_deactivation_timing' => $sees ? ($policy->addon_deactivation_timing ?? 'end_of_period') : null,
             'addon_subscriptions' => $addonSubs->map(fn ($s) => [
                 'module_key' => $s->module_key,
                 'amount_cents' => $s->amount_cents,

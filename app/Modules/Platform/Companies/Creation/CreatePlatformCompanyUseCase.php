@@ -94,6 +94,8 @@ final class CreatePlatformCompanyUseCase
                         throw ValidationException::withMessages(['module_keys' => [__('platformCompanyCreation.errors.moduleRefused', ['module' => $modules['names'][$key] ?? $key, 'reason' => $result['data']['message'] ?? ''])]]);
                     }
                 }
+                // COM-FIX-01 : the modules the profile grants without a sale that the chosen ones now cover (e.g. Incidents over Workforce)
+                \App\Core\Modules\ProfileGrantedModules::activateAtCreation($company);
 
                 // ADR-918 : AFTER the chosen modules (their convention presets apply now) — the same convention step as the public signup (only a confirmed convention ; its validated presets)
                 \App\Modules\Workforce\Conventions\CompanyConventionSetup::atCreation($company, isset($data['convention']['id']) ? (int) $data['convention']['id'] : null,

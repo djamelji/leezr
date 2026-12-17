@@ -50,6 +50,7 @@ class WorkforceDocumentsModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce'],
             // ADR-805 — assistant : aucun réglage obligatoire (accès seul). Les accès SENSIBLES vivent ailleurs
             // et sont seulement montrés (RH : documents de tous + salaire ; Documents : pièces confidentielles).

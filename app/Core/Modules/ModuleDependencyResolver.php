@@ -108,6 +108,84 @@ final class ModuleDependencyResolver
         return 'included';
     }
 
+    /** COM-FIX-01 — the only commercial statuses whose module a profile grant may put in use without a sale. */
+    public const USABLE_OFF_SALE_STATUSES = ['preview'];
+
+    /**
+     * COM-FIX-01 (« non commercialisable ≠ non utilisable ») — PLAN-level view of the right of use granted by an activity
+     * profile (catalogues, creation preview) : a delivered `preview` module WITHOUT a price whose plan is reached is covered
+     * at no charge like an included one (its right comes from the grant, never from a sale). A priced module off sale, an
+     * undelivered one, or any other unsellable status (beta, internal, demo, deprecated, unqualified) stays « not on sale ».
+     * Every other module : commercialStatus(). Callers still require the entitlement (the grant). Activation paths use
+     * companyUsageStatus(), which reads what the company actually holds.
+     */
+    public static function usageStatus(string $key, string $planKey): string
+    {
+        $base = self::baseUsageStatus($key, $planKey);
+        if ($base !== 'included') {
+            return $base;
+        }
+        foreach (self::requiresOf($key) as $dep) {
+            if (self::baseUsageStatus($dep, $planKey) !== 'included') {
+                return 'with_dependency';
+            }
+        }
+
+        return 'included';
+    }
+
+    /**
+     * COM-FIX-01 (R2/R1) — COMPANY-level right of use, for the automatic activation paths (creation, modules:activate-included).
+     * 'included' when the module itself is covered at no charge (baseUsageStatus) AND every transitive requirement is either
+     * already held ACTIVELY by the company (whatever the source : purchase, trial, plan inclusion) or included in its plan at
+     * no charge. A requirement the company switched off → 'requirement_switched_off' (never switched back on) ; a requirement
+     * neither held nor included (e.g. a priced Workforce not bought) → 'with_dependency' : nothing is given away nor bought
+     * by cascade. A requirement with a scheduled deactivation → 'requirement_ending'. $alsoHeld : modules about to be switched on in the same pass (e.g. Incidents before Discipline).
+     */
+    public static function companyUsageStatus(Company $company, string $key, array $alsoHeld = []): string
+    {
+        $plan = $company->plan_key ?? 'starter';
+        $base = self::baseUsageStatus($key, $plan);
+        if ($base !== 'included') {
+            return $base;
+        }
+        foreach (ModuleActivationEngine::collectTransitiveRequires($key) as $dep) {
+            if (CompanyModule::where('company_id', $company->id)->where('module_key', $dep)->where('is_enabled_for_company', false)->exists()) {
+                return 'requirement_switched_off';
+            }
+            // round 6 (F2) : a requirement whose deactivation is scheduled is no longer « held » (a dependent switched on now
+            // would make the scheduled deactivation fail with dependents_changed, the requirement staying active)
+            $pending = ModuleLifecycle::pending($company, $dep);
+            if ($pending && $pending->action === ModuleLifecycleIntent::DEACTIVATE) {
+                return 'requirement_ending';
+            }
+            if (! in_array($dep, $alsoHeld, true) && ! ModuleGate::isActive($company, $dep) && self::baseCommercialStatus($dep, $plan) !== 'included') {
+                return 'with_dependency';
+            }
+        }
+
+        return 'included';
+    }
+
+    /** The module alone (requirements ignored) : commercial status, or 'included' for a usable off-sale module. */
+    private static function baseUsageStatus(string $key, string $planKey): string
+    {
+        $status = self::baseCommercialStatus($key, $planKey);
+        if ($status !== self::NOT_ON_SALE) {
+            return $status;
+        }
+        $m = ModuleRegistry::definitions()[$key] ?? null;
+        $pm = PlatformModule::where('key', $key)->first();
+        $minPlan = $pm?->min_plan_override ?? $m?->minPlan;
+        if (! $m || ! in_array(ModuleCommercialPolicy::statusFor($key), self::USABLE_OFF_SALE_STATUSES, true)
+            || $pm?->addon_pricing !== null || ! ModuleCommercialPolicy::declaresRealCapability($key)
+            || ($minPlan !== null && ! PlanRegistry::meetsRequirement($planKey, $minPlan))) {
+            return self::NOT_ON_SALE;
+        }
+
+        return 'included';
+    }
+
     private static function baseCommercialStatus(string $key, string $planKey, ?array $override = null): string
     {
         $m = ModuleRegistry::definitions()[$key] ?? null;
@@ -187,6 +265,13 @@ final class ModuleDependencyResolver
             $toActivate[] = $k;
             if (! ModuleGate::isEnabledGlobally($k)) {
                 $blocked[] = ['module' => $k, 'reason' => 'unavailable'];
+
+                continue;
+            }
+            // COM-FIX-01 (R2) — the same commercial authority as the activation : a module (or requirement) off sale that the
+            // company holds no right to is announced as such, before the confirmation
+            if (ModuleCommercialPolicy::activationRefusal($company, $k) !== null) {
+                $blocked[] = ['module' => $k, 'reason' => 'not_commercialisable'];
 
                 continue;
             }

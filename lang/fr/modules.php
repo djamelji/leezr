@@ -39,6 +39,7 @@ return [
         'not_in_plan' => 'La fonctionnalité « :module » n\'est pas incluse dans votre offre.',
         'unknown_module' => 'Cette fonctionnalité n\'existe pas ou n\'est plus proposée.',
         'dependency_unavailable' => '« :module » a besoin de « :required », qui n\'est pas disponible pour votre entreprise.',
+        'dependency_not_commercialisable' => '« :module » a besoin de « :required », qui n\'est pas proposée à l\'achat pour le moment.',
         'enabled' => 'Fonctionnalité activée.',
         'disabled' => 'Fonctionnalité désactivée.',
         'core_cannot_be_disabled' => 'Cette fonctionnalité fait partie du socle de Leezr : elle ne peut pas être désactivée.',

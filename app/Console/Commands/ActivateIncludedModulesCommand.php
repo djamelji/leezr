@@ -3,12 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Core\Models\Company;
-use App\Core\Modules\CompanyModule;
-use App\Core\Modules\EntitlementResolver;
 use App\Core\Modules\ModuleActivationEngine;
-use App\Core\Modules\ModuleDependencyResolver;
-use App\Core\Modules\ModuleGate;
-use App\Core\Modules\ModuleRegistry;
+use App\Core\Modules\ProfileGrantedModules;
 use Illuminate\Console\Command;
 
 /**
@@ -17,8 +13,12 @@ use Illuminate\Console\Command;
  * A NEW company already gets them at creation (VersionedCompanyInitializer::activateModules, ADR-821). This tool applies
  * the SAME rule to EXISTING companies : a module is put in service only when
  *   - the entitlement grants it from the jobdomain (EntitlementResolver source `jobdomain` : never a paid option, ADR-821),
- *   - it is commercially INCLUDED for the company's plan, and so is every requirement (no premium dependency given away),
- *   - the company never decided about it (no `company_modules` row : a module the company switched off stays off).
+ *   - it is covered at no charge for the company (ModuleDependencyResolver::companyUsageStatus) : INCLUDED in its plan, or
+ *     a delivered `preview` module without a price (COM-FIX-01 : « non commercialisable ≠ non utilisable ») ; and every
+ *     requirement is already held actively by the company or included in its plan (no premium dependency given away,
+ *     nothing bought by cascade),
+ *   - the company never decided about it (no `company_modules` row : a module the company switched off stays off) nor
+ *     about any of its requirements (a requirement switched off is never switched back on).
  * Activation goes through ModuleActivationEngine::enable (same guards as the UI ; no billing, no purchase).
  * Dry run by default : `--apply` writes. Running it on PROD is the owner's decision.
  */
@@ -71,25 +71,6 @@ class ActivateIncludedModulesCommand extends Command
     /** @return list<string> */
     public static function candidates(Company $company): array
     {
-        $plan = $company->plan_key ?? 'starter';
-        $out = [];
-        foreach (ModuleRegistry::forScope('company') as $key => $manifest) {
-            if ($manifest->type === 'core' || ! ModuleGate::isEnabledGlobally($key) || ModuleGate::isActive($company, $key)) {
-                continue;
-            }
-            if (EntitlementResolver::check($company, $key)['source'] !== 'jobdomain') {
-                continue;
-            }
-            if (ModuleDependencyResolver::commercialStatus($key, $plan) !== 'included'
-                || collect(ModuleDependencyResolver::requiresOf($key))->contains(fn ($d) => ModuleDependencyResolver::commercialStatus($d, $plan) !== 'included')) {
-                continue;
-            }
-            if (CompanyModule::where('company_id', $company->id)->where('module_key', $key)->exists()) {
-                continue; // the company already decided (e.g. switched it off) : never overridden
-            }
-            $out[] = $key;
-        }
-
-        return $out;
+        return ProfileGrantedModules::candidates($company);
     }
 }
