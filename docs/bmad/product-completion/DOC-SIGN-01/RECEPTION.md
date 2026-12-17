@@ -84,7 +84,7 @@ Preuves :
   - Chaque annulation : transition, révocation des liens, événement de preuve `cancelled`, audit `signature.cancelled`
     (avec `document_id`), état prestataire, propagation après commit.
 - **Sources branchées** : `AmendmentService::cancel` (même transaction, ordre de verrous demande → contrat → avenant,
-  identique à la complétion de signature : pas d'inversion de verrous), `cancelOpenForContract` (avenant par avenant :
+  identique à la complétion de signature ; **corrigé en round 2** : cette affirmation était fausse pour les chemins de fin de collaboration / départ / remplacement de contrat, qui prenaient le verrou de séquence des événements temps réel avant les demandes — voir §9, R2-1), `cancelOpenForContract` (avenant par avenant :
   observateur + audit + signatures), `CancelDraftContractUseCase` (acteur nul accepté, demandes `draft` incluses).
 - **Événement de domaine** : observateur `SignatureRequest::saved` dans `WorkforceLive` → `signature.<statut>` et
   `signature.provider_cancellation`. Audience calculée serveur : périmètre du salarié concerné (mêmes règles que la fiche) +
@@ -200,3 +200,107 @@ vert avec `FULL_COPY=1 scripts/worktree-vendor.sh` — sans lien avec DOC-SIGN-0
 
 - Registre `/company/documents/people` : le sélecteur segmenté « Demandes / Documents générés » se chevauche
   visuellement (libellés superposés) — préexistant, sans lien avec DOC-SIGN-01.
+
+## 9. Round 2 — réserves de la revue indépendante (GO WITH RESERVATIONS)
+
+Chaque réserve a été vérifiée dans le code avant correction ; chaque correctif a un test écrit d'abord ROUGE
+(`tests/Feature/DocSign01CancellationPropagationTest.php`, tests préfixés `test_r2_`). Les tests de garde (« retirer X doit
+rendre un test rouge ») ont été vérifiés par mutation : la ligne retirée → test rouge, puis restaurée.
+
+### R2-1 (IMPORTANT) — ordre des verrous : séquence d'événements ↔ demandes de signature
+- **Vérifié.** `LiveEvents::record` verrouille la ligne `company_event_sequences` de la société jusqu'au commit. Le chemin
+  signature verrouille donc « demande → (contrat → avenant) → séquence ». `TerminateEmployeeUseCase` enregistrait d'abord
+  l'employé (`Employee::updated` → événement → **verrou de séquence**) puis verrouillait les demandes (avenants / brouillons) :
+  ordre inverse. Idem `DepartureService::schedule/correct` (sauvegarde de l'employé avant `applyFor`) et
+  `DepartureService::applyFor` à partir du 2ᵉ contrat (les événements du 1ᵉʳ contrat tiennent la séquence). En plus,
+  `ActivateContractUseCase` écrivait le contrat remplacé (verrou de ligne) avant de verrouiller ses demandes, alors que la
+  complétion verrouille demande → contrat (`AmendmentService::recordSignature`). L'affirmation « pas d'inversion de verrous »
+  du §3 était fausse : corrigée.
+- **Correctif retenu** : nouvel ordre canonique unique « employé → demandes → contrat → avenant → séquence ».
+  `CancelSignatureRequestUseCase::lockActiveForEmployee()` verrouille (par id croissant) toutes les demandes actives
+  susceptibles d'être annulées par une sortie (sujets contrat / avenant de l'employé et documents générés pour eux). Appelé
+  en tête de transaction, avant toute écriture : `TerminateEmployeeUseCase` (après verrou de la ligne employé, comme le départ),
+  `DepartureService::schedule`, `::correct` et `::applyFor` (passage quotidien, réembauche), `ActivateContractUseCase`. Les
+  verrous pris plus loin dans la cascade ne font que reprendre des lignes déjà tenues.
+- **Pourquoi pas « événements après commit »** : `LiveEvents` est un outbox (ADR-868) consommé aussi par les notifications /
+  webhooks ; l'écrire après commit casserait l'atomicité pour toute l'application (événement perdu si le processus meurt
+  entre commit et écriture) et changerait un contrat Core. Verrouiller les demandes d'abord est local aux 4 points d'entrée
+  et aligne tout sur l'ordre que la complétion de signature et `AmendmentService::cancel` suivaient déjà.
+- **Tests** : `test_r2_termination_…`, `test_r2_departure_applied_at_once_…`, `test_r2_departure_applied_by_the_daily_run_with_two_contracts_…`,
+  `test_r2_a_superseded_contract_…`, `test_r2_amendment_cancel_locks_its_requests_before_the_contract_and_the_event_sequence`.
+  SQLite ignore `FOR UPDATE` : le test remplace la grammaire de la connexion par une grammaire qui marque le verrou dans un
+  commentaire SQL, trace l'ordre des instructions (`R` lecture verrouillante des demandes, `C`/`CW` contrat, `SEQ` séquence)
+  et rejoue chaque lecture verrouillante pour connaître les lignes verrouillées. Il prouve **l'ordre d'acquisition des verrous
+  demandé par le code** (aucune demande verrouillée pour la première fois après la séquence ; demandes avant contrat) — **pas**
+  un interblocage MySQL réel (non reproductible de façon fiable dans la suite).
+  Rouge avant correctif : traces `SEQ,SEQ,SEQ,R,…` (fin de collaboration, départ immédiat), demande du 2ᵉ contrat verrouillée
+  après la séquence (passage quotidien), `CW,R,…` (remplacement de contrat). Mutation : retirer `lockActiveSignatures` de
+  `AmendmentService::cancel`, ou le pré-verrou de `applyFor` / `ActivateContractUseCase` → rouge.
+
+### R2-2 (IMPORTANT) — « confirmed » sans aucun 2xx
+- **Vérifié.** `ExternalSignatureAdapter::cancelEnvelope` revenait silencieusement si `hasRemoteEnvelope()` était faux, et
+  `hasRemoteEnvelope()` dépendait de la configuration courante (`api_base`/`api_key`) : configuration retirée ⇒ tentative
+  « réussie » ⇒ `confirmed` sans appel. `markPending` écrivait `not_required` pour une demande ayant une vraie référence
+  prestataire dès que la configuration manquait (et `adapterFor` masque en PROD un adaptateur DEV-only).
+- **Correctif** : `hasRemoteEnvelope()` ne dépend que de `provider_reference` (hors `ext-sandbox-`). `cancelEnvelope()` lève
+  une exception s'il n'y a pas d'enveloppe ou pas de configuration. `markPending` résout l'adaptateur sans la garde PROD ;
+  un prestataire introuvable mais ayant émis une référence (non interne) ⇒ `pending`, jamais `not_required`.
+- **Tests** : `test_r2_without_provider_configuration_a_real_envelope_is_never_reported_cancelled` (état `pending`, erreur
+  « not configured », aucun événement `provider_cancel_confirmed`, aucun appel HTTP, `cancelEnvelope` lève) et
+  `test_r2_a_sandbox_envelope_needs_no_propagation`. Rouges avant correctif.
+
+### R2-3 (IMPORTANT) — course sur l'état prestataire
+- **Vérifié.** `attempt()` lisait l'état sans verrou avant l'appel HTTP puis réécrivait sous verrou sans revérifier : un
+  échec tardif rétrogradait un `confirmed`, deux succès produisaient deux événements `provider_cancel_confirmed`. `markPending`
+  fixait `next_attempt_at = now` : le passage planifié et le job pouvaient partir en même temps.
+- **Correctif** : sous le verrou, abandon si l'état n'est plus `pending` (ou `failed` pour la reprise RH) — jamais de
+  rétrogradation ni de second événement. `next_attempt_at` = maintenant + 5 min à l'annulation (la 1ʳᵉ tentative appartient au
+  job ; le filet planifié reprend si le job est perdu). **409 non traité comme confirmé** : la sémantique documentée de
+  l'adaptateur est « un 409 peut signifier déjà SIGNÉ chez le prestataire » — l'assimiler à une annulation serait faux.
+- **Tests** : `test_r2_a_concurrent_failed_attempt_never_downgrades_a_confirmation`, `test_r2_two_concurrent_confirmations_record_a_single_event`
+  (tentative concurrente simulée pendant l'appel HTTP de la première), `test_r2_the_scheduler_does_not_race_the_job_right_after_the_cancellation`.
+  Rouges avant correctif ; mutation (retrait de la revérification / `next_attempt_at = now`) → rouges.
+
+### R2-4 (MINEUR) — acteur des annulations RH
+- **Vérifié.** `cancelOpenForContract` était appelé sans acteur depuis `TerminateEmployeeUseCase`, `DepartureService::closeContracts`
+  (aussi `CancelDraftContractUseCase` avec `null`) et `ActivateContractUseCase` : audit `system` pour une action RH
+  (`AuditLogger` : clé `actorId` présente à `null` ⇒ `system`).
+- **Correctif** : l'acteur réel est transmis (utilisateur authentifié pour la fin de collaboration, `$actor` du départ
+  enregistré / corrigé / réembauche, `$request->user()` pour l'activation). Le passage quotidien d'un départ à sa date reste
+  `system` (c'est bien le système qui l'applique).
+- **Tests** : `test_r2_termination_…`, `test_r2_departure_applied_at_once_…`, `test_r2_a_superseded_contract_…` (audit
+  avenant + `signature.cancelled` = RH). Rouges avant correctif (`null`).
+
+### R2-5 (MINEUR) — audience temps réel hors société
+- **Vérifié.** Signataires (compte), initiateur et compte de l'employé étaient ajoutés sans contrôle d'appartenance ; la
+  diffusion `user.{id}` (`LiveAudience::channels`) ne filtre pas (seul le resync `canSee` le faisait).
+- **Correctif** : l'audience `signature.*` est filtrée sur les membres actuels (adhésion non suspendue) de la société.
+- **Test** : `test_r2_the_signature_live_audience_is_limited_to_current_members` (signataire non membre, initiateur suspendu
+  absents des utilisateurs et des canaux). Rouge avant correctif.
+- Hors périmètre relevé : `employeeAudience(self: true)` ajoute aussi le compte de l'employé sans contrôle d'adhésion pour
+  les autres événements Workforce (préexistant) ; un filtrage central dans `LiveAudience::channels` serait le correctif général.
+
+### R2-6 (MINEUR) — rejeu d'un webhook
+- **Vérifié.** Un `completed` rejoué sur une demande déjà `completed` écrivait `late_event_ignored` dans le journal de preuve.
+- **Correctif** : un rejeu de l'état déjà connu (completed→completed, declined→declined, failed→failed, signataire déjà
+  signé→signed) redevient un no-op ; un événement réellement tardif (signature après annulation) reste journalisé.
+- **Test** : `test_r2_a_replayed_completion_webhook_writes_nothing` (rouge avant : 2 `late_event_ignored`) ; le test 10 du
+  §5 (signature tardive journalisée) reste vert.
+
+### R2-7 (MINEUR) — passage de reprise non borné / non isolé
+- **Vérifié.** `retryDue` chargeait toutes les demandes `pending` et une erreur dans `attempt` faisait échouer toute la
+  commande `workforce:signature-expire`.
+- **Correctif** : filtre « échue » fait en SQL, au plus `RETRY_BATCH` (50) par passage (les plus anciennes d'abord) ; une
+  erreur par demande est rapportée (`report`) et les autres continuent ; **sauf** une transaction perdue (interblocage,
+  attente de verrou, connexion perdue) à l'intérieur d'une transaction englobante : relancée, jamais avalée.
+- **Tests** : `test_r2_the_retry_pass_is_bounded_and_isolates_a_failing_request` (rouge avant : l'exception arrêtait tout),
+  `test_r2_the_retry_pass_never_swallows_a_lost_transaction` (mutation « avaler » → rouge).
+
+### Tests manquants ajoutés
+| Exigence | Test | Preuve |
+|---|---|---|
+| appel HTTP hors transaction | `test_r2_the_provider_is_called_after_the_commit_never_inside_the_transaction` | retirer `->afterCommit()` → rouge |
+| retirer `lockActiveSignatures` → rouge | `test_r2_amendment_cancel_locks_its_requests_before_the_contract_and_the_event_sequence` | mutation → rouge |
+| pas de confirmation sans configuration | `test_r2_without_provider_configuration_…` | rouge avant correctif |
+| tentative concurrente ne dégrade pas `confirmed` | `test_r2_a_concurrent_failed_attempt_…`, `test_r2_two_concurrent_confirmations_…` | rouges avant correctif |
+| commande de réparation multi-sociétés + terminal exclu | `test_r2_the_repair_command_handles_several_companies_and_never_counts_a_terminal_request` | retirer `whereNotIn(TERMINAL)` → rouge (et test 11 du §5) |
