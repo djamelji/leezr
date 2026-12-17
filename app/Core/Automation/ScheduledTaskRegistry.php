@@ -33,6 +33,16 @@ class ScheduledTaskRegistry
             'expected_interval_minutes' => 1440,
             'sensitive' => true,
         ],
+        // BILL-SEAT-01 (Q7) — seats added above the quantity already billed for the period (after billing:renew)
+        'billing:seat-recount' => [
+            'command' => 'billing:seat-recount',
+            'description' => 'automations.tasks.seatRecount',
+            'category' => 'billing',
+            'frequency' => 'daily',
+            'cron' => '30 1 * * *',
+            'expected_interval_minutes' => 1440,
+            'sensitive' => true,
+        ],
         'billing:process-dunning' => [
             'command' => 'billing:process-dunning',
             'description' => 'automations.tasks.processDunning',

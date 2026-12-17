@@ -177,7 +177,8 @@ class MF3ACommercialAuthorityTest extends TestCase
         $api()->putJson('/api/modules/workforce_leave/enable')->assertStatus(409)->assertJsonPath('code', 'quote_required');
         $api()->putJson('/api/modules/workforce_leave/enable', ['quote_hash' => str_repeat('b', 64)])->assertStatus(409)->assertJsonPath('code', 'quote_changed');
         $this->assertFalse($this->active($company, 'workforce_leave'));
-        $this->assertSame(0, CompanyAddonSubscription::where('company_id', $company->id)->count());
+        // BILL-SEAT-01 : the fixture's workforce now carries its zero per-seat contract ; nothing for the refused activation
+        $this->assertSame(0, CompanyAddonSubscription::where('company_id', $company->id)->where('module_key', '!=', 'workforce')->count());
 
         $quote = $api()->getJson('/api/modules/quote?keys[]=workforce_leave')->assertOk()->json();
         $this->assertSame(['workforce_leave' => 1900], $quote['terms']['recurring']);

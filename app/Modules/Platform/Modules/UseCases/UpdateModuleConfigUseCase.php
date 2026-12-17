@@ -41,6 +41,12 @@ class UpdateModuleConfigUseCase
             ]);
         }
 
+        // BILL-SEAT-01 (P12) — a module with ACTIVE add-on subscriptions cannot be moved to a pricing whose price cannot be
+        // determined (usage, tiered, a per-seat metric nobody counts) : its contracts would no longer be priceable
+        if (! empty($validated['addon_pricing']) && static::undeterminedForContracts($key, $validated['addon_pricing'])) {
+            throw ValidationException::withMessages(['addon_pricing' => [__('modules.pricing_undetermined_with_subscriptions')]]);
+        }
+
         // ADR-821 — cohérence commerciale des dépendances : un module inclus dans une offre exige que ses
         // dépendances le soient aussi ; une dépendance premium ne devient jamais gratuite par accident. Seuls les
         // NOUVEAUX écarts créés par cette modification sont refusés (l'existant reste signalé, non bloquant).
@@ -61,6 +67,22 @@ class UpdateModuleConfigUseCase
         $module->update($validated);
 
         return $module;
+    }
+
+    /** BILL-SEAT-01 — a model the billing engine cannot price (never read as 0) */
+    /**
+     * BILL-SEAT-01 (P12, round 2 finding 5) — the proposed pricing cannot be determined for a plan that has active add-on
+     * contracts of this module : unknown model, a metric nobody counts, or per_seat parameters (included, unit price)
+     * missing for that plan. Plans without contracts are not concerned (their activation is refused at quote time).
+     */
+    private static function undeterminedForContracts(string $key, array $addonPricing): bool
+    {
+        $plans = \App\Core\Models\Company::query()
+            ->whereIn('id', \App\Core\Billing\CompanyAddonSubscription::withoutGlobalScopes()->where('module_key', $key)->active()->select('company_id'))
+            ->get()->map(fn ($c) => \App\Core\Billing\CompanyEntitlements::planKey($c))->unique();
+        $proposed = new \App\Core\Modules\PlatformModule(['addon_pricing' => $addonPricing]);
+
+        return $plans->contains(fn (string $plan) => ! \App\Core\Modules\Pricing\ModuleQuoteCalculator::determinable($proposed, $plan, null, newCompany: true));
     }
 
     /**

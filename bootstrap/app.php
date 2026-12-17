@@ -92,6 +92,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // ADR-871 — the public API v1 answers every error in RFC 9457 problem+json.
         // ADR-889 — a database error never reaches the user as raw SQL (toasts showed SQLSTATE with the query) : the API
         // answers a generic message with the correlation reference ; the full exception is still reported to the log.
+        // BILL-SEAT-01 (P1-P4) — a price that cannot be determined is refused as such (422), never read as 0
+        $exceptions->render(function (\App\Core\Modules\Pricing\UndeterminedPriceException $e, $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json(['message' => __('modules.activation.pricing_undetermined', ['module' => \App\Core\Modules\ModuleActivationEngine::label($e->moduleKey)]),
+                    'reason' => 'pricing_undetermined', 'module' => $e->moduleKey], 422);
+            }
+        });
         $exceptions->render(function (\Illuminate\Database\QueryException $e, $request) {
             if ($request->is('api/*')) {
                 $ref = (string) ($request->attributes->get('correlation_id') ?: \Illuminate\Support\Str::uuid());

@@ -38883,3 +38883,47 @@ no final handover. Decisions D-P4-1…D-P4-6 (ChatGPT GO 2026-12-13).
 except one line of a CC2 test): SQLite 6543, MySQL 6543, JS 122, build, upgrade applied/rolled back/replayed. E2E 3/3 on a fresh
 marked clone. Remote CI Tests 49197773395 on 728aea90 fully green (MariaDB, SQLite, JS); Build & Deploy 49197773423 green, DEV
 serves 728aea90. Closed by ChatGPT 2026-12-14.
+
+### ADR-989 — BILL-SEAT-01: per-seat module billing on Billing V1 (2026-12-17)
+
+**Context.** The per-seat price (`pricing_model = per_seat`) was computed as 0 and never billed: `computeAmount` read every non-flat model as free. Decisions Q1–Q13 (`docs/bmad/product-completion/BILL-SEAT-01/DECISIONS.md`) and the 2026-12-17 rulings (D1, I1–I4, C1, C2) fix the target behaviour. ADR-964.1 still applies: Billing V1 only, no V2, no BillableEvent.
+
+**Decision.**
+- **Metric registry.**
+  - A generic registry, `App\Core\Billing\Metrics\BusinessMetricRegistry`, holds business metrics declared by their owning module. Each metric carries a key, definition, source, tenant scope and reference date, and its `count(Company, day)` returns a `MetricCount`.
+  - An unregistered metric, a counter that throws, or a count returned for another company gives **undetermined**, never 0.
+  - `employees` is owned by Workforce (`EmployeesMetric`):
+    - it uses an explicit `company_id` and the exact `EmploymentSituation` rule: active, absent, or departing until the effective end; an arriving person is not counted;
+    - it excludes effective independents and contractors;
+    - a "to confirm" status counts only on an employment contract (I2);
+    - accounts and memberships are never read.
+- **Three-state price.**
+  - `ModulePrice` is priced, legitimate zero, or undetermined.
+  - `computeAmount`, activation, the consent terms, the signup offer, Platform company creation, the plan change and its preview, and the pricing configuration all **refuse** an undetermined price: 422 `pricing_undetermined`, or the contracted amount is kept, plus a Platform alert. None of them falls back to 0.
+  - A company that does not exist yet counts 0 by construction, so it gets a determined zero (D1).
+- **Seat contract.**
+  - An additive migration adds a snapshot to `company_addon_subscriptions`: model, metric, included, unit price, billed quantity, and the period of that mark. There is no backfill, and historical rows are never rewritten (Q12; read-only audit `billing:seat-audit`).
+  - Activation records the contract even at a zero supplement. It invoices seats × the prorated unit price, with a readable proof that holds aggregates only.
+  - The mark moves only once the activation is settled. The invoice and the mark are written in one transaction.
+  - The signup estimate shows the per-seat terms, and they are part of its fingerprint (P13).
+- **Recount and renewal.**
+  - `billing:seat-recount` (daily, 01:30) runs under the spend lock and a row lock. It bills only seats above the period's high-water mark, prorated to the period end, and is idempotent.
+  - The recount never touches the period's last day (dates compared, not times) and never bills during a trial. A contract in grace is not recounted.
+  - When the paid period starts later than the mark, the mark is re-anchored and keeps its quantity. An unanchored contract raises the `seat_unanchored` alert.
+  - The renewal recounts, bills seats above the included units, and restarts the mark. A decrease waits for the renewal; there is no credit or refund (Q8).
+  - The contractual tariff is kept on reactivation while the right subsists, during grace and during a suspension for non-payment (I3).
+- **Coupons.**
+  - `CouponScope` applies include/exclude with `applicable_addon_keys` at every coupon site.
+  - The "no mode" coupon keeps its historical behaviour (whole invoice); its label now says so (C1).
+- **Q11 access.**
+  - During a **billing** suspension, only the personal read-only surface defined by `DepartureAccess` stays reachable (`BillingSuspensionPersonalAccess`). That covers modules cut by that suspension only, never a write, and never a Platform suspension (I4, C2).
+  - Suspended features are not reactivated.
+
+**Open product point.** The grace gap: seats added to a contract cancelled in grace are not billed while it stays cancelled (IMPLEMENTATION-PLAN §8.1).
+
+**Proof.** Branch `fix/bill-seat-01`:
+- acceptance tests `BillSeat01AcceptanceTest` (25), `BillSeat01Round2Test` and `BillSeat01Round3Test`, written red before their fixes;
+- the review mutations are killed;
+- SQLite full suite and invariants are green.
+
+MySQL/E2E recipe 4/4 with a recount/renew concurrency probe and a read-only audit (IMPLEMENTATION-PLAN §8.2); Release Guardian GO on a172ce60 (CI 49973474355 green: sqlite + MariaDB + JS).

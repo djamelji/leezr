@@ -54,7 +54,8 @@ class EnsureCompanyAccess
         // (evaluated once : the access check is not repeated on every gated request)
         $allowed = CompanyAccess::can($user, $company, $ability, $context);
         if (! $allowed && $ability === 'use-module' && $key
-            && \App\Core\Modules\ModuleHistoryAccess::allows($request, $company, $key)) {
+            && (\App\Core\Modules\ModuleHistoryAccess::allows($request, $company, $key)
+                || \App\Company\Security\BillingSuspensionPersonalAccess::moduleOpen($company, $request, $key))) { // BILL-SEAT-01 (Q11)
             return $next($request);
         }
 

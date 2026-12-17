@@ -320,7 +320,7 @@
     "monthlyOnly": "Mensuel uniquement",
     "yearlyOnly": "Annuel uniquement",
     "addonMode": "Mode add-ons",
-    "addonModeNone": "Aucun",
+    "addonModeNone": "Abonnement et tous les modules",
     "addonModeInclude": "Inclure",
     "addonModeExclude": "Exclure",
     "firstPurchaseOnly": "Premier achat uniquement",
@@ -1550,7 +1550,7 @@
       "applicablePlans": "Plans applicables",
       "allPlans": "Tous les plans",
       "addonMode": "Périmètre de la remise",
-      "addonModeNone": "Abonnement uniquement",
+      "addonModeNone": "Abonnement et tous les modules",
       "addonModeInclude": "Abonnement + modules sélectionnés",
       "addonModeExclude": "Tout sauf certains modules",
       "applicableAddons": "Modules concernés",
@@ -6532,7 +6532,8 @@
     },
     "companyOptional": "Informations complémentaires (facultatif) — TVA, code APE, téléphone… | Informations complémentaires (facultatif) — {n} renseignée | Informations complémentaires (facultatif) — {n} renseignées",
     "addonNoChargeToday": "Sans supplément aujourd'hui",
-    "addonNoChargeTodayAnnounced": "Sans supplément aujourd'hui — tarif annoncé, pas encore appliqué : gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois",
+    "seatTerms": "{module} : sans supplément jusqu'à {n} salariés, puis {price} par salarié et par mois — conditions acceptées avec ce récapitulatif",
+    "addonNoChargeTodayAnnounced": "Sans supplément aujourd'hui — gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois",
     "needs": {
       "title": "De quoi avez-vous besoin ?",
       "subtitle": "Deux questions, et Leezr vous recommande une offre. Vous gardez la main sur chaque choix ci-dessous.",
@@ -6706,7 +6707,7 @@
       "optionsTitle": "Options",
       "optionsSubtitle": "Prix avec l'offre {plan}. À ajouter à l'inscription ou plus tard, depuis votre espace.",
       "requires": "Nécessite : {modules}",
-      "announcedRate": "Tarif annoncé, pas encore appliqué : gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois."
+      "announcedRate": "Gratuit jusqu'à {n} salariés, puis {price} par salarié et par mois."
     },
     "forLogistics": "Pour la livraison et la logistique",
     "seo": {
@@ -9679,6 +9680,7 @@
     "tasks": {
       "expireTrials": "Expiration automatique des essais gratuits",
       "renew": "Renouvellement automatique des abonnements",
+      "seatRecount": "Recomptage quotidien des salariés facturés par collaborateur",
       "processDunning": "Relance automatique des paiements échoués",
       "reconcile": "Réconciliation hebdomadaire des paiements",
       "recoverWebhooks": "Récupération des webhooks manqués",
@@ -20968,7 +20970,7 @@
       "option_ended": "Option résiliée : droit coupé",
       "not_available": "Non commercialisé pour elle",
       "granted_free": "Fonctionnalité accordée (prix nul pour son offre)",
-      "unbilled_model": "En service — tarif par salarié, jamais facturé aujourd'hui",
+      "unbilled_model": "En service — tarif par salarié, sans contrat tarifaire : non facturé",
       "not_on_sale": "Pas en vente (en préparation)"
     },
     "alert": {

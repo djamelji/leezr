@@ -155,8 +155,8 @@ class InvoiceIssuer
 
         $couponService = app(CouponService::class);
 
-        // Only count positive lines (plan + addons), ignore existing discounts
-        $currentSubtotal = (int) $invoice->lines()->where('amount', '>', 0)->sum('amount');
+        // Only count positive lines (plan + addons) in the coupon's scope (BILL-SEAT-01, Q13), ignore existing discounts
+        $currentSubtotal = CouponScope::eligibleSubtotal($coupon, $invoice->lines()->where('amount', '>', 0)->get());
         $discount = $couponService->calculateDiscount($coupon, $currentSubtotal);
 
         if ($discount <= 0) {
