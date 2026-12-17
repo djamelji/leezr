@@ -2685,7 +2685,7 @@
     "failedToReactivate": "Échec de la réactivation de l'entreprise.",
     "noCompanies": "Aucune entreprise trouvée.",
     "noSearchResults": "Aucune entreprise ne correspond à vos critères de recherche.",
-    "searchPlaceholder": "Rechercher par nom ou slug…",
+    "searchPlaceholder": "Nom ou slug…",
     "filterByStatus": "Statut",
     "filterByPlan": "Abonnement",
     "allStatuses": "Tous les statuts",

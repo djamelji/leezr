@@ -2685,7 +2685,7 @@
     "failedToReactivate": "Failed to reactivate company.",
     "noCompanies": "No companies found.",
     "noSearchResults": "No companies match your search criteria.",
-    "searchPlaceholder": "Search by name or slug…",
+    "searchPlaceholder": "Name or slug…",
     "filterByStatus": "Status",
     "filterByPlan": "Plan",
     "allStatuses": "All statuses",

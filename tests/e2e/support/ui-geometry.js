@@ -79,7 +79,7 @@ export function geometryAudit() {
 
   const overlap = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
 
-  const out = { spills: [], overlaps: [], truncated: [], clipped: [], placeholders: [], rows: [], icons: [], fonts: [] }
+  const out = { spills: [], overlaps: [], truncated: [], clipped: [], placeholders: [], rows: [], icons: [], fonts: [], scrolls: [] }
 
   // 1. a control's label stays inside the control ; its content does not overflow it
   const CONTROLS = '.v-btn, .v-chip, .v-tab, .app-seg__btn, .v-list-item, .v-field, .v-label, th, .v-selection-control, .v-badge__badge'
@@ -253,6 +253,14 @@ export function geometryAudit() {
     const sizes = new Set(l.items.map(i => (i.ctrl ? firstTextSize(i.f) : getComputedStyle(i.f.querySelector('input, .v-select__selection-text, .v-field__input') || i.f).fontSize)).filter(Boolean))
     if (l.items.length > 1 && sizes.size > 1)
       out.fonts.push({ group: `fields ${name(l.row)}`, sizes: [...sizes] })
+  }
+
+  // 9. from 1280 a data table fits its card : no horizontal scrollbar on a desktop (a phone keeps the table's scroll)
+  if (window.innerWidth >= 1280) {
+    for (const w of document.querySelectorAll('.v-table__wrapper')) {
+      if (shown(w) && w.scrollWidth > w.clientWidth + 1)
+        out.scrolls.push({ el: name(w.closest('.v-table') || w), over: w.scrollWidth - w.clientWidth })
+    }
   }
 
   return out
