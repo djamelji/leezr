@@ -235,7 +235,7 @@
 }
 
 // the rail's scrollbar thumb takes the focus when the rail scrolls : the nav's ink ring
-.layout-vertical-nav .ps__thumb-y:focus-visible { outline: 2px solid var(--lz-nav-text); outline-offset: 1px; }
+:root .layout-vertical-nav .ps__thumb-y[tabindex]:focus-visible { outline: 2px solid var(--lz-nav-text); outline-offset: 1px; } // beats the generic ring (:root :is(…[tabindex]…))
 
 // current page : tint + its ink (MF-DS rule, maquettes) — the R2.1 identity rule, now with the nav tokens (dark nav :
 // neutral active, maquettes accueil-light / -dark)
