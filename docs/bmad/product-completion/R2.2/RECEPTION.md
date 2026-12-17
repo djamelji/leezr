@@ -145,27 +145,47 @@ contrast, inaccessible control = forbidden ; truncation only if intentional AND 
 | Page-header search hint cut (« Rechercher un docum… », 111 px of room for 258) | inline width 200–320 px on the field | canonical `.lz-search-field` sizing + a short hint (« Document, personne… ») | yes |
 | Requests filters on a phone : « Filtrer par statut / type » cut (63 px) | two selects side by side at 390 | stacked on a phone | yes |
 | Settings hub on a phone : entry titles cut, hints clamped | Vuetify clamps two-line list items | two / three-line list items wrap their title ; a `text-wrap` subtitle is not clamped (`_controls.scss`) | yes |
-| Leave section tabs on a phone : « Justificatifs & dossiers » cut | `AppSectionNavigation` mobile label on one line | two-line label, full label in `title` beyond that | yes |
+| Leave / employee section tabs on a phone : « Justificatifs & dossiers » cut, then (first fix) « Aujourd'h / ui » broken mid-word | `AppSectionNavigation` mobile label on one line | two-line label in whole words (hyphenated in the page language when a word is longer than its tab), full label in `title` beyond that | yes (the mid-word break was introduced by the first R2.2 fix and removed) |
 | Dark Modules board CTA focus ring 2.83 : 1 | R2.1's primary ring on a dark board | lilac ring on dark grounds (`_controls.scss`) | yes (reached by the keyboard walk since R2.2) |
 | Platform « 2 Factures en retard de plus de 7 jours » truncated at 1440 | `text-truncate` on an attention line | wraps (`_DashboardOverview.vue:205`) | no — R2.2 (wider page gutter) |
+| Long / translated toggle labels cut top and bottom (found by the independent counter-check) | `@core` also fixes the toggle GROUP's height (66 / 58 / 50 px) | the group grows with its tallest button (`_controls.scss`) | yes |
+| Home dashboard : KPI descriptions cut mid-line, the compliance gauge cut (176 px of a 332 px widget shown) | fixed-height dashboard rows (`grid-auto-rows`) | read-only dashboards : rows grow to their tallest widget (`DashboardGrid.vue`, `dashboard-grid--fit`) ; edit mode keeps fixed rows for the drag maths ; a narrow compliance tile lists its breakdown on one column | yes |
+| Card headers on a phone : « D… », « Fil… » | Vuetify's one-line card title and subtitle squeezed by the header action | card titles / subtitles wrap ; under 600 px the action goes under the text (`_controls.scss`) | yes |
+| Planning filter line : search 30 px, toggle 50 px, « Filtres » 38 px ; 13 / 14 / 15 px type | compact fields, Vuexy's framed toggle and a default button side by side | a filter line speaks 38 px and 14 px (`_controls.scss`, rule on lines mixing compact fields with buttons / toggles) | yes |
+| Home « À traiter » titles, compliance captions cut at 1280 / 390 | one-line list titles, `text-truncate` | list titles wrap ; captions wrap | yes |
+| People and Platform companies search hints cut | fixed field widths | `.lz-search-field` / a 17.5 rem minimum | yes |
+| Platform widget titles / subtitles and health cells « Intelligence ar… » | `text-truncate` in fixed tiles | intentional ellipsis kept, full text in `title` (allowed : truncation + full text offered) | yes |
+| *Second independent counter-check (17/12) :* | | | |
+| Wrapped titles / toggle labels could break mid-letter | the first R2.2 wrap rules used `overflow-wrap: anywhere` | whole words everywhere (`break-word` + `hyphens: auto`) in `_controls.scss` | no — introduced and fixed within R2.2 |
+| Documents tables 7 – 40 px wider than their card at 1280 (Actions column half shown, a desktop scrollbar) | Vuetify's 16 px cell inset in a 938 px page column | 12 px cell inset between 600 and 1439 px (`_controls.scss`, data tables) | partly — 8 px over on the R2.1 build, 40 px with R2.2's page column (40 px gutters of the maquettes) |
+| Planning week grid 22 px wider than its card at 1280 (« Total » cut) | the grid's own 960 px minimum | 936 px (`_WeekGrid.vue:556`) | no — R2.2's page column (fitted on R2.1) |
+| Read-only home : a KPI beside the gauge stretched with its value floating midway ; KPI context cut to one word on a phone | row-fit (above) stretches tiles ; compact KPIs clamp their context to one line | on read-only dashboards a compact KPI keeps two context lines and its content at the top (`_controls.scss`) | partly — the stretch came with R2.2's row-fit |
+| Employee « Ma journée » : a red error toast over the header on every visit | `MyWork.vue` loaded the incidents panel without its module (403 `/me/work-incidents`) | the panel loads only when `workforce_incidents` is active — the guard ADR-804 already used for leave | yes (functional ; `aad8f1a9`) |
+| Platform health : « Détection de présence » with a bare dot icon | no icon mapped for `presence_detection` | `tabler-user-scan` (`CockpitHealth.vue:15`) | yes |
+| Platform billing : « 3 120,00 / € » broken over two lines | a title-size amount wider than a quarter-width card | the amount stays on one line, sized to its card (`min(1em, 12cqi)`, `_BillingDashboard.vue`) | yes |
+| Platform companies : filters on two misaligned rows at 1440 | a `VSpacer` squeezing the filter group | the group takes the rest of the line ; a select wrapping alone keeps a filter's width (`.lz-filter-field`) | yes |
+| People : the tools button wraps alone to the left of a second line | `VSpacer` before it ; select basis 190 px | tools stay right (`ms-auto`), selects 11 rem : one line at 1440 | yes |
 
 ## Permanent guard (MF-DS / Design Guardian)
 
 `tests/e2e/ui-geometry-guard.spec.js` + `tests/e2e/support/ui-geometry.js` — versioned, part of every release
 reception from now on, like the reference specs. It runs on the main Company screens (home ; Documents : to do,
 company, people, generated ; people ; leave ; planning ; settings) at **1280, 1440 and 390**, **FR and EN**, then with
-every toggle / tab / segmented / chip label stretched to a long, translated-length label (long + dynamic content). It
-asserts, with the element and its text in the failure : no sibling overlap, no label outside its control, no truncation
-without the full text in a title, no clipped placeholder, the fields of one visual line at the same top and height, icons
-on their control's centre line (± 2.5 px), one type size per group. Full-page screenshots of every screen and variant
+every toggle / tab / segmented / chip label stretched to a long, translated-length label (long + dynamic content) ; the
+Platform (overview, companies, billing, settings) and the employee's own space at 1440 and 390. It asserts, with the
+element and its text in the failure : no sibling overlap, no label outside its control, no text cut by a box hiding its
+overflow, no truncation without the full text in a title, no clipped placeholder, the fields / buttons / toggles of one
+visual line at the same top, height and type size, icons on their control's centre line (± 2.5 px), one type size per
+group. Full-page screenshots of every screen and variant
 are written for human inspection (`E2E_OUT/ui-geometry`, default `test-results/ui-geometry`).
 A stand-alone component matrix page is not shippable here (lab pages are `devOnly`, absent from the built product the
 E2E runs against) : the guard stresses the real components in place instead.
 
 | Run | Result |
 |---|---|
-| R2.1 build (= DEV source), Documents page | **fails** : spills (toggle labels), filter line (Du / Au @572 vs @549), placeholder |
-| This branch, 6 runs × 9 screens (54 screen states) | **6 / 6 green**, 0 finding ; screenshots `captures/guard/` (findings JSON alongside) |
+| R2.1 build (= DEV source), home + Documents | **fails** : spills (toggle labels), filter line (Du / Au @572 vs @549), placeholder, clipped home tiles |
+| Rule added after the second counter-check : from 1280 a data table has no horizontal scrollbar (`scrolls`) | verified : flags the Documents table 8 px over on the R2.1 build at 1280 ; 0 on this branch |
+| This branch (`ee8dab94`), 10 runs (Company 6 × 9 screens, Platform 2 × 4, employee 2 × 2) = 66 screen states | **10 / 10 green**, 0 finding ; screenshots `captures/guard/` (findings JSON alongside) |
 
 ## Tooling actually used
 
@@ -175,7 +195,25 @@ E2E runs against) : the guard stresses the real components in place instead.
   Collection Reflow — wrap, never clip », applied as wrap-first rules.
 - Not run, because their tooling does not exist in the repository : the `impeccable` CLI (`scripts/impeccable` absent),
   `unslop` and `taste-skill` (instructions only, no script). No check of theirs is claimed.
-- Independent counter-check : COUNTERCHECK
+- Independent counter-check : two passes by a separate agent that had only the rules and the real rendered screenshots
+  (no access to my conclusions), each run against the current build.
+  - First pass : 10 findings (long toggles cut by `@core`'s group height, card titles « D… », clipped home tiles, the
+    planning filter line, Platform truncations…). All fixed at the source, and the guard was strengthened to catch them
+    (clipped text, untitled truncation, mixed filter lines, Platform and employee runs).
+  - Second pass, on the 10 / 10 green guard : 14 findings. The guard was green, so it was blind to these. Fixed : mid-word breaks,
+    desktop table scrollbars at 1280 (new guard rule `scrolls`), the error toast (a functional bug), the KPI tile stretch
+    and one-word context, the missing health icon, the billing amount break, the companies and people filter rows.
+    Kept, with the reason :
+    - tables on a phone scroll horizontally, a controlled overflow by design;
+    - scrolling tab / chip rows are slide groups with arrows;
+    - « Intelligence ar… » and the KPI descriptions at 1280 are intentional ellipses, with the full text in `title`;
+    - the health grid scrolls inside its resizable widget;
+    - the gauge's « Rôle le plus exposé » wraps over 3 lines in a half-width phone tile (a wrap, not a cut);
+    - the billing sparkline's diagonal is the data (flush, 16 % opacity, by design);
+    - « Dernière activité : dans 2 947 365 s » is the clone's fixture dated in the future, shown without a unit. That is a
+      functional formatting issue outside R2.2's perimeter and is reported in the open points.
+  - What the guard still cannot see, and only a human or agent review of the captures can : a word broken mid-letter, a
+    transient toast, a value that is wrong rather than misplaced.
 
 ## Not verified / open points
 
@@ -188,5 +226,10 @@ E2E runs against) : the guard stresses the real components in place instead.
   not run end to end on this branch.
 - The rail scrollbar thumb (Platform, 900 px height) is focusable (perfect-scrollbar) : ring fixed to the nav ink ; making
   it non-focusable would touch @layouts.
+- Platform companies « Dernière activité » shows a future fixture date as « dans 2 947 365 s » (relative time without a
+  readable unit) : functional, pre-existing, outside R2.2 — to log for the companies list.
+- Not re-run on the final SHA `ee8dab94` : the 61 reference specs (last 61 / 61 on the reception commit, before the
+  MF-DS control fixes) and the R2.2 shell recapture (matrix / configs / states, `native/`, `audit/`, composites date from
+  the 260 / 72 build) ; the guard (10 / 10) and its captures are from `ee8dab94`.
 - Not verified : a real iPhone (safe-area insets checked only in emulation), VoiceOver / TalkBack, Safari and Firefox
   (Chromium only), the multi-company context switch (no clone user has two companies : the menu renders, unexercised).
