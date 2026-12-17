@@ -73,11 +73,11 @@ Colours, from `nav-config-1/2/3.svg` (expressed with palette tokens, so a saved 
 
 | Gate | Result |
 |---|---|
-| `node --test tests/js` | **156 / 156** (incl. 10 new `shell-nav` tests) |
+| `node --test tests/js` | **160 / 160** (incl. 10 new `shell-nav` tests and 4 `relative-time` tests) |
 | PHP `--filter 'Invariant\|Architecture\|Boundary\|R0Recipe\|Theme\|Typography\|R21Foundation\|Mf6'`, final build, ephemeral `APP_KEY` | **179 tests, 0 failure** (173 carry PHPUnit's doc-comment deprecation warning) |
 | Pint | no PHP file changed (repo-wide `pint --test` failures are pre-existing migrations) |
 | ESLint, the touched / new JS-Vue files (per file vs `7c86fc57` : equal or fewer everywhere) | files existing on R2.1 : **757 → 748** ; new files : 4 (spec-style rules, same as the R2.1 recipe) |
-| The 17 reference specs (61 tests), fresh clone `leezr_recipe_two1`, build identity head `2e52f305` (0 uncommitted front files) | **61 / 61** (14.3 min) on the final build ; earlier 61 / 61 (15.8 min) on the reception commit. A first run gave 60/61 : `mf5-roles` timed out on « Thème d'affichage » (the switcher is now in the tools menu) ; its helper opens the menu first, behaviour identical, then 61/61 |
+| The 17 reference specs (61 tests), fresh clone `leezr_recipe_two1`, build identity head `f24a5681` (0 uncommitted front files) | **61 / 61** (15.1 min) on the final build ; 61 / 61 (14.3 min) on `2e52f305` ; earlier 61 / 61 (15.8 min) on the reception commit. A first run gave 60/61 : `mf5-roles` timed out on « Thème d'affichage » (the switcher is now in the tools menu) ; its helper opens the menu first, behaviour identical, then 61/61 |
 | R2.2 recipe (`r22-shell-captures-recipe`), re-run on the final build (`native/`, `audit/`, composites regenerated) : matrix 7/7, roles 1/1 (search, ⌘K, bell, account, Plus sheet : Escape closes, focus back), 7 configs 2/2 each, states 1/1 | **all green**, no page error |
 | Non-reference specs adapted to the shell (same behaviour, new access path) | `e3r-r2` 4/4 · `platform-nav-modular` mobile test green (tests 1, 3, 4 already fail on the R2.1 build) · `ui962-h3-journeys` and `me2-journeys-employee` : navigation helper only, see open points |
 
@@ -99,8 +99,20 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
 | Page at 1440 / reading page at 2560 : x / width | 284 / 1132 · 284 / 2252 (stretched) | **300 / 1100 · 300 / 1600** (capped, start-aligned) |
 | Phone bar (390) | none (drawer) | company 4 tabs + Plus · Platform 4 + Plus · employee 3 tabs ; ≥ 44 px targets, safe-area insets |
 | Type roles off-step | 8 | the 46 px wordmark (the sketch's proportion ; the R2.1 table expects 34) + 12/700 table captions (pre-existing) |
-| Overflow items (all audited screens, final build) | 34 | **8** (16 before the MF-DS control fixes) |
+| Overflow items (all audited screens) | 34 | **6**, all intentional (see below) ; 16 before the MF-DS control fixes, 8 before the KPI label wrap |
 | New overflow items | — | **0** (Platform « 2 Factures en retard de plus de 7 jours », truncated at 1440 by the 40 px gutter, now wraps) |
+
+### The remaining overflow items, one by one
+
+| Screen | Element | Cut | Nature / justification |
+|---|---|---|---|
+| Platform overview 1440, FR light + dark | health cell « Intelligence artificielle » (`span.ch-cell__label`) | 34 px | intentional ellipsis, full label in `title` ; fixed-width cell of the health grid (2 columns in a resizable widget) |
+| same | health cell « Détection de présence » | 39 px | same |
+| Platform overview 1440, EN + AR | health cell « Presence detection » | 19 px | same |
+| Platform overview 1440, EN + AR | KPI « Invoiced this month (excl. tax) » | 25 px | **fixed** : KPI labels now wrap on two lines in every non-micro mode (`AppKpiTile.vue`) — 0 after the fix |
+
+No other overflow : no page scrolls horizontally (0 screen, also at 320 px), and the guard's `scrolls` rule keeps
+desktop tables inside their card.
 
 ## Captures
 
@@ -123,7 +135,7 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
 | Shell 14 % smaller than the SVG drawn at 1440 (× 1.82 instead of × 2.118) ; label column 5 px tighter (x 68 vs 73) | Design-system scale (ChatGPT, 17/12) : R2.1's working surface kept ; « Planning & temps » on one line beside its chevron. |
 | Group chevrons, Platform section captions, badges | Real navigation semantics (groups, Platform sections, counts) the sketch does not draw ; kept, muted. |
 | Top bar keeps the language/theme/shortcuts/help menu (one round action), the bell and the employee clock | No capability may be removed ; the sketch's single round action + avatar is matched by grouping, not by deletion. |
-| Search = R2.1 format (icon + text + ⌘K, no grey field) | Owner directive : the current search bar is kept exactly ; only its position changed. |
+| Search = R2.1 format (icon + text + ⌘K, no grey field) | Owner directive : the current search bar is kept exactly ; only its position changed. Measured at 1440 (home, owner) : R2.1 build trigger 359 × 38 at x 297, final build **359 × 38** at x 851 ; text 277 × 22, 14 px / 400, rgb(105,103,114) on both ; transparent, no border, icon + ⌘K key 32 × 27 on both. The SVG mockup draws a grey field (#EAE9EF) 189 × 23 in its 680 viewBox = **400 × 49 at x 932** once scaled ×2.118 : the gap (no grey field, 41 px narrower, 11 px lower) is the owner's choice, not a defect. |
 | No « Modules » entry with its dot, no separator | « Modules » placement is R2.4 (not moved here) ; menus stay the server's. |
 | Page body : home hero, « Votre journée » band, priorities, side panel, page titles (SVG 49 px) | R2.3 cockpit / home and page headers are out of R2.2 scope ; real data only. |
 | Rail scrolls on Platform at 900 px height (11 entries + 5 captions at a 51 px pitch) | The sketch's pitch is kept ; the rail scrolls (focusable thumb with a visible ring) rather than shrinking the type. |
@@ -156,6 +168,7 @@ contrast, inaccessible control = forbidden ; truncation only if intentional AND 
 | Home « À traiter » titles, compliance captions cut at 1280 / 390 | one-line list titles, `text-truncate` | list titles wrap ; captions wrap | yes |
 | People and Platform companies search hints cut | fixed field widths | `.lz-search-field` / a 17.5 rem minimum | yes |
 | Platform widget titles / subtitles and health cells « Intelligence ar… » | `text-truncate` in fixed tiles | intentional ellipsis kept, full text in `title` (allowed : truncation + full text offered) | yes |
+| Platform companies « Dernière activité : dans 2 947 365 s » (a date 34 days ahead) | a local relative-date helper (also copied in the Platform activity feed) took every future date for « under a minute » and printed seconds | both use the canonical `cockpitFormat.relativeTime` (past and future, seconds → years, interface language) ; `tests/js/relative-time.test.mjs` (large future / past values, units, locale) | yes |
 | *Second independent counter-check (17/12) :* | | | |
 | Wrapped titles / toggle labels could break mid-letter | the first R2.2 wrap rules used `overflow-wrap: anywhere` | whole words everywhere (`break-word` + `hyphens: auto`) in `_controls.scss` | no — introduced and fixed within R2.2 |
 | Documents tables 7 – 40 px wider than their card at 1280 (Actions column half shown, a desktop scrollbar) | Vuetify's 16 px cell inset in a 938 px page column | 12 px cell inset between 600 and 1439 px (`_controls.scss`, data tables) | partly — 8 px over on the R2.1 build, 40 px with R2.2's page column (40 px gutters of the maquettes) |
@@ -186,7 +199,7 @@ E2E runs against) : the guard stresses the real components in place instead.
 |---|---|
 | R2.1 build (= DEV source), home + Documents | **fails** : spills (toggle labels), filter line (Du / Au @572 vs @549), placeholder, clipped home tiles |
 | Rule added after the second counter-check : from 1280 a data table has no horizontal scrollbar (`scrolls`) | verified : flags the Documents table 8 px over on the R2.1 build at 1280 ; 0 on this branch |
-| This branch (`ee8dab94`), 10 runs (Company 6 × 9 screens, Platform 2 × 4, employee 2 × 2) = 66 screen states | **10 / 10 green**, 0 finding ; screenshots `captures/guard/` (findings JSON alongside) |
+| This branch (`f24a5681`), 10 runs (Company 6 × 9 screens, Platform 2 × 4, employee 2 × 2) = 66 screen states | **10 / 10 green**, 0 finding ; screenshots `captures/guard/` (findings JSON alongside) |
 
 ## Tooling actually used
 
@@ -227,7 +240,5 @@ E2E runs against) : the guard stresses the real components in place instead.
   not run end to end on this branch.
 - The rail scrollbar thumb (Platform, 900 px height) is focusable (perfect-scrollbar) : ring fixed to the nav ink ; making
   it non-focusable would touch @layouts.
-- Platform companies « Dernière activité » shows a future fixture date as « dans 2 947 365 s » (relative time without a
-  readable unit) : functional, pre-existing, outside R2.2 — to log for the companies list.
 - Not verified : a real iPhone (safe-area insets checked only in emulation), VoiceOver / TalkBack, Safari and Firefox
   (Chromium only), the multi-company context switch (no clone user has two companies : the menu renders, unexercised).
