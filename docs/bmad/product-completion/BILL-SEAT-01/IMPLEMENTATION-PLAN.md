@@ -452,6 +452,19 @@ Rejeu sur MySQL, sur un clone frais `leezr_recipe_bs1` aux mêmes empreintes, av
 
 Test PHPUnit `test_c2_…`, rouge avant le correctif.
 
+**Reprise d'un recomptage final en échec (`settlePending`, SHA `ef16aab3`).** Clone frais, schéma `75bb6e48…`, société 6, offre Pro, puis clone supprimé.
+
+La migration `2027_01_28_000200` a été descendue puis remontée proprement sur MySQL :
+- les colonnes disparaissent puis reviennent ;
+- 464 migrations restent enregistrées, 302 tables, aucune migration en attente.
+
+Rejeu :
+- T1, le 12 janvier à 10:00 : une place est ajoutée.
+- T2, à 15:00 : la résiliation est enregistrée alors que toute écriture de facture échoue dans ce processus (échec forcé). La résiliation aboutit (`deactivated_at` 2027-01-31). Un marqueur est posé (`due_at` 2027-01-12 15:00, quantité 16, marque 15) et une alerte est active.
+- T3, à 16:00 : une place est ajoutée, en grâce.
+- Le vrai `billing:seat-recount` du 13 janvier facture une seule fois la place de T1, 1 × 126 (du 12 au 31 janvier). L'effectif est de 17 et la marque de 16 : la place de T3 n'est pas facturée. L'alerte est `resolved`.
+- La relance du 14 janvier facture 0.
+
 Suite SQLite complète et tests d'invariants : voir le message de commit.
 
 **Non vérifié ici** : l'appareil réel du propriétaire (iPhone), les largeurs 1280 et 390 et la version anglaise, le prélèvement par un vrai prestataire (règlements faits par le portefeuille, ou facture laissée ouverte), la réactivation pendant la grâce sur MySQL (couverte par le test PHPUnit r6 seulement), la course au passage de minuit entre la lecture du recomptage et le renouvellement.
