@@ -114,7 +114,12 @@ class GenerateTimesheetUseCase
             $ruleMinutes = fn (string $k) => is_numeric($breakRules[$k]['value'] ?? null) ? (int) $breakRules[$k]['value'] : null;
 
             // Effective weekly reference (resolver → contract → 35), used for the weekly OT threshold.
-            $weeklyHours = $ruleHours('weekly_hours_reference') ?? $weeklyHours;
+            // PAY-FIX-B2 — a FULL-TIME contract above the legal reference (39 h for 35 h) schedules its structural hours : the
+            // overtime FINDING starts beyond the contract (the structural tranche is counted and valued by C4, never as a
+            // finding to qualify). Was : the 4 contractual hours of every week reported as overtime.
+            $legalWeekly = $ruleHours('weekly_hours_reference');
+            $contractWeekly = $contract?->weekly_hours !== null ? (float) $contract->weekly_hours : null;
+            $weeklyHours = ($legalWeekly !== null && $contractWeekly !== null && $contractWeekly > $legalWeekly) ? $contractWeekly : ($legalWeekly ?? $weeklyHours);
 
             // Daily overtime threshold: resolver hours → legacy policy → weekly/5.
             $otThresholdHours = $ruleHours('overtime_daily_threshold_hours');
@@ -129,7 +134,7 @@ class GenerateTimesheetUseCase
             $overtimeBasis = [
                 'daily_source' => $otThresholdHours !== null ? 'rule:'.($otRule['source'] ?? 'unknown') : ($legacyDailyThreshold !== null ? 'company_policy' : 'derived_weekly_over_5'),
                 'daily_threshold_minutes' => $dailyThreshold,
-                'weekly_source' => $ruleHours('weekly_hours_reference') !== null ? 'rule' : ($contract?->weekly_hours !== null ? 'contract' : 'default_35'),
+                'weekly_source' => $legalWeekly !== null && $weeklyHours === $legalWeekly ? 'rule' : ($contract?->weekly_hours !== null ? 'contract' : 'default_35'),
                 'qualified' => false,
             ];
 

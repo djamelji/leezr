@@ -182,6 +182,29 @@ final class TimeCountingEngine
         }
         $out['origins']['overtime_scale'] = self::origin('overtime_scale', $scale);
         $out['overtime'] = $this->split($overtime, $scale, fn ($t) => [(int) round(((float) $t['from_hours'] - $threshold) * 60), isset($t['to_hours']) && $t['to_hours'] !== null ? (int) round(((float) $t['to_hours'] - $threshold) * 60) : null]);
+        // PAY-FIX-B2 — a FULL-TIME contract above the threshold (e.g. 39 h for 35 h) : the hours between the threshold and the
+        // contractual duration are STRUCTURAL overtime. They stay overtime (same scale, same rate) but the contract already
+        // schedules them : they are marked so that the payroll does not pay their hours a second time on top of a monthly
+        // salary computed on the contractual duration (only their premium is then due).
+        $structural = ! $partTime && $contractual > $thresholdMin ? max(0, min($worked, $contractual) - $thresholdMin) : 0;
+        $out['structural_minutes'] = $structural;
+        if ($structural > 0) {
+            $left = $structural;
+            $marked = [];
+            foreach ($out['overtime']['tranches'] as $t) {
+                if ($left > 0) {
+                    $take = min($left, $t['minutes']);
+                    $marked[] = ['minutes' => $take, 'structural' => true] + $t;
+                    if ($t['minutes'] > $take) {
+                        $marked[] = ['minutes' => $t['minutes'] - $take, 'from' => $t['from'] + $take] + $t;
+                    }
+                    $left -= $take;
+                } else {
+                    $marked[] = $t;
+                }
+            }
+            $out['overtime']['tranches'] = $marked;
+        }
         if ($overtime > 0 && $out['overtime']['status'] !== 'computed') {
             $out['status'] = 'unverifiable';
             $out['reasons'][] = 'overtime_scale_'.$scale['status'];

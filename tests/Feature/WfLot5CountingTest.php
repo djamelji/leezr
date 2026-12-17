@@ -153,6 +153,31 @@ class WfLot5CountingTest extends TestCase
         $this->assertSame(0, (int) $l->gross_breakdown['overtime_25_cents'], 'the coded 25 / 50 % ventilation is never used once switched');
     }
 
+    /** PAY-FIX-B2 — a 39 h full-time contract : 35 → 39 h are STRUCTURAL overtime, paid once (premium only on top of a monthly salary) */
+    public function test_structural_hours_of_a_39h_contract_are_not_paid_twice(): void
+    {
+        $this->testMarket();
+        $e = $this->employee('Trenteneuf', 'horaire', 39, 'monthly', [[0, null]], 'hours');
+        $this->week($e, [468, 468, 468, 468, 468, 60]); // 39 h + 1 h beyond the contract
+        $r = app(\App\Modules\Workforce\Counting\TimeCountingEngine::class)->forPeriod($e, '2026-05-04', '2026-05-10');
+        $w = $r['weeks'][0];
+        $this->assertSame([300, 240], [$w['overtime_minutes'], $w['structural_minutes']], '5 h beyond 35 h, of which 4 h scheduled by the contract');
+        $this->assertSame([[240, true], [60, false]], array_map(fn ($t) => [$t['minutes'], ! empty($t['structural'])], $w['overtime']['tranches']));
+
+        TimesheetPeriod::withoutGlobalScopes()->where('employee_id', $e->id)->update(['total_worked_minutes' => 2400]);
+        \Carbon\Carbon::setTestNow('2026-04-20 10:00:00');
+        $switch = app(\App\Modules\Workforce\Counting\CountingSwitch::class);
+        $switch->simulate($this->company->id, '2026-05-04', '2026-05-10');
+        $switch->switchTo($this->company->id, 'c4', '2026-05-01', 'Bascule après simulation validée par la RH');
+        \Carbon\Carbon::setTestNow();
+        $run = PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'period_start' => '2026-05-01', 'period_end' => '2026-05-31', 'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']);
+        app(ComputePayrollUseCase::class)->execute($run, $this->user->id);
+        $g = PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $e->id)->first()->gross_breakdown;
+        $rate = (int) $g['hourly_rate_cents'];
+        // 4 h structural : premium only (the monthly salary on 39 h pays the hours) ; 1 h beyond the contract : hour + premium
+        $this->assertSame((int) round(4 * $rate * 0.25 + 1 * $rate * 1.25), (int) $g['overtime_cents']);
+    }
+
     /** ADR-924 — night minutes without a validated premium rate : said on the line, never valued ; no rate assumed on the plan */
     public function test_night_minutes_without_validated_rate_are_signalled_and_no_overtime_rate_is_assumed(): void
     {

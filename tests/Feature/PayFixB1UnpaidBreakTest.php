@@ -112,4 +112,16 @@ class PayFixB1UnpaidBreakTest extends TestCase
         $this->assertSame(['minutes' => 150, 'break_minutes' => 30], array_intersect_key($alloc['2026-11-04'], ['minutes' => 1, 'break_minutes' => 1]));
         $this->assertSame(['minutes' => 270, 'break_minutes' => 30], array_intersect_key($alloc['2026-11-05'], ['minutes' => 1, 'break_minutes' => 1]));
     }
+    /** PAY-FIX-B2 — on a 39 h contract the 4 contractual hours of the week are not an overtime finding */
+    public function test_a_39h_contract_week_has_no_overtime_finding(): void
+    {
+        EmploymentContract::withoutGlobalScopes()->where('employee_id', $this->employee->id)->update(['weekly_hours' => 39]);
+        foreach (['02', '03', '04', '05', '06'] as $d) { // 07:00 → 15:33 UTC, 45' lunch = 468' (7 h 48)
+            $this->entryWithBreak($this->employee, "2026-11-{$d}", '07:00', '15:33', '11:00', '11:45');
+        }
+        $period = app(GenerateTimesheetUseCase::class)->execute($this->company->id, $this->employee->id, '2026-11-02', '2026-11-08');
+
+        $this->assertSame(5 * 468, (int) $period->fresh()->total_worked_minutes);
+        $this->assertSame(0, (int) $period->fresh()->total_overtime_minutes, '39 h worked on a 39 h contract');
+    }
 }

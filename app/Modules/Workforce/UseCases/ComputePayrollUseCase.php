@@ -433,7 +433,11 @@ class ComputePayrollUseCase
                 }
 
                 if ($c4) { // C4 : each RATED tranche valued at its validated rate ; an unrated minute is never valued
-                    $overtimeCents = (int) round(array_sum(array_map(fn ($t) => $t['rate_bps'] === null ? 0 : $t['minutes'] / 60 * $hourlyRateCents * (1 + $t['rate_bps'] / 10000), $c4Tranches)));
+                    // PAY-FIX-B2 — a monthly salary computed on the contractual duration already pays the hours of the
+                    // STRUCTURAL tranche (e.g. 35 → 39 h) : only their premium is added. Was : the hours paid twice.
+                    $structuralPaidInBase = $compensationType === 'monthly';
+                    $overtimeCents = (int) round(array_sum(array_map(fn ($t) => $t['rate_bps'] === null ? 0
+                        : $t['minutes'] / 60 * $hourlyRateCents * ((! empty($t['structural']) && $structuralPaidInBase ? 0 : 1) + $t['rate_bps'] / 10000), $c4Tranches)));
                     [$overtime25Cents, $overtime50Cents, $overtimeDailyCents, $weeklyHs25Hours, $weeklyHs50Hours, $dailyOvertimeHours] = [0, 0, 0, 0.0, 0.0, 0.0];
                     $overtimeHours = array_sum(array_map(fn ($t) => $t['rate_bps'] === null ? 0 : $t['minutes'], $c4Tranches)) / 60;
                 }
