@@ -6191,7 +6191,8 @@
       "access_to_confirm": "Accès à confirmer",
       "finishSetup": "Terminer la mise en service",
       "contract_deadlines": "Échéances de contrat",
-      "documents_requirements": "Pièces exigées à définir"
+      "documents_requirements": "Pièces exigées à définir",
+      "planning_gaps_tomorrow": "Planning de demain"
     },
     "situation": {
       "activeEmployees": "Collaborateurs actifs",
@@ -6212,7 +6213,81 @@
     "customizeDone": "Terminer",
     "overviewEmpty": "Aucun indicateur à afficher pour le moment.",
     "overviewEmptyEditable": "Aucun indicateur affiché. Utilisez « Personnaliser » pour en ajouter.",
-    "meTitle": "Moi"
+    "meTitle": "Moi",
+    "cockpit": {
+      "greeting": "Bonjour, {name}.",
+      "sentence": "Voici ce qui se passe dans votre entreprise aujourd'hui.",
+      "actions": "Actions rapides",
+      "live": "En direct",
+      "updatedAt": "Actualisé à {at}",
+      "offline": "Hors ligne",
+      "day": {
+        "title": "Votre journée",
+        "unavailable": "Indisponible",
+        "active": {
+          "label": "En activité",
+          "sub": "sur {n} salarié | sur {n} salariés"
+        },
+        "shipments": {
+          "label": "Tournées",
+          "sub": "{n} en cours"
+        },
+        "todo": {
+          "label": "À traiter",
+          "sub": "dont {n} urgente | dont {n} urgentes",
+          "none": "Rien d'urgent"
+        },
+        "coverage": {
+          "label": "Couverture planning",
+          "sub": "{n} poste à pourvoir | {n} postes à pourvoir",
+          "full": "Tous les postes pourvus",
+          "none": "Aucun besoin déclaré"
+        }
+      },
+      "priorities": {
+        "title": "Vos priorités",
+        "treat": "Traiter",
+        "treatLabel": "Traiter : {label}",
+        "more": "Tout afficher ({n})",
+        "less": "Réduire",
+        "clear": "Rien à traiter pour le moment.",
+        "error": "Vos priorités n'ont pas pu être chargées.",
+        "retry": "Réessayer",
+        "partial": "Certaines informations sont momentanément indisponibles.",
+        "names2": "{a} et {b}",
+        "namesMore": "{a}, {b} et {n} autre | {a}, {b} et {n} autres",
+        "toReview": "Demandes à examiner",
+        "detail": {
+          "arrival": "{subject} · arrivée le {date}",
+          "contract_end": "{subject} · fin de contrat le {date}",
+          "probation_end": "{subject} · fin de période d'essai le {date}",
+          "time": "{subject} · {time}",
+          "subject": "{subject}"
+        }
+      },
+      "offer": {
+        "eyebrow": "Leezr vous accompagne",
+        "title": "Votre équipe grandit.",
+        "text": "{current} collaborateurs sur {limit} inclus.",
+        "progress": "Places utilisées : {current} sur {limit}"
+      },
+      "activity": {
+        "title": "Activité de l'entreprise",
+        "today": "Aujourd'hui",
+        "empty": "Aucun poste planifié aujourd'hui.",
+        "error": "L'activité du jour n'a pas pu être chargée.",
+        "departures": "Premiers départs",
+        "departuresSub": "{n} tournée | {n} tournées",
+        "start": "Prises de poste",
+        "startSub": "{present} sur {expected} prévue | {present} sur {expected} prévues",
+        "late": "{n} retard | {n} retards",
+        "handover": "Relève",
+        "handoverSub": "{n} prise de poste | {n} prises de poste",
+        "end": "Retours",
+        "endSub": "{n} fin de poste | {n} fins de poste",
+        "now": "Maintenant"
+      }
+    }
   },
   "companyDashboard": {
     "title": "Tableau de bord",

@@ -6191,7 +6191,8 @@
       "access_to_confirm": "Access to confirm",
       "finishSetup": "Finish the setup",
       "contract_deadlines": "Contract deadlines",
-      "documents_requirements": "Required documents to set"
+      "documents_requirements": "Required documents to set",
+      "planning_gaps_tomorrow": "Tomorrow's planning"
     },
     "situation": {
       "activeEmployees": "Active employees",
@@ -6212,7 +6213,81 @@
     "customizeDone": "Done",
     "overviewEmpty": "No indicator to display for now.",
     "overviewEmptyEditable": "No indicator displayed. Use “Customize” to add some.",
-    "meTitle": "Me"
+    "meTitle": "Me",
+    "cockpit": {
+      "greeting": "Hello, {name}.",
+      "sentence": "Here is what is happening in your company today.",
+      "actions": "Quick actions",
+      "live": "Live",
+      "updatedAt": "Updated at {at}",
+      "offline": "Offline",
+      "day": {
+        "title": "Your day",
+        "unavailable": "Unavailable",
+        "active": {
+          "label": "At work",
+          "sub": "of {n} employee | of {n} employees"
+        },
+        "shipments": {
+          "label": "Rounds",
+          "sub": "{n} under way"
+        },
+        "todo": {
+          "label": "To handle",
+          "sub": "{n} urgent | {n} urgent",
+          "none": "Nothing urgent"
+        },
+        "coverage": {
+          "label": "Planning coverage",
+          "sub": "{n} shift to fill | {n} shifts to fill",
+          "full": "Every shift is filled",
+          "none": "No staffing need declared"
+        }
+      },
+      "priorities": {
+        "title": "Your priorities",
+        "treat": "Handle",
+        "treatLabel": "Handle: {label}",
+        "more": "Show all ({n})",
+        "less": "Show less",
+        "clear": "Nothing to handle right now.",
+        "error": "Your priorities could not be loaded.",
+        "retry": "Retry",
+        "partial": "Some information is temporarily unavailable.",
+        "names2": "{a} and {b}",
+        "namesMore": "{a}, {b} and {n} other | {a}, {b} and {n} others",
+        "toReview": "Requests to review",
+        "detail": {
+          "arrival": "{subject} · starts on {date}",
+          "contract_end": "{subject} · contract ends on {date}",
+          "probation_end": "{subject} · probation ends on {date}",
+          "time": "{subject} · {time}",
+          "subject": "{subject}"
+        }
+      },
+      "offer": {
+        "eyebrow": "Leezr is with you",
+        "title": "Your team is growing.",
+        "text": "{current} of {limit} included team members.",
+        "progress": "Seats used: {current} of {limit}"
+      },
+      "activity": {
+        "title": "Company activity",
+        "today": "Today",
+        "empty": "No shift planned today.",
+        "error": "Today's activity could not be loaded.",
+        "departures": "First departures",
+        "departuresSub": "{n} round | {n} rounds",
+        "start": "Shift starts",
+        "startSub": "{present} of {expected} expected | {present} of {expected} expected",
+        "late": "{n} late | {n} late",
+        "handover": "Handover",
+        "handoverSub": "{n} shift start | {n} shift starts",
+        "end": "End of shifts",
+        "endSub": "{n} shift ends | {n} shifts end",
+        "now": "Now"
+      }
+    }
   },
   "companyDashboard": {
     "title": "Dashboard",

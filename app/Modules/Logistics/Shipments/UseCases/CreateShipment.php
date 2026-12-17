@@ -25,6 +25,7 @@ class CreateShipment
         ]);
 
         $shipment->load('createdBy:id,name');
+        ChangeShipmentStatus::announce($company->id, $shipment, 'shipment.created'); // R2.3 (G3)
 
         return $shipment;
     }

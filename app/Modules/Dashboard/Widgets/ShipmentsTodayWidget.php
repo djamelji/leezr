@@ -79,14 +79,22 @@ class ShipmentsTodayWidget implements WidgetManifest
 
     public function resolve(array $context): array
     {
-        $count = Shipment::where('company_id', $context['company_id'])
-            ->scheduledToday((int) $context['company_id']) // ADR-956 : the company's day
-            ->count();
+        $companyId = (int) $context['company_id'];
+        $today = Shipment::where('company_id', $companyId)
+            ->scheduledToday($companyId) // ADR-956 : the company's day
+            ->get(['scheduled_at', 'status']);
+        // R2.3 (G7) — the day's departures by hour of the company's wall clock (cancelled ones are not departures), for
+        // the company home's day timeline ; the count is unchanged.
+        $zone = \App\Core\Workforce\ShiftTime::companyZone($companyId);
+        $departures = $today->where('status', '!=', Shipment::STATUS_CANCELED)
+            ->groupBy(fn ($s) => $s->scheduled_at->copy()->setTimezone($zone)->format('H:00'))
+            ->map(fn ($g, $at) => ['at' => $at, 'count' => $g->count(), 'delivered' => $g->where('status', Shipment::STATUS_DELIVERED)->count()])
+            ->sortKeys()->values()->all();
 
         return [
             'key' => $this->key(),
             'scope' => 'company',
-            'data' => ['count' => $count],
+            'data' => ['count' => $today->count(), 'departures' => $departures],
         ];
     }
 

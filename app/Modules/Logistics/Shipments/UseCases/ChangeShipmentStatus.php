@@ -50,6 +50,7 @@ class ChangeShipmentStatus
                 'actorId' => $assignedToUserId, 'actorType' => 'user',
                 'metadata' => ['from' => Shipment::STATUS_DELIVERED, 'to' => Shipment::STATUS_IN_TRANSIT, 'delivered_marked_at' => $deliveredAt],
             ]);
+            self::announce($company->id, $shipment, 'shipment.status_changed', ['from' => Shipment::STATUS_DELIVERED, 'to' => Shipment::STATUS_IN_TRANSIT]);
             Log::info('shipment.status.delivered_undone', ['shipment_id' => $shipment->id, 'company_id' => $company->id, 'user_id' => $assignedToUserId]);
 
             return $shipment;
@@ -78,6 +79,7 @@ class ChangeShipmentStatus
             'metadata' => ['from' => $oldStatus, 'to' => $newStatus, 'assigned_scope' => $assignedToUserId !== null],
         ]);
 
+        self::announce($company->id, $shipment, 'shipment.status_changed', ['from' => $oldStatus, 'to' => $newStatus]);
         Log::info('shipment.status.changed', [
             'shipment_id' => $shipment->id,
             'company_id' => $company->id,
@@ -86,5 +88,14 @@ class ChangeShipmentStatus
         ]);
 
         return $shipment;
+    }
+
+    /**
+     * R2.3 (G3) — the shipments' figures refresh live where they are read (company home « Tournées », shipments list) :
+     * an event in the outbox, inside the business transaction, for the holders of `shipments.view` (counts only).
+     */
+    public static function announce(int $companyId, Shipment $shipment, string $type, array $payload = []): void
+    {
+        \App\Core\Live\LiveEvents::record($companyId, $type, 'shipment', $shipment->id, null, ['permission' => 'shipments.view'], $payload + ['status' => $shipment->status]);
     }
 }

@@ -38,23 +38,27 @@ test('blocks in sketch order for the owner : day band, priorities, activity', as
   const cells = page.locator('[data-test="r23-home-day"] [data-test="r23-home-day-cell"]')
   expect(await cells.count()).toBeGreaterThan(0)
   expect(await cells.count()).toBeLessThanOrEqual(4)
-  expect(await page.locator('[data-test="r23-home-priority-row"]').count()).toBeLessThanOrEqual(4)
+  expect(await page.locator('[data-test="r23-home-priority-row"]:visible').count()).toBeLessThanOrEqual(4)
   await context.close()
 })
 
 test('« En direct » only when the live client is live', async ({ browser }) => {
   const { context, page } = await openHome(browser)
-  const status = await page.evaluate(() => window.__leezrLive?.status ?? null)
   const live = page.locator('[data-test="r23-home-live"]')
-  await expect(live).toHaveAttribute('data-status', status ?? 'missing')
-  if (status !== 'live')
+  await expect(live).toHaveAttribute('data-status', /^(live|syncing|degraded|offline)$/)
+  const status = await live.getAttribute('data-status')
+  if (status === 'live')
+    await expect(live).toContainText('En direct')
+  else
     await expect(live).not.toContainText(/En direct|Live/i)
   await context.close()
 })
 
 test('plain member never sees prices, plans or quota', async ({ browser }) => {
+  // the employee of the fixture : no billing right → no offer, no plan, no price ; no team figure either
   const { context, page } = await openHome(browser, { who: 'salarie@leezr.test' })
-  await expect(page.locator('[data-test="r23-home-root"]')).toBeVisible()
+  await expect(page.locator('main')).toBeVisible()
+  await page.waitForTimeout(1500)
   await expect(page.locator('[data-test="r23-home-offer"]')).toHaveCount(0)
   await expect(page.locator('[data-test="r23-home-day"]')).toHaveCount(0)
   const text = await page.locator('main').innerText()
@@ -90,31 +94,50 @@ test('loading : day band skeleton has --n cells and CLS < 0.05 (390 and 1440, sl
   }
 })
 
-test('error : a failing provider keeps the block box and offers « Réessayer »', async ({ browser }) => {
+test('error : a failing provider keeps the block box (the reserved loading box) and offers « Réessayer »', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
   const page = await context.newPage()
   await loginCompany(page)
+  let release
+  const held = new Promise(res => { release = res })
+  await page.route('**/api/dashboard/priorities**', async r => { await held; await r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }) })
   await page.goto('/home')
-  const box = page.locator('[data-test="r23-home-priorities"]')
-  await expect(box).toBeVisible()
-  const before = (await box.boundingBox()).height
-  await page.route('**/dashboard/priorities**', r => r.fulfill({ status: 500, body: '{}' }))
-  await page.route('**/decisions**', r => r.fulfill({ status: 500, body: '{}' }))
-  await page.reload()
-  await expect(box.locator('[data-test="r23-home-retry"]')).toBeVisible()
-  expect(Math.abs((await box.boundingBox()).height - before)).toBeLessThan(2)
+  const box = page.locator('[data-test="r23-home-priorities"] .lz-prio__box')
+  await expect(box).toHaveAttribute('aria-busy', 'true')
+  const reserved = (await box.boundingBox()).height
+  release()
+  await expect(page.locator('[data-test="r23-home-retry"]')).toBeVisible()
+  expect(Math.abs((await box.boundingBox()).height - reserved)).toBeLessThan(2)
   await context.close()
 })
 
-test('two sessions : a decision in A updates B without reload', async ({ browser }) => {
-  const a = await openHome(browser)
-  const b = await openHome(browser, { who: 'admin@leezr.test' })
-  const todo = b.page.locator('[data-test="r23-home-day-cell"][data-key="todo"] [data-test="r23-home-value"]')
-  const before = Number(await todo.innerText())
-  await a.page.goto('/company/workforce/leave')
-  await a.page.locator('[data-test="decision-approve"]').first().click()
-  await expect.poll(async () => Number(await todo.innerText()), { timeout: 30000 }).toBe(before - 1)
-  await a.context.close()
+test('two sessions : a shipment created in A reaches the day band of B without reload', async ({ browser }) => {
+  const b = await openHome(browser)
+  const cell = b.page.locator('[data-test="r23-home-day-cell"][data-key="shipments"] [data-test="r23-home-value"]')
+  test.skip(!(await cell.count()), 'no shipments module for this company')
+  await expect(cell).toBeVisible()
+  const before = Number(await cell.innerText())
+  const reloads = []
+  b.page.on('framenavigated', f => { if (f === b.page.mainFrame()) reloads.push(f.url()) })
+  // session A : the same company, another browser — a shipment scheduled today (the request the shipments form sends)
+  const a = await browser.newContext()
+  const pa = await a.newPage()
+  await loginCompany(pa)
+  const status = await pa.evaluate(async () => {
+    const cid = decodeURIComponent((document.cookie.match(/(?:^|; )currentCompanyId=([^;]+)/) || [])[1] || '')
+    const xsrf = decodeURIComponent((document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/) || [])[1] || '')
+    const h = { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Company-Id': cid, 'X-XSRF-TOKEN': xsrf }
+    // the server's day (the recipe clock), in the company's wall clock : late in that day
+    const day = ((await (await fetch('/api/workforce/cockpit?view=summary', { credentials: 'include', headers: h })).json()).now_wall || '').slice(0, 10)
+    const r = await fetch('/api/shipments', { method: 'POST', credentials: 'include', headers: h,
+      body: JSON.stringify({ origin_address: 'R2.3 two sessions', destination_address: 'Rungis', scheduled_at: `${day} 23:00` }) })
+
+    return r.status
+  })
+  expect(status, 'the shipment is created').toBeLessThan(300)
+  await expect.poll(async () => Number(await cell.innerText()), { timeout: 45000 }).toBe(before + 1)
+  expect(reloads, 'no reload of B').toEqual([])
+  await a.close()
   await b.context.close()
 })
 

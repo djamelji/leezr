@@ -34,10 +34,16 @@ const watch = page => {
   page.on('pageerror', e => bad.push({ at, js: String(e.message).slice(0, 160) }))
   return { bad, calls, mark: v => { at = v } }
 }
+// R2.3 LEEZR ONE — « Vos priorités » shows its first rows, the rest behind « Tout afficher » (still in the page)
+const expandPriorities = async page => {
+  const more = page.locator('[data-test="r23-home-priorities-more"]')
+  if (await more.count() && (await more.getAttribute('aria-expanded')) !== 'true') await more.click()
+}
 const home = async page => {
   await page.evaluate(async () => { const r = document.querySelector('#app').__vue_app__.config.globalProperties.$router; await r.push('/dashboard').catch(() => {}) })
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
   await page.waitForTimeout(900)
+  await expandPriorities(page)
 }
 // Compte les clics réels et les pages traversées d'un parcours.
 const meter = async page => {
@@ -69,7 +75,8 @@ for (const p of PROFILES) {
       result.priorities = served.priorities.map(x => `${x.key}=${x.count}`)
       result.actions = nav.actions.filter(a => a.home && a.to).map(a => a.key)
       expect(served.unavailable).toEqual([])
-      await expect(page.locator('[data-test="home-priorities"]')).toBeVisible()
+      await expect(page.locator('[data-test="r23-home-priorities"]')).toBeVisible()
+      await expandPriorities(page)
       // Ce qui est affiché = ce qui est servi ; rien d'autre.
       await expect(page.locator('[data-test^="home-priority-"]')).toHaveCount(served.priorities.length)
       await expect(page.locator('[data-test^="home-action-"]')).toHaveCount(result.actions.length)
@@ -118,7 +125,7 @@ test('UX1 parcours exécutés depuis l\'accueil (propriétaire, registre d\'exé
     await loginCompany(page, 'owner@leezr.test')
     run.useCompany(await page.evaluate(() => decodeURIComponent((document.cookie.match(/currentCompanyId=([^;]+)/) || [])[1] || '')))
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('[data-test="home-priorities"]', { timeout: 20000 })
+    await page.waitForSelector('[data-test="r23-home-priorities"]', { timeout: 20000 })
     await page.waitForTimeout(2000)
 
     // 1. Consulter les priorités : visibles à l'ouverture, sans clic.
@@ -217,7 +224,7 @@ test('UX1 entreprise sans Workforce : ni priorité ni appel Workforce', async ({
   const net = watch(page)
   try {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('[data-test="home-priorities"]', { timeout: 20000 })
+    await page.waitForSelector('[data-test="r23-home-priorities"]', { timeout: 20000 })
     await page.waitForTimeout(2500)
     const served = (await apiRequest(page, { path: '/api/dashboard/priorities' })).json
     const keys = served.priorities.map(x => x.key)

@@ -38,6 +38,7 @@ final class HrCockpitReadModel
         $wall = fn ($dt) => $dt?->format('Y-m-d\TH:i:s');
         $today = Carbon::now($tz)->toDateString();
         $all = WorkforceAccess::hasViewAll($request, 'employee');
+        $summary = $request->query('view') === 'summary';
         $visible = $all ? null : WorkforceAccess::visibleEmployeeIds($request, 'employee');
 
         // ADR-892 — optional filters, always INSIDE the reader's perimeter: a team (service) and a site (the people
@@ -70,11 +71,13 @@ final class HrCockpitReadModel
         $leaves = $scope(LeaveRequest::query()->where('company_id', $companyId)->whereIn('status', [LeaveRequest::STATUS_APPROVED, LeaveRequest::STATUS_CONSUMED])
             ->whereDate('date_from', '<=', $today)->whereDate('date_to', '>=', $today))->with('leaveType:id,name,code')->get();
 
-        $replaced = Shift::query()->where('company_id', $companyId)->whereNotNull('replaces_shift_id')->where('status', '!=', 'cancelled')->pluck('replaces_shift_id')->all();
         // P1-4 — a REPLACED shift stays in the reading : its holder is still expected and his absence still has to be
         // qualified (ADR-905, same as the presence engine and Temps & pointages) ; the line says it was replaced.
         $shifts = $scope(Shift::query()->where('company_id', $companyId)->where('status', Shift::STATUS_PUBLISHED)->whereDate('date', $today))
             ->orderBy('start_at')->get(['id', 'employee_id', 'start_at', 'end_at', 'timezone', 'lock_version']);
+        // R2.3 (G2) — only TODAY's shifts can be read as replaced here : bounded to them (was : every replacement ever made)
+        $replaced = $shifts->isEmpty() ? [] : Shift::query()->where('company_id', $companyId)->whereIn('replaces_shift_id', $shifts->pluck('id'))
+            ->where('status', '!=', 'cancelled')->pluck('replaces_shift_id')->all();
         $punchedToday = $scope(TimeEntry::query()->where('company_id', $companyId)->whereDate('date', $today))->pluck('employee_id')->unique()->all();
         // ADR-953.1 (A) — an hours-only leave on THIS day (start on its first day, end on its last day) is a PARTIAL
         // absence : the person is still expected around it, so she is never counted « absent » for the day (she would be
@@ -93,7 +96,7 @@ final class HrCockpitReadModel
             }
         }
         // ADR-904 — the open incident of each person today (the most severe), so the row offers « Traiter »
-        $openIncidents = \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')
+        $openIncidents = ! $summary && \Illuminate\Support\Facades\Schema::hasTable('workforce_presence_incidents')
             ? \App\Modules\Workforce\Presence\PresenceIncident::withoutGlobalScopes()->where('company_id', $companyId)->whereDate('local_date', $today)
                 ->whereIn('status', \App\Modules\Workforce\Presence\PresenceIncident::OPEN)->where('fact_active', true)
                 ->when($visible !== null, fn ($q) => $q->whereIn('employee_id', $visible))->get(['id', 'employee_id', 'type', 'status', 'severity'])
@@ -101,6 +104,25 @@ final class HrCockpitReadModel
             : collect();
         $late = $shifts->filter(fn ($s) => ($shiftState[$s->id]['state'] ?? null) === 'not_arrived');
         $presumed = $shifts->filter(fn ($s) => ($shiftState[$s->id]['state'] ?? null) === 'presumed_absence');
+
+        // R2.3 (Q6, G2) — the company home's « Votre journée » and its day timeline : the SAME reading (perimeter,
+        // presence engine, states), without the lists, filters, deadlines, documents and per-person states it does not show.
+        if ($summary) {
+            return [
+                'view' => 'summary',
+                'at' => $now->toIso8601String(),
+                'scope' => $all ? 'company' : 'team',
+                'headcount' => $employees->count(),
+                'expected' => $shifts->pluck('employee_id')->unique()->count(),
+                'present_count' => $present->count(),
+                'late_count' => $late->count(),
+                'absent_count' => $fullLeaves->count(),
+                'today' => $shifts->map(fn ($s) => ['shift_id' => $s->id, 'start' => $wall($s->start_at), 'end' => $wall($s->end_at),
+                    'state' => self::legacyState($shiftState[$s->id]['state'] ?? null, in_array($s->employee_id, $onLeave, true)), 'replaced' => in_array($s->id, $replaced, true)])->values(),
+                'now_wall' => $wall($wallNow()),
+                'timezone' => $tz,
+            ];
+        }
 
         $flagged = TimeEntryPosition::query()->where('company_id', $companyId)->whereIn('zone_status', ['out_of_zone', 'no_position'])->whereDate('received_at', $today)
             ->get(['time_entry_id', 'zone_status'])->keyBy('time_entry_id');

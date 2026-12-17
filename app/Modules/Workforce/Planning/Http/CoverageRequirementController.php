@@ -37,8 +37,10 @@ class CoverageRequirementController extends Controller
             'to' => 'required|date|after_or_equal:from',
         ]);
 
+        // R2.3 (Q1) — the reader's planning perimeter : a team manager reads the coverage of their own team only
         return response()->json(
-            CoverageReadModel::forRange($request->attributes->get('company_id'), $validated['from'], $validated['to'])
+            CoverageReadModel::forRange((int) $request->attributes->get('company_id'), $validated['from'], $validated['to'],
+                employeeIds: \App\Modules\Workforce\Security\WorkforceAccess::scopeIdsOrNull($request, 'planning'))
         );
     }
 

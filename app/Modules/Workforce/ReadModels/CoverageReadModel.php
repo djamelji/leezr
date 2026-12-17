@@ -35,17 +35,26 @@ class CoverageReadModel
      * C3.1 — `$plannedPresenceShiftIds` : shifts counted as PRESENT whatever their holder's absence — the planned
      * contribution of a replaced holder, used as the reference when a replacement is evaluated for overstaffing.
      */
-    public static function forRange(int $companyId, string $from, string $to, array $extraShifts = [], array $ignoreShiftIds = [], array $plannedPresenceShiftIds = []): array
+    /**
+     * R2.3 (Q1, G4) — `$employeeIds` : the READER's perimeter (null = the whole company). A team reader sees only the
+     * needs of the teams (departments) of the people they may see, covered only by those people — never the company's
+     * figures. A need without a department is company-wide : it is not in a team perimeter.
+     */
+    public static function forRange(int $companyId, string $from, string $to, array $extraShifts = [], array $ignoreShiftIds = [], array $plannedPresenceShiftIds = [], ?array $employeeIds = null): array
     {
         $fromDate = Carbon::parse($from)->startOfDay();
         $toDate = Carbon::parse($to)->startOfDay();
+        $scopeDepartments = $employeeIds === null ? null : Employee::withoutGlobalScopes()->where('company_id', $companyId)
+            ->whereIn('id', $employeeIds ?: [-1])->whereNotNull('department_id')->distinct()->pluck('department_id')->all();
 
         $requirements = CoverageRequirement::withoutGlobalScopes()
             ->where('company_id', $companyId)->enabled()
+            ->when($scopeDepartments !== null, fn ($q) => $q->whereIn('department_id', $scopeDepartments ?: [-1]))
             ->orderBy('priority')->orderBy('start_time')->get();
 
         $shifts = Shift::withoutGlobalScopes()
             ->where('company_id', $companyId)->notCancelled()
+            ->when($employeeIds !== null, fn ($q) => $q->whereIn('employee_id', $employeeIds ?: [-1]))
             ->when($ignoreShiftIds, fn ($q) => $q->whereNotIn('id', $ignoreShiftIds))
             ->whereDate('date', '>=', $fromDate->toDateString())
             ->whereDate('date', '<=', $toDate->toDateString())

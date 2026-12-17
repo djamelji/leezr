@@ -5,16 +5,15 @@ import { useCompanyComplianceStore } from '@/modules/company/dashboard/complianc
 import DashboardGrid from '@/components/dashboard/DashboardGrid.vue'
 import DashboardHostContainer from '@/components/dashboard/DashboardHostContainer.vue'
 import OnboardingWidget from '@/pages/company/dashboard/_OnboardingWidget.vue'
-import QuickActionsBar from '@/pages/company/dashboard/_QuickActionsBar.vue'
-import HomePrioritiesSection from '@/components/dashboard/HomePrioritiesSection.vue'
-import { usePersonalSpaceStore } from '@/modules/company/me/personal-space.store'
-import { useDecisionsStore } from '@/core/stores/decisions'
 import { useCan } from '@/composables/useCan'
 import { useWorkforceClockStore } from '@/core/stores/workforce-clock'
-import WorkspaceHero from '@/components/home/WorkspaceHero.vue'
-import WorkforceTodayBand from '@/components/home/WorkforceTodayBand.vue'
 import AppEmptyState from '@/components/app/AppEmptyState.vue'
-import { buildSituation, isQuiet, topPriorities, workspaceFocus } from '@/core/surface-engine/workspaceSituation'
+import HomeDayBand from '@/components/home/cockpit/HomeDayBand.vue'
+import HomePriorityList from '@/components/home/cockpit/HomePriorityList.vue'
+import HomeOfferPanel from '@/components/home/cockpit/HomeOfferPanel.vue'
+import HomeActivity from '@/components/home/cockpit/HomeActivity.vue'
+import { useHomeCockpit } from '@/composables/useHomeCockpit'
+import { isQuiet, workspaceFocus } from '@/core/surface-engine/workspaceSituation'
 
 const { t, te } = useI18n()
 const auth = useAuthStore()
@@ -23,18 +22,17 @@ const complianceStore = useCompanyComplianceStore()
 
 const { can, canModule } = useCan()
 
-// ADR-776 (UX1) — the home answers three questions, in this order : what needs me (À traiter),
-// what can I do now (Actions), how is the company doing (Vue d'ensemble). The widget catalogue
-// and the layout tools live behind « Personnaliser » : the default home is usable as is.
-const { actions: homeActions } = useHomeActions()
-const prioritiesRef = ref(null)
+// R2.3 LEEZR ONE (accueil-cockpit.svg) — the home is a cockpit of actionable priorities : a sober header, « Votre
+// journée », « Vos priorités » (+ the offer when real), « Activité de l'entreprise » ; then the start-up card, the
+// person's own block and the complementary widgets BELOW the cockpit (Q3). The everyday actions stay, compact (Q4).
+const { actions: homeActions } = useHomeActions(6)
 const customizing = ref(false)
 const refreshing = ref(false)
 
 const refresh = async () => {
   refreshing.value = true
   try {
-    await Promise.allSettled([prioritiesRef.value?.load(), dashboardStore.resolveWidgets().then(() => dashboardStore.fetchSummary())])
+    await Promise.allSettled([home.load(), dashboardStore.resolveWidgets().then(() => dashboardStore.fetchSummary())])
   }
   finally {
     refreshing.value = false
@@ -70,8 +68,6 @@ const stopCustomizing = async () => {
 // Condition = posséder un enregistrement Employee actif (résolu self-service côté serveur),
 // jamais un rôle codé en dur. Le store clock est déjà alimenté par le widget navbar.
 const clock = useWorkforceClockStore()
-const isEmployee = computed(() => !!clock.employee)
-const showMySpace = computed(() => isEmployee.value) // ADR-769 : `clock.employee` n'existe que si le serveur annonce la capacité
 
 // ADR-914 A (FA-23) — customising is personal (the layout is stored per user) and bounded by the permissioned widget
 // catalogue ; it never depends on the « administrative » flag of the role.
@@ -177,72 +173,61 @@ const acceptSuggestion = suggestion => {
   }
 }
 
-// ── ADR-857 (L3) — V22 workspace : hero situation, priority actions, setup mode ──
-const prio = ref({ state: 'loading', priorities: [], partial: false })
-const onboarding = ref(null) // { done, total, dismissed } — owner only, from the EXISTING checklist
+// ── R2.3 — the cockpit (sources : FRAMING.md §1) ──
+const onboarding = ref(null) // { done, total, dismissed, shown, next } — owner only, from the EXISTING checklist
 const showIndicators = ref(false) // a quiet company may still open its (empty) indicators
 const focus = computed(() => workspaceFocus(dashboardStore.catalog.map(w => w.key)))
-const setup = computed(() => (onboarding.value && onboarding.value.total > 0 && onboarding.value.done < onboarding.value.total ? onboarding.value : null))
 const quiet = computed(() => dashboardStore.summaryReady && isQuiet(dashboardStore.summary))
 
-// ADR-912 (U1) — « À décider » : shown to whoever is served the decision entry (a decision right) or has decisions ;
-// the hero sentence counts THE decisions total (no more sum of heterogeneous figures).
-const decisions = useDecisionsStore()
+// ADR-962.7 — while the owner's start-up card is shown, the one-off setup lives THERE (one list, one count)
+const setupInCard = computed(() => !!onboarding.value?.shown)
+const home = useHomeCockpit({ setupElsewhere: () => setupInCard.value })
+const priorityLabel = key => (te(`home.priorities.${key}`) ? t(`home.priorities.${key}`) : key)
 
-// ADR-962.7 (H2) — the one-off setup decisions become steps of the owner's start-up card (same targets as « À traiter »)
+// ADR-962.7 (H2) — the one-off setup decisions become steps of the owner's start-up card (same targets as the priorities)
 const SETUP_DECISIONS = { absence_policy: 'tabler-beach', access: 'tabler-key' }
 
 const setupSteps = computed(() => [
-  ...Object.entries(SETUP_DECISIONS).filter(([type]) => (decisions.counts?.[type] || 0) > 0).map(([type, icon]) => ({
-    key: `decide-${type}`, title: t(`requests.types.${type}`), count: decisions.counts[type], icon,
+  ...Object.entries(SETUP_DECISIONS).filter(([type]) => (home.decisions.counts?.[type] || 0) > 0).map(([type, icon]) => ({
+    key: `decide-${type}`, title: t(`requests.types.${type}`), count: home.decisions.counts[type], icon,
     to: { name: 'company-workforce-requests', query: { type } },
   })),
-  ...(prio.value.priorities || []).filter(p => p.key === 'documents_requirements').map(p => ({
+  ...(home.prio.items || []).filter(p => p.key === 'documents_requirements').map(p => ({
     key: p.key, title: priorityLabel(p.key), count: p.count, icon: p.icon || 'tabler-file-certificate', to: p.to,
   })),
 ])
 
-// ADR-962.7 — what the start-up card already counts is not counted a second time in the hero sentence
-const setupInCard = computed(() => !!onboarding.value?.shown)
-const setupDecisionCount = computed(() => Object.keys(SETUP_DECISIONS).reduce((n, k) => n + (decisions.counts?.[k] || 0), 0))
+const greeting = computed(() => t('home.cockpit.greeting', { name: userName.value }))
+const sentence = computed(() => t('home.cockpit.sentence')) // the sketch's sentence : the company is already named in the rail and the trail
 
-// ADR-962.8 — the person's own requests (the « Moi » block below) count in the hero sentence
-const mySpaceStore = usePersonalSpaceStore()
-const personalTodo = computed(() => (mySpaceStore.can('signatures') ? (mySpaceStore.counts.signatures_to_sign ?? 0) : 0)
-  + (mySpaceStore.can('documents') ? (mySpaceStore.counts.document_requests ?? 0) : 0))
-const situation = computed(() => buildSituation({
-  personal: personalTodo.value,
-  data: dashboardStore.summary,
-  decisions: decisions.state === 'ready' ? decisions.total - (setupInCard.value ? setupDecisionCount.value : 0) : null,
-  priorities: setupInCard.value ? prio.value.priorities.filter(p => p.key !== 'documents_requirements') : prio.value.priorities,
-  prioritiesState: prio.value.state,
-  prioritiesPartial: prio.value.partial,
-  setup: quiet.value ? setup.value : null,
+// « Votre journée » : one cell per active and permitted source, its state and its figures
+const dayCells = computed(() => home.cells.value.map(({ key }) => {
+  if (key === 'active') {
+    const d = home.cockpit.data
+
+    return { key, state: home.cockpit.state === 'error' ? 'error' : d ? 'ready' : 'loading', value: d?.present_count ?? 0,
+      sub: d ? t('home.cockpit.day.active.sub', { n: d.headcount }, d.headcount) : '', to: { name: 'company-workforce-cockpit' } }
+  }
+  if (key === 'shipments') {
+    const s = home.shipments
+
+    return { key, state: s.state === 'error' ? 'error' : s.today === null ? 'loading' : 'ready', value: s.today ?? 0,
+      sub: s.inTransit !== null ? t('home.cockpit.day.shipments.sub', { n: s.inTransit }) : '', to: { name: 'company-shipments' } }
+  }
+  if (key === 'todo') {
+    const { total, urgent } = home.todo.value
+
+    return { key, state: home.todoState.value, value: total, sub: urgent ? t('home.cockpit.day.todo.sub', { n: urgent }, urgent) : t('home.cockpit.day.todo.none') }
+  }
+  const c = home.coverage.today
+
+  return { key, state: home.coverage.state === 'error' ? 'error' : c ? 'ready' : 'loading', value: c?.pct === null || !c ? '—' : `${c.pct} %`,
+    sub: !c || c.pct === null ? t('home.cockpit.day.coverage.none') : c.gap ? t('home.cockpit.day.coverage.sub', { n: c.gap }, c.gap) : t('home.cockpit.day.coverage.full'),
+    to: { name: 'company-workforce-planning' } }
 }))
 
-const sentences = computed(() => situation.value.parts.map(p => t(p.key, p.params || {}, p.params?.n ?? 1)))
-const heroProgress = computed(() => (situation.value.progress ? { value: situation.value.progress.value, label: t(situation.value.progress.key) } : null))
-const heroLoading = computed(() => prio.value.state === 'loading' || !dashboardStore.summaryReady)
-const priorityLabel = key => (te(`home.priorities.${key}`) ? t(`home.priorities.${key}`) : key)
-
-
-// 1–2 actions : the most urgent priority first (it opens the treatment), then the first everyday action of the role
-const heroActions = computed(() => {
-  // ADR-962.7 — during the start-up, the hero's first action is the card's NEXT step (same list, same order)
-  const next = setupInCard.value ? onboarding.value?.next : null
-
-  const out = next
-    ? [{ key: `setup-${next.key}`, label: next.label, icon: next.icon, to: next.to, test: 'home-setup-next' }]
-    : topPriorities(prio.value.priorities, 1).map(p => ({ key: `prio-${p.key}`, label: priorityLabel(p.key), icon: p.icon || 'tabler-alert-circle', to: p.to }))
-
-  for (const a of homeActions.value) {
-    if (out.length >= 2) break
-    out.push({ key: a.key, label: t(a.label), icon: a.icon, to: a.to, test: `home-action-${a.key}` }) // ADR-775 contract : one home-action-<key> per served action
-  }
-
-  return out
-})
-
+const prioState = computed(() => (home.prio.state === 'error' ? 'error' : home.prio.state === 'ready' && ['ready', 'error'].includes(home.decisions.state) ? 'ready' : 'loading'))
+const showActivity = computed(() => home.cells.value.some(c => c.key === 'active'))
 
 // a company with nothing yet : the onboarding checklist + first operations instead of a wall of zeros
 const showFirstSteps = computed(() => quiet.value && !showIndicators.value && !customizing.value)
@@ -255,51 +240,83 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
 </script>
 
 <template>
-  <div class="lz-ws">
-    <!-- ═══ V22 (ADR-857) : hero + « À surveiller » ; ADR-912 (U1) : « À décider » first when the viewer decides ═══ -->
-    <VRow class="mb-1 lz-ws-top">
-      <VCol
-        cols="12"
-        lg="8"
+  <div
+    class="lz-ws lz-home"
+    data-test="r23-home-root"
+  >
+    <!-- ═══ R2.3 : sober header (no hero, no halo) + the everyday actions, compact (Q4, ADR-775 : one home-action-<key>) ═══ -->
+    <header
+      class="lz-home__header"
+      data-test="r23-home-header"
+    >
+      <h1 class="lz-home__greeting">
+        {{ greeting }}
+      </h1>
+      <p class="lz-home__sentence">
+        {{ sentence }}
+      </p>
+      <nav
+        v-if="homeActions.length"
+        class="lz-home__actions"
+        :aria-label="t('home.cockpit.actions')"
+        data-test="home-actions"
       >
-        <WorkspaceHero
-          :name="userName"
-          :company="companyName"
-          :sentences="sentences"
-          :loading="heroLoading"
-          :live="situation.live"
-          :progress="heroProgress"
-          :actions="heroActions"
-        />
-      </VCol>
-      <VCol
-        cols="12"
-        lg="4"
-      >
-        <HomePrioritiesSection
-          ref="prioritiesRef"
-          :setup-elsewhere="!!onboarding?.shown"
-          @loaded="prio = $event"
-        />
-      </VCol>
-    </VRow>
+        <VBtn
+          v-for="action in homeActions"
+          :key="action.key"
+          :to="action.to"
+          variant="tonal"
+          size="small"
+          :prepend-icon="action.icon"
+          :data-test="`home-action-${action.key}`"
+        >
+          {{ t(action.label) }}
+        </VBtn>
+      </nav>
+    </header>
 
-    <!-- ═══ Onboarding (ADR-383 — the ONE checklist ; self-hides once done or dismissed) ═══ -->
+    <!-- ═══ Votre journée ═══ -->
+    <HomeDayBand
+      v-if="dayCells.length"
+      class="lz-home__block"
+      :cells="dayCells"
+      :live-status="home.liveStatus.value"
+      :updated-at="home.updatedAt.value"
+    />
+
+    <!-- ═══ Vos priorités + Leezr vous accompagne (only a real offer, Q2) ═══ -->
+    <div
+      class="lz-home__block lz-home__pair"
+      :class="{ 'lz-home__pair--offer': !!home.offer.value }"
+    >
+      <HomePriorityList
+        :rows="home.rows.value"
+        :state="prioState"
+        :partial="home.prio.unavailable.length > 0 || home.decisions.partial"
+        :time-zone="home.timeZone.value"
+        @retry="home.load()"
+      />
+      <HomeOfferPanel
+        v-if="home.offer.value"
+        :quota="home.offer.value"
+      />
+    </div>
+
+    <!-- ═══ Activité de l'entreprise ═══ -->
+    <HomeActivity
+      v-if="showActivity"
+      class="lz-home__block"
+      :state="home.cockpit.state === 'error' ? 'error' : home.cockpit.data ? 'ready' : 'loading'"
+      :data="home.cockpit.data"
+      :departures="home.shipments.departures"
+      @retry="home.loadCockpit()"
+    />
+
+    <!-- ═══ Onboarding (ADR-383 — the ONE checklist ; self-hides once done or dismissed) — below the cockpit ═══ -->
     <OnboardingWidget
       :extra-steps="setupSteps"
       @state="onboarding = $event"
     />
-
-    <!-- ═══ Actions rapides (server-filtered, V22 tiles) ═══ -->
-    <QuickActionsBar
-      v-if="!showFirstSteps"
-      tiles
-      :exclude="heroActions.map(a => a.key)"
-      class="mb-6"
-    />
-
-    <!-- ═══ ADR-892 : la journée de l'équipe, en une bande — porte d'entrée de la Vue RH ═══ -->
-    <WorkforceTodayBand v-if="showTeamBand && !showFirstSteps" />
 
     <!-- ═══ MOI (ADR-818) : le gestionnaire aussi salarié retrouve ses propres actions ici ═══ -->
     <slot name="personal" />
@@ -534,14 +551,34 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
 </template>
 
 <style scoped>
+/* R2.3 LEEZR ONE — cockpit rhythm (design-system tokens ; sketch proportions : header, band, priorities | offer, activity) */
+.lz-home__header { margin-block-end: 2rem; }
+.lz-home__greeting { margin: 0; font-size: var(--lz-type-page-size); line-height: var(--lz-type-page-line); font-weight: 600; letter-spacing: -.025em; color: rgb(var(--v-theme-on-surface)); text-wrap: balance; overflow-wrap: anywhere; }
+.lz-home__sentence { margin: .375rem 0 0; font-size: var(--lz-type-component-size); line-height: var(--lz-type-component-line); color: rgb(var(--v-theme-muted)); overflow-wrap: anywhere; }
+.lz-home__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: 1.25rem; }
+.lz-home__actions :deep(.v-btn) { max-inline-size: 100%; }
+.lz-home__block { margin-block-end: 2.5rem; }
+.lz-home__pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.lz-home__pair--offer { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.lz-home__pair--offer :deep(.lz-offer) { margin-block-start: calc(2.25rem + .75rem); } /* aligned on the priorities' box, under its title */
+@media (max-width: 959px) {
+  .lz-home__header { margin-block-end: 1.5rem; }
+  .lz-home__block { margin-block-end: 2rem; }
+  .lz-home__pair--offer { grid-template-columns: minmax(0, 1fr); }
+  .lz-home__pair--offer :deep(.lz-offer) { margin-block-start: 0; }
+}
+@media (max-width: 599px) {
+  /* phone : the actions on two columns, a long label wraps inside its button (never four stacked rows) */
+  .lz-home__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lz-home__actions :deep(.v-btn) { block-size: auto; min-block-size: 36px; padding-block: 6px; justify-content: flex-start; }
+  .lz-home__actions :deep(.v-btn__content) { white-space: normal; text-align: start; line-height: 1.25; }
+}
 /* ADR-857 (L3) — V22 entrance : cards rise in sequence once (transform only : content is never hidden) */
 .lz-ws :deep(.dashboard-tile) { animation: lzr-enter .5s cubic-bezier(.22, 1, .36, 1) both; }
 .lz-ws :deep(.dashboard-tile:nth-child(2)) { animation-delay: 40ms; }
 .lz-ws :deep(.dashboard-tile:nth-child(3)) { animation-delay: 80ms; }
 .lz-ws :deep(.dashboard-tile:nth-child(4)) { animation-delay: 120ms; }
 .lz-ws :deep(.dashboard-tile:nth-child(n+5)) { animation-delay: 160ms; }
-.lz-ws-top :deep(.v-col) { display: flex; flex-direction: column; }
-.lz-ws-top :deep(.v-col > *) { flex: 1 1 auto; }
 .lz-first { border: 1px dashed rgba(var(--v-border-color), .18); }
 @media (prefers-reduced-motion: reduce) {
   .lz-ws :deep(.dashboard-tile) { animation: none; }

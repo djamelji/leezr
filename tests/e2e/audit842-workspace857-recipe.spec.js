@@ -15,7 +15,10 @@ test.use({ locale: 'fr-FR' })
 const PASSWORD = process.env.AUDIT_PASSWORD_FILE ? fs.readFileSync(process.env.AUDIT_PASSWORD_FILE, 'utf8').trim() : ''
 const OUT = process.env.E2E_OUT ? `${process.env.E2E_OUT}/l3` : 'docs/bmad/leezr-5-design/captures/l3' // ADR-894.1 : recipes write under E2E_OUT, the tracked reference captures stay
 const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/recipe-${name}.jpg`, type: 'jpeg', quality: 62, fullPage: true }) }
-const hero = page => page.locator('[data-test="workspace-hero"]')
+const hero = page => page.locator('[data-test="workspace-hero"]') // the employee's own home (PersonalHome) keeps its hero
+// R2.3 LEEZR ONE — the company home has no hero any more : a sober header, « Votre journée », « Vos priorités »
+const header = page => page.locator('[data-test="r23-home-header"]')
+const dayCell = (page, key) => page.locator(`[data-test="r23-home-day-cell"][data-key="${key}"]`)
 
 /** every API answer of the page : a refused or failing request is a defect */
 function watchApi(page) {
@@ -54,11 +57,11 @@ test('Dirigeant Logistique : situation réelle, action prioritaire, disposition 
   const bad = watchApi(page)
 
   await open(page, 'owner@leezr.test')
-  await expect(hero(page)).toBeVisible()
+  await expect(header(page)).toBeVisible()
 
-  // the sentence quotes the server priorities (the owner of company 1 has some) — never a « all is fine » claim
-  await expect(hero(page)).toContainText(/vous attend/)
-  await expect(hero(page)).not.toContainText('Aucune action ne vous attend')
+  // « À traiter » counts the server priorities (the owner of company 1 has some) — never a « all is fine » claim
+  await expect(dayCell(page, 'todo').locator('[data-test="r23-home-value"]')).not.toHaveText('0')
+  await expect(page.locator('[data-test="home-priorities-clear"]')).toHaveCount(0)
 
   // recommended layout : the day's shipment strip leads (Logistics is active), Workforce follows
   await page.locator('[data-test="home-customize"]').click()
@@ -78,15 +81,15 @@ test('Dirigeant Logistique : situation réelle, action prioritaire, disposition 
   // a full first row : an incomplete strip shares the 12 columns
   expect(tiles.filter(t => t.y === 0).reduce((n, t) => n + t.w, 0)).toBe(12)
 
-  // hero actions are never repeated as tiles : each served action exists ONCE on the page (ADR-775 contract)
-  const heroTests = await hero(page).locator('a.v-btn').evaluateAll(els => els.map(e => e.getAttribute('data-test')))
+  // the everyday actions, compact in the header (Q4) : each served action exists ONCE on the page (ADR-775 contract)
+  const actionTests = await header(page).locator('a.v-btn').evaluateAll(els => els.map(e => e.getAttribute('data-test')))
 
-  expect(heroTests.length).toBeGreaterThan(0)
-  for (const k of heroTests.filter(x => x.startsWith('home-action-'))) await expect(page.locator(`[data-test="${k}"]`)).toHaveCount(1)
+  expect(actionTests.length).toBeGreaterThan(0)
+  for (const k of actionTests.filter(x => x.startsWith('home-action-'))) await expect(page.locator(`[data-test="${k}"]`)).toHaveCount(1)
   await shot(page, 'A1-dirigeant')
 
-  // the primary action opens the treatment itself
-  await hero(page).locator('a.v-btn').first().click()
+  // the first priority's « Traiter » opens the treatment itself
+  await page.locator('[data-test="r23-home-priority-row"] a.v-btn').first().click()
   await page.waitForLoadState('networkidle')
   expect(new URL(page.url()).pathname).not.toBe('/dashboard')
   expect(bad).toEqual([])
@@ -102,7 +105,7 @@ test('Chauffeur : accueil terrain, ses livraisons, aucun indicateur de gestion',
   await open(page, 'bob@leezr.test', '/home')
   await expect(hero(page)).toContainText('Bonne tournée')
   await expect(hero(page)).toContainText(/livraisons? vous (est|sont) assignée/)
-  await expect(page.locator('[data-test="home-priorities"]')).toHaveCount(0)
+  await expect(page.locator('[data-test="r23-home-priorities"]')).toHaveCount(0)
   await shot(page, 'B1-chauffeur')
   await hero(page).locator('[data-test="workspace-hero-action-my-deliveries"]').click()
   await expect(page).toHaveURL(/\/company\/my-deliveries/)
@@ -116,8 +119,7 @@ test('Nouvelle société : la checklist existante et les premières opérations,
   const bad = watchApi(page)
 
   await open(page, 'pending@leezr.test')
-  await expect(hero(page)).toContainText('Mise en service')
-  await expect(hero(page)).toContainText('mise en service') // ring label
+  await expect(header(page)).toBeVisible()
   await expect(page.locator('[data-test="home-first-steps"]')).toBeVisible()
   await expect(page.locator('.dashboard-tile')).toHaveCount(0)
   await expect(page.getByText('Bienvenue sur Leezr')).toBeVisible() // the ONE onboarding checklist (ADR-383)
@@ -135,15 +137,16 @@ test('Autre métier, utilisateur limité, paie : rien d’inventé, rien d’int
   const bad = watchApi(page)
 
   await open(page, 'ownerb@leezr.test')
-  await expect(hero(page)).toBeVisible()
-  await expect(hero(page)).not.toContainText(/expédition|livraison/i)
+  await expect(header(page)).toBeVisible()
+  await expect(dayCell(page, 'shipments')).toHaveCount(0)
+  await expect(page.locator('[data-test="r23-home-day"]')).not.toContainText(/expédition|livraison|tournée/i)
   expect((await layout(page)).map(t => t.key).filter(k => k.startsWith('shipments.'))).toEqual([])
   await shot(page, 'D1-autre-metier')
 
   for (const email of ['consultation@leezr.test', 'pay@leezr.test']) {
     await page.context().clearCookies()
     await open(page, email)
-    await expect(hero(page)).toBeVisible()
+    await expect(header(page)).toBeVisible()
     await expect(page.locator('[data-test="home-overview-empty"], .dashboard-tile').first()).toBeVisible()
   }
   await shot(page, 'D2-paie')

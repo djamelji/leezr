@@ -1,7 +1,7 @@
 # R2.3 — Accueil Company (LEEZR ONE) : framing
 
-Branch `leezr-one/r2.3-prep` (from `origin/leezr-one/r2.2`, `4ed66202`). Status: **preparation, no product code**.
-Readiness: **product clarification first** (Q1–Q6 below).
+Branch `leezr-one/r2.3-prep` (from `origin/leezr-one/r2.2`, `4ed66202`). Status: preparation (commit `66047877`), then implementation after the answers of §9.
+Readiness: **ready** — Q1–Q6 answered by ChatGPT on 2026-12-17 (§9), implemented on this branch (§10).
 Sources: `preparation/R2.3-PREPARATION.md` (audit 16/12, design branch), `R2-DECOUPAGE.md` §R2.3, `R2.2/RECEPTION.md`,
 sovereign sketch `reference-sketches/svg-originals/accueil-cockpit.svg` (680 × 410, design branch), `CONTRATS-ACCUEIL.md` (D3).
 Directing rule (architect): **no new business service or home read model**; the home renders the five existing
@@ -87,3 +87,56 @@ Invariant: a module disabled → its cell/rows/segments absent, never a 0 or an 
 - **Q4** `QuickActionsBar` removed from the default view (actions stay in search/spaces): confirm.
 - **Q5 (G5/G6)** Extending `HomePriority` with optional `subject/detail/due_at` and adding a `WorkforcePlanningModule` priority provider: in R2.3 scope, or R2.3 ships without « Planning de demain » and rich subtitles?
 - **Q6 (G2)** Add a `view=summary` variant to `HrCockpitReadModel` (+ date bound on `:73`) in R2.3, or accept the full cockpit payload on the home?
+
+## 9. ChatGPT answers (2026-12-17)
+
+| Q | Answer | Consequence |
+|---|---|---|
+| Q1 | Planning coverage is limited to the scope the user is authorised for : a team manager sees their own team only. | `CoverageReadModel::forRange(…, employeeIds)` ; `GET coverage/summary` passes `WorkforceAccess::scopeIdsOrNull($request, 'planning')` (needs of the reader's teams, covered by the reader's people ; a company-wide need is not in a team perimeter). |
+| Q2 | Offer panel only when the offer is real and the company eligible ; otherwise hidden. | `showOffer` : `billing.manage`, not suspended, a real member limit (only the limited plan has one, so a larger plan exists) and ≥ 80 % of it used. Otherwise not rendered (no reserved hole). |
+| Q3 | Complementary widgets go below the cockpit. | The widget grid (« Vue d'ensemble », Personnaliser, saved layouts untouched) stays, under the cockpit, the start-up card and the person's own block. |
+| Q4 | Quick actions stay, compact and contextual. | The server-filtered home actions (`home: true`, ≤ 6) are small tonal buttons under the header, one `home-action-<key>` each (ADR-775). |
+| Q5 | Enriched priorities are in scope ; planning anomalies must be real only, never invented. | `HomePriority` optional `subject / detail / due_at` (G5) ; `PlanningHomePriorities` lists only the declared needs tomorrow's planning does not fill (G6). |
+| Q6 | A summarised HR cockpit with targeted refresh, not a full reload on every live event. | `GET /workforce/cockpit?view=summary` (G2) ; each home source refreshes on its own events only (`useHomeCockpit`). |
+
+## 10. Gaps closed (minimal, additive)
+
+| Gap | Change | Test |
+|---|---|---|
+| G1 | No browser date : the sketch's sentence has none ; the company's day (coverage) uses `currentCompany.market.timezone`, the timeline the server's `now_wall`. | — |
+| G2 | `HrCockpitReadModel` `view=summary` (counts + `today[]` without names, lists, filters, deadlines, per-person states) ; `replaces_shift_id` bounded to today's shifts (both views). | `R23CompanyHomeContractsTest::test_g2…` |
+| G3 | `shipment.created` / `shipment.status_changed` in the outbox (audience `shipments.view`). | `…test_g3_g7…`, e2e two sessions |
+| G4 | Coverage in the reader's planning perimeter (Q1). | `…test_q1…` |
+| G5 | `HomePriority::enrich` ; `onboarding_incomplete` (nearest arrival) and `contract_deadlines` (nearest deadline) name their first subject. | `…test_g5…` |
+| G6 | `WorkforcePlanningModule` → `PlanningHomePriorities` (`planning_gaps_tomorrow`). | `…test_q5…` |
+| G7 | `shipments.today` widget data adds `departures` by hour of the company's wall clock (count unchanged). | `…test_g3_g7…` |
+
+## 11. Implementation notes
+
+- Front : `core/home/companyHome.js` (pure rules, `tests/js/r23-company-home.test.mjs` 9/9), `composables/useHomeCockpit.js` (sources +
+  targeted live refresh), `components/home/cockpit/` (`HomeDayBand`, `HomePriorityList`, `HomeOfferPanel`, `HomeActivity`),
+  `CompanyHome.vue` (header + cockpit ; `WorkspaceHero`, `WorkforceTodayBand`, `HomePrioritiesSection`, `QuickActionsBar` no longer on
+  the company home ; the employee's own home keeps its hero). i18n `home.cockpit.*`, `home.priorities.planning_gaps_tomorrow` (fr / en).
+- Sizes follow the design-system tokens (R2.2 directive), the sketch gives the proportions : page title 32, KPI 36, sections 20,
+  rows 16 / 13, band and boxes radius 18 / 16. Deltas vs the sketch, by decision : the everyday actions row (Q4) ; no offer
+  panel on a plan without member limit (Q2) ; the decision rows read « Congés 2 » (label + count, the same label as « À décider »).
+- Red-spec corrections after the answers : the « plain member » fixture `salarie@leezr.test` holds management rights (server
+  workspace « dashboard ») — the test keeps « no offer, no price, no day band » ; « En direct » reads the band's own
+  `data-status` (no window hook) ; the two-session check uses a shipment (G3) ; the error box is compared to the reserved loading box.
+- Real vs SVG : `captures/accueil-1440-real-vs-svg.jpg` (real | SVG | 50/50), `accueil-1280-real.jpg`, `accueil-390-real.jpg`,
+  `accueil-1440-full.jpg`.
+
+## 12. Gates (2026-12-17)
+
+| Gate | Result |
+|---|---|
+| `node --test tests/js` | 165 / 165 (R2.3 unit file 9 / 9) |
+| PHPUnit `Invariant\|Architecture\|Boundary` + Coverage, Cockpit, HomePriorit, Shipment, Widget, Dashboard, Planning, Live, R23, Ux1 | 652 run, 1 failure (missing `home.priorities.planning_gaps_tomorrow` label) fixed ; re-run 131 / 131 |
+| ESLint (CI config) on the touched JS / Vue | 0 |
+| Fresh clone `leezr_recipe_r23a` (`reference-env.sh`, same schema / data fingerprints as R2.2), `vite build` of this branch | |
+| `r23-company-home.spec.js` | 20 / 20 (CLS < 0.05 at 390 / 1440, two sessions without reload, geometry 1280 / 1440 / 390 FR / EN + long labels) |
+| The 17 reference specs | **61 / 61** (10.8 min) |
+| `ui-geometry-guard.spec.js` | 10 / 10 |
+| `ux1-home.spec.js` (migrated) | 5 passed, 1 skipped, 3 failed, none on the home : `pay@` / `consultation@` are not seeded by the reference environment (401) ; the owner's journey stops in the person drawer on the role option « Driver » (the fixture's role is « Chauffeur-livreur ») after the home action opened it |
+| `audit842-workspace857-recipe.spec.js` (migrated) | not run : needs the md1 profiles fixture (skipped without `AUDIT_PASSWORD_FILE` by design) |
+Clone dropped, server stopped, generated files restored.
