@@ -8,5 +8,7 @@ return [
     'consecutive' => 'Jours travaillés consécutifs (:run) au-delà de la limite de l\'entreprise (:max).',
     'consecutive_reason' => 'Jours travaillés consécutifs (:run) au-delà de la limite de l\'entreprise (:max) : un motif de dérogation est requis.',
     // CU (ADR-907) — no zone is ever assumed
+    'zone_unknown' => 'Fuseau horaire inconnu : :sent.',
+    'zone_mismatch' => 'Le fuseau du créneau (:sent) n\'est pas celui de son lieu de travail (:expected) : ses horaires seraient décalés.',
     'zone_not_configured' => 'Le fuseau horaire n\'est pas configuré : indiquez le fuseau du lieu de travail ou celui du pays de l\'entreprise.',
 ];

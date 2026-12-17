@@ -47,6 +47,24 @@ class CreateShiftUseCase
                 throw new \DomainException(__('workforce_errors.shift_end_at_must_be_after_start'));
             }
 
+            // PAY-FIX-B10 — a shift is stored in WALL-CLOCK time of its zone. « UTC » is the application's fallback zone, not a
+            // place : sent for a place that is not in UTC it silently shifted every hour of the shift (timesheet, presence).
+            // Refused, with the place's zone ; an unknown zone is refused too. A real other zone (a site abroad) stays allowed.
+            if (! in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+                throw new \DomainException(__('shift_rules.zone_unknown', ['sent' => $timezone]));
+            }
+            if (in_array($timezone, ['UTC', 'Etc/UTC'], true)) {
+                try {
+                    $placeZone = \App\Core\Workforce\ShiftTime::employeeZone($companyId, $employeeId);
+                    $placeZone = $workLocationId ? \App\Core\Workforce\ShiftTime::placeZone($companyId, $workLocationId) : $placeZone;
+                } catch (\DomainException) {
+                    $placeZone = null; // no zone configured anywhere : nothing to compare with (said elsewhere)
+                }
+                if ($placeZone !== null && ! in_array($placeZone, ['UTC', 'Etc/UTC'], true)) {
+                    throw new \DomainException(__('shift_rules.zone_mismatch', ['sent' => $timezone, 'expected' => $placeZone]));
+                }
+            }
+
             // I3: Employee actif
             $employee = Employee::withoutGlobalScopes()
                 ->where('id', $employeeId)
