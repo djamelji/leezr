@@ -284,6 +284,24 @@ included or kept — nothing priced enters). Trivial and safe, hence done rather
 A → Shipments (preview, unpriced) in the defaults : `assignToCompany` keeps both ; also through the HTTP creation.
 Mutation : `$alsoHeld` emptied → fails.
 
+## Round 7 — Guardian re-check of 2b21cce9 : GO, reservation N1 closed
+
+**N1 — a database failure inside an outer transaction is never swallowed.** The `catch (Throwable)` of
+`ProfileGrantedModules::onModuleEnabled` / `tryEnable` (round 6) also swallowed deadlocks / lock timeouts / lost
+connections inside an outer `DB::transaction` (public signup, Platform creation, `SpendIntentFulfiller`) : MySQL had already
+rolled the whole outer transaction back and the caller would go on committing what it writes afterwards (worst case : an
+intent marked fulfilled, the activation and its billing rolled back). Now both catches call `rethrowIfTransactionLost()` :
+when `DB::transactionLevel() > 0` and the error is a `QueryException` or `PDOException` (this covers Laravel's
+`DeadlockException`, concurrency and lost-connection errors, all database exceptions), it is rethrown ; anything else is
+still logged and the acquisition continues.
+**Nit** — after a failure `tryEnable` re-reads `ModuleGate::isActive` : the warning says « switched on, but a follow-up
+listener failed » when the engine had committed, « not switched on » otherwise (and the module is reported as switched on).
+Tests : a simulated deadlock (`QueryException` over a `PDOException` 40001) thrown by the dependent's listener inside an
+outer `DB::transaction` propagates to the caller, which never writes after it (the in-memory test database does not roll
+back on a simulated deadlock, so the rollback itself — MySQL's — is not asserted) ; a non-database failure is still
+swallowed, Workforce still billed, and the accurate warning logged once. Mutations : rethrow removed → fails ; `isActive`
+re-check removed → fails. Only `ProfileGrantedModules.php` and the test changed : reference browser specs not re-run.
+
 ## Not verified
 
 - Round 2b : full PHP suite not rerun after the last catalogue fix (targeted 2475 + gate run instead) ; the 61 reference specs

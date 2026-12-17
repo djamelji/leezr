@@ -89,7 +89,8 @@ final class ProfileGrantedModules
                 self::$depth--;
             }
         } catch (\Throwable $e) {
-            self::warn($event->company, $event->moduleKey, $e);
+            self::rethrowIfTransactionLost($e);
+            self::warn($event->company, $event->moduleKey, $e, false);
 
             return [];
         }
@@ -101,16 +102,33 @@ final class ProfileGrantedModules
         try {
             return (bool) (ModuleActivationEngine::enable($company, $key)['success'] ?? false);
         } catch (\Throwable $e) {
-            self::warn($company, $key, $e);
+            self::rethrowIfTransactionLost($e);
+            // the engine may have committed before a follow-up listener failed : say what really happened
+            $active = ModuleGate::isActive($company, $key);
+            self::warn($company, $key, $e, $active);
 
-            return false;
+            return $active;
         }
     }
 
-    private static function warn(Company $company, string $key, \Throwable $e): void
+    /**
+     * COM-FIX-01 round 7 (N1) — inside an outer transaction (public signup, Platform creation, SpendIntentFulfiller), a
+     * database error (deadlock, lock timeout, lost connection — all QueryException / PDOException ; MySQL has already rolled
+     * the whole outer transaction back) is never swallowed : the caller must fail, not commit what it writes afterwards
+     * (e.g. an intent marked fulfilled while the activation and its billing were rolled back). Anything else : logged.
+     */
+    private static function rethrowIfTransactionLost(\Throwable $e): void
     {
-        \Illuminate\Support\Facades\Log::warning('profile-granted module not switched on', ['company_id' => $company->id,
-            'module_key' => $key, 'error' => $e->getMessage()]);
+        if (\Illuminate\Support\Facades\DB::transactionLevel() > 0
+            && ($e instanceof \Illuminate\Database\QueryException || $e instanceof \PDOException)) {
+            throw $e;
+        }
+    }
+
+    private static function warn(Company $company, string $key, \Throwable $e, bool $active): void
+    {
+        \Illuminate\Support\Facades\Log::warning($active ? 'profile-granted module switched on, but a follow-up listener failed'
+            : 'profile-granted module not switched on', ['company_id' => $company->id, 'module_key' => $key, 'error' => $e->getMessage()]);
     }
 
     /**

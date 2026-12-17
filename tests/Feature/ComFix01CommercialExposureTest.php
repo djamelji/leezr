@@ -685,4 +685,55 @@ class ComFix01CommercialExposureTest extends TestCase
         $this->assertSame([], \App\Core\Modules\ProfileGrantedModules::onModuleEnabled(new \App\Core\Events\ModuleEnabled($c->fresh(), 'workforce')), 'listener path');
         $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
     }
+
+    // ── round 7 (N1) : a database failure inside an outer transaction is never swallowed ──────────────────────────────────
+
+    public function test_a_concurrency_error_of_the_dependent_inside_an_outer_transaction_propagates(): void
+    {
+        $this->profileGrants(['workforce_incidents']);
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => json_encode(['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 29]])]);
+        $c = $this->company->fresh();
+        \Illuminate\Support\Facades\Event::listen(\App\Core\Events\ModuleEnabled::class, function ($e) {
+            if ($e->moduleKey === 'workforce_incidents') { // a deadlock : MySQL has rolled the whole outer transaction back
+                throw new \Illuminate\Database\QueryException('mysql', 'update company_modules', [], new \PDOException('Deadlock found when trying to get lock', 40001));
+            }
+        });
+
+        $thrown = null;
+        try {
+            \Illuminate\Support\Facades\DB::transaction(function () use ($c) { // e.g. SpendIntentFulfiller, signup, Platform creation
+                ModuleActivationEngine::enable($c, 'workforce');
+                \App\Core\Modules\CompanyModuleActivationReason::create(['company_id' => $c->id, 'module_key' => 'core.members',
+                    'reason' => 'written_after', 'source_module_key' => null]); // what the caller writes afterwards
+            });
+        } catch (\PDOException|\Illuminate\Database\QueryException $e) { // Laravel turns it into a DeadlockException inside a transaction
+            $thrown = $e;
+        }
+
+        $this->assertNotNull($thrown, 'propagated to the caller, never swallowed');
+        $this->assertStringContainsString('Deadlock', $thrown->getMessage());
+        // the caller stops : it never goes on to write (and commit) after a rolled-back activation. (The rollback itself is
+        // MySQL's ; the in-memory test database does not roll back on a simulated deadlock, so only the propagation is asserted.)
+        $this->assertSame(0, \App\Core\Modules\CompanyModuleActivationReason::where('company_id', $c->id)->where('reason', 'written_after')->count(), 'nothing written after it');
+    }
+
+    public function test_a_non_database_failure_of_the_dependent_is_still_swallowed_and_logged_accurately(): void
+    {
+        $this->profileGrants(['workforce_incidents']);
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => json_encode(['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 29]])]);
+        $c = $this->company->fresh();
+        \Illuminate\Support\Facades\Event::listen(\App\Core\Events\ModuleEnabled::class, function ($e) {
+            if ($e->moduleKey === 'workforce_incidents') {
+                throw new \RuntimeException('a follow-up listener fails');
+            }
+        });
+        \Illuminate\Support\Facades\Log::spy();
+
+        $this->assertTrue(ModuleActivationEngine::enable($c, 'workforce')['success']);
+        $this->assertSame(1, CompanyAddonSubscription::where('company_id', $c->id)->where('module_key', 'workforce')->count(), 'Workforce billed');
+        // the engine had committed Incidents before its follow-up listener failed : logged as such
+        $this->assertTrue(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->withArgs(fn ($msg, $ctx = []) => $msg === 'profile-granted module switched on, but a follow-up listener failed'
+            && ($ctx['module_key'] ?? null) === 'workforce_incidents')->once();
+    }
 }
