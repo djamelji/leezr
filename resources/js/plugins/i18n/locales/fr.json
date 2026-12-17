@@ -22798,7 +22798,8 @@
         "in_service": "En service",
         "to_configure": "À configurer",
         "unavailable": "Indisponible"
-      }
+      },
+      "optionSeatPrice": "En option · {price} / collab."
     },
     "nav": {
       "to_configure": "Un module à configurer"

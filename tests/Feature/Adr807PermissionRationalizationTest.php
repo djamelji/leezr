@@ -258,7 +258,8 @@ class Adr807PermissionRationalizationTest extends TestCase
         $src = file_get_contents(resource_path('js/pages/company/modules/index.vue'));
         $this->assertStringContainsString('fetchQuote([module.key, ...missing])', $src, 'quote covers inactive requirements');
         $this->assertStringContainsString('paidMissing', $src, 'free module with a paid requirement goes through the quote');
-        $this->assertStringContainsString('module-included-locked-', $src);
+        // R2.4 : the « Mes modules » view lives in its own component
+        $this->assertStringContainsString('module-included-locked-', file_get_contents(resource_path('js/pages/company/modules/_ModulesMine.vue')));
         $this->assertStringContainsString('quote-deactivation', $src);
         foreach (['fr', 'en', 'ar'] as $l) {
             $cm = json_decode(file_get_contents(resource_path("js/plugins/i18n/locales/$l.json")), true)['companyModules'];

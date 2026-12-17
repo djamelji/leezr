@@ -22749,7 +22749,8 @@
         "in_service": "Running",
         "to_configure": "To configure",
         "unavailable": "Unavailable"
-      }
+      },
+      "optionSeatPrice": "Add-on · {price} / employee"
     },
     "nav": {
       "to_configure": "A module to configure"

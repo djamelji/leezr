@@ -163,15 +163,21 @@ const onRow = m => emit('details', m)
     </section>
 
     <!-- C3 — the solutions -->
-    <section class="lz-cat__solutions">
+    <!-- keyed on the load : the answer mounts a fresh block (the recommendation inserted above moves no box that was on screen) -->
+    <section
+      :key="loading ? 'loading' : 'ready'"
+      class="lz-cat__solutions"
+    >
       <div class="lz-cat__head">
         <h2 class="lz-cat__title">
           {{ t('modulesHub.catalogue.solutions') }}
         </h2>
+        <!-- the count keeps its place while loading (no title rewrap, no shift when the answer arrives) -->
         <span
-          v-if="!loading && !failed"
           class="lz-cat__count"
-        >{{ t('modulesHub.catalogue.count', { n: rows.length }, rows.length) }}</span>
+          :style="loading || failed ? { visibility: 'hidden' } : null"
+          :aria-hidden="loading || failed ? 'true' : null"
+        >{{ loading || failed ? t('modulesHub.catalogue.count', { n: 10 }, 10) : t('modulesHub.catalogue.count', { n: rows.length }, rows.length) }}</span>
       </div>
       <div
         class="lz-cat__search"
@@ -432,14 +438,20 @@ const onRow = m => emit('details', m)
           />
           <span class="lz-cat__text">
             <span class="lz-cat__name lz-ellipsis">{{ name(u) }}</span>
-            <span class="lz-cat__benefit">{{ benefit(u) }}</span>
+            <span
+              class="lz-cat__benefit"
+              :title="benefit(u)"
+            >{{ benefit(u) }}</span>
           </span>
           <span class="lz-cat__up-state"><span class="lz-ring" />{{ t('modulesHub.upcoming.state') }}</span>
         </li>
       </ul>
     </section>
 
-    <p class="lz-cat__foot">
+    <p
+      v-if="!loading"
+      class="lz-cat__foot"
+    >
       {{ t('modulesHub.catalogue.footnote') }}
     </p>
   </div>
@@ -500,7 +512,7 @@ const onRow = m => emit('details', m)
 .lz-cat__rows { list-style: none; margin: 0; padding: 0; }
 .lz-cat__row { display: flex; align-items: center; gap: 1rem; min-block-size: 6.25rem; padding-block: 1rem; }
 .lz-cat__row + .lz-cat__row { border-block-start: 1px solid rgba(var(--v-border-color), .1); }
-.lz-cat__row-main { flex: 1 1 auto; min-inline-size: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) 8.5rem 11rem; align-items: center; gap: 1.25rem; cursor: pointer; border-radius: 10px; }
+.lz-cat__row-main { flex: 1 1 auto; min-inline-size: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) 11rem 11rem; align-items: center; gap: 1.25rem; cursor: pointer; border-radius: 10px; }
 .lz-cat__row-main:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 4px; }
 .lz-cat__text { display: flex; flex-direction: column; min-inline-size: 0; }
 .lz-cat__name { font-size: var(--lz-type-component-size); line-height: var(--lz-type-component-line); font-weight: 600; color: rgb(var(--v-theme-on-surface)); }
@@ -513,6 +525,7 @@ const onRow = m => emit('details', m)
 .lz-cat__offer-note { font-size: var(--lz-type-caption-size); color: rgb(var(--v-theme-muted)); overflow-wrap: anywhere; }
 .lz-cat__act { flex: none; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; max-inline-size: 13rem; }
 .lz-cat__btn { max-inline-size: 100%; }
+.lz-cat__btn.v-btn--variant-outlined { border-color: rgba(var(--v-border-color), .22); color: rgb(var(--v-theme-on-surface)); }
 .lz-cat__reason { flex-basis: 100%; text-align: end; font-size: var(--lz-type-caption-size); color: rgb(var(--v-theme-muted)); }
 .lz-cat__chev { color: rgb(var(--v-theme-muted)); }
 .lz-cat__more { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1rem; border-block-start: 1px solid rgba(var(--v-border-color), .1); font-size: var(--lz-type-secondary-size); color: rgb(var(--v-theme-muted)); }

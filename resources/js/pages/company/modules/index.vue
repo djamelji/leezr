@@ -350,17 +350,24 @@ const currentPlaceholderModule = computed(() => {
   return mods[placeholderIdx.value % mods.length]
 })
 
-let phTimer = null
+// R2.4 — realtime by design : `modules.changed` refreshes the list over the live stream ; this visible-tab poll is the
+// fallback when no stream is open (another session's activation still arrives without a reload)
+const MODULES_POLL_MS = 15_000
+let pollTimer = null
+
+const pollModules = () => {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+  moduleStore.fetchModules().catch(() => {})
+}
 
 onMounted(() => {
-  phTimer = setInterval(() => {
-    if (addonModulesSorted.value.length <= 1) return
-    placeholderIdx.value = (placeholderIdx.value + 1) % addonModulesSorted.value.length
-  }, 3000)
+  pollTimer = setInterval(pollModules, MODULES_POLL_MS)
+  document.addEventListener('visibilitychange', pollModules)
 })
 
 onBeforeUnmount(() => {
-  if (phTimer) clearInterval(phTimer)
+  if (pollTimer) clearInterval(pollTimer)
+  document.removeEventListener('visibilitychange', pollModules)
 })
 
 // --- Display state helpers ---
@@ -1381,7 +1388,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
             {{ t('common.cancel') }}
           </VBtn>
           <VBtn
-            v-can="'modules.manage'"
+            v-if="can('modules.manage')"
             color="primary"
             variant="elevated"
             data-test="module-quote-confirm"

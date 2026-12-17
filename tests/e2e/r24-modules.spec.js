@@ -16,6 +16,7 @@ const WIDTHS = [1280, 1440, 390]
 const PRICE_TEXT = /€|£|\$|\bHT\b|par mois|per month|abonnement|subscription/i
 const BILLING = 'r24-billing@leezr.test'
 const MODULES = 'r24-modules@leezr.test'
+const PAID = 'workforce_planning' // a seeded flat price (ModuleProductConfigSeeder)
 
 test.beforeAll(() => {
   recipePhp(String.raw`<?php
@@ -24,6 +25,7 @@ use App\Company\RBAC\CompanyRole;
 use App\Core\Models\Company;
 use App\Core\Models\User;
 use App\Core\System\SeedCredentials;
+use Illuminate\Support\Facades\DB;
 $c = Company::where('slug', 'leezr-logistics')->firstOrFail();
 foreach (['r24-billing@leezr.test' => 'billing.manage', 'r24-modules@leezr.test' => 'modules.manage'] as $email => $perm) {
     $r = CompanyRole::updateOrCreate(['company_id' => $c->id, 'key' => 'r24-'.str_replace('.', '-', $perm)], ['name' => 'R2.4 '.$perm, 'is_system' => false, 'is_administrative' => true]);
@@ -32,14 +34,31 @@ foreach (['r24-billing@leezr.test' => 'billing.manage', 'r24-modules@leezr.test'
     $c->memberships()->updateOrCreate(['user_id' => $u->id], ['role' => 'user', 'company_role_id' => $r->id]);
 }
 App\Core\Modules\PlatformModule::whereIn('key', ['logistics_fleet', 'workforce_discipline'])->update(['show_as_upcoming' => true]);
+// a priced option to show and refuse : Planning (flat, seeded price) is put back to « available » for the run — its rows are
+// snapshotted first and restored by afterAll, so the reference journeys keep their baseline
+$t = ['company_modules', 'company_module_activation_reasons', 'company_addon_subscriptions'];
+$snap = [];
+foreach ($t as $table) {
+    $snap[$table] = DB::table($table)->where('company_id', $c->id)->where('module_key', 'workforce_planning')->get()->map(fn ($r) => (array) $r)->all();
+}
+file_put_contents(storage_path('app/r24-planning-snapshot.json'), json_encode($snap));
 echo "ok\n";
 `)
+  execFileSync('php', ['artisan', 'e2e:reset-module-addon', `--company=${REF.company.logistics}`, `--module=${PAID}`], { cwd: process.cwd(), stdio: 'pipe' })
 })
 
 test.afterAll(() => {
   recipePhp(String.raw`<?php
+use Illuminate\Support\Facades\DB;
 App\Core\Modules\PlatformModule::whereIn('key', ['logistics_fleet', 'workforce_discipline'])->update(['show_as_upcoming' => false]);
-echo "ok\n";
+$c = App\Core\Models\Company::where('slug', 'leezr-logistics')->firstOrFail();
+$snap = json_decode((string) @file_get_contents(storage_path('app/r24-planning-snapshot.json')), true) ?: [];
+foreach ($snap as $table => $rows) {
+    DB::table($table)->where('company_id', $c->id)->where('module_key', 'workforce_planning')->delete();
+    foreach ($rows as $r) DB::table($table)->insert($r);
+}
+@unlink(storage_path('app/r24-planning-snapshot.json'));
+echo "restored\n";
 `)
 })
 
@@ -114,11 +133,10 @@ test('no purchase on a non purchasable row ; « En préparation » has no price 
 })
 
 test('persona modules.manage only : a paid CTA is disabled with its reason, no enable request', async ({ browser }) => {
-  execFileSync('php', ['artisan', 'e2e:reset-module-addon', `--company=${REF.company.logistics}`, '--module=workforce_contract'], { cwd: process.cwd(), stdio: 'pipe' })
   const { context, page } = await openModules(browser, { who: MODULES })
   const enableCalls = []
   page.on('request', r => { if (/\/modules\/[^/]+\/enable/.test(r.url())) enableCalls.push(r.url()) })
-  const paid = page.locator('[data-test="r24-catalogue-row"][data-key="workforce_contract"]')
+  const paid = page.locator(`[data-test="r24-catalogue-row"][data-key="${PAID}"]`)
   await expect(paid.locator('[data-action="activate"]')).toBeDisabled()
   await expect(paid.locator('[data-test="r24-action-reason"]')).toBeVisible()
   expect(enableCalls).toEqual([])
@@ -129,7 +147,7 @@ test('persona billing.manage only : catalogue readable, a quote without commitme
   const { context, page } = await openModules(browser, { who: BILLING })
   await expect(page.locator('[data-test="r24-catalogue-list"]')).toBeVisible()
   await expect(page.locator('[data-action="activate"]:not([disabled])')).toHaveCount(0)
-  const quote = page.locator('[data-test="r24-catalogue-row"][data-key="workforce_contract"] [data-test="r24-action-quote"]')
+  const quote = page.locator(`[data-test="r24-catalogue-row"][data-key="${PAID}"] [data-test="r24-action-quote"]`)
   await expect(quote).toBeVisible()
   await quote.click()
   await expect(page.getByRole('dialog')).toBeVisible()

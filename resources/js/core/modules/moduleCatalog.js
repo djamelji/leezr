@@ -83,7 +83,11 @@ export function primaryAction(m, can) {
 
   const free = m.reactivatable || m.is_included || m.display_state === 'included'
   if (free) return allowed('activate', modules, 'modules_permission_required')
-  if (!m.purchasable) return null
+
+  // an entitled module (`available` : a right already held — historical grant, dev entitlement) is put in service by the
+  // activation engine without a sale ; a module still to BUY needs the server's purchasability (never a preview)
+  const entitled = m.display_state === 'available' && m.commercial_status !== 'preview'
+  if (!entitled && !m.purchasable) return null
   if (!modules) return allowed('activate', false, 'modules_permission_required')
   if (isPaid(m) && !billing) return allowed('activate', false, 'billing_permission_required')
 

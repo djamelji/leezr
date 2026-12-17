@@ -1,6 +1,6 @@
 # R2.4 — Catalogue et Mes modules (LEEZR ONE) : framing
 
-Branch `leezr-one/r2.4-prep` (from `origin/leezr-one/r2.3-prep`, `7148a737`). Status: **preparation**, implementation after the answers of §8.
+Branch `leezr-one/r2.4-prep` (from `origin/leezr-one/r2.3-prep`, `7148a737`). Status: **implemented** (GO ChatGPT 2026-12-17). Rulings Q1–Q7 and the COM-FIX × BILL-SEAT merge interactions are in `DECISIONS.md`, which takes precedence over §8. `feeds[]` = active modules that `require` this one (Q6, computed client-side from `requires`). The column is `show_as_upcoming`.
 Sources: `preparation/R2.4-PREPARATION.md` (audit 16/12 on `dev 7bfd2d2e` + architect decisions D-1…D-6), `R2-DECOUPAGE.md` §R2.4,
 mockups `catalogue-light.html` / `catalogue-dark.html` / `votre-leezr-light.html` / `votre-leezr-dark.html`, sovereign sketches
 `reference-sketches/sketch-4-catalogue-{top,bottom}` + `svg-originals/catalogue-mobile.svg`, measured pairs `nettete/maquette-{catalogue,modules}-*` (design branch).

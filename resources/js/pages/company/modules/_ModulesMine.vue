@@ -39,7 +39,9 @@ const formula = m => {
     const p = priceParts(m)
     const amount = contracted || (p ? formatAmount(p.cents, p.currency, locale.value) : null)
 
-    return { kind: 'option', label: amount ? t('modulesHub.mine.optionPrice', { price: amount }) : t('modulesHub.availability.option') }
+    const perSeat = !contracted && p?.unit === 'seat_month'
+
+    return { kind: 'option', label: amount ? t(perSeat ? 'modulesHub.mine.optionSeatPrice' : 'modulesHub.mine.optionPrice', { price: amount }) : t('modulesHub.availability.option') }
   }
   if (a === 'quote') return { kind: 'quote', label: t('modulesHub.availability.quote') }
 
@@ -286,17 +288,23 @@ const actionLabel = m => {
             :data-label="t('modulesHub.mine.col.feeds')"
           >
             <span
-              v-for="f in feeds(m, modules)"
+              v-for="f in feeds(m, modules).slice(0, 2)"
               :key="f.key"
               class="lz-mine__feed"
               :title="name(f)"
             >{{ name(f) }}</span>
+            <span
+              v-if="feeds(m, modules).length > 2"
+              class="lz-mine__feed"
+              :title="feeds(m, modules).slice(2).map(f => name(f)).join(', ')"
+            >+{{ feeds(m, modules).length - 2 }}</span>
           </div>
           <div class="lz-mine__act">
             <VBtn
               v-if="action(m)"
               size="small"
               variant="outlined"
+              class="lz-mine__btn"
               :disabled="action(m).disabled"
               :loading="busyKey === m.key"
               data-test="r24-primary-action"
@@ -322,6 +330,14 @@ const actionLabel = m => {
                     :title="t('modulesHub.action.details')"
                     :data-test="`module-details-${m.key}`"
                     @click="emit('details', m)"
+                  />
+                  <!-- ADR-807 : a module included by the business activity is not deactivated here -->
+                  <VListItem
+                    v-if="m.display_state === 'included' && m.is_active"
+                    prepend-icon="tabler-lock"
+                    disabled
+                    :title="t('companyModules.includedLockedShort')"
+                    :data-test="`module-included-locked-${m.key}`"
                   />
                   <VListItem
                     v-if="canDeactivate(m)"
@@ -374,7 +390,7 @@ const actionLabel = m => {
 .lz-mine__ok { font-weight: 500; color: rgb(var(--v-theme-success-darken-1)); }
 
 .lz-mine__table { border-radius: 16px; background: rgb(var(--v-theme-surface)); border: 1px solid rgba(var(--v-border-color), .08); min-block-size: calc(6 * 4.75rem + 3rem); }
-.lz-mine__row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.15fr) minmax(0, .8fr) minmax(0, .85fr) minmax(0, 1.2fr) auto; align-items: center; gap: 1rem; min-block-size: 4.75rem; padding: .75rem 1rem; }
+.lz-mine__row { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, .8fr) minmax(0, .85fr) minmax(0, 1.25fr) 9.5rem; align-items: center; gap: 1rem; min-block-size: 4.75rem; padding: .75rem 1rem; }
 .lz-mine__row + .lz-mine__row { border-block-start: 1px solid rgba(var(--v-border-color), .1); }
 .lz-mine__row--head { min-block-size: 3rem; font-size: var(--lz-type-body-size); color: rgb(var(--v-theme-muted)); }
 .lz-mine__module { display: flex; align-items: center; gap: .875rem; min-inline-size: 0; }
@@ -382,7 +398,7 @@ const actionLabel = m => {
 .lz-mine__name { font-size: var(--lz-type-component-size); font-weight: 600; color: rgb(var(--v-theme-on-surface)); }
 .lz-mine__sub { font-size: var(--lz-type-secondary-size); line-height: var(--lz-type-secondary-line); color: rgb(var(--v-theme-muted)); overflow-wrap: anywhere; }
 .lz-mine__cell { display: flex; align-items: center; gap: .5rem; min-inline-size: 0; font-size: var(--lz-type-body-size); color: rgb(var(--v-theme-on-surface)); }
-.lz-mine__chip { display: inline-block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .125rem .625rem; border-radius: 999px; border: 1px solid rgba(var(--v-border-color), .2); font-size: var(--lz-type-secondary-size); font-weight: 500; color: rgb(var(--v-theme-on-surface)); }
+.lz-mine__chip { display: inline-block; max-inline-size: 100%; overflow-wrap: anywhere; padding: .125rem .625rem; border-radius: 12px; border: 1px solid rgba(var(--v-border-color), .2); font-size: var(--lz-type-secondary-size); font-weight: 500; color: rgb(var(--v-theme-on-surface)); }
 .lz-mine__chip--included { border-color: rgb(var(--v-theme-success-darken-1)); color: rgb(var(--v-theme-success-darken-1)); }
 .lz-mine__chip--quote { border-style: dashed; }
 .lz-mine__chip--neutral { margin-inline-end: .25rem; }
@@ -401,13 +417,14 @@ const actionLabel = m => {
 .lz-mine__none { color: rgb(var(--v-theme-muted)); }
 .lz-mine__feeds { flex-wrap: wrap; gap: .375rem; }
 .lz-mine__feed { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .125rem .5rem; border-radius: 999px; background: rgb(var(--v-theme-inset)); font-size: var(--lz-type-caption-size); font-weight: 500; }
+.lz-mine__btn.v-btn--variant-outlined { border-color: rgba(var(--v-border-color), .22); color: rgb(var(--v-theme-on-surface)); }
 .lz-mine__act { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .25rem; }
 .lz-mine__reason { flex-basis: 100%; max-inline-size: 11rem; text-align: end; font-size: var(--lz-type-caption-size); color: rgb(var(--v-theme-muted)); }
 .lz-mine__state { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; min-block-size: calc(6 * 4.75rem); color: rgb(var(--v-theme-muted)); }
 .lz-mine__sk { display: block; grid-column: 1 / -1; inline-size: 40%; block-size: 1rem; border-radius: 6px; background: rgba(var(--v-theme-on-surface), .08); }
 
 @media (max-width: 1279px) {
-  .lz-mine__row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, .9fr) auto; }
+  .lz-mine__row { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, .9fr) 9.5rem; }
   .lz-mine__feeds, .lz-mine__row--head span:nth-child(5) { display: none; }
 }
 @media (max-width: 599px) {
@@ -416,12 +433,13 @@ const actionLabel = m => {
   .lz-mine__card { padding: 1.125rem; }
   .lz-mine__row--head { display: none; }
   .lz-mine__table { min-block-size: 0; }
-  .lz-mine__row { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem .75rem; padding: 1rem; }
+  .lz-mine__row { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 1rem; }
+  .lz-mine__feeds { display: none; }
   .lz-mine__module { grid-column: 1 / -1; }
   .lz-mine__cell { grid-column: 1; }
-  .lz-mine__cell::before { content: attr(data-label); flex: none; inline-size: 5.5rem; font-size: var(--lz-type-caption-size); color: rgb(var(--v-theme-muted)); }
-  .lz-mine__act { grid-column: 2; grid-row: 2 / span 3; align-self: start; }
-  .lz-mine__reason { max-inline-size: 8rem; }
+  .lz-mine__cell::before { content: attr(data-label); flex: none; inline-size: 5.5rem; margin-inline-end: .5rem; font-size: var(--lz-type-caption-size); color: rgb(var(--v-theme-muted)); }
+  .lz-mine__act { grid-column: 1; justify-content: flex-start; padding-inline-start: 6rem; }
+  .lz-mine__reason { max-inline-size: none; text-align: start; }
   .lz-mine__legend { display: none; }
 }
 </style>
