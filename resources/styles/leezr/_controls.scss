@@ -56,3 +56,10 @@
   line-clamp: none;
   overflow: visible;
 }
+
+// ── Keyboard focus on dark grounds ──────────────────────────────────────────
+// The R2.1 ring is the brand primary : on a dark panel or board it falls under 3 : 1 (2.83 : 1 on the Modules board).
+// Dark scopes take the lilac step of the brand (>= 3 : 1 on the dark panel, the ink rail and the boards).
+:root .v-theme--dark :is(a, button, [role="tab"], [role="button"], [role="option"], [tabindex]:not([tabindex="-1"]):not(input, textarea, .v-field__input)):focus-visible {
+  outline-color: color-mix(in srgb, rgb(var(--v-theme-primary)) 45%, #FFFFFF);
+}
