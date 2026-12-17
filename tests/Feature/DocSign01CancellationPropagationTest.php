@@ -468,43 +468,49 @@ class DocSign01CancellationPropagationTest extends TestCase
     private function lockTrace(callable $fn): array
     {
         $conn = \Illuminate\Support\Facades\DB::connection();
+        // MySQL / MariaDB compile FOR UPDATE natively ; only SQLite (which ignores locks) gets a grammar that MARKS the lock
+        // in a trailing SQL comment. Same SQL otherwise : the trace reads both forms.
         $grammar = $conn->getQueryGrammar();
-        $conn->setQueryGrammar(new class($conn) extends \Illuminate\Database\Query\Grammars\SQLiteGrammar
-        {
-            protected function compileLock(\Illuminate\Database\Query\Builder $query, $value)
+        if ($conn->getDriverName() === 'sqlite') {
+            $conn->setQueryGrammar(new class($conn) extends \Illuminate\Database\Query\Grammars\SQLiteGrammar
             {
-                return $value === true ? '/* FOR UPDATE */' : '';
-            }
-        });
+                protected function compileLock(\Illuminate\Database\Query\Builder $query, $value)
+                {
+                    return $value === true ? '/* FOR UPDATE */' : '';
+                }
+            });
+        }
         $trace = [];
         $this->lockedIds = [];
         $on = true;
-        $conn->listen(function ($q) use (&$trace, &$on) {
+        $locking = fn (string $sql) => (bool) preg_match('/(\/\* FOR UPDATE \*\/|\bfor update)\s*$/i', $sql);
+        $from = fn (string $sql, string $table) => (bool) preg_match('/^select\s.*?\sfrom\s+["`]'.$table.'["`]/is', $sql);
+        $writes = fn (string $sql, string $verbs, string $table) => (bool) preg_match('/^('.$verbs.')\s+["`]'.$table.'["`]/i', $sql);
+        $conn->listen(function ($q) use (&$trace, &$on, $locking, $from, $writes) {
             if (! $on) {
                 return;
             }
-            $sql = $q->sql;
+            $sql = trim($q->sql);
             if (str_contains($sql, 'company_event_sequences')) {
                 $trace[] = 'SEQ';
-            } elseif (str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_signature_requests"/is', $sql)) {
+            } elseif ($locking($sql) && $from($sql, 'workforce_signature_requests')) {
                 // which rows this statement locks : the same statement replayed (listener off) — kept for assertNoLateRequestLock
                 $on = false;
                 $ids = array_map(fn ($r) => (int) $r->id, \Illuminate\Support\Facades\DB::select($sql, $q->bindings));
                 $on = true;
                 $trace[] = 'R';
                 $this->lockedIds[] = [count($trace) - 1, $ids];
-            } elseif (str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_employment_contracts"/is', $sql)) {
+            } elseif ($locking($sql) && $from($sql, 'workforce_employment_contracts')) {
                 $trace[] = 'C';
-            } elseif (preg_match('/^update\s+"workforce_employment_contracts"/i', $sql)) {
+            } elseif ($writes($sql, 'update', 'workforce_employment_contracts')) {
                 $trace[] = 'CW'; // an UPDATE takes the contract row lock as well
-            } elseif (str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_employees"/is', $sql)) {
+            } elseif ($locking($sql) && $from($sql, 'workforce_employees')) {
                 $trace[] = 'E';
-            } elseif (preg_match('/^update\s+"workforce_employees"/i', $sql)) {
+            } elseif ($writes($sql, 'update', 'workforce_employees')) {
                 $trace[] = 'EW';
-            } elseif (str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_signature_signers"/is', $sql)) {
+            } elseif ($locking($sql) && $from($sql, 'workforce_signature_signers')) {
                 $trace[] = 'S';
-            } elseif ((str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_contract_amendments"/is', $sql))
-                || preg_match('/^(insert into|update)\s+"workforce_contract_amendments"/i', $sql)) {
+            } elseif (($locking($sql) && $from($sql, 'workforce_contract_amendments')) || $writes($sql, 'insert into|update', 'workforce_contract_amendments')) {
                 $trace[] = 'A';
             }
         });
