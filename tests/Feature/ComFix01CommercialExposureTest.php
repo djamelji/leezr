@@ -644,4 +644,45 @@ class ComFix01CommercialExposureTest extends TestCase
         $this->assertSame(['workforce_incidents'], \App\Core\Modules\ProfileGrantedModules::onModuleEnabled(new \App\Core\Events\ModuleEnabled($c->fresh(), 'workforce')));
         $this->assertSame([], \App\Core\Modules\ProfileGrantedModules::onModuleEnabled(new \App\Core\Events\ModuleEnabled($c->fresh(), 'workforce')), 'idempotent');
     }
+
+    // ── round 6 : the free cascade never cancels the billing of the requirement (F1) ; a requirement ending is not held (F2)
+
+    public function test_a_failing_free_dependent_never_cancels_the_billing_of_the_requirement(): void
+    {
+        $this->profileGrants(['workforce_incidents']);
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => json_encode(['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 29]])]);
+        $c = $this->company->fresh();
+        $billedWhenTheDependentStarted = null;
+        \Illuminate\Support\Facades\Event::listen(\App\Core\Events\ModuleEnabled::class, function ($e) use (&$billedWhenTheDependentStarted, $c) {
+            if ($e->moduleKey === 'workforce_incidents') {
+                $billedWhenTheDependentStarted = CompanyAddonSubscription::where('company_id', $c->id)->where('module_key', 'workforce')->exists();
+                throw new \RuntimeException('a dependent listener fails');
+            }
+        });
+
+        // the paths without an outer transaction (company invoice/deferred enable, Platform enable) call the engine directly
+        $result = ModuleActivationEngine::enable($c, 'workforce');
+
+        $this->assertTrue($result['success'], 'the acquisition completes');
+        $this->assertTrue(ModuleGate::isActive($c->fresh(), 'workforce'));
+        $this->assertSame(1, CompanyAddonSubscription::where('company_id', $c->id)->where('module_key', 'workforce')->whereNull('deactivated_at')->count(), 'Workforce billed');
+        $this->assertTrue($billedWhenTheDependentStarted, 'billing runs BEFORE the free cascade (listener order)');
+        $this->assertSame(0, CompanyAddonSubscription::where('company_id', $c->id)->where('module_key', 'workforce_incidents')->count(), 'the free dependent is never sold');
+    }
+
+    public function test_a_requirement_whose_deactivation_is_scheduled_is_not_held(): void
+    {
+        $this->profileGrants(['workforce_incidents']);
+        $c = $this->company->fresh();
+        $this->holdWorkforce($c);
+        \App\Core\Modules\ModuleLifecycleIntent::create(['company_id' => $c->id, 'module_key' => 'workforce', 'action' => \App\Core\Modules\ModuleLifecycleIntent::DEACTIVATE,
+            'timing' => \App\Core\Modules\ModuleLifecycleIntent::END_OF_PERIOD, 'effective_at' => now()->addDays(10), 'cascade' => false, 'dependents' => [],
+            'status' => \App\Core\Modules\ModuleLifecycleIntent::SCHEDULED]);
+        $this->assertNotNull(\App\Core\Modules\ModuleLifecycle::pending($c, 'workforce'));
+
+        $this->assertSame('requirement_ending', \App\Core\Modules\ModuleDependencyResolver::companyUsageStatus($c->fresh(), 'workforce_incidents'));
+        $this->assertNotContains('workforce_incidents', \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c->fresh()), 'command path');
+        $this->assertSame([], \App\Core\Modules\ProfileGrantedModules::onModuleEnabled(new \App\Core\Events\ModuleEnabled($c->fresh(), 'workforce')), 'listener path');
+        $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
+    }
 }

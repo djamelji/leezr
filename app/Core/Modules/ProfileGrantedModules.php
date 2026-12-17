@@ -64,29 +64,53 @@ final class ProfileGrantedModules
      */
     public static function onModuleEnabled(\App\Core\Events\ModuleEnabled $event): array
     {
-        $dependents = collect(ModuleRegistry::forScope('company'))->keys()->filter(fn ($k) => in_array(ModuleCommercialPolicy::statusFor($k), ModuleDependencyResolver::USABLE_OFF_SALE_STATUSES, true)
-            && in_array($event->moduleKey, ModuleActivationEngine::collectTransitiveRequires($k), true));
-        if (self::$depth >= 8 || $dependents->isEmpty()) {
-            return []; // nothing usable off sale depends on it (the common case : no catalogue scan)
-        }
-        self::$depth++;
+        // COM-FIX-01 round 6 (F1) — never blocks : a failure here (a dependent's own listener, a refusal) is logged and
+        // swallowed, so the acquisition of the requirement (and its billing, registered before this listener) always completes
         try {
-            $done = [];
-            foreach (self::candidates($event->company) as $key) {
-                if (! in_array(ModuleCommercialPolicy::statusFor($key), ModuleDependencyResolver::USABLE_OFF_SALE_STATUSES, true)
-                    || ! in_array($event->moduleKey, ModuleActivationEngine::collectTransitiveRequires($key), true)
-                    || ModuleGate::isActive($event->company, $key)) {
-                    continue;
-                }
-                if (ModuleActivationEngine::enable($event->company, $key)['success'] ?? false) {
-                    $done[] = $key;
-                }
+            $dependents = collect(ModuleRegistry::forScope('company'))->keys()->filter(fn ($k) => in_array(ModuleCommercialPolicy::statusFor($k), ModuleDependencyResolver::USABLE_OFF_SALE_STATUSES, true)
+                && in_array($event->moduleKey, ModuleActivationEngine::collectTransitiveRequires($k), true));
+            if (self::$depth >= 8 || $dependents->isEmpty()) {
+                return []; // nothing usable off sale depends on it (the common case : no catalogue scan)
             }
+            self::$depth++;
+            try {
+                $done = [];
+                foreach (self::candidates($event->company) as $key) {
+                    if (! $dependents->contains($key) || ModuleGate::isActive($event->company, $key)) {
+                        continue;
+                    }
+                    if (self::tryEnable($event->company, $key)) {
+                        $done[] = $key;
+                    }
+                }
 
-            return $done;
-        } finally {
-            self::$depth--;
+                return $done;
+            } finally {
+                self::$depth--;
+            }
+        } catch (\Throwable $e) {
+            self::warn($event->company, $event->moduleKey, $e);
+
+            return [];
         }
+    }
+
+    /** One activation that never throws (a refusal or a failing listener is logged) : true when switched on. */
+    private static function tryEnable(Company $company, string $key): bool
+    {
+        try {
+            return (bool) (ModuleActivationEngine::enable($company, $key)['success'] ?? false);
+        } catch (\Throwable $e) {
+            self::warn($company, $key, $e);
+
+            return false;
+        }
+    }
+
+    private static function warn(Company $company, string $key, \Throwable $e): void
+    {
+        \Illuminate\Support\Facades\Log::warning('profile-granted module not switched on', ['company_id' => $company->id,
+            'module_key' => $key, 'error' => $e->getMessage()]);
     }
 
     /**
@@ -100,7 +124,7 @@ final class ProfileGrantedModules
     {
         $done = [];
         foreach (self::candidates($company) as $key) {
-            if (ModuleActivationEngine::enable($company, $key)['success'] ?? false) {
+            if (self::tryEnable($company, $key)) {
                 $done[] = $key;
             }
         }

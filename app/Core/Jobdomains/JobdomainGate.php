@@ -137,8 +137,18 @@ class JobdomainGate
             // only when the company may use it without a sale (core, included in its plan, or a granted `preview` module
             // without a price) and so may every requirement ; never a priced option the company does not hold, never an
             // off-sale non-preview module, nor its requirements by cascade. Modules already active stay untouched.
-            $defaultModules = array_values(array_filter($defaultModules,
-                fn ($k) => \App\Core\Modules\ModuleDependencyResolver::companyUsageStatus($company, $k) === 'included'));
+            // round 6 (F3) : a default switched on in this same pass counts as held for the defaults over it (Incidents → Discipline)
+            $kept = [];
+            do {
+                $added = false;
+                foreach (array_diff($defaultModules, $kept) as $k) {
+                    if (\App\Core\Modules\ModuleDependencyResolver::companyUsageStatus($company, $k, $kept) === 'included') {
+                        $kept[] = $k;
+                        $added = true;
+                    }
+                }
+            } while ($added);
+            $defaultModules = array_values(array_intersect($defaultModules, $kept));
 
             // Expand with transitive requires so dependencies are auto-activated
             $allRequired = [];

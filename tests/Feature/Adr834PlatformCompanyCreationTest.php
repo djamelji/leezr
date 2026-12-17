@@ -246,6 +246,39 @@ class Adr834PlatformCompanyCreationTest extends TestCase
         $this->assertContains('core.members', $active, 'core still active');
     }
 
+    // COM-FIX-01 round 6 (F3) — on the historical path, a granted unpriced preview default over another one switched on in
+    // the same pass is kept (chained : B requires A requires Shipments)
+    public function test_the_historical_path_keeps_chained_granted_preview_defaults(): void
+    {
+        $ref = new \ReflectionProperty(ModuleRegistry::class, 'cache');
+        $defs = ModuleRegistry::definitions();
+        foreach (['comfix_chain_a' => ['logistics_shipments'], 'comfix_chain_b' => ['logistics_shipments', 'comfix_chain_a']] as $key => $requires) {
+            $defs[$key] = new \App\Core\Modules\ModuleManifest(key: $key, name: $key, description: 'X', surface: 'operations', sortOrder: 999,
+                capabilities: new \App\Core\Modules\Capabilities(navItems: [], routeNames: ['x']), permissions: [], bundles: [], scope: 'company', type: 'addon',
+                requires: $requires, commercialStatus: 'preview');
+        }
+        $ref->setValue(null, $defs);
+        try {
+            foreach (['comfix_chain_a', 'comfix_chain_b'] as $key) {
+                PlatformModule::create(['key' => $key, 'name' => $key, 'is_enabled_globally' => true]);
+            }
+            $jd = \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->first();
+            $jd->update(['default_modules' => array_values(array_unique(array_merge((array) $jd->default_modules, ['comfix_chain_b', 'comfix_chain_a'])))]);
+
+            $res = $this->create($this->payload())->assertCreated();
+            $active = CompanyModule::where('company_id', $res->json('company.id'))->where('is_enabled_for_company', true)->pluck('module_key')->all();
+            $this->assertContains('comfix_chain_a', $active);
+            $this->assertContains('comfix_chain_b', $active, 'chained over A switched on in the same pass');
+
+            // the historical path itself (not only the creation catch-up activateAtCreation)
+            $direct = Company::create(['name' => 'Chain direct', 'slug' => 'chain-direct-'.Str::random(5), 'jobdomain_key' => 'logistique', 'market_key' => 'FR', 'plan_key' => 'pro']);
+            \App\Core\Jobdomains\JobdomainGate::assignToCompany($direct, 'logistique');
+            $this->assertTrue(\App\Core\Modules\ModuleGate::isActive($direct->fresh(), 'comfix_chain_b'), 'kept by the filter in the same pass');
+        } finally {
+            ModuleRegistry::clearCache();
+        }
+    }
+
     // 6 — premium module outside the plan refused, no circumvention ; paid options only during a trial
     public function test_module_outside_plan_is_refused_and_nothing_is_created(): void
     {

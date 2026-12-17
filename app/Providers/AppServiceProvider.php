@@ -215,13 +215,6 @@ class AppServiceProvider extends ServiceProvider
             \App\Modules\Dashboard\Listeners\InjectModuleWidgets::class,
         );
 
-        // COM-FIX-01 (round 5) — a requirement acquired (Workforce, any path) : the preview modules the profile grants over it
-        // switch on at once (Incidents, then Discipline), without the command
-        \Illuminate\Support\Facades\Event::listen(
-            \App\Core\Events\ModuleEnabled::class,
-            fn (\App\Core\Events\ModuleEnabled $e) => \App\Core\Modules\ProfileGrantedModules::onModuleEnabled($e),
-        );
-
         // ADR-224: Addon billing — invoice on enable, credit on disable
         \Illuminate\Support\Facades\Event::listen(
             \App\Core\Events\ModuleEnabled::class,
@@ -265,6 +258,13 @@ class AppServiceProvider extends ServiceProvider
             $m::saved($recordStates);
             $m::deleted($recordStates);
         }
+        // COM-FIX-01 (round 5/6) — a requirement acquired (Workforce, any path) : the preview modules the profile grants over it
+        // switch on at once (Incidents, then Discipline), without the command. Registered LAST among the ModuleEnabled
+        // listeners (after AddonBillingListener) and never throwing : the requirement is always billed first.
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Core\Events\ModuleEnabled::class,
+            fn (\App\Core\Events\ModuleEnabled $e) => \App\Core\Modules\ProfileGrantedModules::onModuleEnabled($e),
+        );
         \App\Core\Models\Company::saved(function (\App\Core\Models\Company $c) {
             if ($c->wasRecentlyCreated || $c->wasChanged(['plan_key', 'jobdomain_key', 'status'])) {
                 \App\Core\Modules\ModuleStateRecorder::recordAfterCommit((int) $c->id);

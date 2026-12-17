@@ -258,6 +258,32 @@ Tracking active ; Shipments (free) and core still active. Mutation : filter remo
 
 **C — `per_seat` at 0** : not fixed (billing, arbitration in progress) ; the round-4 finding stands.
 
+## Round 6 — Tenant Guardian NO-GO on 7ee3109f (free cascade cancelling billing), resolved
+
+**F1 (blocking) — the free cascade could cancel the billing of the requirement.** The listener was registered BEFORE
+`AddonBillingListener` and did not catch : a throwable in the nested activation of Incidents/Discipline (their own
+listeners) stopped the billing of Workforce on the paths without an outer transaction (company invoice/deferred enable,
+Platform enable) — Workforce active, no `CompanyAddonSubscription`, never re-fired. Fixed both ways : (a) the listener is now
+registered LAST among the `ModuleEnabled` listeners in `AppServiceProvider` (after `AddonBillingListener`) ; (b)
+`ProfileGrantedModules::onModuleEnabled` and every activation it (or `activateAtCreation`) makes go through a
+`try/catch (Throwable)` that logs a warning and never rethrows. Regression test reproducing the probe (Workforce flat 29 €,
+a listener throwing on `workforce_incidents`, `ModuleActivationEngine::enable` called directly as on those paths) :
+acquisition succeeds, Workforce active and billed (1 add-on subscription), billing already done when the dependent's
+listeners start, the free dependent never sold. Mutations : listener moved back before billing → fails ; catch removed →
+fails (error).
+
+**F2 — a requirement with a scheduled deactivation is no longer « held ».** `companyUsageStatus` returns
+`requirement_ending` when a requirement has a pending `ModuleLifecycle::pending()` intent with action `deactivate` : the
+command and the listener both skip it (otherwise `executeDeactivation` would fail with `dependents_changed`, Workforce
+staying active unbilled). Test : both paths skip Incidents. Mutation : check removed → fails.
+
+**F3 — chained preview defaults on the historical path : fixed (not only documented).** `JobdomainGate::assignToCompany`
+now filters the defaults to a fixpoint passing the defaults already kept as `$alsoHeld` (they are all switched on in the
+same pass, REASON_DIRECT, so counting them as held is exact ; a module is still kept only if every requirement is held,
+included or kept — nothing priced enters). Trivial and safe, hence done rather than recorded. Test : test add-ons B →
+A → Shipments (preview, unpriced) in the defaults : `assignToCompany` keeps both ; also through the HTTP creation.
+Mutation : `$alsoHeld` emptied → fails.
+
 ## Not verified
 
 - Round 2b : full PHP suite not rerun after the last catalogue fix (targeted 2475 + gate run instead) ; the 61 reference specs

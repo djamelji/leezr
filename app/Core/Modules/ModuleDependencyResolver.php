@@ -140,7 +140,7 @@ final class ModuleDependencyResolver
      * already held ACTIVELY by the company (whatever the source : purchase, trial, plan inclusion) or included in its plan at
      * no charge. A requirement the company switched off → 'requirement_switched_off' (never switched back on) ; a requirement
      * neither held nor included (e.g. a priced Workforce not bought) → 'with_dependency' : nothing is given away nor bought
-     * by cascade. $alsoHeld : modules about to be switched on in the same pass (e.g. Incidents before Discipline).
+     * by cascade. A requirement with a scheduled deactivation → 'requirement_ending'. $alsoHeld : modules about to be switched on in the same pass (e.g. Incidents before Discipline).
      */
     public static function companyUsageStatus(Company $company, string $key, array $alsoHeld = []): string
     {
@@ -152,6 +152,12 @@ final class ModuleDependencyResolver
         foreach (ModuleActivationEngine::collectTransitiveRequires($key) as $dep) {
             if (CompanyModule::where('company_id', $company->id)->where('module_key', $dep)->where('is_enabled_for_company', false)->exists()) {
                 return 'requirement_switched_off';
+            }
+            // round 6 (F2) : a requirement whose deactivation is scheduled is no longer « held » (a dependent switched on now
+            // would make the scheduled deactivation fail with dependents_changed, the requirement staying active)
+            $pending = ModuleLifecycle::pending($company, $dep);
+            if ($pending && $pending->action === ModuleLifecycleIntent::DEACTIVATE) {
+                return 'requirement_ending';
             }
             if (! in_array($dep, $alsoHeld, true) && ! ModuleGate::isActive($company, $dep) && self::baseCommercialStatus($dep, $plan) !== 'included') {
                 return 'with_dependency';
