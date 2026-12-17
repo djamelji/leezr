@@ -43,7 +43,7 @@ class PayslipDraftTemplateSeeder extends Seeder
         ]);
     }
 
-    private static function headerHtml(): string
+    public static function headerHtml(): string
     {
         return <<<'HTML'
 <div style="text-align: center; border-bottom: 2px solid #333; padding-bottom: 8px; margin-bottom: 16px;">
@@ -53,17 +53,17 @@ class PayslipDraftTemplateSeeder extends Seeder
 HTML;
     }
 
-    private static function footerHtml(): string
+    public static function footerHtml(): string
     {
         return <<<'HTML'
 <div style="border-top: 1px solid #ccc; padding-top: 6px; text-align: center; font-size: 9px; color: #999;">
-    BROUILLON — Document non officiel, à titre indicatif uniquement. Ne constitue pas une fiche de paie au sens du Code du travail.
+    BROUILLON — SIMULATION — NON VALABLE POUR UNE PAIE RÉELLE. Document non officiel, à titre indicatif uniquement. Ne constitue pas une fiche de paie au sens du Code du travail.
     <br>Généré le {{ today_formatted }} — {{ calculation.rule_version }}
 </div>
 HTML;
     }
 
-    private static function bodyHtml(): string
+    public static function bodyHtml(): string
     {
         return <<<'HTML'
 <!-- Watermark -->
@@ -95,6 +95,12 @@ HTML;
             </td>
         </tr>
     </table>
+
+    <!-- PAY-FIX-DRAFT : a missing rule is never a zero amount -->
+    <div style="border: 1px solid #c62828; color: #c62828; padding: 6px; margin-bottom: 12px; font-size: 11px;">
+        <strong>BROUILLON — SIMULATION — NON VALABLE POUR UNE PAIE RÉELLE</strong><br>
+        Éléments non valorisés : {{ payrollLine.not_valued_summary }}
+    </div>
 
     <!-- Earnings -->
     <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
@@ -257,7 +263,7 @@ HTML;
 HTML;
     }
 
-    private static function variablesSchema(): array
+    public static function variablesSchema(): array
     {
         return [
             ['key' => 'company.name', 'type' => 'string', 'label' => 'Company name'],
@@ -267,6 +273,7 @@ HTML;
             ['key' => 'employee.hire_date_formatted', 'type' => 'string', 'label' => 'Hire date'],
             ['key' => 'payrollLine.worked_hours', 'type' => 'number', 'label' => 'Worked hours'],
             ['key' => 'payrollLine.overtime_hours', 'type' => 'number', 'label' => 'Overtime hours'],
+            ['key' => 'payrollLine.not_valued_summary', 'type' => 'text', 'label' => 'Not valued (rule missing)'],
             ['key' => 'payrollLine.base_salary_formatted', 'type' => 'string', 'label' => 'Base salary'],
             ['key' => 'payrollLine.gross_basis_formatted', 'type' => 'string', 'label' => 'Gross basis'],
             ['key' => 'payrollLine.currency', 'type' => 'string', 'label' => 'Currency'],

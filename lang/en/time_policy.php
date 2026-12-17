@@ -46,6 +46,7 @@ return [
     'payroll_overtime_unrated' => ':hours h of counting tranches without a validated rate: NOT valued (no rate invented). Decide to transmit them as a quantity to value, or to carry them as an adjustment.',
     'payroll_overtime_carried' => ':hours h carried from period :period: still owed, still to qualify.',
     'compliance_rule_to_review' => 'Within a legal value not validated by a legal review: not verifiable until the rule is reviewed.',
+    'payroll_night_not_measured' => 'Night hours not measured: no night-work window is defined (rule missing) — not valued.',
     'payroll_premium_rate_missing' => ':hours h of :kind work without an established rate (no validated rule, or an agreement may provide one): no premium computed; the line must be decided before any final export.',
     'premium_kind' => ['night' => 'night', 'sunday' => 'Sunday', 'holiday' => 'public-holiday'],
     'payroll_below_agreement_scale' => 'These hours lie between the legal duration (35 h) and the agreement scale, which starts higher: equivalence hours for driving staff, overtime for sedentary staff. The regime depends on the job: to decide, never paid by default.',

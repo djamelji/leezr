@@ -388,6 +388,27 @@ class PayslipDraftTest extends TestCase
         $this->assertStringContainsString('BROUILLON', $template->footer_html);
         $this->assertStringContainsString('indicatif', $template->footer_html);
         $this->assertEquals('payroll_line', $template->subject_type);
+        // PAY-FIX-DRAFT — the simulation mark and the not-valued block are printed
+        $this->assertStringContainsString('BROUILLON — SIMULATION — NON VALABLE POUR UNE PAIE RÉELLE', $template->footer_html);
+        $this->assertStringContainsString('BROUILLON — SIMULATION — NON VALABLE POUR UNE PAIE RÉELLE', $template->body_html);
+        $this->assertStringContainsString('{{ payrollLine.not_valued_summary }}', $template->body_html);
+    }
+
+    /** @test PAY-FIX-DRAFT — what no rule values is printed with its hours, never as a zero amount */
+    public function not_valued_items_are_listed_with_their_hours()
+    {
+        $this->assertSame('Aucun', DocumentVariableResolver::resolve('payroll_line', $this->line, $this->company)['payrollLine.not_valued_summary']);
+
+        $s = DocumentVariableResolver::notValuedSummary([
+            ['type' => 'overtime_unqualified', 'minutes' => 651],
+            ['type' => 'premium_rate_not_established', 'kind' => 'sunday', 'minutes' => 2265],
+            ['type' => 'night_not_measured', 'minutes' => null],
+            ['type' => 'week_across_periods'],
+        ]);
+
+        $this->assertStringContainsString('10,85 h — non valorisé — règle absente', $s);
+        $this->assertStringContainsString('Majoration du dimanche : 37,75 h — non valorisé — règle absente', $s);
+        $this->assertStringContainsString('Heures de nuit : non mesurées — non valorisé — règle absente', $s);
     }
 
     // --- T10: Multi-tenant isolation ---

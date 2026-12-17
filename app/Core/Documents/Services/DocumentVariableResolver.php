@@ -440,6 +440,29 @@ class DocumentVariableResolver
 
     // --- Payroll Line ---
 
+    /**
+     * PAY-FIX-DRAFT — what the calculation did NOT value for lack of a rule, with its hours : printed on the draft payslip so
+     * that a missing rule never reads as a legitimate zero amount (« non valorisé — règle absente »).
+     */
+    public static function notValuedSummary(array $anomalies): string
+    {
+        $h = fn ($m) => number_format(((int) $m) / 60, 2, ',', ' ').' h';
+        $kind = ['night' => 'de nuit', 'sunday' => 'du dimanche', 'holiday' => 'de jour férié'];
+        $out = [];
+        foreach ($anomalies as $a) {
+            $out[] = match ($a['type'] ?? null) {
+                'overtime_unqualified' => 'Heures au-delà du seuil (supplémentaires / complémentaires) : '.$h($a['minutes'] ?? 0).' — non valorisé — règle absente',
+                'overtime_carried' => 'Heures reportées à la période suivante : '.$h($a['minutes'] ?? 0).' — non valorisé ce mois',
+                'premium_rate_not_established' => 'Majoration '.($kind[$a['kind'] ?? ''] ?? ($a['kind'] ?? '')).' : '.$h($a['minutes'] ?? 0).' — non valorisé — règle absente',
+                'night_not_measured' => 'Heures de nuit : non mesurées — non valorisé — règle absente',
+                default => null,
+            };
+        }
+        $out = array_values(array_filter($out));
+
+        return $out === [] ? 'Aucun' : implode(' ; ', $out);
+    }
+
     private static function resolvePayrollLine(PayrollLine $line, Company $company): array
     {
         $employee = $line->employee;
@@ -457,6 +480,7 @@ class DocumentVariableResolver
                 'payrollLine.base_salary_formatted' => number_format(($line->base_salary_cents ?? 0) / 100, 2, ',', ' ') . ' ' . $currency,
                 'payrollLine.gross_basis_formatted' => number_format(($line->gross_basis_cents ?? 0) / 100, 2, ',', ' ') . ' ' . $currency,
                 'payrollLine.currency' => $currency,
+                'payrollLine.not_valued_summary' => self::notValuedSummary((array) ($line->anomalies ?? [])),
             ],
         );
 
@@ -679,6 +703,7 @@ class DocumentVariableResolver
                 ['key' => 'payroll.period_label', 'type' => 'string', 'label' => 'Period label'],
                 ['key' => 'payrollLine.worked_hours', 'type' => 'number', 'label' => 'Worked hours'],
                 ['key' => 'payrollLine.overtime_hours', 'type' => 'number', 'label' => 'Overtime hours'],
+                ['key' => 'payrollLine.not_valued_summary', 'type' => 'text', 'label' => 'Not valued (rule missing)'],
                 ['key' => 'payrollLine.leave_days', 'type' => 'number', 'label' => 'Leave days'],
                 ['key' => 'payrollLine.paid_leave_days', 'type' => 'number', 'label' => 'Paid leave days'],
                 ['key' => 'payrollLine.unpaid_leave_days', 'type' => 'number', 'label' => 'Unpaid leave days'],

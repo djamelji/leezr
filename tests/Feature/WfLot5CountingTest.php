@@ -178,6 +178,26 @@ class WfLot5CountingTest extends TestCase
         $this->assertSame((int) round(4 * $rate * 0.25 + 1 * $rate * 1.25), (int) $g['overtime_cents']);
     }
 
+    /** PAY-FIX-PREM — legacy counting : measured Sunday minutes without rule are TO DECIDE (never a silent zero) ; no night window is said */
+    public function test_legacy_counting_reports_unvalued_sunday_and_unmeasured_night(): void
+    {
+        $e = $this->employee('Dimanche', 'horaire', 35, 'monthly', [[0, null]], 'hours');
+        $this->week($e, [420, 420, 420, 420, 0, 0, 300]);
+        DB::table('workforce_timesheet_lines')->where('employee_id', $e->id)->where('worked_minutes', '>', 0)
+            ->update(['metadata' => json_encode(['night_window' => null, 'sunday_minutes' => 0])]);
+        DB::table('workforce_timesheet_lines')->where('employee_id', $e->id)->whereDate('date', '2026-05-10')
+            ->update(['metadata' => json_encode(['night_window' => null, 'sunday_minutes' => 300])]);
+        TimesheetPeriod::withoutGlobalScopes()->where('employee_id', $e->id)->update(['total_worked_minutes' => 1980]);
+        $run = PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->company->id, 'period_start' => '2026-05-01', 'period_end' => '2026-05-31', 'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']);
+        app(ComputePayrollUseCase::class)->execute($run, $this->user->id);
+        $a = collect(PayrollLine::withoutGlobalScopes()->where('payroll_run_id', $run->id)->where('employee_id', $e->id)->first()->anomalies);
+
+        $this->assertSame(300, $a->firstWhere('kind', 'sunday')['minutes']);
+        $this->assertSame('premium_rate_not_established', $a->firstWhere('kind', 'sunday')['type']);
+        $this->assertNotNull($a->firstWhere('type', 'night_not_measured'));
+        $this->assertSame(300, \App\Modules\Workforce\Payroll\PayrollPopulation::hoursToDecide($a->all()), 'a quantity to decide, not a zero');
+    }
+
     /** ADR-924 — night minutes without a validated premium rate : said on the line, never valued ; no rate assumed on the plan */
     public function test_night_minutes_without_validated_rate_are_signalled_and_no_overtime_rate_is_assumed(): void
     {

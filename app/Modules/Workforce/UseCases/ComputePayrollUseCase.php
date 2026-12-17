@@ -259,6 +259,23 @@ class ComputePayrollUseCase
                             'message' => __('time_policy.payroll_premium_rate_missing', ['hours' => round($pr['minutes'] / 60, 2), 'kind' => __('time_policy.premium_kind.'.$kind)])];
                     }
                 }
+                // PAY-FIX-PREM — legacy counting : the Sunday / public-holiday minutes MEASURED by the timesheet were silently
+                // dropped (no premium, no mention). Without a rule they are a quantity TO DECIDE, never a zero amount ; the
+                // night minutes cannot even be measured without a night window : said, never read as « 0 h of night ».
+                if (! $c4 && ! $daysCounting) {
+                    foreach (['sunday' => 'sunday_minutes', 'holiday' => 'holiday_minutes'] as $kind => $metaKey) {
+                        $m = (int) $timesheetLines->sum(fn ($l) => (int) (($l->metadata ?? [])[$metaKey] ?? 0));
+                        if ($m > 0) {
+                            $lineAnomalies[] = ['type' => 'premium_rate_not_established', 'severity' => 'warning', 'kind' => $kind, 'minutes' => $m, 'rate_bps' => null, 'priority' => true,
+                                'reason' => 'rule_missing', 'message' => __('time_policy.payroll_premium_rate_missing', ['hours' => round($m / 60, 2), 'kind' => __('time_policy.premium_kind.'.$kind)])];
+                        }
+                    }
+                    $worked = $timesheetLines->filter(fn ($l) => (int) $l->worked_minutes > 0);
+                    if ($worked->isNotEmpty() && $worked->contains(fn ($l) => (($l->metadata ?? [])['night_window'] ?? null) === null)) {
+                        $lineAnomalies[] = ['type' => 'night_not_measured', 'severity' => 'info', 'kind' => 'night', 'minutes' => null, 'reason' => 'night_window_missing',
+                            'message' => __('time_policy.payroll_night_not_measured')];
+                    }
+                }
                 // C2.3.1 / ADR-910 R1.1 — hours no validated rule values (beyond the INHERITED daily threshold, or a C4 tranche
                 // without validated rate) : kept as a QUANTITY, never valued, never turned into unpaid hours — the line is
                 // blocked until an explicit decision on that quantity (PayrollPreparationService::decideHours)
