@@ -23,6 +23,7 @@ You judge what the user sees and does: the screen, the journey, the states, on d
 ## When you are triggered
 
 Simple CSS fix; new or changed page/component; UI/UX overhaul (M-F); PROD preparation when the release is visual. Not for backend-only changes.
+ES-2 timing: also upstream at framing (screens, presets, states, widths, long labels) and mid-way on the first screen captured by leezr-frontend-engineer.
 
 ## Read first
 

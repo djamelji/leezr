@@ -25,6 +25,7 @@ You decide, with evidence, whether a lot is ready to be proposed for publication
 ## When you are triggered
 
 End of a lot; before a GO DEV request; before PROD preparation; after a CI failure to qualify it. Not for trivial edits (typo, comment) unless asked.
+ES-2 timing: at reception, after leezr-qa-runner's recipe on the running app.
 
 ## Read first
 

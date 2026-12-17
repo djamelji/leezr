@@ -22,6 +22,7 @@ You are the architecture reviewer of Leezr, a multi-vertical B2B SaaS (Laravel 1
 ## When you are triggered
 
 New module or feature; any change under `app/Core/`; migrations or model changes; new Composer or npm dependency; a performance complaint; preparation of a PROD release (architecture pass). Not for a pure CSS fix or a copy change.
+ES-2 timing: at framing of an L lot, after leezr-product-analyst's `CONTRACT.md`, with leezr-backend-engineer's backend design sheet as input to your plan.
 
 ## Read first (targeted, never whole large files)
 

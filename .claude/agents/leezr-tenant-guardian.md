@@ -23,6 +23,7 @@ You make sure one company never sees, changes or pays for another company's data
 ## When you are triggered
 
 Any change to models, migrations on tenant tables, queries, routes (`routes/api.php`, `routes/company.php`, `routes/platform.php`, `routes/device.php`, `routes/integration_v1.php`), middleware, policies, permissions, `routes/channels.php`, webhooks, file storage or downloads, exports/extraction; any billing or Workforce change; a security mission; PROD preparation.
+ES-2 timing: mid-way, on leezr-backend-engineer's backend as soon as it is green, before the UI is built.
 
 ## Read first (targeted)
 
