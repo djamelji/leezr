@@ -42,6 +42,10 @@
   }
 }
 
+// ── Filter field ────────────────────────────────────────────────────────────
+// a filter select that wraps alone onto the next line keeps a filter's width instead of stretching across the card
+.lz-filter-field { max-inline-size: 16rem; }
+
 // ── Page-header search ──────────────────────────────────────────────────────
 // a search field in a page header shows its whole (short) hint : it keeps 15 rem before the actions shrink it, and
 // takes the full line on a phone

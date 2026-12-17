@@ -375,6 +375,7 @@ const segmentChips = computed(() => [
             clearable
             clear-icon="tabler-x"
             style="inline-size: 12rem;"
+            class="lz-filter-field"
           />
 
           <!-- Plan filter -->
@@ -385,6 +386,7 @@ const segmentChips = computed(() => [
             clearable
             clear-icon="tabler-x"
             style="inline-size: 12rem;"
+            class="lz-filter-field"
           />
 
           <!-- Health filter -->
@@ -395,6 +397,7 @@ const segmentChips = computed(() => [
             clearable
             clear-icon="tabler-x"
             style="inline-size: 12rem;"
+            class="lz-filter-field"
           />
 
 
