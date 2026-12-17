@@ -1,0 +1,16 @@
+enableRefusal                      null
+pricingRefusal                     null
+GET quote workforce                [200,{"total":0,"lines":[{"key":"workforce","title":"RH & Effectifs","amount":0,"pricing_model":"per_seat"}],"hash":true}]
+PUT enable workforce (no hash)     [409,"quote_required"]
+PUT enable workforce (consent hash) [200,["workforce"]]
+now                                2027-01-20T06:02:10+00:00
+active[workforce]                  yes
+active[workforce_incidents]        no
+active[workforce_discipline]       no
+active[workforce_planning]         no
+employees (metric)                 7
+addon rows                         [{"module_key":"workforce","pricing_model":"per_seat","amount_cents":0,"included_quantity":15,"unit_amount_cents":200,"billed_quantity":7,"deactivated_at":null}]
+lifecycle intents                  []
+invoice lines (workforce)          []
+incidents rows                     0
+company_modules incidents          {"is_enabled_for_company":0,"config_json":null}

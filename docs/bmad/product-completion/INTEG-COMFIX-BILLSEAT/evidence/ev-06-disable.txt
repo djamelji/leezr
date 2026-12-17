@@ -1,0 +1,12 @@
+PUT disable workforce cascade      [200,{"id":1,"action":"deactivate","timing":"end_of_period","effective_at":"2027-01-31T23:59:59+00:00","cascade":true,"dependents":["workforce_discipline","workforce_incidents","workforce_planning"]}]
+now                                2027-01-20T06:02:25+00:00
+active[workforce]                  yes
+active[workforce_incidents]        yes
+active[workforce_discipline]       yes
+active[workforce_planning]         yes
+employees (metric)                 17
+addon rows                         [{"module_key":"workforce","pricing_model":"per_seat","amount_cents":400,"included_quantity":15,"unit_amount_cents":200,"billed_quantity":17,"deactivated_at":"2027-01-31T23:59:59.000000Z"},{"module_key":"workforce_planning","pricing_model":null,"amount_cents":2900,"included_quantity":null,"unit_amount_cents":null,"billed_quantity":null,"deactivated_at":"2027-01-31T23:59:59.000000Z"}]
+lifecycle intents                  [{"id":1,"module_key":"workforce","action":"deactivate","timing":"end_of_period","effective_at":"2027-01-31 23:59:59","cascade":1,"dependents":"[\"workforce_discipline\", \"workforce_incidents\", \"workforce_planning\"]","status":"scheduled","failure_reason":null}]
+invoice lines (workforce)          [{"id":19,"status":"open","type":"addon","description":"Addon RH & Effectifs","quantity":2,"amount":146}]
+incidents rows                     1
+company_modules incidents          {"is_enabled_for_company":1,"config_json":"{\"integ_probe\": \"kept\"}"}

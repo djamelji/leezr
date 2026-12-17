@@ -1,0 +1,2 @@
+POST work-incident                 [201,null]
+GET work-incidents                 422
