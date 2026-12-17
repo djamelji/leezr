@@ -80,6 +80,18 @@ final class SeatBilling
     public static function recountAll(?int $companyId = null): array
     {
         $out = ['checked' => 0, 'billed' => 0, 'skipped' => 0];
+        // ChatGPT 2026-12-17 : failed final recounts at a cancellation are settled first, once, at their moment
+        CompanyAddonSubscription::withoutGlobalScopes()->whereNotNull('seat_settlement_due_at')
+            ->when($companyId, fn ($q) => $q->where('company_id', $companyId))->orderBy('id')->get()
+            ->each(function ($row) use (&$out) {
+                try {
+                    $out[self::settlePending($row) ? 'billed' : 'skipped']++;
+                } catch (\Throwable $e) {
+                    $out['skipped']++;
+                    Log::channel('billing')->error('[seat] pending settlement failed — kept for the next run', [
+                        'company_id' => $row->company_id, 'module_key' => $row->module_key, 'error' => $e->getMessage()]);
+                }
+            });
         CompanyAddonSubscription::withoutGlobalScopes()->where('pricing_model', 'per_seat')->whereNull('deactivated_at')
             ->when($companyId, fn ($q) => $q->where('company_id', $companyId))->orderBy('id')
             ->chunkById(200, function ($rows) use (&$out) {
@@ -145,36 +157,114 @@ final class SeatBilling
             $included = (int) $row->included_quantity;
             $added = max(0, $price->quantity - $included) - max(0, $billed - $included);
             $row->update(['billed_quantity' => $price->quantity, 'amount_cents' => $price->monthlyCents]);
-            [$start, $end, $unit] = AddonBillingListener::alignedPeriod($subscription, $subscription->interval ?? 'monthly', (int) $row->unit_amount_cents);
-            if ($end !== CarbonImmutable::instance($subscription->current_period_end)->toDateString()) {
-                throw new \LogicException('seat recount outside the current period'); // never the « full period from today » fallback
-            }
-            if ($added <= 0 || $unit <= 0) {
-                return null; // still within the included units (or no day left) : the mark moves, nothing to bill
-            }
 
-            $main = Invoice::where('subscription_id', $subscription->id)->whereNull('parent_invoice_id')->whereNotNull('finalized_at')
-                ->where('period_start', '<=', now())->where('period_end', '>=', now())->latest('finalized_at')->first();
-            $invoice = $main ? InvoiceIssuer::createAnnexeDraft($main, $company, $start, $end) : InvoiceIssuer::createDraft($company, $subscription->id, $start, $end);
-            $name = PlatformModule::where('key', $row->module_key)->first();
-            InvoiceIssuer::addLine($invoice, 'addon', InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR')->addon($name?->display_name_override ?? $name?->name ?? $row->module_key),
-                $unit, $added, moduleKey: $row->module_key, periodStart: $start, periodEnd: $end,
-                metadata: self::proof($price, ['previously_billed' => $billed, 'added_seats' => $added, 'period_start' => $row->billed_period_start?->toDateString()]));
-
-            return InvoiceIssuer::finalize($invoice);
+            return self::writeSupplement($company, $subscription, $row, $added, self::proof($price, ['previously_billed' => $billed,
+                'added_seats' => $added, 'period_start' => $row->billed_period_start?->toDateString()]));
         }));
         if (! $invoice) {
             return false;
         }
 
-        // ADR-333 / ADR-964.5 : automatic charge OUTSIDE the transaction ; a refusal leaves the invoice open for recovery
+        self::charge($company, $subscription, $invoice, $row->module_key);
+
+        return true;
+    }
+
+    /**
+     * The supplement invoice of $added seats at the unit price of the period, prorated from $from (default today) to the
+     * period end ; written in the caller's transaction. null when nothing is billable (within the included units, no day left).
+     */
+    private static function writeSupplement(Company $company, Subscription $subscription, CompanyAddonSubscription $row, int $added, array $proof, ?CarbonImmutable $from = null): ?Invoice
+    {
+        [$start, $end, $unit] = AddonBillingListener::alignedPeriod($subscription, $subscription->interval ?? 'monthly', (int) $row->unit_amount_cents, $from);
+        if ($end !== CarbonImmutable::instance($subscription->current_period_end)->toDateString()) {
+            throw new \LogicException('seat recount outside the current period'); // never the « full period from today » fallback
+        }
+        if ($added <= 0 || $unit <= 0) {
+            return null; // still within the included units (or no day left) : the mark moves, nothing to bill
+        }
+
+        $main = Invoice::where('subscription_id', $subscription->id)->whereNull('parent_invoice_id')->whereNotNull('finalized_at')
+            ->where('period_start', '<=', now())->where('period_end', '>=', now())->latest('finalized_at')->first();
+        $invoice = $main ? InvoiceIssuer::createAnnexeDraft($main, $company, $start, $end) : InvoiceIssuer::createDraft($company, $subscription->id, $start, $end);
+        $name = PlatformModule::where('key', $row->module_key)->first();
+        InvoiceIssuer::addLine($invoice, 'addon', InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR')->addon($name?->display_name_override ?? $name?->name ?? $row->module_key),
+            $unit, $added, moduleKey: $row->module_key, periodStart: $start, periodEnd: $end, metadata: $proof);
+
+        return InvoiceIssuer::finalize($invoice);
+    }
+
+    /** automatic charge OUTSIDE the transaction (ADR-333 / ADR-964.5) ; a refusal leaves the invoice open for recovery */
+    private static function charge(Company $company, Subscription $subscription, Invoice $invoice, string $moduleKey): void
+    {
         $method = CompanyPaymentProfile::where('company_id', $company->id)->where('is_default', true)->first();
         if ($method && PaymentGatewayManager::adapterFor($method->provider_key)) {
             InvoiceAutoChargeService::attempt($invoice, $subscription, recoveryOnRefusal: false);
         }
-        Log::channel('billing')->info('[seat] supplement invoiced', ['company_id' => $company->id, 'module_key' => $row->module_key, 'invoice_id' => $invoice->id]);
+        Log::channel('billing')->info('[seat] supplement invoiced', ['company_id' => $company->id, 'module_key' => $moduleKey, 'invoice_id' => $invoice->id]);
+    }
 
-        return true;
+    /**
+     * ChatGPT 2026-12-17 — settles a failed final recount (durable marker seat_settlement_due_at / _quantity) at the
+     * cancellation's moment : the head-count of that moment above the mark, prorated from that day to the period end.
+     * Exactly once : the marker is cleared in the transaction that writes the invoice and moves the mark. When the period
+     * of the cancellation is over (renewed since) or the count of that moment is unknown, nothing is billed automatically :
+     * the marker and the Platform alert stay for a manual decision (never an unconsented bill).
+     *
+     * @return bool true when an invoice was written
+     */
+    public static function settlePending(CompanyAddonSubscription $row): bool
+    {
+        $company = Company::find($row->company_id);
+        $subscription = Subscription::withoutGlobalScopes()->where('company_id', $row->company_id)->where('is_current', 1)->first();
+        if (! $company || ! $subscription || $row->seat_settlement_due_at === null || $row->seat_settlement_quantity === null || ! $row->isSeatContract()) {
+            return false;
+        }
+        $outcome = DeferredPaymentPolicy::spendLock($company, fn () => DB::transaction(function () use ($company, $subscription, $row) {
+            $row = CompanyAddonSubscription::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $row->id)->lockForUpdate()->first();
+            $at = $row?->seat_settlement_due_at ? CarbonImmutable::instance($row->seat_settlement_due_at) : null;
+            if (! $row || ! $at || $row->seat_settlement_quantity === null) {
+                return ['settled' => false, 'invoice' => null];
+            }
+            $day = $at->startOfDay();
+            $inPeriod = $subscription->status === 'active' && $subscription->current_period_start && $subscription->current_period_end
+                && ! CarbonImmutable::instance($subscription->current_period_start)->startOfDay()->gt($day)
+                && CarbonImmutable::instance($subscription->current_period_end)->startOfDay()->gt($day)
+                && $row->billed_period_start !== null && ! $row->billed_period_start->startOfDay()->gt($day);
+            if (! $inPeriod) {
+                return ['settled' => false, 'invoice' => null]; // its period is over : manual decision (marker and alert stay)
+            }
+            $quantity = (int) $row->seat_settlement_quantity;
+            $billed = (int) $row->billed_quantity;
+            $included = (int) $row->included_quantity;
+            $invoice = null;
+            if ($quantity > $billed) {
+                $added = max(0, $quantity - $included) - max(0, $billed - $included);
+                $row->update(['billed_quantity' => $quantity, 'amount_cents' => max(0, $quantity - $included) * (int) $row->unit_amount_cents]);
+                $invoice = self::writeSupplement($company, $subscription, $row, $added, ['metric' => $row->pricing_metric, 'counted' => $quantity,
+                    'included' => $included, 'unit_cents' => (int) $row->unit_amount_cents, 'at' => $day->toDateString(), 'previously_billed' => $billed,
+                    'added_seats' => $added, 'period_start' => $row->billed_period_start?->toDateString(), 'settled_cancellation_at' => $at->toIso8601String()], $day);
+            }
+            $row->update(['seat_settlement_due_at' => null, 'seat_settlement_quantity' => null]);
+
+            return ['settled' => true, 'invoice' => $invoice];
+        }));
+        if (! $outcome['settled']) {
+            return false;
+        }
+        \App\Core\Alerts\PlatformAlert::where('fingerprint', self::finalRecountFingerprint($row))->whereIn('status', ['active', 'acknowledged'])->get()->each->resolve();
+        if ($outcome['invoice']) {
+            self::charge($company, $subscription, $outcome['invoice'], $row->module_key);
+        }
+        Log::channel('billing')->info('[seat] failed final recount settled', ['company_id' => $company->id, 'module_key' => $row->module_key,
+            'invoice_id' => $outcome['invoice']?->id]);
+
+        return $outcome['invoice'] !== null;
+    }
+
+    private static function finalRecountFingerprint(CompanyAddonSubscription $row): string
+    {
+        return \App\Core\Alerts\PlatformAlert::fingerprint('billing_seat', 'seat_final_recount_failed', 'company_addon_subscription', (int) $row->id);
     }
 
     /**
@@ -191,24 +281,31 @@ final class SeatBilling
         $rows = CompanyAddonSubscription::withoutGlobalScopes()->where('company_id', $company->id)->whereIn('module_key', $moduleKeys)
             ->where('pricing_model', 'per_seat')->whereNull('deactivated_at')->get();
         foreach ($rows as $row) {
+            $at = CarbonImmutable::now();
+            // the head-count of THIS moment, kept for a later settlement if the recount fails (a seat added afterwards is
+            // in grace and must never be billed — ChatGPT 2026-12-17)
+            $count = null;
             try {
+                $price = self::contractPrice($row, $company, $at->startOfDay());
+                $count = $price->isDetermined() ? (int) $price->quantity : null;
                 self::recount($row);
             } catch (\Throwable $e) {
-                // never silent : the seats of the contractual period may be unbilled — Platform is alerted (same channel as
-                // seat_unanchored) ; the cancellation itself goes on
-                Log::channel('billing')->critical('[seat] final recount before grace failed — seats of the contractual period may be unbilled', [
-                    'company_id' => $company->id, 'module_key' => $row->module_key, 'error' => $e->getMessage()]);
+                // never silent, never lost : a durable marker the daily recount settles once, and a Platform alert (same
+                // channel as seat_unanchored) ; the cancellation itself goes on
+                Log::channel('billing')->critical('[seat] final recount before grace failed — pending settlement recorded', [
+                    'company_id' => $company->id, 'module_key' => $row->module_key, 'counted' => $count, 'error' => $e->getMessage()]);
                 try {
-                    \App\Core\Alerts\PlatformAlert::create(['source' => 'billing_seat', 'type' => 'seat_final_recount_failed', 'severity' => 'critical',
-                        'status' => 'active', 'company_id' => $company->id, 'title' => 'Per-seat final recount failed at cancellation',
-                        'description' => 'The final recount of '.$row->module_key.' before its grace failed: seats added during the contractual period may be unbilled. Review and bill them manually.',
-                        'metadata' => ['module_key' => $row->module_key, 'billed_quantity' => (int) $row->billed_quantity, 'error' => mb_substr($e->getMessage(), 0, 500)],
-                        'target_type' => 'company', 'target_id' => $company->id,
-                        'fingerprint' => \App\Core\Alerts\PlatformAlert::fingerprint('billing_seat', 'seat_final_recount_failed', 'company', (int) $company->id)]);
-                } catch (\Illuminate\Database\UniqueConstraintViolationException) {
-                    // already open for this company
-                } catch (\Throwable $alert) {
-                    Log::channel('billing')->error('[seat] alert not recorded', ['company_id' => $company->id, 'error' => $alert->getMessage()]);
+                    $row->update(['seat_settlement_due_at' => $at, 'seat_settlement_quantity' => $count]);
+                    \App\Core\Alerts\PlatformAlert::updateOrCreate(['fingerprint' => self::finalRecountFingerprint($row)], [
+                        'source' => 'billing_seat', 'type' => 'seat_final_recount_failed', 'severity' => 'critical', 'status' => 'active', 'resolved_at' => null,
+                        'company_id' => $company->id, 'title' => 'Per-seat final recount failed at cancellation',
+                        'description' => 'The final recount of '.$row->module_key.' before its grace failed. The daily recount settles it at the cancellation moment'
+                            .($count === null ? ' — the head-count of that moment is unknown: manual decision required.' : '.'),
+                        'metadata' => ['module_key' => $row->module_key, 'due_at' => $at->toIso8601String(), 'counted' => $count,
+                            'billed_quantity' => (int) $row->billed_quantity, 'error' => mb_substr($e->getMessage(), 0, 500)],
+                        'target_type' => 'company_addon_subscription', 'target_id' => $row->id]);
+                } catch (\Throwable $marker) {
+                    Log::channel('billing')->error('[seat] pending settlement not recorded', ['company_id' => $company->id, 'error' => $marker->getMessage()]);
                 }
             }
         }

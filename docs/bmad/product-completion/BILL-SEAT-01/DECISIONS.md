@@ -105,3 +105,20 @@ Les interactions avec COM-FIX-01 et EMP-FIX-01 sont vérifiées en particulier.
   - `test_c3_…` : désactivation programmée par `ModuleLifecycle::schedule`.
   - `test_c4_…` : échec forcé du recomptage final ; l'alerte est créée et la résiliation aboutit.
   - Retirer l'appel dans `schedule` fait échouer les deux tests.
+
+## Recomptage final en échec : reprise idempotente (ChatGPT, 2026-12-17)
+
+- **Marqueur durable.** Il est posé sur la ligne add-on, dans deux colonnes ajoutées par une migration additive et nullable :
+  - `seat_settlement_due_at` : l'instant de la résiliation ;
+  - `seat_settlement_quantity` : l'effectif compté à cet instant, avant la tentative.
+- Pourquoi pas l'alerte seule : son empreinte est unique tous statuts confondus. Une alerte résolue empêcherait d'en ouvrir une nouvelle, et rien ne garantit qu'elle reste. L'alerte est donc un signal (une par ligne add-on, rouverte si l'échec se reproduit), pas la source de vérité.
+- **Reprise.** `billing:seat-recount` règle d'abord les marqueurs (`SeatBilling::settlePending`) :
+  - Il facture l'effectif de l'instant de la résiliation au-delà de la marque, au prorata **depuis le jour de la résiliation** jusqu'à la fin de la période. Une place ajoutée ensuite n'est jamais facturée.
+  - Il le fait sous les mêmes verrous (dépense, ligne). Le marqueur est effacé dans la transaction qui écrit la facture et déplace la marque : une relance ne facture rien.
+  - Le prélèvement a lieu hors transaction. L'alerte passe ensuite à `resolved`.
+- **Pas de facturation automatique**, le marqueur et l'alerte restant pour une décision manuelle, dans deux cas :
+  - la période de la résiliation est terminée (renouvelée depuis) ;
+  - l'effectif de l'instant est inconnu.
+  Jamais de facture sans consentement.
+- Le marqueur figure dans l'export des données de facturation (`billing/addons.csv`).
+- Test `test_c5_…`, rouge avant l'implémentation : un échec forcé, puis la reprise facture une seule fois la place T1 (1 × 174, du 14 décembre au 1er janvier). La place T3 n'est pas facturée, l'alerte est résolue, la relance donne 0.

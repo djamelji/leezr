@@ -31,6 +31,8 @@ class CompanyAddonSubscription extends Model
         'unit_amount_cents',
         'billed_quantity',     // high-water mark already billed for the period starting billed_period_start
         'billed_period_start',
+        'seat_settlement_due_at',   // BILL-SEAT-01 — a final recount at cancellation failed : its moment, settled by the daily recount
+        'seat_settlement_quantity', // the head-count at that moment
         'currency',
         'activated_at',
         'deactivated_at',
@@ -45,6 +47,8 @@ class CompanyAddonSubscription extends Model
             'unit_amount_cents' => 'integer',
             'billed_quantity' => 'integer',
             'billed_period_start' => 'date',
+            'seat_settlement_due_at' => 'datetime',
+            'seat_settlement_quantity' => 'integer',
             'activated_at' => 'datetime',
             'deactivated_at' => 'datetime',
         ];

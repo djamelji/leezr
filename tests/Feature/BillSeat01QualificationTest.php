@@ -294,4 +294,53 @@ class BillSeat01QualificationTest extends TestCase
         $this->assertNotNull($alert, 'Platform is alerted');
         $this->assertSame(['critical', 'active', 'workforce'], [$alert->severity, $alert->status, $alert->metadata['module_key'] ?? null]);
     }
+
+    /**
+     * ChatGPT 2026-12-17 : a failed final recount is recoverable and idempotent — a durable marker on the add-on row ; the
+     * daily recount settles it at the cancellation's moment (the seats present then, prorated from that day), exactly
+     * once ; a seat added after the cancellation is never billed ; the alert resolves once settled.
+     */
+    public function test_c5_a_failed_final_recount_is_settled_once_by_the_daily_recount_at_the_cancellation_moment(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00'));
+        $c = $this->company('starter', 'monthly', '2026-12-01 14:00:00', '2027-01-01 14:00:00');
+        $this->hire($c, 7);
+        $this->activate($c);
+        $before = count($this->lines($c));
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00')); // T1
+        $this->hire($c, 1, ['hire_date' => '2026-12-14']);
+        $fail = true;
+        Invoice::creating(function () use (&$fail) {
+            if ($fail) {
+                throw new \RuntimeException('forced invoice failure');
+            }
+        });
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 15:00:00')); // T2 : cancellation, its final recount fails
+        \App\Core\Events\ModuleDisabled::dispatch($c, 'workforce');
+        $this->assertTrue($this->addon($c)->deactivated_at?->gt(now()), 'the cancellation went through');
+        $this->assertCount($before, $this->lines($c));
+        $this->assertSame([8, '2026-12-14 15:00:00'], [(int) $this->addon($c)->seat_settlement_quantity,
+            $this->addon($c)->seat_settlement_due_at?->toDateTimeString()], 'durable marker : the count and the moment of the cancellation');
+        $fail = false;
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 16:00:00')); // T3 : in grace
+        $this->hire($c, 1, ['hire_date' => '2026-12-14']);
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 03:00:00'));
+        Artisan::call('billing:seat-recount');
+
+        $lines = $this->lines($c);
+        $this->assertCount($before + 1, $lines, 'settled : billed once');
+        $line = last($lines);
+        // T1 only, from the cancellation day to the period end : floor(18/31 × 300) = 174
+        $this->assertSame([1, 174, '2026-12-14', '2027-01-01'], [(int) $line->quantity, (int) $line->unit_amount,
+            $line->period_start?->toDateString(), $line->period_end?->toDateString()]);
+        $this->assertSame([8, null], [(int) $this->addon($c)->billed_quantity, $this->addon($c)->seat_settlement_due_at], 'marker cleared');
+        $alert = \App\Core\Alerts\PlatformAlert::where('company_id', $c->id)->where('type', 'seat_final_recount_failed')->first();
+        $this->assertSame('resolved', $alert->status, 'the alert resolves once settled');
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-16 03:00:00'));
+        Artisan::call('billing:seat-recount');
+        $this->assertCount($before + 1, $this->lines($c), 'a rerun bills 0');
+    }
 }

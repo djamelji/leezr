@@ -482,10 +482,10 @@ class AddonBillingListener
      *
      * @return array{0: string, 1: string, 2: int} period start, period end, amount (cents HT)
      */
-    public static function alignedPeriod(?Subscription $subscription, string $interval, int $monthlyAmount): array
+    public static function alignedPeriod(?Subscription $subscription, string $interval, int $monthlyAmount, ?\Carbon\CarbonImmutable $from = null): array
     {
         $periodPrice = self::periodPrice($monthlyAmount, $interval);
-        $today = \Carbon\CarbonImmutable::now()->startOfDay();
+        $today = ($from ?? \Carbon\CarbonImmutable::now())->startOfDay(); // BILL-SEAT-01 : a settlement prorates from the cancellation day
         $end = $subscription?->current_period_end ? \Carbon\CarbonImmutable::instance($subscription->current_period_end)->startOfDay() : null;
         $start = $subscription?->current_period_start ? \Carbon\CarbonImmutable::instance($subscription->current_period_start)->startOfDay() : null;
         if ($end === null || $start === null || $end->lte($today) || $end->lte($start)) {
