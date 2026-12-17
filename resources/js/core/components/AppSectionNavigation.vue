@@ -145,6 +145,7 @@ const overflowActive = computed(() => overflowSections.value.some(s => s.value =
     block-size: 56px;
     min-inline-size: 0; // laisse le flex répartir sans débordement
     padding-inline: 1px; // ADR-862 : every pixel for the whole short label
+    grid-template-columns: 0 minmax(0, 1fr) 0; // the label's track fills the tab (Vuetify sizes it to the content)
     border-radius: 0;
     text-transform: none;
     letter-spacing: normal;
