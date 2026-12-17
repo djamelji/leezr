@@ -925,5 +925,71 @@ class DocSign01CancellationPropagationTest extends TestCase
         $this->assertSame(SignatureRequest::STATUS_PENDING, $cross->fresh()->status, 'no cross-tenant match');
         $this->assertSame((int) $other->id, (int) SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $reqB->id)->where('type', 'cancelled')->value('company_id'));
     }
+
+    // ── R2-5 (security) : a FORMER member / former initiator receives nothing ──────────────────────────────
+
+    public function test_r2_security_a_former_member_and_former_initiator_receive_nothing_on_their_user_channel(): void
+    {
+        $a = $this->amendmentToSign();
+        $requestId = (int) $a['signature_request_id'];
+        $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'former-'.uniqid(), 'name' => 'former', 'is_administrative' => false]);
+        $formerInitiator = User::factory()->create();
+        $formerSigner = User::factory()->create();
+        foreach ([$formerInitiator, $formerSigner] as $u) {
+            $this->company->memberships()->create(['user_id' => $u->id, 'role' => 'user', 'company_role_id' => $role->id]);
+        }
+        $signer = SignatureSigner::withoutGlobalScopes()->where('signature_request_id', $requestId)->firstOrFail()->replicate();
+        $signer->forceFill(['party_type' => 'user', 'party_id' => $formerSigner->id, 'email' => 'former@docsign01.test', 'token_hash' => null])->saveQuietly();
+        SignatureRequest::withoutGlobalScopes()->whereKey($requestId)->update(['initiator_id' => $formerInitiator->id]);
+        // they leave the company (membership removed) before the cancellation
+        \App\Core\Models\Membership::where('company_id', $this->company->id)->whereIn('user_id', [$formerInitiator->id, $formerSigner->id])->delete();
+
+        $this->cancelAmendment($a);
+
+        $audience = app(\App\Core\Live\LiveAudience::class);
+        foreach (DomainEvent::query()->where('company_id', $this->company->id)->where('resource_type', 'signature_request')->where('resource_id', (string) $requestId)->get() as $event) {
+            foreach ([$formerInitiator, $formerSigner] as $u) {
+                $this->assertNotContains("user.{$u->id}", $audience->channels($event), "{$event->type} : nothing broadcast on a former member's channel");
+                $this->assertFalse($audience->canSee($u, $this->company, $event));
+            }
+            $this->assertContains("user.{$this->person->id}", $audience->channels($event));
+        }
+    }
+
+    // ── R2-2 (b) : « not needed » and « impossible right now » are two different, explicit states ──────────────
+
+    public function test_r2_provider_state_distinguishes_not_needed_from_not_executable(): void
+    {
+        $this->externalProvider();
+        \Illuminate\Support\Facades\Http::fake(['provider.test/v1/envelopes' => \Illuminate\Support\Facades\Http::response(['id' => 'env-42'], 201)]);
+        [$a, $req] = $this->externalRequestOnAmendment();
+        // the internal request replaced by the external one : nothing at any provider
+        $internal = SignatureRequest::withoutGlobalScopes()->findOrFail($a['signature_request_id']);
+        $this->assertSame(['state' => 'not_required', 'reason' => 'internal_engine'], $internal->metadata['provider_cancellation']);
+
+        config(['signature.external.api_base' => '', 'signature.external.api_key' => null]);
+        \Illuminate\Support\Facades\Queue::fake([\App\Modules\Workforce\Signature\Jobs\PropagateSignatureCancellationJob::class]);
+        $this->cancelAmendment($a);
+        $pc = $req->fresh()->metadata['provider_cancellation'];
+        $this->assertSame(['pending', 'provider_not_configured'], [$pc['state'], $pc['reason']], 'impossible to execute : pending, with its reason');
+        $this->as($this->owner)->getJson("/api/workforce/signature/{$req->id}")->assertOk()
+            ->assertJsonPath('provider_cancellation', 'pending')->assertJsonPath('provider_cancellation_reason', 'provider_not_configured');
+
+        // retried while still unconfigured : never confirmed, never not_required ; ends failed WITH the reason
+        $svc = app(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::class);
+        for ($i = 0; $i < \App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::MAX_ATTEMPTS; $i++) {
+            $this->assertNotContains($svc->attempt((int) $req->company_id, (int) $req->id), ['confirmed', 'not_required']);
+        }
+        $pc = $req->fresh()->metadata['provider_cancellation'];
+        $this->assertSame(['failed', 'provider_not_configured'], [$pc['state'], $pc['reason']]);
+        // monotonic : an automatic attempt never resumes a failure, a late call changes nothing
+        $this->assertSame('failed', $svc->attempt((int) $req->company_id, (int) $req->id));
+
+        // sandbox reference : nothing remote, explicitly
+        $sandbox = $req->replicate();
+        $sandbox->forceFill(['provider_reference' => 'ext-sandbox-9-abc', 'status' => SignatureRequest::STATUS_PENDING, 'metadata' => []])->saveQuietly();
+        app(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::class)->markPending($sandbox);
+        $this->assertSame(['state' => 'not_required', 'reason' => 'sandbox'], $sandbox->metadata['provider_cancellation']);
+    }
 }
 

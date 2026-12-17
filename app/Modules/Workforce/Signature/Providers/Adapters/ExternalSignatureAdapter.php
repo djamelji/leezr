@@ -225,6 +225,11 @@ class ExternalSignatureAdapter implements CancelsEnvelopeRemotely, SealsDocument
         return ! empty($request->provider_reference) && ! str_starts_with((string) $request->provider_reference, 'ext-sandbox-');
     }
 
+    public function canCancelRemotely(): bool
+    {
+        return (string) $this->config('api_base', '') !== '' && (bool) $this->config('api_key');
+    }
+
     /**
      * DOC-SIGN-01 — cancels the envelope at the provider ; throws unless the provider confirmed (2xx). Nothing is ever
      * « confirmed » silently : no remote envelope, or no configuration to reach the provider, is an error (round 2).
@@ -235,7 +240,7 @@ class ExternalSignatureAdapter implements CancelsEnvelopeRemotely, SealsDocument
             throw new \RuntimeException('No remote envelope to cancel for this request.');
         }
         $apiBase = (string) $this->config('api_base', '');
-        if ($apiBase === '' || ! $this->config('api_key')) {
+        if (! $this->canCancelRemotely()) {
             throw new \RuntimeException('External signature provider is not configured (api_base / api_key) : the cancellation cannot be sent.');
         }
         $resp = Http::withToken((string) $this->config('api_key'))->timeout(20)

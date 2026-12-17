@@ -82,6 +82,7 @@ class SignatureReadModel
             'cancelled_reason' => $r->cancelled_reason,
             // DOC-SIGN-01 — honest provider state of a cancellation : not_required | pending | confirmed | failed (null : not cancelled)
             'provider_cancellation' => $r->status === SignatureRequest::STATUS_CANCELLED ? ($r->metadata['provider_cancellation']['state'] ?? 'not_required') : null,
+            'provider_cancellation_reason' => $r->status === SignatureRequest::STATUS_CANCELLED ? ($r->metadata['provider_cancellation']['reason'] ?? null) : null,
             'sent_at' => $r->sent_at?->toIso8601String(),
             'completed_at' => $r->completed_at?->toIso8601String(),
             'expires_at' => $r->expires_at?->toIso8601String(),

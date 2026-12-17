@@ -52,26 +52,46 @@ class SignatureProviderCancellation
      */
     public function markPending(SignatureRequest $request): void
     {
-        $request->metadata = array_merge($request->metadata ?? [], ['provider_cancellation' => $this->needsRemoteCancellation($request)
-            ? ['state' => 'pending', 'attempts' => 0, 'next_attempt_at' => now()->addMinutes(self::FIRST_ATTEMPT_GRACE_MINUTES)->toIso8601String()]
-            : ['state' => 'not_required']]);
+        $request->metadata = array_merge($request->metadata ?? [], ['provider_cancellation' => $this->initialState($request)]);
     }
 
     /**
-     * The adapter is resolved WITHOUT the production guard of SignatureProviderManager::adapterFor (which hides an adapter
-     * that is not configured enough to be ACTIVE) : here the question is only whether an envelope exists at that provider.
-     * A provider that cannot be resolved at all but did issue a reference : pending (never assumed to need nothing).
+     * Two different answers are never confused (round 2) :
+     *   not_required + reason  internal engine / sandbox / no reference issued : there is nothing at any provider ;
+     *   pending + reason       a remote envelope exists ; `provider_not_configured` / `provider_unavailable` when it cannot be
+     *                          reached right now — never confirmed nor not_required, retried, ends `failed` with that reason.
      */
-    private function needsRemoteCancellation(SignatureRequest $request): bool
+    private function initialState(SignatureRequest $request): array
     {
+        $pending = fn (?string $reason) => array_filter(['state' => 'pending', 'attempts' => 0, 'reason' => $reason,
+            'next_attempt_at' => now()->addMinutes(self::FIRST_ATTEMPT_GRACE_MINUTES)->toIso8601String()], fn ($v) => $v !== null);
         $adapter = $this->adapter($request);
         if ($adapter === null) {
-            return ! empty($request->provider_reference) && $request->provider !== null && $request->provider !== \App\Modules\Workforce\Signature\Providers\Adapters\InternalSignatureAdapter::KEY;
+            $remote = ! empty($request->provider_reference) && $request->provider !== null && $request->provider !== \App\Modules\Workforce\Signature\Providers\Adapters\InternalSignatureAdapter::KEY;
+
+            return $remote ? $pending('provider_unavailable') : ['state' => 'not_required', 'reason' => 'no_remote_envelope'];
+        }
+        if (! $adapter instanceof CancelsEnvelopeRemotely) {
+            return ['state' => 'not_required', 'reason' => 'internal_engine'];
+        }
+        if (! $adapter->hasRemoteEnvelope($request)) {
+            return ['state' => 'not_required', 'reason' => empty($request->provider_reference) ? 'no_remote_envelope' : 'sandbox'];
         }
 
-        return $adapter instanceof CancelsEnvelopeRemotely && $adapter->hasRemoteEnvelope($request);
+        return $pending($adapter->canCancelRemotely() ? null : 'provider_not_configured');
     }
 
+    /** Machine reason of an attempt that did not confirm. */
+    private static function reasonOf(?object $adapter): string
+    {
+        if (! $adapter instanceof CancelsEnvelopeRemotely) {
+            return 'provider_unavailable';
+        }
+
+        return $adapter->canCancelRemotely() ? 'provider_refused' : 'provider_not_configured';
+    }
+
+    /** Resolved WITHOUT the PROD guard of SignatureProviderManager::adapterFor : the question is only whether an envelope exists there. */
     private function adapter(SignatureRequest $request): ?object
     {
         $key = (string) ($request->provider ?? '');
@@ -114,6 +134,7 @@ class SignatureProviderCancellation
         return CompanyContext::runFor((int) $request->company_id, function () use ($request, $allowed) {
             $adapter = $this->adapter($request);
             $error = null;
+            $reason = null;
             if (! $adapter instanceof CancelsEnvelopeRemotely) {
                 $error = 'provider_unavailable';
             } else {
@@ -124,8 +145,11 @@ class SignatureProviderCancellation
                     $error = mb_substr($e->getMessage(), 0, 300);
                 }
             }
+            if ($error !== null) {
+                $reason = self::reasonOf($adapter);
+            }
 
-            return DB::transaction(function () use ($request, $error, $allowed) {
+            return DB::transaction(function () use ($request, $error, $reason, $allowed) {
                 $locked = SignatureRequest::withoutGlobalScopes()->where('company_id', $request->company_id)->where('id', $request->id)->lockForUpdate()->first();
                 $pc = $locked->metadata['provider_cancellation'] ?? [];
                 // round 2 — another attempt (job, scheduler, HR retry) may have finished while this one waited for the
@@ -139,12 +163,12 @@ class SignatureProviderCancellation
                     $pc = ['state' => 'confirmed', 'attempts' => $attempts, 'confirmed_at' => now()->toIso8601String()];
                     $this->events->record($locked, SignatureEvent::TYPE_PROVIDER_CANCEL_CONFIRMED, ['actorType' => SignatureEvent::ACTOR_PROVIDER]);
                 } elseif ($attempts >= self::MAX_ATTEMPTS) {
-                    $pc = ['state' => 'failed', 'attempts' => $attempts, 'last_error' => $error, 'failed_at' => now()->toIso8601String()];
-                    $this->events->record($locked, SignatureEvent::TYPE_PROVIDER_CANCEL_FAILED, ['actorType' => SignatureEvent::ACTOR_SYSTEM, 'payload' => ['error' => $error, 'attempts' => $attempts]]);
+                    $pc = ['state' => 'failed', 'attempts' => $attempts, 'reason' => $reason, 'last_error' => $error, 'failed_at' => now()->toIso8601String()];
+                    $this->events->record($locked, SignatureEvent::TYPE_PROVIDER_CANCEL_FAILED, ['actorType' => SignatureEvent::ACTOR_SYSTEM, 'payload' => ['error' => $error, 'reason' => $reason, 'attempts' => $attempts]]);
                     app(\App\Core\Audit\AuditLogger::class)->logCompany($locked->company_id, 'signature.provider_cancel_failed', 'signature_request', (string) $locked->id,
-                        ['actorType' => 'system', 'severity' => 'warning', 'metadata' => ['provider' => $locked->provider, 'attempts' => $attempts, 'error' => $error]]);
+                        ['actorType' => 'system', 'severity' => 'warning', 'metadata' => ['provider' => $locked->provider, 'attempts' => $attempts, 'reason' => $reason, 'error' => $error]]);
                 } else {
-                    $pc = ['state' => 'pending', 'attempts' => $attempts, 'last_error' => $error,
+                    $pc = ['state' => 'pending', 'attempts' => $attempts, 'reason' => $reason, 'last_error' => $error,
                         'next_attempt_at' => now()->addMinutes(self::BACKOFF_MINUTES[$attempts] ?? 720)->toIso8601String()];
                 }
                 $locked->metadata = array_merge($locked->metadata ?? [], ['provider_cancellation' => $pc]);

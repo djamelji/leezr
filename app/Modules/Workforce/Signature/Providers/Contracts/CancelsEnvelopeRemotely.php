@@ -14,6 +14,9 @@ interface CancelsEnvelopeRemotely
     /** True when a remote envelope exists for this request — from its stored state (reference issued), never from the current configuration. */
     public function hasRemoteEnvelope(SignatureRequest $request): bool;
 
+    /** True when the provider can be reached right now (configuration present). False ≠ « nothing to cancel ». */
+    public function canCancelRemotely(): bool;
+
     /**
      * Cancels the envelope at the provider. MUST throw when the provider did not confirm (timeout, 5xx, refusal, missing
      * configuration, no envelope) :

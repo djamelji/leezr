@@ -271,12 +271,14 @@ rendre un test rouge ») ont été vérifiés par mutation : la ligne retirée �
 - **Tests** : `test_r2_termination_…`, `test_r2_departure_applied_at_once_…`, `test_r2_a_superseded_contract_…` (audit
   avenant + `signature.cancelled` = RH). Rouges avant correctif (`null`).
 
-### R2-5 (MINEUR) — audience temps réel hors société
+### R2-5 (SÉCURITÉ — reclassé par l'architecte) — audience temps réel hors société
 - **Vérifié.** Signataires (compte), initiateur et compte de l'employé étaient ajoutés sans contrôle d'appartenance ; la
   diffusion `user.{id}` (`LiveAudience::channels`) ne filtre pas (seul le resync `canSee` le faisait).
 - **Correctif** : l'audience `signature.*` est filtrée sur les membres actuels (adhésion non suspendue) de la société.
 - **Test** : `test_r2_the_signature_live_audience_is_limited_to_current_members` (signataire non membre, initiateur suspendu
-  absents des utilisateurs et des canaux). Rouge avant correctif.
+  absents des utilisateurs et des canaux) et `test_r2_security_a_former_member_and_former_initiator_receive_nothing_on_their_user_channel`
+  (adhésion supprimée avant l'annulation : aucun événement `signature.*` sur `user.{id}`, `canSee` faux). Mutation (retrait du
+  filtre) → les deux rouges.
 - Hors périmètre relevé : `employeeAudience(self: true)` ajoute aussi le compte de l'employé sans contrôle d'adhésion pour
   les autres événements Workforce (préexistant) ; un filtrage central dans `LiveAudience::channels` serait le correctif général.
 
@@ -304,3 +306,16 @@ rendre un test rouge ») ont été vérifiés par mutation : la ligne retirée �
 | pas de confirmation sans configuration | `test_r2_without_provider_configuration_…` | rouge avant correctif |
 | tentative concurrente ne dégrade pas `confirmed` | `test_r2_a_concurrent_failed_attempt_…`, `test_r2_two_concurrent_confirmations_…` | rouges avant correctif |
 | commande de réparation multi-sociétés + terminal exclu | `test_r2_the_repair_command_handles_several_companies_and_never_counts_a_terminal_request` | retirer `whereNotIn(TERMINAL)` → rouge (et test 11 du §5) |
+
+### Exigences complémentaires de l'architecte (NO-GO levé sous condition des 7 réserves)
+- **(a) Sécurité** : R2-5 traité comme correctif de sécurité, test d'isolation « ancien membre / ancien initiateur » ci-dessus.
+- **(b) États prestataire explicites** : `metadata.provider_cancellation.reason` (exposé `provider_cancellation_reason`) —
+  `not_required` + `internal_engine` | `sandbox` | `no_remote_envelope` (rien chez aucun prestataire) ; `pending` / `failed` +
+  `provider_not_configured` | `provider_unavailable` | `provider_refused` (une enveloppe existe mais l'annulation n'a pas pu
+  être exécutée). Le second cas n'est jamais `confirmed` ni `not_required`. Test : `test_r2_provider_state_distinguishes_not_needed_from_not_executable`
+  (mutation : raison retirée → rouge).
+- **(c) Transitions atomiques, monotones, idempotentes** : demande — transition sous verrou de ligne, annulation idempotente,
+  états terminaux sans sortie (`TRANSITIONS`) ; état prestataire — écrit uniquement sous verrou après revérification,
+  `confirmed` et `failed` jamais repris par une tentative automatique (seule la reprise RH explicite relance `failed`) ;
+  événements tardifs — un webhook sur une demande terminée ne la modifie jamais (journalisé, ou no-op si rejeu), une tentative
+  sur une demande non annulée ne fait rien. Tests : R2-3, R2-6, test 10 du §5, `…distinguishes…` (tentative après `failed`).
