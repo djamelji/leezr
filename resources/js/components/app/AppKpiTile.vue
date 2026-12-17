@@ -109,6 +109,7 @@ const chartOptions = computed(() => {
         <div
           v-if="mode === 'micro'"
           class="app-kpi__label text-truncate"
+          :title="label"
         >
           {{ label }}
         </div>
@@ -128,8 +129,7 @@ const chartOptions = computed(() => {
             />
           </VAvatar>
           <span
-            class="app-kpi__label"
-            :class="mode === 'compact' ? 'app-kpi__label--wrap' : 'text-truncate'"
+            class="app-kpi__label app-kpi__label--wrap"
             :title="label"
           >{{ label }}</span>
           <VSpacer />

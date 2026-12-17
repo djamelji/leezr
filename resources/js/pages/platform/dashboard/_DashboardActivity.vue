@@ -1,10 +1,11 @@
 <script setup>
 import { usePlatformActivityStore } from '@/modules/platform-admin/activity/activity.store'
 import { formatDateTime } from '@/utils/datetime'
+import { relativeTime as relativeDate } from '@/views/platform-dashboard/cockpit/cockpitFormat'
 
 // Sub-component — no definePage — hub: platform/dashboard/[tab].vue
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const store = usePlatformActivityStore()
 
@@ -48,27 +49,7 @@ const severityOptions = computed(() => [
 ])
 
 // ── Relative time ────────────────────────────────────────
-const relativeTime = dateStr => {
-  if (!dateStr) return '\u2014'
-
-  const now = new Date()
-  const date = new Date(dateStr)
-  const diffMs = now - date
-  const diffSec = Math.floor(diffMs / 1000)
-  const diffMin = Math.floor(diffSec / 60)
-  const diffHours = Math.floor(diffMin / 60)
-  const diffDays = Math.floor(diffHours / 24)
-  const diffMonths = Math.floor(diffDays / 30)
-
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-
-  if (diffMin < 1) return rtf.format(-diffSec, 'second')
-  if (diffHours < 1) return rtf.format(-diffMin, 'minute')
-  if (diffDays < 1) return rtf.format(-diffHours, 'hour')
-  if (diffMonths < 1) return rtf.format(-diffDays, 'day')
-
-  return rtf.format(-diffMonths, 'month')
-}
+const relativeTime = dateStr => (dateStr ? relativeDate(dateStr, locale.value) : '\u2014') // canonical, past and future
 
 // ── Aggregation expand ───────────────────────────────────
 const expandedGroups = ref(new Set())
