@@ -97,11 +97,15 @@ class LeaveRightsTakeOver
     public static function decide(Employee $employee, array $lines, string $reason, int $actorId): array
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($employee, $lines, $reason, $actorId) {
+            // LEAVE-LOCK-ORDER-01 — WorkforceLockOrder : employee → … → contract. The ledger insert below takes a shared
+            // foreign-key lock on the employee row : locking the contract first deadlocked with a concurrent exit
+            // (employee, then its contracts) — MySQL 1213 reproduced. The employee row is locked first.
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployee((int) $employee->company_id, (int) $employee->id);
             $pending = self::pending($employee);
             if (! $pending) {
                 throw new \DomainException(__('leave.takeover.nothing_pending'));
             }
-            $contract = EmploymentContract::withoutGlobalScopes()->lockForUpdate()->findOrFail($pending['contract_id']);
+            $contract = EmploymentContract::withoutGlobalScopes()->where('company_id', $employee->company_id)->where('id', $pending['contract_id'])->lockForUpdate()->firstOrFail();
             if (! empty(($contract->metadata ?? [])[self::META_KEY])) { // a double submission : the first decision stands
                 throw new \DomainException(__('leave.takeover.nothing_pending'));
             }

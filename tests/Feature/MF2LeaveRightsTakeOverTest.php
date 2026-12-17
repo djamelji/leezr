@@ -153,4 +153,59 @@ class MF2LeaveRightsTakeOverTest extends TestCase
         $this->me()->postJson('/api/workforce/me/leaves/deduction-preview', ['date_from' => '2026-12-01', 'date_to' => '2026-12-01'])
             ->assertStatus(422)->assertJsonPath('message', __('leave.self_no_active_contract'));
     }
+
+    /**
+     * LEAVE-LOCK-ORDER-01 — the decision follows WorkforceLockOrder (employee → … → contract) : the ledger insert takes a
+     * shared foreign-key lock on the employee row, so the employee must be locked BEFORE the contract — otherwise a decision
+     * concurrent with an exit (employee locked, then its contracts) deadlocks (MySQL 1213, reproduced on a clone).
+     * The trace records, in execution order : E (locking read / update of the employee), C (locking read / update of a
+     * contract), L (ledger insert). Works on SQLite (lock marked in a SQL comment) and MySQL / MariaDB (native FOR UPDATE).
+     */
+    public function test_the_decision_locks_the_employee_before_the_contract(): void
+    {
+        $conn = \Illuminate\Support\Facades\DB::connection();
+        $grammar = $conn->getQueryGrammar();
+        if ($conn->getDriverName() === 'sqlite') {
+            $conn->setQueryGrammar(new class($conn) extends \Illuminate\Database\Query\Grammars\SQLiteGrammar
+            {
+                protected function compileLock(\Illuminate\Database\Query\Builder $query, $value)
+                {
+                    return $value === true ? '/* FOR UPDATE */' : '';
+                }
+            });
+        }
+        $trace = [];
+        $on = true;
+        $conn->listen(function ($q) use (&$trace, &$on) {
+            if (! $on) {
+                return;
+            }
+            $sql = trim($q->sql);
+            $locking = (bool) preg_match('/(\/\* FOR UPDATE \*\/|\bfor update)\s*$/i', $sql);
+            if (($locking && preg_match('/^select\s.*?\sfrom\s+["`]workforce_employees["`]/is', $sql)) || preg_match('/^update\s+["`]workforce_employees["`]/i', $sql)) {
+                $trace[] = 'E';
+            } elseif (($locking && preg_match('/^select\s.*?\sfrom\s+["`]workforce_employment_contracts["`]/is', $sql)) || preg_match('/^update\s+["`]workforce_employment_contracts["`]/i', $sql)) {
+                $trace[] = 'C';
+            } elseif (preg_match('/^insert\s+into\s+["`]workforce_leave_ledger_entries["`]/i', $sql)) {
+                $trace[] = 'L';
+            }
+        });
+        try {
+            $out = \App\Modules\Workforce\Leave\LeaveRightsTakeOver::decide($this->ana->fresh(), [$this->cp => 1850], 'Relevé employeur précédent', (int) $this->owner->id);
+        } finally {
+            $on = false;
+            $conn->setQueryGrammar($grammar);
+        }
+
+        $this->assertSame('credited', $out['decision']);
+        $t = implode(',', $trace);
+        $e = array_search('E', $trace, true);
+        $c = array_search('C', $trace, true);
+        $l = array_search('L', $trace, true);
+        $this->assertNotFalse($e, "the employee row is locked — trace {$t}");
+        $this->assertNotFalse($c, "the contract row is locked — trace {$t}");
+        $this->assertNotFalse($l, "the ledger is written — trace {$t}");
+        $this->assertLessThan($c, $e, "employee before contract (WorkforceLockOrder) — trace {$t}");
+        $this->assertLessThan($l, $e, "employee before the ledger insert (FK shared lock) — trace {$t}");
+    }
 }
