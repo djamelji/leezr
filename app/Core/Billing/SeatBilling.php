@@ -178,6 +178,29 @@ final class SeatBilling
     }
 
     /**
+     * Ruling 2026-12-17 (cancellation-day edge) — the final recount of the contractual period, run when a cancellation
+     * is recorded and BEFORE the add-on enters its non-billable grace : the seats present now (added during the
+     * contractual period, even earlier the same day) are billed under the accepted terms, prorated to the period end ;
+     * a seat added afterwards, in grace, never is (the row is no longer recounted). Same guards and idempotence as the
+     * daily recount ; never throws (a cancellation is never blocked by billing).
+     *
+     * @param  list<string>  $moduleKeys
+     */
+    public static function settleBeforeGrace(Company $company, array $moduleKeys): void
+    {
+        $rows = CompanyAddonSubscription::withoutGlobalScopes()->where('company_id', $company->id)->whereIn('module_key', $moduleKeys)
+            ->where('pricing_model', 'per_seat')->whereNull('deactivated_at')->get();
+        foreach ($rows as $row) {
+            try {
+                self::recount($row);
+            } catch (\Throwable $e) {
+                Log::channel('billing')->error('[seat] final recount before grace failed — nothing written for this add-on', [
+                    'company_id' => $company->id, 'module_key' => $row->module_key, 'error' => $e->getMessage()]);
+            }
+        }
+    }
+
+    /**
      * The subscription's current, active period, compared by DATE (round 2, finding 1) : the period's last day (end date ≤
      * today, whatever the time of day of the end) belongs to the renewal, never to the recount ; no trial, no period not
      * started yet.

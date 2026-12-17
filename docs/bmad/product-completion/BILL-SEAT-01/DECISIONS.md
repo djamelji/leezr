@@ -87,3 +87,16 @@ Les interactions avec COM-FIX-01 et EMP-FIX-01 sont vérifiées en particulier.
   - Les places utilisées pendant la grâce post-contractuelle, de la prise d'effet de la résiliation à la fin de l'accès, ne sont **pas** facturées. Le renouvellement suivant ne facture rien pour ce module.
   - Une réactivation pendant la grâce reprend le recomptage depuis la marque (constat 6, test r6).
 - **Annuel et essai.** Les deux portent un risque financier. Ils doivent être testés sur MySQL avant la réception finale (IMPLEMENTATION-PLAN §8.2).
+
+## Arbitrage du 2026-12-17 (ChatGPT, jour de la résiliation)
+
+- Une place ajoutée pendant la période contractuelle facturable est facturée selon les conditions acceptées.
+- Une place ajoutée après la prise d'effet de la résiliation, pendant la grâce non facturable, n'entraîne aucun supplément.
+- Le jour calendaire seul n'est **pas** le critère. Avant ce correctif, une place ajoutée le jour même, avant la résiliation, n'était jamais facturée : le recomptage quotidien suivant ne sélectionne plus une ligne en grâce.
+
+**Mise en œuvre retenue : un recomptage final au moment où la résiliation est enregistrée, avant le début de la grâce** (`SeatBilling::settleBeforeGrace`).
+- Où : il est appelé par `AddonCreditListener`, pour une résiliation en fin de période, avant de poser `deactivated_at`. Il est aussi appelé par `ModuleLifecycle::schedule`, pour une désactivation programmée, avant sa transaction.
+- Ce qu'il facture : les places présentes à cet instant, au prorata jusqu'à la fin de la période contractuelle. Une place ajoutée ensuite ne l'est pas, puisque la ligne n'est plus recomptée.
+- Pourquoi plutôt que comparer un horodatage par place : la métrique compte des situations datées au **jour** (date d'embauche, `EmploymentSituation`) et ne porte aucun horodatage d'entrée fiable. Comparer des horodatages aurait demandé une nouvelle source de vérité et un nouveau modèle de données. Le recomptage final réutilise tel quel le mécanisme existant : verrou de dépense, verrou de ligne, idempotence, prorata, annexe et prélèvement hors transaction.
+- Un échec du recomptage final est journalisé. Il ne bloque jamais la résiliation.
+- Test : `BillSeat01QualificationTest::test_c2_…`, rouge avant le correctif (1 ligne au lieu de 2).

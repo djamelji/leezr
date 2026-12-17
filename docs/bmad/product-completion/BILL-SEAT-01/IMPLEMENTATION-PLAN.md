@@ -443,6 +443,15 @@ Rejeu sur MySQL, sur un clone frais `leezr_recipe_bs1` aux mêmes empreintes, av
 - (b) société 10 en essai du 4 au 18 décembre : les recomptages des 6 et 12 décembre ne facturent rien. Le renouvellement du 19 décembre la convertit en abonnement actif : 4 places × 300, réglées par le portefeuille. Le recomptage du 24 décembre facture 1 place × 241 (25 jours sur 31).
 - (c) société 6, offre Pro : le recomptage du 10 janvier facture 1 place × 140 (21 jours sur 30). Après la résiliation du 12 janvier, `deactivated_at` vaut 2027-01-31 23:59:59. Le recomptage du 14 janvier ne sélectionne aucune ligne, alors que l'effectif est de 18. Le renouvellement du 1er février ne contient aucune ligne `workforce`, et la marque reste à 16.
 
+**Jour de la résiliation (arbitrage du 2026-12-17, `SeatBilling::settleBeforeGrace`).** Rejeu sur un clone frais, société 6, offre Pro, puis clone supprimé :
+- (c) contractuel : 1 place × 140 facturée le 10 janvier.
+- T1, le 12 janvier à 10:00 : une place est ajoutée.
+- T2, à 15:00 : la résiliation est enregistrée. Le recomptage final facture la place de T1, 1 × 126 (19 jours sur 30), jusqu'au 2027-01-31.
+- T3, à 16:00 : une place est ajoutée, en grâce. Les recomptages du 13 janvier ne sélectionnent aucune ligne. L'effectif est de 18, la marque reste à 17 : la place de T3 n'est pas facturée.
+- Le renouvellement du 1er février ne contient aucune ligne `workforce`.
+
+Test PHPUnit `test_c2_…`, rouge avant le correctif.
+
 Suite SQLite complète et tests d'invariants : voir le message de commit.
 
 **Non vérifié ici** : l'appareil réel du propriétaire (iPhone), les largeurs 1280 et 390 et la version anglaise, le prélèvement par un vrai prestataire (règlements faits par le portefeuille, ou facture laissée ouverte), la réactivation pendant la grâce sur MySQL (couverte par le test PHPUnit r6 seulement), la course au passage de minuit entre la lecture du recomptage et le renouvellement.

@@ -210,4 +210,39 @@ class BillSeat01QualificationTest extends TestCase
         Artisan::call('billing:renew');
         $this->assertNull($this->renewalLine($c), 'no renewal line for a cancelled module');
     }
+
+    /**
+     * ruling 2026-12-17 (cancellation-day edge) : the calendar day is not the criterion. A seat added at T1 during the
+     * contractual period is billed even when the cancellation is recorded at T2 > T1 the same day, prorated to the end
+     * of the contractual period ; a seat added at T3 > T2, in grace, is not.
+     */
+    public function test_c2_a_seat_added_before_the_cancellation_the_same_day_is_billed_one_added_after_is_not(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00'));
+        $c = $this->company('starter', 'monthly', '2026-12-01 14:00:00', '2027-01-01 14:00:00');
+        $this->hire($c, 7);
+        $this->activate($c);
+        $before = count($this->lines($c));
+        $this->assertSame(7, (int) $this->addon($c)->billed_quantity);
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00')); // T1
+        $this->hire($c, 1, ['hire_date' => '2026-12-14']);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 15:00:00')); // T2 : the customer cancels (end_of_period → grace)
+        \App\Core\Events\ModuleDisabled::dispatch($c, 'workforce');
+        $this->assertTrue($this->addon($c)->deactivated_at?->gt(now()));
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 16:00:00')); // T3 : in grace
+        $this->hire($c, 1, ['hire_date' => '2026-12-14']);
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 03:00:00'));
+        Artisan::call('billing:seat-recount');
+
+        $lines = $this->lines($c);
+        $this->assertCount($before + 1, $lines, 'the T1 seat is billed, once');
+        $line = last($lines);
+        $this->assertSame(1, (int) $line->quantity, 'only the T1 seat : the T3 seat (grace) is not billed');
+        $this->assertSame('2027-01-01', $line->period_end?->toDateString(), 'prorated to the end of the contractual period');
+        $this->assertSame(8, (int) $this->addon($c)->billed_quantity);
+
+        Artisan::call('billing:seat-recount'); // replay : nothing more
+        $this->assertCount($before + 1, $this->lines($c));
+    }
 }

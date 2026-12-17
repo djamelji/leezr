@@ -316,6 +316,11 @@ final class ModuleLifecycle
     private static function schedule(Company $company, string $key, string $action, string $timing, CarbonImmutable $at,
         bool $cascade, array $dependents, ?array $billed, ?int $userId, ?int $platformUserId, ?array $prices = null): array
     {
+        if ($billed && $at->gt(now())) {
+            // BILL-SEAT-01 (ruling 2026-12-17) : the seats of the contractual period are billed before the grace starts
+            // (outside the transaction : the automatic charge never runs inside one, ADR-333)
+            \App\Core\Billing\SeatBilling::settleBeforeGrace($company, $billed);
+        }
         $intent = DB::transaction(function () use ($company, $key, $action, $timing, $at, $cascade, $dependents, $billed, $userId, $platformUserId, $prices) {
             Company::whereKey($company->id)->lockForUpdate()->first(); // one pending intent per module
             if (self::pending($company, $key)) {
