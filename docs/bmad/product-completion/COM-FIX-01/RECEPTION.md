@@ -302,11 +302,41 @@ back on a simulated deadlock, so the rollback itself — MySQL's — is not asse
 swallowed, Workforce still billed, and the accurate warning logged once. Mutations : rethrow removed → fails ; `isActive`
 re-check removed → fails. Only `ProfileGrantedModules.php` and the test changed : reference browser specs not re-run.
 
+## Final reception on a12488ad
+
+**CI** — run `49949794479` (workflow « Tests (SQLite + MariaDB) »), head `a12488ad`, conclusion **success**, its 3 jobs
+all success :
+
+| Job | Result |
+|---|---|
+| PHPUnit (sqlite) | success — full suite in one run : 6724 tests, 153994 assertions, 8 skipped, 0 failure |
+| PHPUnit (mariadb) | success — full suite in one run on MariaDB 11.8 : 6724 tests, 154053 assertions, 3 skipped, 0 failure |
+| JS unit tests | success |
+
+This is the full PHP suite green in a single run, on sqlite AND on MariaDB, including `Adr853PdfsigOpenBasedirTest`
+(full vendor on CI).
+
+**Browser** — fresh reference clone `leezr_recipe_com10` built by `scripts/recipe/reference-env.sh` from an empty database
+with the code of `a12488ad` (migrate, local seed, `RecipeReferenceSeeder`, `system:sync`, `notifications:check-topics`) :
+schema `13578f5a…`, data `df9d90e2…` (17 users, 11 companies) — the same fingerprints as the earlier COM-FIX-01 clones.
+Front built from `a12488ad` (`pnpm build`, build identity head `a12488ad`, 0 uncommitted front file), served on :8993,
+1 worker, the fixture password file passed as `LEEZR_SEED_PASSWORD_FILE` / `AUDIT_PASSWORD_FILE` / `P2_*` as the script
+prescribes.
+
+- `com-fix-01-commercial-exposure-recipe.spec.js` : **6 passed / 6** (33.0 s).
+- The 17 reference specs (smoke-critical, audit842-isolation, auth-identity, auth-identity-switch, mf6-register-captures,
+  company-billing-pay, company-module-toggle, company-member-lifecycle, mf5-document-editor, mf5-person-generate-document,
+  mf5-roles, adr982-p2, planning-smoke, mf2-self-service, adr9675-device-manager, adr9676-live-cockpit,
+  status-colours-compare) : **61 passed / 61** (11.8 min), 0 skipped, 0 flaky.
+- Tracked files rewritten by the specs (device-manager / live-cockpit captures, isolation audit JSON) and by the build
+  (generated `.d.ts` / auto-import files) restored.
+- A first attempt on clone `leezr_recipe_com9` gave com-fix 4/6 : the two added personas (`billing.manage` only,
+  `modules.manage` only) got a random password because `LEEZR_SEED_PASSWORD_FILE` was not exported to the spec run
+  (`SeedCredentials::forNewAccount`), so their login returned 401. Environment, not product : that clone was dropped and the
+  run above was made on a fresh clone with the variable set, spec unchanged.
+
 ## Not verified
 
-- Round 2b : full PHP suite not rerun after the last catalogue fix (targeted 2475 + gate run instead) ; the 61 reference specs
-  ran on `45b66f76`, before it (the 4 named specs + com-fix ran after it).
-
-- Full PHP suite green in one run : the 6 fixed tests were rerun separately ; Adr853 needs a full vendor copy (CI).
-- The 61 reference specs ran before the 6 test-fixture edits and the i18n label (no runtime impact on Company screens).
-- MySQL : PHP tests run on sqlite ; MySQL only through the recipe clone.
+- MySQL concurrency : the rollback of the outer transaction on a real deadlock (round 7) is not asserted — the test
+  simulates the deadlock ; MariaDB CI runs the test, not a real concurrent deadlock.
+- Paid Stripe journey in the browser : still out of the reference recipe (DEV webhook missing, R0 dossier B1).
