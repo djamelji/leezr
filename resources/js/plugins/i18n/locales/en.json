@@ -6532,7 +6532,7 @@
     "companyOptional": "Additional details (optional) — VAT, activity code, phone… | Additional details (optional) — {n} filled in | Additional details (optional) — {n} filled in",
     "addonNoChargeToday": "No extra charge today",
     "seatTerms": "{module}: no extra charge up to {n} employees, then {price} per employee per month — terms accepted with this summary",
-    "addonNoChargeTodayAnnounced": "No extra charge today — announced rate, not applied yet: free up to {n} employees, then {price} per employee per month",
+    "addonNoChargeTodayAnnounced": "No extra charge today — free up to {n} employees, then {price} per employee per month",
     "needs": {
       "title": "What do you need?",
       "subtitle": "Two questions, and Leezr recommends an offer. You stay in control of every choice below.",
@@ -6706,7 +6706,7 @@
       "optionsTitle": "Options",
       "optionsSubtitle": "Prices with the {plan} plan. Add them at signup or later, from your workspace.",
       "requires": "Requires: {modules}",
-      "announcedRate": "Announced rate, not applied yet: free up to {n} employees, then {price} per employee per month."
+      "announcedRate": "Free up to {n} employees, then {price} per employee per month."
     },
     "forLogistics": "For delivery and logistics",
     "seo": {
