@@ -62,10 +62,7 @@ const checkedAt = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minu
             size="18"
             class="ch-cell__icon"
           />
-          <span
-            class="ch-cell__label text-truncate"
-            :title="label(s)"
-          >{{ label(s) }}</span>
+          <span class="ch-cell__label">{{ label(s) }}</span>
           <span
             class="ch-cell__state"
             :class="`text-${TONE[s.status] || 'secondary'}`"
@@ -95,7 +92,7 @@ const checkedAt = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minu
 .ch-cell--warning { border-color: rgba(var(--v-theme-warning), .45); }
 .ch-cell--critical { border-color: rgba(var(--v-theme-error), .6); background: rgba(var(--v-theme-error), .12); }
 .ch-cell__icon { grid-row: span 2; opacity: .8; }
-.ch-cell__label { font-size: .8125rem; color: rgba(255, 255, 255, .72); }
+.ch-cell__label { min-inline-size: 0; font-size: .8125rem; line-height: 1.2; color: rgba(255, 255, 255, .72); overflow-wrap: break-word; hyphens: auto; } /* R2.2 : the whole label, on two lines when needed (no ellipsis : a tooltip is not reachable on touch or keyboard) */
 .ch-cell__state { font-size: .9375rem; font-weight: 700; }
 .ch-cell--skeleton { block-size: 58px; background: rgba(255, 255, 255, .06); }
 </style>

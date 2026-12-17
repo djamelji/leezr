@@ -6,10 +6,10 @@ import { geometryAudit, stretchLabels } from './support/ui-geometry.js'
 // MF-DS / Design Guardian — PERMANENT UI geometry guard (R2.2 LEEZR ONE). Not a one-off recipe : it runs on every
 // release reception, like the reference specs (docs/bmad/product-completion/R2.2/RECEPTION.md § Permanent guard).
 //
-// The transverse components are checked where people meet them — the main Company screens at 1280, 1440 and a phone
-// (390), in French and in English, then again with every short label of the toggles, tabs, segmented controls and chip
-// groups stretched to a long, translated-length label (long + dynamic content) ; the Platform and the employee's own
-// space at 1440 and 390 :
+// The transverse components are checked where people meet them — the main Company and Platform screens at 1440, 1280
+// and a phone (390), in French, English and Arabic (right to left), then the Company again with every short label of the
+// toggles, tabs, segmented controls and chip groups stretched to a long, translated-length label (long + dynamic
+// content) ; the employee's own space at 1440 and 390 :
 //   • overlap       : two siblings of one group (toggle buttons, tabs, chips, actions, the columns of a row) — forbidden ;
 //   • spill         : a label outside its control (button, chip, tab, list item, field, label, table head) — forbidden ;
 //   • clipped       : text cut by a box that hides its overflow (a tile, a toggle, a card) — forbidden ;
@@ -39,15 +39,15 @@ const COMPANY = [
 const PLATFORM = ['/platform/dashboard/overview', '/platform/companies', '/platform/billing/overview', '/platform/settings']
 const EMPLOYEE = ['/company/my-space/today', '/home']
 
+const WIDTHS = [1440, 1280, 390]
+const LOCALES = ['fr', 'en', 'ar']
+
+// every width × language for the Company and the Platform, then long labels and the employee's own space
 const RUNS = [
-  { space: 'company', who: 'owner@leezr.test', pages: COMPANY, width: 1440, locale: 'fr' },
-  { space: 'company', who: 'owner@leezr.test', pages: COMPANY, width: 1280, locale: 'fr' },
-  { space: 'company', who: 'owner@leezr.test', pages: COMPANY, width: 390, locale: 'fr' },
-  { space: 'company', who: 'owner@leezr.test', pages: COMPANY, width: 1440, locale: 'en' },
+  ...WIDTHS.flatMap(width => LOCALES.map(locale => ({ space: 'company', who: 'owner@leezr.test', pages: COMPANY, width, locale }))),
+  ...WIDTHS.flatMap(width => LOCALES.map(locale => ({ space: 'platform', who: 'platform', pages: PLATFORM, width, locale }))),
   { space: 'company', who: 'owner@leezr.test', pages: COMPANY, width: 1440, locale: 'fr', long: true },
   { space: 'company', who: 'owner@leezr.test', pages: COMPANY, width: 390, locale: 'fr', long: true },
-  { space: 'platform', who: 'platform', pages: PLATFORM, width: 1440, locale: 'fr' },
-  { space: 'platform', who: 'platform', pages: PLATFORM, width: 390, locale: 'fr' },
   { space: 'employee', who: 'salarie@leezr.test', pages: EMPLOYEE, width: 1440, locale: 'fr' },
   { space: 'employee', who: 'salarie@leezr.test', pages: EMPLOYEE, width: 390, locale: 'fr' },
 ]
@@ -62,7 +62,7 @@ for (const run of RUNS) {
   test(`UI geometry — ${label}`, async ({ browser }) => {
     fs.mkdirSync(OUT, { recursive: true })
 
-    const context = await browser.newContext({ locale: run.locale === 'en' ? 'en-GB' : 'fr-FR', viewport: { width: run.width, height: run.width < 600 ? 844 : 900 } })
+    const context = await browser.newContext({ locale: { en: 'en-GB', ar: 'ar' }[run.locale] || 'fr-FR', viewport: { width: run.width, height: run.width < 600 ? 844 : 900 } })
     if (run.locale !== 'fr')
       await context.addCookies([{ name: '-language', value: run.locale, url: process.env.E2E_BASE_URL }])
     const page = await context.newPage()

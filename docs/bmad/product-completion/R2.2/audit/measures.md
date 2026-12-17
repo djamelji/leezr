@@ -1,9 +1,9 @@
 | measure (all audited screens, FR light+dark, EN, AR) | before | after |
 |---|---|---|
 | screens | 118 | 118 |
-| text on gradients measured | 140 | 140 |
+| text on gradients measured | 140 | 136 |
 | unmeasurable | 0 | 0 |
-| overflow items | 34 | 8 |
+| overflow items | 34 | 0 |
 | page scroll-x screens | 0 | 0 |
 | hovered texts | 462 | 444 |
 | hover fails | 0 | 0 |

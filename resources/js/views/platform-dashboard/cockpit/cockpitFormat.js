@@ -12,15 +12,26 @@ export function pctChange(now, prev) {
   return Math.round(((Number(now) - Number(prev)) / Number(prev)) * 1000) / 10
 }
 
-export function relativeTime(iso) {
+/**
+ * The Platform's relative date (« il y a 5 min », « dans 34 jours », « il y a 2 ans »), past AND future, in the
+ * interface language. Units grow with the distance : seconds < 1 min ≤ minutes < 1 h ≤ hours < 1 day ≤ days < 30 days
+ * ≤ months < 365 days ≤ years. `locale` is a language tag or a ready Intl.RelativeTimeFormat ; `now` is injectable for
+ * tests and the recipe clock.
+ */
+export function relativeTime(iso, locale = 'fr', now = Date.now()) {
   if (!iso) return ''
-  const s = Math.round((Date.now() - new Date(iso).getTime()) / 1000)
-  const rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' })
-  if (Math.abs(s) < 60) return rtf.format(-s, 'second')
-  if (Math.abs(s) < 3600) return rtf.format(-Math.round(s / 60), 'minute')
-  if (Math.abs(s) < 86400) return rtf.format(-Math.round(s / 3600), 'hour')
+  const t = new Date(iso).getTime()
+  if (Number.isNaN(t)) return ''
+  const s = Math.round((now - t) / 1000)
+  const a = Math.abs(s)
+  const rtf = typeof locale?.format === 'function' ? locale : new Intl.RelativeTimeFormat(locale || 'fr', { numeric: 'auto' })
+  if (a < 60) return rtf.format(-s, 'second')
+  if (a < 3600) return rtf.format(-Math.round(s / 60), 'minute')
+  if (a < 86400) return rtf.format(-Math.round(s / 3600), 'hour')
+  if (a < 30 * 86400) return rtf.format(-Math.round(s / 86400), 'day')
+  if (a < 365 * 86400) return rtf.format(-Math.round(s / (30 * 86400)), 'month')
 
-  return rtf.format(-Math.round(s / 86400), 'day')
+  return rtf.format(-Math.round(s / (365 * 86400)), 'year')
 }
 
 /** Apex colours from the Vuetify theme only (never hard-coded per widget). */

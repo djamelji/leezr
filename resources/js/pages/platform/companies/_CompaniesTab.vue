@@ -12,6 +12,7 @@ import { useConfirm } from '@/composables/useConfirm'
 import { usePlatformAuthStore } from '@/core/stores/platformAuth'
 import { formatDate } from '@/utils/datetime'
 import { formatMoney } from '@/utils/money'
+import { relativeTime as relativeDate } from '@/views/platform-dashboard/cockpit/cockpitFormat'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -153,32 +154,9 @@ const resolveStatusVariant = status => {
   return 'primary'
 }
 
-/**
- * Format a date as relative time (e.g. "il y a 2j", "3 months ago").
- * Uses Intl.RelativeTimeFormat for locale-aware output.
- */
-const relativeTime = dateStr => {
-  if (!dateStr) return '\u2014'
-
-  const now = new Date()
-  const date = new Date(dateStr)
-  const diffMs = now - date
-  const diffSec = Math.floor(diffMs / 1000)
-  const diffMin = Math.floor(diffSec / 60)
-  const diffHours = Math.floor(diffMin / 60)
-  const diffDays = Math.floor(diffHours / 24)
-  const diffMonths = Math.floor(diffDays / 30)
-
-  // ADR-842 (M5, UXP-10) — the interface language, not the browser's (« 9 hours ago » on a French screen)
-  const rtf = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' })
-
-  if (diffMin < 1) return rtf.format(-diffSec, 'second')
-  if (diffHours < 1) return rtf.format(-diffMin, 'minute')
-  if (diffDays < 1) return rtf.format(-diffHours, 'hour')
-  if (diffMonths < 1) return rtf.format(-diffDays, 'day')
-
-  return rtf.format(-diffMonths, 'month')
-}
+// ADR-842 (M5, UXP-10) — the interface language, not the browser's ; units and past / future : the canonical formatter
+const rtf = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
+const relativeTime = dateStr => (dateStr ? relativeDate(dateStr, rtf.value) : '\u2014')
 
 const suspend = async company => {
   const ok = await confirm({

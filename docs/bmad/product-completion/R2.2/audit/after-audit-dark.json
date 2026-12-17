@@ -4933,20 +4933,20 @@
       "20/600": 4,
       "11/400": 2,
       "12/700": 1,
-      "15/700": 4
+      "15/700": 2
     },
     "distinctCouples": 20,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 84
+      "Inter": 82
     },
     "tabular": {
       "yes": 4,
       "no": 23
     },
-    "measured": 86,
+    "measured": 84,
     "unknown": 0,
-    "onGradient": 11,
+    "onGradient": 9,
     "fails": [],
     "body": {
       "color": "rgb(225, 222, 245)",
@@ -4956,20 +4956,7 @@
     },
     "overflow": {
       "pageScrollX": 0,
-      "items": [
-        {
-          "kind": "truncated",
-          "el": "span.ch-cell__label.text-truncate",
-          "text": "Intelligence artificielle",
-          "over": 34
-        },
-        {
-          "kind": "truncated",
-          "el": "span.ch-cell__label.text-truncate",
-          "text": "Détection de présence",
-          "over": 39
-        }
-      ]
+      "items": []
     },
     "scale": [
       {
@@ -5347,7 +5334,7 @@
         },
         {
           "text": "Sociétés actives",
-          "el": "span.app-kpi__label.text-truncate",
+          "el": "span.app-kpi__label.app-kpi__label--wrap",
           "color": "rgb(175, 174, 197)",
           "ratio": 5.39,
           "size": 14,
@@ -5371,7 +5358,7 @@
         },
         {
           "text": "Inscriptions · 30 j",
-          "el": "span.app-kpi__label.text-truncate",
+          "el": "span.app-kpi__label.app-kpi__label--wrap",
           "color": "rgb(175, 174, 197)",
           "ratio": 5.39,
           "size": 14,
@@ -5386,7 +5373,7 @@
           "pass": true
         },
         {
-          "text": "8 parcours commencés · convers",
+          "text": "1 parcours commencés · convers",
           "el": "span.app-kpi__muted.app-kpi__clamp",
           "color": "rgb(175, 174, 197)",
           "ratio": 5.39,
@@ -5488,12 +5475,12 @@
     "couples": {
       "46/700": 2,
       "16/600": 2,
-      "14/400": 15,
+      "14/400": 16,
       "12/600": 7,
       "18/400": 9,
       "18/500": 1,
       "16/400": 1,
-      "13/400": 11,
+      "13/400": 10,
       "32/600": 1,
       "14/500": 10,
       "28/600": 5,
@@ -5507,7 +5494,7 @@
       "Inter": 108
     },
     "tabular": {
-      "yes": 34,
+      "yes": 31,
       "no": 2
     },
     "measured": 114,

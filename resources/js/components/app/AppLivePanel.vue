@@ -37,12 +37,12 @@ const COLOR = { ok: 'success', healthy: 'success', warning: 'warning', critical:
                 :class="[`bg-${COLOR[status] || 'secondary'}`, { 'app-live__dot--live': live }]"
               />{{ eyebrow }}
             </div>
-            <div class="app-live__title text-truncate">
+            <div class="app-live__title">
               {{ title }}
             </div>
             <div
               v-if="subtitle"
-              class="app-live__muted text-truncate"
+              class="app-live__muted"
             >
               {{ subtitle }}
             </div>
@@ -81,7 +81,7 @@ const COLOR = { ok: 'success', healthy: 'success', warning: 'warning', critical:
 .app-live__eyebrow { display: flex; align-items: center; gap: .5rem; font-size: var(--lz-type-caption-size); letter-spacing: .12em; font-weight: 700; color: #7ef0c7; text-transform: uppercase; }
 .app-live__dot { inline-size: 8px; block-size: 8px; border-radius: 50%; }
 .app-live__dot--live { animation: app-live-blink 1.6s ease-in-out infinite; }
-.app-live__title { font-size: var(--lz-type-section-size); font-weight: 600; letter-spacing: -.02em; margin-block-start: .25rem; }
+.app-live__title { font-size: var(--lz-type-section-size); font-weight: 600; letter-spacing: -.02em; margin-block-start: .25rem; overflow-wrap: break-word; } /* R2.2 : title and subtitle wrap, never an ellipsis */
 .app-live__muted { color: rgba(255, 255, 255, .62); font-size: .8125rem; }
 @keyframes app-live-blink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .app-live__dot--live { animation: none; } }
