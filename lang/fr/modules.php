@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'pricing_undetermined_with_subscriptions' => 'Ce module a des abonnements actifs : il ne peut pas passer à une tarification que la facturation ne sait pas calculer.',
     // ADR-821 — dépendances des modules
     'dependency_not_covered' => 'Offre incohérente : « :module » est proposé dans l\'offre :plan, mais le module dont il dépend (« :dependency ») ne l\'est pas au même niveau. Incluez d\'abord la dépendance.',
     'dependency_inconsistent' => 'Les dépendances de ces modules sont incohérentes (cycle ou module inconnu).',
@@ -34,11 +35,13 @@ return [
     'activation' => [
         'not_available' => 'La fonctionnalité « :module » n\'est pas disponible actuellement.',
         'not_commercialisable' => 'La fonctionnalité « :module » n\'est pas proposée à l\'achat pour le moment.',
+        'pricing_undetermined' => 'Le prix de la fonctionnalité « :module » ne peut pas être calculé pour le moment : elle n\'est pas proposée à l\'achat. Contactez-nous pour un devis.',
         'plan_required' => 'La fonctionnalité « :module » demande une offre supérieure.',
         'incompatible_jobdomain' => 'La fonctionnalité « :module » n\'est pas disponible pour votre métier.',
         'not_in_plan' => 'La fonctionnalité « :module » n\'est pas incluse dans votre offre.',
         'unknown_module' => 'Cette fonctionnalité n\'existe pas ou n\'est plus proposée.',
         'dependency_unavailable' => '« :module » a besoin de « :required », qui n\'est pas disponible pour votre entreprise.',
+        'dependency_not_commercialisable' => '« :module » a besoin de « :required », qui n\'est pas proposée à l\'achat pour le moment.',
         'enabled' => 'Fonctionnalité activée.',
         'disabled' => 'Fonctionnalité désactivée.',
         'core_cannot_be_disabled' => 'Cette fonctionnalité fait partie du socle de Leezr : elle ne peut pas être désactivée.',

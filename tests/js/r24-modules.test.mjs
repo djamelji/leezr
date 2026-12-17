@@ -42,7 +42,10 @@ test('priceLabel: per_seat or non purchasable never shows an amount and is never
 test('primaryAction: one action per state; non purchasable and upcoming have none', async () => {
   const { primaryAction } = await load()
   assert.deepEqual(primaryAction(row('a'), OWNER), { key: 'activate', disabled: false })
-  assert.equal(primaryAction(row('b', { purchasable: false }), OWNER), null)
+  assert.equal(primaryAction(row('b', { purchasable: false, display_state: 'locked_addon' }), OWNER), null)
+  assert.equal(primaryAction(row('b2', { purchasable: false, commercial_status: 'preview' }), OWNER), null)
+  // an entitled module (a right already held) is put in service without a sale
+  assert.deepEqual(primaryAction(row('b3', { purchasable: false, list_price: null }), OWNER), { key: 'activate', disabled: false })
   assert.equal(primaryAction(row('c', { upcoming: true, list_price: null }), OWNER), null)
   assert.deepEqual(primaryAction(row('d', { is_active: true, activation_state: 'active', display_state: 'active' }), OWNER).key, 'open')
   assert.deepEqual(primaryAction(row('e', { is_active: true, display_state: 'active', setup_status: 'to_configure' }), OWNER).key, 'configure')
@@ -109,4 +112,22 @@ test('navIndicator: dot only with modules.manage and a module to configure, with
   assert.deepEqual(navIndicator(rows, can(['modules.manage'])), { count: 1, labelKey: 'modules.nav.to_configure' })
   assert.equal(navIndicator(rows, can(['billing.manage'])), null)
   assert.equal(navIndicator([row('b')], can(['modules.manage'])), null)
+})
+
+test('recommendation (Q5) : a real, activatable module whose requirements run — never arbitrary', async () => {
+  const { recommendation } = await load()
+  const base = [row('workforce', { is_active: true, display_state: 'active' }), row('docs', { is_active: true, display_state: 'active' })]
+  assert.equal(recommendation([...base, row('lonely')], OWNER), null, 'no trade relevance, no dependency : no banner')
+  const r = recommendation([...base, row('contract', { requires: ['workforce', 'docs'] }), row('leave', { requires: ['workforce'] })], OWNER)
+  assert.equal(r.module.key, 'contract', 'the strongest real tie')
+  assert.deepEqual(r.hub.slice(0, 2).map(m => m.key), ['workforce', 'docs'])
+  assert.equal(recommendation([...base, row('blocked', { requires: ['missing'] })], OWNER), null, 'a requirement not in service')
+  assert.equal(recommendation([...base, row('x', { requires: ['workforce'] })], can([])), null, 'no right, no banner')
+  assert.equal(recommendation([...base, row('t', { recommended_for_jobdomain: true })], OWNER).module.key, 't')
+})
+
+test('feeds (Q6) : only the active modules that require this one', async () => {
+  const { feeds } = await load()
+  const mods = [row('docs'), row('contract', { is_active: true, requires: ['docs'] }), row('sig', { requires: ['docs'] }), row('other', { is_active: true })]
+  assert.deepEqual(feeds(mods[0], mods).map(m => m.key), ['contract'])
 })

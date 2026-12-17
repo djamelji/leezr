@@ -79,7 +79,7 @@ class PricingEngine
                 : BillingCoupon::find($subscription->coupon_id);
 
             if ($coupon && $coupon->isUsable()) {
-                $positiveTotal = array_sum(array_map(fn (PriceLine $l) => max(0, $l->amount), $lines));
+                $positiveTotal = CouponScope::eligibleSubtotal($coupon, $lines); // BILL-SEAT-01 (Q13)
                 $discount = app(CouponService::class)->calculateDiscount($coupon, $positiveTotal);
 
                 if ($discount > 0) {
@@ -255,7 +255,12 @@ class PricingEngine
         foreach ($activeAddons as $addon) {
             $module = PlatformModule::where('key', $addon->module_key)->first();
             $currentAmount = \App\Core\Billing\Listeners\AddonBillingListener::periodPrice((int) $addon->amount_cents, $subscription->interval); // ADR-952
-            $newMonthly = $module ? ModuleQuoteCalculator::computeAmount($module, $toPlanKey) : $currentAmount;
+            // BILL-SEAT-01 (P11) — undetermined, or a historical row of a per-seat module : the contracted amount is kept
+            // (the plan change keeps it too, P10), never shown as 0
+            $newPrice = $module ? ModuleQuoteCalculator::price($module, $toPlanKey, $company) : null;
+            $kept = $newPrice === null || ! $newPrice->isDetermined() || ($newPrice->isPerSeat() && ! $addon->isSeatContract());
+            $newMonthly = $kept ? (int) $addon->amount_cents
+                : ($newPrice->isPerSeat() ? max(0, (int) $addon->billed_quantity - (int) $newPrice->included) * (int) $newPrice->unitCents : (int) $newPrice->monthlyCents);
             $newAmount = $toInterval === 'yearly' ? $newMonthly * 12 : $newMonthly;
 
             $nextLines[] = new PriceLine(
@@ -277,9 +282,7 @@ class PricingEngine
         // Coupon on next period
         $nextCouponInfo = null;
         if ($coupon && $coupon->isUsable() && $couponInfo) {
-            $positiveTotal = array_sum(array_map(
-                fn (PriceLine $l) => max(0, $l->amount), $nextLines
-            ));
+            $positiveTotal = CouponScope::eligibleSubtotal($coupon, $nextLines); // BILL-SEAT-01 (Q13)
             $nextDiscount = app(CouponService::class)->calculateDiscount($coupon, $positiveTotal);
 
             if ($nextDiscount > 0) {
@@ -385,7 +388,7 @@ class PricingEngine
         // Coupon
         $couponInfo = null;
         if ($coupon && $coupon->isUsable()) {
-            $positiveTotal = array_sum(array_map(fn (PriceLine $l) => max(0, $l->amount), $lines));
+            $positiveTotal = CouponScope::eligibleSubtotal($coupon, $lines); // BILL-SEAT-01 (Q13)
             $discount = app(CouponService::class)->calculateDiscount($coupon, $positiveTotal);
 
             if ($discount > 0) {

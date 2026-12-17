@@ -5,12 +5,14 @@
 //   option      — C : paid option or on request (locked_addon / contact_sales)
 //   active      — the module is in fact active (stale link)
 //   unavailable — unknown for this company (hidden, incompatible activity)
+// COM-FIX-01 (R1) — a member without modules.manage / billing.manage receives `inactive` (not active, commercial reason
+// withheld by the server) : the « not activated, ask your manager » explanation, never a plan or an option.
 export function moduleAvailabilityState(mod) {
   if (!mod) return 'unavailable'
   if (mod.is_active) return 'active'
   if (mod.display_state === 'locked_plan') return 'plan'
   if (['locked_addon', 'contact_sales'].includes(mod.display_state)) return 'option'
-  if (['available', 'included'].includes(mod.display_state)) return 'inactive'
+  if (['available', 'included', 'inactive'].includes(mod.display_state)) return 'inactive'
 
   return 'unavailable'
 }

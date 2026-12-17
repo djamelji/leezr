@@ -1,6 +1,8 @@
 import { useAuthStore } from '@/core/stores/auth'
 import { useNavStore } from '@/core/stores/nav'
 import { useDecisionsStore } from '@/core/stores/decisions'
+import { useModuleStore } from '@/core/stores/module'
+import { navIndicator } from '@/core/modules/moduleCatalog'
 
 /**
  * Company navigation items — manifest-driven, permission-filtered.
@@ -18,13 +20,18 @@ export function useCompanyNav() {
   // ADR-912 (U1) — an entry tagged `decisions` (« À décider ») carries the single read-model's total as its badge.
   // The count is loaded only when such an entry is really served to this user (never a request without the right).
   const hasDecisionEntry = computed(() => (navStore.companyGroups || []).some(g => (g.items || []).some(i => (i.tags || []).includes('decisions'))))
+
   watch([hasDecisionEntry, () => auth.currentCompanyId], ([has, companyId]) => {
     if (has && companyId) decisions.ensure(companyId)
     else decisions.stop()
   }, { immediate: true })
 
+  // R2.4 (D-3) — a discreet dot on « Modules » when a module in service waits for its configuration (modules.manage only)
+  const moduleStore = useModuleStore()
+  const modulesDot = computed(() => navIndicator(moduleStore.modules, p => auth.hasPermission(p)))
+
   const navItems = computed(() => {
-    return companyGroupsToNavItems(navStore.companyGroups, auth, router, decisions.badgeContent)
+    return companyGroupsToNavItems(navStore.companyGroups, auth, router, decisions.badgeContent, modulesDot.value)
   })
 
   /**
@@ -47,7 +54,7 @@ export function useCompanyNav() {
  * Titles are i18n KEYS — @layouts components translate via getDynamicI18nProps.
  * Frontend only applies last-barrier permission check.
  */
-function companyGroupsToNavItems(groups, auth, router, decisionsBadge = undefined) {
+function companyGroupsToNavItems(groups, auth, router, decisionsBadge = undefined, modulesDot = null) {
   const items = []
   const target = to => isolateTabParam(to, router)
 
@@ -70,9 +77,14 @@ function companyGroupsToNavItems(groups, auth, router, decisionsBadge = undefine
         icon: item.hub ? { icon: item.icon, class: 'lz-nav-hub' } : { icon: item.icon },
         permission: item.permission || null,
       }
+
       if ((item.tags || []).includes('decisions') && decisionsBadge) {
         navItem.badgeContent = decisionsBadge
         navItem.badgeClass = 'bg-primary'
+      }
+      if (item.key === 'modules' && modulesDot) {
+        navItem.badgeContent = String(modulesDot.count) // read by assistive technology ; drawn as a dot (lz-nav-dot)
+        navItem.badgeClass = 'lz-nav-dot'
       }
 
       // Only set children when non-empty — Vuexy uses 'children' in item

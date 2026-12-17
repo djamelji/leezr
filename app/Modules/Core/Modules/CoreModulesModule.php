@@ -18,7 +18,7 @@ class CoreModulesModule implements ModuleDefinition
             sortOrder: 30,
             capabilities: new Capabilities(
                 navItems: [
-                    ['key' => 'modules', 'title' => 'Modules', 'to' => ['name' => 'company-modules'], 'icon' => 'tabler-puzzle', 'permission' => 'modules.manage', 'surface' => 'structure', 'group' => 'settings', 'sort' => 5, 'settings' => ['section' => 'features', 'level' => 'essential']], // ADR-914 A (DP-2 = a) : « Fonctionnalités » is a section of Réglages, no longer a main entry
+                    ['key' => 'modules', 'title' => 'Modules', 'to' => ['name' => 'company-modules'], 'icon' => 'tabler-puzzle', 'anyPermission' => ['modules.manage', 'billing.manage'], 'surface' => 'structure', 'group' => 'modules', 'sort' => 5], // R2.4 (ADR-986, D-5) — Modules is a main entry again (its own space), consulting = modules.manage OR billing.manage
                 ],
                 routeNames: ['company-modules'],
                 middlewareKey: 'core.modules',

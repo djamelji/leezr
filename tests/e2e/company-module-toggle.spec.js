@@ -75,7 +75,8 @@ test('owner: activate an add-on module then deactivate it (persisted round-trip)
   expect(activated.is_active, `${KEY} is active after enable`).toBe(true)
 
   // ─── Deactivate ───────────────────────────────────────────────────────────
-  await page.goto('/company/modules', { waitUntil: 'networkidle' })
+  // R2.4 : what runs is listed under « Mes modules » (selector path only, same behaviour)
+  await page.goto('/company/modules?view=mine', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
   await expect(page.locator(`[data-test="modules-section-active"] [data-test="module-card-${KEY}"]`)).toBeVisible() // now « En service »
   await page.locator(`[data-test="module-more-${KEY}"]`).click() // ADR-859 : « Désactiver » lives in the card's « ⋯ » menu

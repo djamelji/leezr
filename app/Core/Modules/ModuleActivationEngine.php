@@ -6,7 +6,6 @@ use App\Core\Events\ModuleDisabled;
 use App\Core\Events\ModuleEnabled;
 use App\Core\Fields\FieldActivation;
 use App\Core\Fields\FieldDefinition;
-use App\Core\Fields\FieldDefinitionCatalog;
 use App\Core\Models\Company;
 use Illuminate\Support\Facades\DB;
 
@@ -33,7 +32,7 @@ class ModuleActivationEngine
      */
     public static function enableRefusal(Company $company, string $key): ?array
     {
-        if (!ModuleGate::isEnabledGlobally($key)) {
+        if (! ModuleGate::isEnabledGlobally($key)) {
             return [
                 'success' => false,
                 'status' => 422,
@@ -41,22 +40,31 @@ class ModuleActivationEngine
             ];
         }
 
-        // ADR-732 (P0-A) — AUTORITÉ COMMERCIALE : un module PAYANT (addon_pricing) dont le STATUT déclaré
-        // n'autorise pas la vente (preview/internal/demo/deprecated) ne peut PAS être activé/acheté, même
-        // si le frontend est contourné. Bloque l'achat d'une coquille vendable (logistics_fleet/tracking/
-        // analytics). Ne bloque PAS un module 'available' simplement non self-service (contact_sales), ni
-        // les activations déjà en place (chemin d'activation uniquement) ni les droits déjà acquis (§6).
-        $pm = PlatformModule::where('key', $key)->first();
-        if ($pm && $pm->addon_pricing !== null
-            && ! in_array(ModuleCommercialPolicy::statusFor($key), ModuleCommercialPolicy::SELLABLE_STATUSES, true)) {
+        // ADR-732 (P0-A) — AUTORITÉ COMMERCIALE : un module dont le STATUT déclaré n'autorise pas la vente (preview/internal/
+        // demo/deprecated, ou non déclaré : 'unqualified', COM-FIX-01) ne peut PAS être activé/acheté, même si le frontend est
+        // contourné : jamais s'il porte un prix ; sans prix, seulement par une société qui en détient déjà le droit (historique,
+        // octroi Platform). Ne bloque PAS un module 'available' non self-service (contact_sales), ni les activations en place.
+        // R2 : the same check on every requirement the activation would bring along (not already active)
+        if (($sale = ModuleCommercialPolicy::saleRefusal($company, $key)) !== null) {
             return [
                 'success' => false,
                 'status' => 422,
-                'data' => [
-                    'message' => __('modules.activation.not_commercialisable', ['module' => self::label($key)]),
-                    'reason' => 'not_commercialisable',
-                ],
+                'data' => $sale['module'] === $key
+                    ? ['message' => __('modules.activation.not_commercialisable', ['module' => self::label($key)]), 'reason' => 'not_commercialisable']
+                    : ['message' => __('modules.activation.dependency_not_commercialisable', ['module' => self::label($key), 'required' => self::label($sale['module'])]),
+                        'reason' => 'dependency_not_commercialisable', 'missing' => [$sale['module']]],
             ];
+        }
+
+        // BILL-SEAT-01 (P4/P9) — a module (or a paid requirement not active yet) whose price cannot be determined is never
+        // activated : an undetermined price is not free. Modules already active are untouched (acquired rights).
+        foreach ([$key, ...static::collectTransitiveRequires($key)] as $k) {
+            $kpm = PlatformModule::where('key', $k)->first(); // R2.4 merge (COM-FIX-01 × BILL-SEAT-01) : $pm no longer exists after saleRefusal
+            if ($kpm && $kpm->addon_pricing !== null && ! ModuleGate::isActive($company, $k)
+                && ! ModuleCommercialPolicy::priceDetermined($company, $kpm)) {
+                return ['success' => false, 'status' => 422, 'data' => [
+                    'message' => __('modules.activation.pricing_undetermined', ['module' => self::label($k)]), 'reason' => 'pricing_undetermined']];
+            }
         }
 
         // RC (doc 40) — Workforce is not activated for a company whose Market has no validated Workforce referentials
@@ -78,7 +86,7 @@ class ModuleActivationEngine
 
         $entitlement = EntitlementResolver::check($company, $key);
 
-        if (!$entitlement['entitled']) {
+        if (! $entitlement['entitled']) {
             // ADR-970.3 — localised, naming the feature
             $messages = [
                 'plan_required' => 'modules.activation.plan_required',
@@ -107,7 +115,7 @@ class ModuleActivationEngine
 
         // Check all requires are globally enabled + entitled
         foreach ($allRequires as $reqKey) {
-            if (!ModuleGate::isEnabledGlobally($reqKey)) {
+            if (! ModuleGate::isEnabledGlobally($reqKey)) {
                 return [
                     'success' => false,
                     'status' => 422,
@@ -121,7 +129,7 @@ class ModuleActivationEngine
 
             $reqEntitlement = EntitlementResolver::check($company, $reqKey);
 
-            if (!$reqEntitlement['entitled']) {
+            if (! $reqEntitlement['entitled']) {
                 return [
                     'success' => false,
                     'status' => 422,
@@ -165,7 +173,7 @@ class ModuleActivationEngine
             // 1. Add 'direct' reason for the requested module
             static::addReason($company, $key, CompanyModuleActivationReason::REASON_DIRECT);
 
-            if (!static::wasAlreadyActive($company, $key)) {
+            if (! static::wasAlreadyActive($company, $key)) {
                 $activated[] = $key;
             }
 
@@ -181,7 +189,7 @@ class ModuleActivationEngine
                         $key,
                     );
 
-                    if (!static::wasAlreadyActive($company, $reqKey)) {
+                    if (! static::wasAlreadyActive($company, $reqKey)) {
                         $activated[] = $reqKey;
                     }
                 }
@@ -241,7 +249,7 @@ class ModuleActivationEngine
     {
         $manifest = ModuleRegistry::definitions()[$key] ?? null;
 
-        if (!$manifest) {
+        if (! $manifest) {
             return [
                 'success' => false,
                 'status' => 404,
@@ -324,9 +332,9 @@ class ModuleActivationEngine
         // The requested module may or may not have been deactivated
         // (it could still have other reasons like 'plan' or 'required')
         $wasDeactivated = in_array($key, $deactivated, true)
-            || !static::hasAnyReason($company, $key);
+            || ! static::hasAnyReason($company, $key);
 
-        if ($wasDeactivated && !in_array($key, $deactivated, true)) {
+        if ($wasDeactivated && ! in_array($key, $deactivated, true)) {
             $deactivated[] = $key;
         }
 
@@ -461,7 +469,7 @@ class ModuleActivationEngine
             $affectedKeys = $orphanedRequireds->pluck('module_key')->unique()->all();
 
             foreach ($affectedKeys as $affectedKey) {
-                if (!in_array($affectedKey, $allModulesWithReasons, true)) {
+                if (! in_array($affectedKey, $allModulesWithReasons, true)) {
                     $deactivated[] = $affectedKey;
                 }
             }

@@ -228,6 +228,7 @@ class PlatformModuleReadModel
             'platform_config' => $platformModule->only([
                 'is_listed',
                 'is_sellable',
+                'show_as_upcoming',
                 'addon_pricing',
                 'settings_schema',
                 'notes',

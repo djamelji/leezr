@@ -12,6 +12,7 @@ class WorkforceDocumentsModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_documents',
+            domain: 'hr', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Workforce Documents',
             description: 'HR document templates, contract generation, and document management',
             surface: 'hr',
@@ -50,6 +51,7 @@ class WorkforceDocumentsModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce'],
             // ADR-805 — assistant : aucun réglage obligatoire (accès seul). Les accès SENSIBLES vivent ailleurs
             // et sont seulement montrés (RH : documents de tous + salaire ; Documents : pièces confidentielles).

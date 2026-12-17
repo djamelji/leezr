@@ -223,7 +223,9 @@ class Adr807PermissionRationalizationTest extends TestCase
         Jobdomain::where('key', 'logistique')->update(['default_modules' => []]);
         [$c, $owner] = $this->company('Q', [], false);
         $this->assertTrue(ModuleActivationEngine::enable($c, 'workforce')['success']); // per-seat : 0 € on pro
-        $this->assertSame(0, CompanyAddonSubscription::where('company_id', $c->id)->count());
+        // BILL-SEAT-01 (DECISIONS « Règle de calcul ») : the per-seat contract is recorded even at a legitimate zero (was : no row)
+        $this->assertSame([['workforce', 0, 'per_seat']], CompanyAddonSubscription::where('company_id', $c->id)->get()
+            ->map(fn ($a) => [$a->module_key, (int) $a->amount_cents, $a->pricing_model])->all());
 
         // Legacy quote (requested module only) : the paid requirement is listed as « included », total 0.
         $legacy = $this->as($owner, $c)->getJson('/api/modules/quote?keys[]=workforce_signature')->assertOk()->json();
@@ -242,7 +244,8 @@ class Adr807PermissionRationalizationTest extends TestCase
         $this->assertTrue($r['success']);
         $this->assertEqualsCanonicalizing(['workforce_documents', 'workforce_signature'], $r['data']['activated']);
         $this->assertSame(900, (int) CompanyAddonSubscription::where('company_id', $c->id)->sum('amount_cents'));
-        $this->assertSame(['workforce_documents'], CompanyAddonSubscription::where('company_id', $c->id)->pluck('module_key')->all());
+        $this->assertSame(['workforce', 'workforce_documents'], CompanyAddonSubscription::where('company_id', $c->id)->orderBy('module_key')->pluck('module_key')->all(),
+            'workforce : its zero per-seat contract (BILL-SEAT-01), recorded before this activation');
 
         // Deactivating the requested module also deactivates the requirement added only for it (what the dialog says).
         $off = ModuleActivationEngine::disable($c, 'workforce_signature');
@@ -255,7 +258,8 @@ class Adr807PermissionRationalizationTest extends TestCase
         $src = file_get_contents(resource_path('js/pages/company/modules/index.vue'));
         $this->assertStringContainsString('fetchQuote([module.key, ...missing])', $src, 'quote covers inactive requirements');
         $this->assertStringContainsString('paidMissing', $src, 'free module with a paid requirement goes through the quote');
-        $this->assertStringContainsString('module-included-locked-', $src);
+        // R2.4 : the « Mes modules » view lives in its own component
+        $this->assertStringContainsString('module-included-locked-', file_get_contents(resource_path('js/pages/company/modules/_ModulesMine.vue')));
         $this->assertStringContainsString('quote-deactivation', $src);
         foreach (['fr', 'en', 'ar'] as $l) {
             $cm = json_decode(file_get_contents(resource_path("js/plugins/i18n/locales/$l.json")), true)['companyModules'];

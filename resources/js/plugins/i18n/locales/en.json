@@ -320,7 +320,7 @@
     "monthlyOnly": "Monthly only",
     "yearlyOnly": "Yearly only",
     "addonMode": "Add-ons mode",
-    "addonModeNone": "None",
+    "addonModeNone": "Subscription and all modules",
     "addonModeInclude": "Include",
     "addonModeExclude": "Exclude",
     "firstPurchaseOnly": "First purchase only",
@@ -1550,7 +1550,7 @@
       "applicablePlans": "Applicable plans",
       "allPlans": "All plans",
       "addonMode": "Discount scope",
-      "addonModeNone": "Subscription only",
+      "addonModeNone": "Subscription and all modules",
       "addonModeInclude": "Subscription + selected modules",
       "addonModeExclude": "Everything except certain modules",
       "applicableAddons": "Targeted modules",
@@ -4173,7 +4173,9 @@
     "typeModule": "Module to activate",
     "technicalKey": "Technical key (diagnosis)",
     "advancedHint": "The price is set in « Commercialisation »; expert mode only shows its raw technical form. The settings schema has no form: it is edited only here, in expert mode, for diagnosis.",
-    "pricingModelNotBilled": "This pricing model is shown to companies but not billed today: billing only computes fixed and per-plan prices. See the commercial decision note."
+    "pricingModelNotBilled": "This pricing model is shown to companies but not billed today: billing only computes fixed and per-plan prices. See the commercial decision note.",
+    "showAsUpcoming": "Show as “In preparation” in the catalogue",
+    "showAsUpcomingHint": "Only for a module in preparation relevant to the trade: never a price nor an activation."
   },
   "billingSettings": {
     "title": "Billing Settings",
@@ -5210,7 +5212,8 @@
       "incompatible_jobdomain": "{module} is not available for your business.",
       "unavailable": "{module} is not available at the moment.",
       "unknown_module": "{module} cannot be found: contact support.",
-      "dependency_cycle": "{module} has inconsistent dependencies: contact support."
+      "dependency_cycle": "{module} has inconsistent dependencies: contact support.",
+      "not_commercialisable": "{module} is not offered for purchase at the moment."
     },
     "dependentsWarning": "{list} depend(s) on {module}. Switching {module} off alone would leave them without what they need.",
     "dependentsCascade": "Also switch off {list} (data is kept)",
@@ -6611,7 +6614,8 @@
     },
     "companyOptional": "Additional details (optional) — VAT, activity code, phone… | Additional details (optional) — {n} filled in | Additional details (optional) — {n} filled in",
     "addonNoChargeToday": "No extra charge today",
-    "addonNoChargeTodayAnnounced": "No extra charge today — announced rate, not applied yet: free up to {n} employees, then {price} per employee per month",
+    "seatTerms": "{module}: no extra charge up to {n} employees, then {price} per employee per month — terms accepted with this summary",
+    "addonNoChargeTodayAnnounced": "No extra charge today — free up to {n} employees, then {price} per employee per month",
     "needs": {
       "title": "What do you need?",
       "subtitle": "Two questions, and Leezr recommends an offer. You stay in control of every choice below.",
@@ -6785,7 +6789,7 @@
       "optionsTitle": "Options",
       "optionsSubtitle": "Prices with the {plan} plan. Add them at signup or later, from your workspace.",
       "requires": "Requires: {modules}",
-      "announcedRate": "Announced rate, not applied yet: free up to {n} employees, then {price} per employee per month."
+      "announcedRate": "Free up to {n} employees, then {price} per employee per month."
     },
     "forLogistics": "For delivery and logistics",
     "seo": {
@@ -9758,6 +9762,7 @@
     "tasks": {
       "expireTrials": "Auto-expire free trial subscriptions",
       "renew": "Auto-renew subscriptions",
+      "seatRecount": "Daily recount of per-employee billed seats",
       "processDunning": "Retry failed payments (dunning)",
       "reconcile": "Weekly payment reconciliation",
       "recoverWebhooks": "Recover missed webhooks",
@@ -13791,59 +13796,73 @@
     },
     "workforce_contract": {
       "name": "Employment contracts",
-      "description": "Contract templates, generation and archiving of employee contracts."
+      "description": "Contract templates, generation and archiving of employee contracts.",
+      "benefit": "Prepare, generate and archive your employees' contracts."
     },
     "workforce_signature": {
       "name": "Electronic signature",
-      "description": "Have issued HR documents signed, whatever the provider."
+      "description": "Have issued HR documents signed, whatever the provider.",
+      "benefit": "Have issued HR documents signed, whatever the provider."
     },
     "workforce_leave": {
       "name": "Leave and absences",
-      "description": "Requests, balances, accruals and approvals."
+      "description": "Requests, balances, accruals and approvals.",
+      "benefit": "Leave requests, balances and approvals, without a spreadsheet."
     },
     "workforce_documents": {
       "name": "HR documents",
-      "description": "HR templates, contract generation and document management."
+      "description": "HR templates, contract generation and document management.",
+      "benefit": "Generate your HR documents from your own templates."
     },
     "workforce_payroll": {
       "name": "Payroll preparation",
-      "description": "Periods, variables, indicative amounts, payslips and export — to be validated by your payroll provider."
+      "description": "Periods, variables, indicative amounts, payslips and export — to be validated by your payroll provider.",
+      "benefit": "Prepare payroll: variables, indicative amounts and export for your payroll provider."
     },
     "workforce_planning": {
       "name": "Planning",
-      "description": "Time slots, work locations and team calendar."
+      "description": "Time slots, work locations and team calendar.",
+      "benefit": "Organise your team's time slots and work locations."
     },
     "workforce": {
       "name": "Human resources",
-      "description": "Employees, contracts, compensation and working time."
+      "description": "Employees, contracts, compensation and working time.",
+      "benefit": "One file per employee: contracts, pay and working time in one place."
     },
     "logistics_shipments": {
       "name": "Shipments",
-      "description": "Track shipments and their steps."
+      "description": "Track shipments and their steps.",
+      "benefit": "Track your shipments and each of their steps."
     },
     "logistics_tracking": {
       "name": "Real-time tracking",
-      "description": "Live shipment position and alerts."
+      "description": "Live shipment position and alerts.",
+      "benefit": "Your shipments' position and live alerts."
     },
     "logistics_fleet": {
       "name": "Fleet management",
-      "description": "Vehicles, drivers and maintenance."
+      "description": "Vehicles, drivers and maintenance.",
+      "benefit": "Vehicles, drivers and maintenance in one place."
     },
     "logistics_analytics": {
       "name": "Logistics analytics",
-      "description": "Logistics performance indicators and reports."
+      "description": "Logistics performance indicators and reports.",
+      "benefit": "Logistics performance indicators and reports."
     },
     "workforce_referral": {
       "name": "Referral",
-      "description": "Employees recommend a relative or share a link; HR review and open the hire."
+      "description": "Employees recommend a relative or share a link; HR review and open the hire.",
+      "benefit": "Your employees recommend candidates; HR decide on the hire."
     },
     "workforce_incidents": {
       "name": "Professional incidents",
-      "description": "Declare an incident, hear the employee, examine it with a motivated decision."
+      "description": "Declare an incident, hear the employee, examine it with a motivated decision.",
+      "benefit": "Centralise incident reports and their handling."
     },
     "workforce_discipline": {
       "name": "Discipline",
-      "description": "Disciplinary facts registry, procedures and sanctions, always decided by a person."
+      "description": "Disciplinary facts registry, procedures and sanctions, always decided by a person.",
+      "benefit": "Trace disciplinary procedures, always decided by a person."
     }
   },
   "requirementsCfg": {
@@ -15499,7 +15518,8 @@
       "preview": "In preparation",
       "internal": "Internal",
       "demo": "Demo",
-      "deprecated": "Retired"
+      "deprecated": "Retired",
+      "unqualified": "Not qualified (not sellable)"
     },
     "empty": "No module matches."
   },
@@ -21017,7 +21037,7 @@
       "option_ended": "Option cancelled: right cut",
       "not_available": "Not offered to it",
       "granted_free": "Granted feature (zero price for its plan)",
-      "unbilled_model": "In service — per-employee price, never charged today",
+      "unbilled_model": "In service — per-employee price, no pricing contract: not charged",
       "not_on_sale": "Not on sale (in preparation)"
     },
     "alert": {
@@ -22607,5 +22627,133 @@
     "openNav": "Open the menu",
     "account": "Account menu",
     "unread": "{n} unread | {n} unread"
+  },
+  "modulesHub": {
+    "title": "Grow your business.",
+    "tab": {
+      "catalogue": "Discover",
+      "mine": "My modules"
+    },
+    "error": "The modules could not be loaded.",
+    "retry": "Retry",
+    "domain": {
+      "all": "All",
+      "hr": "Human resources",
+      "time": "Time and planning",
+      "compliance": "Compliance",
+      "logistics": "Logistics",
+      "recruitment": "Recruitment",
+      "finance": "Finance"
+    },
+    "availability": {
+      "option": "Add-on",
+      "included": "Included in your plan",
+      "includedNote": "Available at no extra cost",
+      "upgrade": "Higher plan",
+      "upgradeNote": "Available with the {plan} plan",
+      "quote": "On quote",
+      "marketNotReady": "Not yet available in your country"
+    },
+    "price": {
+      "perMonth": "excl. tax per month",
+      "perSeat": "excl. tax per employee per month above {n} | excl. tax per employee per month above {n}"
+    },
+    "action": {
+      "activate": "Activate",
+      "putInService": "Turn on",
+      "configure": "Configure",
+      "open": "Open",
+      "details": "Details",
+      "upgrade": "Change plan",
+      "request": "Request a quote",
+      "quote": "See the quote",
+      "cancel_schedule": "Cancel the schedule"
+    },
+    "reason": {
+      "billing_permission_required": "A billing manager must approve the spend.",
+      "modules_permission_required": "A modules manager must activate it."
+    },
+    "catalogue": {
+      "lead": "Discover the services that extend your Leezr workspace.",
+      "solutions": "Solutions for your business",
+      "count": "{n} solution | {n} solutions",
+      "search": "Search a solution, a need…",
+      "domains": "Domains",
+      "sortLabel": "Sort",
+      "sort": {
+        "recommended": "Recommended",
+        "name": "Name",
+        "price": "Price"
+      },
+      "noResult": "No solution for “{q}”.",
+      "empty": "No other solution to discover for now.",
+      "reset": "Show all",
+      "shown": "{n} of {total}",
+      "more": "Show {n} more solution | Show {n} more solutions",
+      "footnote": "Prices exclude tax and are indicative. The exact prorated amount is shown in the summary before any activation.",
+      "banner": {
+        "eyebrow": "Selected for your business",
+        "title": "Your team. One workspace.",
+        "title_logistique": "Your fleet. Your team. One workspace.",
+        "bodyRequires": "{benefit} It builds on {modules}, already running. | {benefit} It builds on {modules}, already running.",
+        "bodyTrade": "{benefit} Selected for your trade.",
+        "cta": "Discover {name}"
+      }
+    },
+    "upcoming": {
+      "title": "In preparation",
+      "lead": "Not offered yet: no activation and no price until they are qualified.",
+      "state": "In preparation"
+    },
+    "mine": {
+      "lead": "What runs in your workspace, what is left to configure and your capacity.",
+      "title": "Modules in your workspace",
+      "toConfigureCount": "{n} module to configure | {n} modules to configure",
+      "notReady": "{name} is not ready yet",
+      "notReadyBody": "Finish its configuration so your team can use it.",
+      "prepare": "Configure {name}",
+      "capacity": "Your capacity",
+      "compare": "Compare plans",
+      "ofSeats": "of {n} employee | of {n} employees",
+      "planLine": "{plan} plan · {n} modules in your workspace, {included} included in your plan.",
+      "optionPrice": "Add-on · {price}",
+      "activated": "On",
+      "notActivated": "Off",
+      "toPrepare": "Configuration to finish",
+      "unavailableNote": "Not available in your country for now",
+      "archived": "Turned off, data kept",
+      "empty": "No module in your workspace yet.",
+      "lifecycle": {
+        "activate": "Scheduled to start on {date}",
+        "deactivate": "Scheduled to stop on {date}"
+      },
+      "col": {
+        "module": "Module",
+        "formula": "Plan",
+        "activation": "Activation",
+        "state": "Status",
+        "feeds": "Feeds"
+      },
+      "legend": {
+        "formula": "what your subscription provides",
+        "activation": "on or off",
+        "state": "what it does today"
+      },
+      "counter": {
+        "in_service": "{n} running",
+        "to_configure": "{n} to configure",
+        "unavailable": "{n} unavailable",
+        "not_activated": "{n} off"
+      },
+      "state": {
+        "in_service": "Running",
+        "to_configure": "To configure",
+        "unavailable": "Unavailable"
+      },
+      "optionSeatPrice": "Add-on · {price} / employee"
+    },
+    "nav": {
+      "to_configure": "A module to configure"
+    }
   }
 }

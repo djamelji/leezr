@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'pricing_undetermined_with_subscriptions' => 'This module has active subscriptions: it cannot move to a pricing the billing cannot compute.',
     // ADR-821 — module dependencies
     'dependency_not_covered' => 'Inconsistent offer: ":module" is offered in the :plan plan, but the module it depends on (":dependency") is not at the same level. Include the dependency first.',
     'dependency_inconsistent' => 'These modules have inconsistent dependencies (cycle or unknown module).',
@@ -34,11 +35,13 @@ return [
     'activation' => [
         'not_available' => 'The « :module » feature is not available at the moment.',
         'not_commercialisable' => 'The « :module » feature is not offered for purchase at the moment.',
+        'pricing_undetermined' => 'The price of the « :module » feature cannot be computed at the moment: it is not offered for purchase. Contact us for a quote.',
         'plan_required' => 'The « :module » feature requires a higher plan.',
         'incompatible_jobdomain' => 'The « :module » feature is not available for your industry.',
         'not_in_plan' => 'The « :module » feature is not included in your plan.',
         'unknown_module' => 'This feature does not exist or is no longer offered.',
         'dependency_unavailable' => '« :module » needs « :required », which is not available for your company.',
+        'dependency_not_commercialisable' => '« :module » needs « :required », which is not offered for purchase at the moment.',
         'enabled' => 'Feature activated.',
         'disabled' => 'Feature deactivated.',
         'core_cannot_be_disabled' => 'This feature is part of the Leezr foundation: it cannot be deactivated.',

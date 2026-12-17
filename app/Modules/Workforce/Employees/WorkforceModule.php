@@ -12,6 +12,7 @@ class WorkforceModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce',
+            domain: 'hr', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Workforce',
             description: 'Employee management, contracts, compensation, and time tracking',
             surface: 'hr',
@@ -214,6 +215,7 @@ class WorkforceModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             // ADR-794 (L4) — contributions PROPOSÉES (jamais imposées) : définitions canoniques existantes.
             // ADR-803 — module pilote de la configuration guidée (Accès → Temps de travail → Confirmation).
             setup: [

@@ -15,6 +15,7 @@ class PlatformModule extends Model
         'sort_order',
         'is_listed',
         'is_sellable',
+        'show_as_upcoming', // R2.4 (Q3) — editorial visibility of a preview module
         'settings_schema',
         'notes',
         'addon_pricing',
@@ -33,6 +34,7 @@ class PlatformModule extends Model
             'is_enabled_globally' => 'boolean',
             'is_listed' => 'boolean',
             'is_sellable' => 'boolean',
+            'show_as_upcoming' => 'boolean',
             'sort_order' => 'integer',
             'addon_pricing' => 'array',
             'settings_schema' => 'array',

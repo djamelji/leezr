@@ -2,7 +2,8 @@
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { $api } from '@/utils/api'
 
-definePage({ meta: { surface: 'structure', module: 'core.modules', permission: 'modules.manage' } })
+// R2.4 (ADR-986, D-5) — consulting the modules : modules.manage OR billing.manage ; configuring / spending are checked per action
+definePage({ meta: { surface: 'structure', module: 'core.modules', anyPermission: ['modules.manage', 'billing.manage'] } })
 
 import { useAuthStore } from '@/core/stores/auth'
 import { useModuleStore } from '@/core/stores/module'
@@ -12,13 +13,60 @@ import ModuleWhen from '@/components/modules/ModuleWhen.vue'
 import { formatMoney } from '@/utils/money'
 import { formatDate } from '@/utils/datetime'
 import { useRouter } from 'vue-router'
+import { useCompanySettingsStore } from '@/modules/company/settings/settings.store'
+import { mineRows } from '@/core/modules/moduleCatalog'
+import ModulesCatalogue from './_ModulesCatalogue.vue'
+import ModulesMine from './_ModulesMine.vue'
 
 const { t, locale } = useI18n()
 const auth = useAuthStore()
 const moduleStore = useModuleStore()
 const { toast } = useAppToast()
 const router = useRouter()
-const focusModuleKey = useRoute().query.module // ADR-839 : read in setup (inject is unavailable after an await)
+const route = useRoute()
+const focusModuleKey = route.query.module // ADR-839 : read in setup (inject is unavailable after an await)
+const settingsStore = useCompanySettingsStore()
+
+// R2.4 — the two views (D-4), kept in the address (?view=) so a link, a reload and the back button land on the same view
+const VIEWS = ['catalogue', 'mine']
+const view = computed(() => (route.query.view === 'mine' ? 'mine' : 'catalogue'))
+
+const setView = (v, focus = false) => {
+  if (v !== view.value) router.replace({ query: { ...route.query, view: v } })
+  if (focus) nextTick(() => document.getElementById(`lz-mods-tab-${v}`)?.focus())
+}
+
+const can = p => auth.hasPermission(p)
+const loadFailed = ref(false)
+const mineCount = computed(() => mineRows(moduleStore.modules).length)
+
+const planLabel = computed(() => { const k = moduleStore.companyPlanKey
+
+  return k ? k.charAt(0).toUpperCase() + k.slice(1) : null })
+
+const reload = async () => {
+  isLoading.value = true
+  loadFailed.value = false
+  try { await moduleStore.fetchModules() }
+  catch { loadFailed.value = true }
+  finally { isLoading.value = false }
+}
+
+// R2.4 — the one primary action of a row, routed to the existing flows (quote + consent, activation preview, setup, plan)
+const onAction = (mod, key) => {
+  if (key === 'activate') return activateModule(mod)
+  if (key === 'configure') return router.push(`/company/modules/${mod.key}`)
+  if (key === 'upgrade') return navigateToPlanUpgrade(mod)
+  if (key === 'request') return openContactDialog(mod)
+  if (key === 'cancel_schedule') return cancelLifecycle(mod)
+  if (key === 'open') {
+    const entry = router.getRoutes().find(r => r.meta?.module === mod.key && !r.meta?.historyEntry && !String(r.path).includes(':') && canOpen({ name: r.name }))
+
+    return entry ? router.push({ name: entry.name }) : openPreviewDrawer(mod)
+  }
+
+  return openPreviewDrawer(mod)
+}
 
 const isLoading = ref(true)
 const togglingKey = ref(null)
@@ -41,7 +89,8 @@ const matchesFilter = (m, f) => f === 'all' || (FILTER_STATES[f] || []).includes
 // module that is not in service stays listed so it can be put back in service.
 // The server decides what is an offer (ModuleCommercialPolicy::presentable, the same rule as the public pages) : a module
 // not commercially available is not offered — unless the company already runs it (it stays manageable).
-const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core' && (m.presentable !== false || m.is_active) && !(m.display_state === 'included' && m.is_active)))
+// COM-FIX-01 (R3) : a module off sale the company holds a right to (`reactivatable`) stays listed so it can be put back in service
+const offerModules = computed(() => (moduleStore.modules || []).filter(m => m.type !== 'core' && (m.presentable !== false || m.is_active || m.reactivatable) && !(m.display_state === 'included' && m.is_active)))
 const filterCount = f => offerModules.value.filter(m => matchesFilter(m, f)).length
 
 const catalogModules = computed(() => {
@@ -62,6 +111,7 @@ const SECTION_META = {
 }
 
 const sectionOf = m => {
+  if (m.reactivatable) return 'toAdd' // R3 : held right, put back in service — never « soon »
   if (isPreview(m)) return 'soon'
   if (m.is_active || m.display_state === 'active') return 'active'
   if (['locked_plan', 'contact_sales', 'market_not_ready'].includes(m.display_state)) return 'elsewhere'
@@ -215,12 +265,16 @@ const previewStatusChip = computed(() => {
 })
 
 onMounted(async () => {
+  if (auth.hasPermission('billing.manage') && !settingsStore.company) settingsStore.fetchCompany().catch(() => {}) // capacity (V2)
   try {
     await moduleStore.fetchModules()
 
     // ADR-839 (M3) — arriving from « module not activated / not in your plan » : open that module's details
     const focus = moduleStore.modules.find(m => m.key === focusModuleKey)
     if (focus) openPreviewDrawer(focus)
+  }
+  catch {
+    loadFailed.value = true
   }
   finally {
     isLoading.value = false
@@ -296,17 +350,24 @@ const currentPlaceholderModule = computed(() => {
   return mods[placeholderIdx.value % mods.length]
 })
 
-let phTimer = null
+// R2.4 — realtime by design : `modules.changed` refreshes the list over the live stream ; this visible-tab poll is the
+// fallback when no stream is open (another session's activation still arrives without a reload)
+const MODULES_POLL_MS = 15_000
+let pollTimer = null
+
+const pollModules = () => {
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+  moduleStore.fetchModules().catch(() => {})
+}
 
 onMounted(() => {
-  phTimer = setInterval(() => {
-    if (addonModulesSorted.value.length <= 1) return
-    placeholderIdx.value = (placeholderIdx.value + 1) % addonModulesSorted.value.length
-  }, 3000)
+  pollTimer = setInterval(pollModules, MODULES_POLL_MS)
+  document.addEventListener('visibilitychange', pollModules)
 })
 
 onBeforeUnmount(() => {
-  if (phTimer) clearInterval(phTimer)
+  if (pollTimer) clearInterval(pollTimer)
+  document.removeEventListener('visibilitychange', pollModules)
 })
 
 // --- Display state helpers ---
@@ -317,10 +378,14 @@ const catKey = m => String(m?.key || '').replace(/\./g, '_')
 const modName = m => (m && te(`moduleCatalog.${catKey(m)}.name`) ? t(`moduleCatalog.${catKey(m)}.name`) : (m?.name || ''))
 const modDesc = m => (m && te(`moduleCatalog.${catKey(m)}.description`) ? t(`moduleCatalog.${catKey(m)}.description`) : (m?.description || ''))
 
+// R2.4 (Q4) — the benefit sentence (FR / EN, Product Analyst), else the description
+const modBenefit = m => (m && te(`moduleCatalog.${catKey(m)}.benefit`) ? t(`moduleCatalog.${catKey(m)}.benefit`) : modDesc(m))
+
 // ADR-732 (P0-A) — module « En préparation » : déclaré mais non commercialisable → jamais d'achat/prix.
 const isPreview = module => module?.commercial_status === 'preview'
 
 const stateChip = module => {
+  if (module.reactivatable) return { text: t('companyModules.stateAvailable'), color: 'info' } // R3 : held right
   if (isPreview(module)) return { text: t('companyModules.statePreparing'), color: 'secondary' }
 
   const map = {
@@ -662,7 +727,6 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 
 <template>
   <div class="lz27 lz27-modules">
-    <SettingsReturnLink /> <!-- ADR-781 -->
     <VAlert
       v-if="errorMessage"
       type="error"
@@ -673,594 +737,82 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
       {{ errorMessage }}
     </VAlert>
 
-    <!--
-      ADR-821 — catalogue unifié (Vuexy) : un filtre d'état, une carte par module (objet manipulable),
-      dépendances et droits commerciaux expliqués, actions selon l'état. 
-    -->
-    <AppPageHeader
-      :eyebrow="t('l7.family.settings')"
-      :title="t('companyModules.title')"
-      :description="t('companyModules.subtitle')"
+    <!-- R2.4 LEEZR ONE — one entry « Modules », two views : Découvrir (catalogue) · Mes modules (D-4) -->
+    <header
+      class="lz-mods__head"
+      data-test="r24-modules-header"
     >
-    </AppPageHeader>
-
-
-    <!-- MF-6 (pass 2) — the control centre : what runs, what is left to configure, what the plan covers -->
-    <section
-      v-if="!isLoading"
-      class="lz27-board mb-6"
-      data-test="modules-summary"
-    >
-      <div class="lz27-board__cell">
-        <span class="lz27-board__figure">{{ activeModules.length }}</span>
-        <span class="lz27-dot lz27-dot--done">{{ t('companyModules.board.inService', activeModules.length) }}</span>
-      </div>
-      <div class="lz27-board__cell">
-        <span
-          class="lz27-board__figure"
-          :class="{ 'text-warning': toConfigure.length }"
-        >{{ toConfigure.length }}</span>
-        <span
-          class="lz27-dot"
-          :class="toConfigure.length ? 'lz27-dot--todo lz27-dot--warn-text' : 'lz27-dot--done'"
-        >{{ toConfigure.length ? t('companyModules.board.toConfigure') : t('companyModules.board.allSet') }}</span>
-      </div>
-      <div class="lz27-board__cell">
-        <span class="lz27-board__label">{{ t('companyModules.board.plan') }}</span>
-        <span class="lz27-board__plan">{{ t('companyModules.board.paid', subscribedCount) }}</span>
-        <span
-          v-if="includedModules.length"
-          class="lz27-meta"
-        >{{ t('companyModules.board.included', { n: includedModules.length }) }}</span>
-      </div>
-      <div
-        v-if="toConfigure.length && canManage"
-        class="lz27-board__cta"
-      >
-        <VBtn
-          color="primary"
-          append-icon="tabler-arrow-right"
-          :to="`/company/modules/${toConfigure[0].key}`"
-          data-test="modules-resume-setup"
-        >
-          {{ t('companyModules.board.resume', { name: modName(toConfigure[0]) }) }}
-        </VBtn>
-      </div>
-    </section>
-
-    <!-- Barre de recherche d'origine, avec son libellé animé (noms des modules qui défilent) -->
-    <div class="search-wrap mb-4">
-      <AppTextField
-        v-model="searchQuery"
-        prepend-inner-icon="tabler-search"
-        clearable
-        :aria-label="t('companyModules.searchModuleHint')"
-        data-test="modules-search"
-      />
-      <div
-        v-if="!searchQuery && currentPlaceholderModule"
-        class="search-placeholder"
-      >
-        <span class="search-placeholder-static">{{ t('companyModules.searchModuleHint') }} :</span>
-        <span class="search-placeholder-slot">
-          <Transition
-            name="slide-v"
-            mode="out-in"
-          >
-            <span :key="placeholderIdx">
-              <VIcon
-                :icon="currentPlaceholderModule.icon_name || 'tabler-puzzle'"
-                size="18"
-              />
-              {{ modName(currentPlaceholderModule) }}
-            </span>
-          </Transition>
-        </span>
-      </div>
-    </div>
-
-
-    <VRow
-      v-if="isLoading"
-      class="card-grid card-grid-md"
-    >
-      <VCol
-        v-for="i in 6"
-        :key="i"
-        cols="12"
-        sm="6"
-        lg="4"
-      >
-        <VSkeletonLoader type="card" />
-      </VCol>
-    </VRow>
-    <VCard
-      v-else-if="!catalogModules.length"
-      data-test="modules-empty"
-    >
-      <VCardText class="text-center py-12 text-medium-emphasis">
-        {{ t('companyModules.noModulesInTab') }}
-      </VCardText>
-    </VCard>
+      <h1 class="lz-mods__title">
+        {{ t('modulesHub.title') }}
+      </h1>
+      <p class="lz-mods__lead">
+        {{ view === 'mine' ? t('modulesHub.mine.lead') : t('modulesHub.catalogue.lead') }}
+      </p>
+    </header>
     <div
-      v-else
-      data-test="modules-grid"
+      class="lz-mods__tabs"
+      role="tablist"
+      :aria-label="t('modulesHub.title')"
     >
-      <!--
-        MF-3B — the catalogue reads as an app store : what fits your activity first, what is in service, what can be
-        added (price in view), what needs another offer, what is coming. One place per module, no filter to learn. 
-      -->
-      <section
-        v-for="sec in catalogSections"
-        :key="sec.key"
-        class="mb-8"
-        :data-test="`modules-section-${sec.key}`"
+      <button
+        v-for="v in VIEWS"
+        :id="`lz-mods-tab-${v}`"
+        :key="v"
+        type="button"
+        role="tab"
+        class="lz-mods__tab"
+        :aria-selected="view === v"
+        :tabindex="view === v ? 0 : -1"
+        data-test="r24-tab"
+        :data-view="v"
+        :data-count="v === 'mine' ? mineCount : undefined"
+        @click="setView(v)"
+        @keydown.right.prevent="setView(VIEWS[(VIEWS.indexOf(v) + 1) % VIEWS.length], true)"
+        @keydown.left.prevent="setView(VIEWS[(VIEWS.indexOf(v) + VIEWS.length - 1) % VIEWS.length], true)"
       >
-        <div class="d-flex align-baseline gap-2 mb-1">
-          <h2 class="lz27-section-title">
-            {{ t(`companyModules.sections.${sec.key}.title`) }}
-          </h2>
-          <span class="lz27-meta">{{ sec.modules.length }}</span>
-        </div>
-        <p class="lz27-section-desc mb-4">
-          {{ t(`companyModules.sections.${sec.key}.desc`) }}
-        </p>
-        <!-- In service : a compact list (managed, not shopped) — status, configuration, the rare actions in « ⋯ » -->
-        <div
-          v-if="sec.key === 'active'"
-          class="lz27-panel"
-          data-test="modules-active-list"
-        >
-          <template
-            v-for="mod in sec.modules"
-            :key="mod.key"
-          >
-            <div
-              class="lz27-row"
-              :data-test="`module-card-${mod.key}`"
-            >
-              <span class="lz27-glyph">
-                <VIcon
-                  :icon="mod.icon_name || 'tabler-puzzle'"
-                  size="18"
-                />
-              </span>
-              <div
-                class="flex-grow-1"
-                style="min-inline-size: 0;"
-              >
-                <div class="d-flex align-center flex-wrap gap-2">
-                  <button
-                    type="button"
-                    class="text-body-1 font-weight-medium text-high-emphasis module-name-link"
-                    :data-test="`module-details-${mod.key}`"
-                    @click="openPreviewDrawer(mod)"
-                  >
-                    {{ modName(mod) }}
-                  </button>
-                  <RouterLink
-                    v-if="mod.setup_status"
-                    class="lz27-dot text-decoration-none"
-                    :class="['ready', 'legacy'].includes(mod.setup_status) ? 'lz27-dot--done' : 'lz27-dot--todo lz27-dot--warn-text'"
-                    :to="`/company/modules/${mod.key}`"
-                    :data-test="`module-setup-chip-${mod.key}`"
-                  >
-                    {{ t(`moduleSetup.status.${mod.setup_status}`) }}
-                  </RouterLink>
-                  <VChip
-                    v-if="mod.lifecycle"
-                    :color="mod.lifecycle.action === 'deactivate' ? 'warning' : 'info'"
-                    size="x-small"
-                    label
-                    :data-test="`module-lifecycle-${mod.key}`"
-                  >
-                    {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: formatPeriodEnd(mod.lifecycle.effective_at) }) }}
-                  </VChip>
-                  <VChip
-                    v-if="contractualPriceLabel(mod)"
-                    size="x-small"
-                    label
-                    variant="outlined"
-                  >
-                    {{ contractualPriceLabel(mod) }}
-                  </VChip>
-                </div>
-                <div class="lz27-section-desc text-truncate">
-                  {{ modDesc(mod) }}
-                </div>
-                <div
-                  v-if="mod.dependents?.length"
-                  class="lz27-rel"
-                  :data-test="`module-feeds-${mod.key}`"
-                >
-                  <span class="lz27-rel__label">{{ t('companyModules.board.feeds') }}</span>
-                  <button
-                    v-for="k in mod.dependents"
-                    :key="k"
-                    type="button"
-                    class="lz27-rel__node"
-                    @click="modByKey(k) && openPreviewDrawer(modByKey(k))"
-                  >
-                    <VIcon
-                      icon="tabler-arrow-narrow-right"
-                      size="14"
-                    />{{ quoteName(k) }}
-                  </button>
-                </div>
-                <VAlert
-                  v-if="mod.to_regularise && auth.hasPermission(mod.to_regularise.permission)"
-                  type="warning"
-                  variant="tonal"
-                  density="compact"
-                  class="mt-2"
-                  :data-test="`module-regularise-${mod.key}`"
-                >
-                  {{ t('companyModules.history.toRegularise', { n: mod.to_regularise.count }) }}
-                  <template #append>
-                    <VBtn
-                      size="small"
-                      variant="text"
-                      :to="mod.to_regularise.link"
-                    >
-                      {{ t('companyModules.history.regularise') }}
-                    </VBtn>
-                  </template>
-                </VAlert>
-              </div>
-              <div
-                v-if="canManage"
-                class="d-flex align-center gap-1 flex-shrink-0"
-              >
-                <VBtn
-                  :variant="['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status ? 'outlined' : 'flat'"
-                  :color="['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status ? undefined : 'primary'"
-                  :class="{ 'lz27-btn-quiet': ['ready', 'legacy'].includes(mod.setup_status) || !mod.setup_status }"
-                  size="small"
-                  :to="`/company/modules/${mod.key}`"
-                  :data-test="`module-configure-${mod.key}`"
-                >
-                  {{ t('companyModules.configure') }}
-                </VBtn>
-                <VBtn
-                  v-if="mod.lifecycle"
-                  variant="text"
-                  size="small"
-                  :loading="togglingKey === mod.key"
-                  :data-test="`module-lifecycle-cancel-${mod.key}`"
-                  @click="cancelLifecycle(mod)"
-                >
-                  {{ t(`companyModules.lifecycle.cancel_${mod.lifecycle.action}`) }}
-                </VBtn>
-                <IconBtn
-                  v-else-if="mod.display_state === 'active'"
-                  size="small"
-                  :loading="togglingKey === mod.key"
-                  :aria-label="t('l6.modules.more', { module: mod.name || mod.key })"
-                  :data-test="`module-more-${mod.key}`"
-                >
-                  <VIcon icon="tabler-dots-vertical" />
-                  <VMenu
-                    activator="parent"
-                    location="bottom end"
-                  >
-                    <VList density="compact">
-                      <VListItem
-                        prepend-icon="tabler-info-circle"
-                        :title="t('companyModules.details')"
-                        @click="openPreviewDrawer(mod)"
-                      />
-                      <VListItem
-                        prepend-icon="tabler-power"
-                        base-color="error"
-                        :title="t('companyModules.deactivate')"
-                        :data-test="`module-deactivate-${mod.key}`"
-                        @click="requestDeactivation(mod)"
-                      />
-                    </VList>
-                  </VMenu>
-                </IconBtn>
-                <VIcon
-                  v-else-if="mod.display_state === 'included'"
-                  icon="tabler-lock"
-                  size="18"
-                  class="text-medium-emphasis"
-                  :title="t('companyModules.includedLocked')"
-                  :data-test="`module-included-locked-${mod.key}`"
-                />
-              </div>
-            </div>
-          </template>
-        </div>
-        <VRow
-          v-else
-          class="card-grid card-grid-md"
-        >
-          <VCol
-            v-for="mod in sec.modules"
-            :key="mod.key"
-            cols="12"
-            sm="6"
-            lg="4"
-          >
-            <VCard
-              variant="flat"
-              class="d-flex flex-column h-100 lz27-panel lz27-offer"
-              :class="[{ 'lz27-offer--recommended': sec.key === 'recommended', 'module-soon': sec.key === 'soon' }]"
-              :data-test="`module-card-${mod.key}`"
-            >
-              <VCardItem>
-                <template #prepend>
-                  <span class="lz27-glyph">
-                    <VIcon
-                      :icon="mod.icon_name || 'tabler-puzzle'"
-                      size="18"
-                    />
-                  </span>
-                </template>
-                <VCardTitle class="text-wrap">
-                  {{ modName(mod) }}
-                </VCardTitle>
-                <VCardSubtitle>
-                  <VChip
-                    size="x-small"
-                    label
-                    variant="tonal"
-                    :color="stateChip(mod).color"
-                    :data-test="`module-state-${mod.key}`"
-                  >
-                    {{ stateChip(mod).text }}
-                  </VChip>
-                  <VChip
-                    v-if="mod.recommended_for_jobdomain && !mod.is_active"
-                    size="x-small"
-                    label
-                    color="primary"
-                    variant="outlined"
-                    prepend-icon="tabler-star"
-                    class="ms-1"
-                    :data-test="`module-recommended-${mod.key}`"
-                  >
-                    {{ t('companyModules.recommendedForYou') }}
-                  </VChip>
-                </VCardSubtitle>
-              </VCardItem>
-              <VCardText class="flex-grow-1">
-                <p class="text-body-2 mb-3">
-                  {{ modDesc(mod) || '—' }}
-                </p>
-                <div
-                  v-if="mod.requires?.length"
-                  class="text-body-2 mb-1"
-                  :data-test="`module-requires-${mod.key}`"
-                >
-                  <span class="text-medium-emphasis">{{ t('companyModules.needsLabel') }}</span>
-                  <span
-                    v-for="(r, i) in mod.requires"
-                    :key="r"
-                  >
-                    {{ quoteName(r) }}<VIcon
-                      v-if="modByKey(r)?.is_active"
-                      icon="tabler-check"
-                      size="14"
-                      color="success"
-                      class="ms-1"
-                    />{{ i < mod.requires.length - 1 ? ', ' : '' }}
-                  </span>
-                </div>
-                <div
-                  v-if="mod.is_active && dependentNames(mod)"
-                  class="text-body-2 text-medium-emphasis mb-1"
-                >
-                  {{ t('companyModules.usedBy', { list: dependentNames(mod) }) }}
-                </div>
-                <!-- P3-a — a scheduled deactivation (kept until the date) or activation, said on the card -->
-                <VChip
-                  v-if="mod.lifecycle"
-                  :color="mod.lifecycle.action === 'deactivate' ? 'warning' : 'info'"
-                  size="small"
-                  label
-                  class="mb-1"
-                  :data-test="`module-lifecycle-${mod.key}`"
-                >
-                  {{ t(`companyModules.lifecycle.${mod.lifecycle.action}Planned`, { date: formatPeriodEnd(mod.lifecycle.effective_at) }) }}
-                </VChip>
-                <!-- P3-d — after a reactivation : the module's own regularisation, pending decisions (never replayed automatically) -->
-                <VAlert
-                  v-if="mod.to_regularise && auth.hasPermission(mod.to_regularise.permission)"
-                  type="warning"
-                  variant="tonal"
-                  density="compact"
-                  class="mb-1"
-                  :data-test="`module-regularise-${mod.key}`"
-                >
-                  {{ t('companyModules.history.toRegularise', { n: mod.to_regularise.count }) }}
-                  <template #append>
-                    <VBtn
-                      size="small"
-                      variant="text"
-                      :to="mod.to_regularise.link"
-                    >
-                      {{ t('companyModules.history.regularise') }}
-                    </VBtn>
-                  </template>
-                </VAlert>
-                <!-- P3-c — deactivated after being used : its data are kept and consultable -->
-                <VChip
-                  v-if="isArchived(mod)"
-                  color="secondary"
-                  size="small"
-                  label
-                  class="mb-1"
-                  prepend-icon="tabler-archive"
-                  :data-test="`module-archived-${mod.key}`"
-                >
-                  {{ t('companyModules.history.archived') }}
-                </VChip>
-                <div
-                  v-if="!mod.is_active && modulePriceLabel(mod)"
-                  class="lz27-offer__price mt-3"
-                  :data-test="`module-price-${mod.key}`"
-                >
-                  {{ modulePriceLabel(mod) }}
-                </div>
-                <div
-                  v-if="contractualPriceLabel(mod)"
-                  class="text-body-2 text-medium-emphasis"
-                >
-                  {{ contractualPriceLabel(mod) }}
-                </div>
-                <!-- ADR-807 : un module inclus par l'activité ne se désactive pas ici -->
-                <div
-                  v-if="mod.display_state === 'included' && mod.is_active"
-                  class="d-flex align-center gap-1 text-caption text-medium-emphasis mt-2"
-                  :title="t('companyModules.includedLocked')"
-                  :data-test="`module-included-locked-${mod.key}`"
-                >
-                  <VIcon
-                    icon="tabler-lock"
-                    size="14"
-                  />
-                  <span>{{ t('companyModules.includedLockedShort') }}</span>
-                  <VTooltip
-                    activator="parent"
-                    location="top"
-                    max-width="320"
-                  >
-                    {{ t('companyModules.includedLocked') }}
-                  </VTooltip>
-                </div>
-                <!-- ADR-859 (L6, 05 §4) : « configured » reads as done (green + check), never as a grey « disabled » -->
-                <VChip
-                  v-if="mod.is_active && mod.setup_status"
-                  size="small"
-                  class="mt-2"
-                  :prepend-icon="['ready', 'legacy'].includes(mod.setup_status) ? 'tabler-circle-check' : undefined"
-                  :color="['ready', 'legacy'].includes(mod.setup_status) ? 'success' : 'warning'"
-                  :to="`/company/modules/${mod.key}`"
-                  :data-test="`module-setup-chip-${mod.key}`"
-                >
-                  {{ t(`moduleSetup.status.${mod.setup_status}`) }}
-                </VChip>
-              </VCardText>
-              <VDivider />
-              <VCardActions class="flex-wrap gap-2">
-                <VBtn
-                  variant="text"
-                  size="small"
-                  class="lz27-btn-quiet-text"
-                  :data-test="`module-details-${mod.key}`"
-                  @click="openPreviewDrawer(mod)"
-                >
-                  {{ t('companyModules.details') }}
-                </VBtn>
-                <template v-if="isArchived(mod)">
-                  <VBtn
-                    v-if="historyTo(mod)"
-                    variant="text"
-                    size="small"
-                    prepend-icon="tabler-history"
-                    :to="historyTo(mod)"
-                    :data-test="`module-history-${mod.key}`"
-                  >
-                    {{ t('companyModules.history.consult') }}
-                  </VBtn>
-                  <VBtn
-                    v-if="canManage && extractTo(mod)"
-                    variant="text"
-                    size="small"
-                    prepend-icon="tabler-file-export"
-                    :to="extractTo(mod)"
-                    :data-test="`module-extract-${mod.key}`"
-                  >
-                    {{ t('companyModules.history.extract') }}
-                  </VBtn>
-                </template>
-                <VSpacer />
-                <template v-if="canManage">
-                  <VBtn
-                    v-if="mod.is_active"
-                    variant="tonal"
-                    size="small"
-                    :to="`/company/modules/${mod.key}`"
-                    :data-test="`module-configure-${mod.key}`"
-                  >
-                    {{ t('companyModules.configure') }}
-                  </VBtn>
-                  <!-- P3-a — a scheduled activation / deactivation : the one action offered is to cancel it -->
-                  <VBtn
-                    v-if="mod.lifecycle"
-                    variant="tonal"
-                    size="small"
-                    :loading="togglingKey === mod.key"
-                    :data-test="`module-lifecycle-cancel-${mod.key}`"
-                    @click="cancelLifecycle(mod)"
-                  >
-                    {{ t(`companyModules.lifecycle.cancel_${mod.lifecycle.action}`) }}
-                  </VBtn>
-                  <!-- ADR-859 (L6, 05 §4) : rare and heavy action → in the « ⋯ » menu, same confirmation dialog with its impact -->
-                  <IconBtn
-                    v-else-if="mod.display_state === 'active'"
-                    size="small"
-                    :loading="togglingKey === mod.key"
-                    :aria-label="t('l6.modules.more', { module: mod.name || mod.key })"
-                    :data-test="`module-more-${mod.key}`"
-                  >
-                    <VIcon icon="tabler-dots-vertical" />
-                    <VMenu
-                      activator="parent"
-                      location="bottom end"
-                    >
-                      <VList density="compact">
-                        <VListItem
-                          prepend-icon="tabler-power"
-                          base-color="error"
-                          :title="t('companyModules.deactivate')"
-                          :data-test="`module-deactivate-${mod.key}`"
-                          @click="requestDeactivation(mod)"
-                        />
-                      </VList>
-                    </VMenu>
-                  </IconBtn>
-                  <VBtn
-                    v-else-if="!mod.is_active && ['included', 'available'].includes(mod.display_state) && !isPreview(mod)"
-                    color="primary"
-                    size="small"
-                    :loading="togglingKey === mod.key"
-                    :data-test="`module-activate-${mod.key}`"
-                    @click="activateModule(mod)"
-                  >
-                    <!-- ADR-962.31 — an included feature is put in service, never « bought » -->
-                    {{ mod.display_state === 'included' ? t('companyModules.putInService') : t('companyModules.activate') }}
-                  </VBtn>
-                  <VBtn
-                    v-else-if="mod.display_state === 'locked_plan'"
-                    variant="tonal"
-                    color="warning"
-                    size="small"
-                    @click="navigateToPlanUpgrade(mod)"
-                  >
-                    {{ t('companyModules.upgradePlan') }}
-                  </VBtn>
-                  <VBtn
-                    v-else-if="mod.display_state === 'contact_sales'"
-                    variant="flat"
-                    color="primary"
-                    size="small"
-                    @click="openContactDialog(mod)"
-                  >
-                    {{ t('companyModules.contactSales') }}
-                  </VBtn>
-                  <span
-                    v-else-if="mod.display_state === 'market_not_ready'"
-                    class="text-caption text-medium-emphasis"
-                    :data-test="`module-market-not-ready-${mod.key}`"
-                  >{{ t('companyModules.marketNotReadyHint') }}</span>
-                </template>
-              </VCardActions>
-            </VCard>
-          </VCol>
-        </VRow>
-      </section>
+        {{ t(`modulesHub.tab.${v}`) }}<span
+          v-if="v === 'mine' && !isLoading"
+          class="lz-mods__tab-n"
+        >{{ mineCount }}</span>
+      </button>
+    </div>
+    <div
+      role="tabpanel"
+      :aria-labelledby="`lz-mods-tab-${view}`"
+      class="lz-mods__panel"
+    >
+      <ModulesCatalogue
+        v-if="view === 'catalogue'"
+        :modules="moduleStore.modules"
+        :upcoming="moduleStore.upcoming"
+        :loading="isLoading"
+        :failed="loadFailed"
+        :can="can"
+        :busy-key="togglingKey"
+        :jobdomain-key="auth.currentCompany?.jobdomain_key || auth.currentCompany?.jobdomain?.key || null"
+        :name="modName"
+        :benefit="modBenefit"
+        @action="onAction"
+        @details="openPreviewDrawer"
+        @quote="activateModule"
+        @retry="reload"
+      />
+      <ModulesMine
+        v-else
+        :modules="moduleStore.modules"
+        :loading="isLoading"
+        :failed="loadFailed"
+        :can="can"
+        :busy-key="togglingKey"
+        :member-quota="settingsStore.company?.member_quota || null"
+        :plan-key="planLabel"
+        :currency="moduleStore.currency"
+        :name="modName"
+        @action="onAction"
+        @details="openPreviewDrawer"
+        @deactivate="requestDeactivation"
+        @retry="reload"
+      />
     </div>
 
     <!-- ADR-821 — aperçu d'activation : modules ajoutés automatiquement, blocages commerciaux -->
@@ -1836,7 +1388,7 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
             {{ t('common.cancel') }}
           </VBtn>
           <VBtn
-            v-can="'modules.manage'"
+            v-if="can('modules.manage')"
             color="primary"
             variant="elevated"
             data-test="module-quote-confirm"
@@ -2289,4 +1841,18 @@ const doToggle = async (key, isCurrentlyEnabled, cascade = false, effectiveAt = 
 .lz27-offer :deep(.v-card-title) { font-size: 1rem; font-weight: 600; }
 .lz27-offer__price { color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); font-size: 1.125rem; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: -0.01em; }
 .lz27-offer--recommended { box-shadow: inset 0 0 0 1px rgb(var(--v-theme-primary)), var(--lz27-shadow) !important; }
+
+/* R2.4 LEEZR ONE — page head and the two tabs (catalogue-light.html, catalogue-mobile.svg) */
+.lz-mods__head { margin-block-end: 1.5rem; }
+.lz-mods__title { margin: 0; font-size: var(--lz-type-commercial-size); line-height: var(--lz-type-commercial-line); font-weight: 600; letter-spacing: -.03em; color: rgb(var(--v-theme-on-surface)); text-wrap: balance; overflow-wrap: anywhere; }
+.lz-mods__lead { margin: .375rem 0 0; font-size: var(--lz-type-component-size); line-height: var(--lz-type-component-line); color: rgb(var(--v-theme-muted)); overflow-wrap: anywhere; }
+.lz-mods__tabs { display: inline-flex; max-inline-size: 100%; gap: .25rem; padding: .25rem; margin-block-end: 2rem; border-radius: 12px; background: rgb(var(--v-theme-inset)); }
+.lz-mods__tab { display: inline-flex; align-items: center; gap: .5rem; min-inline-size: 0; block-size: 2.5rem; padding-inline: 1rem; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: var(--lz-type-label-size); font-weight: 500; color: rgb(var(--v-theme-on-surface)); white-space: nowrap; cursor: pointer; }
+.lz-mods__tab[aria-selected="true"] { background: rgb(var(--v-theme-surface)); font-weight: 600; box-shadow: 0 1px 2px rgba(var(--v-shadow-key-umbra-color), .08); }
+.lz-mods__tab:focus-visible { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 1px; }
+.lz-mods__tab-n { font-size: var(--lz-type-caption-size); font-variant-numeric: tabular-nums; color: rgb(var(--v-theme-muted)); }
+@media (max-width: 599px) {
+  .lz-mods__head { margin-block-end: 1rem; }
+  .lz-mods__tabs { margin-block-end: 1.25rem; }
+}
 </style>

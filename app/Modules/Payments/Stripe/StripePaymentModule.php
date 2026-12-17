@@ -19,6 +19,7 @@ class StripePaymentModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'payments.stripe',
+            domain: 'finance', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Stripe Payment Gateway',
             description: 'Stripe integration for subscriptions and payments',
             surface: 'structure',

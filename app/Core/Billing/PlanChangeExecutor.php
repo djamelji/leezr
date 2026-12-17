@@ -490,13 +490,29 @@ class PlanChangeExecutor
 
             // Billing Lot 6 D6 — amount_cents is the MONTHLY price (ADR-952) : every reader multiplies it by the months of
             // the period (AddonBillingListener::periodPrice). Storing monthly × 12 here billed a yearly renewal × 144.
-            $monthlyAmount = ModuleQuoteCalculator::computeAmount($module, $planKey);
+            // BILL-SEAT-01 (P10) — never 0 for a price that cannot be determined, never a rewrite of a historical row of a
+            // per-seat module (no snapshot, Q12) : the contracted amount is kept. A per-seat contract takes the NEW offer's
+            // included units and unit price ; its billed quantity (the period's mark) is kept.
+            $price = ModuleQuoteCalculator::price($module, $planKey, $company);
+            if (! $price->isDetermined() || ($price->isPerSeat() && ! $addon->isSeatContract())) {
+                $addon->update(['interval' => $interval]);
+                Log::channel('billing')->warning('Addon amount kept on plan change (price undetermined or historical per-seat row)', [
+                    'company_id' => $company->id, 'module_key' => $addon->module_key, 'amount_cents' => (int) $addon->amount_cents,
+                    'reason' => $price->reason ?? 'historical_row',
+                ]);
+
+                continue;
+            }
+            $seat = $price->isPerSeat() ? ['included_quantity' => $price->included, 'unit_amount_cents' => $price->unitCents] : [];
+            $monthlyAmount = $price->isPerSeat()
+                ? max(0, (int) $addon->billed_quantity - (int) $price->included) * (int) $price->unitCents
+                : (int) $price->monthlyCents;
             $periodAmount = AddonBillingListener::periodPrice($monthlyAmount, $interval);
 
             $addon->update([
                 'interval' => $interval,
                 'amount_cents' => $monthlyAmount,
-            ]);
+            ] + $seat);
 
             Log::channel('billing')->info('Addon synced on plan change', [
                 'company_id' => $company->id,

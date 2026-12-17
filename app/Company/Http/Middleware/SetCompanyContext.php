@@ -30,7 +30,9 @@ class SetCompanyContext
             ], 404);
         }
 
-        if ($company->isSuspended() && !self::isSuspendedBypass($request)) {
+        // BILL-SEAT-01 (Q11) — a commercial suspension keeps the person's own documents readable (personal GET surface only)
+        if ($company->isSuspended() && !self::isSuspendedBypass($request)
+            && ! \App\Company\Security\BillingSuspensionPersonalAccess::companyOpen($company, $request)) {
             return response()->json([
                 'message' => 'This company is currently suspended.',
                 'code' => 'company_suspended', // ADR-847 : the SPA shows its own translated explanation

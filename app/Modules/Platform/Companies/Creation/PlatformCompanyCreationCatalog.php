@@ -72,11 +72,14 @@ final class PlatformCompanyCreationCatalog
             if ($compatible !== null && ! in_array($jobdomainKey, $compatible, true)) {
                 continue; // incompatible with the activity : never shown as a choice
             }
-            $status = ModuleDependencyResolver::commercialStatus($key, $planKey);
-            $sellable = $pm?->addon_pricing === null || in_array(ModuleCommercialPolicy::statusFor($key), ModuleCommercialPolicy::SELLABLE_STATUSES, true);
+            $status = ModuleDependencyResolver::usageStatus($key, $planKey); // COM-FIX-01 : a granted module off sale stays usable
+            // COM-FIX-01 (R4) — the single commercial authority (same rule as the company activation, quote and payment)
+            $sellable = ModuleCommercialPolicy::activationRefusal($probe, $key) === null;
             $entitlement = EntitlementResolver::check($probe, $key, $pm);
             $class = match (true) {
                 ! ModuleGate::isEnabledGlobally($key), ! $sellable, $status === ModuleDependencyResolver::NOT_ON_SALE => 'unavailable', // ADR-962.42
+                // BILL-SEAT-01 (P8) — a price that cannot be determined (metric nobody counts, missing parameters) : not a 0 € option
+                $pm?->addon_pricing !== null && ! ModuleQuoteCalculator::determinable($pm, $planKey, null, newCompany: true) => 'unavailable',
                 $status === 'not_included' => 'plan_required',
                 $m->type === 'core' => 'base',
                 ! $entitlement['entitled'] => 'unavailable', // e.g. not offered to this activity outside its defaults
@@ -93,7 +96,7 @@ final class PlatformCompanyCreationCatalog
                 'recommended' => in_array($key, $defaults, true),
                 'requires' => array_values(ModuleDependencyResolver::requiresOf($key)),
                 'required_plan' => $class === 'plan_required' && $minPlan ? ['key' => $minPlan, 'name' => PlanRegistry::definitions()[$minPlan]['name'] ?? $minPlan] : null,
-                'price' => $class === 'option' && $pm ? ModuleQuoteCalculator::computeAmount($pm, $planKey) : 0,
+                'price' => $class === 'option' && $pm ? ModuleQuoteCalculator::priceForNewCompany($pm, $planKey)->monthlyCents : 0,
             ];
         }
         $names = array_column($out, 'name', 'key');

@@ -19,11 +19,17 @@ namespace App\Core\Modules;
  *   'internal'     — outillage interne, hors commerce ;
  *   'demo'         — démonstration ;
  *   'deprecated'   — obsolète/legacy.
+ * COM-FIX-01 (CF2) — FAIL-SAFE : un module Company de type addon SANS déclaration (null) n'est PAS commercialisable
+ * (`ModuleCommercialPolicy::statusFor` le lit 'unqualified'). Seule une déclaration explicite 'available' ouvre la vente ;
+ * les modules core / platform ne sont jamais un objet de vente (le statut ne s'y applique pas).
  * Un prix (`addon_pricing`) ne rend JAMAIS un module achetable : seule l'autorité serveur
  * `ModuleCommercialPolicy` (statut 'available' + règles) l'autorise.
  */
 final class ModuleManifest
 {
+    /** R2.4 — closed list of functional domains (i18n `modules.domain.<key>`). */
+    public const DOMAINS = ['hr', 'time', 'compliance', 'logistics', 'recruitment', 'finance'];
+
     public function __construct(
         public readonly string $key,
         public readonly string $name,
@@ -44,7 +50,7 @@ final class ModuleManifest
         public readonly ?string $settingsRoute = null,
         public readonly bool $hidden = false,
         public readonly array $marketplace = [],
-        public readonly string $commercialStatus = 'available',
+        public readonly ?string $commercialStatus = null,
         // ADR-794 (L4) — contributions déclarées (champs, documents, exigences PROPOSÉES), validées par
         // ModuleContributionSchema. Une contribution n'impose jamais rien : elle est proposée puis adoptée.
         public readonly array $contributions = [],
@@ -60,5 +66,8 @@ final class ModuleManifest
         // P1a (Data Extract Engine) — the module's data providers : class names implementing
         // App\Core\DataExtract\DataExtractProvider. A module that owns company data declares how it is recovered.
         public readonly array $dataExtract = [],
+        // R2.4 (LEEZR ONE catalogue) — the FUNCTIONAL domain of an offer, one of self::DOMAINS (presentation only : facets and
+        // identity colour ; never read by entitlements, billing or activation). Null for core / platform modules.
+        public readonly ?string $domain = null,
     ) {}
 }

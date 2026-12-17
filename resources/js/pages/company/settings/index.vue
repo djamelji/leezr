@@ -25,7 +25,7 @@ const { can } = useCompanyPermissionContext()
 // accesses what, which features it uses, its subscription. Automations / integrations are not offered (DP-16 = a).
 // ADR-948 — « Organisation » split : how the company organises its work (Organisation & RH) vs what it collects, produces
 // and signs about its people (Dossiers & documents).
-const SECTIONS = ['company', 'organization', 'documents', 'access', 'features', 'billing']
+const SECTIONS = ['company', 'organization', 'documents', 'access', 'billing'] // R2.4 : Modules left Réglages (main entry)
 const SECTION_ICONS = {
   company: 'tabler-building', organization: 'tabler-hierarchy-2', documents: 'tabler-files', access: 'tabler-shield-lock', features: 'tabler-puzzle', billing: 'tabler-receipt',
 }

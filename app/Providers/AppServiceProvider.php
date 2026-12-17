@@ -123,6 +123,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Modules\Workforce\Employees\Listeners\PositionChangeRequests::register(); // ADR-818
         \App\Core\Documents\Satisfaction\DocumentProofRegistry::register(\App\Modules\Workforce\Documents\SignedContractProof::class); // ADR-819
         \App\Modules\Workforce\Documents\SignedContractProof::register(); // ADR-819
+        \App\Core\Billing\Metrics\BusinessMetricRegistry::register(\App\Modules\Workforce\Billing\EmployeesMetric::class); // BILL-SEAT-01
 
         Relation::enforceMorphMap([
             'user' => User::class,
@@ -258,6 +259,13 @@ class AppServiceProvider extends ServiceProvider
             $m::saved($recordStates);
             $m::deleted($recordStates);
         }
+        // COM-FIX-01 (round 5/6) — a requirement acquired (Workforce, any path) : the preview modules the profile grants over it
+        // switch on at once (Incidents, then Discipline), without the command. Registered LAST among the ModuleEnabled
+        // listeners (after AddonBillingListener) and never throwing : the requirement is always billed first.
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Core\Events\ModuleEnabled::class,
+            fn (\App\Core\Events\ModuleEnabled $e) => \App\Core\Modules\ProfileGrantedModules::onModuleEnabled($e),
+        );
         \App\Core\Models\Company::saved(function (\App\Core\Models\Company $c) {
             if ($c->wasRecentlyCreated || $c->wasChanged(['plan_key', 'jobdomain_key', 'status'])) {
                 \App\Core\Modules\ModuleStateRecorder::recordAfterCommit((int) $c->id);

@@ -73,6 +73,7 @@ class ModuleController
         $validated = $request->validate([
             'is_listed' => ['required', 'boolean'],
             'is_sellable' => ['required', 'boolean'],
+            'show_as_upcoming' => ['sometimes', 'boolean'], // R2.4 (Q3) — « En préparation » in the Company catalogue
             'addon_pricing' => ['nullable', 'array'],
             'addon_pricing.pricing_model' => ['required_with:addon_pricing', 'string', Rule::in(['flat', 'plan_flat', 'per_seat', 'usage', 'tiered'])],
             'addon_pricing.pricing_metric' => ['nullable', 'string'],

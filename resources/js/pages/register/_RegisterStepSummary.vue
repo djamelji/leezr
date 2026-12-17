@@ -469,6 +469,14 @@ defineExpose({
           </span>
         </div>
       </template>
+      <div
+        v-for="(terms, key) in (pricingEstimate?.seat_terms || {})"
+        :key="`seat-${key}`"
+        class="text-body-2 text-medium-emphasis"
+        :data-test="`register-summary-seat-terms-${key}`"
+      >
+        {{ t('register.seatTerms', { module: addonName(key), n: terms.included, price: formatMoney(terms.unit_cents) }) }}
+      </div>
       <VAlert
         v-if="estimateError"
         type="error"

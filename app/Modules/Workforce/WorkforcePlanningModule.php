@@ -12,6 +12,7 @@ class WorkforcePlanningModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_planning',
+            domain: 'time', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Workforce Planning',
             description: 'Shift scheduling, work locations, and planning calendar',
             surface: 'hr',
@@ -78,6 +79,7 @@ class WorkforcePlanningModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce'],
             // ADR-804 — pilote : aucune étape de réglage obligatoire → Accès → Confirmation.
             setup: [

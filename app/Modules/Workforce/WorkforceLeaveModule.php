@@ -12,6 +12,7 @@ class WorkforceLeaveModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_leave',
+            domain: 'time', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Workforce Leave',
             description: 'Leave requests, ledger, balances, and accrual',
             surface: 'hr',
@@ -66,6 +67,7 @@ class WorkforceLeaveModule implements ModuleDefinition
             ],
             scope: 'company',
             type: 'addon',
+            commercialStatus: 'available', // COM-FIX-01 (CF2) — qualifié à la vente : déclaration explicite (défaut = non vendable)
             requires: ['workforce'],
             // ADR-804 — pilote de l'assistant commun : Accès → Types de congés (récapitulatif) → Confirmation.
             setup: [

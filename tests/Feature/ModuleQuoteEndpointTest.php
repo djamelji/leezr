@@ -20,6 +20,7 @@ class ModuleQuoteEndpointTest extends TestCase
     use RefreshDatabase;
 
     private Company $company;
+
     private User $owner;
 
     protected function setUp(): void
@@ -78,7 +79,9 @@ class ModuleQuoteEndpointTest extends TestCase
 
     public function test_valid_quote_response_structure(): void
     {
-        PlatformModule::where('key', 'logistics_tracking')
+        // COM-FIX-01 (CF2) : a « preview » module (Tracking / Fleet) is no longer quoted — the quote mechanics are proved on
+        // sellable add-ons (Leave / Planning, requiring Workforce), same assertions
+        PlatformModule::where('key', 'workforce_leave')
             ->update([
                 'addon_pricing' => [
                     'pricing_model' => 'flat',
@@ -88,7 +91,7 @@ class ModuleQuoteEndpointTest extends TestCase
 
         $response = $this->actingAs($this->owner)
             ->withHeader('X-Company-Id', $this->company->id)
-            ->getJson('/api/modules/quote?keys[]=logistics_tracking');
+            ->getJson('/api/modules/quote?keys[]=workforce_leave');
 
         $response->assertOk()
             ->assertJsonStructure([
@@ -107,7 +110,9 @@ class ModuleQuoteEndpointTest extends TestCase
 
     public function test_requires_listed_in_included(): void
     {
-        PlatformModule::where('key', 'logistics_tracking')
+        // COM-FIX-01 (CF2) : a « preview » module (Tracking / Fleet) is no longer quoted — the quote mechanics are proved on
+        // sellable add-ons (Leave / Planning, requiring Workforce), same assertions
+        PlatformModule::where('key', 'workforce_leave')
             ->update([
                 'addon_pricing' => [
                     'pricing_model' => 'flat',
@@ -117,30 +122,32 @@ class ModuleQuoteEndpointTest extends TestCase
 
         $response = $this->actingAs($this->owner)
             ->withHeader('X-Company-Id', $this->company->id)
-            ->getJson('/api/modules/quote?keys[]=logistics_tracking');
+            ->getJson('/api/modules/quote?keys[]=workforce_leave');
 
         $response->assertOk();
 
         $included = $response->json('included');
         $includedKeys = array_column($included, 'key');
 
-        $this->assertContains('logistics_shipments', $includedKeys);
+        $this->assertContains('workforce', $includedKeys);
     }
 
     // ─── Total correct ──────────────────────────────────────
 
     public function test_total_correct(): void
     {
+        // COM-FIX-01 (CF2) : a « preview » module (Tracking / Fleet) is no longer quoted — the quote mechanics are proved on
+        // sellable add-ons (Leave / Planning, requiring Workforce), same assertions
         $this->company->update(['plan_key' => 'business']);
 
-        PlatformModule::where('key', 'logistics_tracking')
+        PlatformModule::where('key', 'workforce_leave')
             ->update([
                 'addon_pricing' => [
                     'pricing_model' => 'flat',
                     'pricing_params' => ['price_monthly' => 10],
                 ],
             ]);
-        PlatformModule::where('key', 'logistics_fleet')
+        PlatformModule::where('key', 'workforce_planning')
             ->update([
                 'addon_pricing' => [
                     'pricing_model' => 'flat',
@@ -150,7 +157,7 @@ class ModuleQuoteEndpointTest extends TestCase
 
         $response = $this->actingAs($this->owner)
             ->withHeader('X-Company-Id', $this->company->id)
-            ->getJson('/api/modules/quote?keys[]=logistics_tracking&keys[]=logistics_fleet');
+            ->getJson('/api/modules/quote?keys[]=workforce_leave&keys[]=workforce_planning');
 
         $response->assertOk();
 

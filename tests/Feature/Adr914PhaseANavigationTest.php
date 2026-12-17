@@ -93,12 +93,13 @@ class Adr914PhaseANavigationTest extends TestCase
     public function test_settings_are_one_structured_space_without_unproven_features(): void
     {
         $nav = $this->nav($this->owner);
-        $this->assertSame('features', $nav['modules']['settings']['section'] ?? null, 'DP-2 : Fonctionnalités is a Réglages section');
+        // R2.4 (ADR-986) — Modules is a main entry again, its own space : no longer a Réglages section
+        $this->assertNull($nav['modules']['settings'] ?? null, 'R2.4 : Modules is not a Réglages section');
         $this->assertArrayNotHasKey('workflows', $nav, 'DP-16 : automations not offered');
         $this->assertArrayNotHasKey('integrations', $nav, 'DP-16 : integrations not offered');
         foreach ($nav as $key => $item) {
             if (isset($item['settings']['section'])) {
-                $this->assertContains($item['settings']['section'], ['company', 'organization', 'documents', 'access', 'features', 'billing'], $key);
+                $this->assertContains($item['settings']['section'], ['company', 'organization', 'documents', 'access', 'billing'], $key);
             }
         }
     }

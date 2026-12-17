@@ -12,6 +12,7 @@ class TrackingModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'logistics_tracking',
+            domain: 'logistics', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Real-Time Tracking',
             description: 'Real-time shipment tracking and notifications',
             surface: 'operations',

@@ -49,6 +49,8 @@ class AddonCreditListener
             $deactivateAt = \App\Core\Modules\ModuleLifecycle::paidThrough($event->company, $event->moduleKey);
 
             if ($deactivateAt && $deactivateAt->gt(now())) {
+                // BILL-SEAT-01 (ruling 2026-12-17) : the seats of the contractual period are billed before the grace starts
+                \App\Core\Billing\SeatBilling::settleBeforeGrace($event->company, [$event->moduleKey]);
                 $addon->update(['deactivated_at' => $deactivateAt]);
 
                 Log::channel('billing')->info('Addon deactivation scheduled (end_of_period)', [
