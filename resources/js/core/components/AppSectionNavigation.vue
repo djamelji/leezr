@@ -151,6 +151,10 @@ const overflowActive = computed(() => overflowSections.value.some(s => s.value =
     letter-spacing: normal;
   }
 
+  // @core gives a text button 12 px of inset (`_button.scss:129`), out-specifying the 1 px above : every tab but the
+  // active one lost 24 px of its label
+  :root body & .v-btn.asn-mtab.v-btn--variant-text { padding-inline: 1px; }
+
   .asn-mtab .v-btn__content {
     inline-size: 100%;
     min-inline-size: 0;
