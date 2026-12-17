@@ -9,8 +9,10 @@ use App\Core\Models\Company;
  * company may put in use WITHOUT any sale : included in its plan, or a delivered `preview` module without a price, and every
  * requirement already held actively by the company or included in its plan (ModuleDependencyResolver::companyUsageStatus).
  * Never a paid option, never a requirement bought or given away by cascade, never a module — nor a requirement — the
- * company switched off. Used by `modules:activate-included` (existing companies) and at creation, right after the modules
- * chosen at creation are switched on (Platform creation, public signup).
+ * company switched off. Used by `modules:activate-included` (existing companies), at creation right after the modules
+ * chosen at creation are switched on (Platform creation, public signup), and — COM-FIX-01 round 5 — synchronously each time
+ * a company acquires a requirement (ModuleEnabled, whatever the path : UI purchase, trial, Platform) : the `preview` modules
+ * its profile grants over it switch on at once (Incidents, then Discipline).
  */
 final class ProfileGrantedModules
 {
@@ -47,6 +49,44 @@ final class ProfileGrantedModules
         } while ($added);
 
         return $out;
+    }
+
+    /** Bounds the cascade Incidents → Discipline (each activation re-fires ModuleEnabled) ; never an endless recursion. */
+    private static int $depth = 0;
+
+    /**
+     * ModuleEnabled listener (synchronous) : the profile-granted `preview` modules that require the module just switched on
+     * and that the company may now use (same guards as candidates()) are switched on. Idempotent : an active module, or one
+     * with a `company_modules` row (the admin switched it off), is never a candidate. Activating them re-fires ModuleEnabled
+     * (Incidents → Discipline) ; the cascade ends when no candidate is left, the depth bound only guards a faulty graph.
+     *
+     * @return list<string> the modules switched on
+     */
+    public static function onModuleEnabled(\App\Core\Events\ModuleEnabled $event): array
+    {
+        $dependents = collect(ModuleRegistry::forScope('company'))->keys()->filter(fn ($k) => in_array(ModuleCommercialPolicy::statusFor($k), ModuleDependencyResolver::USABLE_OFF_SALE_STATUSES, true)
+            && in_array($event->moduleKey, ModuleActivationEngine::collectTransitiveRequires($k), true));
+        if (self::$depth >= 8 || $dependents->isEmpty()) {
+            return []; // nothing usable off sale depends on it (the common case : no catalogue scan)
+        }
+        self::$depth++;
+        try {
+            $done = [];
+            foreach (self::candidates($event->company) as $key) {
+                if (! in_array(ModuleCommercialPolicy::statusFor($key), ModuleDependencyResolver::USABLE_OFF_SALE_STATUSES, true)
+                    || ! in_array($event->moduleKey, ModuleActivationEngine::collectTransitiveRequires($key), true)
+                    || ModuleGate::isActive($event->company, $key)) {
+                    continue;
+                }
+                if (ModuleActivationEngine::enable($event->company, $key)['success'] ?? false) {
+                    $done[] = $key;
+                }
+            }
+
+            return $done;
+        } finally {
+            self::$depth--;
+        }
     }
 
     /**

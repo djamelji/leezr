@@ -206,7 +206,8 @@ right after the modules chosen at creation are switched on.
 **Real behaviour at creation** : the versioned initialisation alone never activates Incidents/Discipline (Workforce is a
 paid option, not held yet) ; when Workforce is chosen at creation (Platform wizard or signup add-on), the granted preview
 modules are switched on right after it ; otherwise `modules:activate-included --apply` puts them in service once Workforce
-is acquired. A purchase made later through the UI does not trigger it automatically (the command does).
+is acquired. A purchase made later through the UI does not trigger it automatically (the command does) — **superseded in
+round 5** : it now does, synchronously.
 
 **R1 — a requirement switched off is never switched back on** : `companyUsageStatus` returns `requirement_switched_off`
 when a requirement has a `company_modules` row false.
@@ -230,9 +231,32 @@ Workforce price reproduced exactly : without Workforce → neither Workforce nor
 (`app/Core/Modules/Pricing/ModuleQuoteCalculator.php:159-169`) supports `flat` and `plan_flat` only, `default => 0` for
 `per_seat` (Workforce). Hence `PlatformCompanyCreationCatalog.php:97` shows Workforce (`option`) at price 0, and
 `AddonBillingListener.php:68-72` returns early (`$amount <= 0`) : activating Workforce creates no add-on subscription nor
-charge. Also found : the historical creation path `JobdomainGate::assignToCompany` (`app/Core/Jobdomains/JobdomainGate.php:109-170`,
+charge. Also found (fixed in round 5, B) : the historical creation path `JobdomainGate::assignToCompany` (`app/Core/Jobdomains/JobdomainGate.php:109-170`,
 used when the activity has no published library/RBAC preset — ADR-820 fallback) activates every default module and its
 requirements without any commercial check (e.g. Incidents → Workforce given away). Pre-existing, outside COM-FIX-01.
+
+## Round 5 — right of use on acquisition, historical creation path filtered
+
+**A — no command needed.** `ProfileGrantedModules::onModuleEnabled()` is a synchronous `ModuleEnabled` listener
+(`AppServiceProvider`) : when a company acquires a module (any path : UI purchase, trial, Platform, creation), the
+profile-granted `preview` modules that require it and that the company may now use (same guards : preview only, no price,
+requirement held, requirement switched off never re-enabled, a module with a `company_modules` row never overridden, no
+purchase) are switched on through `ModuleActivationEngine::enable`. Activating Incidents re-fires the event → Discipline.
+Idempotent (an active module is never a candidate) ; a fast exit when no `preview` module depends on the module enabled (no
+catalogue scan) ; a depth bound against a faulty graph. Tests : Workforce bought through the real company endpoint
+(`PUT /api/modules/workforce/enable`) → Incidents and Discipline active without the command, never sold ; Workforce disabled
+with cascade → both follow ; Incidents switched off by the admin, Workforce re-enabled → Incidents stays off ; listener
+idempotent, ignores an unrelated module. Mutation : listener unregistered → both endpoint tests fail.
+
+**B — historical path filtered.** `JobdomainGate::assignToCompany` (activity without a published library/RBAC preset) now
+keeps only the default modules the company may use without a sale (`companyUsageStatus === 'included'` : core, included in
+its plan, granted unpriced `preview` whose requirements are held/included) — never a priced option, never an off-sale
+non-preview module, nor their requirements by cascade. Only new activations are affected : existing companies are not
+regularised. Test (`Adr834PlatformCompanyCreationTest`, HTTP Platform creation on the historical path, Workforce priced
+`per_seat`, Tracking priced, Incidents/Discipline/Leave in the defaults) : none of Workforce, Leave, Incidents, Discipline,
+Tracking active ; Shipments (free) and core still active. Mutation : filter removed → the test fails.
+
+**C — `per_seat` at 0** : not fixed (billing, arbitration in progress) ; the round-4 finding stands.
 
 ## Not verified
 

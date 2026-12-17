@@ -586,4 +586,62 @@ class ComFix01CommercialExposureTest extends TestCase
         $this->artisan('modules:activate-included', ['--company' => $c->id, '--apply' => true])->assertExitCode(0);
         $this->assertFalse(ModuleGate::isActive($c->fresh(), 'workforce_incidents'));
     }
+
+    // ── round 5 : the right of use follows the acquisition of the requirement, without the command ───────────────────────
+
+    private function buyWorkforce(): void
+    {
+        $r = $this->api($this->owner)->putJson('/api/modules/workforce/enable');
+        if ($r->status() === 409) { // a strict consent : the quote accepted, as the UI does
+            $hash = $this->api($this->owner)->getJson('/api/modules/quote?keys[]=workforce')->assertOk()->json('quote_hash');
+            $r = $this->api($this->owner)->putJson('/api/modules/workforce/enable', ['quote_hash' => $hash]);
+        }
+        $r->assertOk();
+    }
+
+    public function test_buying_workforce_through_the_company_endpoint_switches_on_the_granted_preview_modules_at_once(): void
+    {
+        $this->profileGrants(['workforce_incidents', 'workforce_discipline']);
+        $c = $this->company->fresh();
+        $this->assertFalse(ModuleGate::isActive($c, 'workforce_incidents'));
+
+        $this->buyWorkforce();
+        $c = $c->fresh();
+        $this->assertTrue(ModuleGate::isActive($c, 'workforce'));
+        $this->assertTrue(ModuleGate::isActive($c, 'workforce_incidents'), 'no command run');
+        $this->assertTrue(ModuleGate::isActive($c, 'workforce_discipline'), 'Incidents, then Discipline');
+        $this->assertSame([], array_intersect(['workforce_incidents', 'workforce_discipline'], \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c)), 'nothing left for the command');
+        $this->assertSame(0, CompanyAddonSubscription::where('company_id', $c->id)->whereIn('module_key', ['workforce_incidents', 'workforce_discipline'])->count(), 'never sold');
+
+        // deactivating Workforce : the granted modules follow the existing cascade
+        $this->api($this->owner)->putJson('/api/modules/workforce/disable', ['cascade' => true])->assertOk();
+        foreach (['workforce', 'workforce_incidents', 'workforce_discipline'] as $k) {
+            $this->assertFalse(ModuleGate::isActive($c->fresh(), $k), $k);
+        }
+    }
+
+    public function test_re_enabling_workforce_never_switches_back_on_incidents_the_admin_switched_off(): void
+    {
+        $this->profileGrants(['workforce_incidents']);
+        $this->buyWorkforce();
+        $this->assertTrue(ModuleGate::isActive($this->company->fresh(), 'workforce_incidents'));
+        $this->api($this->owner)->putJson('/api/modules/workforce_incidents/disable')->assertOk(); // the admin's decision
+        $this->assertFalse(ModuleGate::isActive($this->company->fresh(), 'workforce_incidents'));
+
+        $this->api($this->owner)->putJson('/api/modules/workforce/disable', ['cascade' => true])->assertOk();
+        $this->buyWorkforce();
+        $c = $this->company->fresh();
+        $this->assertTrue(ModuleGate::isActive($c, 'workforce'));
+        $this->assertFalse(ModuleGate::isActive($c, 'workforce_incidents'), 'the false row is respected');
+    }
+
+    public function test_the_listener_is_idempotent_and_ignores_modules_nothing_usable_depends_on(): void
+    {
+        $this->profileGrants(['workforce_incidents']);
+        $c = $this->company->fresh();
+        $this->holdWorkforce($c);
+        $this->assertSame([], \App\Core\Modules\ProfileGrantedModules::onModuleEnabled(new \App\Core\Events\ModuleEnabled($c, 'logistics_shipments')), 'unrelated module');
+        $this->assertSame(['workforce_incidents'], \App\Core\Modules\ProfileGrantedModules::onModuleEnabled(new \App\Core\Events\ModuleEnabled($c->fresh(), 'workforce')));
+        $this->assertSame([], \App\Core\Modules\ProfileGrantedModules::onModuleEnabled(new \App\Core\Events\ModuleEnabled($c->fresh(), 'workforce')), 'idempotent');
+    }
 }

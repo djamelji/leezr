@@ -58,7 +58,7 @@ class JobdomainGate
     {
         $jobdomain = Jobdomain::where('key', $jobdomainKey)->first();
 
-        if ($jobdomain && !empty($jobdomain->default_modules)) {
+        if ($jobdomain && ! empty($jobdomain->default_modules)) {
             return $jobdomain->default_modules;
         }
 
@@ -94,7 +94,7 @@ class JobdomainGate
     {
         $jobdomain = Jobdomain::where('key', $jobdomainKey)->first();
 
-        if ($jobdomain && !empty($jobdomain->default_fields)) {
+        if ($jobdomain && ! empty($jobdomain->default_fields)) {
             return $jobdomain->default_fields;
         }
 
@@ -132,6 +132,13 @@ class JobdomainGate
                 $active = CompanyModuleActivationReason::query()->where('company_id', $company->id)->pluck('module_key')->unique()->all();
                 $defaultModules = array_values(array_filter($defaultModules, fn ($k) => ! \App\Core\Workforce\WorkforceMarketReadiness::isWorkforceModule($k) || in_array($k, $active, true)));
             }
+
+            // COM-FIX-01 (round 5) — the same commercial filter as the versioned path (ADR-821) : a default module is activated
+            // only when the company may use it without a sale (core, included in its plan, or a granted `preview` module
+            // without a price) and so may every requirement ; never a priced option the company does not hold, never an
+            // off-sale non-preview module, nor its requirements by cascade. Modules already active stay untouched.
+            $defaultModules = array_values(array_filter($defaultModules,
+                fn ($k) => \App\Core\Modules\ModuleDependencyResolver::companyUsageStatus($company, $k) === 'included'));
 
             // Expand with transitive requires so dependencies are auto-activated
             $allRequired = [];
@@ -195,7 +202,7 @@ class JobdomainGate
                 }
             }
 
-            if (!empty($defaultFields)) {
+            if (! empty($defaultFields)) {
                 $fieldConfigs = collect($defaultFields)->keyBy('code');
                 $codes = $fieldConfigs->keys()->toArray();
 
@@ -227,7 +234,7 @@ class JobdomainGate
 
             $defaultDocuments = array_values(array_filter($defaultDocuments, fn ($d) => empty($d['recommended']))); // ADR-819
 
-            if (!empty($defaultDocuments)) {
+            if (! empty($defaultDocuments)) {
                 $docConfigs = collect($defaultDocuments)->keyBy('code');
                 $docCodes = $docConfigs->keys()->toArray();
 
@@ -327,7 +334,7 @@ class JobdomainGate
             // The smart default builder (frontend) is only a fallback when no jobdomain default exists.
             $dashboardDefault = \App\Modules\Dashboard\JobdomainDashboardDefault::where('jobdomain_id', $jobdomain->id)->first();
 
-            if ($dashboardDefault && !\App\Modules\Dashboard\CompanyDashboardLayout::where('company_id', $company->id)->whereNull('user_id')->whereNull('company_role_id')->exists()) {
+            if ($dashboardDefault && ! \App\Modules\Dashboard\CompanyDashboardLayout::where('company_id', $company->id)->whereNull('user_id')->whereNull('company_role_id')->exists()) {
                 \App\Modules\Dashboard\CompanyDashboardLayout::create([
                     'company_id' => $company->id,
                     'user_id' => null,
@@ -342,7 +349,7 @@ class JobdomainGate
                 }
 
                 $role = CompanyRole::where('company_id', $company->id)->where('key', $roleKey)->first();
-                if (!$role) {
+                if (! $role) {
                     continue;
                 }
 

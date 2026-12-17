@@ -225,6 +225,27 @@ class Adr834PlatformCompanyCreationTest extends TestCase
         $this->assertNotContains('workforce_discipline', $active, 'not granted');
     }
 
+    // COM-FIX-01 round 5 — the historical path (activity without a published library : JobdomainGate::assignToCompany)
+    // applies the same commercial filter : no paid module given away, nor through a requirement ; free modules still active
+    public function test_the_historical_creation_path_never_gives_a_paid_module_away(): void
+    {
+        PlatformModule::where('key', 'workforce')->update(['addon_pricing' => ['pricing_model' => 'per_seat', 'pricing_metric' => 'employees', 'pricing_params' => [
+            'included' => ['starter' => 5, 'pro' => 15, 'business' => 50], 'overage_unit_price' => ['starter' => 3, 'pro' => 2, 'business' => 1]]]]);
+        PlatformModule::where('key', 'logistics_tracking')->update(['addon_pricing' => ['pricing_model' => 'flat', 'pricing_metric' => 'none', 'pricing_params' => ['price_monthly' => 20]]]);
+        $jd = \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->first();
+        $jd->update(['default_modules' => array_values(array_unique(array_merge((array) $jd->default_modules,
+            ['workforce_incidents', 'workforce_discipline', 'workforce_leave', 'logistics_tracking'])))]);
+        $this->assertFalse(\App\Core\Jobdomains\Modernization\VersionedCompanyInitializer::shouldUse('logistique', 'FR'), 'historical path');
+
+        $res = $this->create($this->payload())->assertCreated();
+        $active = CompanyModule::where('company_id', $res->json('company.id'))->where('is_enabled_for_company', true)->pluck('module_key')->all();
+        foreach (['workforce', 'workforce_leave', 'workforce_incidents', 'workforce_discipline', 'logistics_tracking'] as $paid) {
+            $this->assertNotContains($paid, $active, $paid.' : never given away (nor Workforce through Incidents)');
+        }
+        $this->assertContains('logistics_shipments', $active, 'free default still active');
+        $this->assertContains('core.members', $active, 'core still active');
+    }
+
     // 6 — premium module outside the plan refused, no circumvention ; paid options only during a trial
     public function test_module_outside_plan_is_refused_and_nothing_is_created(): void
     {

@@ -215,6 +215,13 @@ class AppServiceProvider extends ServiceProvider
             \App\Modules\Dashboard\Listeners\InjectModuleWidgets::class,
         );
 
+        // COM-FIX-01 (round 5) — a requirement acquired (Workforce, any path) : the preview modules the profile grants over it
+        // switch on at once (Incidents, then Discipline), without the command
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Core\Events\ModuleEnabled::class,
+            fn (\App\Core\Events\ModuleEnabled $e) => \App\Core\Modules\ProfileGrantedModules::onModuleEnabled($e),
+        );
+
         // ADR-224: Addon billing — invoice on enable, credit on disable
         \Illuminate\Support\Facades\Event::listen(
             \App\Core\Events\ModuleEnabled::class,
