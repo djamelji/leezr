@@ -57,6 +57,7 @@ class P0PresenceEvaluatorTest extends TestCase
         $n = $this->stateAt($nadia->id, '2026-11-24', '2026-11-24 17:00:00');
         $this->assertSame('completed', $n['state']);
         $this->assertSame([['late_arrival', 80]], array_map(fn ($f) => [$f['type'], $f['minutes']], $n['facts']), '80 min late, no early departure (17:05)');
+        $this->assertTrue($n['facts'][0]['blocks_timesheet'], 'PAY-FIX-B6 : a late arrival blocks the approval until qualified (GA-03) — and says so');
 
         $thomas = $this->presenceEmployee('Thomas');
         $this->presenceShift($thomas, '2026-11-24', '09:00', '17:00');

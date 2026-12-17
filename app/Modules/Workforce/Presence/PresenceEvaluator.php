@@ -223,7 +223,10 @@ final class PresenceEvaluator
     {
         return ['type' => $type, 'key' => $key, 'shift_id' => $shiftId, 'time_entry_id' => $entryId, 'leave_request_id' => $leaveId, 'minutes' => $minutes,
             'expected_at' => $expectedAt?->toIso8601String(), 'observed_at' => $observedAt ? CarbonImmutable::instance($observedAt)->toIso8601String() : null,
-            'blocks_timesheet' => in_array($type, self::BLOCKING_TYPES, true)];
+            // PAY-FIX-B6 — the flag says what the approval really does : PARTIAL missing time (late arrival, early departure)
+            // blocks until qualified (ADR-910 R0 GA-03, PresenceTimesheetGuard). Was : false, so the incident read
+            // « non-blocking » while the approval refused the sheet.
+            'blocks_timesheet' => in_array($type, self::BLOCKING_TYPES, true) || in_array($type, PresenceTimesheetGuard::PARTIAL_MISSING, true)];
     }
 
     /** One state for the employee's day, most actionable first. */
