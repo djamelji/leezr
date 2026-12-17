@@ -68,7 +68,7 @@ Colours, from `nav-config-1/2/3.svg` (expressed with palette tokens, so a saved 
 | PHP `--filter 'Invariant\|Architecture\|Boundary\|R0Recipe\|Theme\|Typography\|R21Foundation\|Mf6'` | **179 tests, 0 failure**, 2 skipped (as on R2.1) |
 | Pint | no PHP file changed (repo-wide `pint --test` failures are pre-existing migrations) |
 | ESLint, the 30 touched / new JS-Vue files | files existing on R2.1 : **757 → 748** ; new files : 4 (spec-style rules, same as the R2.1 recipe) |
-| The 17 reference specs (61 tests), fresh clone `leezr_recipe_two1` | REF_RESULT |
+| The 17 reference specs (61 tests), fresh clone `leezr_recipe_two1` | **61 / 61** (15.8 min). A first run gave 60/61 : `mf5-roles` timed out on « Thème d'affichage » (the switcher is now in the tools menu) ; its helper opens the menu first, behaviour identical, then 61/61 |
 | R2.2 recipe (`r22-shell-captures-recipe`) : matrix 7/7, roles 1/1 (search, ⌘K, bell, account, Plus sheet : Escape closes, focus back), 7 configs 2/2 each, states 1/1 | **all green**, no page error |
 | Non-reference specs adapted to the shell (same behaviour, new access path) | `e3r-r2` 4/4 · `platform-nav-modular` mobile test green (tests 1, 3, 4 already fail on the R2.1 build) · `ui962-h3-journeys` and `me2-journeys-employee` : navigation helper only, see open points |
 
@@ -121,6 +121,8 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
 
 ## Not verified / open points
 
+- **Reference spec changed (selector path only)** : `mf5-roles-recipe` `theme()` opens `navbar-more` when the theme
+  switcher is not visible, then closes the menu ; same change in `mf4-recipe` and `mf3b-captures` (not run).
 - **Spec changes outside the 17 reference specs** (selectors / access path only ; assertions unchanged) :
   `e3r-r2` (desktop tools are in `navbar-more` ; the phone drawer test now drives the bar + « Plus » sheet, Escape, focus
   back) · `platform-nav-modular` (phone : bar + sheet) · `ui962-h3-journeys` (`navTo` on phone : bar or sheet) ·
