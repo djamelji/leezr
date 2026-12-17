@@ -15,7 +15,8 @@ export function pctChange(now, prev) {
 /**
  * The Platform's relative date (« il y a 5 min », « dans 34 jours », « il y a 2 ans »), past AND future, in the
  * interface language. Units grow with the distance : seconds < 1 min ≤ minutes < 1 h ≤ hours < 1 day ≤ days < 30 days
- * ≤ months < 365 days ≤ years. `now` is injectable for tests and the recipe clock.
+ * ≤ months < 365 days ≤ years. `locale` is a language tag or a ready Intl.RelativeTimeFormat ; `now` is injectable for
+ * tests and the recipe clock.
  */
 export function relativeTime(iso, locale = 'fr', now = Date.now()) {
   if (!iso) return ''
@@ -23,7 +24,7 @@ export function relativeTime(iso, locale = 'fr', now = Date.now()) {
   if (Number.isNaN(t)) return ''
   const s = Math.round((now - t) / 1000)
   const a = Math.abs(s)
-  const rtf = new Intl.RelativeTimeFormat(locale || 'fr', { numeric: 'auto' })
+  const rtf = typeof locale?.format === 'function' ? locale : new Intl.RelativeTimeFormat(locale || 'fr', { numeric: 'auto' })
   if (a < 60) return rtf.format(-s, 'second')
   if (a < 3600) return rtf.format(-Math.round(s / 60), 'minute')
   if (a < 86400) return rtf.format(-Math.round(s / 3600), 'hour')

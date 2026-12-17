@@ -154,7 +154,9 @@ const resolveStatusVariant = status => {
   return 'primary'
 }
 
-const relativeTime = dateStr => (dateStr ? relativeDate(dateStr, locale.value) : '\u2014') // canonical, past and future
+// ADR-842 (M5, UXP-10) — the interface language, not the browser's ; units and past / future : the canonical formatter
+const rtf = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
+const relativeTime = dateStr => (dateStr ? relativeDate(dateStr, rtf.value) : '\u2014')
 
 const suspend = async company => {
   const ok = await confirm({

@@ -35,3 +35,8 @@ test('the interface language is honoured, empty or invalid input gives nothing',
   assert.equal(relativeTime(null), '')
   assert.equal(relativeTime('not a date'), '')
 })
+
+test('a ready Intl.RelativeTimeFormat (the interface language) is accepted', () => {
+  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  assert.equal(relativeTime(at(-3 * 365 * 86400), rtf, NOW), '3 years ago')
+})
