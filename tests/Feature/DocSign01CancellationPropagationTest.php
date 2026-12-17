@@ -106,14 +106,14 @@ class DocSign01CancellationPropagationTest extends TestCase
     }
 
     /** Amendment with its document sent for electronic signature (employee + company representative). */
-    private function amendmentToSign(?EmploymentContract $contract = null): array
+    private function amendmentToSign(?EmploymentContract $contract = null, array $changes = ['weekly_hours' => 28]): array
     {
         $contract ??= $this->contract();
         if ($contract->status === EmploymentContract::STATUS_DRAFT) {
             $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts/{$contract->id}/activate")->assertSuccessful();
         }
         $a = $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts/{$contract->id}/amendments", [
-            'type' => 'working_time', 'effective_date' => now()->addDays(10)->toDateString(), 'changes' => ['weekly_hours' => 28],
+            'type' => 'working_time', 'effective_date' => now()->addDays(10)->toDateString(), 'changes' => $changes,
         ])->assertCreated()->json('amendment');
         $a = $this->as($this->owner)->postJson($this->url($a).'/document', ['expected_version' => $a['version']])->assertOk()->json('amendment');
         $a = $this->as($this->owner)->postJson($this->url($a).'/request-signature', ['expected_version' => $a['version']])->assertOk()->json('amendment');
@@ -427,4 +427,28 @@ class DocSign01CancellationPropagationTest extends TestCase
         $this->assertSame(1, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_LATE_EVENT_IGNORED)->count());
         $this->assertSame('cancelled', EmploymentContractAmendment::withoutGlobalScopes()->findOrFail($a['id'])->status);
     }
+
+    // ── 8. repair of the data left by the bug (requests still active on a cancelled source) ─────
+
+    public function test_the_repair_command_cancels_orphan_requests_left_by_the_bug_and_only_them(): void
+    {
+        $contract = $this->contract();
+        $orphan = $this->amendmentToSign($contract);
+        $kept = $this->amendmentToSign($contract->fresh(), ['conditions' => 'Travail du samedi matin']);
+        // state left by the old code : the amendment cancelled WITHOUT its request
+        EmploymentContractAmendment::withoutGlobalScopes()->where('id', $orphan['id'])->update(['status' => 'cancelled', 'cancelled_at' => now(), 'cancel_reason' => 'avant correctif']);
+
+        $this->artisan('workforce:signature-cancel-orphans')->expectsOutputToContain('"found":1')->assertSuccessful();
+        $this->assertSame(SignatureRequest::STATUS_PENDING, SignatureRequest::withoutGlobalScopes()->findOrFail($orphan['signature_request_id'])->status, 'dry run by default');
+
+        $this->artisan('workforce:signature-cancel-orphans --apply')->expectsOutputToContain('"cancelled":1')->assertSuccessful();
+        $req = SignatureRequest::withoutGlobalScopes()->findOrFail($orphan['signature_request_id']);
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, $req->status);
+        $this->assertStringContainsString('réparation DOC-SIGN-01', $req->cancelled_reason);
+        $this->assertSame(SignatureEvent::ACTOR_SYSTEM, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', 'cancelled')->value('actor_type'));
+        $this->assertSame(SignatureRequest::STATUS_PENDING, SignatureRequest::withoutGlobalScopes()->findOrFail($kept['signature_request_id'])->status, 'an active source keeps its request');
+
+        $this->artisan('workforce:signature-cancel-orphans --apply')->expectsOutputToContain('"found":0')->assertSuccessful();
+    }
 }
+
