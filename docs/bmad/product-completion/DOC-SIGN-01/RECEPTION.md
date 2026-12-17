@@ -70,7 +70,11 @@ Preuves :
    se mettre à jour.
 6. Pas de propagation au prestataire externe ni d'état honnête de cette propagation.
 
-## 3. Conception retenue (dans le moteur existant, aucune seconde source de vérité)
+## 3. Conception retenue
+
+- **Réparation des données laissées par le bug** : `php artisan workforce:signature-cancel-orphans` (simulation) puis
+  `--apply` — à lancer une fois après déploiement (décision de mise en production : propriétaire / ChatGPT).
+ (dans le moteur existant, aucune seconde source de vérité)
 
 - **Un seul chemin** : `CancelSignatureRequestUseCase`
   - `execute()` : explicite (tiroir signature). **Idempotent** sur une demande déjà annulée (même réponse, pas de second
@@ -120,7 +124,7 @@ Preuves :
 
 ## 5. Tests
 
-`tests/Feature/DocSign01CancellationPropagationTest.php` (10 tests) :
+`tests/Feature/DocSign01CancellationPropagationTest.php` (11 tests) :
 1. parcours du propriétaire : toutes les surfaces ;
 2. double annulation idempotente (demande seule ×2 puis avenant) ;
 3. avenant signé annulé avant sa date : signature, fichier scellé et état `signed` conservés ; annulation de la demande refusée ;
@@ -130,7 +134,9 @@ Preuves :
 7. temps réel deux sessions + membre hors périmètre (flux `/api/live/events`) ;
 8. propagation prestataire confirmée ;
 9. échec prestataire : `pending` → reprises planifiées échelonnées → `failed` (événement + audit) → reprise RH → `confirmed` ; 422 ensuite ; 403 sans droit ;
-10. webhook tardif après annulation : journalisé, jamais appliqué.
+10. webhook tardif après annulation : journalisé, jamais appliqué ;
+11. commande de réparation `workforce:signature-cancel-orphans` : simulation par défaut, `--apply` n'annule que les demandes
+    actives dont la source est annulée (acteur système, motif « réparation DOC-SIGN-01 »), idempotente.
 
 `tests/js/doc-sign-live-surfaces.test.mjs` (11 tests) : chaque surface s'abonne à `signature.*`, l'espace personnel se
 rafraîchit, l'avis prestataire ne lit que l'état serveur, libellés fr/en présents.
@@ -141,7 +147,38 @@ Résultats : voir §6.
 
 ## 6. Résultats
 
-RESULTS_PLACEHOLDER
+**Commits** : `04b5efbe` (test de caractérisation, rouge), `2859fe9b` (correctif), `385ccc44` (commande de réparation).
+
+| Vérification | Résultat |
+|---|---|
+| Caractérisation sur `7bfd2d2e` (avant) | 4 rouges / 5 (`pending` au lieu de `cancelled` ×3, 422 sur double annulation) |
+| `DocSign01CancellationPropagationTest` (après) | **11/11 verts, 195 assertions** |
+| `TenantScopeBypassGuardTest` | vert (lecture système toujours filtrée par `company_id`, aucune entrée ajoutée à la liste d'exceptions) |
+| `--filter 'Invariant\|Architecture\|Boundary'` | **114 tests OK** (2 ignorés préexistants) |
+| Suite JS `npm run test:js` | **147/147** (dont 11 nouveaux) |
+| ESLint fichiers touchés | aucune erreur ajoutée (comptes par fichier ≤ base) |
+| Suite PHP complète (vendor copié, FULL_COPY=1) | **6701 tests, 152 993 assertions, 0 échec, 0 erreur** (8 ignorés, préexistants) |
+
+**Playwright, clone jetable `leezr_recipe_doc1` (reference-env.sh, horloge 2027-01-20, port 8994), deux sessions
+simultanées RH (owner) + salarié (`salarie@leezr.test`), annulation de l'avenant par l'UI de la fiche :**
+
+| Mesure | Avant (backend `7bfd2d2e`) | Après |
+|---|---|---|
+| Statut de la demande | `pending` | `cancelled` |
+| Ligne « Mes signatures » du salarié, page ouverte sans rechargement (40 s) | « À signer » inchangé | « Annulé » |
+| Badge « Signatures » (Mes documents) sans rechargement | 1 | 0 |
+| `signatures_to_sign` (espace personnel) | 1 | 0 |
+| Priorités `signatures_pending` | 1 | 0 |
+| Libellés « En attente » restants sur la fiche RH (session qui agit) | 2 | 0 |
+| Document dans le dossier / état affiché | présent / `pending` | présent / `cancelled` |
+
+Captures : `test-results/doc-sign-01/{before,after}-{1..4}-*.png` (non versionnées). La passe « avant » sert le backend
+de `7bfd2d2e` avec le front corrigé (le défaut est entièrement côté serveur). La demande laissée active par la passe
+« avant » a ensuite été réparée sur le clone par `workforce:signature-cancel-orphans --apply` (1 trouvée, 1 annulée,
+puis 0). Le clone a été supprimé en fin de recette.
+
+Note d'environnement : `Adr853PdfsigOpenBasedirTest` (3 tests) échoue avec le `vendor/` en liens symboliques (open_basedir) ;
+vert avec `FULL_COPY=1 scripts/worktree-vendor.sh` — sans lien avec DOC-SIGN-01.
 
 ## 7. Questions produit ouvertes (non tranchées)
 
