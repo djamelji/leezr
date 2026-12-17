@@ -10,21 +10,30 @@ The sovereign reference is the owner's vector sketches `R2-leezr-one/reference-s
 `52121e15`) : `accueil-cockpit.svg` (680 × 410, shell + home), `nav-config-1/2/3.svg` (150 × 210 : light / semi-dark ink /
 dark). The later PNG mock-ups (`accueil-*.png`) are secondary.
 
-**Scale factor k = 1440 / 680 = 2.118** (the 680-unit composition is a 1440 px desktop ; its 410 height = an 868 px
-viewport). Every shell dimension below is the SVG coordinate × k, in CSS px :
+**Comparison factor k = 1440 / 680 = 2.118** — the SVG composition (680 × 410) drawn as a 1440 px desktop. It is the
+factor the three-way captures use (the SVG is rendered at the capture's width). **It is not a sizing rule** (ChatGPT
+directive, 17/12) : the design system's tokens set the dimensions. The shell keeps the sketch's PROPORTIONS at the
+design-system scale **s = 0.86 × k = 1.82** (≈ 1440 / 790), chosen so the working surface stays R2.1's : the rail is
+R2.1's 260 px, the page keeps 1100 px at 1440 (1058 px with k). A first pass at k (rail 302, bar 83, labels 21 px) is
+kept in the captures as the rejected alternative (`captures/rail/`).
 
-| SVG (units) | × k | Real (CSS) | Where |
+| SVG (units) | × k (comparison) | Token (× s, CSS px) | Where |
 |---|---|---|---|
-| rail 143 wide | 302.9 | **302 px** | `_template.scss:5`, `--lz-rail-w` `_shell.scss` §0 |
-| top bar 39 high | 82.6 | **83 px** | `--lz-topbar-h` `_shell.scss` §0 (72 px under 1280, 60 px phone) |
-| wordmark `leezr.` 25 / 700 / -1 | 53 / -2.1 | **53 px 700, -0.04em** at x 34, box top 28 | `_shell.scss` `.lz-nav-head__wordmark` |
-| context card 123 × 37, rx 7, at y 51 | 260 × 78, 15 | **260 × 78 px, radius 15** at y 108 | `.lz-ctx`, `.lz-ctx__card` |
-| avatar r 10 ; name 9 / 600 ; detail 7.5 | 42 ; 19 ; 16 | **42 px ; 19 px 600 ; 16 px** | `.lz-ctx__mono/__name/__detail` |
-| pill 123 × 25, rx 5 ; pitch 28 | 260 × 53, 10.6 ; 59 | **260 × 53 px, radius 10 ; gap 6 → pitch 59** | `.nav-items`, `.nav-link > a` |
-| icon 9 at x 19 ; label 10 / 400 at x 40 | 19 ; 21 ; 85 | **icon 22 px at x 38 ; label 21 px 400 at x 82** | `.nav-item-icon`, `.nav-item-title` |
-| breadcrumb 9 (current 600) at x 162 | 19 ; gutter 40 | **19 px, current 600 ink ; 40 px gutter** | `.lz-trail`, `--lz-page-pad-inline` |
-| avatar r 11, #EAE7FC / #5D50E6 | 47 | **48 px**, brand tint / primary-on-tint | `UserProfile.vue:49`, `.lz-account__avatar` |
+| rail 143 wide | 303 | **260 px** (= R2.1, 940 / 1100 / 1580 px of page at 1280 / 1440 / 1920) | `_template.scss:5`, `--lz-rail-w` `_shell.scss` §0 |
+| top bar 39 high | 83 | **72 px** (64 under 1280, 60 phone) | `--lz-topbar-h` `_shell.scss` §0 |
+| wordmark `leezr.` 25 / 700 / -1 | 53 | **46 px 700, -0.04em** at x 30 | `.lz-nav-head__wordmark` |
+| context card 123 × 37, rx 7, at y 51 | 260 × 78 | **224 × 68 px, radius 13** at y 93 | `.lz-ctx`, `.lz-ctx__card` |
+| avatar r 10 ; name 9 / 600 ; detail 7.5 | 42 ; 19 ; 16 | **36 px ; 16 px 600 ; 14 px** | `.lz-ctx__mono/__name/__detail` |
+| pill 123 × 25, rx 5 ; pitch 28 | 260 × 53 ; 59 | **224 × 46 px, radius 10 ; pitch 51** | `.nav-items`, `.nav-link > a` |
+| icon 9 ; label 10 / 400 at x 40 | 19 ; 21 ; 85 | **icon 20 px ; label 18 px 400 at x 68** | `.nav-item-icon`, `.nav-item-title` |
+| breadcrumb 9 (current 600) | 19 | **16 px, current 600 ink ; 40 px gutter** | `.lz-trail`, `--lz-page-pad-inline` |
+| avatar r 11 | 47 | **40 px in a 44 px target** | `UserProfile.vue:49`, `.lz-account` |
 | Paramètres y 386 (foot) | — | hub entry pinned to the foot | `.nav-link:has(.lz-nav-hub)` |
+
+Why 260 and 72 (proposed range : rail 240–264, bar 64–72) : 260 is R2.1's rail, so the working surface does not shrink
+(only the page gutter grew, 24 → 40 px, per the sketch) ; it is also the narrowest rail that keeps « Planning & temps »
+on one line beside its chevron at the 18 px label (240 would need labels under 17 px, losing the sketch's presence).
+72 is the sketch's 39 units at s and gives the 40 px avatar its 44 px target. Before / after at 1280 / 1440 / 1920 : `captures/rail/`.
 
 Colours, from `nav-config-1/2/3.svg` (expressed with palette tokens, so a saved brand colour still drives them) :
 
@@ -41,9 +50,9 @@ Colours, from `nav-config-1/2/3.svg` (expressed with palette tokens, so a saved 
 | Area | Where |
 |---|---|
 | Shell stylesheet (tokens, rail, overlay breakpoint, top bar, horizontal, phone bar + sheet, page frame, motion / forced colours) | `resources/styles/leezr/_shell.scss` §0 :10, §1 :99, §3 :416, §4 :583, §5 :647, §6 :821, §7 :858 ; imported `styles.scss` |
-| Template proportions (rail 302, collapsed 80, bar 83) — the documented override point, @core / @layouts untouched | `resources/styles/variables/_template.scss:4-12` |
+| Template proportions (rail 260, collapsed 80, bar 72) — the documented override point, @core / @layouts untouched | `resources/styles/variables/_template.scss:4-12` |
 | Pure navigation helpers (bar selection, hub, group landing, trail, monogram) + 9 unit tests | `resources/js/core/navigation/shellNav.js:6-76`, `tests/js/shell-nav.test.mjs` |
-| Rail head : the `leezr.` wordmark (53 px, -0.04em ; `l.` monogram when collapsed) + collapse toggle (aria-pressed) | `ShellNavHeader.vue`, `BrandLogo.vue` (`compact`) |
+| Rail head : the `leezr.` wordmark (46 px, -0.04em ; `l.` monogram when collapsed) + collapse toggle (aria-pressed) | `ShellNavHeader.vue`, `BrandLogo.vue` (`compact`) |
 | Context card (company + role, or Platform space ; a switch menu when the user has several companies — the company switch existed in the store, it had no visible entry) | `ShellContextCard.vue` |
 | Breadcrumb derived from the server's navigation (`<nav aria-label><ol>`, `aria-current="page"`) | `ShellTrail.vue` |
 | Phone bar (≤ 5 tabs, server order, a group tab opens its main page) + « Plus » sheet (context, the groups' other pages, the rest) ; Escape closes it, focus back on « Plus » ; semi-dark honoured | `ShellBottomBar.vue:45,54-75` |
@@ -82,15 +91,15 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
 | Text contrast failures (incl. text on gradients, 140 measured) | 0 | **0** |
 | Hover failures (444 hovered texts) | 0 | **0** |
 | Page horizontal scroll (all screens, also 320 px probe) | 0 | **0** |
-| Focus stops without a visible ring ≥ 3 : 1 | 0 / 250 | **1 / 250** — see open points |
+| Focus stops without a visible ring ≥ 3 : 1 | 0 / 250 | **0 / 250** (the dark Modules board CTA, 2.83 : 1 once reachable, fixed : lilac ring on dark grounds) |
 | Text under the minimum size | 2 | **0** |
 | Modules rotating suggestion, 40 frames × 2 schemes | min 1 : 1, **6 + 6 frames failing** | min **4.98** (light) / **6.63** (dark), **0 failing** |
-| Rail width / entry height (1440) | 260 / 38 | **302 / 53** (SVG × k) |
-| Top bar height (1440 / 1024 / 390, incl. 1 px hairline) | 54 / 54 / 54 | **84 / 73 / 61** |
-| Reading page at 2560 : x / width | 284 / 2252 (stretched) | **342 / 1600** (capped, start-aligned) |
+| Rail width / entry height (1440) | 260 / 38 | **260 / 46** (sketch × 1.82) |
+| Top bar height (1440 / 1024 / 390, incl. 1 px hairline) | 54 / 54 / 54 | **73 / 65 / 61** |
+| Page at 1440 / reading page at 2560 : x / width | 284 / 1132 · 284 / 2252 (stretched) | **300 / 1100 · 300 / 1600** (capped, start-aligned) |
 | Phone bar (390) | none (drawer) | company 4 tabs + Plus · Platform 4 + Plus · employee 3 tabs ; ≥ 44 px targets, safe-area insets |
-| Type roles off-step | 8 | 44 = the 53 px wordmark (36 elements, the SVG's size, the R2.1 table expects 34) + 12/700 table captions (pre-existing) |
-| New overflow items | — | 2 : Platform « 2 Factures en retard de plus de 7 jours » truncated at 1440 (content 1058 px instead of 1132 : the wider rail) |
+| Type roles off-step | 8 | the 46 px wordmark (the sketch's proportion ; the R2.1 table expects 34) + 12/700 table captions (pre-existing) |
+| New overflow items | — | **0** (Platform « 2 Factures en retard de plus de 7 jours », truncated at 1440 by the 40 px gutter, now wraps) |
 
 ## Captures
 
@@ -98,6 +107,9 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
   semi-dark 1440, accueil 1024, Platform and employee semi-dark 1440, and the rail against `nav-config-1/2/3` (498 px).
 - `captures/*.jpg` — R2.1 | R2.2 | PNG mock-up : matrix screens, the 7 Platform configurations (default, semi-dark,
   collapsed, horizontal, bordered, boxed, teal), roles, open actions, EN, AR (RTL).
+- `captures/rail/` — rail 302 / bar 83 (× k, rejected) vs 260 / 72 (design system) at 1280, 1440, 1920.
+- `captures/documents/` — the owner's Documents page, before (R2.1 build = DEV source) / after, 1440 and 390 (PNG + composite).
+- `captures/guard/` — every screen and variant of the permanent geometry guard.
 - `captures/native/` — **uncompressed PNG, one per screen or state** : 36 screens × light / dark at deviceScaleFactor 2
   (1440 and 390), the same at 1x, and 28 open states at 2x (tools menu, bell, account menu, 1024 drawer, phone « Plus »
   sheet ; company, employee, Platform ; light and dark).
@@ -106,18 +118,64 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
 
 | Gap | Justification |
 |---|---|
-| Body type is Inter (R2.1 foundation), the SVG uses the system UI font | R2.1 accepted Inter ; sizes are transposed (× k) and measured widths match (« Documents » 109 px real vs 110 px SVG × k). |
-| Icon column 3 px tighter (padding 17 px vs 19 ; label at x 82 vs 85) | « Planning & temps » holds on one line beside its group chevron (the SVG has no group chevrons). |
+| Body type is Inter (R2.1 foundation), the SVG uses the system UI font | R2.1 accepted Inter ; the sizes keep the sketch's ratios (× 1.82). |
+| Shell 14 % smaller than the SVG drawn at 1440 (× 1.82 instead of × 2.118) ; label column 5 px tighter (x 68 vs 73) | Design-system scale (ChatGPT, 17/12) : R2.1's working surface kept ; « Planning & temps » on one line beside its chevron. |
 | Group chevrons, Platform section captions, badges | Real navigation semantics (groups, Platform sections, counts) the sketch does not draw ; kept, muted. |
 | Top bar keeps the language/theme/shortcuts/help menu (one round action), the bell and the employee clock | No capability may be removed ; the sketch's single round action + avatar is matched by grouping, not by deletion. |
 | Search = R2.1 format (icon + text + ⌘K, no grey field) | Owner directive : the current search bar is kept exactly ; only its position changed. |
 | No « Modules » entry with its dot, no separator | « Modules » placement is R2.4 (not moved here) ; menus stay the server's. |
 | Page body : home hero, « Votre journée » band, priorities, side panel, page titles (SVG 49 px) | R2.3 cockpit / home and page headers are out of R2.2 scope ; real data only. |
-| Rail scrolls on Platform at 900 px height (11 entries + 5 captions at a 59 px pitch) | The SVG's pitch is kept ; the rail scrolls (focusable thumb with a visible ring) rather than shrinking the type. |
-| Under 1280 the rail is a drawer (the secondary PNG mock-up `accueil-light-1024` shows a rail) | With the SVG's 302 px rail a 1024 screen would keep 666 px of content (new truncations measured in tables, settings, planning) ; the template breakpoint is kept. |
+| Rail scrolls on Platform at 900 px height (11 entries + 5 captions at a 51 px pitch) | The sketch's pitch is kept ; the rail scrolls (focusable thumb with a visible ring) rather than shrinking the type. |
+| Under 1280 the rail is a drawer (the secondary PNG mock-up `accueil-light-1024` shows a rail) | A rail at 1024 keeps 708 px of content (truncations measured in tables, settings, planning with the first pass) ; the template breakpoint is kept. |
 | `catalogue-mobile.svg` | R2.4 (catalogue) — not applied. |
 | `nav-config-1/2/3` drawn at a larger scale than `accueil-cockpit` (their labels read ≈ 26 px at the rail's width) | Proportions come from `accueil-cockpit` (one k for the whole shell) ; the nav configs give the colours. Their « Entreprise » detail is the real role (« Propriétaire ») and their menu the server's. |
-| Top bar measures 84 px (83 + the 1 px hairline) | The hairline is the bar's lower edge, as in the sketch's separation line. |
+| Top bar measures 73 px (72 + the 1 px hairline) | The hairline is the bar's lower edge, as in the sketch's separation line. |
+
+## UI quality alert (architect, 17/12) — defects fixed at the source
+
+Owner's page `/company/documents/people?view=generated&employee=2`. Both defects **predate LEEZR ONE** : before this fix the page, its
+components and `@core` were byte-identical between `7bfd2d2e` (the DEV candidate) and the R2.2 base `d1cfc805`, and the
+R2.1 build shows them (`captures/documents/before-*`). Classification (ChatGPT, 17/12) : overlap, misalignment, insufficient
+contrast, inaccessible control = forbidden ; truncation only if intentional AND the full text is offered.
+
+| Defect | Cause (canonical component) | Fix (source) | Before 7bfd2d2e ? |
+|---|---|---|---|
+| « Demandes en cours / Documents générés » labels overlap and leave their buttons | `@core` `_button.scss:226` sizes every `VBtnToggle` button as a fixed square (52 / 44 / 36 px `!important`, made for icon toggles) ; billing had patched it locally | `styles/leezr/_controls.scss` (new MF-DS controls layer) : worded toggle buttons take their label's width, a long / translated label wraps inside a taller button ; icon toggles keep the square ; billing's local patch removed ; `ProfileEditor` icon toggle marked `icon` | yes (also the Planning coverage toggle « Récurrent / Ponctuel ») |
+| « Du / Au » labels above the date filters push them 23 px below the other filters | `AppTextField type="date"` with an outside label in a filter line | `AppDateField` gains `inline-label` (label inside : placeholder + accessible name + calendar icon ; readable localised date instead of « jj/mm/aaaa ») ; used by the HR documents filters ; the Documents search menu moves to `AppDateField` too | yes |
+| Page-header search hint cut (« Rechercher un docum… », 111 px of room for 258) | inline width 200–320 px on the field | canonical `.lz-search-field` sizing + a short hint (« Document, personne… ») | yes |
+| Requests filters on a phone : « Filtrer par statut / type » cut (63 px) | two selects side by side at 390 | stacked on a phone | yes |
+| Settings hub on a phone : entry titles cut, hints clamped | Vuetify clamps two-line list items | two / three-line list items wrap their title ; a `text-wrap` subtitle is not clamped (`_controls.scss`) | yes |
+| Leave section tabs on a phone : « Justificatifs & dossiers » cut | `AppSectionNavigation` mobile label on one line | two-line label, full label in `title` beyond that | yes |
+| Dark Modules board CTA focus ring 2.83 : 1 | R2.1's primary ring on a dark board | lilac ring on dark grounds (`_controls.scss`) | yes (reached by the keyboard walk since R2.2) |
+| Platform « 2 Factures en retard de plus de 7 jours » truncated at 1440 | `text-truncate` on an attention line | wraps (`_DashboardOverview.vue:205`) | no — R2.2 (wider page gutter) |
+
+## Permanent guard (MF-DS / Design Guardian)
+
+`tests/e2e/ui-geometry-guard.spec.js` + `tests/e2e/support/ui-geometry.js` — versioned, part of every release
+reception from now on, like the reference specs. It runs on the main Company screens (home ; Documents : to do,
+company, people, generated ; people ; leave ; planning ; settings) at **1280, 1440 and 390**, **FR and EN**, then with
+every toggle / tab / segmented / chip label stretched to a long, translated-length label (long + dynamic content). It
+asserts, with the element and its text in the failure : no sibling overlap, no label outside its control, no truncation
+without the full text in a title, no clipped placeholder, the fields of one visual line at the same top and height, icons
+on their control's centre line (± 2.5 px), one type size per group. Full-page screenshots of every screen and variant
+are written for human inspection (`E2E_OUT/ui-geometry`, default `test-results/ui-geometry`).
+A stand-alone component matrix page is not shippable here (lab pages are `devOnly`, absent from the built product the
+E2E runs against) : the guard stresses the real components in place instead.
+
+| Run | Result |
+|---|---|
+| R2.1 build (= DEV source), Documents page | **fails** : spills (toggle labels), filter line (Du / Au @572 vs @549), placeholder |
+| This branch, 6 runs × 9 screens (54 screen states) | **6 / 6 green**, 0 finding ; screenshots `captures/guard/` (findings JSON alongside) |
+
+## Tooling actually used
+
+- Playwright (Chromium) : the R2.2 recipe, the geometry guard, the reference specs ; measures in `audit/`.
+- `ui-ux-pro-max` : its real script `scripts/search.py --domain ux` was run (sidebar width, segmented control, filter
+  bar dates, truncation) ; retained : « Essential Text Truncation — wrap, stack or give a full-detail path » and « Chip
+  Collection Reflow — wrap, never clip », applied as wrap-first rules.
+- Not run, because their tooling does not exist in the repository : the `impeccable` CLI (`scripts/impeccable` absent),
+  `unslop` and `taste-skill` (instructions only, no script). No check of theirs is claimed.
+- Independent counter-check : COUNTERCHECK
 
 ## Not verified / open points
 
@@ -128,8 +186,6 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
   back) · `platform-nav-modular` (phone : bar + sheet) · `ui962-h3-journeys` (`navTo` on phone : bar or sheet) ·
   `me2-journeys-employee` (`openNav` opens « Plus » when present ; the time link uses `:visible`). `ui962` and `me2` were
   not run end to end on this branch.
-- 1 focus ring under 3 : 1 : the dark Modules board CTA (« Reprendre … », `pages/company/modules`, primary ring 2.83 : 1 on
-  the board). R2.1's generic ring ; reached now because the top bar has fewer tab stops. R2.4 page, not changed here.
 - The rail scrollbar thumb (Platform, 900 px height) is focusable (perfect-scrollbar) : ring fixed to the nav ink ; making
   it non-focusable would touch @layouts.
 - Not verified : a real iPhone (safe-area insets checked only in emulation), VoiceOver / TalkBack, Safari and Firefox
