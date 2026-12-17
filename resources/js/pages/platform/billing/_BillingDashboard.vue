@@ -478,7 +478,7 @@ const refreshLabel = computed(() => {
                   />
                 </div>
                 <div class="text-h3 font-weight-bold">
-                  {{ card.value }}
+                  <span class="kpi-card__value">{{ card.value }}</span>
                 </div>
               </VCardText>
             </VCard>
@@ -762,6 +762,12 @@ const refreshLabel = computed(() => {
 </template>
 
 <style scoped>
+/* R2.2 — an amount never breaks (« 3 120,00 / € ») : one line, sized to its card (a quarter of the page at 1440) */
+.kpi-card { container-type: inline-size; }
+.kpi-card__value {
+  font-size: min(1em, 12cqi); /* the title step, smaller only when the card is narrower than the amount */
+  white-space: nowrap;
+}
 .kpi-card--compact {
   min-inline-size: 180px;
 }

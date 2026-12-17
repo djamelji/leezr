@@ -143,6 +143,7 @@ const todayClock = computed(() => clockStore.todayClock)
 const leaveBalances = computed(() => clockStore.leaveBalances)
 const moduleStore = useModuleStore()
 const hasLeaveModule = computed(() => moduleStore.isActive('workforce_leave')) // ADR-804 : mêmes gardes que l'API
+const hasIncidentsModule = computed(() => moduleStore.isActive('workforce_incidents')) // same guard as /me/work-incidents
 // Soldes stockés en CENTIÈMES de jour (1 j = 100) — conversion en jours pour l'affichage.
 // MF-2 (J-03) — a balance reads in the person's locale (« 12,5 j », never « 12.5 j »)
 const toDays = v => new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format((Number(v) || 0) / 100)
@@ -448,7 +449,7 @@ useLiveRefresh(['contract.amendment', 'employee.updated'], () => clockStore.fetc
     <template v-if="is('today')">
       <MyPresenceIncidents v-if="employee" />
       <!-- ADR-962.79 (D4) — my professional incidents : told at once, I answer -->
-      <MyWorkIncidents v-if="employee" />
+      <MyWorkIncidents v-if="employee && hasIncidentsModule" />
       <!-- ADR-877 : « Mon aujourd'hui » d'abord (créneau du jour, état, raccourcis), puis le mode de suivi -->
       <MyToday
         v-if="employee"

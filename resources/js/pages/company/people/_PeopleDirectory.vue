@@ -338,6 +338,7 @@ async function exportCsv() {
           variant="tonal"
           color="secondary"
           size="small"
+          class="ms-auto"
           :aria-label="t('l5.hrTools')"
           data-test="emp-more"
         >
@@ -766,7 +767,7 @@ async function exportCsv() {
 .lz-dir__card { overflow: hidden; }
 .lz-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: 1rem 1.25rem; border-block-end: 1px solid rgba(var(--v-border-color), .1); }
 .lz-toolbar__search { flex: 1 1 260px; min-inline-size: min(17.5rem, 100%); max-inline-size: 360px; } /* R2.2 : the hint stays whole */
-.lz-toolbar__select { flex: 0 1 190px; min-inline-size: 150px; }
+.lz-toolbar__select { flex: 0 1 11rem; min-inline-size: 150px; } /* R2.2 : search, three filters, « Plus de filtres » and the tools on one line at 1440 */
 .lz-table :deep(thead th) { font-size: .75rem !important; letter-spacing: .06em; text-transform: uppercase; color: rgb(var(--v-theme-muted)) !important; }
 .lz-table :deep(tbody tr) { cursor: pointer; transition: background-color .15s ease; }
 .lz-name { font-weight: 600; color: rgba(var(--v-theme-on-surface), var(--v-high-emphasis-opacity)); text-align: start; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }

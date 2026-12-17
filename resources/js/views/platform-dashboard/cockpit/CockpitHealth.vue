@@ -12,7 +12,7 @@ const { rootW, rootH } = useSurfacePresentation(root)
 const d = computed(() => props.data || {})
 const STATUS = { healthy: 'ok', ok: 'ok', warning: 'warning', critical: 'critical' }
 const global = computed(() => (d.value.error ? 'unknown' : (STATUS[d.value.status] || 'unknown')))
-const ICON = { email: 'tabler-mail', ai: 'tabler-sparkles', queues: 'tabler-stack-2', scheduler: 'tabler-clock-play', database: 'tabler-database', disk: 'tabler-device-sd-card', alerts: 'tabler-bell' }
+const ICON = { email: 'tabler-mail', ai: 'tabler-sparkles', queues: 'tabler-stack-2', scheduler: 'tabler-clock-play', database: 'tabler-database', disk: 'tabler-device-sd-card', alerts: 'tabler-bell', 'presence_detection': 'tabler-user-scan' }
 const TONE = { healthy: 'success', warning: 'warning', critical: 'error' }
 const ORDER = { critical: 0, warning: 1, healthy: 2 }
 const sections = computed(() => [...(d.value.sections || [])].sort((a, b) => (ORDER[a.status] ?? 3) - (ORDER[b.status] ?? 3)))

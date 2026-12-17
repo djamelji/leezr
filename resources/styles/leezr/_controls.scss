@@ -36,7 +36,8 @@
       line-height: 1.25;
       text-align: center;
       white-space: normal;
-      overflow-wrap: anywhere;
+      overflow-wrap: break-word; // whole words ; a word longer than its button is hyphenated, never cut mid-letter
+      hyphens: auto;
     }
   }
 }
@@ -54,7 +55,7 @@
 // A list item has the height for its words : its title wraps instead of being cut, and a subtitle the screen marks
 // `text-wrap` (a hint meant to be read whole) is not clamped — Vuetify clamps it to the line count.
 // R2.2 : every list item title wraps rather than being cut (a one-line item grows by a line when its words need it)
-.v-list-item-title { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+.v-list-item-title { white-space: normal; overflow-wrap: break-word; hyphens: auto; text-overflow: clip; }
 
 .v-list-item-subtitle.text-wrap {
   -webkit-line-clamp: unset;
@@ -98,7 +99,8 @@
 .v-card-item .v-card-title,
 .v-card-item .v-card-subtitle {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
   text-overflow: clip;
 }
 
@@ -111,4 +113,20 @@
     > .v-card-item__append { justify-self: start; padding-inline-start: 0; }
     > .v-card-item__content { min-inline-size: 0; }
   }
+}
+
+// ── Data tables ─────────────────────────────────────────────────────────────
+// Between a phone and 1440 the page column is 938 px at 1280 (rail 260, 40 px gutters of the maquettes) : Vuetify's
+// 16 px cell inset made the Documents tables 7 – 40 px wider than their card (a horizontal scrollbar on a desktop).
+// Cells keep a 12 px inset there ; a phone keeps the table's own horizontal scroll.
+@media (min-width: 600px) and (max-width: 1439.98px) {
+  :root body .v-table > .v-table__wrapper > table > * > tr > :is(th, td) { padding-inline: 0.75rem; }
+}
+
+// ── KPI tiles on a read-only dashboard ──────────────────────────────────────
+// Rows there grow to their tallest widget : a compact KPI keeps two lines of context (« Expéditions… » on a phone
+// otherwise) and its content stays at the top of a tile stretched beside a taller widget (no value floating midway).
+:root .dashboard-grid--fit {
+  .app-kpi--compact .app-kpi__clamp { -webkit-line-clamp: 2; line-clamp: 2; }
+  .app-kpi__body { justify-content: flex-start; }
 }

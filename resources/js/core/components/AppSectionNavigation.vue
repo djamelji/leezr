@@ -180,7 +180,11 @@ const overflowActive = computed(() => overflowSections.value.some(s => s.value =
     -webkit-line-clamp: 2;
     line-clamp: 2;
     white-space: normal;
-    overflow-wrap: anywhere;
+
+    // whole words only : a word too long for its tab is hyphenated in the page's language, never cut mid-letter
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: auto;
   }
 }
 </style>

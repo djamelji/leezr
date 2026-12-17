@@ -358,9 +358,8 @@ const segmentChips = computed(() => [
           />
         </div>
 
-        <VSpacer />
-
-        <div class="d-flex align-center flex-wrap gap-4">
+        <!-- R2.2 : the filters take the rest of the line (one row at 1280 / 1440, no spacer squeezing them onto two) -->
+        <div class="d-flex align-center flex-wrap gap-4 flex-grow-1">
           <!-- Search -->
           <AppTextField
             v-model="searchQuery"

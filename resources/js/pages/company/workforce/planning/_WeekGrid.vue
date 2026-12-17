@@ -553,7 +553,7 @@ const weekMins = computed(() => days.value.reduce((m, d) => m + d.mins, 0))
 // ADR-893 — the seven days always fit : fixed layout, the person and total columns sized, days share the rest
 .planning-grid-wrap { max-block-size: calc(100vh - 150px); } // the page scrolls to the board, the board keeps its sticky head
 .v-table.wk-grid { // same weight as the shared `.v-table.planning-grid` rules it refines
-  :deep(table) { table-layout: fixed; inline-size: 100%; min-inline-size: 960px; }
+  :deep(table) { table-layout: fixed; inline-size: 100%; min-inline-size: 936px; } // fits the 938 px page column at 1280
   .wk-col-person { inline-size: 220px; }
   .wk-col-total { inline-size: 112px; }
   .planning-cell, .planning-day-head { min-inline-size: 0; }
