@@ -431,4 +431,18 @@ Aucune double facturation et aucune place perdue. Janvier : 2 + 3 places factur�
 - Libellé de l'étape des options à l'inscription : « Sans supplément aujourd'hui — tarif annoncé, pas encore appliqué : gratuit jusqu'à 15 salariés… » (`register.addonNoChargeTodayAnnounced`). Il contredit D1 (le contrat par salarié est enregistré à l'activation) et le récapitulatif (« conditions acceptées »). À reprendre avec P13.
 - Phase B : les deux processus `billing:renew` concurrents affichent tous deux « Renewed (wallet) ». Le second retrouve la facture existante par sa clé de renouvellement, sans nouvelle facture ni second débit. Le compte rendu de la commande est donc trompeur, mais aucun argent n'est en jeu. Ce comportement est antérieur au lot.
 
-**Non vérifié ici** : l'appareil réel du propriétaire (iPhone), les largeurs 1280 et 390 et la version anglaise, le prélèvement par un vrai prestataire (la société n'a pas de moyen de paiement : la facture reste ouverte, ou elle est réglée par le portefeuille), l'abonnement annuel, l'essai, la période de grâce et la réactivation sur MySQL (couverts seulement par les tests PHPUnit), la course au passage de minuit entre la lecture du recomptage et le renouvellement.
+**Qualification annuel, essai et grâce (2026-12-17, décisions de ChatGPT, DECISIONS.md)** : aucun bug d'argent, aucun code produit modifié.
+
+Tests PHPUnit `tests/Feature/BillSeat01QualificationTest.php`, 3 sur 3 réussis sur SQLite :
+- (a) annuel : un recomptage en milieu d'année facture le prorata du prix annuel par place, floor(184/365 × 3600) = 1814. Le renouvellement annuel facture les places : (9 − 5) × 3600.
+- (b) essai : aucune facture de places pendant l'essai, ni à l'activation ni au recomptage. La conversion facture les places sur la première période payée, (9 − 5) × 300. Le recomptage reprend ensuite sur cette période.
+- (c) résiliation : en période contractuelle, le recomptage facture. Une fois la résiliation enregistrée, pendant la grâce post-contractuelle (fin d'accès = fin de période), rien n'est facturé. Le renouvellement suivant ne contient aucune ligne pour le module.
+
+Rejeu sur MySQL, sur un clone frais `leezr_recipe_bs1` aux mêmes empreintes, avec les vraies commandes `billing:seat-recount` et `billing:renew --ids` à des instants de recette figés. Clone supprimé ensuite.
+- (a) société 8 passée en annuel 2026-01-01 → 2027-01-01 : le recomptage du 1er juillet facture une ligne de 4 places × 1814 (période 2026-07-01 → 2027-01-01). L'activation a eu lieu avant les embauches, donc la marque était à 0. La relance ne facture rien. Le renouvellement du 2 janvier 2027 facture 4 places × 3600 et prolonge la période jusqu'en 2028. La marque passe à 9 sur la nouvelle période.
+- (b) société 10 en essai du 4 au 18 décembre : les recomptages des 6 et 12 décembre ne facturent rien. Le renouvellement du 19 décembre la convertit en abonnement actif : 4 places × 300, réglées par le portefeuille. Le recomptage du 24 décembre facture 1 place × 241 (25 jours sur 31).
+- (c) société 6, offre Pro : le recomptage du 10 janvier facture 1 place × 140 (21 jours sur 30). Après la résiliation du 12 janvier, `deactivated_at` vaut 2027-01-31 23:59:59. Le recomptage du 14 janvier ne sélectionne aucune ligne, alors que l'effectif est de 18. Le renouvellement du 1er février ne contient aucune ligne `workforce`, et la marque reste à 16.
+
+Suite SQLite complète et tests d'invariants : voir le message de commit.
+
+**Non vérifié ici** : l'appareil réel du propriétaire (iPhone), les largeurs 1280 et 390 et la version anglaise, le prélèvement par un vrai prestataire (règlements faits par le portefeuille, ou facture laissée ouverte), la réactivation pendant la grâce sur MySQL (couverte par le test PHPUnit r6 seulement), la course au passage de minuit entre la lecture du recomptage et le renouvellement.

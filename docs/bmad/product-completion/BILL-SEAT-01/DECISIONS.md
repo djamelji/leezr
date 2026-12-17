@@ -78,4 +78,12 @@ Les interactions avec COM-FIX-01 et EMP-FIX-01 sont vérifiées en particulier.
 - **C1 — trancher par le libellé.** Le libellé du mode coupon « aucun » est corrigé pour décrire le comportement réel des coupons historiques : remise sur l'abonnement **et tous les modules**. Leurs conditions ne sont pas modifiées en silence. Les modes « inclure » et « exclure » respectent `applicable_addon_keys`.
 - **C2 — accepté.** En cas d'impayé, l'accès personnel en lecture aux documents communicables est maintenu. Les fonctionnalités suspendues ne sont **pas** réactivées.
 
-**Point produit encore ouvert : l'écart de la période de grâce** (constat 6 de la revue, IMPLEMENTATION-PLAN §8.1). Un contrat résilié en grâce n'est pas recompté : les places ajoutées pendant la grâce ne sont pas facturées tant que le contrat reste résilié. Le recomptage reprend depuis la marque si le contrat est réactivé. À arbitrer si cet écart n'est pas accepté.
+## Arbitrages du 2026-12-17 (ChatGPT, réception intermédiaire positive)
+
+- **I4 — confirmé.** Pendant une suspension pour impayé, les lectures personnelles des incidents et des sanctions restent ouvertes. Elles ne donnent accès ni aux opérations métier ni aux informations internes.
+- **Grâce après résiliation — point clos.** Aucune facturation sans consentement n'est introduite. La période contractuelle, encore facturable, reste distincte de la grâce post-contractuelle :
+  - Jusqu'à la prise d'effet de la résiliation, les places de la période contractuelle sont facturées comme d'habitude (recomptage quotidien, au prorata).
+  - La résiliation prend effet quand le client résilie le module. La ligne add-on porte alors sa date de fin (`deactivated_at`), égale à la fin de la période payée.
+  - Les places utilisées pendant la grâce post-contractuelle, de la prise d'effet de la résiliation à la fin de l'accès, ne sont **pas** facturées. Le renouvellement suivant ne facture rien pour ce module.
+  - Une réactivation pendant la grâce reprend le recomptage depuis la marque (constat 6, test r6).
+- **Annuel et essai.** Les deux portent un risque financier. Ils doivent être testés sur MySQL avant la réception finale (IMPLEMENTATION-PLAN §8.2).
