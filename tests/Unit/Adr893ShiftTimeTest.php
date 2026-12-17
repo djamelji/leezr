@@ -65,12 +65,12 @@ class Adr893ShiftTimeTest extends TestCase
         $e->clock_in = Carbon::parse('2026-11-23 21:00:00', 'UTC'); // 22:00 Paris
         $e->clock_out = Carbon::parse('2026-11-24 05:00:00', 'UTC'); // 06:00 Paris
         $paris = (new AccountingDayAllocator)->allocate($e, 'Europe/Paris');
-        $this->assertSame([['date' => '2026-11-23', 'minutes' => 120], ['date' => '2026-11-24', 'minutes' => 360]], $paris);
+        $this->assertSame([['date' => '2026-11-23', 'minutes' => 120, 'break_minutes' => 0], ['date' => '2026-11-24', 'minutes' => 360, 'break_minutes' => 0]], $paris);
         // without a zone : the historical UTC split is unchanged
-        $this->assertSame([['date' => '2026-11-23', 'minutes' => 180], ['date' => '2026-11-24', 'minutes' => 300]], (new AccountingDayAllocator)->allocate($e));
+        $this->assertSame([['date' => '2026-11-23', 'minutes' => 180, 'break_minutes' => 0], ['date' => '2026-11-24', 'minutes' => 300, 'break_minutes' => 0]], (new AccountingDayAllocator)->allocate($e));
         // DST night (fall back) : 9 real hours, split at local midnight
         $e->clock_in = Carbon::parse('2026-10-24 20:00:00', 'UTC'); // 22:00 CEST
         $e->clock_out = Carbon::parse('2026-10-25 05:00:00', 'UTC'); // 06:00 CET
-        $this->assertSame([['date' => '2026-10-24', 'minutes' => 120], ['date' => '2026-10-25', 'minutes' => 420]], (new AccountingDayAllocator)->allocate($e, 'Europe/Paris'));
+        $this->assertSame([['date' => '2026-10-24', 'minutes' => 120, 'break_minutes' => 0], ['date' => '2026-10-25', 'minutes' => 420, 'break_minutes' => 0]], (new AccountingDayAllocator)->allocate($e, 'Europe/Paris'));
     }
 }

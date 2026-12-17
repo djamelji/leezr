@@ -210,6 +210,7 @@ class GenerateTimesheetUseCase
                     $allocatedByDate[$alloc['date']][] = [
                         'entry' => $entry,
                         'minutes' => $alloc['minutes'],
+                        'break_minutes' => $alloc['break_minutes'],
                     ];
                 }
             }
@@ -247,8 +248,10 @@ class GenerateTimesheetUseCase
 
                 foreach ($dayAllocations as $alloc) {
                     $entry = $alloc['entry'];
-                    $workedMinutes += $alloc['minutes'];
-                    $breakMinutes += $entry->total_break_minutes ?? 0;
+                    // PAY-FIX-B1 — worked = presence minus the breaks of that day (allocator) ; a break the rules count
+                    // as working time (included_in_worktime) is added back. Was : presence, breaks included.
+                    $workedMinutes += $alloc['minutes'] + ($breakIncludedInWorktime ? $alloc['break_minutes'] : 0);
+                    $breakMinutes += $alloc['break_minutes'];
 
                     $timeEntrySnapshots[] = [
                         'id' => $entry->id,
@@ -259,23 +262,9 @@ class GenerateTimesheetUseCase
                     ];
                 }
 
-                // Avoid double-counting break minutes from multi-day entries
-                // Break minutes are already included in the entry-level total
-                // For allocated entries, we approximate: proportional break
-                if (count($dayAllocations) > 0) {
-                    $totalEntryWorked = collect($dayAllocations)->sum(fn ($a) => $a['entry']->total_worked_minutes ?: 0);
-                    if ($totalEntryWorked > 0) {
-                        $totalEntryBreak = collect($dayAllocations)->sum(fn ($a) => $a['entry']->total_break_minutes ?: 0);
-                        $breakMinutes = (int) round($totalEntryBreak * ($workedMinutes / max(1, $totalEntryWorked)));
-                    } else {
-                        $breakMinutes = 0;
-                    }
-                }
-
                 // LOT H: classify the break against the effective rule for payroll-prep provenance.
-                // worked_minutes keeps its established meaning (presence allocated per accounting day);
-                // the paid/included classification is recorded in metadata for downstream pay, without
-                // mutating the historical worked-time computation.
+                // worked_minutes = effective work time of the day (PAY-FIX-B1 : breaks excluded unless the rule counts
+                // them as working time) ; the paid/included classification is recorded in metadata for downstream pay.
                 $paidBreakMinutes = ($breakPaid || $breakIncludedInWorktime) ? $breakMinutes : 0;
 
                 // CORR #11: Non-completed entries → anomaly only
@@ -517,6 +506,13 @@ class GenerateTimesheetUseCase
                         $e = $alloc['entry'];
                         if ($e->clock_in && $e->clock_out) {
                             $nightMinutes += $this->nightOverlapMinutes($e->clock_in, $e->clock_out, $dateCarbon, $nightStart, $nightEnd, $zone);
+                            // PAY-FIX-B1 — a break taken at night is not night WORK (unless counted as working time)
+                            foreach ($breakIncludedInWorktime ? [] : $e->breaks as $b) {
+                                if ($b->start_at && $b->end_at && $b->end_at->gt($b->start_at)) {
+                                    $nightMinutes -= $this->nightOverlapMinutes($b->start_at->max($e->clock_in), $b->end_at->min($e->clock_out), $dateCarbon, $nightStart, $nightEnd, $zone);
+                                }
+                            }
+                            $nightMinutes = max(0, $nightMinutes);
                         }
                     }
                 }

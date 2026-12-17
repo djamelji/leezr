@@ -74,10 +74,12 @@ class WorkforceOvertimeQualificationP0Test extends TestCase
         $period = app(GenerateTimesheetUseCase::class)->execute($this->company->id, $this->employee->id, '2026-11-02', '2026-11-08');
 
         // Quantités CONSERVÉES (colonnes) — INCHANGÉES par P0 (le calcul moteur n'est pas touché).
-        // Seuil journalier effectif = 6h (360') → 480-360 = 120/j × 5 = 600 (comportement moteur existant).
-        $this->assertSame(600, $period->total_overtime_minutes, 'HS journalières cumulées préservées.');
+        // Seuil journalier = 35 h / 5 = 420'. PAY-FIX-B1 : 9 h de présence moins 60' de pause = 480' travaillées
+        // → 60/j × 5 = 300 (était 540-420 = 120/j : la pause non payée comptait comme travail).
+        $this->assertSame(300, $period->total_overtime_minutes, 'HS journalières cumulées préservées.');
         foreach ($period->lines->where('worked_minutes', '>', 0) as $line) {
-            $this->assertSame(120, $line->daily_overtime_minutes);
+            $this->assertSame(480, $line->worked_minutes);
+            $this->assertSame(60, $line->daily_overtime_minutes);
         }
         // Aucune heure sup écrite dans les anomalies (toutes lignes).
         foreach ($period->lines as $line) {
