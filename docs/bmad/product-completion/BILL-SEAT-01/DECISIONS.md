@@ -67,3 +67,15 @@ Les interactions avec COM-FIX-01 et EMP-FIX-01 sont vérifiées en particulier.
 - Aucune régularisation automatique.
 - Aucun merge DEV, aucun push MAIN, aucune PROD, aucun P500.
 - R2.2 LEEZR ONE reste la priorité principale.
+
+## Arbitrages du 2026-12-17 (ChatGPT, points ouverts de l'implémentation)
+
+- **D1 — accepté.** À l'inscription, le prix par salarié est un **zéro déterminé**. Le contrat par salarié est enregistré à l'activation. Le supplément devient facturable dès que les inclus sont dépassés. Fleet (métrique non comptée) reste non proposé.
+- **I1 — accepté.** Un salarié est compté à partir de sa date d'embauche effective (règle canonique `EmploymentSituation`).
+- **I2 — modifié.** Un salarié au statut « à confirmer » n'est compté **que si sa fiche est une relation d'emploi effective**, c'est-à-dire si son contrat courant est un contrat de travail (CDI, CDD, stage, alternance). Le statut seul ne suffit pas.
+- **I3 — accepté.** Le tarif contractuel est conservé pendant la période de grâce et pendant une suspension pour impayé, tant que le contrat tarifaire subsiste.
+- **I4 — accepté.** L'accès personnel réutilise `DepartureAccess`, sans élargissement implicite des permissions.
+- **C1 — trancher par le libellé.** Le libellé du mode coupon « aucun » est corrigé pour décrire le comportement réel des coupons historiques : remise sur l'abonnement **et tous les modules**. Leurs conditions ne sont pas modifiées en silence. Les modes « inclure » et « exclure » respectent `applicable_addon_keys`.
+- **C2 — accepté.** En cas d'impayé, l'accès personnel en lecture aux documents communicables est maintenu. Les fonctionnalités suspendues ne sont **pas** réactivées.
+
+**Point produit encore ouvert : l'écart de la période de grâce** (constat 6 de la revue, IMPLEMENTATION-PLAN §8.1). Un contrat résilié en grâce n'est pas recompté : les places ajoutées pendant la grâce ne sont pas facturées tant que le contrat reste résilié. Le recomptage reprend depuis la marque si le contrat est réactivé. À arbitrer si cet écart n'est pas accepté.

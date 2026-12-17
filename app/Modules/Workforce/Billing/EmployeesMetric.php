@@ -15,7 +15,8 @@ use Carbon\CarbonImmutable;
  * Counted on day D : the company's employee files whose canonical situation on D counts in the workforce
  * (EmploymentSituation::countsInWorkforce : in post, absent, departing until the effective end — a mutual termination
  * awaiting approval stays departing, Q4 ; a future or not finalised hire is « arriving », not counted, Q3) and whose
- * EFFECTIVE worker status is not independent nor contractor (Q2). An administrator counts only through an employee file
+ * EFFECTIVE worker status is not independent nor contractor (Q2) ; a status to confirm counts only on an employment
+ * contract (ruling 2026-12-17, I2). An administrator counts only through an employee file
  * of the population (Q5) : accounts, memberships and invitations are never read (MemberQuota is not a billing source).
  *
  * Tenant scope : explicit company_id, no ambient tenant context. Cost : SQL pre-filter, then the exact PHP rule on the
@@ -65,7 +66,11 @@ final class EmployeesMetric implements BusinessMetric
                     if (! EmploymentSituation::countsInWorkforce($situation)) {
                         continue;
                     }
-                    if (in_array($e->workerStatus(), ['independent', 'contractor'], true)) {
+                    $status = $e->workerStatus();
+                    // ruling 2026-12-17 (I2) : a status « to confirm » counts ONLY when the file is an effective employment
+                    // relationship (its current contract is an employment contract) — the status alone is not enough
+                    $employment = in_array($e->currentContract?->contract_type, Employee::EMPLOYMENT_CONTRACTS, true);
+                    if (in_array($status, ['independent', 'contractor'], true) || ($status === 'to_confirm' && ! $employment)) {
                         $breakdown['excluded_non_employee']++;
 
                         continue;

@@ -168,9 +168,34 @@ class SignupOffer
         $keys = array_values(array_unique($addonKeys));
         sort($keys);
         $breakdown = \App\Core\Billing\PricingEngine::forRegistration($planKey, $interval, $marketKey, $coupon, $keys, $locale);
+        $seats = self::seatTerms($planKey, $keys);
+        // BILL-SEAT-01 (P13) — the per-seat terms are part of what is accepted : shown with the estimate, in its fingerprint
+        $context = ['jobdomain' => $jobdomainKey, 'plan' => $planKey, 'interval' => $interval, 'market' => $marketKey, 'options' => $keys]
+            + ($seats !== [] ? ['seats' => $seats] : []);
 
-        return ['breakdown' => $breakdown, 'hash' => $breakdown->fingerprint(['jobdomain' => $jobdomainKey, 'plan' => $planKey,
-            'interval' => $interval, 'market' => $marketKey, 'options' => $keys])];
+        return ['breakdown' => $breakdown, 'hash' => $breakdown->fingerprint($context), 'seat_terms' => $seats];
+    }
+
+    /**
+     * BILL-SEAT-01 (P13) — the per-seat terms of the selection (requirements included) : included units and unit price of
+     * the plan, the contract the activation records. A new company counts 0 : nothing billed today, these terms afterwards.
+     *
+     * @param  list<string>  $keys
+     * @return array<string, array{metric: string, included: int, unit_cents: int}>
+     */
+    public static function seatTerms(string $planKey, array $keys): array
+    {
+        $terms = [];
+        foreach (ModuleDependencyResolver::resolve($keys)['all'] as $key) {
+            $pm = PlatformModule::where('key', $key)->first();
+            $price = $pm ? \App\Core\Modules\Pricing\ModuleQuoteCalculator::priceForNewCompany($pm, $planKey) : null;
+            if ($price && $price->isPerSeat() && $price->isDetermined()) {
+                $terms[$key] = ['metric' => (string) $price->metric, 'included' => (int) $price->included, 'unit_cents' => (int) $price->unitCents];
+            }
+        }
+        ksort($terms);
+
+        return $terms;
     }
 
     /** The refusal said to the person, naming the option (and the one that needs it). */
