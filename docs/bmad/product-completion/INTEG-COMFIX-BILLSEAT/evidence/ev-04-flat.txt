@@ -1,0 +1,16 @@
+enableRefusal                      null
+pricingRefusal                     null
+GET quote workforce_planning       [200,{"total":2900,"lines":[{"key":"workforce_planning","title":"Planning & Pointage","amount":2900,"pricing_model":"flat"}],"hash":true}]
+PUT enable workforce_planning (no hash) [409,"quote_required"]
+PUT enable workforce_planning (consent hash) [200,["workforce_planning"]]
+now                                2027-01-20T06:02:16+00:00
+active[workforce]                  yes
+active[workforce_incidents]        yes
+active[workforce_discipline]       yes
+active[workforce_planning]         yes
+employees (metric)                 7
+addon rows                         [{"module_key":"workforce","pricing_model":"per_seat","amount_cents":0,"included_quantity":15,"unit_amount_cents":200,"billed_quantity":7,"deactivated_at":null},{"module_key":"workforce_planning","pricing_model":null,"amount_cents":2900,"included_quantity":null,"unit_amount_cents":null,"billed_quantity":null,"deactivated_at":null}]
+lifecycle intents                  []
+invoice lines (workforce)          []
+incidents rows                     0
+company_modules incidents          {"is_enabled_for_company":1,"config_json":"{\"integ_probe\": \"kept\"}"}

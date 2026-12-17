@@ -91,6 +91,30 @@ class ModuleCommercialPolicy
     }
 
     /**
+     * BILL-SEAT-01 (P4/P9) × COM-FIX-01 — the PRICE side of saleRefusal(), on the same perimeter : the module and every
+     * (transitive) requirement the activation would bring along, each only when not active yet (acquired rights untouched).
+     * A paid one whose price cannot be determined for this company refuses the activation : an undetermined price is never
+     * free. The single canonical price authority is priceDetermined() (ModuleQuoteCalculator::determinable — the same rule
+     * as blockReason, the quote and the per-seat contract) ; this method owns the traversal and the PlatformModule lookup.
+     *
+     * @return array{reason: string, module: string}|null
+     */
+    public static function pricingRefusal(Company $company, string $key): ?array
+    {
+        $scope = array_values(array_filter([$key, ...ModuleActivationEngine::collectTransitiveRequires($key)],
+            fn (string $k) => ! ModuleGate::isActive($company, $k)));
+        $modules = PlatformModule::whereIn('key', $scope)->get()->keyBy('key');
+        foreach ($scope as $k) {
+            $pm = $modules->get($k);
+            if ($pm && $pm->addon_pricing !== null && ! self::priceDetermined($company, $pm)) {
+                return ['reason' => 'pricing_undetermined', 'module' => $k];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Droit d'usage déjà détenu (jamais un achat) : activé (ligne active ou raison d'activation), données conservées d'un usage
      * passé (module archivé, P3-b), abonnement actif, ou octroi Platform du profil métier. Une ligne `company_modules` inactive
      * seule n'est PAS un droit : la réconciliation des droits en crée pour chaque module (system:sync).

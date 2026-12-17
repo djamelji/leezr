@@ -1,0 +1,13 @@
+jobdomain default_modules          ["core.theme","core.members","core.settings","core.documents","logistics_shipments","core.documentation","workforce_incidents","workforce_discipline"]
+PUT disable historical workforce   [200,["workforce_documents","workforce_leave","workforce","workforce_contract","workforce_payroll","workforce_planning","workforce_signature"],null]
+now                                2027-01-20T06:02:07+00:00
+active[workforce]                  no
+active[workforce_incidents]        no
+active[workforce_discipline]       no
+active[workforce_planning]         no
+employees (metric)                 7
+addon rows                         []
+lifecycle intents                  []
+invoice lines (workforce)          []
+incidents rows                     0
+company_modules incidents          {"is_enabled_for_company":0,"config_json":null}

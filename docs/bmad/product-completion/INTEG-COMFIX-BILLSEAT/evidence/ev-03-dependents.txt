@@ -1,0 +1,15 @@
+saleRefusal[workforce_incidents]   null
+PUT enable workforce_incidents (no sale) [200,["workforce_incidents"]]
+saleRefusal[workforce_discipline]  null
+PUT enable workforce_discipline (no sale) [200,["workforce_discipline"]]
+now                                2027-01-20T06:02:16+00:00
+active[workforce]                  yes
+active[workforce_incidents]        yes
+active[workforce_discipline]       yes
+active[workforce_planning]         no
+employees (metric)                 7
+addon rows                         [{"module_key":"workforce","pricing_model":"per_seat","amount_cents":0,"included_quantity":15,"unit_amount_cents":200,"billed_quantity":7,"deactivated_at":null}]
+lifecycle intents                  []
+invoice lines (workforce)          []
+incidents rows                     0
+company_modules incidents          {"is_enabled_for_company":1,"config_json":"{\"integ_probe\": \"kept\"}"}

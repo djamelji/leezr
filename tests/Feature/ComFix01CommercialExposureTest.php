@@ -613,14 +613,21 @@ class ComFix01CommercialExposureTest extends TestCase
         $this->assertSame([], array_intersect(['workforce_incidents', 'workforce_discipline'], \App\Console\Commands\ActivateIncludedModulesCommand::candidates($c)), 'nothing left for the command');
         $this->assertSame(0, CompanyAddonSubscription::where('company_id', $c->id)->whereIn('module_key', ['workforce_incidents', 'workforce_discipline'])->count(), 'never sold');
 
-        // deactivating Workforce : the granted modules follow the existing cascade
-        // R2.4 merge (COM-FIX-01 × BILL-SEAT-01) : Workforce is now a contracted per-seat add-on (BILL-SEAT D1, a determined
-        // zero recorded at activation), so its deactivation follows the add-on policy — kept until the end of the period — and
-        // the granted modules are carried by the SAME scheduled cascade (no orphan, no immediate cut of a paid period).
+        // deactivating Workforce : the granted modules follow the existing cascade.
+        // INTEG-COMFIX-BILLSEAT : Workforce is now a per-seat add-on paid ahead (BILL-SEAT-01), so its deactivation — and the
+        // cascade the admin confirmed — takes effect at the END OF THE PERIOD (ChatGPT rule) : until then the dependents stay
+        // operational ; afterwards all three are switched off (data, configuration and rights kept : IntegComfixBillseatTest).
         $r = $this->api($this->owner)->putJson('/api/modules/workforce/disable', ['cascade' => true])->assertOk();
-        $this->assertSame('deactivate', $r->json('scheduled.action'));
-        $this->assertTrue((bool) $r->json('scheduled.cascade'));
         $this->assertEqualsCanonicalizing(['workforce_incidents', 'workforce_discipline'], $r->json('scheduled.dependents'));
+        $this->assertTrue((bool) $r->json('scheduled.cascade'));
+        foreach (['workforce', 'workforce_incidents', 'workforce_discipline'] as $k) {
+            $this->assertTrue(ModuleGate::isActive($c->fresh(), $k), "{$k} operational until the deactivation takes effect");
+        }
+        $this->travelTo(\App\Core\Modules\ModuleLifecycle::pending($c, 'workforce')->effective_at->addMinute());
+        \App\Core\Modules\ModuleLifecycle::executeDue($c->id);
+        foreach (['workforce', 'workforce_incidents', 'workforce_discipline'] as $k) {
+            $this->assertFalse(ModuleGate::isActive($c->fresh(), $k), $k);
+        }
     }
 
     public function test_re_enabling_workforce_never_switches_back_on_incidents_the_admin_switched_off(): void
