@@ -100,3 +100,8 @@ Les interactions avec COM-FIX-01 et EMP-FIX-01 sont vérifiées en particulier.
 - Pourquoi plutôt que comparer un horodatage par place : la métrique compte des situations datées au **jour** (date d'embauche, `EmploymentSituation`) et ne porte aucun horodatage d'entrée fiable. Comparer des horodatages aurait demandé une nouvelle source de vérité et un nouveau modèle de données. Le recomptage final réutilise tel quel le mécanisme existant : verrou de dépense, verrou de ligne, idempotence, prorata, annexe et prélèvement hors transaction.
 - Un échec du recomptage final est journalisé. Il ne bloque jamais la résiliation.
 - Test : `BillSeat01QualificationTest::test_c2_…`, rouge avant le correctif (1 ligne au lieu de 2).
+- Échec du recomptage final : le journal critique est accompagné d'une alerte Platform `billing_seat` / `seat_final_recount_failed`, sur le même canal que `seat_unanchored`. Les places concernées peuvent rester non facturées et sont à régulariser à la main. La résiliation n'est jamais bloquée.
+- Tests :
+  - `test_c3_…` : désactivation programmée par `ModuleLifecycle::schedule`.
+  - `test_c4_…` : échec forcé du recomptage final ; l'alerte est créée et la résiliation aboutit.
+  - Retirer l'appel dans `schedule` fait échouer les deux tests.

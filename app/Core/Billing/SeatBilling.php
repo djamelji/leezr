@@ -194,8 +194,22 @@ final class SeatBilling
             try {
                 self::recount($row);
             } catch (\Throwable $e) {
-                Log::channel('billing')->error('[seat] final recount before grace failed — nothing written for this add-on', [
+                // never silent : the seats of the contractual period may be unbilled — Platform is alerted (same channel as
+                // seat_unanchored) ; the cancellation itself goes on
+                Log::channel('billing')->critical('[seat] final recount before grace failed — seats of the contractual period may be unbilled', [
                     'company_id' => $company->id, 'module_key' => $row->module_key, 'error' => $e->getMessage()]);
+                try {
+                    \App\Core\Alerts\PlatformAlert::create(['source' => 'billing_seat', 'type' => 'seat_final_recount_failed', 'severity' => 'critical',
+                        'status' => 'active', 'company_id' => $company->id, 'title' => 'Per-seat final recount failed at cancellation',
+                        'description' => 'The final recount of '.$row->module_key.' before its grace failed: seats added during the contractual period may be unbilled. Review and bill them manually.',
+                        'metadata' => ['module_key' => $row->module_key, 'billed_quantity' => (int) $row->billed_quantity, 'error' => mb_substr($e->getMessage(), 0, 500)],
+                        'target_type' => 'company', 'target_id' => $company->id,
+                        'fingerprint' => \App\Core\Alerts\PlatformAlert::fingerprint('billing_seat', 'seat_final_recount_failed', 'company', (int) $company->id)]);
+                } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+                    // already open for this company
+                } catch (\Throwable $alert) {
+                    Log::channel('billing')->error('[seat] alert not recorded', ['company_id' => $company->id, 'error' => $alert->getMessage()]);
+                }
             }
         }
     }

@@ -245,4 +245,53 @@ class BillSeat01QualificationTest extends TestCase
         Artisan::call('billing:seat-recount'); // replay : nothing more
         $this->assertCount($before + 1, $this->lines($c));
     }
+
+    /** scheduled deactivation (ModuleLifecycle::schedule, end of the paid period) : seats before it are billed, after it not */
+    public function test_c3_a_scheduled_deactivation_bills_the_seats_added_before_it_and_not_after(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00'));
+        $c = $this->company('starter', 'monthly', '2026-12-01 14:00:00', '2027-01-01 14:00:00');
+        $this->hire($c, 7);
+        $this->activate($c);
+        $before = count($this->lines($c));
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 10:00:00')); // T1
+        $this->hire($c, 1, ['hire_date' => '2026-12-14']);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 15:00:00')); // T2 : scheduled at the end of the paid period
+        $out = \App\Core\Modules\ModuleLifecycle::deactivate($c, 'workforce');
+        $this->assertTrue($out['success'], json_encode($out));
+        $this->assertSame(1, \App\Core\Modules\ModuleLifecycleIntent::withoutGlobalScopes()->where('company_id', $c->id)->scheduled()->count(), 'scheduled, not immediate');
+        $this->assertTrue($this->addon($c)->deactivated_at?->gt(now()));
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 16:00:00')); // T3 : after the deactivation is recorded
+        $this->hire($c, 1, ['hire_date' => '2026-12-14']);
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 03:00:00'));
+        Artisan::call('billing:seat-recount');
+
+        $lines = $this->lines($c);
+        $this->assertCount($before + 1, $lines, 'the T1 seat is billed');
+        $this->assertSame([1, '2027-01-01'], [(int) last($lines)->quantity, last($lines)->period_end?->toDateString()], 'T1 only, to the period end');
+        $this->assertSame(8, (int) $this->addon($c)->billed_quantity, 'the T3 seat is not billed');
+    }
+
+    /** a failed final recount is never a silent loss : Platform is alerted, the cancellation still goes through */
+    public function test_c4_a_failed_final_recount_raises_an_alert_and_never_blocks_the_cancellation(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00'));
+        $c = $this->company('starter', 'monthly', '2026-12-01 14:00:00', '2027-01-01 14:00:00');
+        $this->hire($c, 7);
+        $this->activate($c);
+        $before = count($this->lines($c));
+        $this->hire($c, 1, ['hire_date' => '2026-12-14']);
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 15:00:00'));
+        Invoice::creating(fn () => throw new \RuntimeException('forced invoice failure')); // the final recount fails
+
+        $out = \App\Core\Modules\ModuleLifecycle::deactivate($c, 'workforce');
+
+        $this->assertTrue($out['success'], 'the cancellation goes through');
+        $this->assertTrue($this->addon($c)->deactivated_at?->gt(now()), 'grace recorded');
+        $this->assertCount($before, $this->lines($c), 'nothing billed');
+        $alert = \App\Core\Alerts\PlatformAlert::where('company_id', $c->id)->where('source', 'billing_seat')->where('type', 'seat_final_recount_failed')->first();
+        $this->assertNotNull($alert, 'Platform is alerted');
+        $this->assertSame(['critical', 'active', 'workforce'], [$alert->severity, $alert->status, $alert->metadata['module_key'] ?? null]);
+    }
 }
