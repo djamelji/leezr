@@ -286,10 +286,12 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
 
     <!-- ═══ Vos priorités + Leezr vous accompagne (only a real offer, Q2) ═══ -->
     <div
+      v-if="home.showPriorities.value || home.offer.value"
       class="lz-home__block lz-home__pair"
-      :class="{ 'lz-home__pair--offer': !!home.offer.value }"
+      :class="{ 'lz-home__pair--offer': !!home.offer.value && home.showPriorities.value }"
     >
       <HomePriorityList
+        v-if="home.showPriorities.value"
         :rows="home.rows.value"
         :state="prioState"
         :partial="home.prio.unavailable.length > 0 || home.decisions.partial"

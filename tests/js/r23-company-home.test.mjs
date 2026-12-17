@@ -86,3 +86,28 @@ test('timelineMilestones: derived from the cockpit payload today[] (no extra req
   assert.ok(m.some(x => x.kind === 'now' && x.at === '10:15'))
   assert.ok(m.some(x => x.kind === 'handover' && x.at === '14:00'))
 })
+
+// Q1 (DECISIONS.md) — the payroll role : no empty card. A block without an accessible source is not rendered ; a block
+// with one keeps its real empty state.
+const payrollModules = { workforce: true, workforce_leave: true, workforce_planning: true, workforce_payroll: true, logistics_shipments: true }
+const PAYROLL = ['workforce.payroll_prepare', 'workforce.payroll_validate', 'workforce.payroll_export', 'workforce.compensation_read']
+
+test('Q1 payroll only (bundle) : no workforce / planning / shipments cell, the decisions source keeps « À traiter » and the priorities', async () => {
+  const { dayCells, hasPrioritySource } = await load()
+  assert.deepEqual(dayCells({ modules: payrollModules, can: can(PAYROLL) }).map(c => c.key), ['todo'])
+  assert.equal(hasPrioritySource({ modules: payrollModules, can: can(PAYROLL) }), true)
+})
+
+test('Q1 payroll preparer (no validation right) : no source at all → no day band, no priorities block', async () => {
+  const { dayCells, hasPrioritySource } = await load()
+  const prep = can(['workforce.payroll_prepare', 'workforce.payroll_export', 'workforce.compensation_read'])
+  assert.deepEqual(dayCells({ modules: payrollModules, can: prep }), [])
+  assert.equal(hasPrioritySource({ modules: payrollModules, can: prep }), false)
+})
+
+test('Q1 a permission whose module is inactive opens no source ; a Core source needs no module', async () => {
+  const { hasPrioritySource } = await load()
+  assert.equal(hasPrioritySource({ modules: { ...payrollModules, workforce_payroll: false }, can: can(PAYROLL) }), false)
+  assert.equal(hasPrioritySource({ modules: {}, can: can(['roles.manage']) }), true)
+  assert.equal(hasPrioritySource({ modules: payrollModules, can: can(['billing.manage']) }), false)
+})

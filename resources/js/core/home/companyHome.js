@@ -12,7 +12,39 @@ export const SETUP_PRIORITIES = ['documents_requirements']
 /** the most rows shown before « Tout afficher » (progressive disclosure) */
 export const PRIORITY_ROWS = 4
 
-const DECISION_PERMISSIONS = ['workforce.leave_approve', 'workforce.timesheet_approve', 'documents.manage', 'documents.view', 'workforce.time_manage', 'roles.manage', 'workforce.view']
+/**
+ * Q1 (DECISIONS.md) — the sources of « Vos priorités » / « À traiter » : the SAME gates as the server's providers
+ * (HomePriorityProvider + DecisionProvider, each only for an active module). A viewer holding none of them has no
+ * source : the block is not rendered (never an empty card for a right the viewer does not have) ; a viewer holding one
+ * keeps the block and its real « nothing to do » state. `null` = a Core source (no module to activate).
+ */
+const PRIORITY_SOURCES = [
+  { permission: 'workforce.view', module: 'workforce' },
+  { permission: 'workforce.timesheet_approve', module: 'workforce' },
+  { permission: 'workforce.timesheet_approve_team', module: 'workforce' },
+  { permission: 'workforce.expenses_approve', module: 'workforce' },
+  { permission: 'workforce.time_manage', module: 'workforce' },
+  { permission: 'workforce.manage', module: 'workforce' },
+  { permission: 'workforce.leave_approve', module: 'workforce_leave' },
+  { permission: 'workforce.leave_manage', module: 'workforce_leave' },
+  { permission: 'workforce.planning_view', module: 'workforce_planning' },
+  { permission: 'workforce.planning_publish', module: 'workforce_planning' },
+  { permission: 'workforce.planning_publish_team', module: 'workforce_planning' },
+  { permission: 'workforce.contracts', module: 'workforce_contract' },
+  { permission: 'workforce.payroll_validate', module: 'workforce_payroll' },
+  { permission: 'shipments.view', module: 'logistics_shipments' },
+  { permission: 'documents.view', module: null },
+  { permission: 'documents.manage', module: null },
+  { permission: 'roles.manage', module: null },
+]
+
+/** the modules the sources above depend on (read by the composable, synchronous) */
+export const PRIORITY_MODULES = [...new Set(PRIORITY_SOURCES.map(s => s.module).filter(Boolean))]
+
+/** does the viewer hold at least one source of priorities / decisions ? (no network) */
+export function hasPrioritySource({ modules = {}, can = () => false } = {}) {
+  return PRIORITY_SOURCES.some(s => (s.module === null || !!modules[s.module]) && can(s.permission))
+}
 
 /**
  * « Votre journée » : the cells, in the sketch order, decided WITHOUT network (so the skeleton has the final shape).
@@ -23,7 +55,7 @@ export function dayCells({ modules = {}, can = () => false, coverageScoped = tru
   const active = !!modules.workforce && can('workforce.view')
   const shipments = !!modules.logistics_shipments && can('shipments.view')
   const coverage = !!modules.workforce_planning && can('workforce.planning_view') && coverageScoped
-  const todo = active || shipments || coverage || DECISION_PERMISSIONS.some(p => can(p))
+  const todo = active || shipments || coverage || hasPrioritySource({ modules, can })
 
   return [
     active && { key: 'active' },

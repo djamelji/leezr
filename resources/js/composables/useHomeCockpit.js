@@ -8,7 +8,7 @@ import { useCan } from '@/composables/useCan'
 import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { live } from '@/core/live/liveClient'
 import { $api } from '@/utils/api'
-import { coverageOf, dayCells, priorityRows, showOffer, todoCount } from '@/core/home/companyHome'
+import { PRIORITY_MODULES, coverageOf, dayCells, hasPrioritySource, priorityRows, showOffer, todoCount } from '@/core/home/companyHome'
 
 /** the company's calendar day (its market's time zone), never the browser's */
 const dayIn = timeZone => {
@@ -24,8 +24,9 @@ export function useHomeCockpit({ setupElsewhere = () => false } = {}) {
   const settings = useCompanySettingsStore()
   const { can, canModule } = useCan()
 
-  const modules = computed(() => ({ 'workforce': canModule('workforce'), 'logistics_shipments': canModule('logistics_shipments'), 'workforce_planning': canModule('workforce_planning') }))
+  const modules = computed(() => Object.fromEntries(['workforce', 'logistics_shipments', 'workforce_planning', ...PRIORITY_MODULES].map(m => [m, canModule(m)])))
   const cells = computed(() => dayCells({ modules: modules.value, can }))
+  const showPriorities = computed(() => hasPrioritySource({ modules: modules.value, can })) // Q1 : no source → no block
   const has = key => cells.value.some(c => c.key === key)
   const timeZone = computed(() => auth.currentCompany?.market?.timezone || null)
 
@@ -116,7 +117,7 @@ export function useHomeCockpit({ setupElsewhere = () => false } = {}) {
   const offer = computed(() => (showOffer({ can, memberQuota: settings.company?.member_quota, suspended: auth.isCompanySuspended }) ? settings.company.member_quota : null))
 
   return {
-    cells, prio, cockpit, coverage, shipments, decisions, rows, todo, todoState, offer, updatedAt, timeZone,
+    cells, showPriorities, prio, cockpit, coverage, shipments, decisions, rows, todo, todoState, offer, updatedAt, timeZone,
     liveStatus: computed(() => live.state.status),
     load, loadPriorities, loadCockpit, loadCoverage, loadShipments,
   }
