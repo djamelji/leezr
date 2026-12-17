@@ -450,5 +450,480 @@ class DocSign01CancellationPropagationTest extends TestCase
 
         $this->artisan('workforce:signature-cancel-orphans --apply')->expectsOutputToContain('"found":0')->assertSuccessful();
     }
+
+    // ══ Round 2 (independent review) ══════════════════════════════════════════════════════════
+
+    /**
+     * Runs $fn and returns, in execution order, a tag per statement that matters for the lock order :
+     *   R    a LOCKING read of signature requests (SELECT … FOR UPDATE)
+     *   C    a locking read of employment contracts
+     *   CW   an UPDATE of employment contracts (row lock too)
+     *   SEQ  any statement on company_event_sequences (the per-company live-event sequence row lock)
+     * SQLite ignores FOR UPDATE : the connection's grammar is swapped for one that marks the lock in a SQL comment, so the
+     * trace shows exactly which reads the code asks to lock and in which order. It proves the ORDER in which the code path
+     * acquires its locks (the MySQL lock order), not a MySQL deadlock itself.
+     *
+     * @return list<string>
+     */
+    private function lockTrace(callable $fn): array
+    {
+        $conn = \Illuminate\Support\Facades\DB::connection();
+        $grammar = $conn->getQueryGrammar();
+        $conn->setQueryGrammar(new class($conn) extends \Illuminate\Database\Query\Grammars\SQLiteGrammar
+        {
+            protected function compileLock(\Illuminate\Database\Query\Builder $query, $value)
+            {
+                return $value === true ? '/* FOR UPDATE */' : '';
+            }
+        });
+        $trace = [];
+        $this->lockedIds = [];
+        $on = true;
+        $conn->listen(function ($q) use (&$trace, &$on) {
+            if (! $on) {
+                return;
+            }
+            $sql = $q->sql;
+            if (str_contains($sql, 'company_event_sequences')) {
+                $trace[] = 'SEQ';
+            } elseif (str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_signature_requests"/is', $sql)) {
+                // which rows this statement locks : the same statement replayed (listener off) — kept for assertNoLateRequestLock
+                $on = false;
+                $ids = array_map(fn ($r) => (int) $r->id, \Illuminate\Support\Facades\DB::select($sql, $q->bindings));
+                $on = true;
+                $trace[] = 'R';
+                $this->lockedIds[] = [count($trace) - 1, $ids];
+            } elseif (str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_employment_contracts"/is', $sql)) {
+                $trace[] = 'C';
+            } elseif (preg_match('/^update\s+"workforce_employment_contracts"/i', $sql)) {
+                $trace[] = 'CW'; // an UPDATE takes the contract row lock as well
+            }
+        });
+        try {
+            $fn();
+        } finally {
+            $on = false;
+            $conn->setQueryGrammar($grammar);
+        }
+
+        return $trace;
+    }
+
+    /** @var list<array{0: int, 1: int[]}> position in the last trace => request ids locked by that statement */
+    private array $lockedIds = [];
+
+    /** No signature request is locked for the FIRST time after the live sequence was locked (re-locking a held row is harmless). */
+    private function assertNoLateRequestLock(array $trace, string $message): void
+    {
+        $seq = array_search('SEQ', $trace, true);
+        $held = $late = [];
+        foreach ($this->lockedIds as [$pos, $ids]) {
+            if ($seq === false || $pos < $seq) {
+                $held = array_merge($held, $ids);
+            } else {
+                $late = array_merge($late, array_diff($ids, $held));
+            }
+        }
+        $this->assertSame([], array_values(array_unique($late)), $message.' — trace : '.implode(',', $trace));
+    }
+
+    private function assertLockedBefore(string $first, string $then, array $trace, string $message): void
+    {
+        $a = array_search($first, $trace, true);
+        $b = array_search($then, $trace, true);
+        $this->assertNotFalse($a, "no {$first} lock in the trace : ".implode(',', $trace));
+        $this->assertTrue($b === false || $a < $b, $message.' — trace : '.implode(',', $trace));
+    }
+
+    private function auditActor(string $action, string $targetId): ?int
+    {
+        $log = CompanyAuditLog::withoutGlobalScopes()->where('company_id', $this->company->id)->where('action', $action)->where('target_id', $targetId)->latest('id')->first();
+        $this->assertNotNull($log, "audit {$action} #{$targetId} missing");
+
+        return $log->actor_id !== null ? (int) $log->actor_id : null;
+    }
+
+    // ── R2-1 lock order : signature requests are always locked BEFORE the live-event sequence ────────────
+
+    public function test_r2_amendment_cancel_locks_its_requests_before_the_contract_and_the_event_sequence(): void
+    {
+        $a = $this->amendmentToSign();
+        $fresh = EmploymentContractAmendment::withoutGlobalScopes()->findOrFail($a['id']);
+
+        $trace = $this->lockTrace(fn () => app(AmendmentService::class)->cancel($fresh, (int) $fresh->lock_version, $this->owner, 'ordre des verrous'));
+
+        $this->assertLockedBefore('R', 'C', $trace, 'request → contract (the signature completion order)');
+        $this->assertLockedBefore('R', 'SEQ', $trace, 'request → live sequence');
+        $this->assertNoLateRequestLock($trace, 'request → live sequence');
+    }
+
+    public function test_r2_termination_locks_the_signature_requests_before_the_live_event_sequence_and_audits_the_actor(): void
+    {
+        $a = $this->amendmentToSign();
+        $this->actingAs($this->owner);
+
+        $trace = $this->lockTrace(fn () => app(\App\Modules\Workforce\UseCases\TerminateEmployeeUseCase::class)->execute($this->linked->fresh(), 'Démission'));
+
+        $this->assertLockedBefore('R', 'SEQ', $trace, 'the employee save records a live event (sequence lock) : the requests must be locked before it');
+        $this->assertNoLateRequestLock($trace, 'the employee save records a live event (sequence lock) : the requests must be locked before it');
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, SignatureRequest::withoutGlobalScopes()->findOrFail($a['signature_request_id'])->status);
+        // R2-4 : an HR termination is audited as that person, not « system »
+        $this->assertSame($this->owner->id, $this->auditActor('workforce.contract_amendment.cancelled', (string) $a['id']));
+        $this->assertSame($this->owner->id, $this->auditActor('signature.cancelled', (string) $a['signature_request_id']));
+    }
+
+    public function test_r2_departure_applied_at_once_locks_requests_first_and_audits_the_hr_actor(): void
+    {
+        $a = $this->amendmentToSign();
+
+        $trace = $this->lockTrace(fn () => app(\App\Modules\Workforce\Departures\DepartureService::class)->schedule($this->linked->fresh(),
+            ['termination_date' => now()->subDay()->toDateString(), 'reason' => 'Départ', 'end_kind' => 'other'], $this->owner));
+
+        $this->assertSame('terminated', $this->linked->fresh()->status);
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, SignatureRequest::withoutGlobalScopes()->findOrFail($a['signature_request_id'])->status);
+        $this->assertLockedBefore('R', 'SEQ', $trace, 'departure : requests locked before the employee save records its live event');
+        $this->assertNoLateRequestLock($trace, 'departure : requests locked before the employee save records its live event');
+        $this->assertSame($this->owner->id, $this->auditActor('workforce.contract_amendment.cancelled', (string) $a['id']));
+        $this->assertSame($this->owner->id, $this->auditActor('signature.cancelled', (string) $a['signature_request_id']));
+    }
+
+    public function test_r2_departure_applied_by_the_daily_run_with_two_contracts_locks_requests_first(): void
+    {
+        $cddId = $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts", [
+            'contract_type' => 'cdd', 'work_model_key' => 'horaire', 'start_date' => '2026-02-01', 'end_date' => now()->addMonths(2)->toDateString(), 'weekly_hours' => 35, 'base_salary_cents' => 271828,
+        ])->assertCreated()->json('id');
+        $a = $this->amendmentToSign(EmploymentContract::withoutGlobalScopes()->findOrFail($cddId));
+        // a second, draft contract with its own signature in progress (closed after the first one by closeContracts)
+        $draftId = $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts", [
+            'contract_type' => 'cdi', 'work_model_key' => 'horaire', 'start_date' => now()->addMonths(3)->toDateString(), 'weekly_hours' => 35, 'base_salary_cents' => 271828,
+        ])->assertCreated()->json('id');
+        $doc = GeneratedDocument::withoutGlobalScopes()->findOrFail($a['document_id']);
+        $draftDoc = $doc->replicate();
+        $draftDoc->forceFill(['subject_type' => 'contract', 'subject_id' => $draftId, 'idempotency_key' => 'docsign01-r2-draft'])->saveQuietly();
+        $draftReq = SignatureRequest::withoutGlobalScopes()->findOrFail($a['signature_request_id'])->replicate();
+        $draftReq->forceFill(['generated_document_id' => $draftDoc->id, 'subject_type' => 'contract', 'subject_id' => $draftId, 'status' => SignatureRequest::STATUS_PENDING])->saveQuietly();
+        // a departure scheduled earlier, whose date has now passed
+        $date = now()->subDay()->toDateString();
+        $e = $this->linked->fresh();
+        $e->forceFill(['termination_date' => $date, 'metadata' => array_merge((array) $e->metadata, ['departure' => ['termination_date' => $date, 'reason' => 'Départ', 'end_kind' => 'other', 'status' => 'scheduled']])])->saveQuietly();
+
+        $trace = $this->lockTrace(fn () => app(\App\Modules\Workforce\Departures\DepartureService::class)->applyDue((int) $this->company->id));
+
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, SignatureRequest::withoutGlobalScopes()->findOrFail($a['signature_request_id'])->status);
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, $draftReq->fresh()->status);
+        $this->assertLockedBefore('R', 'SEQ', $trace, 'two contracts : requests locked first');
+        $this->assertNoLateRequestLock($trace, 'two contracts : the second one\'s requests must not be locked after the first one\'s live events');
+    }
+
+    public function test_r2_a_superseded_contract_cancels_its_amendment_signature_as_the_hr_actor(): void
+    {
+        $cdd = $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts", [
+            'contract_type' => 'cdd', 'work_model_key' => 'horaire', 'start_date' => '2026-02-01', 'end_date' => now()->addMonths(2)->toDateString(), 'weekly_hours' => 35, 'base_salary_cents' => 271828,
+        ])->assertCreated()->json('id');
+        $a = $this->amendmentToSign(EmploymentContract::withoutGlobalScopes()->findOrFail($cdd));
+        $cdi = $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts", [
+            'contract_type' => 'cdi', 'work_model_key' => 'horaire', 'start_date' => now()->addMonths(2)->addDays(2)->toDateString(), 'weekly_hours' => 35, 'base_salary_cents' => 271828,
+        ])->assertCreated()->json('id');
+
+        $trace = $this->lockTrace(fn () => $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts/{$cdi}/activate")->assertSuccessful());
+
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, SignatureRequest::withoutGlobalScopes()->findOrFail($a['signature_request_id'])->status);
+        $this->assertSame($this->owner->id, $this->auditActor('workforce.contract_amendment.cancelled', (string) $a['id']));
+        $this->assertSame($this->owner->id, $this->auditActor('signature.cancelled', (string) $a['signature_request_id']));
+        // the signature completion locks request → contract (AmendmentService::recordSignature) : the replacement must not
+        // write the superseded contract before locking the requests it is about to cancel
+        $this->assertLockedBefore('R', 'CW', $trace, 'contract replaced : requests locked before the superseded contract is written');
+        $this->assertLockedBefore('R', 'SEQ', $trace, 'contract replaced : requests locked first');
+        $this->assertNoLateRequestLock($trace, 'contract replaced : requests locked first');
+    }
+
+    // ── R2-2 no « confirmed » without a provider 2xx ──────────────────────────────────────────────────
+
+    public function test_r2_without_provider_configuration_a_real_envelope_is_never_reported_cancelled(): void
+    {
+        $this->externalProvider();
+        \Illuminate\Support\Facades\Http::fake([
+            'provider.test/v1/envelopes/env-42/cancel' => \Illuminate\Support\Facades\Http::response(['status' => 'cancelled'], 200),
+            'provider.test/v1/envelopes' => \Illuminate\Support\Facades\Http::response(['id' => 'env-42'], 201),
+        ]);
+        [$a, $req] = $this->externalRequestOnAmendment();
+        // the configuration disappears (rotated secret, wrong deploy) : the envelope still exists at the provider
+        config(['signature.external.api_base' => '', 'signature.external.api_key' => null]);
+
+        $this->cancelAmendment($a);
+
+        $req->refresh();
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, $req->status);
+        $this->assertSame('pending', $req->metadata['provider_cancellation']['state'], 'a request with a real provider reference is never « not_required »');
+        $this->assertStringContainsString('not configured', (string) ($req->metadata['provider_cancellation']['last_error'] ?? ''));
+        $this->assertSame(0, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_PROVIDER_CANCEL_CONFIRMED)->count());
+        \Illuminate\Support\Facades\Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/cancel'));
+
+        $this->expectException(\RuntimeException::class);
+        app(\App\Modules\Workforce\Signature\Providers\Adapters\ExternalSignatureAdapter::class)->cancelEnvelope($req, 'x');
+    }
+
+    public function test_r2_a_sandbox_envelope_needs_no_propagation(): void
+    {
+        $req = new SignatureRequest(['provider' => 'external', 'provider_reference' => 'ext-sandbox-1-abc']);
+        $adapter = app(\App\Modules\Workforce\Signature\Providers\Adapters\ExternalSignatureAdapter::class);
+        $this->assertFalse($adapter->hasRemoteEnvelope($req));
+        $this->assertTrue($adapter->hasRemoteEnvelope(new SignatureRequest(['provider' => 'external', 'provider_reference' => 'env-42'])), 'derived from the reference alone, whatever the current configuration');
+    }
+
+    // ── R2-3 races on the provider state ─────────────────────────────────────────────────────────────────
+
+    private function pendingExternalCancellation(callable $cancelEndpoint): SignatureRequest
+    {
+        $this->externalProvider();
+        \Illuminate\Support\Facades\Http::fake([
+            'provider.test/v1/envelopes/env-42/cancel' => $cancelEndpoint,
+            'provider.test/v1/envelopes' => \Illuminate\Support\Facades\Http::response(['id' => 'env-42'], 201),
+        ]);
+        [$a, $req] = $this->externalRequestOnAmendment();
+        \Illuminate\Support\Facades\Queue::fake([\App\Modules\Workforce\Signature\Jobs\PropagateSignatureCancellationJob::class]);
+        $this->cancelAmendment($a);
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Modules\Workforce\Signature\Jobs\PropagateSignatureCancellationJob::class);
+
+        return $req->fresh();
+    }
+
+    public function test_r2_a_concurrent_failed_attempt_never_downgrades_a_confirmation(): void
+    {
+        $svc = app(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::class);
+        $calls = 0;
+        $req = null;
+        $req = $this->pendingExternalCancellation(function () use (&$calls, &$req, $svc) {
+            $calls++;
+            if ($calls === 1) {
+                // while this (slow) attempt waits for the provider, another worker confirms the cancellation
+                $this->assertSame('confirmed', $svc->attempt((int) $req->company_id, (int) $req->id));
+
+                return \Illuminate\Support\Facades\Http::response(['error' => 'conflict'], 503);
+            }
+
+            return \Illuminate\Support\Facades\Http::response(['status' => 'cancelled'], 200);
+        });
+
+        $this->assertSame('confirmed', $svc->attempt((int) $req->company_id, (int) $req->id), 'the late failure does not overwrite the confirmation');
+
+        $req->refresh();
+        $this->assertSame('confirmed', $req->metadata['provider_cancellation']['state']);
+        $this->assertSame(1, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_PROVIDER_CANCEL_CONFIRMED)->count());
+    }
+
+    public function test_r2_two_concurrent_confirmations_record_a_single_event(): void
+    {
+        $svc = app(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::class);
+        $calls = 0;
+        $req = null;
+        $req = $this->pendingExternalCancellation(function () use (&$calls, &$req, $svc) {
+            if (++$calls === 1) {
+                $svc->attempt((int) $req->company_id, (int) $req->id);
+            }
+
+            return \Illuminate\Support\Facades\Http::response(['status' => 'cancelled'], 200);
+        });
+
+        $svc->attempt((int) $req->company_id, (int) $req->id);
+
+        $this->assertSame('confirmed', $req->fresh()->metadata['provider_cancellation']['state']);
+        $this->assertSame(1, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_PROVIDER_CANCEL_CONFIRMED)->count(), 'no duplicate confirmation');
+    }
+
+    public function test_r2_the_scheduler_does_not_race_the_job_right_after_the_cancellation(): void
+    {
+        $req = $this->pendingExternalCancellation(fn () => \Illuminate\Support\Facades\Http::response(['status' => 'cancelled'], 200));
+        $svc = app(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::class);
+
+        $this->assertSame(['pending', 0], [$req->metadata['provider_cancellation']['state'], $req->metadata['provider_cancellation']['attempts']]);
+        $this->assertTrue(now()->lt(\Carbon\Carbon::parse($req->metadata['provider_cancellation']['next_attempt_at'])), 'the queued job owns the first attempt');
+        $this->assertSame([0, 0], $svc->retryDue(), 'the scheduler leaves it to the job');
+        $this->travel(10)->minutes();
+        $this->assertSame([1, 1], $svc->retryDue(), 'lost job : the scheduler takes over once due');
+    }
+
+    // ── propagation strictly after commit ─────────────────────────────────────────────────────────────────
+
+    public function test_r2_the_provider_is_called_after_the_commit_never_inside_the_transaction(): void
+    {
+        $this->externalProvider();
+        $levels = [];
+        $seen = [];
+        $base = null;
+        $reqId = null;
+        \Illuminate\Support\Facades\Http::fake([
+            'provider.test/v1/envelopes/env-42/cancel' => function () use (&$levels, &$seen, &$reqId) {
+                $levels[] = \Illuminate\Support\Facades\DB::transactionLevel();
+                $seen[] = SignatureRequest::withoutGlobalScopes()->whereKey($reqId)->value('status');
+
+                return \Illuminate\Support\Facades\Http::response(['status' => 'cancelled'], 200);
+            },
+            'provider.test/v1/envelopes' => \Illuminate\Support\Facades\Http::response(['id' => 'env-42'], 201),
+        ]);
+        [$a, $req] = $this->externalRequestOnAmendment();
+        $reqId = $req->id;
+        $base = \Illuminate\Support\Facades\DB::transactionLevel(); // RefreshDatabase's wrapper
+
+        $this->cancelAmendment($a);
+
+        $this->assertNotEmpty($levels, 'the provider was called');
+        $this->assertSame([$base], array_values(array_unique($levels)), 'the HTTP call happens once the business transaction is committed');
+        $this->assertSame(['cancelled'], array_values(array_unique($seen)));
+    }
+
+    // ── R2-5 live audience : current members only ─────────────────────────────────────────────────────────
+
+    public function test_r2_the_signature_live_audience_is_limited_to_current_members(): void
+    {
+        $a = $this->amendmentToSign();
+        $requestId = (int) $a['signature_request_id'];
+        $stranger = User::factory()->create(); // no membership in this company
+        $suspended = User::factory()->create();
+        $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'gone-'.uniqid(), 'name' => 'gone', 'is_administrative' => false]);
+        $this->company->memberships()->create(['user_id' => $suspended->id, 'role' => 'user', 'company_role_id' => $role->id, 'suspended_at' => now()]);
+        $signer = SignatureSigner::withoutGlobalScopes()->where('signature_request_id', $requestId)->firstOrFail()->replicate();
+        $signer->forceFill(['party_type' => 'user', 'party_id' => $stranger->id, 'email' => 'stranger@else.test', 'token_hash' => null])->saveQuietly();
+        SignatureRequest::withoutGlobalScopes()->whereKey($requestId)->update(['initiator_id' => $suspended->id]);
+
+        $this->cancelAmendment($a);
+
+        $event = DomainEvent::query()->where('company_id', $this->company->id)->where('type', 'signature.cancelled')->where('resource_id', (string) $requestId)->firstOrFail();
+        $audience = app(\App\Core\Live\LiveAudience::class);
+        $users = $audience->users($event);
+        $this->assertContains($this->person->id, $users);
+        $this->assertContains($this->owner->id, $users);
+        $this->assertNotContains($stranger->id, $users, 'a signer without membership is not on the company feed');
+        $this->assertNotContains($suspended->id, $users, 'a suspended member is not on the company feed');
+        $this->assertNotContains("user.{$stranger->id}", $audience->channels($event));
+        $this->assertNotContains("user.{$suspended->id}", $audience->channels($event));
+    }
+
+    // ── R2-6 a replayed webhook on a request already in that state stays a no-op ───────────────────────────
+
+    private function webhook(array $payload): void
+    {
+        $raw = json_encode($payload);
+        $ts = (string) now()->getTimestamp();
+        $this->call('POST', '/api/webhooks/signatures/external', [], [], [], [
+            'HTTP_X-Signature-Timestamp' => $ts, 'HTTP_X-Signature' => hash_hmac('sha256', $ts.'.'.$raw, 'whsec_docsign01'), 'CONTENT_TYPE' => 'application/json',
+        ], $raw)->assertOk();
+    }
+
+    public function test_r2_a_replayed_completion_webhook_writes_nothing(): void
+    {
+        $this->externalProvider();
+        \Illuminate\Support\Facades\Http::fake(['provider.test/v1/envelopes' => \Illuminate\Support\Facades\Http::response(['id' => 'env-42'], 201)]);
+        [, $req] = $this->externalRequestOnAmendment();
+        $signer = $req->signers()->first();
+        SignatureSigner::withoutGlobalScopes()->whereKey($signer->id)->update(['status' => SignatureSigner::STATUS_SIGNED, 'acted_at' => now()]);
+        SignatureRequest::withoutGlobalScopes()->whereKey($req->id)->update(['status' => SignatureRequest::STATUS_COMPLETED, 'completed_at' => now()]);
+        $before = SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->count();
+
+        $this->webhook(['id' => 'replay-1', 'type' => 'envelope.completed', 'provider_reference' => 'env-42']);
+        $this->webhook(['id' => 'replay-2', 'type' => 'signer.signed', 'provider_reference' => 'env-42', 'signer_reference' => $signer->evidence_reference]);
+
+        $this->assertSame(SignatureRequest::STATUS_COMPLETED, $req->fresh()->status);
+        $this->assertSame(0, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_LATE_EVENT_IGNORED)->count(), 'same-state replay : no-op');
+        $this->assertSame($before, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->count());
+    }
+
+    // ── R2-7 the scheduler's retry pass : bounded, one failure never stops the others ───────────────────────
+
+    /** @return int[] ids of N cancelled requests whose provider propagation is due */
+    private function duePropagations(int $n): array
+    {
+        $a = $this->amendmentToSign();
+        $base = SignatureRequest::withoutGlobalScopes()->findOrFail($a['signature_request_id']);
+        $ids = [];
+        for ($i = 0; $i < $n; $i++) {
+            $r = $base->replicate();
+            $r->forceFill(['status' => SignatureRequest::STATUS_CANCELLED, 'cancelled_at' => now(), 'provider' => 'external', 'provider_reference' => 'env-'.$i,
+                'metadata' => ['provider_cancellation' => ['state' => 'pending', 'attempts' => 0, 'next_attempt_at' => now()->subMinute()->toIso8601String()]]])->saveQuietly();
+            $ids[] = (int) $r->id;
+        }
+
+        return $ids;
+    }
+
+    private function cancellationService(callable $attempt): \App\Modules\Workforce\Signature\Services\SignatureProviderCancellation
+    {
+        return new class(app(\App\Modules\Workforce\Signature\Services\SignatureEventRecorder::class), $attempt) extends \App\Modules\Workforce\Signature\Services\SignatureProviderCancellation
+        {
+            public function __construct(\App\Modules\Workforce\Signature\Services\SignatureEventRecorder $events, private $fn)
+            {
+                parent::__construct($events);
+            }
+
+            public function attempt(int $companyId, int $requestId, bool $force = false): ?string
+            {
+                return ($this->fn)($requestId);
+            }
+        };
+    }
+
+    public function test_r2_the_retry_pass_is_bounded_and_isolates_a_failing_request(): void
+    {
+        $ids = $this->duePropagations(3);
+        $done = [];
+        $svc = $this->cancellationService(function (int $id) use ($ids, &$done) {
+            if ($id === $ids[0]) {
+                throw new \RuntimeException('database hiccup on one request');
+            }
+            $done[] = $id;
+
+            return 'confirmed';
+        });
+
+        $this->assertSame([3, 2], $svc->retryDue(), 'the failing request is logged and skipped, the others are attempted');
+        $this->assertSame([$ids[1], $ids[2]], $done);
+
+        $done = [];
+        $this->assertSame([2, 1], $svc->retryDue(2), 'at most the batch size per run');
+    }
+
+    public function test_r2_the_retry_pass_never_swallows_a_lost_transaction(): void
+    {
+        $this->duePropagations(2);
+        $svc = $this->cancellationService(function () {
+            throw new \Illuminate\Database\QueryException('sqlite', 'update x', [], new \PDOException('Deadlock found when trying to get lock; try restarting transaction'));
+        });
+
+        // inside an outer transaction (RefreshDatabase's here), a deadlock means the outer work is lost : it must surface
+        $this->expectException(\Illuminate\Database\QueryException::class);
+        $svc->retryDue();
+    }
+
+    // ── repair command : several companies, terminal requests excluded ──────────────────────────────────────
+
+    public function test_r2_the_repair_command_handles_several_companies_and_never_counts_a_terminal_request(): void
+    {
+        $contract = $this->contract();
+        $orphanA = $this->amendmentToSign($contract);
+        EmploymentContractAmendment::withoutGlobalScopes()->where('id', $orphanA['id'])->update(['status' => 'cancelled', 'cancelled_at' => now(), 'cancel_reason' => 'avant correctif']);
+        $reqA = SignatureRequest::withoutGlobalScopes()->findOrFail($orphanA['signature_request_id']);
+        // a COMPLETED request on the same cancelled source : evidence, never part of the repair
+        $completed = $reqA->replicate();
+        $completed->forceFill(['status' => SignatureRequest::STATUS_COMPLETED, 'completed_at' => now()])->saveQuietly();
+
+        $other = Company::create(['name' => 'docsign01-b', 'slug' => 'docsign01-b', 'jobdomain_key' => 'logistique', 'plan_key' => 'pro', 'address_street' => '1 rue Test', 'address_postal_code' => '75001', 'address_city' => 'Paris']);
+        $amB = EmploymentContractAmendment::withoutGlobalScopes()->findOrFail($orphanA['id'])->replicate();
+        $amB->forceFill(['company_id' => $other->id])->saveQuietly();
+        $reqB = $reqA->replicate();
+        $reqB->forceFill(['company_id' => $other->id, 'subject_id' => $amB->id])->saveQuietly();
+        // a request of company B pointing at company A's amendment id : never matched across tenants
+        $cross = $reqA->replicate();
+        $cross->forceFill(['company_id' => $other->id, 'subject_id' => $orphanA['id']])->saveQuietly();
+
+        $expected = '"found":2,"by_company":{"'.$this->company->id.'":1,"'.$other->id.'":1}';
+        $this->artisan('workforce:signature-cancel-orphans')->expectsOutputToContain($expected)->assertSuccessful();
+
+        $this->artisan('workforce:signature-cancel-orphans --apply')->expectsOutputToContain('"cancelled":2')->assertSuccessful();
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, $reqA->fresh()->status);
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, $reqB->fresh()->status);
+        $this->assertSame(SignatureRequest::STATUS_COMPLETED, $completed->fresh()->status);
+        $this->assertSame(SignatureRequest::STATUS_PENDING, $cross->fresh()->status, 'no cross-tenant match');
+        $this->assertSame((int) $other->id, (int) SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $reqB->id)->where('type', 'cancelled')->value('company_id'));
+    }
 }
 
