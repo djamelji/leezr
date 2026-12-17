@@ -4173,7 +4173,9 @@
     "typeModule": "Module à activer",
     "technicalKey": "Clé technique (diagnostic)",
     "advancedHint": "Le prix se règle dans « Commercialisation » ; le mode expert en montre seulement la forme technique brute. Le schéma de réglages n'a pas de formulaire : il ne se modifie qu'ici, en mode expert, à réserver au diagnostic.",
-    "pricingModelNotBilled": "Ce modèle de prix est affiché aux entreprises mais n'est pas facturé aujourd'hui : la facturation ne calcule que le prix fixe et le prix par offre. Voir la note de décision commerciale."
+    "pricingModelNotBilled": "Ce modèle de prix est affiché aux entreprises mais n'est pas facturé aujourd'hui : la facturation ne calcule que le prix fixe et le prix par offre. Voir la note de décision commerciale.",
+    "showAsUpcoming": "Afficher « En préparation » au catalogue",
+    "showAsUpcomingHint": "Seulement pour un module en préparation et pertinent pour le métier : jamais de prix ni d'activation."
   },
   "billingSettings": {
     "title": "Paramètres de facturation",
@@ -13798,59 +13800,73 @@
     },
     "workforce_contract": {
       "name": "Contrats de travail",
-      "description": "Modèles de contrat, génération et archivage des contrats des collaborateurs."
+      "description": "Modèles de contrat, génération et archivage des contrats des collaborateurs.",
+      "benefit": "Préparez, générez et archivez les contrats de travail de vos collaborateurs."
     },
     "workforce_signature": {
       "name": "Signature électronique",
-      "description": "Faire signer les documents RH émis, quel que soit le prestataire."
+      "description": "Faire signer les documents RH émis, quel que soit le prestataire.",
+      "benefit": "Faites signer les documents RH émis, quel que soit le prestataire."
     },
     "workforce_leave": {
       "name": "Absences et congés",
-      "description": "Demandes, soldes, acquisitions et validations."
+      "description": "Demandes, soldes, acquisitions et validations.",
+      "benefit": "Demandes, soldes et validations de congés, sans tableur."
     },
     "workforce_documents": {
       "name": "Documents RH",
-      "description": "Modèles RH, génération de contrats et gestion des documents."
+      "description": "Modèles RH, génération de contrats et gestion des documents.",
+      "benefit": "Générez vos documents RH à partir de vos propres modèles."
     },
     "workforce_payroll": {
       "name": "Préparation de la paie",
-      "description": "Périodes, variables, montants indicatifs, bulletins et export — à valider par votre gestionnaire de paie."
+      "description": "Périodes, variables, montants indicatifs, bulletins et export — à valider par votre gestionnaire de paie.",
+      "benefit": "Préparez la paie : variables, montants indicatifs et export pour votre gestionnaire de paie."
     },
     "workforce_planning": {
       "name": "Planning",
-      "description": "Créneaux, lieux d'intervention et calendrier de l'équipe."
+      "description": "Créneaux, lieux d'intervention et calendrier de l'équipe.",
+      "benefit": "Organisez les créneaux et les lieux d'intervention de votre équipe."
     },
     "workforce": {
       "name": "Ressources humaines",
-      "description": "Collaborateurs, contrats, rémunération et temps de travail."
+      "description": "Collaborateurs, contrats, rémunération et temps de travail.",
+      "benefit": "Un dossier par collaborateur : contrats, rémunération et temps de travail au même endroit."
     },
     "logistics_shipments": {
       "name": "Expéditions",
-      "description": "Suivi des expéditions et de leurs étapes."
+      "description": "Suivi des expéditions et de leurs étapes.",
+      "benefit": "Suivez vos expéditions et chacune de leurs étapes."
     },
     "logistics_tracking": {
       "name": "Suivi en temps réel",
-      "description": "Position des expéditions et alertes en direct."
+      "description": "Position des expéditions et alertes en direct.",
+      "benefit": "La position de vos expéditions et des alertes en direct."
     },
     "logistics_fleet": {
       "name": "Gestion de flotte",
-      "description": "Véhicules, conducteurs et entretien."
+      "description": "Véhicules, conducteurs et entretien.",
+      "benefit": "Véhicules, conducteurs et entretien au même endroit."
     },
     "logistics_analytics": {
       "name": "Analyses logistiques",
-      "description": "Indicateurs et rapports de performance logistique."
+      "description": "Indicateurs et rapports de performance logistique.",
+      "benefit": "Indicateurs et rapports de performance logistique."
     },
     "workforce_referral": {
       "name": "Parrainage",
-      "description": "Les salariés recommandent un proche ou partagent un lien ; les RH examinent et ouvrent l'embauche."
+      "description": "Les salariés recommandent un proche ou partagent un lien ; les RH examinent et ouvrent l'embauche.",
+      "benefit": "Vos collaborateurs recommandent des candidats ; les RH décident de l'embauche."
     },
     "workforce_incidents": {
       "name": "Incidents professionnels",
-      "description": "Déclarer un incident, recueillir les observations du salarié, l'examiner avec une décision motivée."
+      "description": "Déclarer un incident, recueillir les observations du salarié, l'examiner avec une décision motivée.",
+      "benefit": "Centralisez les déclarations et le traitement des incidents."
     },
     "workforce_discipline": {
       "name": "Discipline",
-      "description": "Registre des faits disciplinaires, procédures et sanctions, toujours décidées par une personne."
+      "description": "Registre des faits disciplinaires, procédures et sanctions, toujours décidées par une personne.",
+      "benefit": "Tracez les procédures disciplinaires, toujours décidées par une personne."
     }
   },
   "requirementsCfg": {
@@ -22660,5 +22676,132 @@
     "openNav": "Ouvrir le menu",
     "account": "Menu du compte",
     "unread": "{n} non lue | {n} non lues"
+  },
+  "modulesHub": {
+    "title": "Développez votre entreprise.",
+    "tab": {
+      "catalogue": "Découvrir",
+      "mine": "Mes modules"
+    },
+    "error": "Les modules n'ont pas pu être chargés.",
+    "retry": "Réessayer",
+    "domain": {
+      "all": "Toutes",
+      "hr": "Ressources humaines",
+      "time": "Temps et planning",
+      "compliance": "Conformité",
+      "logistics": "Logistique",
+      "recruitment": "Recrutement",
+      "finance": "Finance"
+    },
+    "availability": {
+      "option": "En option",
+      "included": "Inclus dans votre formule",
+      "includedNote": "Activable sans surcoût",
+      "upgrade": "Formule supérieure",
+      "upgradeNote": "Disponible avec la formule {plan}",
+      "quote": "Sur devis",
+      "marketNotReady": "Pas encore disponible dans votre pays"
+    },
+    "price": {
+      "perMonth": "HT par mois",
+      "perSeat": "HT par collaborateur et par mois au-delà de {n} | HT par collaborateur et par mois au-delà de {n} | HT par collaborateur et par mois au-delà de {n}"
+    },
+    "action": {
+      "activate": "Activer",
+      "putInService": "Mettre en service",
+      "configure": "Configurer",
+      "open": "Ouvrir",
+      "details": "Détails",
+      "upgrade": "Changer de formule",
+      "request": "Demander un devis",
+      "quote": "Voir le devis",
+      "cancel_schedule": "Annuler la programmation"
+    },
+    "reason": {
+      "billing_permission_required": "Un responsable de la facturation doit valider la dépense.",
+      "modules_permission_required": "Un gestionnaire des modules doit l'activer."
+    },
+    "catalogue": {
+      "lead": "Découvrez les services qui enrichissent votre espace Leezr.",
+      "solutions": "Les solutions pour votre entreprise",
+      "count": "{n} solution | {n} solution | {n} solutions",
+      "search": "Rechercher une solution, un besoin…",
+      "domains": "Domaines",
+      "sortLabel": "Trier",
+      "sort": {
+        "recommended": "Recommandées",
+        "name": "Nom",
+        "price": "Prix"
+      },
+      "noResult": "Aucune solution pour « {q} ».",
+      "empty": "Aucune autre solution à découvrir pour le moment.",
+      "reset": "Tout afficher",
+      "shown": "{n} sur {total}",
+      "more": "Afficher {n} solution de plus | Afficher {n} solution de plus | Afficher {n} solutions de plus",
+      "footnote": "Prix hors taxes, à titre indicatif. Le montant exact, au prorata, s'affiche au récapitulatif avant toute activation.",
+      "banner": {
+        "eyebrow": "Sélection pour votre activité",
+        "title": "Votre équipe. Un seul espace.",
+        "title_logistique": "Votre flotte. Votre équipe. Un seul espace.",
+        "bodyRequires": "{benefit} Il s'appuie sur {modules}, déjà en service. | {benefit} Il s'appuie sur {modules}, déjà en service. | {benefit} Il s'appuie sur {modules}, déjà en service.",
+        "bodyTrade": "{benefit} Retenu pour votre métier.",
+        "cta": "Découvrir {name}"
+      }
+    },
+    "upcoming": {
+      "title": "En préparation",
+      "lead": "Pas encore proposées : aucune activation ni aucun prix tant qu'elles ne sont pas qualifiées.",
+      "state": "En préparation"
+    },
+    "mine": {
+      "lead": "Ce qui tourne dans votre espace, ce qu'il reste à configurer et votre capacité.",
+      "title": "Modules de votre espace",
+      "toConfigureCount": "{n} module à configurer | {n} module à configurer | {n} modules à configurer",
+      "notReady": "{name} n'est pas encore prêt",
+      "notReadyBody": "Terminez sa configuration pour que votre équipe puisse l'utiliser.",
+      "prepare": "Configurer {name}",
+      "capacity": "Votre capacité",
+      "compare": "Comparer les abonnements",
+      "ofSeats": "sur {n} collaborateur | sur {n} collaborateur | sur {n} collaborateurs",
+      "planLine": "Formule {plan} · {n} modules dans votre espace, dont {included} inclus dans votre formule.",
+      "optionPrice": "En option · {price}",
+      "activated": "Activé",
+      "notActivated": "Non activé",
+      "toPrepare": "Configuration à terminer",
+      "unavailableNote": "Indisponible dans votre pays pour le moment",
+      "archived": "Désactivé, données conservées",
+      "empty": "Aucun module dans votre espace pour le moment.",
+      "lifecycle": {
+        "activate": "Mise en service prévue le {date}",
+        "deactivate": "Désactivation prévue le {date}"
+      },
+      "col": {
+        "module": "Module",
+        "formula": "Formule",
+        "activation": "Activation",
+        "state": "État",
+        "feeds": "Alimente"
+      },
+      "legend": {
+        "formula": "ce que prévoit votre abonnement",
+        "activation": "activé ou non",
+        "state": "ce qu'il fait aujourd'hui"
+      },
+      "counter": {
+        "in_service": "{n} en service",
+        "to_configure": "{n} à configurer",
+        "unavailable": "{n} indisponible",
+        "not_activated": "{n} non activé"
+      },
+      "state": {
+        "in_service": "En service",
+        "to_configure": "À configurer",
+        "unavailable": "Indisponible"
+      }
+    },
+    "nav": {
+      "to_configure": "Un module à configurer"
+    }
   }
 }

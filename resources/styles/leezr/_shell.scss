@@ -132,6 +132,19 @@
     padding-block-start: 1rem;
   }
 
+  // R2.4 (D-3) — « Modules » : a discreet dot when a module waits for its configuration ; the count stays in the
+  // accessible text (font-size 0 keeps it for assistive technology, the dot is the visual)
+  .nav-item-badge.lz-nav-dot {
+    inline-size: 8px;
+    min-inline-size: 8px;
+    block-size: 8px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgb(var(--v-theme-primary)) !important;
+    font-size: 0;
+    line-height: 0;
+  }
+
   .nav-link > a,
   .nav-group > .nav-group-label {
     gap: 0;

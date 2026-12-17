@@ -12,6 +12,7 @@ class AnalyticsModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'logistics_analytics',
+            domain: 'logistics', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Logistics Analytics',
             description: 'Advanced analytics and reporting for logistics operations',
             surface: 'operations',

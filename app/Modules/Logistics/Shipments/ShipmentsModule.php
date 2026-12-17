@@ -12,6 +12,7 @@ class ShipmentsModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'logistics_shipments',
+            domain: 'logistics', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Shipments',
             description: 'Manage logistics shipments with status workflow',
             surface: 'operations',

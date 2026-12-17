@@ -19,6 +19,7 @@ class WorkforceReferralModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_referral',
+            domain: 'recruitment', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Workforce Referral',
             description: 'Employee referrals: recommend a relative or share an application link, HR review and conversion into a hire.',
             surface: 'hr',

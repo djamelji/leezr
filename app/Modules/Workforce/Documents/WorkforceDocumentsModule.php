@@ -12,6 +12,7 @@ class WorkforceDocumentsModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_documents',
+            domain: 'hr', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Workforce Documents',
             description: 'HR document templates, contract generation, and document management',
             surface: 'hr',

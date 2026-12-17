@@ -25,7 +25,8 @@ class ModuleCatalogReadModel
     public const COMMERCIAL_FIELDS = ['addon_pricing', 'pricing_mode', 'purchasable', 'purchase_mode', 'category',
         'is_subscribed', 'contracted_amount_cents', 'subscribed_interval',
         'presentable', 'min_plan', 'upgrade_target_plan', 'is_entitled', 'entitlement_source', 'entitlement_reason',
-        'is_included', 'recommended_for_jobdomain', 'is_featured', 'commercial_status'];
+        'is_included', 'recommended_for_jobdomain', 'is_featured', 'commercial_status',
+        'list_price']; // R2.4 — the server's indicative price is commercial data too
 
     /**
      * R1 — the display state an employee may read : active, or not active (`inactive`, reason withheld). The commercial states
@@ -90,6 +91,7 @@ class ModuleCatalogReadModel
         // ADR-167a: jobdomain is always present — structural invariant
         $jobdomain = $company->jobdomain;
         $companyPlan = CompanyEntitlements::planKey($company);
+        $currency = self::currencyFor($company); // R2.4 — read only, never creates a wallet
 
         // ADR-208: Compute reverse dependency map (in-memory, no DB query)
         $dependentsMap = [];
@@ -103,7 +105,7 @@ class ModuleCatalogReadModel
         return $platformModules
             ->sortBy(fn (PlatformModule $pm) => $pm->sort_order_override ?? $pm->sort_order)
             ->values()
-            ->map(function (PlatformModule $pm) use ($company, $companyModules, $activationReasons, $entitlements, $jobdomain, $companyPlan, $dependentsMap, $addonSubs, $setupSvc, $lifecycle, $historyModules) {
+            ->map(function (PlatformModule $pm) use ($company, $companyModules, $activationReasons, $entitlements, $jobdomain, $companyPlan, $currency, $dependentsMap, $addonSubs, $setupSvc, $lifecycle, $historyModules) {
                 $cm = $companyModules->get($pm->key);
                 $capabilities = ModuleRegistry::capabilities($pm->key);
                 $manifest = ModuleRegistry::definitions()[$pm->key] ?? null;
@@ -191,6 +193,7 @@ class ModuleCatalogReadModel
                         : (($cm?->is_enabled_for_company ?? false) ? 'requested_not_effective' : 'inactive')),
                     'capabilities' => $capabilities?->toArray() ?? [],
                     'type' => $type,
+                    'domain' => $manifest->domain, // R2.4 — functional domain (presentation only)
                     // owner's rule — what may be presented as an offer (never the Leezr base) : the SAME authority as the public pages
                     'presentable' => ModuleCommercialPolicy::presentable($pm->key, $company->jobdomain_key),
                     'category' => self::deriveCategory($type, $pm->addon_pricing !== null, $minPlan, $manifest->compatibleJobdomains),
@@ -214,6 +217,9 @@ class ModuleCatalogReadModel
                     'purchasable' => $purchasable,
                     'pricing_mode' => $sellableStatus ? $pm->effectivePricingModeFor($company) : 'unavailable',
                     'addon_pricing' => $sellableStatus ? $pm->addon_pricing : null,
+                    // R2.4 (Q2) — THE indicative monthly price, computed by the server (ModuleQuoteCalculator::price, the same authority as
+                    // the quote and the invoice) ; null when the module is not purchasable or its price is undetermined (never « free »)
+                    'list_price' => $purchasable ? self::listPrice($pm, $companyPlan, $company, $currency) : null,
                     'icon_type' => $pm->icon_type ?? $manifest->iconType ?? 'tabler',
                     'icon_name' => $pm->icon_name ?? $manifest->iconRef ?? 'tabler-puzzle',
                     'activation_reasons' => ($activationReasons->get($pm->key) ?? collect())
@@ -260,6 +266,80 @@ class ModuleCatalogReadModel
         }
 
         return 'addon';
+    }
+
+    /**
+     * R2.4 (Q2) — the indicative monthly price HT of a purchasable module, from THE price authority (ModuleQuoteCalculator::price :
+     * flat, plan_flat, per seat counted for this company). An undetermined price is null — never a 0 read as « free ». The
+     * exact amount charged (prorata, tax) stays the quote's (GET /modules/quote).
+     *
+     * @return array{amount_cents: int, currency: string, interval: string, tax: string, model: string, included: ?int, unit_cents: ?int, counted: ?int}|null
+     */
+    public static function listPrice(PlatformModule $pm, string $planKey, Company $company, string $currency): ?array
+    {
+        try {
+            $price = \App\Core\Modules\Pricing\ModuleQuoteCalculator::price($pm, $planKey, $company);
+        } catch (\Throwable) {
+            return null; // a metric that cannot be counted : undetermined, the catalogue never invents an amount
+        }
+        if (! $price->isDetermined()) {
+            return null;
+        }
+        $seat = $price->seatTerms();
+
+        return [
+            'amount_cents' => (int) $price->monthlyCents,
+            'currency' => $currency,
+            'interval' => 'month',
+            'tax' => 'excl',
+            'model' => $price->model,
+            'included' => $seat['included'] ?? null,
+            'unit_cents' => $seat['unit_cents'] ?? null,
+            'counted' => $seat['counted'] ?? null,
+        ];
+    }
+
+    /** R2.4 — the company's billing currency, read without side effect (the wallet's, else the market's, else the default). */
+    public static function currencyFor(Company $company): string
+    {
+        return \App\Core\Billing\CompanyWallet::where('company_id', $company->id)->value('currency')
+            ?? $company->market?->currency
+            ?? config('billing.default_currency', 'EUR');
+    }
+
+    /**
+     * R2.4 (ChatGPT Q3) — « En préparation » : modules that are preview (not commercialisable), that Platform chose to show
+     * (`show_as_upcoming`, editorial control) and that are relevant to the company's JobDomain, which the company does not
+     * already list. Presentation only : key, name, domain, icon — NO price, NO purchase mode, NO action.
+     *
+     * @return list<array{key: string, name: string, domain: ?string, icon_type: string, icon_name: string}>
+     */
+    public static function upcoming(Company $company, array $listedKeys = []): array
+    {
+        $definitions = ModuleRegistry::forScope('company');
+
+        return PlatformModule::whereIn('key', array_keys($definitions))
+            ->where('show_as_upcoming', true)
+            ->orderBy('sort_order')
+            ->get()
+            ->filter(function (PlatformModule $pm) use ($definitions, $company, $listedKeys) {
+                $manifest = $definitions[$pm->key];
+                $compatible = $pm->compatible_jobdomains_override ?? $manifest->compatibleJobdomains;
+
+                return $manifest->type !== 'core' && ! $manifest->hidden
+                    && ModuleCommercialPolicy::statusFor($pm->key) === 'preview'
+                    && ! in_array($pm->key, $listedKeys, true)
+                    && ($compatible === null || in_array($company->jobdomain_key, $compatible, true));
+            })
+            ->map(fn (PlatformModule $pm) => [
+                'key' => $pm->key,
+                'name' => $pm->display_name_override ?? $pm->name,
+                'domain' => $definitions[$pm->key]->domain,
+                'icon_type' => $pm->icon_type ?? $definitions[$pm->key]->iconType,
+                'icon_name' => $pm->icon_name ?? $definitions[$pm->key]->iconRef,
+            ])
+            ->values()
+            ->all();
     }
 
     private static function derivePurchaseMode(ModuleDisplayState $state): ?string

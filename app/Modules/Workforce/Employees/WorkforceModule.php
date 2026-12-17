@@ -12,6 +12,7 @@ class WorkforceModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce',
+            domain: 'hr', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Workforce',
             description: 'Employee management, contracts, compensation, and time tracking',
             surface: 'hr',

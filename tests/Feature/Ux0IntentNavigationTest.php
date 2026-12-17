@@ -80,7 +80,8 @@ class Ux0IntentNavigationTest extends TestCase
         }
         // ADR-818 : Équipe devient un espace (Collaborateurs + Embauches) pour qui gère les fiches.
         // ADR-914 A : no « À décider » entry (DP-1 / DP-10 : the Home widget) ; « Fonctionnalités » is a Réglages section (DP-2)
-        $this->assertSame(['dashboard', 'space-team', 'space-time', 'documents', 'workforce-payroll', 'shipments', 'space-settings'], $this->entries($groups)); // ADR-782 ; ADR-912 (U1) : « À décider » right after the home
+        // R2.4 (ADR-986) : « Modules » is again a main entry of its own, just above Réglages
+        $this->assertSame(['dashboard', 'space-team', 'space-time', 'documents', 'workforce-payroll', 'shipments', 'modules', 'space-settings'], $this->entries($groups)); // ADR-782 ; ADR-912 (U1) : « À décider » right after the home
         // ADR-869 / ADR-873 : « Demandes & validations » and « Communication & reporting » join the Team space.
         $this->assertSame(['people', 'workforce-hiring', 'workforce-communications', 'workforce-contracts', 'workforce-referrals', 'workforce-discipline'], array_column(collect($groups)->firstWhere('key', 'team')['items'][0]['children'], 'key'));
         // ADR-914 A : the live day (« Aujourd'hui ») opens the Planning group
@@ -114,7 +115,7 @@ class Ux0IntentNavigationTest extends TestCase
     {
         // Company WITHOUT Workforce / business modules : no Planning & temps, no Paie, no Activité.
         $bare = NavBuilder::forCompany($this->company(false), null, 'management');
-        $this->assertSame(['home', 'team', 'documents', 'settings'], array_column($this->nav($bare), 'key')); // ADR-914 A (DP-2) : Fonctionnalités in Réglages
+        $this->assertSame(['home', 'team', 'documents', 'modules', 'settings'], array_column($this->nav($bare), 'key')); // R2.4 : Modules is a main entry again
 
         // One settings capability only : ONE entry labelled « Réglages ». Since ADR-781 (UX5) Settings is
         // a HUB : the entry opens the hub page, which lists the (filtered) entries — never a sub-menu.

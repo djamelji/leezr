@@ -60,6 +60,7 @@ const availableJobdomains = ref([])
 const platformConfig = ref({
   is_listed: false,
   is_sellable: false,
+  show_as_upcoming: false,
   addon_pricing: null,
   settings_schema: null,
   notes: null,
@@ -245,6 +246,7 @@ const buildAddonPricing = () => {
 const currentPayload = computed(() => JSON.stringify({
   is_listed: platformConfig.value.is_listed,
   is_sellable: platformConfig.value.is_sellable,
+  show_as_upcoming: !!platformConfig.value.show_as_upcoming,
   addon_pricing: buildAddonPricing(),
   settings_schema: platformConfig.value.settings_schema,
   notes: platformConfig.value.notes,
@@ -505,6 +507,7 @@ const saveConfig = async () => {
     const payload = {
       is_listed: platformConfig.value.is_listed,
       is_sellable: platformConfig.value.is_sellable,
+      show_as_upcoming: !!platformConfig.value.show_as_upcoming,
       addon_pricing: buildAddonPricing(),
       settings_schema: platformConfig.value.settings_schema,
       notes: platformConfig.value.notes,
@@ -525,6 +528,7 @@ const saveConfig = async () => {
     platformConfig.value = {
       is_listed: updated.is_listed,
       is_sellable: updated.is_sellable,
+      show_as_upcoming: !!updated.show_as_upcoming,
       addon_pricing: updated.addon_pricing,
       settings_schema: updated.settings_schema,
       notes: updated.notes,
@@ -1193,6 +1197,15 @@ watchEffect(() => { if (mod.value) document.title = `${mod.value.name} · ${t(`p
                   :label="t('platformModules.sellable')"
                   color="primary"
                   hide-details
+                />
+                <VSwitch
+                  v-platform-can:disable="'manage_modules'"
+                  v-model="platformConfig.show_as_upcoming"
+                  :label="t('platformModules.showAsUpcoming')"
+                  :hint="t('platformModules.showAsUpcomingHint')"
+                  persistent-hint
+                  color="primary"
+                  data-test="platform-module-show-as-upcoming"
                 />
               </div>
 

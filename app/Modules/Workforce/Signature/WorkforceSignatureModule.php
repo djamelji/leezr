@@ -20,6 +20,7 @@ class WorkforceSignatureModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_signature',
+            domain: 'compliance', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Signatures électroniques',
             description: 'Electronic signature requests for emitted HR documents — provider-agnostic, independent of Contract.',
             surface: 'hr',

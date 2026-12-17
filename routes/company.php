@@ -606,8 +606,9 @@ Route::middleware('company.access:use-module,core.modules')->group(function () {
     });
     // ADR-816 : devis et impact de désactivation = opérations d'administration ; le catalogue public
     // (GET /modules, états d'activation lus par toute l'application) reste ouvert.
+    // R2.4 (ChatGPT Q7) — a quote commits nothing : billing.manage alone may request one ; activating still needs modules.manage
     Route::get('/modules/quote', ModuleQuoteController::class)
-        ->middleware('company.access:use-permission,modules.manage');
+        ->middleware('company.access:use-any-permission,modules.manage|billing.manage');
     Route::get('/modules/{key}/deactivation-preview', ModuleDeactivationPreviewController::class)
         ->middleware('company.access:use-permission,modules.manage');
 });

@@ -18,6 +18,7 @@ class WorkforceDisciplineModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_discipline',
+            domain: 'compliance', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Discipline',
             description: 'Disciplinary facts registry, procedures and sanctions with human decisions only.',
             surface: 'hr',

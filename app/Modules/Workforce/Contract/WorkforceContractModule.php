@@ -19,6 +19,7 @@ class WorkforceContractModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_contract',
+            domain: 'hr', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Contrats de travail',
             description: 'Contract templates library, employee contract document generation and archiving',
             surface: 'hr',

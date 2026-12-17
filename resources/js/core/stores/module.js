@@ -11,6 +11,7 @@ export const useModuleStore = defineStore('module', {
     _modules: [],
     _companyPlanKey: null,
     _addonSubscriptions: [], // ADR-340
+    _upcoming: [], // R2.4 (Q3) — « En préparation » : no price, no action
     _addonDeactivationTiming: 'end_of_period', // ADR-341: policy-driven
     _loaded: false,
   }),
@@ -18,6 +19,10 @@ export const useModuleStore = defineStore('module', {
   getters: {
     modules: state => state._modules,
     companyPlanKey: state => state._companyPlanKey,
+    upcoming: state => state._upcoming,
+
+    /** R2.4 — the billing currency the server prices in (list price, else a contracted add-on), never assumed */
+    currency: state => state._modules.find(m => m.list_price?.currency)?.list_price.currency ?? state._addonSubscriptions[0]?.currency ?? null,
     activeModules: state => state._modules.filter(m => m.is_active),
 
     /**
@@ -74,6 +79,7 @@ export const useModuleStore = defineStore('module', {
       this._modules = data.modules
       this._companyPlanKey = data.company_plan_key ?? null
       this._addonSubscriptions = data.addon_subscriptions ?? []
+      this._upcoming = data.upcoming ?? []
       this._addonDeactivationTiming = data.addon_deactivation_timing ?? 'end_of_period'
       this._loaded = true
 

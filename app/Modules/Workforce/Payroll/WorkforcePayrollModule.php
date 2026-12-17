@@ -12,6 +12,7 @@ class WorkforcePayrollModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_payroll',
+            domain: 'finance', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Workforce Payroll',
             description: 'Payroll preparation, calculation, payslips, declarations, and export',
             surface: 'hr',

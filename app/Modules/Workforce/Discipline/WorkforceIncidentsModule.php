@@ -18,6 +18,7 @@ class WorkforceIncidentsModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'workforce_incidents',
+            domain: 'compliance', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Professional incidents',
             description: 'Declare professional incidents, hear the employee, examine them with a motivated decision.',
             surface: 'hr',

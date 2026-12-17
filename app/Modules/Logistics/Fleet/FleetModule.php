@@ -12,6 +12,7 @@ class FleetModule implements ModuleDefinition
     {
         return new ModuleManifest(
             key: 'logistics_fleet',
+            domain: 'logistics', // R2.4 — functional domain (catalogue facets, presentation only)
             name: 'Fleet Management',
             description: 'Vehicle fleet management and driver assignment',
             surface: 'operations',

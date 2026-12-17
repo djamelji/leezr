@@ -27,6 +27,9 @@ namespace App\Core\Modules;
  */
 final class ModuleManifest
 {
+    /** R2.4 — closed list of functional domains (i18n `modules.domain.<key>`). */
+    public const DOMAINS = ['hr', 'time', 'compliance', 'logistics', 'recruitment', 'finance'];
+
     public function __construct(
         public readonly string $key,
         public readonly string $name,
@@ -63,5 +66,8 @@ final class ModuleManifest
         // P1a (Data Extract Engine) — the module's data providers : class names implementing
         // App\Core\DataExtract\DataExtractProvider. A module that owns company data declares how it is recovered.
         public readonly array $dataExtract = [],
+        // R2.4 (LEEZR ONE catalogue) — the FUNCTIONAL domain of an offer, one of self::DOMAINS (presentation only : facets and
+        // identity colour ; never read by entitlements, billing or activation). Null for core / platform modules.
+        public readonly ?string $domain = null,
     ) {}
 }

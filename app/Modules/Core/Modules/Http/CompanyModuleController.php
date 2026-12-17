@@ -46,6 +46,7 @@ class CompanyModuleController
 
         return response()->json([
             'modules' => $modules,
+            'upcoming' => $sees ? ModuleCatalogReadModel::upcoming($company, array_column($modules, 'key')) : [], // R2.4 (Q3) — no price, no action
             'company_plan_key' => $sees ? CompanyEntitlements::planKey($company) : null,
             'addon_deactivation_timing' => $sees ? ($policy->addon_deactivation_timing ?? 'end_of_period') : null,
             'addon_subscriptions' => $addonSubs->map(fn ($s) => [
