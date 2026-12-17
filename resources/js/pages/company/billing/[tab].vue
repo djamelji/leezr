@@ -157,11 +157,3 @@ const currentTabTitle = computed(() => {
     </VWindow>
   </div>
 </template>
-
-<style lang="scss" scoped>
-/* the Vuexy toggle sizes its buttons for icons (fixed square) — these carry words : width follows the label */
-.billing-view-toggle.v-btn-group.v-btn-toggle :deep(.v-btn.v-btn.v-btn) {
-  inline-size: auto !important;
-  padding-inline: 1rem;
-}
-</style>

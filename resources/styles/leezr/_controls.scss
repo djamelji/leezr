@@ -1,0 +1,58 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// R2.2 LEEZR ONE — transverse controls (MF-DS). Vuexy conflicts neutralised at one place, for every screen ; guarded
+// by tests/e2e/ui-geometry-guard.spec.js (no label outside its control, no overlap, filter lines aligned).
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Button group / toggle ───────────────────────────────────────────────────
+// @core sizes EVERY VBtnToggle button as a fixed square (52 / 44 / 36 px, !important : made for icon toggles). Leezr
+// toggles carry words : a worded button takes its label's width, and a long or translated label wraps on a second line
+// inside a taller button instead of leaving it. Icon toggles (`icon` prop) keep the square.
+:root body .v-btn-group.v-btn-toggle {
+  block-size: auto;
+  max-inline-size: 100%;
+  flex-wrap: nowrap;
+
+  .v-btn:not(.v-btn--icon) {
+    flex: 0 1 auto;
+    block-size: auto !important;
+    inline-size: auto !important;
+    min-block-size: 52px;
+    min-inline-size: 0;
+    padding-block: 0.375rem;
+    padding-inline: 1rem;
+
+    &.v-btn--density-comfortable { min-block-size: 44px; }
+    &.v-btn--density-compact { min-block-size: 36px; padding-block: 0.25rem; padding-inline: 0.75rem; }
+
+    .v-btn__content {
+      min-inline-size: 0;
+      line-height: 1.25;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+// ── Page-header search ──────────────────────────────────────────────────────
+// a search field in a page header shows its whole (short) hint : it keeps 15 rem before the actions shrink it, and
+// takes the full line on a phone
+.lz-search-field {
+  flex: 1 1 16rem;
+  min-inline-size: min(15rem, 100%);
+  max-inline-size: 22rem;
+}
+
+// ── List items ──────────────────────────────────────────────────────────────
+// A two- or three-line item has the height for its words : its title wraps instead of being cut, and a subtitle the
+// screen marks `text-wrap` (a hint meant to be read whole) is not clamped — Vuetify clamps it to the line count.
+.v-list-item--two-line,
+.v-list-item--three-line {
+  .v-list-item-title { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
+}
+
+.v-list-item-subtitle.text-wrap {
+  -webkit-line-clamp: unset;
+  line-clamp: none;
+  overflow: visible;
+}

@@ -81,6 +81,7 @@ const overflowActive = computed(() => overflowSections.value.some(s => s.value =
       :color="active === s.value ? 'primary' : 'medium-emphasis'"
       :disabled="s.disabled"
       :aria-label="s.label"
+      :title="s.label"
       :aria-selected="active === s.value"
       role="tab"
       :data-test="`asn-mtab-${s.value}`"
@@ -170,8 +171,16 @@ const overflowActive = computed(() => overflowSections.value.some(s => s.value =
     font-size: 0.6875rem;
     letter-spacing: -0.01em;
     line-height: 1.1;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    text-align: center;
+
+    // R2.2 : a long label (« Justificatifs & dossiers ») takes a second line instead of being cut ; beyond two
+    // lines the ellipsis keeps the full label in the tab's title
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 </style>

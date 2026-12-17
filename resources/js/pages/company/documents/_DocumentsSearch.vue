@@ -104,19 +104,16 @@ const download = async r => {
         </template>
         <VCard min-width="280">
           <VCardText class="d-flex flex-column gap-3">
-            <AppTextField
+            <AppDateField
               v-model="filters.from"
-              type="date"
               :label="t('documents.search.from')"
             />
-            <AppTextField
+            <AppDateField
               v-model="filters.to"
-              type="date"
               :label="t('documents.search.to')"
             />
-            <AppTextField
+            <AppDateField
               v-model="filters.expires_before"
-              type="date"
               :label="t('documents.search.expiresBefore')"
             />
           </VCardText>

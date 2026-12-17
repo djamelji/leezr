@@ -9056,7 +9056,7 @@
       "payslips": "Importer des bulletins"
     },
     "search": {
-      "placeholder": "Rechercher un document, une personne…",
+      "placeholder": "Document, personne…",
       "sourceLabel": "Provenance",
       "statusLabel": "Statut",
       "moreFilters": "Période et échéance",

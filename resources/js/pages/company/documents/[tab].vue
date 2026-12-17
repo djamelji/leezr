@@ -186,7 +186,7 @@ const { isLoading: pageLoading, isError: pageError, error: pageErrorMsg, retry: 
           prepend-inner-icon="tabler-search"
           clearable
           density="compact"
-          style="max-inline-size: 320px; min-inline-size: 200px;"
+          class="lz-search-field"
           data-test="documents-search-input"
           @click:clear="closeSearch"
           @keydown.enter="searching = true"

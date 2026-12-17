@@ -324,6 +324,7 @@ const remove = async () => {
                   <VBtn
                     v-for="f in FORMATS"
                     :key="f.key"
+                    icon
                     :value="f.key"
                     :aria-label="t(`liveCockpit.profiles.formats.${f.key}`)"
                     :title="t(`liveCockpit.profiles.formats.${f.key}`)"

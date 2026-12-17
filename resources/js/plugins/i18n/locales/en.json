@@ -9056,7 +9056,7 @@
       "payslips": "Import payslips"
     },
     "search": {
-      "placeholder": "Search a document, a person…",
+      "placeholder": "Document, person…",
       "sourceLabel": "Source",
       "statusLabel": "Status",
       "moreFilters": "Period and expiry",

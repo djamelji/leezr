@@ -15,10 +15,18 @@ const props = defineProps({
   max: { type: String, default: null },
   config: { type: Object, default: () => ({}) },
   rules: { type: Array, default: () => [] },
+
+  // R2.2 (MF-DS) : inside a filter line the label is said IN the field (placeholder + accessible name, calendar
+  // icon), never above it — the field keeps the height and the top of its neighbours
+  inlineLabel: { type: Boolean, default: false },
 })
 
 const model = defineModel({ type: String, default: '' })
-const attrs = useAttrs()
+const rawAttrs = useAttrs()
+
+const attrs = computed(() => (props.inlineLabel && rawAttrs.label
+  ? { prependInnerIcon: 'tabler-calendar', ...rawAttrs, label: undefined, placeholder: rawAttrs.placeholder || rawAttrs.label, 'aria-label': rawAttrs['aria-label'] || rawAttrs.label }
+  : rawAttrs))
 const { t, locale } = useI18n()
 const L10N = { fr: French, ar: Arabic }
 const lang = computed(() => String(locale.value || 'fr').slice(0, 2))

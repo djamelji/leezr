@@ -685,7 +685,7 @@ const submitRequest = async () => {
           />
         </VCol>
         <VCol
-          cols="6"
+          cols="12"
           sm="4"
         >
           <AppSelect
@@ -697,7 +697,7 @@ const submitRequest = async () => {
           />
         </VCol>
         <VCol
-          cols="6"
+          cols="12"
           sm="4"
         >
           <AppSelect
