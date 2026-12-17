@@ -84,12 +84,70 @@ final class WorkforceLive
             self::emit($sw->company_id, 'shift_swap.'.$sw->status, 'shift_swap', $sw->id, $sw->lock_version, ['users' => $users], ['type' => $sw->type]);
         });
 
+        \App\Modules\Workforce\Signature\Models\SignatureRequest::saved(fn ($r) => self::signatureChanged($r));
+
         EmploymentContractAmendment::saved(function (EmploymentContractAmendment $a) {
             if ($a->wasRecentlyCreated || $a->wasChanged('status')) {
                 self::emit($a->company_id, 'contract.amendment_'.$a->status, 'contract_amendment', $a->id, $a->lock_version,
                     self::scope($a->employee_id, 'employee', self: in_array($a->status, ['to_sign', 'signed', 'effective'], true)), ['employee_id' => $a->employee_id, 'contract_id' => $a->contract_id]);
             }
         });
+    }
+
+    /**
+     * DOC-SIGN-01 — a signature request that changes state (sent, signed, cancelled, expired…) or whose provider
+     * cancellation state moves : `signature.<status>` / `signature.provider_cancellation`. Audience = the perimeter of the
+     * employee concerned (HR / managers who see that file) + every signer with an account + the initiator : the employee
+     * space, the employee record, the documents registry and the counters of every open session refresh at once.
+     */
+    public static function signatureChanged(\App\Modules\Workforce\Signature\Models\SignatureRequest $r): void
+    {
+        $statusChanged = ($r->wasRecentlyCreated && ! $r->wasChanged()) || $r->wasChanged('status');
+        $before = json_decode((string) ($r->getRawOriginal('metadata') ?? 'null'), true)['provider_cancellation']['state'] ?? null;
+        $providerChanged = ! $statusChanged && $r->wasChanged('metadata') && $before !== ($r->metadata['provider_cancellation']['state'] ?? null);
+        if (! $statusChanged && ! $providerChanged) {
+            return;
+        }
+        try {
+            $company = Company::query()->where('id', $r->company_id)->first();
+            if (! $company) {
+                return;
+            }
+            $employeeId = self::signatureEmployee($r);
+            $users = $employeeId ? self::employeeAudience($company, $employeeId, null, true) : [];
+            foreach (\App\Modules\Workforce\Signature\Models\SignatureSigner::withoutGlobalScopes()->where('signature_request_id', $r->id)->get(['party_type', 'party_id']) as $s) {
+                $uid = match ($s->party_type) {
+                    'user' => $s->party_id,
+                    'employee' => Employee::withoutGlobalScopes()->where('company_id', $r->company_id)->where('id', $s->party_id)->value('user_id'),
+                    default => null,
+                };
+                if ($uid) {
+                    $users[] = (int) $uid;
+                }
+            }
+            if ($r->initiator_id) {
+                $users[] = (int) $r->initiator_id;
+            }
+            $type = $statusChanged ? 'signature.'.$r->status : 'signature.provider_cancellation';
+            self::emit((int) $r->company_id, $type, 'signature_request', (int) $r->id, null, ['users' => array_values(array_unique($users))],
+                ['document_id' => $r->generated_document_id, 'employee_id' => $employeeId, 'status' => $r->status,
+                    'provider_cancellation' => $r->metadata['provider_cancellation']['state'] ?? null]);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private static function signatureEmployee(\App\Modules\Workforce\Signature\Models\SignatureRequest $r): ?int
+    {
+        $id = (int) $r->subject_id;
+
+        return match ($r->subject_type) {
+            'employee' => $id ?: null,
+            'contract' => \App\Core\Workforce\EmploymentContract::withoutGlobalScopes()->where('company_id', $r->company_id)->where('id', $id)->value('employee_id'),
+            'contract_amendment' => EmploymentContractAmendment::withoutGlobalScopes()->where('company_id', $r->company_id)->where('id', $id)->value('employee_id'),
+            'leave_request' => LeaveRequest::withoutGlobalScopes()->where('company_id', $r->company_id)->where('id', $id)->value('employee_id'),
+            default => null,
+        };
     }
 
     /** Domain → the base permission to see one's own team in that domain (the « see all » rule is WorkforceAccess::viewAllWith). */

@@ -32,6 +32,9 @@ class SignatureExpireRequestsCommand extends Command implements Isolatable
         }
 
         $this->info('[signature.expire] '.json_encode(['expired' => $useCase->execute()]));
+        // DOC-SIGN-01 — safety net of the provider propagation of cancellations (lost job, provider down) : due retries
+        [$attempted, $confirmed] = app(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::class)->retryDue();
+        $this->info('[signature.provider_cancellation] '.json_encode(['attempted' => $attempted, 'confirmed' => $confirmed]));
 
         return self::SUCCESS;
     }

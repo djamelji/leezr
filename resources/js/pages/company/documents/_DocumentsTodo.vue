@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 // ADR-778 (UX3) — « À traiter » : le centre d'action documentaire. Chaque ligne est un TRAITEMENT
 // (file filtrée, vue filtrée) ; les états ne sont pas mélangés. Sources : celles des vues elles-mêmes
 // (demandes, conformité, coffre de l'entreprise) + les priorités servies par les modules actifs
@@ -13,14 +14,17 @@ const store = useCompanyDocumentsStore()
 const { can } = useCompanyPermissionContext()
 
 const signatures = ref(0)
-onMounted(async () => {
+const loadSignatures = async () => {
   try {
     const data = await $api('/dashboard/priorities')
 
     signatures.value = (data.priorities || []).find(p => p.key === 'signatures_pending')?.count || 0
   }
   catch { signatures.value = 0 }
-})
+}
+
+onMounted(loadSignatures)
+useLiveRefresh(['signature.'], loadSignatures) // DOC-SIGN-01 — « À traiter » follows a cancelled / signed request
 
 const tab = (name, query = {}) => ({ name: 'company-documents-tab', params: { tab: name }, query })
 const renewals = computed(() => (store.companyDocuments || []).filter(d => d.request_status && !['approved', 'cancelled'].includes(d.request_status)).length)

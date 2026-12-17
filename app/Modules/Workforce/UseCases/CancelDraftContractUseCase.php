@@ -6,7 +6,6 @@ use App\Core\Audit\AuditLogger;
 use App\Core\Documents\GeneratedDocument;
 use App\Core\Models\User;
 use App\Core\Workforce\EmploymentContract;
-use App\Modules\Workforce\Signature\Models\SignatureRequest;
 use App\Modules\Workforce\Signature\UseCases\CancelSignatureRequestUseCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -37,19 +36,14 @@ class CancelDraftContractUseCase
             $contract->is_current = false;
             $contract->save();
 
-            // Signatures still in progress on the documents of this contract : cancelled by the engine.
+            // Signatures still in progress on the documents of this contract : cancelled by the engine's single path —
+            // also when the system abandons the draft (departure, termination : no human actor) and for draft requests
+            // (DOC-SIGN-01 : both used to be skipped, the request stayed signable).
             $documentIds = GeneratedDocument::withoutGlobalScopes()->where('company_id', $contract->company_id)
                 ->where('subject_type', 'contract')->where('subject_id', $contract->id)->pluck('id');
-            $cancelled = 0;
-            if ($documentIds->isNotEmpty() && $actor !== null) {
-                $open = SignatureRequest::withoutGlobalScopes()->where('company_id', $contract->company_id)
-                    ->whereIn('generated_document_id', $documentIds)
-                    ->whereIn('status', [SignatureRequest::STATUS_PENDING, SignatureRequest::STATUS_PARTIALLY_SIGNED])->pluck('id');
-                foreach ($open as $requestId) {
-                    app(CancelSignatureRequestUseCase::class)->execute($contract->company_id, (int) $actor->id, (int) $requestId, 'Contrat abandonné : '.$reason);
-                    $cancelled++;
-                }
-            }
+            $cancelled = app(CancelSignatureRequestUseCase::class)->cancelActiveFor(
+                (int) $contract->company_id, $actor?->id, $documentIds->map(fn ($id) => (int) $id)->all(), 'contract', (int) $contract->id, 'Contrat abandonné : '.$reason,
+            );
 
             app(AuditLogger::class)->logCompany($contract->company_id, 'contract.cancelled', 'contract', (string) $contract->id, [
                 'actorId' => $actor?->id, 'actorType' => $actor ? 'user' : 'system', 'severity' => 'warning',

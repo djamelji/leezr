@@ -9,6 +9,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { $api } from '@/utils/api'
 import { registerTenantScoped } from '@/core/runtime/tenantScoped'
+import { live } from '@/core/live/liveClient'
 
 export const usePersonalSpaceStore = defineStore('personal-space', () => {
   const data = ref(null)
@@ -44,6 +45,19 @@ export const usePersonalSpaceStore = defineStore('personal-space', () => {
   }
 
   registerTenantScoped('personal-space', { reset, reload: () => load(true) })
+
+  // DOC-SIGN-01 — the « to sign » counters (home, « Mes documents » badge) follow a request signed / cancelled elsewhere :
+  // ONE subscription for every consumer of this store, debounced, only once the space was loaded.
+  let liveTimer = null
+
+  const refreshSoon = () => {
+    if (!data.value) return
+    clearTimeout(liveTimer)
+    liveTimer = setTimeout(() => load(true), 400)
+  }
+
+  live.on('signature.', refreshSoon)
+  live.on('live.resync_required', refreshSoon)
 
   return { data, loading, failed, capabilities, counts, hasEmployee, ready, can, load, reset }
 })

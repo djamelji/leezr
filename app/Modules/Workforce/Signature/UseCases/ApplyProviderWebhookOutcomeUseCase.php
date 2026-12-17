@@ -64,6 +64,17 @@ class ApplyProviderWebhookOutcomeUseCase
 
     private function apply(SignatureRequest $request, ?SignatureSigner $signer, WebhookOutcome $outcome): void
     {
+        // DOC-SIGN-01 — a late / out-of-order provider event on an ENDED request (cancelled in Leezr, expired…) changes
+        // nothing, but it is kept in the evidence journal : a signature made at the provider after a cancellation must
+        // be visible to HR, never silently lost nor silently applied.
+        if (! $request->isActive() && in_array($outcome->action, ['signed', 'declined', 'completed', 'failed'], true)) {
+            app(\App\Modules\Workforce\Signature\Services\SignatureEventRecorder::class)->record($request, \App\Modules\Workforce\Signature\Models\SignatureEvent::TYPE_LATE_EVENT_IGNORED, [
+                'signer' => $signer, 'actorType' => \App\Modules\Workforce\Signature\Models\SignatureEvent::ACTOR_PROVIDER,
+                'payload' => ['action' => $outcome->action, 'request_status' => $request->status],
+            ]);
+
+            return;
+        }
         $this->rememberSealedDocument($request, $outcome);
 
         match ($outcome->action) {

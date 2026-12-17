@@ -4,6 +4,7 @@ namespace App\Modules\Workforce\Signature\Providers\Adapters;
 
 use App\Core\Documents\Services\DocumentIntegrityService;
 use App\Modules\Workforce\Signature\Models\SignatureRequest;
+use App\Modules\Workforce\Signature\Providers\Contracts\CancelsEnvelopeRemotely;
 use App\Modules\Workforce\Signature\Providers\Contracts\SealsDocumentRemotely;
 use App\Modules\Workforce\Signature\Providers\Contracts\SignatureProviderAdapter;
 use App\Modules\Workforce\Signature\Providers\Results\WebhookOutcome;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Http;
  * configuré et des preuves démontrables. Sans credentials, le contrat est exercé en mode SANDBOX
  * (clairement marqué `sandbox` dans les métadonnées) et NON vérifié contre un environnement réel.
  */
-class ExternalSignatureAdapter implements SealsDocumentRemotely, SignatureProviderAdapter
+class ExternalSignatureAdapter implements CancelsEnvelopeRemotely, SealsDocumentRemotely, SignatureProviderAdapter
 {
     public const KEY = 'external';
 
@@ -212,6 +213,29 @@ class ExternalSignatureAdapter implements SealsDocumentRemotely, SignatureProvid
         }
 
         return empty($request->metadata['final_document_url']);
+    }
+
+    /** DOC-SIGN-01 — a real envelope exists only with credentials and a reference issued by the provider (never in sandbox). */
+    public function hasRemoteEnvelope(SignatureRequest $request): bool
+    {
+        return (string) $this->config('api_base', '') !== '' && $this->config('api_key')
+            && ! empty($request->provider_reference) && ! str_starts_with((string) $request->provider_reference, 'ext-sandbox-');
+    }
+
+    /** DOC-SIGN-01 — cancels the envelope at the provider ; throws unless the provider confirmed (2xx). */
+    public function cancelEnvelope(SignatureRequest $request, ?string $reason): void
+    {
+        if (! $this->hasRemoteEnvelope($request)) {
+            return;
+        }
+        $resp = Http::withToken((string) $this->config('api_key'))->timeout(20)
+            ->post(rtrim((string) $this->config('api_base'), '/').'/envelopes/'.rawurlencode((string) $request->provider_reference).'/cancel', [
+                'external_id' => (string) $request->id, 'reason' => $reason,
+            ]);
+        // only a 2xx is a confirmation : a 409 may mean « already COMPLETED » at the provider (signed meanwhile) — never assumed
+        if ($resp->failed()) {
+            throw new \RuntimeException('External signature provider did not confirm the cancellation (HTTP '.$resp->status().').');
+        }
     }
 
     /** Same scheme + host (+ port) as the configured API base. */

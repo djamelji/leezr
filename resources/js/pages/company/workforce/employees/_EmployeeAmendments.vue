@@ -2,6 +2,7 @@
 // ADR-867 (Workforce 6.0 phase 1) — amendments of the principal contract + situation at a date.
 // Real API (no simulation): GET /workforce/employees/{id}/amendments, POST …/contracts/{cid}/amendments,
 // POST …/amendments/{aid}/submit|sign|cancel with expected_version (409 = changed by someone else meanwhile).
+import { live } from '@/core/live/liveClient'
 import AppDrawer from '@/components/app/AppDrawer.vue'
 import AppStatusChip from '@/components/app/AppStatusChip.vue'
 import { useCan } from '@/composables/useCan'
@@ -243,6 +244,7 @@ async function act(a, action, body = {}) {
     toast(t(`amendments.done.${action}`), 'success')
     await load()
     emit('updated')
+    live.resync() // DOC-SIGN-01 — the acting session gets its own events now (documents, signatures, counters), not at the next poll
   }
   catch (e) {
     const status = e?.statusCode || e?.response?.status

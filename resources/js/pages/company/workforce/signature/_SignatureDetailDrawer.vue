@@ -1,4 +1,6 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
+import { live } from '@/core/live/liveClient'
 // W-SIGNATURE-1 (ADR-651) — détail d'une demande : signataires, chronologie de preuves, actions.
 import { useSignatureStore } from '@/modules/company/workforce/signature.store'
 import { useAppToast } from '@/composables/useAppToast'
@@ -55,8 +57,25 @@ const doCancel = async () => {
     await store.cancel(props.requestId, null)
     toast(t('signature.toasts.cancelled'), 'success')
     emit('changed'); await load()
+    live.resync() // DOC-SIGN-01 — every section of this session follows at once
   } catch (e) { toast(e.response?._data?.message || t('common.error'), 'error') } finally { acting.value = false }
 }
+
+// DOC-SIGN-01 — honest provider state of a cancellation (never « done » before the provider confirmed it) + recovery
+const providerNotice = computed(() => (['pending', 'failed', 'confirmed'].includes(req.value?.provider_cancellation) ? req.value.provider_cancellation : null))
+
+const retryProvider = async () => {
+  acting.value = true
+  try {
+    req.value = await store.retryProviderCancellation(props.requestId)
+
+    toast(t(`signature.providerCancellation.${req.value.provider_cancellation}`), req.value.provider_cancellation === 'confirmed' ? 'success' : 'warning')
+    emit('changed')
+  } catch (e) { toast(e.response?._data?.message || t('common.error'), 'error') } finally { acting.value = false }
+}
+
+useLiveRefresh(['signature.'], () => { if (props.isDrawerOpen && props.requestId) load() }, { filter: e => !e?.resource || String(e.resource.id) === String(props.requestId) })
+
 const downloading = ref(false)
 const viewerOpen = ref(false)
 const downloadPath = computed(() => `/workforce/signature/${props.requestId}/download`)
@@ -165,6 +184,22 @@ const doRemind = async () => {
           {{ t(`signature.status.${req.status}`) }}
         </VChip>
       </div>
+
+      <VAlert
+        v-if="providerNotice"
+        :type="providerNotice === 'confirmed' ? 'success' : providerNotice === 'failed' ? 'error' : 'warning'"
+        variant="tonal"
+        density="compact"
+        class="mb-2"
+        data-test="signature-provider-cancellation"
+      >
+        {{ t(`signature.providerCancellation.${providerNotice}`) }}
+        <template v-if="providerNotice !== 'confirmed' && can('workforce_signature.manage')" #append>
+          <VBtn size="small" variant="text" :loading="acting" data-test="signature-provider-cancellation-retry" @click="retryProvider">
+            {{ t('signature.providerCancellation.retry') }}
+          </VBtn>
+        </template>
+      </VAlert>
 
       <VList density="compact" class="mb-2">
         <VListItem :title="req.provider" :subtitle="t('signature.columns.provider')" />

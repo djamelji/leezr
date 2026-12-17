@@ -35,7 +35,7 @@ async function loadDocs() {
 }
 onMounted(loadDocs)
 // ADR-885 — an amendment document generated or sent for signature on this file appears without reloading the page
-useLiveRefresh(['contract.'], loadDocs)
+useLiveRefresh(['contract.', 'signature.'], loadDocs) // DOC-SIGN-01 : signature state of each document
 
 const download = async (doc, signed = false) => {
   busy.value = `${doc.id}-${signed}`

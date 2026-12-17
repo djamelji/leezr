@@ -283,4 +283,148 @@ class DocSign01CancellationPropagationTest extends TestCase
         $event = SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $requestId)->where('type', SignatureEvent::TYPE_CANCELLED)->firstOrFail();
         $this->assertSame(SignatureEvent::ACTOR_SYSTEM, $event->actor_type);
     }
+
+    // ── 5. notifications / reminders : nothing more is sent for a cancelled request ─────────────
+
+    public function test_reminders_stop_once_the_source_is_cancelled(): void
+    {
+        $a = $this->amendmentToSign();
+        $requestId = (int) $a['signature_request_id'];
+        $this->as($this->owner)->postJson("/api/workforce/signature/{$requestId}/remind")->assertOk();
+        $this->cancelAmendment($a);
+        Notification::fake(); // count only what happens after the cancellation
+
+        $this->as($this->owner)->postJson("/api/workforce/signature/{$requestId}/remind")->assertStatus(422);
+        Notification::assertNothingSent();
+        $this->assertSame(0, \Illuminate\Support\Facades\Artisan::call('workforce:signature-expire'));
+        Notification::assertNothingSent();
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, SignatureRequest::withoutGlobalScopes()->findOrFail($requestId)->status, 'the scheduler never revives nor re-expires it');
+    }
+
+    // ── 6. real time : two sessions (HR + employee) learn it through the live feed ─────────────
+
+    public function test_two_open_sessions_receive_the_cancellation_and_an_outsider_does_not(): void
+    {
+        $a = $this->amendmentToSign();
+        $requestId = (int) $a['signature_request_id'];
+        $outsider = User::factory()->create();
+        $role = CompanyRole::create(['company_id' => $this->company->id, 'key' => 'outsider-'.uniqid(), 'name' => 'outsider', 'is_administrative' => false]);
+        $this->company->memberships()->create(['user_id' => $outsider->id, 'role' => 'user', 'company_role_id' => $role->id]);
+        $since = \App\Core\Live\LiveEvents::head($this->company->id);
+
+        $this->cancelAmendment($a);
+
+        $types = fn (User $u) => collect($this->as($u)->getJson('/api/live/events?since='.$since)->assertOk()->json('events'))
+            ->filter(fn ($e) => ($e['resource_id'] ?? null) === (string) $requestId || ($e['resource']['id'] ?? null) === (string) $requestId)->pluck('type')->all();
+        $this->assertContains('signature.cancelled', $types($this->owner), 'HR session (employee record, documents registry, counters) refreshes');
+        $this->assertContains('signature.cancelled', $types($this->person), 'employee session (« Mes signatures », home counter) refreshes');
+        $this->assertNotContains('signature.cancelled', $types($outsider), 'tenant guardian : a member outside the perimeter learns nothing');
+    }
+
+    // ── 7. provider : propagated, honest when it fails, recoverable ─────────────────────────────
+
+    private function externalProvider(): void
+    {
+        config(['signature.external.api_base' => 'https://provider.test/v1', 'signature.external.api_key' => 'test-key-only', 'signature.external.webhook_secret' => 'whsec_docsign01']);
+    }
+
+    private function externalRequestOnAmendment(): array
+    {
+        $a = $this->amendmentToSign();
+        // the e-signature module's own request (internal engine) is replaced by one at the external provider, on the same document
+        $this->as($this->owner)->postJson('/api/workforce/signature/'.$a['signature_request_id'].'/cancel', ['reason' => 'changement de prestataire'])->assertOk();
+        $id = $this->as($this->owner)->postJson('/api/workforce/signature', [
+            'generated_document_id' => $a['document_id'], 'provider' => 'external',
+            'signers' => [['role' => 'employee', 'name' => 'Emp LINK', 'email' => 'link@docsign01.test', 'order' => 1, 'party_type' => 'employee', 'party_id' => $this->linked->id]],
+        ])->assertCreated()->json('id');
+        $req = SignatureRequest::withoutGlobalScopes()->findOrFail($id);
+        $this->assertSame(['external', 'env-42'], [$req->provider, $req->provider_reference]);
+
+        return [$a, $req];
+    }
+
+    public function test_the_cancellation_is_propagated_to_the_provider_and_confirmed(): void
+    {
+        $this->externalProvider();
+        \Illuminate\Support\Facades\Http::fake([
+            'provider.test/v1/envelopes/env-42/cancel' => \Illuminate\Support\Facades\Http::response(['status' => 'cancelled'], 200),
+            'provider.test/v1/envelopes' => \Illuminate\Support\Facades\Http::response(['id' => 'env-42'], 201),
+        ]);
+        [$a, $req] = $this->externalRequestOnAmendment();
+
+        $this->cancelAmendment($a);
+
+        \Illuminate\Support\Facades\Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/envelopes/env-42/cancel'));
+        $req->refresh();
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, $req->status);
+        $this->assertSame('confirmed', $req->metadata['provider_cancellation']['state']);
+        $this->assertSame(1, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_PROVIDER_CANCEL_CONFIRMED)->count());
+        $this->as($this->owner)->getJson("/api/workforce/signature/{$req->id}")->assertOk()->assertJsonPath('provider_cancellation', 'confirmed');
+    }
+
+    public function test_a_provider_failure_is_never_shown_as_done_and_is_recoverable(): void
+    {
+        $this->externalProvider();
+        $providerUp = false;
+        \Illuminate\Support\Facades\Http::fake([
+            'provider.test/v1/envelopes/env-42/cancel' => function () use (&$providerUp) {
+                return $providerUp ? \Illuminate\Support\Facades\Http::response(['status' => 'cancelled'], 200) : \Illuminate\Support\Facades\Http::response(['error' => 'down'], 503);
+            },
+            'provider.test/v1/envelopes' => \Illuminate\Support\Facades\Http::response(['id' => 'env-42'], 201),
+        ]);
+        [$a, $req] = $this->externalRequestOnAmendment();
+
+        $this->cancelAmendment($a);
+
+        // locally cancelled at once (links revoked), provider state honestly « pending » with the error
+        $req->refresh();
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, $req->status);
+        $this->assertSame(['pending', 1], [$req->metadata['provider_cancellation']['state'], $req->metadata['provider_cancellation']['attempts']]);
+        $this->assertStringContainsString('503', $req->metadata['provider_cancellation']['last_error']);
+        $this->as($this->owner)->getJson("/api/workforce/signature/{$req->id}")->assertOk()->assertJsonPath('provider_cancellation', 'pending');
+
+        // the scheduler retries only when due, then gives up honestly after MAX_ATTEMPTS
+        $svc = app(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::class);
+        $this->assertSame([0, 0], $svc->retryDue(), 'not before the next attempt is due');
+        for ($i = 0; $i < 5; $i++) {
+            $this->travel(13)->hours();
+            $svc->retryDue();
+        }
+        $req->refresh();
+        $this->assertSame('failed', $req->metadata['provider_cancellation']['state']);
+        $this->assertSame(\App\Modules\Workforce\Signature\Services\SignatureProviderCancellation::MAX_ATTEMPTS, $req->metadata['provider_cancellation']['attempts']);
+        $this->assertSame(1, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_PROVIDER_CANCEL_FAILED)->count());
+        $this->assertTrue(CompanyAuditLog::withoutGlobalScopes()->where('company_id', $this->company->id)->where('action', 'signature.provider_cancel_failed')->where('target_id', (string) $req->id)->exists());
+        $this->assertSame(0, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_PROVIDER_CANCEL_CONFIRMED)->count());
+        $this->as($this->owner)->getJson("/api/workforce/signature/{$req->id}")->assertOk()->assertJsonPath('provider_cancellation', 'failed');
+
+        // recovery by HR once the provider is back
+        $providerUp = true;
+        $this->as($this->owner)->postJson("/api/workforce/signature/{$req->id}/provider-cancellation/retry")->assertOk()->assertJsonPath('provider_cancellation', 'confirmed');
+        $this->as($this->owner)->postJson("/api/workforce/signature/{$req->id}/provider-cancellation/retry")->assertStatus(422);
+        $this->as($this->person)->postJson("/api/workforce/signature/{$req->id}/provider-cancellation/retry")->assertForbidden();
+    }
+
+    public function test_a_late_provider_signature_after_the_cancellation_is_journalled_never_applied(): void
+    {
+        $this->externalProvider();
+        \Illuminate\Support\Facades\Http::fake([
+            'provider.test/v1/envelopes/env-42/cancel' => \Illuminate\Support\Facades\Http::response(['status' => 'cancelled'], 200),
+            'provider.test/v1/envelopes' => \Illuminate\Support\Facades\Http::response(['id' => 'env-42'], 201),
+        ]);
+        [$a, $req] = $this->externalRequestOnAmendment();
+        $this->cancelAmendment($a);
+        $signer = $req->signers()->first();
+
+        $raw = json_encode(['id' => 'late-1', 'type' => 'signer.signed', 'envelope_id' => 'env-42', 'signer_reference' => $signer->evidence_reference]);
+        $ts = (string) now()->getTimestamp();
+        $this->call('POST', '/api/webhooks/signatures/external', [], [], [], [
+            'HTTP_X-Signature-Timestamp' => $ts, 'HTTP_X-Signature' => hash_hmac('sha256', $ts.'.'.$raw, 'whsec_docsign01'), 'CONTENT_TYPE' => 'application/json',
+        ], $raw)->assertOk();
+
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, $req->fresh()->status);
+        $this->assertNotSame(SignatureSigner::STATUS_SIGNED, $signer->fresh()->status);
+        $this->assertSame(1, SignatureEvent::withoutGlobalScopes()->where('signature_request_id', $req->id)->where('type', SignatureEvent::TYPE_LATE_EVENT_IGNORED)->count());
+        $this->assertSame('cancelled', EmploymentContractAmendment::withoutGlobalScopes()->findOrFail($a['id'])->status);
+    }
 }

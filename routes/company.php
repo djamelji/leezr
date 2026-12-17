@@ -1433,6 +1433,8 @@ Route::prefix('workforce/signature')->middleware('company.access:use-module,work
     Route::get('{id}/download', [$s, 'downloadSigned'])->whereNumber('id')->middleware([$perm('workforce_signature.view'), \App\Modules\Workforce\Documents\Security\EnsureCanOpenGeneratedDocument::class.':signature'])->middleware('module.history:workforce_signature'); // ADR-771
     Route::get('{id}/verify', [$s, 'verify'])->whereNumber('id')->middleware($perm('workforce_signature.view'))->middleware('module.history:workforce_signature');
     Route::post('{id}/cancel', [$s, 'cancel'])->whereNumber('id')->middleware($perm('workforce_signature.manage'));
+    // DOC-SIGN-01 — one more attempt to propagate a cancellation the provider has not confirmed (pending / failed)
+    Route::post('{id}/provider-cancellation/retry', [\App\Modules\Workforce\Signature\Http\SignatureProviderCancellationController::class, 'retry'])->whereNumber('id')->middleware([$perm('workforce_signature.manage'), 'throttle:20,1']);
     Route::post('{id}/remind', [$s, 'remind'])->whereNumber('id')->middleware($perm('workforce_signature.manage'));
     // W-SIGNATURE-9 (§3) — réinitialisation de la clé d'un signataire (révoque + ré-invite). L'émetteur ne signe jamais.
     Route::post('{id}/signers/{signerId}/reset-key', [$s, 'resetSignerKey'])->whereNumber('id')->whereNumber('signerId')->middleware($perm('workforce_signature.manage'));

@@ -45,7 +45,11 @@ class SignatureEvent extends Model
     public const TYPE_VERIFICATION_FAILED = 'verification_failed';
     public const TYPE_CERTIFICATE_ISSUED = 'certificate_issued';   // W-SIGNATURE-7 : AC interne DEV
     public const TYPE_CERTIFICATE_REVOKED = 'certificate_revoked';
-    public const TYPE_PADES_EMBEDDED = 'pades_embedded';           // signature PAdES externe injectée
+    public const TYPE_PADES_EMBEDDED = 'pades_embedded';
+    // DOC-SIGN-01 — propagation of a cancellation to the provider ; provider event received after the request ended
+    public const TYPE_PROVIDER_CANCEL_CONFIRMED = 'provider_cancel_confirmed';
+    public const TYPE_PROVIDER_CANCEL_FAILED = 'provider_cancel_failed';
+    public const TYPE_LATE_EVENT_IGNORED = 'late_event_ignored';           // signature PAdES externe injectée
 
     public const ACTOR_USER = 'user';
     public const ACTOR_SIGNER = 'signer';

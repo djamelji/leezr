@@ -29,7 +29,7 @@ const load = async () => {
   finally { loading.value = false }
 }
 onMounted(load)
-useLiveRefresh(['contract.'], load) // ADR-885 — a signature request launched from the amendment timeline shows up at once
+useLiveRefresh(['contract.', 'signature.'], load) // ADR-885 — a signature request launched from the amendment timeline shows up at once
 
 const signedAt = r => {
   const ev = r // present() n'expose pas signed_at directement ; on s'appuie sur completed_at

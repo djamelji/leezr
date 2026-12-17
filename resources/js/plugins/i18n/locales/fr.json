@@ -2008,7 +2008,10 @@
       "verification_failed": "Vérification échouée",
       "certificate_issued": "Certificat émis",
       "certificate_revoked": "Certificat révoqué",
-      "pades_embedded": "Signature PAdES intégrée"
+      "pades_embedded": "Signature PAdES intégrée",
+      "provider_cancel_confirmed": "Annulation confirmée par le prestataire",
+      "provider_cancel_failed": "Annulation non confirmée par le prestataire",
+      "late_event_ignored": "Événement prestataire tardif (ignoré)"
     },
     "toasts": {
       "created": "Demande de signature envoyée",
@@ -2085,6 +2088,12 @@
       "reconcile": "À réconcilier",
       "expiredPreps": "Préparations expirées",
       "certs": "Certs (émis/révoqués)"
+    },
+    "providerCancellation": {
+      "pending": "Demande annulée dans Leezr — annulation chez le prestataire en attente de confirmation.",
+      "failed": "Demande annulée dans Leezr — le prestataire n'a pas confirmé l'annulation. Relancez ou vérifiez chez le prestataire.",
+      "confirmed": "Annulation confirmée par le prestataire.",
+      "retry": "Relancer"
     }
   },
   "signaturePublic": {

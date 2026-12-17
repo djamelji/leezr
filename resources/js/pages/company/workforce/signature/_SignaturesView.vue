@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 // W-SIGNATURE-1 (ADR-651) — RH → Signatures : tableau de bord, liste, détail, assistant de demande.
 // ADR-802 — vue embarquée par l'espace Documents (`/company/documents/signatures`) ; l'ancienne route redirige.
 
@@ -59,6 +60,7 @@ const load = async () => {
 }
 
 watch(currentTab, load)
+useLiveRefresh(['signature.'], load) // DOC-SIGN-01
 watchDebounced(search, load, { debounce: 350 })
 onMounted(load)
 

@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 // ADR-769 (M7 LOT 3) — « Mes signatures ». Liste les demandes où la personne connectée est
 // signataire (propriété de la ligne signataire, aucune permission de gestion). Actions réellement
 // supportées par le moteur : ouvrir la cérémonie de signature EXISTANTE (/sign/…), télécharger le
@@ -35,6 +36,7 @@ const load = async () => {
 }
 
 onMounted(load)
+useLiveRefresh(['signature.'], load) // DOC-SIGN-01 — a request cancelled / signed elsewhere leaves « to sign » at once
 
 const filters = computed(() => {
   const present = [...new Set(rows.value.map(r => r.state))]

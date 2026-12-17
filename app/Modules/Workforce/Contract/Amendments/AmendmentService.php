@@ -229,23 +229,73 @@ final class AmendmentService
         });
     }
 
+    /**
+     * DOC-SIGN-01 — cancelling an amendment cancels, in the SAME transaction and through the signature engine's single
+     * path, every signature still in progress on it (its request and any other request on its documents) : the employee
+     * can no longer sign a cancelled amendment. A signature already COMPLETED (signed amendment cancelled before its
+     * date) is evidence and stays as it is. Lock order = the signature completion's (request → contract → amendment).
+     */
     public function cancel(Amendment $amendment, int $expectedVersion, ?User $actor, string $reason): Amendment
     {
-        return $this->transition($amendment, $expectedVersion, function (Amendment $a) use ($reason) {
-            $this->assertStatus($a, [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN, Amendment::STATUS_SIGNED]);
-            if ($a->status === Amendment::STATUS_SIGNED && CarbonImmutable::parse($a->effective_date)->lte(CarbonImmutable::today())) {
-                throw new AmendmentException(__('amendments.cannot_cancel_effective'), 'status');
-            }
-            $a->forceFill(['status' => Amendment::STATUS_CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
-        }, 'cancelled', $actor);
+        return DB::transaction(function () use ($amendment, $expectedVersion, $actor, $reason) {
+            $this->lockActiveSignatures($amendment);
+            $result = $this->transition($amendment, $expectedVersion, function (Amendment $a) use ($reason) {
+                $this->assertStatus($a, [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN, Amendment::STATUS_SIGNED]);
+                if ($a->status === Amendment::STATUS_SIGNED && CarbonImmutable::parse($a->effective_date)->lte(CarbonImmutable::today())) {
+                    throw new AmendmentException(__('amendments.cannot_cancel_effective'), 'status');
+                }
+                $a->forceFill(['status' => Amendment::STATUS_CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason]);
+            }, 'cancelled', $actor);
+            $this->cancelSignaturesOf($result, $actor, 'Avenant annulé : '.$reason);
+
+            return $result;
+        });
     }
 
-    /** Contract ended / cancelled: open amendments not yet signed are cancelled with a reason. */
-    public function cancelOpenForContract(EmploymentContract $contract, string $reason): int
+    /**
+     * Contract ended / cancelled / replaced: open amendments not yet signed are cancelled with a reason — one by one (model
+     * events : live refresh + audit), each with the signatures still in progress on it (DOC-SIGN-01).
+     */
+    public function cancelOpenForContract(EmploymentContract $contract, string $reason, ?User $actor = null): int
     {
-        return Amendment::withoutGlobalScopes()->where('contract_id', $contract->id)
-            ->whereIn('status', [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN])
-            ->update(['status' => Amendment::STATUS_CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason, 'lock_version' => DB::raw('lock_version + 1')]);
+        return DB::transaction(function () use ($contract, $reason, $actor) {
+            $open = Amendment::withoutGlobalScopes()->where('contract_id', $contract->id)
+                ->whereIn('status', [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN])->orderBy('id')->get();
+            foreach ($open as $a) {
+                $this->lockActiveSignatures($a);
+            }
+            $count = 0;
+            foreach ($open as $a) {
+                $locked = $this->lockAmendment($a);
+                if (! in_array($locked->status, [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN], true)) {
+                    continue;
+                }
+                $locked->forceFill(['status' => Amendment::STATUS_CANCELLED, 'cancelled_at' => now(), 'cancel_reason' => $reason, 'lock_version' => $locked->lock_version + 1])->save();
+                $this->audit($locked, 'cancelled', $actor);
+                $this->cancelSignaturesOf($locked, $actor, $reason);
+                $count++;
+            }
+
+            return $count;
+        });
+    }
+
+    /** Active signature requests of the amendment (its subject or its document), locked first. */
+    private function lockActiveSignatures(Amendment $a): void
+    {
+        SignatureRequest::withoutGlobalScopes()->where('company_id', $a->company_id)
+            ->where(fn ($q) => $q->where(fn ($s) => $s->where('subject_type', 'contract_amendment')->where('subject_id', $a->id))
+                ->when($a->document_id, fn ($d) => $d->orWhere('generated_document_id', $a->document_id)))
+            ->whereNotIn('status', SignatureRequest::TERMINAL_STATUSES)->orderBy('id')->lockForUpdate()->get(['id']);
+    }
+
+    private function cancelSignaturesOf(Amendment $a, ?User $actor, string $reason): int
+    {
+        $documentIds = \App\Core\Documents\GeneratedDocument::withoutGlobalScopes()->where('company_id', $a->company_id)
+            ->where('subject_type', 'contract_amendment')->where('subject_id', $a->id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return app(\App\Modules\Workforce\Signature\UseCases\CancelSignatureRequestUseCase::class)
+            ->cancelActiveFor((int) $a->company_id, $actor?->id, $documentIds, 'contract_amendment', (int) $a->id, $reason);
     }
 
     // ── internals ───────────────────────────────────────────────────────

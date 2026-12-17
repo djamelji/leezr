@@ -2008,7 +2008,10 @@
       "verification_failed": "Verification failed",
       "certificate_issued": "Certificate issued",
       "certificate_revoked": "Certificate revoked",
-      "pades_embedded": "PAdES signature embedded"
+      "pades_embedded": "PAdES signature embedded",
+      "provider_cancel_confirmed": "Cancellation confirmed by the provider",
+      "provider_cancel_failed": "Cancellation not confirmed by the provider",
+      "late_event_ignored": "Late provider event (ignored)"
     },
     "toasts": {
       "created": "Signature request sent",
@@ -2085,6 +2088,12 @@
       "reconcile": "To reconcile",
       "expiredPreps": "Expired preps",
       "certs": "Certs (issued/revoked)"
+    },
+    "providerCancellation": {
+      "pending": "Cancelled in Leezr — cancellation at the provider awaiting confirmation.",
+      "failed": "Cancelled in Leezr — the provider did not confirm the cancellation. Retry or check at the provider.",
+      "confirmed": "Cancellation confirmed by the provider.",
+      "retry": "Retry"
     }
   },
   "signaturePublic": {

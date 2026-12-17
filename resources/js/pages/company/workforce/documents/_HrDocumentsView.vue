@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 import { useAppToast } from '@/composables/useAppToast'
 import { useWorkforceDocumentsStore } from '@/modules/company/workforce/workforce-documents.store'
 import { useCan } from '@/composables/useCan'
@@ -204,6 +205,9 @@ onMounted(() => {
   fetchStats()
   employeesStore.fetchEmployees({ perPage: 200 }).catch(() => {})
 })
+
+// DOC-SIGN-01 — the « generated » registry shows the real signature state : refreshed when a request changes elsewhere
+useLiveRefresh(['signature.', 'contract.amendment'], () => { if (props.embedded) { fetchData(); fetchStats() } })
 
 const stats = computed(() => store.statistics)
 

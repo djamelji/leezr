@@ -49,6 +49,9 @@ export const useSignatureStore = defineStore('workforceSignature', {
     async cancel(id, reason) {
       return await $api(`/workforce/signature/${id}/cancel`, { method: 'POST', body: { reason } })
     },
+    async retryProviderCancellation(id) {
+      return await $api(`/workforce/signature/${id}/provider-cancellation/retry`, { method: 'POST' })
+    },
     async remind(id) {
       return await $api(`/workforce/signature/${id}/remind`, { method: 'POST' })
     },

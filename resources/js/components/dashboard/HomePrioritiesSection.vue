@@ -1,4 +1,5 @@
 <script setup>
+import { useLiveRefresh } from '@/core/live/useLiveRefresh'
 // ADR-776 (Company Experience 2.0 / UX1) — « À traiter » : what needs the viewer's intervention,
 // contributed by the ACTIVE modules and filtered by the viewer's real rights (server-side,
 // GET /dashboard/priorities). Each row opens the treatment itself. Local states only : a failure
@@ -34,6 +35,7 @@ const load = async () => {
 }
 
 onMounted(load)
+useLiveRefresh(['signature.'], load) // DOC-SIGN-01 — pending-signature counter
 defineExpose({ load })
 
 // ADR-913 (visual restore) — the decisions are shown in THIS card, in its original row style (one row per kind, its
