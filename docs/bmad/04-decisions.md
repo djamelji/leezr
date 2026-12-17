@@ -38884,7 +38884,7 @@ except one line of a CC2 test): SQLite 6543, MySQL 6543, JS 122, build, upgrade 
 marked clone. Remote CI Tests 49197773395 on 728aea90 fully green (MariaDB, SQLite, JS); Build & Deploy 49197773423 green, DEV
 serves 728aea90. Closed by ChatGPT 2026-12-14.
 
-### ADR-985 — BILL-SEAT-01: per-seat module billing on Billing V1 (2026-12-17)
+### ADR-989 — BILL-SEAT-01: per-seat module billing on Billing V1 (2026-12-17)
 
 **Context.** The per-seat price (`pricing_model = per_seat`) was computed as 0 and never billed: `computeAmount` read every non-flat model as free. Decisions Q1–Q13 (`docs/bmad/product-completion/BILL-SEAT-01/DECISIONS.md`) and the 2026-12-17 rulings (D1, I1–I4, C1, C2) fix the target behaviour. ADR-964.1 still applies: Billing V1 only, no V2, no BillableEvent.
 
