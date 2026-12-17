@@ -397,3 +397,38 @@ Tests : `tests/Feature/BillSeat01Round2Test.php`. Les tests r1–r5 ont été co
 - f — rf : changement de plan vers `pro`, plan dont les paramètres sont semés, à la fois pour l'aperçu et pour l'écriture. Le contrat par place prend l'offre nouvelle, la ligne historique garde son montant.
 
 Chaque mutation a été appliquée à la main puis annulée : le test correspondant échoue.
+
+### 8.2 Recette MySQL (2026-12-17, SHA `dfe5cda6`)
+
+Environnement : clone de référence marqué `leezr_recipe_bs1`, construit à vide par `scripts/recipe/reference-env.sh` (migrations, seed local, `RecipeReferenceSeeder`, `system:sync`), horloge de recette au 2027-01-20, mot de passe des comptes lu dans un fichier de fixture. Application servie sur ce clone, build `pnpm build` du même SHA. Clone supprimé en fin de recette (`scripts/recipe/drop-clone.sh`). Aucun accès au DEV ni à la PROD.
+
+**Spec navigateur** `tests/e2e/bill-seat-01-recipe.spec.js` : 4 tests sur 4 réussis à chaque exécution.
+- Deux exécutions consécutives sur le même clone (35 s chacune).
+- Une troisième, après mise en forme ESLint, sur un clone reconstruit à vide (39 s). Empreintes identiques au premier : schéma `57a28954…`, données `6e8c427e…`.
+
+La spec peut être rejouée : elle remet à zéro l'add-on `workforce` de la société et les fiches qu'elle a créées. Elle ne peut pas l'être après la sonde ci-dessous sur le même clone : la sonde fait passer l'abonnement en février.
+
+La sonde et l'audit ont été exécutés sur le premier clone, après les deux premières exécutions de la spec.
+
+1. Inscription, offre Pro, métier Logistique : l'option « RH & Effectifs » affiche ses conditions. Le récapitulatif affiche la ligne `register-summary-seat-terms-workforce` : « sans supplément jusqu'à 15 salariés, puis 2,00 € par salarié et par mois ». Aucune ligne facturée pour ce module. L'aperçu public ne démarre gratuitement aucun module par salarié (`workforce`, `workforce_payroll`, `logistics_fleet`). Fleet n'est pas proposé. L'empreinte du devis change avec les conditions.
+2. Société semée « Transports Fictifs 59 » (Pro, abonnement mensuel actif) : l'activation de `workforce` avec le devis accepté crée la ligne add-on `per_seat` (inclus 15, PU 200, montant 0). Aucune facture n'est créée.
+3. 17 fiches créées par l'API produit, comptées 17 par la métrique. Ensuite, `php artisan billing:seat-recount --company=…` sur le clone produit une seule facture : 2 places × 73 cts (prorata de 11 jours sur 30), preuve `{counted 17, included 15, previously_billed 0, added_seats 2}`. La marque passe à 17 et le montant à 400. Une seconde exécution facture 0 et ne crée aucune facture. La facture est visible du propriétaire (`billing.manage`), en liste comme en détail.
+4. Membre simple (`recipient59`, sans permission) : liste et détail des factures refusés (403). `/api/modules` ne renvoie ni abonnement add-on ni montant contracté. `/company/billing` est refusé. Aucun « € » sur l'accueil.
+
+**Sonde de concurrence MySQL** (script de travail hors dépôt, même société, processus lancés au même instant) :
+
+| Phase | Horloge | Course | Résultat |
+|---|---|---|---|
+| A, milieu de période | 2027-01-20 | 4 × `billing:seat-recount` + 2 × `billing:renew --ids` | Un seul recomptage facture : une annexe de 3 places (17 → 20) au prorata. Les 3 autres recomptages ne facturent rien. Le renouvellement n'est pas dû. Marque 20, montant 1000. |
+| B, fin de période | 2027-02-01 00:05 | 3 × recount + 2 × renew | Aucun recomptage ne facture : le dernier jour appartient au renouvellement. Une seule facture de renouvellement (`renewal:4:2027-02-01:2027-03-01`) : forfait + 7 places × 200 (22 − 15), réglée une seule fois par le portefeuille (un seul débit de 5160). Marque 22 sur la nouvelle période, période prolongée. |
+| C, nouvelle période | 2027-02-10 | 3 × recount + 2 × renew, puis une seconde course | Une seule annexe d'une place (22 → 23) à 135 cts (prorata de 19 jours sur 28). La seconde course ne crée aucune facture. Marque 23, montant 1600. |
+
+Aucune double facturation et aucune place perdue. Janvier : 2 + 3 places facturées par annexe, soit 20 − 15. Février : 7 au renouvellement et 1 par annexe, soit 23 − 15. Aucune alerte `billing_seat`.
+
+**Audit** `billing:seat-audit` (texte, `--json`, `--company`) : sortie complète, code 0. `CHECKSUM TABLE … EXTENDED` donne des sommes identiques avant et après sur les 302 tables, et les fichiers de log sont inchangés : l'audit n'écrit rien. Constats observés : `per_seat_price_zero`, `per_seat_price_priced`, `historical_per_seat_without_contract` (2), `paid_module_without_addon_subscription`, `no_current_subscription`, notamment.
+
+**Constats de recette (code produit non modifié)** :
+- Libellé de l'étape des options à l'inscription : « Sans supplément aujourd'hui — tarif annoncé, pas encore appliqué : gratuit jusqu'à 15 salariés… » (`register.addonNoChargeTodayAnnounced`). Il contredit D1 (le contrat par salarié est enregistré à l'activation) et le récapitulatif (« conditions acceptées »). À reprendre avec P13.
+- Phase B : les deux processus `billing:renew` concurrents affichent tous deux « Renewed (wallet) ». Le second retrouve la facture existante par sa clé de renouvellement, sans nouvelle facture ni second débit. Le compte rendu de la commande est donc trompeur, mais aucun argent n'est en jeu. Ce comportement est antérieur au lot.
+
+**Non vérifié ici** : l'appareil réel du propriétaire (iPhone), les largeurs 1280 et 390 et la version anglaise, le prélèvement par un vrai prestataire (la société n'a pas de moyen de paiement : la facture reste ouverte, ou elle est réglée par le portefeuille), l'abonnement annuel, l'essai, la période de grâce et la réactivation sur MySQL (couverts seulement par les tests PHPUnit), la course au passage de minuit entre la lecture du recomptage et le renouvellement.
