@@ -7,10 +7,17 @@
 // @core sizes EVERY VBtnToggle button as a fixed square (52 / 44 / 36 px, !important : made for icon toggles). Leezr
 // toggles carry words : a worded button takes its label's width, and a long or translated label wraps on a second line
 // inside a taller button instead of leaving it. Icon toggles (`icon` prop) keep the square.
+// @core also fixes the GROUP's height (66 / 58 / 50 px) : a wrapped label would be cut by it — the group grows with its
+// tallest button and keeps that height as a minimum.
 :root body .v-btn-group.v-btn-toggle {
-  block-size: auto;
+  block-size: auto !important;
+  min-block-size: 66px;
   max-inline-size: 100%;
   flex-wrap: nowrap;
+  align-items: stretch;
+
+  &.v-btn-group--density-comfortable { min-block-size: 58px; }
+  &.v-btn-group--density-compact { min-block-size: 50px; }
 
   .v-btn:not(.v-btn--icon) {
     flex: 0 1 auto;
@@ -44,12 +51,10 @@
 }
 
 // ── List items ──────────────────────────────────────────────────────────────
-// A two- or three-line item has the height for its words : its title wraps instead of being cut, and a subtitle the
-// screen marks `text-wrap` (a hint meant to be read whole) is not clamped — Vuetify clamps it to the line count.
-.v-list-item--two-line,
-.v-list-item--three-line {
-  .v-list-item-title { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
-}
+// A list item has the height for its words : its title wraps instead of being cut, and a subtitle the screen marks
+// `text-wrap` (a hint meant to be read whole) is not clamped — Vuetify clamps it to the line count.
+// R2.2 : every list item title wraps rather than being cut (a one-line item grows by a line when its words need it)
+.v-list-item-title { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; }
 
 .v-list-item-subtitle.text-wrap {
   -webkit-line-clamp: unset;
@@ -62,4 +67,48 @@
 // Dark scopes take the lilac step of the brand (>= 3 : 1 on the dark panel, the ink rail and the boards).
 :root .v-theme--dark :is(a, button, [role="tab"], [role="button"], [role="option"], [tabindex]:not([tabindex="-1"]):not(input, textarea, .v-field__input)):focus-visible {
   outline-color: color-mix(in srgb, rgb(var(--v-theme-primary)) 45%, #FFFFFF);
+}
+
+// ── Filter line ─────────────────────────────────────────────────────────────
+// A line that mixes compact fields with buttons or a toggle (search · view · « Filtres ») speaks ONE control height :
+// 38 px, the button's, and one type size, the label's (14 px). Compact fields grow to it, a toggle drops its framed
+// padding.
+:where(.d-flex, .v-row, .v-col, .lz-toolbar):has(> :is(.app-text-field, .app-select, .app-autocomplete, .app-picker-field) .v-input--density-compact):has(> :is(.v-btn, .v-btn-group)) {
+  > :is(.app-text-field, .app-select, .app-autocomplete, .app-picker-field) .v-input--density-compact {
+    --v-input-control-height: 38px;
+    --v-field-input-padding-top: 0.5rem;
+    --v-field-input-padding-bottom: 0.5rem;
+
+    :is(input, .v-field__input, .v-select__selection-text) { font-size: var(--lz-type-label-size, 0.875rem); }
+  }
+
+  > :is(.v-btn, .v-btn-group) .v-btn__content { font-size: var(--lz-type-label-size, 0.875rem); }
+
+  > .v-btn-group.v-btn-toggle {
+    min-block-size: 38px;
+    padding: 0;
+
+    .v-btn:not(.v-btn--icon) { min-block-size: 36px; }
+  }
+}
+
+// ── Card header ─────────────────────────────────────────────────────────────
+// Vuetify cuts a card's title and subtitle on one line, and on a phone its action squeezes them to a letter
+// (« D… », « Fil… ») : the title and subtitle wrap, and under 600 px the action goes under the text.
+.v-card-item .v-card-title,
+.v-card-item .v-card-subtitle {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+@media (max-width: 599.98px) {
+  .v-card-item:has(> .v-card-item__append) {
+    grid-template-areas: "prepend content" "append append";
+    grid-template-columns: max-content minmax(0, 1fr);
+    row-gap: 0.75rem;
+
+    > .v-card-item__append { justify-self: start; padding-inline-start: 0; }
+    > .v-card-item__content { min-inline-size: 0; }
+  }
 }

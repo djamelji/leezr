@@ -365,7 +365,7 @@ const segmentChips = computed(() => [
           <AppTextField
             v-model="searchQuery"
             :placeholder="t('companies.searchPlaceholder')"
-            style="inline-size: 15.625rem;"
+            class="lz-search-field"
           />
 
           <!-- Status filter -->

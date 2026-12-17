@@ -130,6 +130,7 @@ const chartOptions = computed(() => {
           <span
             class="app-kpi__label"
             :class="mode === 'compact' ? 'app-kpi__label--wrap' : 'text-truncate'"
+            :title="label"
           >{{ label }}</span>
           <VSpacer />
           <VChip
@@ -191,6 +192,7 @@ const chartOptions = computed(() => {
               <div
                 v-if="!hasValue && emptyHint && mode !== 'micro'"
                 class="app-kpi__muted app-kpi__clamp"
+                :title="emptyHint"
               >
                 {{ emptyHint }}
               </div>
@@ -280,6 +282,7 @@ const chartOptions = computed(() => {
             <span
               v-if="showContext"
               class="app-kpi__muted app-kpi__clamp"
+              :title="context"
             >{{ context }}</span>
             <VSpacer />
             <slot name="action" />

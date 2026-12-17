@@ -446,10 +446,10 @@ const activeTab = ref(props.only || 'documents')
             />
           </VCol>
           <VCol cols="6" md="2">
-            <AppDateField v-model="dateFrom" inline-label :label="$t('workforceDocuments.filters.dateFrom')" density="compact" clearable data-test="doc-filter-dateFrom" />
+            <AppDateField v-model="dateFrom" inline-label :label="$t('workforceDocuments.filters.dateFrom')" density="compact" clearable />
           </VCol>
           <VCol cols="6" md="2">
-            <AppDateField v-model="dateTo" inline-label :label="$t('workforceDocuments.filters.dateTo')" density="compact" clearable data-test="doc-filter-dateTo" />
+            <AppDateField v-model="dateTo" inline-label :label="$t('workforceDocuments.filters.dateTo')" density="compact" clearable />
           </VCol>
         </VRow>
       </VCardText>

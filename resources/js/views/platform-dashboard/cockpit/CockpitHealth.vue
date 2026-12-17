@@ -62,7 +62,10 @@ const checkedAt = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minu
             size="18"
             class="ch-cell__icon"
           />
-          <span class="ch-cell__label text-truncate">{{ label(s) }}</span>
+          <span
+            class="ch-cell__label text-truncate"
+            :title="label(s)"
+          >{{ label(s) }}</span>
           <span
             class="ch-cell__state"
             :class="`text-${TONE[s.status] || 'secondary'}`"

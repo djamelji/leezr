@@ -277,7 +277,7 @@ onUnmounted(() => {
   <div
     ref="gridRef"
     class="dashboard-grid"
-    :class="{ 'dashboard-grid--premium': premium }"
+    :class="{ 'dashboard-grid--premium': premium, 'dashboard-grid--fit': !editable }"
     :style="{ '--dashboard-cols': cols, '--dashboard-gap': cols <= 6 ? '10px' : '16px', '--dashboard-row': `${rowHeight}px` }"
   >
     <div
@@ -436,6 +436,10 @@ onUnmounted(() => {
   width: 100%;
   position: relative;
 }
+
+/* R2.2 (MF-DS) : read-only, a row grows to its tallest widget — a tile never cuts its gauge or its sentence ; while the
+   layout is edited the rows keep their fixed height (the drag and resize grid maths) */
+.dashboard-grid--fit { grid-auto-rows: minmax(var(--dashboard-row, 80px), auto); }
 
 .dashboard-tile {
   position: relative;

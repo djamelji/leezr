@@ -99,7 +99,7 @@ const topExposed = computed(() => {
             :color="b.color"
             size="18"
           />
-          <span class="text-body-2 text-medium-emphasis flex-grow-1">{{ b.label }}</span>
+          <span class="text-body-2 text-medium-emphasis flex-grow-1 min-w-0">{{ b.label }}</span>
           <span class="text-body-2 font-weight-medium text-high-emphasis">{{ b.value }}</span>
         </div>
       </div>
@@ -114,8 +114,8 @@ const topExposed = computed(() => {
             color="error"
             size="18"
           />
-          <span class="text-caption text-medium-emphasis flex-grow-1 text-truncate">{{ t('compliance.mostExposed') }}</span>
-          <span class="text-caption font-weight-medium text-high-emphasis text-truncate">{{ topExposed.role_name || t('compliance.unspecifiedRole') }}</span>
+          <span class="text-caption text-medium-emphasis flex-grow-1">{{ t('compliance.mostExposed') }}</span>
+          <span class="text-caption font-weight-medium text-high-emphasis text-end">{{ topExposed.role_name || t('compliance.unspecifiedRole') }}</span>
         </div>
       </template>
     </div>
@@ -125,4 +125,6 @@ const topExposed = computed(() => {
 <style scoped>
 .widget-root { block-size: 100%; }
 .breakdown { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; } /* ADR-856 — 2 columns : the whole breakdown fits */
+/* R2.2 : a narrow tile (a phone's half column) lists the breakdown on one column — nothing leaves the tile */
+@container dashboard-tile (max-width: 280px) { .breakdown { grid-template-columns: minmax(0, 1fr); } }
 </style>

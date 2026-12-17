@@ -66,12 +66,16 @@ const retry = () => {
           />
         </VAvatar>
         <div class="min-w-0 flex-grow-1">
-          <div class="app-widget__title text-truncate">
+          <div
+            class="app-widget__title text-truncate"
+            :title="title"
+          >
             {{ title }}
           </div>
           <div
             v-if="subtitle && mode !== 'micro'"
             class="app-widget__subtitle text-truncate"
+            :title="subtitle"
           >
             {{ subtitle }}
           </div>

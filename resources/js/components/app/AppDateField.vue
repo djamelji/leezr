@@ -27,6 +27,7 @@ const rawAttrs = useAttrs()
 const attrs = computed(() => (props.inlineLabel && rawAttrs.label
   ? { prependInnerIcon: 'tabler-calendar', ...rawAttrs, label: undefined, placeholder: rawAttrs.placeholder || rawAttrs.label, 'aria-label': rawAttrs['aria-label'] || rawAttrs.label }
   : rawAttrs))
+
 const { t, locale } = useI18n()
 const L10N = { fr: French, ar: Arabic }
 const lang = computed(() => String(locale.value || 'fr').slice(0, 2))
