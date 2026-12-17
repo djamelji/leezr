@@ -20968,7 +20968,7 @@
       "option_ended": "Option résiliée : droit coupé",
       "not_available": "Non commercialisé pour elle",
       "granted_free": "Fonctionnalité accordée (prix nul pour son offre)",
-      "unbilled_model": "En service — tarif par salarié, jamais facturé aujourd'hui",
+      "unbilled_model": "En service — tarif par salarié, sans contrat tarifaire : non facturé",
       "not_on_sale": "Pas en vente (en préparation)"
     },
     "alert": {

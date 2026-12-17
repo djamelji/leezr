@@ -30,8 +30,8 @@ final class CompanyModuleExplanation
 
         return array_map(function (array $m) use ($decided, $paid, $plan) {
             $hasDecision = $decided->has($m['key']);
-            // ADR-962.42 — billing only knows flat / plan_flat prices (ModuleQuoteCalculator::computeAmount) : a per-employee or
-            // usage price is shown but never charged today ; a supported price of zero is a free grant
+            // ADR-962.42 / ADR-989 — a per-employee module in service with no seat contract (historical row, no subscription) or a
+            // usage price is not charged ; a seat contract makes it is_subscribed (basis subscribed) ; a flat price of zero is a free grant
             $model = $paid->has($m['key']) ? ($paid[$m['key']]->addon_pricing['pricing_model'] ?? 'flat') : null;
             $billable = in_array($model, ['flat', 'plan_flat'], true);
             $free = $billable && \App\Core\Modules\Pricing\ModuleQuoteCalculator::computeAmount($paid[$m['key']], $plan) <= 0;

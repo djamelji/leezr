@@ -38926,4 +38926,4 @@ serves 728aea90. Closed by ChatGPT 2026-12-14.
 - the review mutations are killed;
 - SQLite full suite and invariants are green.
 
-Not yet run: the MySQL/E2E recipe and the Release Guardian.
+MySQL/E2E recipe 4/4 with a recount/renew concurrency probe and a read-only audit (IMPLEMENTATION-PLAN §8.2); Release Guardian GO on a172ce60 (CI 49973474355 green: sqlite + MariaDB + JS).

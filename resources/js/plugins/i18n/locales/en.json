@@ -20939,7 +20939,7 @@
       "option_ended": "Option cancelled: right cut",
       "not_available": "Not offered to it",
       "granted_free": "Granted feature (zero price for its plan)",
-      "unbilled_model": "In service — per-employee price, never charged today",
+      "unbilled_model": "In service — per-employee price, no pricing contract: not charged",
       "not_on_sale": "Not on sale (in preparation)"
     },
     "alert": {
