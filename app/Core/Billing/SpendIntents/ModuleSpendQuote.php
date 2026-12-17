@@ -75,6 +75,7 @@ final class ModuleSpendQuote
             ->where('is_enabled_for_company', true)->pluck('module_key')->all();
         $plan = \App\Core\Billing\CompanyEntitlements::planKey($company);
         $recurring = [];
+        $seats = [];
         foreach (array_diff($keys, $active) as $key) {
             // an add-on still running until its deactivation date (grace period) is restored at its contracted price, no
             // new commitment (AddonBillingListener ADR-341) : not part of these terms
@@ -83,15 +84,25 @@ final class ModuleSpendQuote
                 continue;
             }
             $pm = \App\Core\Modules\PlatformModule::where('key', $key)->first();
-            $monthly = $pm && $pm->addon_pricing !== null ? \App\Core\Modules\Pricing\ModuleQuoteCalculator::computeAmount($pm, $plan) : 0;
-            if ($monthly > 0) {
+            if (! $pm || $pm->addon_pricing === null) {
+                continue;
+            }
+            // BILL-SEAT-01 (P3) — undetermined : refused (exception), never « null = free, no consent » ; a per-seat price
+            // is consented even at a legitimate zero today, with its terms (count, included units, unit price) in the hash
+            $price = \App\Core\Modules\Pricing\ModuleQuoteCalculator::price($pm, $plan, $company, $effectiveAt ? \Carbon\CarbonImmutable::instance($effectiveAt) : null);
+            $monthly = $price->monthlyOrFail($key);
+            if ($monthly > 0 || $price->isPerSeat()) {
                 $recurring[$key] = $monthly;
+            }
+            if ($terms = $price->seatTerms()) {
+                $seats[$key] = $terms;
             }
         }
         if ($recurring === []) {
             return null;
         }
         ksort($recurring);
+        ksort($seats);
 
         $immediate = $effectiveAt === null ? self::for($company, $moduleKey) : null; // a future date : charged then, from these prices
         $subscription = \App\Core\Billing\Subscription::where('company_id', $company->id)->where('is_current', 1)->first();
@@ -101,8 +112,8 @@ final class ModuleSpendQuote
         $currency = CompanyWallet::where('company_id', $company->id)->value('currency') ?? $company->market?->currency ?? config('billing.default_currency', 'EUR');
         $terms = ['module_key' => $moduleKey, 'recurring' => $recurring, 'interval' => $interval,
             'immediate_total' => $immediate['total'] ?? null, 'currency' => $currency, 'tax_rate_bps' => $rate, 'tax_mode' => $mode,
-            'effective_at' => $effectiveAt?->toDateString()];
-        $terms['hash'] = hash('sha256', json_encode([
+            'effective_at' => $effectiveAt?->toDateString()] + ($seats ? ['seats' => $seats] : []); // unchanged shape without seats
+        $terms['hash'] = hash('sha256', json_encode(($seats ? ['seats' => $seats] : []) + [
             'kind' => 'module_activation_terms', 'company' => $company->id, 'module' => $moduleKey, 'recurring' => $recurring,
             'interval' => $interval, 'rate' => $rate, 'mode' => $mode, 'currency' => $currency, 'effective_at' => $terms['effective_at'],
             'immediate' => $immediate === null ? null : array_map(fn ($l) => [$l['module_key'], $l['amount'], $l['period_start'], $l['period_end']], $immediate['lines']),

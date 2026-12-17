@@ -224,8 +224,8 @@ final class SpendIntentService
                 ->whereNotNull('finalized_at')->where('period_start', '<=', now())->where('period_end', '>=', now())->latest('finalized_at')->first() : null;
             $draft = $main ? InvoiceIssuer::createAnnexeDraft($main, $company, $from, $to) : InvoiceIssuer::createDraft($company, $subscription?->id, $from, $to);
             foreach ($quote['lines'] as $line) {
-                InvoiceIssuer::addLine($draft, 'addon', $line['description'], $line['amount'], 1, moduleKey: $line['module_key'],
-                    periodStart: $line['period_start'], periodEnd: $line['period_end']);
+                InvoiceIssuer::addLine($draft, 'addon', $line['description'], $line['unit_amount'] ?? $line['amount'], $line['quantity'] ?? 1, moduleKey: $line['module_key'],
+                    periodStart: $line['period_start'], periodEnd: $line['period_end'], metadata: $line['metadata'] ?? null); // BILL-SEAT-01 : seats readable
             }
 
             $intent = BillingSpendIntent::create([

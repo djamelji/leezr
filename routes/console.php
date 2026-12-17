@@ -52,6 +52,14 @@ Schedule::command('billing:renew')->daily()->withoutOverlapping()
     ->onSuccess(SI::onSuccess('billing:renew'))
     ->onFailure(SI::onFailure('billing:renew'));
 
+// BILL-SEAT-01 (Q7) — per-seat recount : seats added above the period's billed quantity, after billing:renew
+Schedule::command('billing:seat-recount')->dailyAt('01:30')->withoutOverlapping()
+    ->appendOutputTo(storage_path('logs/scheduler/billing-seat-recount.log'))
+    ->when(SI::enabled('billing:seat-recount'))
+    ->before(SI::before('billing:seat-recount'))
+    ->onSuccess(SI::onSuccess('billing:seat-recount'))
+    ->onFailure(SI::onFailure('billing:seat-recount'));
+
 // Dunning retry — daily (ADR-136)
 Schedule::command('billing:process-dunning')->daily()->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/scheduler/billing-process-dunning.log'))

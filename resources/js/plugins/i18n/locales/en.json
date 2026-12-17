@@ -320,7 +320,7 @@
     "monthlyOnly": "Monthly only",
     "yearlyOnly": "Yearly only",
     "addonMode": "Add-ons mode",
-    "addonModeNone": "None",
+    "addonModeNone": "Subscription and all modules",
     "addonModeInclude": "Include",
     "addonModeExclude": "Exclude",
     "firstPurchaseOnly": "First purchase only",
@@ -1550,7 +1550,7 @@
       "applicablePlans": "Applicable plans",
       "allPlans": "All plans",
       "addonMode": "Discount scope",
-      "addonModeNone": "Subscription only",
+      "addonModeNone": "Subscription and all modules",
       "addonModeInclude": "Subscription + selected modules",
       "addonModeExclude": "Everything except certain modules",
       "applicableAddons": "Targeted modules",
@@ -6612,7 +6612,8 @@
     },
     "companyOptional": "Additional details (optional) — VAT, activity code, phone… | Additional details (optional) — {n} filled in | Additional details (optional) — {n} filled in",
     "addonNoChargeToday": "No extra charge today",
-    "addonNoChargeTodayAnnounced": "No extra charge today — announced rate, not applied yet: free up to {n} employees, then {price} per employee per month",
+    "seatTerms": "{module}: no extra charge up to {n} employees, then {price} per employee per month — terms accepted with this summary",
+    "addonNoChargeTodayAnnounced": "No extra charge today — free up to {n} employees, then {price} per employee per month",
     "needs": {
       "title": "What do you need?",
       "subtitle": "Two questions, and Leezr recommends an offer. You stay in control of every choice below.",
@@ -6786,7 +6787,7 @@
       "optionsTitle": "Options",
       "optionsSubtitle": "Prices with the {plan} plan. Add them at signup or later, from your workspace.",
       "requires": "Requires: {modules}",
-      "announcedRate": "Announced rate, not applied yet: free up to {n} employees, then {price} per employee per month."
+      "announcedRate": "Free up to {n} employees, then {price} per employee per month."
     },
     "forLogistics": "For delivery and logistics",
     "seo": {
@@ -9759,6 +9760,7 @@
     "tasks": {
       "expireTrials": "Auto-expire free trial subscriptions",
       "renew": "Auto-renew subscriptions",
+      "seatRecount": "Daily recount of per-employee billed seats",
       "processDunning": "Retry failed payments (dunning)",
       "reconcile": "Weekly payment reconciliation",
       "recoverWebhooks": "Recover missed webhooks",
@@ -21019,7 +21021,7 @@
       "option_ended": "Option cancelled: right cut",
       "not_available": "Not offered to it",
       "granted_free": "Granted feature (zero price for its plan)",
-      "unbilled_model": "In service — per-employee price, never charged today",
+      "unbilled_model": "In service — per-employee price, no pricing contract: not charged",
       "not_on_sale": "Not on sale (in preparation)"
     },
     "alert": {

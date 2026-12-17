@@ -191,7 +191,17 @@ final class RenewalQuote
         $addons = CompanyAddonSubscription::where('company_id', $company->id)->active()->get();
         $names = $addons->isEmpty() ? collect() : PlatformModule::whereIn('key', $addons->pluck('module_key'))->pluck('name', 'key');
         foreach ($addons as $addon) {
-            $lines[] = new PriceLine(type: 'addon', description: $desc->addon($names[$addon->module_key] ?? $addon->module_key),
+            $description = $desc->addon($names[$addon->module_key] ?? $addon->module_key);
+            // BILL-SEAT-01 (Q8) — a per-seat contract is recounted on the renewal date : seats above the included units ×
+            // the contractual unit price of the period (no line when none is above) ; a historical row bills as before
+            if ($addon->isSeatContract()) {
+                if ($line = SeatBilling::renewalLine($addon, $company, $interval, $description)) {
+                    $lines[] = $line;
+                }
+
+                continue;
+            }
+            $lines[] = new PriceLine(type: 'addon', description: $description,
                 unitAmount: AddonBillingListener::periodPrice((int) $addon->amount_cents, $interval), moduleKey: $addon->module_key);
         }
 
@@ -211,7 +221,7 @@ final class RenewalQuote
         $couponInfo = null;
         $coupon = $sub->coupon_id ? ($sub->relationLoaded('coupon') ? $sub->coupon : BillingCoupon::find($sub->coupon_id)) : null;
         if ($coupon && $coupon->isUsable()) {
-            $positive = array_sum(array_map(fn (PriceLine $l) => max(0, $l->amount), $lines));
+            $positive = CouponScope::eligibleSubtotal($coupon, $lines); // BILL-SEAT-01 (Q13)
             $discount = app(CouponService::class)->calculateDiscount($coupon, $positive);
             if ($discount > 0) {
                 $lines[] = new PriceLine(type: 'discount', description: $desc->coupon($coupon->code), unitAmount: -$discount,

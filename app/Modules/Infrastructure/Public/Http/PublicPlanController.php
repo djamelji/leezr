@@ -157,6 +157,7 @@ class PublicPlanController extends Controller
 
         return response()->json(array_merge($breakdown->toArray(), [
             'quote_hash' => $quote['hash'],
+            'seat_terms' => $quote['seat_terms'], // BILL-SEAT-01 (P13) : per-seat terms accepted with the estimate
             'allowed_payment_methods' => $allowedMethods,
         ]));
     }

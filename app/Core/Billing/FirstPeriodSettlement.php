@@ -120,7 +120,7 @@ final class FirstPeriodSettlement
         }
 
         if ($base->coupon && ($coupon = BillingCoupon::find($base->coupon->id))) {
-            $positive = array_sum(array_map(fn (DTOs\PriceLine $l) => max(0, $l->amount), $lines));
+            $positive = CouponScope::eligibleSubtotal($coupon, $lines); // BILL-SEAT-01 (Q13)
             $discount = app(\App\Modules\Core\Billing\Services\CouponService::class)->calculateDiscount($coupon, $positive);
             if ($discount > 0) {
                 $old = $base->discountLine();

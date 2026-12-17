@@ -65,9 +65,18 @@ class AddonBillingListener
         }
 
         $companyPlanKey = CompanyEntitlements::planKey($company);
-        $amount = ModuleQuoteCalculator::computeAmount($pm, $companyPlanKey);
+        // BILL-SEAT-01 — tri-state price : an undetermined price is never read as free (P5 : last-resort guard — the
+        // commercial authority refuses such an activation before the engine runs, so reaching this is an anomaly)
+        $price = ModuleQuoteCalculator::price($pm, $companyPlanKey, $company);
+        if (! $price->isDetermined()) {
+            \App\Core\Billing\SeatBilling::alertUndetermined($company, $moduleKey, (string) $price->reason, 'activation');
 
-        if ($amount <= 0) {
+            return;
+        }
+        $amount = (int) $price->monthlyCents;
+
+        // a flat price of 0 is a free module (unchanged) ; a per-seat contract is recorded even at a legitimate zero
+        if ($amount <= 0 && ! $price->isPerSeat()) {
             return;
         }
 
@@ -91,13 +100,19 @@ class AddonBillingListener
         }
 
         // Phase 1: Create/update addon subscription (inside transaction)
-        DB::transaction(function () use ($company, $moduleKey, $amount, $interval, $existingAddon) {
+        DB::transaction(function () use ($company, $moduleKey, $amount, $interval, $existingAddon, $price, $subscription) {
             $data = [
                 'amount_cents' => $amount,
                 'currency' => WalletLedger::ensureWallet($company)->currency,
                 'interval' => $interval,
                 'deactivated_at' => null,
-            ];
+            ] + \App\Core\Billing\SeatBilling::snapshot($price, $subscription); // BILL-SEAT-01 — contractual snapshot (Q9 : current tariff on a new activation)
+            // round 2 (finding 4) : the snapshot's quantity is NOT billed yet — the mark stays where it was for this period (0
+            // for a new one) until the activation is actually settled (markSettled), so a failed invoice is recounted, never free
+            if (isset($data['billed_quantity'])) {
+                $samePeriod = $existingAddon?->billed_period_start?->toDateString() === $data['billed_period_start'];
+                $data['billed_quantity'] = $samePeriod ? (int) $existingAddon->billed_quantity : 0;
+            }
 
             // ADR-341: Preserve original activated_at on reactivation
             if (! $existingAddon || $existingAddon->deactivated_at !== null) {
@@ -112,6 +127,13 @@ class AddonBillingListener
             );
         });
 
+        // BILL-SEAT-01 — a legitimate zero supplement : the contract is recorded, nothing is invoiced now
+        if ($amount <= 0) {
+            self::markSettled($company, $moduleKey, $price);
+
+            return;
+        }
+
         // ADR-328 S5: Trial guard — track addon but defer billing to first post-trial renewal
         if ($subscription && $subscription->isTrialing()) {
             Log::channel('billing')->info('Addon activated during trial — no invoice', [
@@ -119,6 +141,8 @@ class AddonBillingListener
                 'module_key' => $moduleKey,
                 'amount' => $amount,
             ]);
+
+            self::markSettled($company, $moduleKey, $price); // trial, first subscription invoice or spend intent : settled there
 
             return;
         }
@@ -133,6 +157,8 @@ class AddonBillingListener
                 'module_key' => $moduleKey,
             ]);
 
+            self::markSettled($company, $moduleKey, $price); // trial, first subscription invoice or spend intent : settled there
+
             return;
         }
 
@@ -141,6 +167,8 @@ class AddonBillingListener
             Log::channel('billing')->info('Addon activation prepaid by a spend intent — no new invoice', [
                 'company_id' => $company->id, 'module_key' => $moduleKey, 'spend_intent_id' => self::$prepaidBy[$moduleKey],
             ]);
+
+            self::markSettled($company, $moduleKey, $price); // trial, first subscription invoice or spend intent : settled there
 
             return;
         }
@@ -164,6 +192,8 @@ class AddonBillingListener
         // annexe NI facture (la Phase 2 V1 est sautée). Sinon → comportement V1 strictement inchangé.
         if ($this->shouldRouteV2($company, $subscription)
             && $this->tryRecordV2Activation($company, $subscription, $moduleKey, $amount)) {
+            self::markSettled($company, $moduleKey, $price);
+
             return;
         }
 
@@ -173,7 +203,8 @@ class AddonBillingListener
         // ADR-952 — Platform settings read here. Add-ons follow the subscription's due date (« aligné sur l'abonnement ») :
         // the activation invoice covers today → end of the CURRENT period (the renewal then bills the add-on with the plan,
         // no overlap any more) ; its amount is prorated by days, or full when Platform « Prorata = aucun ».
-        [$periodStart, $periodEnd, $amount] = self::alignedPeriod($subscription, $interval, $amount);
+        [$periodStart, $periodEnd, $unitAmount, $quantity, $metadata] = self::activationAmounts($subscription, $interval, $price);
+        $amount = $unitAmount * $quantity;
 
         $mainInvoice = $subscription
             ? Invoice::where('subscription_id', $subscription->id)
@@ -185,22 +216,29 @@ class AddonBillingListener
                 ->first()
             : null;
 
-        $invoice = $mainInvoice
-            ? InvoiceIssuer::createAnnexeDraft($mainInvoice, $company, $periodStart, $periodEnd)
-            : InvoiceIssuer::createDraft($company, $subscription?->id, $periodStart, $periodEnd);
+        // round 2 (finding 4) : the invoice and the per-seat mark it settles are written together, or not at all
+        $invoice = DB::transaction(function () use ($mainInvoice, $company, $subscription, $periodStart, $periodEnd, $moduleName, $unitAmount, $quantity, $moduleKey, $metadata, $price) {
+            $invoice = $mainInvoice
+                ? InvoiceIssuer::createAnnexeDraft($mainInvoice, $company, $periodStart, $periodEnd)
+                : InvoiceIssuer::createDraft($company, $subscription?->id, $periodStart, $periodEnd);
 
-        $desc = InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR');
+            $desc = InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR');
 
-        InvoiceIssuer::addLine(
-            $invoice,
-            'addon',
-            $desc->addon($moduleName),
-            $amount,
-            1,
-            moduleKey: $moduleKey,
-        );
+            InvoiceIssuer::addLine(
+                $invoice,
+                'addon',
+                $desc->addon($moduleName),
+                $unitAmount,
+                $quantity,
+                moduleKey: $moduleKey,
+                metadata: $metadata,
+            );
 
-        $invoice = InvoiceIssuer::finalize($invoice);
+            $invoice = InvoiceIssuer::finalize($invoice);
+            self::markSettled($company, $moduleKey, $price);
+
+            return $invoice;
+        });
 
         // ADR-333: Auto-charge addon invoice (OUTSIDE transaction)
         // ADR-964.5 — a paid activation with NO payment method can only be a deferral authorised by Platform : nothing to
@@ -360,7 +398,9 @@ class AddonBillingListener
         if (! $pm || $pm->addon_pricing === null) {
             return null;
         }
-        $monthly = ModuleQuoteCalculator::computeAmount($pm, CompanyEntitlements::planKey($company));
+        // BILL-SEAT-01 (P4) — an undetermined price is refused (exception), never answered « nothing to invoice »
+        $price = ModuleQuoteCalculator::price($pm, CompanyEntitlements::planKey($company), $company);
+        $monthly = $price->monthlyOrFail($moduleKey);
         if ($monthly <= 0) {
             return null;
         }
@@ -369,13 +409,34 @@ class AddonBillingListener
         if (self::inGracePeriod($existing) || ! $subscription || $subscription->isTrialing() || self::invoicedThisPeriod($company, $moduleKey)) {
             return null;
         }
-        [$start, $end, $amount] = self::alignedPeriod($subscription, self::intervalFor($subscription), $monthly);
+        [$start, $end, $unit, $quantity, $metadata] = self::activationAmounts($subscription, self::intervalFor($subscription), $price);
+        $amount = $unit * $quantity;
         if ($amount <= 0) {
             return null;
         }
 
         return ['module_key' => $moduleKey, 'description' => InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR')->addon($pm->display_name_override ?? $pm->name),
-            'amount' => $amount, 'monthly' => $monthly, 'period_start' => $start, 'period_end' => $end];
+            'amount' => $amount, 'monthly' => $monthly, 'period_start' => $start, 'period_end' => $end,
+            'unit_amount' => $unit, 'quantity' => $quantity, 'metadata' => $metadata, 'seat' => $price->seatTerms()];
+    }
+
+    /**
+     * The activation line's amounts : a flat price is one line of the aligned-period amount ; a per-seat price is the
+     * seats above the included units × the unit price of the period prorated to its end (rounded down per seat, the
+     * ADR-952 rule), with the count as the readable proof (aggregates only).
+     *
+     * @return array{0: string, 1: string, 2: int, 3: int, 4: ?array} start, end, unit amount, quantity, metadata
+     */
+    private static function activationAmounts(?Subscription $subscription, string $interval, \App\Core\Modules\Pricing\ModulePrice $price): array
+    {
+        if (! $price->isPerSeat()) {
+            [$start, $end, $amount] = self::alignedPeriod($subscription, $interval, (int) $price->monthlyCents);
+
+            return [$start, $end, $amount, 1, null];
+        }
+        [$start, $end, $unit] = self::alignedPeriod($subscription, $interval, (int) $price->unitCents);
+
+        return [$start, $end, $unit, $price->billableSeats(), \App\Core\Billing\SeatBilling::proof($price)];
     }
 
     private static function currentSubscription(Company $company): ?Subscription
@@ -386,6 +447,17 @@ class AddonBillingListener
     private static function intervalFor(?Subscription $subscription): string
     {
         return $subscription?->interval ?? (PlatformBillingPolicy::instance()->default_billing_interval ?? 'monthly');
+    }
+
+    /** round 2 (finding 4) — the activation's seats are settled (invoiced, or billed elsewhere) : the per-seat mark moves */
+    private static function markSettled(Company $company, string $moduleKey, \App\Core\Modules\Pricing\ModulePrice $price): void
+    {
+        if (! $price->isPerSeat() || ! $price->isDetermined()) {
+            return;
+        }
+        $row = CompanyAddonSubscription::withoutGlobalScopes()->where('company_id', $company->id)->where('module_key', $moduleKey)->first();
+        // never below what this period already billed (a lower mark would bill those seats a second time)
+        $row?->update(['billed_quantity' => max((int) $row->billed_quantity, (int) $price->quantity)]);
     }
 
     private static function inGracePeriod(?CompanyAddonSubscription $addon): bool
@@ -410,10 +482,10 @@ class AddonBillingListener
      *
      * @return array{0: string, 1: string, 2: int} period start, period end, amount (cents HT)
      */
-    public static function alignedPeriod(?Subscription $subscription, string $interval, int $monthlyAmount): array
+    public static function alignedPeriod(?Subscription $subscription, string $interval, int $monthlyAmount, ?\Carbon\CarbonImmutable $from = null): array
     {
         $periodPrice = self::periodPrice($monthlyAmount, $interval);
-        $today = \Carbon\CarbonImmutable::now()->startOfDay();
+        $today = ($from ?? \Carbon\CarbonImmutable::now())->startOfDay(); // BILL-SEAT-01 : a settlement prorates from the cancellation day
         $end = $subscription?->current_period_end ? \Carbon\CarbonImmutable::instance($subscription->current_period_end)->startOfDay() : null;
         $start = $subscription?->current_period_start ? \Carbon\CarbonImmutable::instance($subscription->current_period_start)->startOfDay() : null;
         if ($end === null || $start === null || $end->lte($today) || $end->lte($start)) {

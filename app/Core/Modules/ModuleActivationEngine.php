@@ -56,6 +56,17 @@ class ModuleActivationEngine
             ];
         }
 
+        // BILL-SEAT-01 (P4/P9) — a module (or a paid requirement not active yet) whose price cannot be determined is never
+        // activated : an undetermined price is not free. Modules already active are untouched (acquired rights).
+        foreach ([$key, ...static::collectTransitiveRequires($key)] as $k) {
+            $kpm = $k === $key ? $pm : PlatformModule::where('key', $k)->first();
+            if ($kpm && $kpm->addon_pricing !== null && ! ModuleGate::isActive($company, $k)
+                && ! ModuleCommercialPolicy::priceDetermined($company, $kpm)) {
+                return ['success' => false, 'status' => 422, 'data' => [
+                    'message' => __('modules.activation.pricing_undetermined', ['module' => self::label($k)]), 'reason' => 'pricing_undetermined']];
+            }
+        }
+
         // RC (doc 40) — Workforce is not activated for a company whose Market has no validated Workforce referentials
         // (GB today). New activations only : a module already active for the company is never withdrawn.
         if (\App\Core\Workforce\WorkforceMarketReadiness::isWorkforceModule($key)
