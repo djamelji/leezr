@@ -4933,20 +4933,20 @@
       "20/600": 4,
       "11/400": 2,
       "12/700": 1,
-      "15/700": 4
+      "15/700": 2
     },
     "distinctCouples": 20,
     "families": {
       "Leezr Wordmark": 2,
-      "Inter": 84
+      "Inter": 82
     },
     "tabular": {
       "yes": 4,
       "no": 23
     },
-    "measured": 86,
+    "measured": 84,
     "unknown": 0,
-    "onGradient": 11,
+    "onGradient": 9,
     "fails": [],
     "body": {
       "color": "rgb(225, 222, 245)",
@@ -4956,20 +4956,7 @@
     },
     "overflow": {
       "pageScrollX": 0,
-      "items": [
-        {
-          "kind": "truncated",
-          "el": "span.ch-cell__label.text-truncate",
-          "text": "Intelligence artificielle",
-          "over": 34
-        },
-        {
-          "kind": "truncated",
-          "el": "span.ch-cell__label.text-truncate",
-          "text": "Détection de présence",
-          "over": 39
-        }
-      ]
+      "items": []
     },
     "scale": [
       {
@@ -5386,7 +5373,7 @@
           "pass": true
         },
         {
-          "text": "0 parcours commencés · convers",
+          "text": "1 parcours commencés · convers",
           "el": "span.app-kpi__muted.app-kpi__clamp",
           "color": "rgb(175, 174, 197)",
           "ratio": 5.39,

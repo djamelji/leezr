@@ -1350,14 +1350,7 @@
     },
     "overflow": {
       "pageScrollX": 0,
-      "items": [
-        {
-          "kind": "truncated",
-          "el": "span.ch-cell__label.text-truncate",
-          "text": "Presence detection",
-          "over": 19
-        }
-      ]
+      "items": []
     },
     "scale": [
       {

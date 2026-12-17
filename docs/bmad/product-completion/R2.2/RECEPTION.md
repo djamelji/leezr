@@ -78,6 +78,7 @@ Colours, from `nav-config-1/2/3.svg` (expressed with palette tokens, so a saved 
 | Pint | no PHP file changed (repo-wide `pint --test` failures are pre-existing migrations) |
 | ESLint, the touched / new JS-Vue files (per file vs `7c86fc57` : equal or fewer everywhere) | files existing on R2.1 : **757 → 748** ; new files : 4 (spec-style rules, same as the R2.1 recipe) |
 | The 17 reference specs (61 tests), fresh clone `leezr_recipe_two1`, build identity head `f24a5681` (0 uncommitted front files) | **61 / 61** (15.1 min) on the final build ; 61 / 61 (14.3 min) on `2e52f305` ; earlier 61 / 61 (15.8 min) on the reception commit. A first run gave 60/61 : `mf5-roles` timed out on « Thème d'affichage » (the switcher is now in the tools menu) ; its helper opens the menu first, behaviour identical, then 61/61 |
+| Targeted after the last fixes (`d356a215`) | `smoke-critical-recipe` **10 / 10** ; `audit842-cockpit855-recipe` (Platform cockpit, on a `leezr_audit_*` clone of the fixture) **4 / 5** : the governance test cannot log in `roles-only@leezr.com`, an account the fixture does not hold (the recipe expects a clone of DEV) — a data precondition, failing before any screen ; R2.2 matrix **7 / 7**, semi-dark **2 / 2** ; PHP filter + `Adr842` **0 failure** ; node **161 / 161** |
 | R2.2 recipe (`r22-shell-captures-recipe`), re-run on the final build (`native/`, `audit/`, composites regenerated) : matrix 7/7, roles 1/1 (search, ⌘K, bell, account, Plus sheet : Escape closes, focus back), 7 configs 2/2 each, states 1/1 | **all green**, no page error |
 | Non-reference specs adapted to the shell (same behaviour, new access path) | `e3r-r2` 4/4 · `platform-nav-modular` mobile test green (tests 1, 3, 4 already fail on the R2.1 build) · `ui962-h3-journeys` and `me2-journeys-employee` : navigation helper only, see open points |
 
@@ -99,20 +100,16 @@ screens : FR light + dark, EN, AR ; 2560 / 1920 / 1440 / 1024 / 390).
 | Page at 1440 / reading page at 2560 : x / width | 284 / 1132 · 284 / 2252 (stretched) | **300 / 1100 · 300 / 1600** (capped, start-aligned) |
 | Phone bar (390) | none (drawer) | company 4 tabs + Plus · Platform 4 + Plus · employee 3 tabs ; ≥ 44 px targets, safe-area insets |
 | Type roles off-step | 8 | the 46 px wordmark (the sketch's proportion ; the R2.1 table expects 34) + 12/700 table captions (pre-existing) |
-| Overflow items (all audited screens) | 34 | **6**, all intentional (see below) ; 16 before the MF-DS control fixes, 8 before the KPI label wrap |
+| Overflow items (all audited screens) | 34 | **0** (16 before the MF-DS control fixes ; the last 6 were the Platform health labels, now wrapped) |
 | New overflow items | — | **0** (Platform « 2 Factures en retard de plus de 7 jours », truncated at 1440 by the 40 px gutter, now wraps) |
 
-### The remaining overflow items, one by one
+### Overflow : 0
 
-| Screen | Element | Cut | Nature / justification |
-|---|---|---|---|
-| Platform overview 1440, FR light + dark | health cell « Intelligence artificielle » (`span.ch-cell__label`) | 34 px | intentional ellipsis, full label in `title` ; fixed-width cell of the health grid (2 columns in a resizable widget) |
-| same | health cell « Détection de présence » | 39 px | same |
-| Platform overview 1440, EN + AR | health cell « Presence detection » | 19 px | same |
-| Platform overview 1440, EN + AR | KPI « Invoiced this month (excl. tax) » | 25 px | **fixed** : KPI labels now wrap on two lines in every non-micro mode (`AppKpiTile.vue`) — 0 after the fix |
-
-No other overflow : no page scrolls horizontally (0 screen, also at 320 px), and the guard's `scrolls` rule keeps
-desktop tables inside their card.
+The last items were the Platform health panel's service labels (« Intelligence artificielle », « Détection de
+présence », « Presence detection », cut 19 – 39 px at 1440 behind a `title`) and an EN KPI label : a hover tooltip is
+not reachable on touch or by keyboard, so they now wrap on two lines (`CockpitHealth.vue`, `AppKpiTile.vue`) ; the
+panel's own title « Santé de la plateforme », cut at 1280, wraps too (`AppLivePanel.vue`). No page scrolls horizontally,
+and the guard's `scrolls` rule keeps desktop tables inside their card.
 
 ## Captures
 
@@ -199,7 +196,7 @@ E2E runs against) : the guard stresses the real components in place instead.
 |---|---|
 | R2.1 build (= DEV source), home + Documents | **fails** : spills (toggle labels), filter line (Du / Au @572 vs @549), placeholder, clipped home tiles |
 | Rule added after the second counter-check : from 1280 a data table has no horizontal scrollbar (`scrolls`) | verified : flags the Documents table 8 px over on the R2.1 build at 1280 ; 0 on this branch |
-| This branch (`f24a5681`), 10 runs (Company 6 × 9 screens, Platform 2 × 4, employee 2 × 2) = 66 screen states | **10 / 10 green**, 0 finding ; screenshots `captures/guard/` (findings JSON alongside) |
+| This branch (`90e07c66`), 22 runs : Company and Platform × 1440 / 1280 / 390 × FR / EN / AR, Company long labels at 1440 and 390, employee at 1440 and 390 (178 screen states) | **22 / 22 green**, 0 finding (companies page re-checked on `d356a215` : 22 / 22) ; screenshots `captures/guard/` (findings JSON alongside) |
 
 ## Tooling actually used
 
