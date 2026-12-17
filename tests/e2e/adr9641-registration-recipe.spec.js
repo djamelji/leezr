@@ -36,11 +36,11 @@ async function register(page, email, { address = true, stopAtOffer = false, with
     await page.getByLabel('Email', { exact: true }).fill('compta@recipe.test')
   }
   await shot(page, '0-company')
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   await page.waitForTimeout(1500)
   await shot(page, '0b-after-company')
   for (let i = 0; i < 3 && !(await page.getByText(/^Pro$/).first().isVisible().catch(() => false)); i++)
-    await page.locator('.v-window-item--active .custom-input').last().click().then(() => page.getByRole('button', { name: 'Suivant' }).click())
+    await page.locator('.v-window-item--active .custom-input, .v-window-item--active [data-test="r25-convention-option"]').last().click().then(() => page.getByRole('button', { name: 'Continuer' }).click())
   if (annual)
     await page.getByLabel('Annuel').check({ force: true })
   await page.getByText(/^Pro$/).first().click()
@@ -51,13 +51,13 @@ async function register(page, email, { address = true, stopAtOffer = false, with
     await page.locator('.v-expansion-panel-text input[type="checkbox"]').first().check({ force: true })
   }
   await shot(page, '1-offer')
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   if (stopAtOffer) return
   await page.getByLabel('Prénom').fill('Recette')
   await page.getByLabel('Nom', { exact: true }).fill('Inscription')
   await page.getByLabel(/e-mail/i).first().fill(email)
   await page.getByLabel(/^Mot de passe/).first().fill('Rc!Recette-9641#a')
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   if (coupon) {
     await page.getByLabel('Code promo').fill(coupon)
     await page.getByRole('button', { name: 'Appliquer' }).click()

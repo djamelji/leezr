@@ -98,7 +98,7 @@ test('1 — signup : the per-seat terms are on the summary, no per-seat module i
   await page.getByLabel('Ville', { exact: true }).fill('Lyon')
   await page.getByLabel('Code postal', { exact: true }).fill('69002')
   await page.getByLabel('Email', { exact: true }).fill('compta@bs1.test')
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
 
   // « Votre configuration » : needs, what is prepared, the plans and the options on one step
   await expect(page.getByText(/^Pro$/).first()).toBeVisible({ timeout: 15000 })
@@ -113,12 +113,12 @@ test('1 — signup : the per-seat terms are on the summary, no per-seat module i
   await option.locator('h6').click()
   await expect(option).toHaveClass(/border-primary/)
   await expect(option.locator('[data-test="register-addon-seat-pricing"]')).toContainText(`${INCLUDED} salariés`)
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   await page.getByLabel('Prénom').fill('Recette')
   await page.getByLabel('Nom', { exact: true }).fill('BS1')
   await page.getByLabel(/e-mail/i).first().fill(`bs1-${Date.now()}@recipe.test`)
   await page.getByLabel(/^Mot de passe/).first().fill('Rc!Recette-BS1#a')
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
 
   const terms = page.locator('[data-test="register-summary-seat-terms-workforce"]')
 

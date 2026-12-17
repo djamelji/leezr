@@ -1,9 +1,14 @@
 <script setup>
+// R2.5 — the administrator's account. The checklist mirrors the server's PasswordPolicy ; the known-leak check is the
+// server's alone (« vérifié à l'envoi »), never shown as passed in the browser.
+import { passwordChecks } from '@/core/registration/registrationFlow'
+
 const { t } = useI18n()
 
 defineProps({
   errorMessage: { type: String, default: '' },
   errors: { type: Object, default: () => ({}) },
+  companyName: { type: String, default: '' },
 })
 
 const firstName = defineModel('firstName', { type: String })
@@ -14,19 +19,22 @@ const password = defineModel('password', { type: String })
 const emit = defineEmits(['clearError', 'emailEdited'])
 
 const isPasswordVisible = ref(false)
+const checks = computed(() => passwordChecks(password.value))
+const RULES = ['length', 'mixedCase', 'digit', 'symbol']
 </script>
 
 <template>
-  <h4 class="text-h4 mb-1">
-    {{ t('register.createYourAccount') }}
-  </h4>
-  <p class="text-body-1 mb-6">
-    {{ t('register.enterDetails') }}
+  <h1 class="lzr-step-title">
+    {{ t('register.r25.account.title') }}
+  </h1>
+  <p class="lzr-step-lead">
+    {{ companyName ? t('register.r25.account.lead', { company: companyName }) : t('register.r25.account.leadNoCompany') }}
   </p>
 
   <VAlert
     v-if="errorMessage"
     type="error"
+    variant="tonal"
     class="mb-6"
     closable
     @click:close="emit('clearError')"
@@ -34,101 +42,72 @@ const isPasswordVisible = ref(false)
     {{ errorMessage }}
   </VAlert>
 
-  <VRow>
-    <VCol
-      cols="12"
-      md="6"
+  <div class="lzr-grid-2">
+    <AppTextField
+      v-model="firstName"
+      autocomplete="given-name"
+      :label="t('register.firstName')"
+      :error-messages="errors.first_name"
+    />
+    <AppTextField
+      v-model="lastName"
+      autocomplete="family-name"
+      :label="t('register.lastName')"
+      :error-messages="errors.last_name"
+    />
+  </div>
+
+  <AppTextField
+    v-model="email"
+    class="mt-5"
+    :label="t('register.r25.account.email')"
+    type="email"
+    autocomplete="email"
+    :error-messages="errors.email"
+    @input="emit('emailEdited')"
+  />
+  <p
+    v-if="errors.email"
+    class="lzr-hint"
+  >
+    <RouterLink :to="{ name: 'login' }">
+      {{ t('register.dossier.login') }}
+    </RouterLink>
+  </p>
+
+  <AppTextField
+    v-model="password"
+    class="mt-5"
+    :label="t('auth.password')"
+    :type="isPasswordVisible ? 'text' : 'password'"
+    autocomplete="new-password"
+    :append-inner-icon="isPasswordVisible ? 'tabler-eye-off' : 'tabler-eye'"
+    :error-messages="errors.password"
+    @click:append-inner="isPasswordVisible = !isPasswordVisible"
+  />
+
+  <ul
+    class="lzr-checks"
+    data-test="r25-password-checks"
+  >
+    <li
+      v-for="rule in RULES"
+      :key="rule"
+      :class="{ 'is-ok': checks[rule] }"
+      :data-test="`r25-password-${rule}`"
     >
-      <AppTextField
-        v-model="firstName"
-        autofocus
-        :label="t('register.firstName')"
-        placeholder="John"
-        :error-messages="errors.first_name"
+      <VIcon
+        :icon="checks[rule] ? 'tabler-circle-check' : 'tabler-circle'"
+        size="16"
       />
-    </VCol>
-    <VCol
-      cols="12"
-      md="6"
-    >
-      <AppTextField
-        v-model="lastName"
-        :label="t('register.lastName')"
-        placeholder="Doe"
-        :error-messages="errors.last_name"
+      <span>{{ t(`register.r25.account.rules.${rule}`) }}</span>
+    </li>
+    <li data-test="r25-password-leak">
+      <VIcon
+        icon="tabler-circle"
+        size="16"
       />
-    </VCol>
-
-    <VCol cols="12">
-      <AppTextField
-        v-model="email"
-        :label="t('auth.email')"
-        type="email"
-        placeholder="johndoe@email.com"
-        :error-messages="errors.email"
-        @input="emit('emailEdited')"
-      />
-    </VCol>
-
-    <VCol cols="12">
-      <AppTextField
-        v-model="password"
-        :label="t('auth.password')"
-        placeholder="············"
-        :type="isPasswordVisible ? 'text' : 'password'"
-        autocomplete="new-password"
-        :append-inner-icon="isPasswordVisible ? 'tabler-eye-off' : 'tabler-eye'"
-        :error-messages="errors.password"
-        @click:append-inner="isPasswordVisible = !isPasswordVisible"
-      />
-
-      <div class="mt-2">
-        <p class="text-caption text-medium-emphasis mb-1">
-          {{ t('accountSettings.passwordRequirements') }}
-        </p>
-        <ul class="text-caption text-medium-emphasis ps-4" style="list-style: none;">
-          <li :class="password?.length >= 8 ? 'text-success' : ''">
-            <VIcon
-              :icon="password?.length >= 8 ? 'tabler-check' : 'tabler-point'"
-              size="14"
-              class="me-1"
-            />
-            {{ t('accountSettings.minCharsLong') }}
-          </li>
-          <li :class="/[A-Z]/.test(password || '') ? 'text-success' : ''">
-            <VIcon
-              :icon="/[A-Z]/.test(password || '') ? 'tabler-check' : 'tabler-point'"
-              size="14"
-              class="me-1"
-            />
-            {{ t('accountSettings.requireUppercase') }}
-          </li>
-          <li :class="/[a-z]/.test(password || '') ? 'text-success' : ''">
-            <VIcon
-              :icon="/[a-z]/.test(password || '') ? 'tabler-check' : 'tabler-point'"
-              size="14"
-              class="me-1"
-            />
-            {{ t('accountSettings.requireLowercase') }}
-          </li>
-          <li :class="/[0-9]/.test(password || '') ? 'text-success' : ''">
-            <VIcon
-              :icon="/[0-9]/.test(password || '') ? 'tabler-check' : 'tabler-point'"
-              size="14"
-              class="me-1"
-            />
-            {{ t('accountSettings.requireNumber') }}
-          </li>
-          <li :class="/[^A-Za-z0-9]/.test(password || '') ? 'text-success' : ''">
-            <VIcon
-              :icon="/[^A-Za-z0-9]/.test(password || '') ? 'tabler-check' : 'tabler-point'"
-              size="14"
-              class="me-1"
-            />
-            {{ t('accountSettings.requireSymbol') }}
-          </li>
-        </ul>
-      </div>
-    </VCol>
-  </VRow>
+      <span>{{ t('register.r25.account.rules.leak') }}</span>
+    </li>
+  </ul>
 </template>

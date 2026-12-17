@@ -6455,9 +6455,9 @@
     "companyDetails": "Tell us about your company",
     "companyDetailsDesc": "These details will appear on your invoices and documents.",
     "legalStatus": "Legal Status",
-    "selectLegalStatus": "Select your legal form",
+    "selectLegalStatus": "Choose",
     "country": "Country",
-    "selectCountry": "Select your country",
+    "selectCountry": "Choose",
     "reviewAndSubmit": "Review your information",
     "reviewDescription": "Please verify everything before submitting.",
     "proceedToPayment": "Proceed to Payment",
@@ -6657,6 +6657,133 @@
       "progress": "Signup steps",
       "stepOf": "Step {n} of {total}",
       "home": "Leezr home"
+    },
+    "r25": {
+      "steps": {
+        "company": "Company",
+        "convention": "Agreement",
+        "scope": "Speciality",
+        "prepared": "Your setup",
+        "account": "Account",
+        "summary": "Summary"
+      },
+      "already": "Already have a workspace?",
+      "continue": "Continue",
+      "back": "Back",
+      "duration": "About 3 minutes in total",
+      "rail": {
+        "jobdomain": "Trade",
+        "chosenByYou": "chosen by you",
+        "siret": {
+          "found": "found",
+          "not_found": "not found",
+          "unavailable": "registry unavailable",
+          "empty": "to look up"
+        },
+        "optional": "Your establishment number",
+        "naf": "Declared activity (NAF)",
+        "found": "found",
+        "convention": "Collective agreement",
+        "conventionStatus": {
+          "to_confirm": "to confirm",
+          "to_choose": "to choose",
+          "confirmed": "confirmed",
+          "unknown": "national rules",
+          "none": "none found"
+        },
+        "conventionPossible": "{n} possible | {n} possible",
+        "conventionNational": "National rules apply",
+        "prepared": "Prepared",
+        "willPrepare": "What Leezr will prepare · next step",
+        "willPrepareValue": "Positions, absences, working time, contract templates",
+        "nationalRules": "National rules",
+        "plan": "Plan",
+        "admin": "Administrator",
+        "sourceRegistry": "Identity taken from the public company registry.",
+        "nothingCreated": "Nothing is created before the summary.",
+        "show": "Show the file"
+      },
+      "company": {
+        "title": "Your company",
+        "lead": "Choose your trade, then enter your SIRET: Leezr finds your identity and prepares your workspace.",
+        "trade": "Your trade",
+        "singleTrade": "The only trade offered today; you can change it later. The SIRET never chooses it for you.",
+        "siret": "SIRET number",
+        "siretOptional": "SIRET number · optional",
+        "found": "Company found: {name}. The fields below are filled in; you can edit them."
+      },
+      "convention": {
+        "title": "Your collective agreement",
+        "lead": "Several agreements may apply to your activity. Choose yours: Leezr sets leave, working time and contracts accordingly.",
+        "unknownHint": "National rules apply; the home screen will ask you again.",
+        "declared": "Declared by one of your establishments in the public registry.",
+        "bestMatch": "Best match",
+        "nothingPreselected": "Nothing is preselected: the recommendation is only a hint."
+      },
+      "prepared": {
+        "title": "What Leezr prepared",
+        "lead": "Check what is ready, confirm your agreement, then choose your plan.",
+        "proposed": "Proposed collective agreement",
+        "withoutConfirmation": "Without confirmation, Leezr applies the national rules and asks you again on the home screen.",
+        "rows": {
+          "functions": "Positions",
+          "leave_types": "Absences",
+          "work": "Working time",
+          "contracts": "Contract templates"
+        },
+        "status": {
+          "ready": "Ready",
+          "to_verify": "To check",
+          "with_option": "With the Contracts option"
+        },
+        "toReview": "{n} to review | {n} to review",
+        "toVerifyTitle": "To check",
+        "leaveDetail": "{n} type: {list} | {n} types: {list}",
+        "toDecide": "{label}: to specify",
+        "failedTitle": "Preview unavailable for now",
+        "failedDetail": "You can continue: national rules apply and everything is checked again at creation.",
+        "failedBlockingTitle": "Leezr could not prepare your setup",
+        "failedBlockingDetail": "Your agreement, its settings and the price cannot be guaranteed. Retry to continue.",
+        "retry": "Retry",
+        "plan": "Your plan",
+        "interval": "Billing period",
+        "perMonthExcl": "excl. tax per month",
+        "perYearExcl": "excl. tax per year"
+      },
+      "account": {
+        "title": "Your account",
+        "lead": "You will be the administrator of the {company} workspace.",
+        "leadNoCompany": "You will be the administrator of your workspace.",
+        "email": "Work e-mail address",
+        "rules": {
+          "length": "At least 8 characters",
+          "mixedCase": "Upper and lower case",
+          "digit": "A digit",
+          "symbol": "A symbol",
+          "leak": "Not in known leaks (checked on sending)"
+        }
+      },
+      "summary": {
+        "title": "Summary",
+        "lead": "Check before creating your workspace. Leezr computes the amount when you send.",
+        "planLine": "{plan} plan · {interval}",
+        "monthly": "monthly",
+        "yearly": "yearly",
+        "options": "Options",
+        "none": "None",
+        "subtotal": "Total excl. tax {per}",
+        "total": "Total incl. tax {per}",
+        "tax": "VAT ({rate}%)",
+        "perMonth": "per month",
+        "perYear": "per year",
+        "trial": "{days}-day free trial: nothing is charged today. First payment at the end of the trial.",
+        "changedTitle": "The amount changed since you confirmed",
+        "changedText": "New total: {total} {per}. Nothing was created: accept this amount to continue.",
+        "changedPending": "Leezr is recomputing the amount…",
+        "changedAccept": "I accept this new amount",
+        "promo": "I have a promo code",
+        "removePromo": "Remove"
+      }
     }
   },
   "onboarding": {

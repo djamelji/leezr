@@ -7,18 +7,21 @@ const { dataText } = useCatalogText() // ADR-950.2 (G) : the activity descriptio
 defineProps({
   jobdomains: { type: Array, required: true },
   loading: { type: Boolean, default: false },
+  bare: { type: Boolean, default: false }, // R2.5 : the page gives the heading (« Votre métier »)
 })
 
 const selectedJobdomain = defineModel('selectedJobdomain', { type: String })
 </script>
 
 <template>
-  <h1 class="lzr-step-title">
-    {{ t('register.whatsYourIndustry') }}
-  </h1>
-  <p class="lzr-step-lead">
-    {{ t('register.industryDescription') }}
-  </p>
+  <template v-if="!bare">
+    <h1 class="lzr-step-title">
+      {{ t('register.whatsYourIndustry') }}
+    </h1>
+    <p class="lzr-step-lead">
+      {{ t('register.industryDescription') }}
+    </p>
+  </template>
 
   <VSkeletonLoader
     v-if="loading"

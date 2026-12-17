@@ -5,6 +5,7 @@ import { useCatalogText } from '@/composables/useCatalogText'
 const props = defineProps({
   addons: { type: Array, required: true },
   loading: { type: Boolean, default: false },
+  bare: { type: Boolean, default: false }, // R2.5 : inside « Votre configuration », the folded list alone (no step heading)
 })
 
 const emit = defineEmits(['addonToggled'])
@@ -43,12 +44,14 @@ const addonsTotalPrice = computed(() => {
 </script>
 
 <template>
-  <h4 class="text-h4 mb-1">
-    {{ t('register.addonsTitle') }}
-  </h4>
-  <p class="text-body-1 mb-6">
-    {{ t('register.addonsDescription') }}
-  </p>
+  <template v-if="!bare">
+    <h4 class="text-h4 mb-1">
+      {{ t('register.addonsTitle') }}
+    </h4>
+    <p class="text-body-1 mb-6">
+      {{ t('register.addonsDescription') }}
+    </p>
+  </template>
 
   <VSkeletonLoader
     v-if="loading"

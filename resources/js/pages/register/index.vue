@@ -17,7 +17,7 @@ import { useAnalytics } from '@/composables/useAnalytics'
 import { useRegistrationFunnel } from '@/composables/useRegistrationFunnel'
 import { useTunnelPersistence } from '@/composables/useTunnelPersistence'
 import RegisterStepIndustry from './_RegisterStepIndustry.vue'
-import RegisterStepPlan from './_RegisterStepPlan.vue'
+import RegisterRail from './_RegisterRail.vue'
 import RegisterStepAddons from './_RegisterStepAddons.vue'
 import RegisterStepCompany from './_RegisterStepCompany.vue'
 import RegisterStepAccount from './_RegisterStepAccount.vue'
@@ -25,8 +25,9 @@ import RegisterStepSummary from './_RegisterStepSummary.vue'
 import RegisterStepConvention from './_RegisterStepConvention.vue'
 import RegisterStepScope from './_RegisterStepScope.vue'
 import RegisterStepPrepared from './_RegisterStepPrepared.vue'
-import RegisterStepNeeds from './_RegisterStepNeeds.vue'
 import { applyFieldDefaults, companyFieldIssues } from '@/core/fields/companyCreationFieldRules'
+import { flowSteps, preparedRows, previewFailureMode, railFacts, stepLabel } from '@/core/registration/registrationFlow'
+import { cookieRef } from '@layouts/stores/config'
 
 definePage({
   meta: {
@@ -62,31 +63,25 @@ const scopeChoice = ref(null)      // sub-sector slug or 'other'
 const scopeProbe = ref(null)       // preview without sub-sector : does the convention need one ?
 const preview = ref(null)
 const previewLoading = ref(false)
+const previewFailed = ref(false) // R2.5 (Q7, final) : blocks when a convention is at stake, informative otherwise
 
 const effectiveConventionId = computed(() => lookup.value?.needs_choice
   ? (conventionChoice.value && conventionChoice.value !== 'none' ? Number(conventionChoice.value) : null)
   : (lookup.value?.suggested ?? null))
+
+const previewFailure = computed(() => previewFailureMode({ failed: previewFailed.value && !preview.value, conventionId: effectiveConventionId.value }))
 
 const effectiveConfirmed = computed(() => lookup.value?.needs_choice ? !!effectiveConventionId.value : (!!effectiveConventionId.value && conventionConfirmed.value))
 const effectiveScope = computed(() => scopeChoice.value && scopeChoice.value !== 'other' ? scopeChoice.value : null)
 const scopeNeeded = computed(() => !!effectiveConventionId.value && !!scopeProbe.value?.scope?.required && (scopeProbe.value?.scope?.options || []).length > 0)
 const proposedConvention = computed(() => !lookup.value?.needs_choice && lookup.value?.suggested ? (lookup.value.candidates || []).find(c => c.id === lookup.value.suggested) : null)
 
-const STEP_META = {
-  industry: { title: 'register.industryStep', subtitle: 'register.industryStepSubtitle', icon: 'tabler-briefcase' },
-  company: { title: 'register.companyStep', subtitle: 'register.companyStepSubtitle', icon: 'tabler-building' },
-  convention: { title: 'register.intelligent.conventionStep', subtitle: 'register.intelligent.conventionStepSubtitle', icon: 'tabler-scale' },
-  scope: { title: 'register.intelligent.scopeStep', subtitle: 'register.intelligent.scopeStepSubtitle', icon: 'tabler-category' },
-  prepared: { title: 'register.intelligent.preparedStep', subtitle: 'register.intelligent.preparedStepSubtitle', icon: 'tabler-sparkles' },
-  account: { title: 'register.accountStep', subtitle: 'register.accountStepSubtitle', icon: 'tabler-user' },
-  summary: { title: 'register.summaryStep', subtitle: 'register.summaryStepSubtitle', icon: 'tabler-check' },
-}
-
-
-// ADR-962.7 (H2) — the trade is chosen on the company screen (one screen less ; nothing removed, nothing moved after)
-const stepKeys = computed(() => ['company', ...(lookup.value?.needs_choice ? ['convention'] : []), ...(scopeNeeded.value ? ['scope'] : []), 'prepared', 'account', 'summary'])
+// ADR-962.7 (H2) — the trade is chosen on the company screen ; R2.5 : the steps come from the pure flow rules
+// (4 base steps, the convention / sub-sector steps only when needed) and « Étape n sur N » follows them
+const stepKeys = computed(() => flowSteps({ lookup: lookup.value, scopeProbe: scopeProbe.value, conventionId: effectiveConventionId.value }))
 const currentKey = computed(() => stepKeys.value[Math.min(currentStep.value, stepKeys.value.length - 1)])
-const stepItems = computed(() => stepKeys.value.map(k => ({ title: t(STEP_META[k].title), subtitle: t(STEP_META[k].subtitle), icon: STEP_META[k].icon })))
+const stepItems = computed(() => stepKeys.value.map(k => ({ key: k, title: t(`register.r25.steps.${k}`) })))
+const stepNow = computed(() => stepLabel(t, Math.min(currentStep.value, stepKeys.value.length - 1), stepKeys.value))
 const goToKey = key => { const i = stepKeys.value.indexOf(key); if (i >= 0) currentStep.value = i }
 
 // ─── Public data ──────────────────────────────────────────
@@ -96,10 +91,15 @@ const { markets, legalStatuses, loading: marketsLoading, legalStatusesLoading, f
 const { addons, currency: addonCurrency, loading: addonsLoading, fetchAddons } = usePublicAddons()
 
 // ─── Locale detection ────────────────────────────────────
+// R2.5 — a language the visitor already chose (the app's language cookie) is kept : neither the browser nor the market
+// overrides it. Otherwise the browser's language (fr / ar / en), then the market's.
+const languageCookie = cookieRef('language', null)
+const explicitLanguage = !!languageCookie.value
+
 function detectLocaleFromBrowser() {
   const lang = navigator.language || navigator.userLanguage || 'fr'
 
-  return lang.startsWith('fr') ? 'fr' : 'en'
+  return lang.startsWith('fr') ? 'fr' : lang.startsWith('ar') ? 'ar' : 'en'
 }
 
 function detectMarketFromBrowser(availableMarkets) {
@@ -122,10 +122,12 @@ function detectMarketFromBrowser(availableMarkets) {
 }
 
 onMounted(() => {
-  const browserLocale = detectLocaleFromBrowser()
+  if (!explicitLanguage) {
+    const browserLocale = detectLocaleFromBrowser()
 
-  locale.value = browserLocale
-  useCookie('language').value = browserLocale
+    locale.value = browserLocale
+    languageCookie.value = browserLocale
+  }
 
   fetchPlans().catch(() => toast(t('register.loadError'), 'error'))
   fetchMarkets().catch(() => toast(t('register.loadError'), 'error'))
@@ -143,8 +145,6 @@ onMounted(() => {
     if (saved.annualToggle != null) annualToggle.value = saved.annualToggle
     if (saved.selectedAddons) { selectedAddons.value = saved.selectedAddons; wantedAddons.value = saved.wantedAddons || saved.selectedAddons }
     if (saved.selectedMarket) selectedMarket.value = saved.selectedMarket
-    if (saved.needsSize) needsSize.value = saved.needsSize
-    if (saved.needsChosen) needsChosen.value = saved.needsChosen
     if (saved.legalStatusKey) legalStatusKey.value = saved.legalStatusKey
     if (saved.dynamicFieldValues) dynamicFieldValues.value = saved.dynamicFieldValues
     if (saved.billingIsSameAsCompany != null) billingIsSameAsCompany.value = saved.billingIsSameAsCompany
@@ -158,6 +158,11 @@ onMounted(() => {
   const query = router.currentRoute.value.query
   if (typeof query.plan === 'string') selectedPlan.value = query.plan
   if (query.interval === 'yearly') annualToggle.value = true
+
+  // R2.5 — a base step can be opened directly (?step=prepared|account|summary) : nothing is skipped server-side, the
+  // creation re-checks every field and the terms, and a refused field brings back to its step
+  if (typeof query.step === 'string' && ['company', 'prepared', 'account', 'summary'].includes(query.step))
+    goToKey(query.step)
 })
 
 // ─── Form state ───────────────────────────────────────────
@@ -185,9 +190,7 @@ watch(() => dynamicFieldValues.value.siret, v => { if (v && !(siret.value || '')
 
 const selectedAddons = ref([])
 
-// Retour propriétaire — the needs (team size, chosen needs) and the options the person asked for, kept across plan changes
-const needsSize = ref(null)
-const needsChosen = ref([])
+// Retour propriétaire — the options the person asked for, kept across plan changes (R2.5 Q3 : no team-size question)
 const wantedAddons = ref([])
 
 // MF-3A (R-047) — an option whose activation also activates a PAID module brings it along, ticked and said (« nécessaire
@@ -253,8 +256,6 @@ const tunnelState = computed(() => ({
   annualToggle: annualToggle.value,
   selectedAddons: selectedAddons.value,
   wantedAddons: wantedAddons.value,
-  needsSize: needsSize.value,
-  needsChosen: needsChosen.value,
   selectedMarket: selectedMarket.value,
   legalStatusKey: legalStatusKey.value,
   dynamicFieldValues: dynamicFieldValues.value,
@@ -276,15 +277,15 @@ if (typeof window !== 'undefined') {
 }
 
 // ─── Reactive data fetching ──────────────────────────────
-const languageCookie = useCookie('language')
-
 watch([selectedJobdomain, selectedMarket], async ([jd, mk]) => {
   if (jd) {
-    const market = markets.value.find(m => m.key === mk)
-    const marketLocale = market?.locale?.substring(0, 2) || 'fr'
+    if (!explicitLanguage) {
+      const market = markets.value.find(m => m.key === mk)
+      const marketLocale = market?.locale?.substring(0, 2) || 'fr'
 
-    locale.value = marketLocale
-    languageCookie.value = marketLocale
+      locale.value = marketLocale
+      languageCookie.value = marketLocale
+    }
 
     await nextTick()
     await fetchFields(jd, mk)
@@ -468,7 +469,7 @@ const canAdvance = computed(() => {
   case 'company': return !!selectedJobdomain.value && !!form.value.company_name && !!selectedMarket.value && !fieldsLoading.value && companyFieldMessages.value.length === 0 && !lookupLoading.value
   case 'convention': return !!conventionChoice.value
   case 'scope': return !!scopeChoice.value
-  case 'prepared': return !!selectedPlan.value && !previewLoading.value
+  case 'prepared': return !!selectedPlan.value && !previewLoading.value && previewFailure.value !== 'blocking'
   case 'account': return !!(form.value.first_name && form.value.last_name && form.value.email && form.value.password)
   default: return true
   }
@@ -509,9 +510,11 @@ async function probeScope() {
   scopeProbe.value = effectiveConventionId.value ? await $api('/register/preview', { method: 'POST', body: previewBody(null) }).catch(() => null) : null
 }
 async function loadPreview() {
+  if (!selectedJobdomain.value || !selectedMarket.value) return // loaded once the trade and market are known
   previewLoading.value = true
+  previewFailed.value = false
   try { preview.value = await $api('/register/preview', { method: 'POST', body: previewBody(effectiveScope.value) }); preselectNeededFreeOptions() }
-  catch { preview.value = null }
+  catch { preview.value = null; previewFailed.value = true }
   finally { previewLoading.value = false }
 }
 
@@ -538,12 +541,30 @@ async function goNext() {
     return
   }
   currentStep.value++
-  if (currentKey.value === 'prepared') await loadPreview()
 }
 watch([selectedPlan, effectiveScope], () => { if (currentKey.value === 'prepared') loadPreview() })
 
+// the preview is loaded on reaching « Votre configuration » (also when opened directly, once trade and market are known)
+watch([currentKey, selectedJobdomain, selectedMarket], ([key], [before]) => {
+  if (key === 'prepared' && (key !== before || !preview.value) && !previewLoading.value) loadPreview()
+}, { immediate: true })
+
+const goBack = () => { if (currentStep.value > 0) currentStep.value-- }
+
 // ─── Submit ──────────────────────────────────────────────
+// R2.5 — the terms are re-checked by the server at creation (quote_hash) : changed (409 quote_changed, or 422 on
+// quote_hash) → the estimate is recomputed, the new total shown, and nothing is created until accepted again
+const quoteChanged = ref(false)
+const quoteReconsent = ref(false)
+
+const markQuoteChanged = () => {
+  quoteChanged.value = true
+  quoteReconsent.value = false
+  summaryRef.value?.refreshEstimate?.()
+}
+
 const handleRegister = async () => {
+  if (quoteChanged.value && !quoteReconsent.value) return
   isLoading.value = true
   errorMessage.value = ''
   errors.value = {}
@@ -571,6 +592,8 @@ const handleRegister = async () => {
       coupon_code: summaryRef.value?.couponCode || undefined,
       'quote_hash': summaryRef.value?.quoteHash || undefined, // MF-3A : the terms shown and accepted
     }, funnel.journeyId()) // ADR-849 : journey id of the measured funnel
+
+    quoteChanged.value = false
 
     funnel.finished()
 
@@ -612,7 +635,11 @@ const handleRegister = async () => {
     await router.replace('/home')
   }
   catch (error) {
-    if (error?.data?.errors) {
+    if (error?.status === 409 || error?.statusCode === 409 || error?.data?.code === 'quote_changed') {
+      markQuoteChanged()
+      errorMessage.value = error?.data?.message || ''
+    }
+    else if (error?.data?.errors) {
       errors.value = error.data.errors
 
       // Navigate to the account step if field errors exist there
@@ -630,7 +657,11 @@ const handleRegister = async () => {
       // MF-3A — refused terms (changed since shown, or an option that cannot be chosen) : said as such, the summary is
       // recomputed — nothing was created
       const termsError = errors.value.quote_hash?.[0] || errors.value.addon_keys?.[0]
-      if (termsError) {
+      if (errors.value.quote_hash?.[0]) {
+        errorMessage.value = termsError
+        markQuoteChanged()
+      }
+      else if (termsError) {
         errorMessage.value = termsError
         summaryRef.value?.refreshEstimate?.()
       }
@@ -858,35 +889,17 @@ const preselectNeededFreeOptions = () => {
   }
 }
 
-// MF-3B — the recommendation (team size + needs) is applied only on the person's click ; a plan change reloads the
-// options (and clears the choice), so the recommended options are ticked once the new plan's options are loaded
-const pendingRecommendation = ref(null)
-
-const applyRecommendation = ({ plan, modules, size, needs }) => {
-  addonsTouched.value = true
-  track('recommendation_applied', { plan_key: plan, modules_count: modules.length, size, needs_count: needs.length })
-  wantedAddons.value = [...new Set([...wantedAddons.value, ...modules])]
-  if (selectedPlan.value === plan) {
-    selectedAddons.value = [...new Set([...selectedAddons.value, ...modules])]
-
-    return
-  }
-  pendingRecommendation.value = modules
-  selectedPlan.value = plan
-}
-
 // the new plan's offer is loaded : the wish is re-applied to it (the server's offer decides price and availability ;
 // the requirements come along through the watcher above, the same closure the quote applies)
 watch([addons, addonsLoading], ([list, loading]) => {
   if (loading) return
   for (const a of list) addonNames.value[a.key] = a.name
   const offered = k => list.some(a => a.key === k)
-  const wish = [...new Set([...wantedAddons.value, ...(pendingRecommendation.value || [])])]
+  const wish = [...new Set(wantedAddons.value)]
 
   reconciling = true
   selectedAddons.value = wish.filter(offered)
   nextTick(() => { reconciling = false })
-  pendingRecommendation.value = null
 })
 
 // asked for, not offered with the chosen plan : said (never removed silently), back with a plan that offers them ; a module
@@ -900,35 +913,61 @@ const onAddonToggled = ({ key, action, price }) => {
   track('addon_toggled', { addon_key: key, action, price })
 }
 
-// MF-6 — the signup's one visual moment : the company file assembling itself while the visitor answers. Only what the
-// visitor typed or the official lookup returned ; an empty line says « à compléter », never an invented value.
-const formatSiret = v => {
-  const d = String(v || '').replace(/\D/g, '').slice(0, 14)
+// MF-6 / R2.5 — the company file (rail) : only what the visitor typed or the server returned
+const facts = computed(() => railFacts({ jobdomain: selectedJobdomain.value, lookup: lookup.value, conventionConfirmed: effectiveConfirmed.value,
+  conventionChoice: conventionChoice.value, siret: siret.value }))
 
-  return [d.slice(0, 3), d.slice(3, 6), d.slice(6, 9), d.slice(9)].filter(Boolean).join(' ')
-}
-
-const preparedModules = computed(() => (preview.value?.modules || []).filter(m => m.offer === 'included' && m.presentable))
-
-const dossier = computed(() => {
-  const f = dynamicFieldValues.value
-  const city = [f.company_postal_code, f.company_city].filter(Boolean).join(' ')
-  const mods = preparedModules.value.map(m => moduleName(m.key, m.name))
-
-  return [
-    { key: 'trade', label: t('register.dossier.trade'), value: selectedJobdomain.value ? selectedJobdomainLabel.value : '' },
-    { key: 'siret', label: 'SIRET', value: formatSiret(siret.value), num: true, note: lookup.value?.registry === 'found' ? t('register.dossier.found') : '' },
-    { key: 'address', label: t('register.dossier.address'), value: [f.company_address, city].filter(Boolean).join(', ') || lookup.value?.identity?.city || '' },
-    { key: 'convention', label: t('register.dossier.convention'), value: summaryConvention.value || proposedConvention.value?.name || '' },
-    { key: 'modules', label: t('register.dossier.modules'), value: mods.length ? (mods.slice(0, 3).join(', ') + (mods.length > 3 ? ` +${mods.length - 3}` : '')) : '' },
-  ]
-})
+const preparedFacts = computed(() => preview.value ? preparedRows(preview.value, { contractsIncluded: selectedAddons.value.includes('workforce_contract') }) : null)
+const reached = key => stepKeys.value.indexOf(currentKey.value) >= stepKeys.value.indexOf(key)
+const planLabel = computed(() => selectedPlanData.value && reached('account') ? `${selectedPlanData.value.name} · ${t(annualToggle.value ? 'register.r25.summary.yearly' : 'register.r25.summary.monthly')}` : '')
+const adminName = computed(() => reached('summary') ? [form.value.first_name, form.value.last_name].filter(Boolean).join(' ') : '')
+const companyLine = computed(() => [form.value.company_name, legalStatusKey.value ? selectedLegalStatusLabel.value : null, selectedMarketLabel.value].filter(v => v && v !== '—').join(' · '))
+const singleTrade = computed(() => jobdomains.value.length === 1)
 </script>
 
 <template>
-  <div class="lzr-register">
+  <div
+    class="lzr-register"
+    :class="`is-step-${currentKey}`"
+  >
+    <!-- R2.5 — the company file (rail) : on the inline-start side (left in LTR, right in RTL) ; folded on a phone -->
+    <aside
+      class="lzr-rail"
+      :aria-label="t('register.dossier.title')"
+      data-test="r25-rail"
+    >
+      <RouterLink
+        to="/"
+        class="lzr-rail__logo"
+        :aria-label="t('register.dossier.home')"
+      >
+        <BrandLogo
+          size="md"
+          on="contrast"
+        />
+      </RouterLink>
+      <div class="lzr-rail__body">
+        <RegisterRail
+          :facts="facts"
+          :company-name="form.company_name"
+          :jobdomain-label="selectedJobdomain ? selectedJobdomainLabel : ''"
+          :prepared="preparedFacts"
+          :plan-label="planLabel"
+          :admin-name="adminName"
+        />
+        <p class="lzr-rail__note">
+          <template v-if="facts.siret.status === 'found'">
+            {{ t('register.r25.rail.sourceRegistry') }}
+          </template>
+          {{ t('register.r25.rail.nothingCreated') }}
+        </p>
+      </div>
+    </aside>
 
-    <main class="lzr-flow">
+    <main
+      class="lzr-flow"
+      data-test="r25-form"
+    >
       <header class="lzr-flow__bar">
         <RouterLink
           to="/"
@@ -938,135 +977,159 @@ const dossier = computed(() => {
           <BrandLogo size="sm" />
         </RouterLink>
         <span class="lzr-flow__login">
-          {{ t('register.dossier.already') }}
+          {{ t('register.r25.already') }}
           <RouterLink :to="{ name: 'login' }">{{ t('register.dossier.login') }}</RouterLink>
         </span>
       </header>
 
       <div class="lzr-flow__inner">
-        <!-- the route : one stop per step, the Leezr dot ; a step already done can be reopened -->
+        <!-- the steps : one bar per step (done / current / to come) ; a done step can be reopened -->
         <nav
-          class="lzr-route"
+          class="lzr-steps"
           :aria-label="t('register.dossier.progress')"
         >
           <ol>
             <li
               v-for="(s, i) in stepItems"
-              :key="s.title"
+              :key="s.key"
               :class="{ 'is-done': i < currentStep, 'is-current': i === currentStep }"
+              data-test="r25-step"
+              :data-key="s.key"
             >
               <button
                 type="button"
                 :disabled="i >= currentStep"
                 :aria-current="i === currentStep ? 'step' : undefined"
+                :aria-label="s.title"
                 @click="currentStep = i"
               >
                 <span
-                  class="lzr-route__dot"
+                  class="lzr-steps__bar"
                   aria-hidden="true"
                 />
-                <span class="lzr-route__label">{{ s.title }}</span>
+                <span class="lzr-steps__label">{{ s.title }}</span>
               </button>
             </li>
           </ol>
-          <p class="lzr-route__now">
-            {{ t('register.dossier.stepOf', { n: currentStep + 1, total: stepItems.length }) }} · {{ stepItems[currentStep]?.title }}
+          <p
+            class="lzr-steps__now"
+            data-test="r25-step-label"
+          >
+            {{ stepNow }} · {{ stepItems[currentStep]?.title }}
           </p>
         </nav>
 
-        <!-- on a phone the file is summed up in one line (the full file needs the wide screen) -->
-        <p
-          v-if="form.company_name"
-          class="lzr-strip"
+        <!-- on a phone the file is folded into one line, opened on demand -->
+        <details
+          class="lzr-mini"
+          data-test="r25-rail-mini"
         >
-          <span
-            class="lzr-dot is-on"
-            aria-hidden="true"
+          <summary>
+            <span class="lzr-mini__name">{{ form.company_name || t('register.dossier.companyPlaceholder') }}</span>
+            <span class="lzr-mini__more">{{ t('register.r25.rail.show') }}</span>
+          </summary>
+          <RegisterRail
+            compact
+            :facts="facts"
+            :company-name="form.company_name"
+            :jobdomain-label="selectedJobdomain ? selectedJobdomainLabel : ''"
+            :prepared="preparedFacts"
+            :plan-label="planLabel"
+            :admin-name="adminName"
           />
-          <span class="lzr-strip__name">{{ form.company_name }}</span>
-          <span
-            v-if="selectedPlanData"
-            class="lzr-strip__offer is-num"
-          >{{ selectedPlanData.name }} · {{ formatMoney(totalMonthlyPrice) }}</span>
-        </p>
+        </details>
 
         <VWindow
           :model-value="currentKey"
           class="disable-tab-transition"
         >
-          <!-- Activity -->
-          <!-- Trade + company (ADR-962.7 : one screen ; + ADR-918 official lookup by SIRET) -->
-          <VWindowItem value="company">
+          <!-- Trade + company (ADR-962.7 : one screen ; ADR-918 official lookup by SIRET) -->
+          <VWindowItem
+            value="company"
+            data-test="r25-step-company"
+          >
+            <h1 class="lzr-step-title">
+              {{ t('register.r25.company.title') }}
+            </h1>
+            <p class="lzr-step-lead">
+              {{ t('register.r25.company.lead') }}
+            </p>
+
+            <h2 class="lzr-label">
+              {{ t('register.r25.company.trade') }}
+            </h2>
             <RegisterStepIndustry
               v-model:selected-jobdomain="selectedJobdomain"
+              bare
               :jobdomains="jobdomains"
               :loading="plansLoading"
             />
+            <p
+              v-if="singleTrade"
+              class="lzr-hint"
+            >
+              {{ t('register.r25.company.singleTrade') }}
+            </p>
+
             <section
-              class="lzr-lookup"
+              class="lzr-siret"
               data-test="register-lookup"
             >
-              <div>
-                <h3 class="lzr-lookup__title">
-                  {{ t('register.intelligent.lookupTitle') }}
-                </h3>
-                <p class="lzr-lookup__intro">
-                  {{ t('register.intelligent.lookupIntro') }}
-                </p>
-                <div class="d-flex flex-wrap gap-3 align-start">
-                  <AppTextField
-                    v-model="siret"
-                    :label="t('register.intelligent.siret')"
-                    placeholder="123 456 789 00012"
-                    class="flex-grow-1"
-                    style="min-inline-size: 220px;"
-                    data-test="register-siret"
-                    @keyup.enter="runLookup"
-                  />
-                  <VBtn
-                    :loading="lookupLoading"
-                    :disabled="!selectedJobdomain || (siret || '').replace(/\D/g, '').length < 9"
-                    class="mt-sm-6"
-                    data-test="register-lookup-btn"
-                    @click="runLookup"
-                  >
-                    {{ t('register.intelligent.lookupBtn') }}
-                  </VBtn>
-                </div>
-                <p
-                  v-if="lookup && lookup.registry === 'found' && lookup.identity"
-                  class="lzr-note is-ok"
-                  role="status"
-                  data-test="register-lookup-found"
+              <div class="lzr-siret__row">
+                <AppTextField
+                  v-model="siret"
+                  :label="companyFields.find(f => f.code === 'siret')?.required ? t('register.r25.company.siret') : t('register.r25.company.siretOptional')"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  dir="ltr"
+                  class="lzr-siret__field"
+                  data-test="r25-siret"
+                  @keyup.enter="runLookup"
+                />
+                <VBtn
+                  variant="outlined"
+                  color="secondary"
+                  class="lzr-siret__btn"
+                  :loading="lookupLoading"
+                  :disabled="!selectedJobdomain || (siret || '').replace(/\D/g, '').length < 9"
+                  data-test="r25-siret-search"
+                  @click="runLookup"
                 >
-                  <span
-                    class="lzr-dot is-on"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {{ t('register.intelligent.lookupFound', { name: lookup.identity.name, city: lookup.identity.city || '' }) }}
-                    <span v-if="lookup.candidates.length"> {{ t('register.intelligent.lookupConventions', { n: lookup.candidates.length }) }}</span>
-                  </span>
-                </p>
-                <p
-                  v-else-if="lookup && ['not_found', 'unavailable'].includes(lookup.registry)"
-                  class="lzr-note"
-                  role="status"
-                >
-                  <span
-                    class="lzr-dot"
-                    aria-hidden="true"
-                  />
-                  <span>{{ t('register.intelligent.lookup_' + lookup.registry) }}</span>
-                </p>
+                  {{ t('register.intelligent.lookupBtn') }}
+                </VBtn>
               </div>
+              <p
+                v-if="lookup && lookup.registry === 'found' && lookup.identity"
+                class="lzr-note is-ok"
+                role="status"
+                data-test="register-lookup-found"
+              >
+                <span
+                  class="lzr-dot is-on"
+                  aria-hidden="true"
+                />
+                <span>{{ t('register.r25.company.found', { name: lookup.identity.name }) }}</span>
+              </p>
+              <p
+                v-else-if="lookup && ['not_found', 'unavailable'].includes(lookup.registry)"
+                class="lzr-note"
+                role="status"
+              >
+                <span
+                  class="lzr-dot"
+                  aria-hidden="true"
+                />
+                <span>{{ t('register.intelligent.lookup_' + lookup.registry) }}</span>
+              </p>
             </section>
+
             <RegisterStepCompany
               v-model:company-name="form.company_name"
               v-model:selected-market="selectedMarket"
               v-model:legal-status-key="legalStatusKey"
               v-model:dynamic-field-values="dynamicFieldValues"
               v-model:billing-is-same-as-company="billingIsSameAsCompany"
+              bare
               fold-optional
               :company-fields="companyFields"
               :markets="markets"
@@ -1098,11 +1161,11 @@ const dossier = computed(() => {
           <VWindowItem
             v-if="stepKeys.includes('convention')"
             value="convention"
+            data-test="r25-step-convention"
           >
             <RegisterStepConvention
               v-model:choice="conventionChoice"
-              :candidates="lookup?.candidates || []"
-              :establishments="lookup?.establishments || []"
+              :lookup="lookup"
             />
           </VWindowItem>
 
@@ -1110,6 +1173,7 @@ const dossier = computed(() => {
           <VWindowItem
             v-if="stepKeys.includes('scope')"
             value="scope"
+            data-test="r25-step-scope"
           >
             <RegisterStepScope
               v-model:scope="scopeChoice"
@@ -1118,59 +1182,59 @@ const dossier = computed(() => {
             />
           </VWindowItem>
 
-          <!-- ADR-918 : what Leezr prepared, with the offer and its options (never pre-ticked) -->
-          <VWindowItem value="prepared">
-            <RegisterStepNeeds
-              v-model:size="needsSize"
-              v-model:needs="needsChosen"
-              :plans="plans"
-              :addons="addons"
-              :selected-plan="selectedPlan"
-              :selected-addons="selectedAddons"
-              @apply="applyRecommendation"
-            />
-            <VDivider class="my-6" />
+          <!-- « Votre configuration » : what Leezr prepared, the offer and its options (never pre-ticked) -->
+          <VWindowItem
+            value="prepared"
+            data-test="r25-step-prepared"
+          >
             <RegisterStepPrepared
               v-model:confirmed="conventionConfirmed"
-              :preview="preview"
-              :loading="previewLoading"
-              :proposed="proposedConvention"
-              :selected-addons="selectedAddons"
-            />
-            <VDivider class="my-6" />
-            <RegisterStepPlan
               v-model:selected-plan="selectedPlan"
               v-model:annual-toggle="annualToggle"
+              :preview="preview"
+              :loading="previewLoading"
+              :failure="previewFailure"
+              :proposed="proposedConvention"
+              :selected-addons="selectedAddons"
               :plans="plans"
-              :preview-modules="previewModules"
-            />
-            <VAlert
-              v-if="unavailableAddons.length"
-              type="warning"
-              variant="tonal"
-              class="mt-4"
-              data-test="register-options-unavailable"
+              :plans-loading="plansLoading"
+              @retry="loadPreview"
             >
-              {{ t('register.optionsUnavailable', { plan: selectedPlanData?.name || '', list: unavailableAddons.map(a => a.name).join(', ') }) }}
-            </VAlert>
-            <template v-if="addons.length">
-              <VDivider class="my-6" />
-              <RegisterStepAddons
-                v-model:selected-addons="selectedAddons"
-                :addons="addons"
-                :loading="addonsLoading"
-                @addon-toggled="onAddonToggled"
-              />
-            </template>
+              <template #options>
+                <p
+                  v-if="unavailableAddons.length"
+                  class="lzr-hint"
+                  data-test="register-options-unavailable"
+                >
+                  {{ t('register.optionsUnavailable', { plan: selectedPlanData?.name || '', list: unavailableAddons.map(a => a.name).join(', ') }) }}
+                </p>
+                <div
+                  v-if="addons.length || addonsLoading"
+                  class="lzr-options-block"
+                >
+                  <RegisterStepAddons
+                    v-model:selected-addons="selectedAddons"
+                    bare
+                    :addons="addons"
+                    :loading="addonsLoading"
+                    @addon-toggled="onAddonToggled"
+                  />
+                </div>
+              </template>
+            </RegisterStepPrepared>
           </VWindowItem>
 
           <!-- Account -->
-          <VWindowItem value="account">
+          <VWindowItem
+            value="account"
+            data-test="r25-step-account"
+          >
             <RegisterStepAccount
               v-model:first-name="form.first_name"
               v-model:last-name="form.last_name"
               v-model:email="form.email"
               v-model:password="form.password"
+              :company-name="form.company_name"
               :error-message="errorMessage"
               :errors="errors"
               @clear-error="errorMessage = ''"
@@ -1179,9 +1243,15 @@ const dossier = computed(() => {
           </VWindowItem>
 
           <!-- Summary -->
-          <VWindowItem value="summary">
+          <VWindowItem
+            value="summary"
+            data-test="r25-step-summary"
+          >
             <RegisterStepSummary
               ref="summaryRef"
+              v-model:reconsent="quoteReconsent"
+              :quote-changed="quoteChanged"
+              :company-line="companyLine"
               :selected-jobdomain-label="selectedJobdomainLabel"
               :selected-plan-data="selectedPlanData"
               :annual-toggle="annualToggle"
@@ -1216,7 +1286,8 @@ const dossier = computed(() => {
               :selected-payment-method="selectedPaymentMethod"
               :sepa-name="sepaName"
               :sepa-email="sepaEmail"
-              @go-to-step="goToKey(['company', 'prepared', 'prepared', 'company', 'account'][$event] || 'company')"
+              @go-to-step="goToKey($event)"
+              @back="goBack"
               @submit="handleRegister"
               @confirm-payment="confirmPayment"
               @clear-error="errorMessage = ''"
@@ -1229,408 +1300,214 @@ const dossier = computed(() => {
           </VWindowItem>
         </VWindow>
 
-        <!-- Navigation buttons -->
-        <div class="lzr-nav register-nav">
+        <!-- one main action ; « Retour » beside it -->
+        <div
+          v-if="currentKey !== 'summary'"
+          class="lzr-nav register-nav"
+        >
           <VBtn
-            v-if="currentStep > 0"
-            color="secondary"
-            variant="text"
-            @click="currentStep--"
-          >
-            <VIcon
-              icon="tabler-arrow-left"
-              start
-              class="flip-in-rtl"
-            />
-            {{ t('register.previous') }}
-          </VBtn>
-          <span v-else />
-
-          <VBtn
-            v-if="currentStep < stepKeys.length - 1"
             :disabled="!canAdvance"
             :loading="lookupLoading"
             size="large"
-            data-test="register-next"
+            data-test="r25-continue"
             @click="goNext"
           >
-            {{ t('register.next') }}
+            {{ t('register.r25.continue') }}
             <VIcon
               icon="tabler-arrow-right"
               end
               class="flip-in-rtl"
             />
           </VBtn>
+          <VBtn
+            v-if="currentStep > 0"
+            size="large"
+            variant="outlined"
+            color="secondary"
+            @click="goBack"
+          >
+            {{ t('register.r25.back') }}
+          </VBtn>
+          <span
+            v-else
+            class="lzr-nav__hint"
+          >{{ t('register.r25.duration') }}</span>
         </div>
       </div>
     </main>
-
-    <!-- MF-6 — the company file, assembling itself while the visitor answers (after the form in reading order ; shown on the left) -->
-    <aside
-      class="lzr-dossier"
-      aria-labelledby="lzr-dossier-title"
-    >
-      <RouterLink
-        to="/"
-        class="lzr-dossier__logo"
-        :aria-label="t('register.dossier.home')"
-      >
-        <BrandLogo
-          size="sm"
-          on="contrast"
-        />
-      </RouterLink>
-
-      <div class="lzr-dossier__body">
-        <h2
-          id="lzr-dossier-title"
-          class="lzr-dossier__title"
-        >
-          {{ t('register.dossier.title') }}
-        </h2>
-        <p class="lzr-dossier__lead">
-          {{ t('register.dossier.lead') }}
-        </p>
-
-        <article
-          class="lzr-sheet"
-          data-test="register-dossier"
-        >
-          <header class="lzr-sheet__head">
-            <span
-              class="lzr-sheet__name"
-              :class="{ 'is-empty': !form.company_name }"
-            >{{ form.company_name || t('register.dossier.companyPlaceholder') }}</span>
-            <span
-              v-if="lookup?.registry === 'found' && lookup.identity?.name && lookup.identity.name !== form.company_name"
-              class="lzr-sheet__official"
-            >{{ lookup.identity.name }}</span>
-          </header>
-
-          <dl class="lzr-sheet__rows">
-            <div
-              v-for="row in dossier"
-              :key="row.key"
-              class="lzr-sheet__row"
-              :class="{ 'is-set': !!row.value }"
-              :data-test="`register-dossier-${row.key}`"
-            >
-              <dt>
-                <span
-                  class="lzr-dot"
-                  aria-hidden="true"
-                />{{ row.label }}
-              </dt>
-              <dd :class="{ 'is-num': row.num }">
-                <span :key="row.value">{{ row.value || t('register.dossier.pending') }}</span>
-                <span
-                  v-if="row.note"
-                  class="lzr-sheet__note"
-                >{{ row.note }}</span>
-              </dd>
-            </div>
-          </dl>
-
-          <!--
-            MF-3B — the offer being built, always in view (the summary step stays the authority : tax, coupon and what is
-            due today are computed there by the server)
-          -->
-          <section
-            v-if="selectedPlanData"
-            class="lzr-sheet__offer"
-            data-test="register-live-offer"
-          >
-            <div class="lzr-sheet__offer-head">
-              <span>{{ t('register.liveOffer.title') }}</span>
-              <button
-                v-if="currentKey !== 'prepared' && stepKeys.indexOf(currentKey) > stepKeys.indexOf('prepared')"
-                type="button"
-                class="lzr-link"
-                @click="goToKey('prepared')"
-              >
-                {{ t('register.liveOffer.change') }}
-              </button>
-            </div>
-            <div
-              v-if="selectedAddons.length"
-              class="lzr-sheet__line"
-            >
-              <span>{{ selectedPlanData.name }}</span>
-              <span class="is-num">{{ displayPrice }}</span>
-            </div>
-            <div
-              v-for="a in addons.filter(x => selectedAddons.includes(x.key))"
-              :key="a.key"
-              class="lzr-sheet__line is-muted"
-            >
-              <span>+ {{ moduleName(a.key, a.name) }}</span>
-              <span class="is-num">{{ a.price ? formatMoney(a.price) : t('register.liveOffer.included') }}</span>
-            </div>
-            <div class="lzr-sheet__total">
-              <span>{{ selectedAddons.length ? t('register.liveOffer.total') : selectedPlanData.name }}<small>{{ t('register.liveOffer.perMonthExcl') }}</small></span>
-              <span
-                class="is-num"
-                data-test="register-live-offer-total"
-              >{{ formatMoney(totalMonthlyPrice) }}</span>
-            </div>
-            <p
-              v-if="hasTrial"
-              class="lzr-sheet__trial"
-            >
-              <span
-                class="lzr-dot is-on"
-                aria-hidden="true"
-              />{{ t('register.liveOffer.trial', { n: selectedPlanData.trial_days }) }}
-            </p>
-          </section>
-        </article>
-      </div>
-    </aside>
   </div>
 </template>
 
 <style lang="scss">
 // ─────────────────────────────────────────────────────────────────────────────
-// MF-6 — /register, the entry into Leezr. Direction contract : docs/bmad/M-F/MF6-REGISTER-DIRECTION.md
-//   world     : the company file being opened — the theme's contrasted panel as the desk, the surface as the sheet
-//               that fills itself, the Leezr dot as the stops of a route. Every colour is a theme token (Platform ›
-//               Paramètres › Thème, light and dark palettes) : nothing decorative is decided here.
-//   moment    : the sheet (the only rich surface) ; everything around it stays quiet
+// R2.5 LEEZR ONE — /register. Mockups inscription-{,convention-,configuration-,compte-,recapitulatif-}light : the company
+// file on the theme's contrasted panel (rail, inline-start), the flow on the page background, white surfaces for the
+// fields and panels, one bar per step. Every colour is a theme token (Platform › Paramètres › Thème, light and dark).
 // ─────────────────────────────────────────────────────────────────────────────
 .lzr-register {
   --lzr-ink: rgb(var(--v-theme-contrast));
   --lzr-on-ink: rgb(var(--v-theme-on-contrast));
-  --lzr-on-ink-2: rgba(var(--v-theme-on-contrast), 0.76);
-  --lzr-paper: rgb(var(--v-theme-surface));
+  --lzr-on-ink-2: rgba(var(--v-theme-on-contrast), 0.72);
   --lzr-text: rgb(var(--v-theme-on-surface));
-  --lzr-text-2: rgb(var(--v-theme-muted)); // R2.1 : opaque secondary ink
-  --lzr-text-3: rgb(var(--v-theme-muted));
+  --lzr-text-2: rgb(var(--v-theme-muted));
   --lzr-rule: rgba(var(--v-theme-on-surface), 0.1);
   --lzr-ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   display: grid;
-  background: rgb(var(--v-theme-surface));
-  grid-template-columns: minmax(380px, 5fr) 7fr;
+  background: rgb(var(--v-theme-background));
+  grid-template-columns: clamp(340px, 36vw, 560px) minmax(0, 1fr);
   min-block-size: 100dvh;
-
-  // the desk runs the full height of the page ; the sheet stays in view (sticky) above it
-  &::before {
-    background: var(--lzr-ink);
-    content: "";
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  > .lzr-dossier { align-self: start; grid-column: 1; grid-row: 1; }
-  > .lzr-flow { grid-column: 2; grid-row: 1; }
 }
 
-// the desk's edge : a hairline in its own text colour (visible when the panel is close to the surface, as in dark)
-.lzr-dossier { border-inline-end: 1px solid rgba(var(--v-theme-on-contrast), 0.08); }
+.lzr-sr {
+  position: absolute;
+  overflow: hidden;
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  white-space: nowrap;
+}
 
-// ── the desk and its sheet ──────────────────────────────────────────────────
-.lzr-dossier {
+// ── the rail ────────────────────────────────────────────────────────────────
+.lzr-rail {
   position: sticky;
   display: flex;
   flex-direction: column;
-  padding: 28px 48px 40px;
+  padding: 40px 48px;
   background: var(--lzr-ink);
   block-size: 100dvh;
   color: var(--lzr-on-ink);
   inset-block-start: 0;
   overflow-y: auto;
-
 }
 
-.lzr-dossier__logo { align-self: flex-start; text-decoration: none; }
+.lzr-rail__logo { align-self: flex-start; text-decoration: none; }
 
-.lzr-dossier__body {
+.lzr-rail__body {
   inline-size: 100%;
-  max-inline-size: 460px;
+  max-inline-size: 440px;
   margin-block: auto;
-  margin-inline: auto;
   padding-block: 32px;
 }
 
-.lzr-dossier__title {
-  margin-block-end: 8px;
-  color: var(--lzr-on-ink);
-  font-size: 1.75rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.lzr-dossier__lead {
-  margin-block-end: 28px;
+.lzr-rail__note {
+  margin: 20px 0 0;
   color: var(--lzr-on-ink-2);
-  font-size: 0.9375rem;
-  line-height: 1.55;
-}
-
-.lzr-sheet {
-  padding: 24px 24px 20px;
-  border-radius: 14px;
-  background: var(--lzr-paper);
-  box-shadow: 0 28px 56px -16px rgba(0, 0, 0, 55%), 0 2px 6px rgba(0, 0, 0, 25%);
-  color: var(--lzr-text);
-}
-
-.lzr-sheet__head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-block-end: 16px;
-  border-block-end: 1px solid var(--lzr-rule);
-}
-
-.lzr-sheet__name {
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-
-  &.is-empty { color: var(--lzr-text-3); }
-}
-
-.lzr-sheet__official { color: var(--lzr-text-2); font-size: 0.8125rem; }
-
-.lzr-sheet__rows { margin: 0; }
-
-.lzr-sheet__row {
-  display: grid;
-  align-items: baseline;
-  padding-block: 11px;
-  border-block-end: 1px dashed var(--lzr-rule);
-  font-size: 0.875rem;
-  gap: 12px;
-  grid-template-columns: 120px 1fr;
-
-  dt {
-    display: flex;
-    align-items: center;
-    color: var(--lzr-text-2);
-    gap: 10px;
-  }
-
-  dd {
-    margin: 0;
-    color: var(--lzr-text-3);
-    overflow-wrap: anywhere;
-  }
-
-  &.is-set dd { color: var(--lzr-text); }
-
-  // the one authored moment : a line that fills writes itself in
-  &.is-set dd > span:first-child { animation: lzr-write 0.5s var(--lzr-ease) both; }
-
-  &.is-set .lzr-dot {
-    border-color: rgb(var(--v-theme-primary));
-    background: rgb(var(--v-theme-primary));
-  }
-}
-
-.lzr-sheet__note {
-  display: block;
-  margin-block-start: 2px;
-  color: rgb(var(--v-theme-success));
-  font-size: 0.75rem;
-}
-
-.lzr-sheet__offer {
-  padding: 16px;
-  border-radius: 10px;
-  margin-block-start: 16px;
-  background: color-mix(in oklab, rgb(var(--v-theme-primary)) 7%, rgb(var(--v-theme-surface)));
-}
-
-.lzr-sheet__offer-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-block-end: 8px;
   font-size: 0.8125rem;
-  font-weight: 500;
+  line-height: 1.6;
 }
 
-.lzr-sheet__line {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.875rem;
-  gap: 12px;
-  padding-block: 2px;
+.lzr-file {
+  padding: 24px 24px 8px;
+  border: 1px solid rgba(var(--v-theme-on-contrast), 0.12);
+  border-radius: 16px;
+  background: rgba(var(--v-theme-on-contrast), 0.05);
+  color: var(--lzr-on-ink);
 
-  &.is-muted { color: var(--lzr-text-2); }
-}
-
-.lzr-sheet__total {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-
-  .lzr-sheet__line + & {
-    padding-block-start: 10px;
-    border-block-start: 1px solid var(--lzr-rule);
-    margin-block-start: 8px;
-  }
-
-  small {
-    display: block;
-    color: var(--lzr-text-2);
-    font-size: 0.75rem;
-  }
-
-  > span:last-child {
-    color: rgb(var(--v-theme-primary));
-    font-size: 1.5rem;
-    font-weight: 600;
+  &.is-compact {
+    padding: 16px 16px 4px;
+    border-color: var(--lzr-rule);
+    margin-block-start: 12px;
+    background: rgb(var(--v-theme-surface));
+    color: var(--lzr-text);
   }
 }
 
-.lzr-sheet__trial {
+.lzr-file__head {
   display: flex;
   align-items: center;
-  margin: 10px 0 0;
-  color: var(--lzr-text-2);
-  font-size: 0.8125rem;
-  gap: 8px;
+  padding-block-end: 20px;
+  border-block-end: 1px solid rgba(var(--v-theme-on-contrast), 0.12);
+  gap: 14px;
+
+  .is-compact & { padding-block-end: 12px; border-color: var(--lzr-rule); }
 }
 
-.lzr-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: rgb(var(--v-theme-primary));
-  cursor: pointer;
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-// the Leezr dot : a ring while empty, filled once true
-.lzr-dot {
+.lzr-file__mark {
+  display: grid;
   flex: none;
-  border: 1.5px solid currentcolor;
   border-radius: 50%;
-  block-size: 8px;
-  inline-size: 8px;
-  opacity: 0.55;
+  background: rgb(var(--v-theme-primary));
+  block-size: 48px;
+  color: rgb(var(--v-theme-on-primary));
+  font-size: 1rem;
+  font-weight: 600;
+  inline-size: 48px;
+  place-items: center;
 
-  &.is-on {
-    border-color: rgb(var(--v-theme-primary));
-    background: rgb(var(--v-theme-primary));
-    opacity: 1;
-  }
+  &.is-empty { border: 1.5px dashed rgba(var(--v-theme-on-contrast), 0.4); background: transparent; }
+  .is-compact & { block-size: 36px; font-size: 0.875rem; inline-size: 36px; }
+  .is-compact &.is-empty { border-color: var(--lzr-rule); }
 }
+
+.lzr-file__id { display: flex; flex-direction: column; min-inline-size: 0; gap: 2px; }
+
+.lzr-file__name {
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+
+  &.is-empty { opacity: 0.7; }
+}
+
+.lzr-file__sub {
+  color: var(--lzr-on-ink-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+
+  .is-compact & { color: var(--lzr-text-2); }
+}
+
+.lzr-file__facts { padding: 0; margin: 0; list-style: none; }
+
+.lzr-fact {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-block: 14px;
+  padding-inline-start: 30px;
+  gap: 4px;
+
+  & + & { border-block-start: 1px solid rgba(var(--v-theme-on-contrast), 0.12); }
+  .is-compact & + & { border-color: var(--lzr-rule); }
+
+  // the Leezr dot : a ring while to come, filled once true
+  &::before {
+    position: absolute;
+    border: 2px solid currentcolor;
+    border-radius: 50%;
+    block-size: 10px;
+    content: "";
+    inline-size: 10px;
+    inset-block-start: 19px;
+    inset-inline-start: 4px;
+  }
+
+  &.is-set::before { background: currentcolor; }
+}
+
+.lzr-fact__label {
+  color: var(--lzr-on-ink-2);
+  font-size: 0.8125rem;
+
+  .is-compact & { color: var(--lzr-text-2); }
+}
+
+.lzr-fact__value {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+
+  &.is-muted { color: var(--lzr-on-ink-2); font-weight: 400; }
+  .is-compact &.is-muted { color: var(--lzr-text-2); }
+}
+
+.lzr-fact__aside { color: var(--lzr-on-ink-2); font-weight: 400; }
+.is-compact .lzr-fact__aside { color: var(--lzr-text-2); }
 
 .is-num { font-variant-numeric: tabular-nums; }
-
-@keyframes lzr-write {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: none; }
-}
 
 // ── the flow ────────────────────────────────────────────────────────────────
 .lzr-flow {
@@ -1642,67 +1519,56 @@ const dossier = computed(() => {
 .lzr-flow__bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 24px 48px 0;
-  color: rgb(var(--v-theme-muted));
-  font-size: 0.875rem;
+  justify-content: flex-end;
+  padding: 40px 64px 0;
+  color: var(--lzr-text-2);
+  font-size: 0.9375rem;
   gap: 16px;
 
-  // sign-in : a quiet text link in the text colour, underlined (never the brand colour on a dark surface)
   a:not(.lzr-flow__logo) {
-    color: rgb(var(--v-theme-on-surface));
+    color: rgb(var(--v-theme-primary));
     font-weight: 500;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration: none;
+
+    &:hover { text-decoration: underline; text-underline-offset: 3px; }
   }
 }
 
-.lzr-flow__logo { visibility: hidden; text-decoration: none; }
+.lzr-flow__logo { display: none; text-decoration: none; }
 
 .lzr-flow__inner {
   inline-size: 100%;
-  max-inline-size: 780px;
-  margin-inline: auto;
-  padding: 40px 48px 64px;
+  max-inline-size: 920px;
+  padding: 36px 64px 72px;
 }
 
-.lzr-route {
-  margin-block-end: 48px;
+// the steps : one bar per step
+.lzr-steps {
+  margin-block-end: 56px;
 
   ol {
     display: flex;
     padding: 0;
     margin: 0;
+    gap: 8px;
     list-style: none;
   }
 
-  li {
-    position: relative;
-    flex: 1;
-
-    &:not(:last-child)::after {
-      position: absolute;
-      background: rgba(var(--v-theme-on-surface), 0.12);
-      block-size: 2px;
-      content: "";
-      inset-block-start: 5px;
-      inset-inline: 18px 6px;
-    }
-
-    &.is-done::after { background: rgb(var(--v-theme-primary)); }
-  }
+  li { flex: 1; min-inline-size: 0; }
 
   button {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: stretch;
     padding: 0;
     border: 0;
     background: none;
-    color: inherit;
+    color: var(--lzr-text-2);
     cursor: pointer;
     font: inherit;
-    gap: 10px;
+    gap: 12px;
+    inline-size: 100%;
+    text-align: start;
 
     &:disabled { cursor: default; }
 
@@ -1713,177 +1579,77 @@ const dossier = computed(() => {
     }
   }
 
-  .lzr-route__dot {
-    position: relative;
-    z-index: 1;
-    border: 2px solid rgba(var(--v-theme-on-surface), 0.28);
-    border-radius: 50%;
-    background: rgb(var(--v-theme-surface));
-    block-size: 12px;
-    inline-size: 12px;
-    transition: background-color 0.3s var(--lzr-ease), border-color 0.3s var(--lzr-ease), box-shadow 0.3s var(--lzr-ease);
+  .lzr-steps__bar {
+    border-radius: 2px;
+    background: rgba(var(--v-theme-on-surface), 0.1);
+    block-size: 4px;
   }
 
-  .lzr-route__label {
-    max-inline-size: 13ch;
-    color: rgb(var(--v-theme-muted));
-    font-size: 0.8125rem;
-    line-height: 1.3;
-    padding-inline-end: 8px;
-  }
-
-  .is-done .lzr-route__dot {
-    border-color: rgb(var(--v-theme-primary));
-    background: rgb(var(--v-theme-primary));
-  }
-
-  .is-done button:hover .lzr-route__label { color: rgb(var(--v-theme-on-surface)); text-decoration: underline; text-underline-offset: 3px; }
-
-  .is-current .lzr-route__dot {
-    border-color: rgb(var(--v-theme-primary));
-    box-shadow: 0 0 0 4px rgba(var(--v-theme-primary), 0.16);
-  }
-
-  .is-current .lzr-route__label { color: rgb(var(--v-theme-on-surface)); font-weight: 500; }
-}
-
-.lzr-route__now { display: none; }
-
-.lzr-strip { display: none; }
-
-// the SIRET lookup : an open section between two rules
-.lzr-lookup {
-  padding-block: 28px;
-  border-block: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  margin-block: 36px;
-}
-
-.lzr-lookup__title { margin-block-end: 4px; font-size: var(--lz-type-component-size); font-weight: 600; }
-
-.lzr-lookup__intro {
-  max-inline-size: 62ch;
-  margin-block-end: 16px;
-  color: rgb(var(--v-theme-muted));
-  font-size: 0.875rem;
-}
-
-.lzr-note {
-  display: flex;
-  align-items: baseline;
-  margin: 12px 0 0;
-  color: rgb(var(--v-theme-muted));
-  font-size: 0.875rem;
-  gap: 10px;
-
-  .lzr-dot { transform: translateY(-1px); }
-
-  &.is-ok .lzr-dot { border-color: rgb(var(--v-theme-success)); background: rgb(var(--v-theme-success)); opacity: 1; }
-}
-
-.lzr-nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-block-start: 24px;
-  border-block-start: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  gap: 16px;
-  margin-block-start: 40px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lzr-sheet__row.is-set dd > span:first-child { animation: none; }
-  .lzr-route .lzr-route__dot { transition: none; }
-}
-
-// ── tablet and phone : one column, the file summed up in one line ─────────────
-@media (max-width: 959px) {
-  .lzr-register { grid-template-columns: 1fr; }
-  .lzr-register::before { display: none; }
-  .lzr-register > .lzr-flow { grid-column: 1; }
-  .lzr-dossier { display: none; }
-  .lzr-flow__logo { visibility: visible; }
-  .lzr-flow__bar { padding: 16px 20px 0; }
-  .lzr-flow__inner { padding: 24px 20px 32px; }
-
-  .lzr-route {
-    margin-block-end: 24px;
-
-    // the step names stay readable by a screen reader (the current one is said below the route)
-    .lzr-route__label {
-      position: absolute;
-      overflow: hidden;
-      block-size: 1px;
-      clip-path: inset(50%);
-      inline-size: 1px;
-      white-space: nowrap;
-    }
-    li:not(:last-child)::after { inset-inline-end: 4px; }
-  }
-
-  .lzr-route__now {
-    display: block;
-    margin: 12px 0 0;
-    color: rgb(var(--v-theme-muted));
-    font-size: 0.8125rem;
-  }
-
-  .lzr-strip {
-    display: flex;
-    align-items: center;
-    padding: 10px 14px;
-    border-radius: 10px;
-    margin-block: -8px 24px;
-    background: rgba(var(--v-theme-primary), 0.07);
+  .lzr-steps__label {
     font-size: 0.875rem;
-    gap: 10px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
-  .lzr-strip__name { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-  .lzr-strip__offer { margin-inline-start: auto; color: rgb(var(--v-theme-muted)); white-space: nowrap; }
+  .is-done .lzr-steps__bar { background: rgb(var(--v-theme-on-surface)); }
+  .is-done button:hover .lzr-steps__label { color: var(--lzr-text); text-decoration: underline; text-underline-offset: 3px; }
+  .is-current .lzr-steps__bar { background: rgb(var(--v-theme-primary)); }
+  .is-current .lzr-steps__label { color: var(--lzr-text); font-weight: 600; }
 }
 
-// ADR-962.7 (H2) — on a phone the next step stays in reach at the bottom of long screens (« prepared » : 4 500 px)
-@media (max-width: 599px) {
-  .register-nav {
-    position: sticky;
-    z-index: 2;
-    padding-block: 12px;
-    background: rgb(var(--v-theme-surface));
-    box-shadow: 0 -4px 12px rgba(0, 0, 0, 6%);
-    inset-block-end: 0;
-    margin-inline: -20px;
-    padding-inline: 20px;
-  }
+.lzr-steps__now { display: none; }
+.lzr-mini { display: none; }
+
+.lzr-step-title {
+  margin-block-end: 8px;
+  color: var(--lzr-text);
+  font-size: clamp(1.75rem, 1.3rem + 1.2vw, 2.375rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
 }
 
-// ── the steps' own components, in the same language (scoped to the signup ; no global change) ─────────────
+.lzr-step-lead {
+  max-inline-size: 60ch;
+  margin-block-end: 36px;
+  color: var(--lzr-text-2);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.lzr-label {
+  margin-block-end: 12px;
+  color: var(--lzr-text);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.lzr-hint {
+  max-inline-size: 62ch;
+  margin-block: 12px 0;
+  color: var(--lzr-text-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
 .lzr-flow .v-window-item {
-  h4.text-h4 {
-    margin-block-end: 6px !important;
-    font-size: 1.5rem !important;
-    font-weight: 600 !important;
-    letter-spacing: -0.02em !important;
-    line-height: 1.25 !important;
-    text-wrap: balance;
-  }
+  max-inline-size: 560px;
+}
 
-  h4.text-h4 + p.text-body-1 {
-    max-inline-size: 62ch;
-    color: rgb(var(--v-theme-muted)) !important;
-  }
+// the trade cards, the convention options, the plans : white surfaces on the page background
+.lzr-flow {
+  .lzr-choices { grid-template-columns: 1fr; }
+  .lzr-choice, .lzr-option, .lzr-plan { background: rgb(var(--v-theme-surface)); }
+  .lzr-choice.is-selected { box-shadow: 0 0 0 1px rgb(var(--v-theme-primary)); }
 
-  .v-card {
-    border-radius: 10px !important;
-    box-shadow: none !important;
-  }
-
-  .v-card--variant-outlined:not(.text-primary) { border-color: rgba(var(--v-theme-on-surface), 0.14); }
+  .v-field--variant-outlined { background: rgb(var(--v-theme-surface)); }
 
   // alerts : a quiet ground, the meaning kept by the coloured icon (never a shouted band)
   .v-alert.v-alert--variant-tonal {
-    border-radius: 10px;
-    background: rgba(var(--v-theme-on-surface), 0.04) !important;
-    color: rgb(var(--v-theme-on-surface)) !important;
+    border-radius: 12px;
+    background: rgb(var(--v-theme-surface)) !important;
+    color: var(--lzr-text) !important;
 
     .v-alert__underlay { display: none; }
   }
@@ -1891,27 +1657,476 @@ const dossier = computed(() => {
   @each $tone in (info, success, warning, error) {
     .v-alert--variant-tonal.text-#{$tone} .v-alert__prepend { color: rgb(var(--v-theme-#{$tone})); }
   }
-
-  .v-chip { border-radius: 8px; }
 }
 
-// kept for the step components (offer cards, lists, payment element)
-.plan-card {
-  transition: border-color 0.2s ease;
+// the SIRET lookup : field + search on one line, the result below
+.lzr-siret {
+  margin-block: 28px;
 }
 
-.card-list {
-  --v-card-list-gap: 0.5rem;
+.lzr-siret__row {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
+.lzr-note {
+  display: flex;
+  align-items: baseline;
+  margin: 10px 0 0;
+  color: var(--lzr-text-2);
+  font-size: 0.875rem;
+  gap: 10px;
+
+  &.is-ok { color: rgb(var(--v-theme-success)); }
+  .lzr-dot { transform: translateY(-1px); }
+}
+
+.lzr-dot {
+  flex: none;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  block-size: 8px;
+  inline-size: 8px;
+
+  &.is-on { background: currentcolor; }
+}
+
+// panels (prepared rows, proposed convention, the bill)
+.lzr-panel {
+  padding: 20px 22px;
+  border: 1px solid var(--lzr-rule);
+  border-radius: 14px;
+  margin-block-end: 20px;
+  background: rgb(var(--v-theme-surface));
+}
+
+.lzr-panel__kicker { margin: 0 0 4px; color: var(--lzr-text-2); font-size: 0.8125rem; }
+
+.lzr-proposed__name { margin: 0 0 12px; font-size: 1rem; font-weight: 600; line-height: 1.4; }
+
+.lzr-proposed__confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  small { color: var(--lzr-text-2); font-size: 0.8125rem; line-height: 1.45; }
+}
+
+.lzr-rows { padding-block: 4px; }
+
+.lzr-row {
+  display: flex;
+  align-items: center;
+  padding-block: 14px;
+  gap: 14px;
+
+  & + & { border-block-start: 1px solid var(--lzr-rule); }
+}
+
+.lzr-row__icon {
+  display: grid;
+  flex: none;
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.05);
+  block-size: 40px;
+  color: var(--lzr-text-2);
+  inline-size: 40px;
+  place-items: center;
+}
+
+.lzr-row__text { display: flex; flex: 1; flex-direction: column; min-inline-size: 0; gap: 2px; }
+.lzr-row__title { font-weight: 600; }
+.lzr-row__detail { color: var(--lzr-text-2); font-size: 0.875rem; overflow-wrap: anywhere; }
+
+.lzr-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: rgb(var(--v-theme-success));
+  font-size: 0.875rem;
+  font-weight: 500;
+  gap: 8px;
+  max-inline-size: 40%;
+  text-align: end;
+
+  &::before {
+    flex: none;
+    border-radius: 50%;
+    background: currentcolor;
+    block-size: 8px;
+    content: "";
+    inline-size: 8px;
+  }
+
+  &.is-to_verify { color: rgb(var(--v-theme-warning)); }
+  &.is-to_verify::before { border: 2px solid currentcolor; background: transparent; }
+  &.is-with_option { color: var(--lzr-text-2); }
+  &.is-with_option::before { border: 2px solid currentcolor; background: transparent; }
+}
+
+.lzr-skel {
+  display: block;
+  border-radius: 6px;
+  animation: lzr-pulse 1.4s ease-in-out infinite;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  block-size: 12px;
+  inline-size: 60%;
+
+  & + & { margin-block-start: 8px; }
+  &.is-short { inline-size: 35%; }
+  &.is-amount { display: inline-block; inline-size: 64px; }
+}
+
+.lzr-row.is-skeleton .lzr-row__icon { animation: lzr-pulse 1.4s ease-in-out infinite; }
+
+@keyframes lzr-pulse { 50% { opacity: 0.5; } }
+
+// options (convention choice)
+.lzr-options { display: grid; gap: 12px; }
+
+.lzr-option {
+  display: flex;
+  align-items: center;
+  padding: 16px 18px;
+  border: 1px solid var(--lzr-rule);
+  border-radius: 12px;
+  cursor: pointer;
+  gap: 14px;
+
+  &:hover { border-color: rgba(var(--v-theme-on-surface), 0.3); }
+  &.is-selected { border-color: rgb(var(--v-theme-primary)); box-shadow: 0 0 0 1px rgb(var(--v-theme-primary)); }
+
+  &:focus-visible {
+    outline: 2px solid rgb(var(--v-theme-primary));
+    outline-offset: 2px;
+  }
+}
+
+.lzr-option__mark {
+  flex: none;
+  border: 1.5px solid rgba(var(--v-theme-on-surface), 0.4);
+  border-radius: 50%;
+  block-size: 18px;
+  inline-size: 18px;
+
+  .is-selected & { border: 5px solid rgb(var(--v-theme-primary)); }
+}
+
+.lzr-option__text { display: flex; flex: 1; flex-direction: column; min-inline-size: 0; gap: 2px; }
+.lzr-option__title { font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.lzr-option__aside { color: var(--lzr-text-2); font-size: 0.875rem; font-weight: 400; }
+.lzr-option__desc { color: var(--lzr-text-2); font-size: 0.875rem; }
+
+.lzr-tag {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.07);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+// the offer
+.lzr-offer { margin-block-start: 32px; }
+
+.lzr-offer__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 14px;
+
+  .lzr-label { margin: 0; }
+}
+
+.lzr-seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--lzr-rule);
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+
+  label {
+    position: relative;
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.875rem;
+
+    &.is-on { background: rgb(var(--v-theme-surface)); box-shadow: 0 1px 2px rgba(0, 0, 0, 10%); font-weight: 600; }
+    &:has(input:focus-visible) { outline: 2px solid rgb(var(--v-theme-primary)); }
+  }
+
+  input { position: absolute; opacity: 0; pointer-events: none; }
+}
+
+.lzr-plans {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.lzr-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border: 1px solid var(--lzr-rule);
+  border-radius: 12px;
+  cursor: pointer;
+  gap: 4px;
+
+  &:hover { border-color: rgba(var(--v-theme-on-surface), 0.3); }
+  &.is-selected { border-color: rgb(var(--v-theme-primary)); box-shadow: 0 0 0 1px rgb(var(--v-theme-primary)); }
+  &:has(.lzr-choice__input:focus-visible) { outline: 2px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
+  &.is-skeleton { min-block-size: 132px; cursor: default; }
+}
+
+.lzr-plan__top { display: flex; align-items: center; gap: 10px; margin-block-end: 6px; }
+.lzr-plan__name { font-weight: 600; }
+.lzr-plan__price { font-size: 1.0625rem; font-weight: 600; }
+.lzr-plan__per { color: var(--lzr-text-2); font-size: 0.8125rem; }
+.lzr-plan__desc { margin-block-start: 6px; color: var(--lzr-text-2); font-size: 0.8125rem; line-height: 1.45; overflow-wrap: anywhere; }
+.lzr-plan__trial { margin-block-start: 4px; color: rgb(var(--v-theme-success)); font-size: 0.8125rem; }
+
+.lzr-options-block {
+  margin-block-start: 20px;
+
+  .v-expansion-panel { border: 1px solid var(--lzr-rule); border-radius: 12px !important; background: rgb(var(--v-theme-surface)); }
+  .v-expansion-panel::after { display: none; }
+}
+
+// account
+.lzr-grid-2 {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lzr-checks {
+  display: grid;
+  padding: 0;
+  margin: 12px 0 0;
+  color: var(--lzr-text-2);
+  font-size: 0.875rem;
+  gap: 8px 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  list-style: none;
+
+  li { display: flex; align-items: flex-start; gap: 8px; }
+  li .v-icon { flex: none; margin-block-start: 2px; }
+  li.is-ok { color: rgb(var(--v-theme-success)); }
+}
+
+// summary
+.lzr-bill { padding-block: 6px; }
+
+.lzr-bill__line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: 14px;
+  gap: 16px;
+
+  & + & { border-block-start: 1px solid var(--lzr-rule); }
+  > span:last-child { flex: none; font-weight: 600; text-align: end; }
+  &.is-muted { color: var(--lzr-text-2); }
+  &.is-muted > span:last-child { font-weight: 400; }
+
+  &.is-total { font-size: 1.125rem; font-weight: 600; }
+}
+
+.lzr-bill__strong { font-weight: 600; }
+
+.lzr-bill__note {
+  display: block;
+  margin: 0 0 10px;
+  color: var(--lzr-text-2);
+  font-size: 0.8125rem;
+
+  &.is-error { color: rgb(var(--v-theme-error)); }
+}
+
+.lzr-bill__trial {
+  display: flex;
+  align-items: flex-start;
+  margin: 4px 0 12px;
+  color: rgb(var(--v-theme-success));
+  font-size: 0.875rem;
+  gap: 8px;
+
+  .v-icon { flex: none; margin-block-start: 2px; }
+}
+
+.lzr-changed {
+  border-color: rgb(var(--v-theme-warning));
+
+  .lzr-changed__title { margin: 0 0 4px; font-weight: 600; }
+  .lzr-changed__text { margin: 0 0 8px; color: var(--lzr-text-2); }
+}
+
+.lzr-recap {
+  margin: 0 0 20px;
+  font-size: 0.875rem;
+
+  > div {
+    display: grid;
+    align-items: baseline;
+    padding-block: 8px;
+    gap: 4px 16px;
+    grid-template-columns: 140px minmax(0, 1fr) auto;
+  }
+
+  dt { color: var(--lzr-text-2); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}
+
+.lzr-promo { margin-block: 4px 16px; }
+
+.lzr-promo__toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lzr-text);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  gap: 10px;
+
+  &:hover span { text-decoration: underline; text-underline-offset: 3px; }
+}
+
+.lzr-promo__field {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.lzr-promo__applied { display: flex; align-items: center; margin: 0; gap: 10px; }
+
+.lzr-badges { margin-block: 8px 24px; }
+
+.lzr-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(var(--v-theme-primary));
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+// actions : the main one first, « Retour » beside it
+.lzr-nav, .lzr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block-start: 40px;
+  gap: 16px;
+
+  .v-btn { min-inline-size: 180px; }
+}
+
+.lzr-actions { margin-block-start: 8px; }
+.lzr-nav__hint { color: var(--lzr-text-2); font-size: 0.875rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lzr-skel, .lzr-row.is-skeleton .lzr-row__icon { animation: none; }
+}
+
+// ── 1280 : same grid, a narrower rail ─────────────────────────────────────────
+@media (max-width: 1365px) {
+  .lzr-rail { padding: 32px 36px; }
+  .lzr-flow__bar { padding-inline: 48px; }
+  .lzr-flow__inner { padding-inline: 48px; }
+}
+
+// ── tablet and phone : one column, the file folded into one line ──────────────
+@media (max-width: 959px) {
+  .lzr-register { grid-template-columns: minmax(0, 1fr); }
+  .lzr-rail { display: none; }
+  .lzr-flow__logo { display: inline-flex; }
+  .lzr-flow__bar { justify-content: space-between; padding: 16px 20px 0; font-size: 0.875rem; }
+  .lzr-flow__inner { padding: 20px 20px 32px; }
+  .lzr-flow .v-window-item { max-inline-size: none; }
+
+  .lzr-steps {
+    margin-block-end: 16px;
+
+    ol { gap: 6px; }
+    .lzr-steps__label { display: none; } // the button keeps the step name as its accessible name ; the current one is said below
+    button { gap: 0; }
+  }
+
+  .lzr-steps__now {
+    display: block;
+    margin: 12px 0 0;
+    color: var(--lzr-text-2);
+    font-size: 0.8125rem;
+  }
+
+  .lzr-mini {
+    display: block;
+    margin-block-end: 24px;
+
+    > summary {
+      display: flex;
+      align-items: center;
+      padding: 12px 14px;
+      border: 1px solid var(--lzr-rule);
+      border-radius: 12px;
+      background: rgb(var(--v-theme-surface));
+      cursor: pointer;
+      gap: 12px;
+      list-style: none;
+
+      &::-webkit-details-marker { display: none; }
+    }
+  }
+
+  .lzr-mini__name { flex: 1; min-inline-size: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .lzr-mini__more { flex: none; color: rgb(var(--v-theme-primary)); font-size: 0.875rem; }
+  .lzr-mini[open] .lzr-mini__more { opacity: 0.7; }
+
+  .lzr-step-lead { margin-block-end: 24px; font-size: 1rem; }
+}
+
+@media (max-width: 599px) {
+  .lzr-grid-2, .lzr-checks { grid-template-columns: minmax(0, 1fr); }
+  .lzr-recap > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .lzr-recap dt { grid-column: 1 / -1; }
+  .lzr-nav .v-btn, .lzr-actions .v-btn { flex: 1 1 100%; }
+
+  // the next step stays in reach at the bottom of long screens, never over the last field
+  .register-nav {
+    position: sticky;
+    z-index: 2;
+    padding-block: 12px;
+    background: rgb(var(--v-theme-background));
+    box-shadow: 0 -1px 0 var(--lzr-rule);
+    inset-block-end: 0;
+    margin-inline: -20px;
+    padding-inline: 20px;
+  }
+
+  .lzr-nav__hint { display: none; }
+}
+
+// kept for the payment element
 .stripe-card-element {
   background-color: rgb(var(--v-theme-surface));
   border-color: rgba(var(--v-border-color), var(--v-border-opacity)) !important;
   min-block-size: 44px;
   transition: border-color 0.2s ease;
 
-  &:hover {
-    border-color: rgba(var(--v-border-color), 0.6) !important;
-  }
+  &:hover { border-color: rgba(var(--v-border-color), 0.6) !important; }
 }
 </style>

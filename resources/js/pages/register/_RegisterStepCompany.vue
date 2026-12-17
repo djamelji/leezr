@@ -19,6 +19,9 @@ const props = defineProps({
 
   // MF-3B — the public sign-up keeps the essentials in view and folds the optional details (never asked twice, never lost)
   foldOptional: { type: Boolean, default: false },
+
+  // R2.5 — the public sign-up gives the screen's heading itself
+  bare: { type: Boolean, default: false },
 })
 
 const { t } = useI18n()
@@ -62,12 +65,14 @@ const legalStatusItems = computed(() => {
 </script>
 
 <template>
-  <h4 class="text-h4 mb-1">
-    {{ t(`${i18nPrefix}.companyDetails`) }}
-  </h4>
-  <p class="text-body-1 mb-6">
-    {{ t(`${i18nPrefix}.companyDetailsDesc`) }}
-  </p>
+  <template v-if="!bare">
+    <h4 class="text-h4 mb-1">
+      {{ t(`${i18nPrefix}.companyDetails`) }}
+    </h4>
+    <p class="text-body-1 mb-6">
+      {{ t(`${i18nPrefix}.companyDetailsDesc`) }}
+    </p>
+  </template>
 
   <!-- Company name + Country + Legal status -->
   <VRow>

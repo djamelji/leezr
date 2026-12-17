@@ -2,8 +2,8 @@
 import { expect, test } from './support/guarded.js'
 import { geometryAudit, stretchLabels } from './support/ui-geometry.js'
 
-// R2.5 LEEZR ONE — Parcours d'inscription acceptance skeleton. RED by design (no implementation yet).
-// Contract: docs/bmad/product-completion/R2-leezr-one/R2.5/FRAMING.md §6. Marked clone only (ADR-831), never DEV/PROD :
+// R2.5 LEEZR ONE — Parcours d'inscription acceptance. Contract : R2.5/FRAMING.md §6 + DECISIONS.md (Q1–Q7 final).
+// Marked clone only (ADR-831), never DEV/PROD :
 //   E2E_BASE_URL=… npx playwright test tests/e2e/r25-register.spec.js --workers=1
 // The registry lookup is stubbed with page.route (fictitious company) ; no account is created except in « quote drift ».
 test.describe.configure({ timeout: 300000 })
@@ -26,6 +26,15 @@ async function openRegister(browser, { width = 1440, locale = 'fr', lookup = LOO
   await page.goto('/register', { waitUntil: 'load' })
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.evaluate(() => document.fonts.ready)
+
+  // the public catalogue is throttled (120 / min) : after the geometry walk a page may load without its trades — the
+  // throttle window is waited once, never a silent pass
+  const trade = page.locator('[data-test="r25-rail-jobdomain"]')
+  if (!await expect(trade).not.toHaveAttribute('data-value', '', { timeout: 10000 }).then(() => true, () => false)) {
+    await page.waitForTimeout(61000)
+    await page.reload({ waitUntil: 'networkidle' })
+    await expect(trade).not.toHaveAttribute('data-value', '')
+  }
 
   return { context, page }
 }
@@ -61,7 +70,8 @@ test('server price : summary amounts equal the server estimate ; no mockup conte
   const est = page.waitForResponse(r => r.url().includes('/api/public/plans/estimate-registration'))
   await page.goto('/register?step=summary')
   const body = await (await est).json()
-  await expect(page.locator('[data-test="r25-summary-total"]')).toHaveAttribute('data-amount-cents', String(body.total_ttc_cents ?? body.total_cents))
+  // the estimate's `total` (cents, tax included — PriceBreakdown::toArray) in its own currency
+  await expect(page.locator('[data-test="r25-summary-total"]')).toHaveAttribute('data-amount-cents', String(body.total))
   await expect(page.locator('body')).not.toContainText(MOCKUP_AMOUNTS)
   await context.close()
 })
@@ -83,9 +93,12 @@ for (const width of WIDTHS) {
       for (const step of ['company', 'prepared', 'account', 'summary']) {
         await page.goto(`/register?step=${step}`)
         await expect(page.locator(`[data-test="r25-step-${step}"]`)).toBeVisible()
-        await stretchLabels(page)
-        const findings = await geometryAudit(page, { rules: RULES })
-        expect(findings, `${step} ${width} ${locale}`).toEqual([])
+        if (locale === 'ar')
+          await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+        await page.evaluate(stretchLabels)
+        const found = await page.evaluate(geometryAudit)
+        const findings = Object.fromEntries(RULES.filter(r => found[r].length).map(r => [r, found[r]]))
+        expect(findings, `${step} ${width} ${locale}`).toEqual({})
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
       }
       await context.close()
@@ -116,4 +129,41 @@ test('CLS < 0.05 at 390 and 1440 while loading', async ({ browser }) => {
     expect(cls).toBeLessThan(0.05)
     await context.close()
   }
+})
+
+// Q7 (ChatGPT, final) — a failed preview BLOCKS when a convention is at stake (configuration, price, consent no longer
+// guaranteed) and offers a retry ; without a convention the failure is informative and Continue stays available.
+const PREVIEW = { convention: { id: 1, name: 'Convention A', idcc: '0001' }, scope: { selected: null, required: false, options: [] },
+  functions: [{ title: 'Poste fictif', coefficient: '100' }], leave_types: [{ label: 'Congés payés', days: 25 }], work: {}, contracts: [],
+  documents: [], fields: [], modules: [], needs_options: [], to_verify: 0 }
+
+async function toPrepared(page) {
+  await findCompany(page)
+  await page.locator('[data-test="r25-continue"]').click()
+  await expect(page.locator('[data-test="r25-step-prepared"]')).toBeVisible()
+}
+
+test('Q7 blocking : preview fails with a convention at stake → Continue disabled, retry restores it', async ({ browser }) => {
+  const { context, page } = await openRegister(browser)
+  let fail = true
+  await page.route('**/api/register/preview', route => route.fulfill(fail ? { status: 500, json: { message: 'down' } } : { json: PREVIEW }))
+  await toPrepared(page)
+  await expect(page.locator('[data-test="r25-preview-failed"]')).toHaveAttribute('data-mode', 'blocking')
+  await expect(page.locator('[data-test="r25-continue"]')).toBeDisabled()
+  fail = false
+  await page.locator('[data-test="r25-preview-retry"]').click()
+  await expect(page.locator('[data-test="r25-preview-failed"]')).toHaveCount(0)
+  await expect(page.locator('[data-test="r25-continue"]')).toBeEnabled()
+  await context.close()
+})
+
+test('Q7 informative : preview fails without a convention → notice, Continue stays available', async ({ browser }) => {
+  const { context, page } = await openRegister(browser, { lookup: LOOKUP({ candidates: [], suggested: null }) })
+  await page.route('**/api/register/preview', route => route.fulfill({ status: 500, json: { message: 'down' } }))
+  await toPrepared(page)
+  await expect(page.locator('[data-test="r25-preview-failed"]')).toHaveAttribute('data-mode', 'informative')
+  await expect(page.locator('[data-test="r25-continue"]')).toBeEnabled()
+  await page.locator('[data-test="r25-continue"]').click()
+  await expect(page.locator('[data-test="r25-step-account"]')).toBeVisible()
+  await context.close()
 })

@@ -6455,9 +6455,9 @@
     "companyDetails": "Parlez-nous de votre entreprise",
     "companyDetailsDesc": "Ces informations apparaîtront sur vos factures et documents.",
     "legalStatus": "Statut juridique",
-    "selectLegalStatus": "Sélectionnez votre forme juridique",
+    "selectLegalStatus": "Choisissez",
     "country": "Pays",
-    "selectCountry": "Sélectionnez votre pays",
+    "selectCountry": "Choisissez",
     "reviewAndSubmit": "Vérifiez vos informations",
     "reviewDescription": "Veuillez tout vérifier avant de soumettre.",
     "proceedToPayment": "Passer au paiement",
@@ -6657,6 +6657,133 @@
       "progress": "Étapes de l'inscription",
       "stepOf": "Étape {n} sur {total}",
       "home": "Accueil Leezr"
+    },
+    "r25": {
+      "steps": {
+        "company": "Entreprise",
+        "convention": "Convention",
+        "scope": "Spécialité",
+        "prepared": "Votre configuration",
+        "account": "Compte",
+        "summary": "Récapitulatif"
+      },
+      "already": "Déjà un espace ?",
+      "continue": "Continuer",
+      "back": "Retour",
+      "duration": "Environ 3 minutes au total",
+      "rail": {
+        "jobdomain": "Métier",
+        "chosenByYou": "choisi par vous",
+        "siret": {
+          "found": "trouvé",
+          "not_found": "introuvable",
+          "unavailable": "annuaire indisponible",
+          "empty": "à rechercher"
+        },
+        "optional": "Votre numéro d'établissement",
+        "naf": "Activité déclarée (NAF)",
+        "found": "trouvée",
+        "convention": "Convention collective",
+        "conventionStatus": {
+          "to_confirm": "à confirmer",
+          "to_choose": "à choisir",
+          "confirmed": "confirmée",
+          "unknown": "règles nationales",
+          "none": "aucune trouvée"
+        },
+        "conventionPossible": "{n} possible | {n} possibles",
+        "conventionNational": "Les règles nationales s'appliquent",
+        "prepared": "Préparé",
+        "willPrepare": "Ce que Leezr préparera · étape suivante",
+        "willPrepareValue": "Postes, absences, temps de travail, modèles de contrat",
+        "nationalRules": "Règles nationales",
+        "plan": "Formule",
+        "admin": "Administrateur",
+        "sourceRegistry": "Identité issue de l'annuaire public des entreprises.",
+        "nothingCreated": "Rien n'est créé avant le récapitulatif.",
+        "show": "Voir le dossier"
+      },
+      "company": {
+        "title": "Votre entreprise",
+        "lead": "Choisissez votre métier, puis saisissez votre SIRET : Leezr retrouve votre identité et prépare votre espace.",
+        "trade": "Votre métier",
+        "singleTrade": "Le seul métier proposé aujourd'hui ; vous pourrez le changer. Le SIRET ne le choisit jamais à votre place.",
+        "siret": "Numéro SIRET",
+        "siretOptional": "Numéro SIRET · facultatif",
+        "found": "Entreprise trouvée : {name}. Les champs ci-dessous sont remplis, vous pouvez les modifier."
+      },
+      "convention": {
+        "title": "Votre convention collective",
+        "lead": "Plusieurs conventions peuvent s'appliquer à votre activité. Choisissez la vôtre : Leezr règle congés, temps de travail et contrats en conséquence.",
+        "unknownHint": "Les règles nationales s'appliquent ; l'accueil vous la redemandera.",
+        "declared": "Déclarée par un de vos établissements dans l'annuaire public.",
+        "bestMatch": "Correspond le mieux",
+        "nothingPreselected": "Rien n'est présélectionné : la recommandation reste une indication."
+      },
+      "prepared": {
+        "title": "Ce que Leezr a préparé",
+        "lead": "Vérifiez ce qui est prêt, confirmez votre convention, puis choisissez votre formule.",
+        "proposed": "Convention collective proposée",
+        "withoutConfirmation": "Sans confirmation, Leezr applique les règles nationales et vous la redemande à l'accueil.",
+        "rows": {
+          "functions": "Postes",
+          "leave_types": "Absences",
+          "work": "Temps de travail",
+          "contracts": "Modèles de contrat"
+        },
+        "status": {
+          "ready": "Prêt",
+          "to_verify": "À vérifier",
+          "with_option": "Avec l'option Contrats"
+        },
+        "toReview": "{n} à relire | {n} à relire",
+        "toVerifyTitle": "À vérifier",
+        "leaveDetail": "{n} type : {list} | {n} types : {list}",
+        "toDecide": "{label} : à préciser",
+        "failedTitle": "Aperçu indisponible pour le moment",
+        "failedDetail": "Vous pouvez continuer : les règles nationales s'appliquent et tout est vérifié à nouveau à la création.",
+        "failedBlockingTitle": "Leezr n'a pas pu préparer votre configuration",
+        "failedBlockingDetail": "Votre convention, ses réglages et le prix ne peuvent pas être garantis. Réessayez pour continuer.",
+        "retry": "Réessayer",
+        "plan": "Votre formule",
+        "interval": "Périodicité",
+        "perMonthExcl": "HT par mois",
+        "perYearExcl": "HT par an"
+      },
+      "account": {
+        "title": "Votre compte",
+        "lead": "Vous serez l'administrateur de l'espace {company}.",
+        "leadNoCompany": "Vous serez l'administrateur de votre espace.",
+        "email": "Adresse e-mail professionnelle",
+        "rules": {
+          "length": "8 caractères au moins",
+          "mixedCase": "Majuscule et minuscule",
+          "digit": "Un chiffre",
+          "symbol": "Un symbole",
+          "leak": "Absent des fuites connues (vérifié à l'envoi)"
+        }
+      },
+      "summary": {
+        "title": "Récapitulatif",
+        "lead": "Vérifiez avant de créer votre espace. Le montant est calculé par Leezr au moment de l'envoi.",
+        "planLine": "Formule {plan} · {interval}",
+        "monthly": "mensuel",
+        "yearly": "annuel",
+        "options": "Options",
+        "none": "Aucune",
+        "subtotal": "Total HT {per}",
+        "total": "Total TTC {per}",
+        "tax": "TVA ({rate} %)",
+        "perMonth": "par mois",
+        "perYear": "par an",
+        "trial": "Essai gratuit de {days} jours : aucun prélèvement aujourd'hui. Premier paiement à la fin de l'essai.",
+        "changedTitle": "Le montant a changé depuis votre validation",
+        "changedText": "Nouveau total : {total} {per}. Rien n'a été créé : acceptez ce montant pour continuer.",
+        "changedPending": "Leezr recalcule le montant…",
+        "changedAccept": "J'accepte ce nouveau montant",
+        "promo": "J'ai un code promo",
+        "removePromo": "Retirer"
+      }
     }
   },
   "onboarding": {

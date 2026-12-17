@@ -1,6 +1,7 @@
 <script setup>
 import { formatMoney } from '@/utils/money'
 import TrustBadges from '@/core/components/TrustBadges.vue'
+import { amountLabel } from '@/core/registration/registrationFlow'
 import { $api } from '@/utils/api'
 import { useCatalogText } from '@/composables/useCatalogText'
 
@@ -52,7 +53,14 @@ const props = defineProps({
   selectedPaymentMethod: { type: String, default: 'card' },
   sepaName: { type: String, default: '' },
   sepaEmail: { type: String, default: '' },
+
+  // R2.5 — the terms changed between the estimate and the submit (409 / quote_hash) : the new total is shown and nothing
+  // is created until the person accepts it again
+  quoteChanged: { type: Boolean, default: false },
+  companyLine: { type: String, default: '' },
 })
+
+const reconsent = defineModel('reconsent', { type: Boolean, default: false })
 
 const emit = defineEmits([
   'goToStep',
@@ -64,9 +72,10 @@ const emit = defineEmits([
   'switchPaymentMethod',
   'update:sepaName',
   'update:sepaEmail',
+  'back',
 ])
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { moduleName } = useCatalogText() // the same catalogue names as the options step
 
 // ─── Coupon code ─────────────────────────────────────────
@@ -197,26 +206,35 @@ const showSepaOption = computed(() => allowedPaymentMethods.value.includes('sepa
 const cardElementRef = ref(null)
 const ibanElementRef = ref(null)
 
+// R2.5 — every amount shown is the server's, in the server's currency (never a local sum, never « free » by default)
+const money = cents => amountLabel({ amount_cents: cents, currency: pricingEstimate.value?.currency }, locale.value)
+const planLine = computed(() => (pricingEstimate.value?.lines || []).find(l => l.type === 'plan') || null)
+const promoOpen = ref(false)
+const perLabel = computed(() => props.annualToggle ? t('register.r25.summary.perYear') : t('register.r25.summary.perMonth'))
+const submitDisabled = computed(() => termsPending.value || (props.quoteChanged && !reconsent.value))
+
 defineExpose({
   cardElementRef,
   ibanElementRef,
   couponCode: computed(() => couponResult.value ? couponCode.value : null),
   quoteHash: computed(() => pricingEstimate.value?.quote_hash ?? null), // MF-3A : the terms accepted
   refreshEstimate: fetchEstimate,
+  total: computed(() => pricingEstimate.value?.total ?? null),
 })
 </script>
 
 <template>
-  <h4 class="text-h4 mb-1">
-    {{ t('register.reviewAndSubmit') }}
-  </h4>
-  <p class="text-body-1 mb-6">
-    {{ t('register.reviewDescription') }}
+  <h1 class="lzr-step-title">
+    {{ t('register.r25.summary.title') }}
+  </h1>
+  <p class="lzr-step-lead">
+    {{ t('register.r25.summary.lead') }}
   </p>
 
   <VAlert
-    v-if="errorMessage"
+    v-if="errorMessage && !quoteChanged"
     type="error"
+    variant="tonal"
     class="mb-6"
     closable
     @click:close="emit('clearError')"
@@ -224,415 +242,186 @@ defineExpose({
     {{ errorMessage }}
   </VAlert>
 
-  <!-- Industry -->
-  <VCard
-    flat
-    border
-    class="mb-4"
+  <!-- the terms : every amount from the server estimate (MF-3A), in its currency -->
+  <section
+    class="lzr-panel lzr-bill"
+    data-test="r25-summary"
+    :aria-busy="pricingLoading ? 'true' : 'false'"
   >
-    <VCardText class="d-flex justify-space-between align-center">
-      <div>
-        <h6 class="text-h6 mb-1">
-          {{ t('register.sectionIndustry') }}
-        </h6>
-        <p class="text-body-2 mb-0">
-          {{ selectedJobdomainLabel }}
-        </p>
-      </div>
-      <VBtn
-        variant="text"
-        size="small"
-        @click="emit('goToStep', 0)"
-      >
-        <VIcon
-          icon="tabler-pencil"
-          start
-        />
-        {{ t('register.edit') }}
-      </VBtn>
-    </VCardText>
-  </VCard>
-
-  <!-- ADR-950.2 : convention, with its status -->
-  <VCard
-    flat
-    border
-    class="mb-4"
-    data-test="register-summary-convention"
-  >
-    <VCardText>
-      <h6 class="text-h6 mb-1">
-        {{ t('register.intelligent.conventionStep') }}
-      </h6>
-      <p class="text-body-2 mb-0">
-        {{ conventionLabel ? `${conventionLabel} — ${t(conventionConfirmed ? 'register.intelligent.summaryConventionConfirmed' : 'register.intelligent.summaryConventionProposed')}` : t('register.intelligent.summaryConventionNone') }}
-      </p>
-    </VCardText>
-  </VCard>
-
-  <!-- Plan -->
-  <VCard
-    flat
-    border
-    class="mb-4"
-  >
-    <VCardText class="d-flex justify-space-between align-center">
-      <div>
-        <h6 class="text-h6 mb-1">
-          {{ t('register.sectionPlan') }}
-        </h6>
-        <p class="text-body-2 mb-0">
-          {{ selectedPlanData?.name || '—' }}
-          · {{ annualToggle ? t('common.annually') : t('common.monthly') }}
-          · {{ displayPrice }}{{ t('common.perMonth') }}
-        </p>
-        <VChip
-          v-if="hasTrial"
-          color="info"
-          variant="tonal"
-          size="small"
-          prepend-icon="tabler-clock"
-          class="mt-1"
-        >
-          {{ t('register.trialInfo', { days: selectedPlanData?.trial_days }) }}
-        </VChip>
-      </div>
-      <VBtn
-        variant="text"
-        size="small"
-        @click="emit('goToStep', 1)"
-      >
-        <VIcon
-          icon="tabler-pencil"
-          start
-        />
-        {{ t('register.edit') }}
-      </VBtn>
-    </VCardText>
-  </VCard>
-
-  <!-- Addons -->
-  <VCard
-    v-if="selectedAddons.length > 0"
-    flat
-    border
-    class="mb-4"
-  >
-    <VCardText class="d-flex justify-space-between align-center">
-      <div>
-        <h6 class="text-h6 mb-1">
-          {{ t('register.sectionAddons') }}
-        </h6>
-        <p class="text-body-2 mb-0">
-          {{ selectedAddonLabels.join(', ') }}
-        </p>
-        <p class="text-body-2 text-primary mb-0">
-          +{{ formatMoney(addonsTotalPrice) }}{{ t('common.perMonth') }}
-        </p>
-      </div>
-      <VBtn
-        variant="text"
-        size="small"
-        @click="emit('goToStep', 2)"
-      >
-        <VIcon
-          icon="tabler-pencil"
-          start
-        />
-        {{ t('register.edit') }}
-      </VBtn>
-    </VCardText>
-  </VCard>
-
-  <!-- Company -->
-  <VCard
-    flat
-    border
-    class="mb-4"
-  >
-    <VCardText class="d-flex justify-space-between align-center">
-      <div>
-        <h6 class="text-h6 mb-1">
-          {{ t('register.sectionCompany') }}
-        </h6>
-        <p class="text-body-2 mb-0">
-          {{ form.company_name }}
-          <span v-if="legalStatusKey"> — {{ selectedLegalStatusLabel }}</span>
-          · {{ selectedMarketLabel }}
-        </p>
-        <p
-          v-if="filledDynamicFields.length > 0"
-          class="text-body-2 text-medium-emphasis mb-0 mt-1"
-        >
-          {{ filledDynamicFields.map(f => `${f.label}: ${f.value}`).join(' · ') }}
-        </p>
-      </div>
-      <VBtn
-        variant="text"
-        size="small"
-        @click="emit('goToStep', 3)"
-      >
-        <VIcon
-          icon="tabler-pencil"
-          start
-        />
-        {{ t('register.edit') }}
-      </VBtn>
-    </VCardText>
-  </VCard>
-
-  <!-- Account -->
-  <VCard
-    flat
-    border
-    class="mb-4"
-  >
-    <VCardText class="d-flex justify-space-between align-center">
-      <div>
-        <h6 class="text-h6 mb-1">
-          {{ t('register.sectionAccount') }}
-        </h6>
-        <p class="text-body-2 mb-0">
-          {{ form.first_name }} {{ form.last_name }} — {{ form.email }}
-        </p>
-      </div>
-      <VBtn
-        variant="text"
-        size="small"
-        @click="emit('goToStep', 4)"
-      >
-        <VIcon
-          icon="tabler-pencil"
-          start
-        />
-        {{ t('register.edit') }}
-      </VBtn>
-    </VCardText>
-  </VCard>
-
-  <!-- Pricing breakdown (ADR-324: server-side PricingEngine) -->
-  <VCard
-    v-if="hasCost"
-    variant="outlined"
-    class="mb-6"
-  >
-    <VCardText>
-      <!-- Plan line -->
-      <div class="d-flex justify-space-between align-center">
-        <span class="text-body-1">
-          {{ selectedPlanData?.name }}
-        </span>
-        <span class="text-body-1 font-weight-medium">
-          {{ formatMoney(planPrice) }}{{ t('common.perMonth') }}
-        </span>
-      </div>
-
-      <VAlert
-        v-if="unavailableAddons.length"
-        type="warning"
-        variant="tonal"
-        density="compact"
-        class="my-3"
-        data-test="register-summary-unavailable"
-      >
-        {{ t('register.summaryUnavailable', { plan: selectedPlanData?.name || '', list: unavailableAddons.map(a => a.name).join(', ') }) }}
-      </VAlert>
-
-      <!-- MF-3A — included with the trade, then each billed module : a chosen option, or a module an option needs -->
-      <template v-if="includedModules.length">
-        <VDivider class="my-2" />
-        <div
-          class="d-flex justify-space-between align-center"
-          data-test="register-summary-included"
-        >
-          <span class="text-body-2">{{ t('register.includedWithTrade', { modules: includedModules.join(', ') }) }}</span>
-          <span class="text-body-2">{{ t('register.included') }}</span>
-        </div>
-      </template>
-      <template v-if="addonLines.length">
-        <VDivider class="my-2" />
-        <div
-          v-for="line in addonLines"
-          :key="line.moduleKey"
-          class="d-flex justify-space-between align-center"
-          :data-test="`register-summary-line-${line.moduleKey}`"
-        >
-          <span class="text-body-1">
-            {{ line.description }}
-            <span
-              v-if="neededBy(line.moduleKey).length || line.metadata?.required"
-              class="text-body-2 text-medium-emphasis"
-            >· {{ t('register.neededFor', { modules: neededBy(line.moduleKey).join(', ') }) }}</span>
-          </span>
-          <span class="text-body-1 font-weight-medium">
-            {{ formatMoney(line.amount) }}{{ estimatePeriod }}
-          </span>
-        </div>
-      </template>
-      <div
-        v-for="(terms, key) in (pricingEstimate?.seat_terms || {})"
-        :key="`seat-${key}`"
-        class="text-body-2 text-medium-emphasis"
-        :data-test="`register-summary-seat-terms-${key}`"
-      >
-        {{ t('register.seatTerms', { module: addonName(key), n: terms.included, price: formatMoney(terms.unit_cents) }) }}
-      </div>
-      <VAlert
-        v-if="estimateError"
-        type="error"
-        variant="tonal"
-        density="compact"
-        class="mt-2"
-        data-test="register-estimate-error"
-      >
-        {{ estimateError }}
-      </VAlert>
-
-      <!-- Coupon code -->
-      <VDivider class="my-2" />
-      <div
-        v-if="!couponResult"
-        class="d-flex gap-2 align-center"
-      >
-        <AppTextField
-          v-model="couponCode"
-          :label="t('register.couponCode')"
-          :error-messages="couponError ? [couponError] : []"
-          density="compact"
-          class="flex-grow-1"
-          @keyup.enter="applyCoupon"
-        />
-        <VBtn
-          variant="tonal"
-          color="primary"
-          :loading="couponLoading"
-          :disabled="!couponCode.trim()"
-          @click="applyCoupon"
-        >
-          {{ t('register.applyCoupon') }}
-        </VBtn>
-      </div>
-      <div
+    <div class="lzr-bill__line">
+      <span>{{ t('register.r25.summary.planLine', { plan: selectedPlanData?.name || '—', interval: annualToggle ? t('register.r25.summary.yearly') : t('register.r25.summary.monthly') }) }}</span>
+      <span class="is-num"><bdi v-if="planLine">{{ money(planLine.amount) }}</bdi><span
         v-else
-        class="d-flex justify-space-between align-center"
+        class="lzr-skel is-amount"
+      /></span>
+    </div>
+
+    <div
+      v-if="!addonLines.length"
+      class="lzr-bill__line"
+    >
+      <span>{{ t('register.r25.summary.options') }}</span>
+      <span class="lzr-bill__strong">{{ t('register.r25.summary.none') }}</span>
+    </div>
+    <div
+      v-for="line in addonLines"
+      :key="line.moduleKey"
+      class="lzr-bill__line"
+      :data-test="`register-summary-line-${line.moduleKey}`"
+    >
+      <span>
+        {{ line.description }}
+        <small
+          v-if="neededBy(line.moduleKey).length || line.metadata?.required"
+          class="lzr-bill__note"
+        >{{ t('register.neededFor', { modules: neededBy(line.moduleKey).join(', ') }) }}</small>
+      </span>
+      <span class="is-num"><bdi>{{ money(line.amount) }}</bdi></span>
+    </div>
+    <div
+      v-if="includedModules.length"
+      class="lzr-bill__line is-muted"
+      data-test="register-summary-included"
+    >
+      <span>{{ t('register.includedWithTrade', { modules: includedModules.join(', ') }) }}</span>
+      <span>{{ t('register.included') }}</span>
+    </div>
+    <p
+      v-for="(terms, key) in (pricingEstimate?.seat_terms || {})"
+      :key="`seat-${key}`"
+      class="lzr-bill__note"
+      :data-test="`register-summary-seat-terms-${key}`"
+    >
+      {{ t('register.seatTerms', { module: addonName(key), n: terms.included, price: formatMoney(terms.unit_cents, { currency: pricingEstimate?.currency }) }) }}
+    </p>
+    <p
+      v-if="unavailableAddons.length"
+      class="lzr-bill__note"
+      data-test="register-summary-unavailable"
+    >
+      {{ t('register.summaryUnavailable', { plan: selectedPlanData?.name || '', list: unavailableAddons.map(a => a.name).join(', ') }) }}
+    </p>
+    <div
+      v-if="pricingEstimate?.coupon"
+      class="lzr-bill__line"
+    >
+      <span>{{ couponResult?.coupon_name || pricingEstimate.coupon.code }}</span>
+      <span class="is-num">−<bdi>{{ money(pricingEstimate.coupon.discount) }}</bdi></span>
+    </div>
+
+    <div class="lzr-bill__line">
+      <span>{{ t('register.r25.summary.subtotal', { per: perLabel }) }}</span>
+      <span class="is-num"><bdi v-if="pricingEstimate">{{ money(pricingEstimate.subtotal) }}</bdi><span
+        v-else
+        class="lzr-skel is-amount"
+      /></span>
+    </div>
+    <div
+      v-if="pricingEstimate && pricingEstimate.tax_rate_bps > 0"
+      class="lzr-bill__line"
+    >
+      <span>{{ t('register.r25.summary.tax', { rate: (pricingEstimate.tax_rate_bps / 100).toLocaleString(locale) }) }}</span>
+      <span class="is-num"><bdi>{{ money(pricingEstimate.tax_amount) }}</bdi></span>
+    </div>
+    <p
+      v-if="pricingEstimate?.tax_exemption_reason"
+      class="lzr-bill__note"
+    >
+      {{ t('billing.tax_exemption.' + pricingEstimate.tax_exemption_reason) }}
+    </p>
+    <div
+      class="lzr-bill__line is-total"
+      data-test="r25-summary-total"
+      :data-amount-cents="pricingEstimate ? pricingEstimate.total : ''"
+    >
+      <span>{{ t('register.r25.summary.total', { per: perLabel }) }}</span>
+      <span class="is-num"><bdi
+        v-if="pricingEstimate"
+        data-test="register-summary-total"
+      >{{ money(pricingEstimate.total) }}</bdi><span
+        v-else
+        class="lzr-skel is-amount"
+      /></span>
+    </div>
+
+    <p
+      v-if="estimateError"
+      class="lzr-bill__note is-error"
+      role="alert"
+      data-test="register-estimate-error"
+    >
+      {{ estimateError }}
+    </p>
+    <p
+      v-if="hasTrial && !trialChargeImmediate"
+      class="lzr-bill__trial"
+    >
+      <VIcon
+        icon="tabler-calendar-check"
+        size="16"
+      />
+      <span>{{ t('register.r25.summary.trial', { days: selectedPlanData?.trial_days }) }}</span>
+    </p>
+    <p
+      v-if="hasTrial && !trialChargeImmediate && addonsTotalPrice > 0"
+      class="lzr-bill__note"
+    >
+      {{ t('register.addonsAfterTrial', { days: selectedPlanData?.trial_days }) }}
+    </p>
+  </section>
+
+  <!-- R2.5 — the terms changed since they were shown : the new total, and nothing is created until accepted again -->
+  <section
+    v-if="quoteChanged"
+    class="lzr-panel lzr-changed"
+    role="alert"
+    data-test="r25-quote-changed"
+  >
+    <p class="lzr-changed__title">
+      {{ t('register.r25.summary.changedTitle') }}
+    </p>
+    <p class="lzr-changed__text">
+      {{ pricingEstimate ? t('register.r25.summary.changedText', { total: money(pricingEstimate.total), per: perLabel }) : t('register.r25.summary.changedPending') }}
+    </p>
+    <VCheckbox
+      v-model="reconsent"
+      :disabled="!pricingEstimate || pricingLoading"
+      hide-details
+      density="compact"
+      :label="t('register.r25.summary.changedAccept')"
+      data-test="r25-quote-reconsent"
+    />
+  </section>
+
+  <!-- what will be created (the rail keeps the rest) -->
+  <dl class="lzr-recap">
+    <div>
+      <dt>{{ t('register.sectionCompany') }}</dt>
+      <dd>{{ companyLine || form.company_name || '—' }}</dd>
+      <button
+        type="button"
+        class="lzr-link"
+        @click="emit('goToStep', 'company')"
       >
-        <div class="d-flex align-center gap-2">
-          <VChip
-            color="success"
-            size="small"
-          >
-            <VIcon
-              icon="tabler-ticket"
-              start
-              size="14"
-            />
-            {{ couponResult.coupon_name }}
-          </VChip>
-          <VBtn
-            :aria-label="$t('common.close')"
-            icon
-            variant="text"
-            size="x-small"
-            @click="clearCoupon"
-          >
-            <VIcon
-              icon="tabler-x"
-              size="14"
-            />
-          </VBtn>
-        </div>
-        <span class="text-body-1 font-weight-medium text-success">
-          -{{ formatMoney(pricingEstimate?.coupon?.discount ?? couponResult.discount_preview) }}
-        </span>
-      </div>
-
-      <!-- Subtotal HT -->
-      <VDivider class="my-2" />
-      <div class="d-flex justify-space-between align-center">
-        <span class="text-body-1">
-          {{ t('register.subtotalHT') }}
-        </span>
-        <span class="text-body-1 font-weight-medium">
-          {{ formatMoney(pricingEstimate?.subtotal ?? totalMonthlyPrice) }}{{ estimatePeriod }}
-        </span>
-      </div>
-
-      <!-- Tax (TVA) — from server estimate -->
-      <template v-if="pricingEstimate && pricingEstimate.tax_amount > 0">
-        <div class="d-flex justify-space-between align-center mt-1">
-          <span class="text-body-2 text-disabled">
-            {{ t('register.taxLabel') }} ({{ (pricingEstimate.tax_rate_bps / 100).toFixed(1) }}%)
-          </span>
-          <span class="text-body-2">
-            +{{ formatMoney(pricingEstimate.tax_amount) }}
-          </span>
-        </div>
-      </template>
-
-      <!-- Tax exemption -->
-      <template v-if="pricingEstimate?.tax_exemption_reason">
-        <div class="mt-1">
-          <VChip
-            color="info"
-            variant="tonal"
-            size="small"
-          >
-            {{ t('billing.tax_exemption.' + pricingEstimate.tax_exemption_reason) }}
-          </VChip>
-        </div>
-      </template>
-
-      <!-- Total TTC -->
-      <VDivider class="my-2" />
-      <div class="d-flex justify-space-between align-center">
-        <h6 class="text-h6">
-          {{ t('register.totalTTC') }}
-        </h6>
-        <h5 class="text-h5 font-weight-bold">
-          {{ formatMoney(pricingEstimate?.total ?? totalMonthlyPrice) }}{{ estimatePeriod }}
-        </h5>
-      </div>
-
-      <!-- Loading indicator -->
-      <div
-        v-if="pricingLoading"
-        class="text-center mt-2"
+        {{ t('register.edit') }}
+      </button>
+    </div>
+    <div data-test="register-summary-convention">
+      <dt>{{ t('register.intelligent.conventionStep') }}</dt>
+      <dd>{{ conventionLabel ? `${conventionLabel} — ${t(conventionConfirmed ? 'register.intelligent.summaryConventionConfirmed' : 'register.intelligent.summaryConventionProposed')}` : t('register.intelligent.summaryConventionNone') }}</dd>
+    </div>
+    <div>
+      <dt>{{ t('register.sectionAccount') }}</dt>
+      <dd>{{ [[form.first_name, form.last_name].filter(Boolean).join(' '), form.email].filter(Boolean).join(' — ') || '—' }}</dd>
+      <button
+        type="button"
+        class="lzr-link"
+        @click="emit('goToStep', 'account')"
       >
-        <VProgressLinear
-          indeterminate
-          color="primary"
-          height="2"
-        />
-      </div>
-
-      <!-- Trial: "0€ today" prominent message -->
-      <VAlert
-        v-if="hasTrial && !trialChargeImmediate"
-        type="success"
-        variant="tonal"
-        class="mt-3"
-      >
-        <div class="d-flex justify-space-between align-center">
-          <div>
-            <span class="text-body-1 font-weight-bold">{{ t('register.dueToday') }}</span>
-          </div>
-          <span class="text-h5 font-weight-bold text-success">{{ formatMoney(0) }}</span>
-        </div>
-        <p class="text-body-2 mb-0 mt-1">
-          {{ t('register.firstPaymentAfterTrial', { days: selectedPlanData?.trial_days }) }}
-        </p>
-      </VAlert>
-
-      <!-- ADR-934.7 : add-ons chosen during a deferred trial are billed after it, with the subscription (never today) -->
-      <template v-if="hasTrial && !trialChargeImmediate && addonsTotalPrice > 0">
-        <VDivider class="my-2" />
-        <div class="d-flex justify-space-between align-center">
-          <span class="text-body-2">{{ t('register.addonsAfterTrial', { days: selectedPlanData?.trial_days }) }}</span>
-          <span class="text-body-1 font-weight-bold">{{ formatMoney(addonsTotalPrice) }}{{ t('common.perMonth') }}</span>
-        </div>
-      </template>
-    </VCardText>
-  </VCard>
+        {{ t('register.edit') }}
+      </button>
+    </div>
+  </dl>
 
   <!-- Payment phase: Stripe Card/SEPA Element (ADR-302) -->
   <template v-if="paymentPhase">
@@ -759,48 +548,100 @@ defineExpose({
 
     <TrustBadges
       variant="horizontal"
-      :show="['secure', 'gdpr', 'cancel']"
+      :show="['secure']"
       class="justify-center mt-3"
     />
   </template>
 
-  <!-- Pre-payment: Submit button -->
-  <template v-else>
-    <VBtn
-      block
-      size="x-large"
-      :loading="isLoading || termsPending"
-      :disabled="termsPending"
-      data-test="register-submit"
-      @click="emit('submit')"
-    >
-      <VIcon
-        icon="tabler-lock"
-        start
-      />
-      {{ hasTrial
-        ? t('register.startFreeTrial')
-        : needsPayment
-          ? t('register.proceedToPayment')
-          : t('register.createAccountBtn')
-      }}
-    </VBtn>
 
+  <!-- Pre-payment : the promo code, the true reassurances (Q6), one main action -->
+  <template v-else>
+    <div class="lzr-promo">
+      <button
+        v-if="!promoOpen && !couponResult"
+        type="button"
+        class="lzr-promo__toggle"
+        :aria-expanded="promoOpen ? 'true' : 'false'"
+        @click="promoOpen = true"
+      >
+        <VIcon
+          icon="tabler-ticket"
+          size="18"
+        />
+        <span>{{ t('register.r25.summary.promo') }}</span>
+      </button>
+      <div
+        v-else-if="!couponResult"
+        class="lzr-promo__field"
+      >
+        <AppTextField
+          v-model="couponCode"
+          :label="t('register.couponCode')"
+          :error-messages="couponError ? [couponError] : []"
+          @keyup.enter="applyCoupon"
+        />
+        <VBtn
+          variant="outlined"
+          color="secondary"
+          :loading="couponLoading"
+          :disabled="!couponCode.trim()"
+          @click="applyCoupon"
+        >
+          {{ t('register.applyCoupon') }}
+        </VBtn>
+      </div>
+      <p
+        v-else
+        class="lzr-promo__applied"
+      >
+        <VIcon
+          icon="tabler-ticket"
+          size="18"
+        />
+        <span>{{ couponResult.coupon_name }}</span>
+        <button
+          type="button"
+          class="lzr-link"
+          @click="clearCoupon"
+        >
+          {{ t('register.r25.summary.removePromo') }}
+        </button>
+      </p>
+    </div>
+
+    <!-- Q6 : only what the code makes true — card data handled by Stripe ; a trial only when the plan has one -->
     <TrustBadges
       v-if="needsPayment"
       variant="horizontal"
-      :show="hasTrial ? ['secure', 'gdpr', 'cancel', 'trial'] : ['secure', 'gdpr', 'cancel']"
-      class="justify-center mt-3"
+      :show="hasTrial ? ['secure', 'trial'] : ['secure']"
+      class="lzr-badges"
     />
-  </template>
+    <!-- R1 slot : consent to the terms of use (absent until R1 ships its versioned terms — Q1) -->
+    <slot name="consent" />
 
-  <div class="text-center mt-4">
-    <span class="d-inline-block">{{ t('auth.alreadyHaveAccount') }}</span>
-    <RouterLink
-      class="text-primary ms-1 d-inline-block"
-      to="/login"
-    >
-      {{ t('auth.signInInstead') }}
-    </RouterLink>
-  </div>
+    <div class="lzr-actions">
+      <VBtn
+        size="large"
+        :loading="isLoading || termsPending"
+        :disabled="submitDisabled"
+        data-test="r25-submit"
+        @click="emit('submit')"
+      >
+        {{ hasTrial
+          ? t('register.startFreeTrial')
+          : needsPayment
+            ? t('register.proceedToPayment')
+            : t('register.createAccountBtn')
+        }}
+      </VBtn>
+      <VBtn
+        size="large"
+        variant="outlined"
+        color="secondary"
+        @click="emit('back')"
+      >
+        {{ t('register.r25.back') }}
+      </VBtn>
+    </div>
+  </template>
 </template>

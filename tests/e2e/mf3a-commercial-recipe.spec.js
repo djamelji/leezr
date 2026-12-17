@@ -65,10 +65,10 @@ test('A/B/C — signup : only sellable options, the paid requirement brought alo
   await page.getByLabel('Ville', { exact: true }).fill('Lyon')
   await page.getByLabel('Code postal', { exact: true }).fill('69002')
   await page.getByLabel('Email', { exact: true }).fill('compta@mf3a.test')
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   await page.waitForTimeout(1500)
   for (let i = 0; i < 3 && !(await page.getByText(/^Pro$/).first().isVisible().catch(() => false)); i++)
-    await page.locator('.v-window-item--active .custom-input').last().click().then(() => page.getByRole('button', { name: 'Suivant' }).click())
+    await page.locator('.v-window-item--active .custom-input, .v-window-item--active [data-test="r25-convention-option"]').last().click().then(() => page.getByRole('button', { name: 'Continuer' }).click())
   await page.getByText(/^Pro$/).first().click()
   await expect.poll(() => offered?.addons?.length ?? 0, { timeout: 15000 }).toBeGreaterThan(0)
 
@@ -86,13 +86,13 @@ test('A/B/C — signup : only sellable options, the paid requirement brought alo
   await payroll.locator('input[type="checkbox"]').check({ force: true })
   await expect(page.locator('[data-test="register-addon-needed-by-workforce_leave"]')).toBeVisible() // brought along, said
   await shot(page, '1-options')
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
 
   await page.getByLabel('Prénom').fill('Recette')
   await page.getByLabel('Nom', { exact: true }).fill('MF3A')
   await page.getByLabel(/e-mail/i).first().fill(EMAIL)
   await page.getByLabel(/^Mot de passe/).first().fill(PASSWORD)
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
 
   // Paie is priced per employee, 0 € today (OD-02 pending) : no billed line ; Congés, which it needs, is billed and said
   await expect(page.locator('[data-test="register-summary-line-workforce_leave"]')).toContainText('nécessaire à', { timeout: 15000 })

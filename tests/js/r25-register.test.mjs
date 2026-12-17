@@ -79,3 +79,10 @@ test('passwordChecks: mirrors PasswordPolicy (8, mixed case, digit, symbol); lea
   assert.equal(strong.length && strong.mixedCase && strong.digit && strong.symbol, true)
   assert.equal(strong.leak, 'server')
 })
+
+test('previewFailureMode (Q7 final): blocking when a convention is at stake, informative otherwise, null when nothing failed', async () => {
+  const { previewFailureMode } = await load()
+  assert.equal(previewFailureMode({ failed: false, conventionId: 16 }), null)
+  assert.equal(previewFailureMode({ failed: true, conventionId: 16 }), 'blocking')
+  assert.equal(previewFailureMode({ failed: true, conventionId: null }), 'informative')
+})

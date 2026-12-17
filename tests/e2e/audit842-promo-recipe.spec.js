@@ -31,7 +31,7 @@ test.beforeAll(() => {
 async function fillUpToSummary(page, email) {
   await page.goto('/register', { waitUntil: 'networkidle' })
   await page.getByText('Logistique', { exact: false }).first().click()
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   // ADR-918 : company first (official lookup), then « what Leezr prepared » with the offer and its options
   await page.getByLabel('Nom de l\'entreprise').fill(`Promo ${email}`)
 
@@ -39,16 +39,16 @@ async function fillUpToSummary(page, email) {
   const siret = page.getByRole('textbox', { name: /SIRET/ })
   await expect(siret).toHaveCount(2, { timeout: 15000 }).catch(() => {})
   await siret.last().fill('73282932000074')
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   for (let i = 0; i < 3 && !(await page.getByText(/^Pro$/).first().isVisible().catch(() => false)); i++) // convention / activity steps, only if asked
-    await page.locator('.v-window-item--active .custom-input').last().click().then(() => page.getByRole('button', { name: 'Suivant' }).click())
+    await page.locator('.v-window-item--active .custom-input, .v-window-item--active [data-test="r25-convention-option"]').last().click().then(() => page.getByRole('button', { name: 'Continuer' }).click())
   await page.getByText(/^Pro$/).first().click()
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   await page.getByLabel('Prénom').fill('Promo')
   await page.getByLabel('Nom', { exact: true }).fill('Recette')
   await page.getByLabel(/e-mail/i).first().fill(email)
   await page.getByLabel(/^Mot de passe/).first().fill(`Rc${PASSWORD}#9a`)
-  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Continuer' }).click()
   await expect(page.getByLabel('Code promo')).toBeVisible()
 }
 
