@@ -32,8 +32,12 @@ class OpenMySignatureUseCase
     {
         return DB::transaction(function () use ($company, $user, $signerId) {
             /** @var SignatureSigner $signer */
+            // DOC-SIGN-01 r3 — request → signer (the ceremony's and the cancellation's order) : the evidence event inserted
+            // below takes a shared FK lock on the request, which must not come after the signer lock.
+            $requestId = MySignatureReadModel::signersOf($company, $user)->whereKey($signerId)->value('signature_request_id');
+            abort_if($requestId === null, 404);
+            $request = SignatureRequest::withoutGlobalScopes()->where('company_id', $company->id)->where('id', $requestId)->lockForUpdate()->firstOrFail();
             $signer = MySignatureReadModel::signersOf($company, $user)->whereKey($signerId)->lockForUpdate()->firstOrFail();
-            $request = SignatureRequest::withoutGlobalScopes()->where('company_id', $company->id)->findOrFail($signer->signature_request_id);
             $signer->setRelation('request', $request);
 
             if (! MySignatureReadModel::present($signer)['can_sign']) {

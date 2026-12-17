@@ -34,6 +34,7 @@ class CancelSignatureRequestUseCase
     public function execute(int $companyId, ?int $actorId, int $requestId, ?string $reason = null): SignatureRequest
     {
         return DB::transaction(function () use ($companyId, $actorId, $requestId, $reason) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployeeOfRequest($requestId, $companyId); // r3 : employee → request
             $request = SignatureRequest::withoutGlobalScopes()
                 ->where('company_id', $companyId)
                 ->where('id', $requestId)
@@ -67,6 +68,9 @@ class CancelSignatureRequestUseCase
         }
 
         return DB::transaction(function () use ($companyId, $actorId, $documentIds, $subjectType, $subjectId, $bySubject, $reason) {
+            if ($bySubject) { // r3 : employee → requests (the exit / amendment callers already hold it)
+                \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployee($companyId, \App\Modules\Workforce\Locking\WorkforceLockOrder::employeeOfSubject($companyId, $subjectType, $subjectId));
+            }
             $requests = SignatureRequest::withoutGlobalScopes()->where('company_id', $companyId)
                 ->where(function ($q) use ($documentIds, $subjectType, $subjectId, $bySubject) {
                     if ($documentIds !== []) {

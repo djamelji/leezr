@@ -31,6 +31,8 @@ final class AmendmentService
     public function create(EmploymentContract $contract, string $type, string $effectiveDate, array $changes, ?User $actor, ?string $reason = null, bool $allowPast = false): Amendment
     {
         return DB::transaction(function () use ($contract, $type, $effectiveDate, $changes, $actor, $reason, $allowPast) {
+            // DOC-SIGN-01 r3 — employee first : the amendment insert takes a shared FK lock on the employee row
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployee((int) $contract->company_id, $contract->employee_id);
             $contract = $this->lockContract($contract);
             $this->assertAmendable($contract);
             $day = CarbonImmutable::parse($effectiveDate)->startOfDay();
@@ -175,6 +177,7 @@ final class AmendmentService
     public function apply(Amendment $amendment, ?User $actor): Amendment
     {
         return DB::transaction(function () use ($amendment, $actor) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployee((int) $amendment->company_id, $amendment->employee_id); // r3 : employee → contract → amendment
             $contract = $this->lockContract($this->contractOf($amendment));
             $a = $this->lockAmendment($amendment);
             if ($a->status !== Amendment::STATUS_SIGNED || CarbonImmutable::parse($a->effective_date)->gt(CarbonImmutable::today())) {
@@ -238,6 +241,7 @@ final class AmendmentService
     public function cancel(Amendment $amendment, int $expectedVersion, ?User $actor, string $reason): Amendment
     {
         return DB::transaction(function () use ($amendment, $expectedVersion, $actor, $reason) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployee((int) $amendment->company_id, $amendment->employee_id); // r3 : employee → requests → contract
             $this->lockActiveSignatures($amendment);
             $result = $this->transition($amendment, $expectedVersion, function (Amendment $a) use ($reason) {
                 $this->assertStatus($a, [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN, Amendment::STATUS_SIGNED]);
@@ -259,6 +263,7 @@ final class AmendmentService
     public function cancelOpenForContract(EmploymentContract $contract, string $reason, ?User $actor = null): int
     {
         return DB::transaction(function () use ($contract, $reason, $actor) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployee((int) $contract->company_id, $contract->employee_id); // r3 (callers of an exit already hold it)
             $open = Amendment::withoutGlobalScopes()->where('contract_id', $contract->id)
                 ->whereIn('status', [Amendment::STATUS_DRAFT, Amendment::STATUS_TO_SIGN])->orderBy('id')->get();
             foreach ($open as $a) {
@@ -303,6 +308,7 @@ final class AmendmentService
     private function transition(Amendment $amendment, int $expectedVersion, callable $mutate, string $action, ?User $actor): Amendment
     {
         return DB::transaction(function () use ($amendment, $expectedVersion, $mutate, $action, $actor) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployee((int) $amendment->company_id, $amendment->employee_id); // r3 : employee → contract → amendment
             $contract = $this->lockContract($this->contractOf($amendment));
             $a = $this->lockAmendment($amendment);
             if ($a->lock_version !== $expectedVersion) {

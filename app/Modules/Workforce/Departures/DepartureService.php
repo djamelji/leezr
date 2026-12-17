@@ -194,12 +194,12 @@ final class DepartureService
 
     /** contract in force → ended ; drafts → abandoned ; unsigned amendments → cancelled (as the former exit did, ADR-773 / 867) */
     /**
-     * DOC-SIGN-01 (round 2) — lock order employee → signature requests → contract → amendment → live sequence : the
-     * signatures an exit may cancel are locked right after the employee row, before any write that records a live event.
+     * DOC-SIGN-01 (round 2/3) — lock order employee → signature requests → contracts → amendments → live sequence : what an
+     * exit may write is locked right after the employee row, before any write that records a live event.
      */
     private function lockSignatures(Employee $e): void
     {
-        app(\App\Modules\Workforce\Signature\UseCases\CancelSignatureRequestUseCase::class)->lockActiveForEmployee((int) $e->company_id, (int) $e->id);
+        \App\Modules\Workforce\Locking\WorkforceLockOrder::lockExitScope((int) $e->company_id, (int) $e->id); // r3 : employee → requests → contracts → amendments
     }
 
     /** $actor : the HR person whose action applies the exit now ; null when the daily run applies it at its date (system). */
@@ -322,7 +322,8 @@ final class DepartureService
         if (EmploymentSituation::of($employee)['situation'] !== 'former') {
             throw ValidationException::withMessages(['hire_date' => [__('departures.not_former')]]);
         }
-        $this->applyFor($employee, null, $actor); // a passed departure not applied yet is applied first (contract closed, history right)
+        // r3 : atomic — the passed exit is applied in ONE transaction, employee row locked first (as applyDue)
+        DB::transaction(fn () => $this->applyFor(Employee::withoutGlobalScopes()->where('company_id', $employee->company_id)->where('id', $employee->id)->lockForUpdate()->first(), null, $actor)); // a passed departure not applied yet is applied first (contract closed, history right)
         $employee->refresh();
         if ($employee->termination_date && $d['hire_date'] <= $employee->termination_date->toDateString()) {
             throw ValidationException::withMessages(['hire_date' => [__('departures.rehire_after_exit', ['date' => $employee->termination_date->isoFormat('L')])]]);

@@ -320,3 +320,32 @@ rendre un test rouge ») ont été vérifiés par mutation : la ligne retirée �
   événements tardifs — un webhook sur une demande terminée ne la modifie jamais (journalisé, ou no-op si rejeu), une tentative
   sur une demande non annulée ne fait rien. Tests : R2-3, R2-6, test 10 du §5, `…distinguishes…` (tentative après `failed`).
 - **Filtrage central (sécurité)** : `LiveAudience::users()` (donc `channels()` / `user.{id}`) ne retient plus que les membres actuels non suspendus de la société de l'événement, pour tout événement Workforce (dont `employeeAudience(self)`) — test `test_r2_security_a_former_employee_account_receives_no_workforce_event` (rouge sur `LiveAudience` d'avant).
+
+## 10. Round 3 — ordre canonique des verrous (NO-GO de la recette indépendante : interblocage MySQL 1213 reproduit)
+
+- **Constat (vérifié)** : la recette a reproduit sur clone un 1213 entre la fin de collaboration de l'employé #4 et la
+  création d'un avenant sur son contrat : `AmendmentService::create` verrouillait le contrat puis l'insertion de l'avenant
+  prenait un verrou partagé (clé étrangère) sur l'employé ; `TerminateEmployeeUseCase` tenait employé + séquence puis mettait
+  à jour le contrat. Même forme dans `DepartureService::schedule/correct`. Le round 2 n'avait ordonné que demandes ↔ séquence.
+- **Ordre canonique unique** (`App\Modules\Workforce\Locking\WorkforceLockOrder`) :
+  **employé → demandes de signature → (signataires) → contrats → avenants → séquence d'événements temps réel**.
+  - création et transitions d'avenant (`create`, `apply`, `transition`, `cancel`, `cancelOpenForContract`) : employé d'abord ;
+  - fin de collaboration, départ (`schedule`, `correct`, `applyFor`, passage quotidien), remplacement de contrat, abandon
+    d'un contrat brouillon : `lockExitScope` — employé, toutes les demandes actives, contrats puis avenants ouverts,
+    AVANT la sauvegarde de l'employé qui enregistre l'événement temps réel ;
+  - cérémonie de signature, signature/refus par autorité serveur, webhook, annulation : employé du sujet, puis demande,
+    signataire, puis contrat / avenant que la complétion écrira (`lockSubjectRows`), avant la sauvegarde de la demande ;
+  - ouverture en libre-service : demande puis signataire (l'événement de preuve inséré prend un verrou FK sur la demande).
+- `DepartureService::rehire` : la sortie passée non appliquée l'est désormais dans UNE transaction, ligne employé verrouillée.
+- `WorkforceLive::emit` / `signatureChanged` : une `QueryException`/`PDOException` dans une transaction (transaction perdue)
+  est relancée au lieu d'être avalée (même règle que COM-FIX `ProfileGrantedModules::rethrowIfTransactionLost`).
+- **Tests** (`test_r3_*`, rouges sur le code du round 2, verts après) : trace d'ordre des verrous sur fin de collaboration,
+  départ, création / annulation d'avenant, remplacement de contrat, complétion de cérémonie, ouverture libre-service
+  (premier E < R < (S) < C < A < SEQ, aucune demande verrouillée pour la première fois après la séquence) ; transaction
+  perdue dans la couche temps réel relancée. Ces tests prouvent l'ordre demandé par le code ; la preuve MySQL est la
+  reproduction ci-dessous.
+- **Preuve MySQL** : clone neuf marqué `leezr_recipe_dsr3` (reference-env.sh, fichier de mots de passe de fixture), mêmes
+  scripts que la recette (A : fin de collaboration de #4 qui dort 4 s en tenant la séquence ; B : création d'avenant sur le
+  contrat #4 lancée 1 s après). Avant : B `1213 Deadlock`. Après : B attend le verrou employé (3,0 s) puis reçoit le refus
+  métier « Only an active principal contract can be amended » (contrat terminé par A) ; A `terminate OK`. Aucun 1213. Clone
+  supprimé ensuite.

@@ -36,6 +36,7 @@ class ApplyProviderWebhookOutcomeUseCase
 
         $request = null;
         if ($outcome->signatureRequestId) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployeeOfRequest((int) $outcome->signatureRequestId); // r3 : employee → request
             $request = SignatureRequest::withoutGlobalScopes()
                 ->where('provider', $provider)->where('id', $outcome->signatureRequestId)
                 ->lockForUpdate()->first();
@@ -49,6 +50,9 @@ class ApplyProviderWebhookOutcomeUseCase
             $signer = $this->resolveSigner($provider, $outcome->signerReference, $request);
             if (! $signer) {
                 return; // unknown, foreign or ambiguous reference
+            }
+            if (! $request) {
+                \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployeeOfRequest((int) $signer->signature_request_id);
             }
             $request ??= SignatureRequest::withoutGlobalScopes()
                 ->where('provider', $provider)->where('id', $signer->signature_request_id)

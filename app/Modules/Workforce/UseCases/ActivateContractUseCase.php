@@ -26,7 +26,7 @@ class ActivateContractUseCase
 
         $activated = DB::transaction(function () use ($contract, $actor) {
             // DOC-SIGN-01 (round 2) — signatures the replacement may cancel are locked first (request → contract → sequence)
-            app(\App\Modules\Workforce\Signature\UseCases\CancelSignatureRequestUseCase::class)->lockActiveForEmployee((int) $contract->company_id, (int) $contract->employee_id);
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockExitScope((int) $contract->company_id, (int) $contract->employee_id); // r3 : employee → requests → contracts → amendments
 
             // Supersede any other active contract (invariant: at most one active per employee).
             $superseded = EmploymentContract::where('employee_id', $contract->employee_id)

@@ -497,6 +497,15 @@ class DocSign01CancellationPropagationTest extends TestCase
                 $trace[] = 'C';
             } elseif (preg_match('/^update\s+"workforce_employment_contracts"/i', $sql)) {
                 $trace[] = 'CW'; // an UPDATE takes the contract row lock as well
+            } elseif (str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_employees"/is', $sql)) {
+                $trace[] = 'E';
+            } elseif (preg_match('/^update\s+"workforce_employees"/i', $sql)) {
+                $trace[] = 'EW';
+            } elseif (str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_signature_signers"/is', $sql)) {
+                $trace[] = 'S';
+            } elseif ((str_contains($sql, '/* FOR UPDATE */') && preg_match('/^select\s.*?\sfrom\s+"workforce_contract_amendments"/is', $sql))
+                || preg_match('/^(insert into|update)\s+"workforce_contract_amendments"/i', $sql)) {
+                $trace[] = 'A';
             }
         });
         try {
@@ -525,6 +534,32 @@ class DocSign01CancellationPropagationTest extends TestCase
             }
         }
         $this->assertSame([], array_values(array_unique($late)), $message.' — trace : '.implode(',', $trace));
+    }
+
+    /**
+     * Round 3 — the canonical order employee → requests → (signers) → contracts → amendments → live sequence : the FIRST
+     * occurrence of each expected tag appears in that order (a contract update counts as a contract lock), and no request
+     * is locked for the first time after the sequence.
+     */
+    private function assertCanonicalOrder(array $trace, array $expected, string $path): void
+    {
+        $first = function (array $tags) use ($trace) {
+            $pos = array_filter(array_map(fn ($t) => array_search($t, $trace, true), $tags), fn ($p) => $p !== false);
+
+            return $pos === [] ? false : min($pos);
+        };
+        $groups = ['E' => ['E', 'EW'], 'R' => ['R'], 'S' => ['S'], 'C' => ['C', 'CW'], 'A' => ['A'], 'SEQ' => ['SEQ']];
+        $prev = -1;
+        $prevTag = null;
+        foreach ($expected as $tag) {
+            $p = $first($groups[$tag]);
+            $this->assertNotFalse($p, "{$path} : no {$tag} in the trace ".implode(',', $trace));
+            $this->assertGreaterThan($prev, $p, "{$path} : {$tag} must come after {$prevTag} — trace ".implode(',', $trace));
+            [$prev, $prevTag] = [$p, $tag];
+        }
+        if (in_array('R', $expected, true)) {
+            $this->assertNoLateRequestLock($trace, $path);
+        }
     }
 
     private function assertLockedBefore(string $first, string $then, array $trace, string $message): void
@@ -1012,6 +1047,86 @@ class DocSign01CancellationPropagationTest extends TestCase
             $this->assertNotContains("user.{$this->person->id}", $audience->channels($event));
             $this->assertContains("user.{$this->owner->id}", $audience->channels($event), 'current HR still informed');
         }
+    }
+
+    // ══ Round 3 — canonical lock order on EVERY path (employee → requests → contracts → amendments → sequence) ══════
+
+    public function test_r3_canonical_lock_order_on_termination_and_departure(): void
+    {
+        $a = $this->amendmentToSign();
+        $this->actingAs($this->owner);
+        $trace = $this->lockTrace(fn () => app(\App\Modules\Workforce\UseCases\TerminateEmployeeUseCase::class)->execute($this->linked->fresh(), 'Démission'));
+        $this->assertCanonicalOrder($trace, ['E', 'R', 'C', 'A', 'SEQ'], 'termination');
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, SignatureRequest::withoutGlobalScopes()->findOrFail($a['signature_request_id'])->status);
+    }
+
+    public function test_r3_canonical_lock_order_on_departure_schedule(): void
+    {
+        $this->amendmentToSign();
+        $trace = $this->lockTrace(fn () => app(\App\Modules\Workforce\Departures\DepartureService::class)->schedule($this->linked->fresh(),
+            ['termination_date' => now()->subDay()->toDateString(), 'reason' => 'Départ', 'end_kind' => 'other'], $this->owner));
+        $this->assertCanonicalOrder($trace, ['E', 'R', 'C', 'A', 'SEQ'], 'departure schedule');
+    }
+
+    public function test_r3_canonical_lock_order_on_amendment_create_cancel_and_contract_replacement(): void
+    {
+        $cdd = $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts", [
+            'contract_type' => 'cdd', 'work_model_key' => 'horaire', 'start_date' => '2026-02-01', 'end_date' => now()->addMonths(2)->toDateString(), 'weekly_hours' => 35, 'base_salary_cents' => 271828,
+        ])->assertCreated()->json('id');
+        $contract = EmploymentContract::withoutGlobalScopes()->findOrFail($cdd);
+        $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts/{$cdd}/activate")->assertSuccessful();
+
+        // create : the amendment insert takes a shared FK lock on the employee → employee locked first
+        $trace = $this->lockTrace(fn () => app(AmendmentService::class)->create($contract->fresh(), 'working_time', now()->addDays(10)->toDateString(), ['weekly_hours' => 30], $this->owner));
+        $this->assertCanonicalOrder($trace, ['E', 'C', 'A', 'SEQ'], 'amendment create');
+
+        $a = $this->amendmentToSign($contract->fresh(), ['conditions' => 'Samedi matin']);
+        $fresh = EmploymentContractAmendment::withoutGlobalScopes()->findOrFail($a['id']);
+        $trace = $this->lockTrace(fn () => app(AmendmentService::class)->cancel($fresh, (int) $fresh->lock_version, $this->owner, 'ordre'));
+        $this->assertCanonicalOrder($trace, ['E', 'R', 'C', 'A', 'SEQ'], 'amendment cancel');
+
+        $b = $this->amendmentToSign($contract->fresh(), ['conditions' => 'Dimanche']);
+        $cdi = $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts", [
+            'contract_type' => 'cdi', 'work_model_key' => 'horaire', 'start_date' => now()->addMonths(2)->addDays(2)->toDateString(), 'weekly_hours' => 35, 'base_salary_cents' => 271828,
+        ])->assertCreated()->json('id');
+        $trace = $this->lockTrace(fn () => $this->as($this->owner)->postJson("/api/workforce/employees/{$this->linked->id}/contracts/{$cdi}/activate")->assertSuccessful());
+        $this->assertCanonicalOrder($trace, ['E', 'R', 'C', 'A', 'SEQ'], 'contract replacement');
+        $this->assertSame(SignatureRequest::STATUS_CANCELLED, SignatureRequest::withoutGlobalScopes()->findOrFail($b['signature_request_id'])->status);
+    }
+
+    public function test_r3_canonical_lock_order_on_the_signature_ceremony_completion_and_self_service_open(): void
+    {
+        $a = $this->amendmentToSign();
+        $requestId = (int) $a['signature_request_id'];
+        $myRow = $this->myRow($requestId);
+
+        // self-service open : request before signer (the evidence event inserted holds a FK lock on the request)
+        $trace = $this->lockTrace(fn () => $this->as($this->person)->postJson("/api/workforce/signature/me/{$myRow['id']}/open")->assertOk());
+        $this->assertCanonicalOrder($trace, ['R', 'S'], 'self-service open');
+
+        $this->postJson('/api/public/signature/'.$this->signingToken($requestId).'/sign')->assertOk();
+        $own = collect($this->as($this->owner)->getJson('/api/workforce/signature/me')->assertOk()->json('signatures'))->firstWhere('request_id', $requestId);
+        $token = basename($this->as($this->owner)->postJson("/api/workforce/signature/me/{$own['id']}/open")->assertOk()->json('url'));
+
+        // last signature : completion records the amendment as signed (contract → amendment) — all before the sequence
+        $trace = $this->lockTrace(fn () => $this->postJson("/api/public/signature/{$token}/sign")->assertOk());
+        $this->assertSame('signed', EmploymentContractAmendment::withoutGlobalScopes()->findOrFail($a['id'])->status);
+        $this->assertCanonicalOrder($trace, ['E', 'R', 'S', 'C', 'A', 'SEQ'], 'ceremony completion');
+    }
+
+    public function test_r3_a_lost_transaction_in_the_live_layer_is_never_swallowed(): void
+    {
+        $e = $this->linked->fresh();
+        \Illuminate\Support\Facades\DB::listen(function ($q) {
+            if (str_contains($q->sql, 'company_event_sequences')) {
+                throw new \Illuminate\Database\QueryException('sqlite', $q->sql, [], new \PDOException('Deadlock found when trying to get lock; try restarting transaction'));
+            }
+        });
+        $this->expectExceptionMessage("Deadlock found"); // Laravel rethrows it as DeadlockException once the transaction is gone
+        \Illuminate\Support\Facades\DB::transaction(function () use ($e) {
+            $e->first_name = 'Lost';
+            $e->save(); // Employee::updated → WorkforceLive::emit → LiveEvents::record fails : the transaction is gone
+        });
     }
 }
 

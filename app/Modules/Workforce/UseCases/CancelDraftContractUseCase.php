@@ -32,6 +32,8 @@ class CancelDraftContractUseCase
         }
 
         return DB::transaction(function () use ($contract, $actor, $reason) {
+            // DOC-SIGN-01 r3 — employee → requests → contracts → amendments before the contract is written
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockExitScope((int) $contract->company_id, (int) $contract->employee_id);
             $contract->transitionTo(EmploymentContract::STATUS_CANCELLED);
             $contract->is_current = false;
             $contract->save();

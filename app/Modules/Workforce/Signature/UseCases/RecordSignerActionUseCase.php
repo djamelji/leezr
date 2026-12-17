@@ -71,12 +71,15 @@ class RecordSignerActionUseCase
                 throw ValidationException::withMessages(['token' => 'Invalid signature link.']);
             }
 
+            // DOC-SIGN-01 r3 — canonical order : the subject's employee (completion may record the amendment) → request → signer
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployeeOfRequest((int) $signer->signature_request_id);
             // Verrou de ligne pour éviter double soumission concurrente.
             $request = SignatureRequest::withoutGlobalScopes()
                 ->where('id', $signer->signature_request_id)
                 ->lockForUpdate()
                 ->firstOrFail();
             $signer = SignatureSigner::withoutGlobalScopes()->where('id', $signer->id)->lockForUpdate()->firstOrFail();
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockSubjectRows($request); // r3 : … → contract → amendment, before the request save (live sequence)
 
             if (! $request->isActive()) {
                 throw ValidationException::withMessages(['token' => 'This signature request is no longer open.']);
@@ -149,8 +152,10 @@ class RecordSignerActionUseCase
             if (! $signer) {
                 throw ValidationException::withMessages(['token' => 'Invalid signature link.']);
             }
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployeeOfRequest((int) $signer->signature_request_id); // r3 : employee → request → signer
             $request = SignatureRequest::withoutGlobalScopes()->where('id', $signer->signature_request_id)->lockForUpdate()->firstOrFail();
             $signer = SignatureSigner::withoutGlobalScopes()->where('id', $signer->id)->lockForUpdate()->firstOrFail();
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockSubjectRows($request); // r3 : … → contract → amendment, before the request save (live sequence)
 
             if (! $request->isActive()) {
                 throw ValidationException::withMessages(['token' => 'This signature request is no longer open.']);
@@ -200,8 +205,10 @@ class RecordSignerActionUseCase
     public function signByServerAuthority(SignatureSigner $signer, string $authMethod): SignatureRequest
     {
         return DB::transaction(function () use ($signer, $authMethod) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployeeOfRequest((int) $signer->signature_request_id); // r3 : employee → request → signer
             $request = SignatureRequest::withoutGlobalScopes()->where('id', $signer->signature_request_id)->lockForUpdate()->firstOrFail();
             $signer = SignatureSigner::withoutGlobalScopes()->where('id', $signer->id)->lockForUpdate()->firstOrFail();
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockSubjectRows($request); // r3 : … → contract → amendment, before the request save (live sequence)
             if (! $request->isActive() || $signer->isActed()) {
                 return $request->fresh('signers');
             }
@@ -213,8 +220,10 @@ class RecordSignerActionUseCase
     public function declineByServerAuthority(SignatureSigner $signer, ?string $reason, string $authMethod): SignatureRequest
     {
         return DB::transaction(function () use ($signer, $reason, $authMethod) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockEmployeeOfRequest((int) $signer->signature_request_id); // r3 : employee → request → signer
             $request = SignatureRequest::withoutGlobalScopes()->where('id', $signer->signature_request_id)->lockForUpdate()->firstOrFail();
             $signer = SignatureSigner::withoutGlobalScopes()->where('id', $signer->id)->lockForUpdate()->firstOrFail();
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockSubjectRows($request); // r3 : … → contract → amendment, before the request save (live sequence)
             if (! $request->isActive() || $signer->isActed()) {
                 return $request->fresh('signers');
             }

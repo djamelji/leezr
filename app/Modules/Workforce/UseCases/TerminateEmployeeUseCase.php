@@ -28,8 +28,8 @@ class TerminateEmployeeUseCase
         return DB::transaction(function () use ($employee, $reason, $terminationDate, $n, $notice) {
             // DOC-SIGN-01 (round 2) — lock order employee → signature requests → … → live sequence : the employee save below
             // records a live event (sequence lock) ; the signatures this exit cancels are locked BEFORE it (as DepartureService).
-            Employee::withoutGlobalScopes()->where('company_id', $employee->company_id)->where('id', $employee->id)->lockForUpdate()->first(['id']);
-            app(\App\Modules\Workforce\Signature\UseCases\CancelSignatureRequestUseCase::class)->lockActiveForEmployee((int) $employee->company_id, (int) $employee->id);
+            // r3 : employee → requests → contracts → amendments, all before the employee save (live sequence)
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::lockExitScope((int) $employee->company_id, (int) $employee->id);
             $actor = auth()->user() instanceof \App\Core\Models\User ? auth()->user() : null;
 
             $employee->transitionTo(Employee::STATUS_TERMINATED);

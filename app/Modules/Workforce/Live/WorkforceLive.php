@@ -139,6 +139,7 @@ final class WorkforceLive
                 ['document_id' => $r->generated_document_id, 'employee_id' => $employeeId, 'status' => $r->status,
                     'provider_cancellation' => $r->metadata['provider_cancellation']['state'] ?? null]);
         } catch (\Throwable $e) {
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::rethrowIfTransactionLost($e); // r3
             report($e);
         }
     }
@@ -169,7 +170,11 @@ final class WorkforceLive
         try {
             LiveEvents::record($companyId, $type, $resType, $resId, $version, $audience, $payload);
         } catch (\Throwable $e) {
-            report($e); // the business write must never fail because of the live layer
+            // the business write must never fail because of the live layer — unless the transaction itself is lost
+            // (deadlock / lock wait / connection) : swallowing it would let the caller go on writing on a rolled-back
+            // transaction (DOC-SIGN-01 r3, same rule as COM-FIX ProfileGrantedModules::rethrowIfTransactionLost)
+            \App\Modules\Workforce\Locking\WorkforceLockOrder::rethrowIfTransactionLost($e);
+            report($e);
         }
     }
 
