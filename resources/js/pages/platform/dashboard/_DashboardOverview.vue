@@ -202,7 +202,7 @@ onBeforeUnmount(() => window.removeEventListener('lzr-dashboard-retry', onWidget
                   />
                 </VAvatar>
                 <div class="flex-grow-1 min-w-0">
-                  <div class="text-body-2 font-weight-medium text-truncate">
+                  <div class="text-body-2 font-weight-medium">
                     <strong>{{ item.count }}</strong> {{ t(`platformDashboard.${item.type}`) }}
                   </div>
                 </div>
