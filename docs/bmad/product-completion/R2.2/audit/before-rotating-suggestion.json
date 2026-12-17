@@ -1,0 +1,64 @@
+{
+  "light": {
+    "frames": 40,
+    "measured": 80,
+    "min": 1,
+    "fails": [
+      {
+        "text": "Discipline",
+        "ratio": 1.29
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 1
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 3.38
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 1.56
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 1.01
+      },
+      {
+        "text": "Parrainage",
+        "ratio": 1.91
+      }
+    ]
+  },
+  "dark": {
+    "frames": 40,
+    "measured": 80,
+    "min": 1,
+    "fails": [
+      {
+        "text": "Discipline",
+        "ratio": 1.69
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 1
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 4.34
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 3.72
+      },
+      {
+        "text": "Incidents professionnels",
+        "ratio": 1.06
+      },
+      {
+        "text": "Parrainage",
+        "ratio": 2.03
+      }
+    ]
+  }
+}

@@ -1,0 +1,1346 @@
+{
+  "home-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-horizontal",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": [
+        {
+          "text": "Accueil",
+          "x": 24,
+          "y": 62,
+          "w": 112,
+          "h": 38
+        },
+        {
+          "text": "Équipe",
+          "x": 142,
+          "y": 62,
+          "w": 132,
+          "h": 38
+        },
+        {
+          "text": "Planning & temps",
+          "x": 281,
+          "y": 62,
+          "w": 202,
+          "h": 38
+        },
+        {
+          "text": "Documents",
+          "x": 488,
+          "y": 62,
+          "w": 137,
+          "h": 38
+        },
+        {
+          "text": "Préparation de la paie",
+          "x": 631,
+          "y": 62,
+          "w": 206,
+          "h": 38
+        },
+        {
+          "text": "Expéditions",
+          "x": 844,
+          "y": 62,
+          "w": 139,
+          "h": 38
+        },
+        {
+          "text": "Réglages",
+          "x": 989,
+          "y": 62,
+          "w": 123,
+          "h": 38
+        }
+      ],
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 133,
+          "y": 8,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 9,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": null,
+      "scrollX": 0
+    }
+  },
+  "table-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-horizontal",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": [
+        {
+          "text": "Accueil",
+          "x": 24,
+          "y": 62,
+          "w": 111,
+          "h": 38
+        },
+        {
+          "text": "Équipe",
+          "x": 141,
+          "y": 62,
+          "w": 132,
+          "h": 38
+        },
+        {
+          "text": "Planning & temps",
+          "x": 279,
+          "y": 62,
+          "w": 202,
+          "h": 38
+        },
+        {
+          "text": "Documents",
+          "x": 487,
+          "y": 62,
+          "w": 137,
+          "h": 38
+        },
+        {
+          "text": "Préparation de la paie",
+          "x": 630,
+          "y": 62,
+          "w": 206,
+          "h": 38
+        },
+        {
+          "text": "Expéditions",
+          "x": 842,
+          "y": 62,
+          "w": 139,
+          "h": 38
+        },
+        {
+          "text": "Réglages",
+          "x": 987,
+          "y": 62,
+          "w": 123,
+          "h": 38
+        }
+      ],
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 133,
+          "y": 8,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 9,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": null,
+      "scrollX": 0
+    }
+  },
+  "platform-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-horizontal",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": [
+        {
+          "text": "Tableau de bord",
+          "x": 24,
+          "y": 62,
+          "w": 171,
+          "h": 38
+        },
+        {
+          "text": "Messagerie",
+          "x": 201,
+          "y": 62,
+          "w": 139,
+          "h": 38
+        },
+        {
+          "text": "Live Cockpit",
+          "x": 346,
+          "y": 62,
+          "w": 144,
+          "h": 38
+        },
+        {
+          "text": "Entreprises",
+          "x": 496,
+          "y": 62,
+          "w": 137,
+          "h": 38
+        },
+        {
+          "text": "Communications",
+          "x": 639,
+          "y": 62,
+          "w": 173,
+          "h": 38
+        },
+        {
+          "text": "Facturation",
+          "x": 818,
+          "y": 62,
+          "w": 136,
+          "h": 38
+        },
+        {
+          "text": "Catalogue",
+          "x": 960,
+          "y": 62,
+          "w": 129,
+          "h": 38
+        },
+        {
+          "text": "Gestion des accès",
+          "x": 1096,
+          "y": 62,
+          "w": 184,
+          "h": 38
+        },
+        {
+          "text": "Opérations",
+          "x": 1286,
+          "y": 62,
+          "w": 135,
+          "h": 38
+        },
+        {
+          "text": "Paramètres",
+          "x": 1426,
+          "y": 62,
+          "w": 138,
+          "h": 38
+        }
+      ],
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 7,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": null,
+      "scrollX": 0
+    }
+  },
+  "employee-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-horizontal",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": [
+        {
+          "text": "Accueil",
+          "x": 24,
+          "y": 62,
+          "w": 111,
+          "h": 38
+        },
+        {
+          "text": "Temps & pointages",
+          "x": 141,
+          "y": 62,
+          "w": 189,
+          "h": 38
+        },
+        {
+          "text": "Mon espace",
+          "x": 335,
+          "y": 62,
+          "w": 145,
+          "h": 38
+        }
+      ],
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1920,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 133,
+          "y": 8,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": null,
+      "scrollX": 0
+    }
+  },
+  "home-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 13,
+      "13/400": 6,
+      "14/600": 1,
+      "13/500": 6,
+      "32/600": 2,
+      "14/500": 3,
+      "16/600": 1,
+      "16/500": 5,
+      "20/600": 2,
+      "15/500": 3
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 42
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 5
+    },
+    "measured": 44,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(225, 222, 245)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-horizontal",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": [
+        {
+          "text": "Accueil",
+          "x": 24,
+          "y": 62,
+          "w": 112,
+          "h": 38
+        },
+        {
+          "text": "Équipe",
+          "x": 142,
+          "y": 62,
+          "w": 132,
+          "h": 38
+        },
+        {
+          "text": "Planning & temps",
+          "x": 281,
+          "y": 62,
+          "w": 202,
+          "h": 38
+        },
+        {
+          "text": "Documents",
+          "x": 488,
+          "y": 62,
+          "w": 137,
+          "h": 38
+        },
+        {
+          "text": "Préparation de la paie",
+          "x": 631,
+          "y": 62,
+          "w": 206,
+          "h": 38
+        },
+        {
+          "text": "Expéditions",
+          "x": 844,
+          "y": 62,
+          "w": 139,
+          "h": 38
+        },
+        {
+          "text": "Réglages",
+          "x": 989,
+          "y": 62,
+          "w": 123,
+          "h": 38
+        }
+      ],
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 133,
+          "y": 8,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 9,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": null,
+      "scrollX": 0
+    }
+  },
+  "table-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 16,
+      "13/400": 1,
+      "32/600": 1,
+      "16/400": 1,
+      "14/500": 10,
+      "28/600": 3,
+      "13/500": 26,
+      "12/400": 30,
+      "12/700": 7,
+      "14/600": 7
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 102
+    },
+    "tabular": {
+      "yes": 26,
+      "no": 5
+    },
+    "measured": 108,
+    "unknown": 0,
+    "onGradient": 1,
+    "fails": [
+      {
+        "text": "Équipe",
+        "ratio": 4.25,
+        "min": 4.5,
+        "size": 14,
+        "color": "rgb(27, 24, 48)",
+        "gradient": true,
+        "opacity": 1
+      }
+    ],
+    "body": {
+      "color": "rgb(225, 222, 245)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-horizontal",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": [
+        {
+          "text": "Accueil",
+          "x": 24,
+          "y": 62,
+          "w": 111,
+          "h": 38
+        },
+        {
+          "text": "Équipe",
+          "x": 141,
+          "y": 62,
+          "w": 132,
+          "h": 38
+        },
+        {
+          "text": "Planning & temps",
+          "x": 279,
+          "y": 62,
+          "w": 202,
+          "h": 38
+        },
+        {
+          "text": "Documents",
+          "x": 487,
+          "y": 62,
+          "w": 137,
+          "h": 38
+        },
+        {
+          "text": "Préparation de la paie",
+          "x": 630,
+          "y": 62,
+          "w": 206,
+          "h": 38
+        },
+        {
+          "text": "Expéditions",
+          "x": 842,
+          "y": 62,
+          "w": 139,
+          "h": 38
+        },
+        {
+          "text": "Réglages",
+          "x": 987,
+          "y": 62,
+          "w": 123,
+          "h": 38
+        }
+      ],
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 133,
+          "y": 8,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 9,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": null,
+      "scrollX": 0
+    }
+  },
+  "platform-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/600": 1,
+      "14/400": 11,
+      "14/500": 12,
+      "13/500": 5,
+      "32/600": 2,
+      "12/400": 3,
+      "13/700": 3,
+      "20/700": 1,
+      "13/400": 14,
+      "36/600": 4,
+      "16/600": 1,
+      "12/600": 1,
+      "32/700": 1,
+      "20/600": 4,
+      "11/400": 1,
+      "12/500": 1,
+      "12/700": 1,
+      "15/700": 2
+    },
+    "distinctCouples": 19,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 68
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 21
+    },
+    "measured": 70,
+    "unknown": 0,
+    "onGradient": 7,
+    "fails": [],
+    "body": {
+      "color": "rgb(225, 222, 245)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-horizontal",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": [
+        {
+          "text": "Tableau de bord",
+          "x": 24,
+          "y": 62,
+          "w": 171,
+          "h": 38
+        },
+        {
+          "text": "Messagerie",
+          "x": 201,
+          "y": 62,
+          "w": 139,
+          "h": 38
+        },
+        {
+          "text": "Live Cockpit",
+          "x": 346,
+          "y": 62,
+          "w": 144,
+          "h": 38
+        },
+        {
+          "text": "Entreprises",
+          "x": 496,
+          "y": 62,
+          "w": 137,
+          "h": 38
+        },
+        {
+          "text": "Communications",
+          "x": 639,
+          "y": 62,
+          "w": 173,
+          "h": 38
+        },
+        {
+          "text": "Facturation",
+          "x": 818,
+          "y": 62,
+          "w": 136,
+          "h": 38
+        },
+        {
+          "text": "Catalogue",
+          "x": 960,
+          "y": 62,
+          "w": 129,
+          "h": 38
+        },
+        {
+          "text": "Gestion des accès",
+          "x": 1096,
+          "y": 62,
+          "w": 184,
+          "h": 38
+        },
+        {
+          "text": "Opérations",
+          "x": 24,
+          "y": 106,
+          "w": 135,
+          "h": 38
+        },
+        {
+          "text": "Paramètres",
+          "x": 165,
+          "y": 106,
+          "w": 138,
+          "h": 38
+        }
+      ],
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 7,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": null,
+      "scrollX": 0
+    }
+  },
+  "employee-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 4,
+      "13/400": 5,
+      "14/600": 1,
+      "12/600": 1,
+      "32/600": 1,
+      "14/500": 7,
+      "12/500": 1,
+      "16/600": 1,
+      "12/400": 5,
+      "28/600": 8,
+      "13/500": 8,
+      "15/600": 1
+    },
+    "distinctCouples": 13,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 43
+    },
+    "tabular": {
+      "yes": 6,
+      "no": 2
+    },
+    "measured": 45,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(225, 222, 245)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-horizontal",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": [
+        {
+          "text": "Accueil",
+          "x": 24,
+          "y": 62,
+          "w": 111,
+          "h": 38
+        },
+        {
+          "text": "Temps & pointages",
+          "x": 141,
+          "y": 62,
+          "w": 189,
+          "h": 38
+        },
+        {
+          "text": "Mon espace",
+          "x": 335,
+          "y": 62,
+          "w": 145,
+          "h": 38
+        }
+      ],
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1440,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 133,
+          "y": 8,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": null,
+      "scrollX": 0
+    }
+  },
+  "home-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1024,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 9,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 24,
+        "y": 82,
+        "w": 976,
+        "h": 2485,
+        "titleX": -85
+      },
+      "scrollX": 0
+    }
+  },
+  "table-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1024,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 9,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 976,
+        "h": 1135,
+        "titleX": -85
+      },
+      "scrollX": 0
+    }
+  },
+  "platform-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1024,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 7,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 976,
+        "h": 3494,
+        "titleX": -85
+      },
+      "scrollX": 0
+    }
+  },
+  "employee-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1024,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 976,
+        "h": 1021,
+        "titleX": -85
+      },
+      "scrollX": 0
+    }
+  },
+  "home-390": {
+    "couples": {
+      "13/500": 2,
+      "26/600": 2,
+      "15/400": 6,
+      "14/500": 2,
+      "16/600": 1,
+      "13/400": 2,
+      "16/500": 5,
+      "20/600": 1
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Inter": 21
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 3
+    },
+    "measured": 21,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(225, 222, 245)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 74,
+        "w": 358,
+        "h": 3200,
+        "titleX": -96
+      },
+      "scrollX": 0
+    }
+  },
+  "table-390": {
+    "couples": {
+      "26/600": 1,
+      "16/400": 1,
+      "14/500": 3,
+      "24/600": 3,
+      "13/500": 8,
+      "12/400": 3,
+      "12/700": 1,
+      "15/600": 1,
+      "13/400": 1
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Inter": 22
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 4
+    },
+    "measured": 26,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(225, 222, 245)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1578,
+        "titleX": -96
+      },
+      "scrollX": 0
+    }
+  },
+  "platform-390": {
+    "couples": {
+      "14/500": 7,
+      "13/500": 4,
+      "26/600": 2,
+      "15/400": 2,
+      "12/400": 1,
+      "13/700": 3,
+      "20/700": 1,
+      "13/400": 1
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Inter": 21
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 7
+    },
+    "measured": 21,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(225, 222, 245)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "2 Factures en retard de plus de 7 jours",
+          "over": 4
+        },
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "1 Paiements échoués (7 derniers jours)",
+          "over": 7
+        }
+      ]
+    },
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 4,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 3982,
+        "titleX": -96
+      },
+      "scrollX": 0
+    }
+  },
+  "employee-390": {
+    "couples": {
+      "12/600": 1,
+      "26/600": 1,
+      "15/400": 1,
+      "11/500": 5,
+      "14/500": 2,
+      "12/500": 1,
+      "16/600": 1,
+      "13/400": 2,
+      "12/400": 5,
+      "24/600": 4,
+      "13/500": 4
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Inter": 27
+    },
+    "tabular": {
+      "yes": 2,
+      "no": 1
+    },
+    "measured": 27,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(225, 222, 245)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(37, 41, 60)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Aujourd'hui",
+          "over": 10
+        },
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Documents",
+          "over": 9
+        }
+      ]
+    },
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1447,
+        "titleX": -96
+      },
+      "scrollX": 0
+    }
+  }
+}

@@ -1,0 +1,1119 @@
+{
+  "home-1440": {
+    "couples": {
+      "14/700": 2,
+      "14/400": 7,
+      "13/400": 6,
+      "13/500": 6,
+      "32/600": 2,
+      "14/500": 3,
+      "16/600": 1,
+      "16/500": 5,
+      "20/600": 2,
+      "15/500": 3,
+      "28/600": 5
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 40
+    },
+    "tabular": {
+      "yes": 10,
+      "no": 5
+    },
+    "measured": 42,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-vertical-nav-collapsed",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 70,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "",
+            "x": 12,
+            "y": 64,
+            "w": 45,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 108,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 152,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 196,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 240,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 284,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 328,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 70,
+        "y": 16,
+        "w": 1370,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 107,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 94,
+        "y": 82,
+        "w": 1322,
+        "h": 1947,
+        "titleX": 0
+      },
+      "scrollX": 0
+    }
+  },
+  "table-1440": {
+    "couples": {
+      "14/700": 2,
+      "14/400": 11,
+      "13/400": 1,
+      "32/600": 1,
+      "16/400": 1,
+      "14/500": 11,
+      "28/600": 3,
+      "13/500": 27,
+      "12/400": 33,
+      "12/700": 8,
+      "14/600": 8
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 104
+    },
+    "tabular": {
+      "yes": 27,
+      "no": 5
+    },
+    "measured": 110,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-vertical-nav-collapsed",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 70,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "",
+            "x": 12,
+            "y": 64,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 108,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 152,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 196,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 240,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 284,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 328,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 70,
+        "y": 16,
+        "w": 1370,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 107,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 94,
+        "y": 94,
+        "w": 1322,
+        "h": 940,
+        "titleX": 0
+      },
+      "scrollX": 0
+    }
+  },
+  "platform-1440": {
+    "couples": {
+      "14/700": 4,
+      "14/400": 5,
+      "13/400": 17,
+      "14/500": 12,
+      "13/500": 5,
+      "32/600": 2,
+      "12/400": 3,
+      "13/700": 3,
+      "20/700": 1,
+      "36/600": 4,
+      "16/600": 1,
+      "12/600": 1,
+      "32/700": 1,
+      "20/600": 4,
+      "11/400": 2,
+      "12/500": 1,
+      "12/700": 1,
+      "15/700": 4
+    },
+    "distinctCouples": 18,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 69
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 23
+    },
+    "measured": 71,
+    "unknown": 0,
+    "onGradient": 11,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.ch-cell__label.text-truncate",
+          "text": "Détection de présence",
+          "over": 2
+        }
+      ]
+    },
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-vertical-nav-collapsed",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 70,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "",
+            "x": 12,
+            "y": 90,
+            "w": 45,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 134,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 178,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 264,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 308,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 394,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 480,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 566,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 610,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 654,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 70,
+        "y": 16,
+        "w": 1370,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 6,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 94,
+        "y": 94,
+        "w": 1322,
+        "h": 1796,
+        "titleX": 0
+      },
+      "scrollX": 0
+    }
+  },
+  "employee-1440": {
+    "couples": {
+      "14/700": 2,
+      "14/400": 2,
+      "13/400": 5,
+      "12/600": 1,
+      "32/600": 1,
+      "14/500": 7,
+      "12/500": 1,
+      "16/600": 1,
+      "12/400": 5,
+      "28/600": 8,
+      "13/500": 8,
+      "15/600": 2
+    },
+    "distinctCouples": 12,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 41
+    },
+    "tabular": {
+      "yes": 6,
+      "no": 2
+    },
+    "measured": 43,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-vertical-nav-collapsed",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 70,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "",
+            "x": 12,
+            "y": 64,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 108,
+            "w": 45,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "",
+            "x": 12,
+            "y": 152,
+            "w": 45,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 70,
+        "y": 16,
+        "w": 1370,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 107,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 94,
+        "y": 94,
+        "w": 1322,
+        "h": 1021,
+        "titleX": 0
+      },
+      "scrollX": 0
+    }
+  },
+  "home-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1024,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 9,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 24,
+        "y": 82,
+        "w": 976,
+        "h": 2485,
+        "titleX": -85
+      },
+      "scrollX": 0
+    }
+  },
+  "table-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1024,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 9,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 976,
+        "h": 1135,
+        "titleX": -85
+      },
+      "scrollX": 0
+    }
+  },
+  "platform-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1024,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 7,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 976,
+        "h": 3494,
+        "titleX": -85
+      },
+      "scrollX": 0
+    }
+  },
+  "employee-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1024,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 976,
+        "h": 1021,
+        "titleX": -85
+      },
+      "scrollX": 0
+    }
+  },
+  "home-390": {
+    "couples": {
+      "13/500": 2,
+      "26/600": 2,
+      "15/400": 6,
+      "14/500": 2,
+      "16/600": 1,
+      "13/400": 2,
+      "16/500": 5,
+      "20/600": 1
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Inter": 21
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 3
+    },
+    "measured": 21,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 74,
+        "w": 358,
+        "h": 3200,
+        "titleX": -96
+      },
+      "scrollX": 0
+    }
+  },
+  "table-390": {
+    "couples": {
+      "26/600": 1,
+      "16/400": 1,
+      "14/500": 3,
+      "24/600": 3,
+      "13/500": 8,
+      "12/400": 3,
+      "12/700": 1,
+      "15/600": 1,
+      "13/400": 1
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Inter": 22
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 4
+    },
+    "measured": 26,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1578,
+        "titleX": -96
+      },
+      "scrollX": 0
+    }
+  },
+  "platform-390": {
+    "couples": {
+      "14/500": 7,
+      "13/500": 4,
+      "26/600": 2,
+      "15/400": 2,
+      "12/400": 1,
+      "13/700": 3,
+      "20/700": 1,
+      "13/400": 1
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Inter": 21
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 7
+    },
+    "measured": 21,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "2 Factures en retard de plus de 7 jours",
+          "over": 4
+        },
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "1 Paiements échoués (7 derniers jours)",
+          "over": 7
+        }
+      ]
+    },
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 4,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 3982,
+        "titleX": -96
+      },
+      "scrollX": 0
+    }
+  },
+  "employee-390": {
+    "couples": {
+      "12/600": 1,
+      "26/600": 1,
+      "15/400": 1,
+      "11/500": 5,
+      "14/500": 2,
+      "12/500": 1,
+      "16/600": 1,
+      "13/400": 2,
+      "12/400": 5,
+      "24/600": 4,
+      "13/500": 4
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Inter": 27
+    },
+    "tabular": {
+      "yes": 2,
+      "no": 1
+    },
+    "measured": 27,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Aujourd'hui",
+          "over": 10
+        },
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Documents",
+          "over": 9
+        }
+      ]
+    },
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1447,
+        "titleX": -96
+      },
+      "scrollX": 0
+    }
+  }
+}

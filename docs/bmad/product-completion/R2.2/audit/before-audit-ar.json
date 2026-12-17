@@ -1,0 +1,2967 @@
+{
+  "ar-home-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/600": 1,
+      "14/400": 13,
+      "13/400": 6,
+      "13/500": 6,
+      "32/600": 2,
+      "14/500": 3,
+      "16/600": 1,
+      "16/500": 5,
+      "20/600": 2,
+      "15/500": 3,
+      "28/600": 5
+    },
+    "distinctCouples": 12,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 47
+    },
+    "tabular": {
+      "yes": 10,
+      "no": 5
+    },
+    "measured": 49,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 5
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [
+      "shipments_late",
+      "onboarding_incomplete",
+      "shipments_unassigned",
+      "payroll_to_control"
+    ],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Home",
+            "x": 1193,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Team",
+            "x": 1193,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & time",
+            "x": 1193,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 1193,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Payroll preparation",
+            "x": 1193,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Shipments",
+            "x": 1193,
+            "y": 298,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Settings",
+            "x": 1193,
+            "y": 342,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 839,
+          "y": 24,
+          "w": 304,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 82,
+        "w": 1132,
+        "h": 1947,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-modules-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 15,
+      "13/400": 3,
+      "13/500": 7,
+      "32/600": 3,
+      "16/600": 1,
+      "14/500": 11,
+      "16/400": 2,
+      "20/600": 1,
+      "12/400": 1,
+      "12/500": 1
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 45
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 0
+    },
+    "measured": 47,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "section title",
+        "expected": "20/600",
+        "measured": {
+          "20/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 6
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Home",
+            "x": 1193,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Team",
+            "x": 1193,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & time",
+            "x": 1193,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 1193,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Payroll preparation",
+            "x": 1193,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Shipments",
+            "x": 1193,
+            "y": 298,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Settings",
+            "x": 1193,
+            "y": 342,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 839,
+          "y": 24,
+          "w": 304,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 1132,
+        "h": 1412,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-table-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 21,
+      "14/600": 9,
+      "13/400": 1,
+      "32/600": 1,
+      "16/400": 1,
+      "14/500": 11,
+      "28/600": 3,
+      "13/500": 17,
+      "12/400": 17,
+      "12/700": 8
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 89
+    },
+    "tabular": {
+      "yes": 19,
+      "no": 5
+    },
+    "measured": 95,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 3
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 11
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/700": 8,
+          "12/400": 14
+        },
+        "match": false
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Home",
+            "x": 1193,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Team",
+            "x": 1193,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "People",
+            "x": 1193,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "التوظيف",
+            "x": 1193,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Announcements",
+            "x": 1193,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Contracts",
+            "x": 1193,
+            "y": 298,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & time",
+            "x": 1193,
+            "y": 342,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 1193,
+            "y": 386,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Payroll preparation",
+            "x": 1193,
+            "y": 430,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Shipments",
+            "x": 1193,
+            "y": 474,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Settings",
+            "x": 1193,
+            "y": 518,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 839,
+          "y": 24,
+          "w": 304,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 1132,
+        "h": 940,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-form-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 8,
+      "14/600": 1,
+      "13/400": 6,
+      "12/600": 1,
+      "32/600": 1,
+      "13/500": 11,
+      "16/600": 3,
+      "14/500": 7
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 38
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 0
+    },
+    "measured": 41,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Home",
+            "x": 1193,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Team",
+            "x": 1193,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & time",
+            "x": 1193,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 1193,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Payroll preparation",
+            "x": 1193,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Shipments",
+            "x": 1193,
+            "y": 298,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Settings",
+            "x": 1193,
+            "y": 342,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 839,
+          "y": 24,
+          "w": 304,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 1132,
+        "h": 1636,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-planning-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 13,
+      "14/600": 6,
+      "13/400": 1,
+      "12/600": 8,
+      "32/600": 1,
+      "13/500": 8,
+      "14/500": 11,
+      "16/600": 1,
+      "28/600": 5,
+      "12/400": 8,
+      "16.8/700": 7,
+      "12/500": 7,
+      "11/700": 6,
+      "13.76/500": 6
+    },
+    "distinctCouples": 15,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 88
+    },
+    "tabular": {
+      "yes": 35,
+      "no": 1
+    },
+    "measured": 91,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 5
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 11
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/400": 6
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Home",
+            "x": 1193,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Team",
+            "x": 1193,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & time",
+            "x": 1193,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Today",
+            "x": 1193,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning",
+            "x": 1193,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Time & clock-ins",
+            "x": 1193,
+            "y": 298,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Absences",
+            "x": 1193,
+            "y": 342,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 1193,
+            "y": 386,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Payroll preparation",
+            "x": 1193,
+            "y": 430,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Shipments",
+            "x": 1193,
+            "y": 474,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Settings",
+            "x": 1193,
+            "y": 518,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 839,
+          "y": 24,
+          "w": 304,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 1132,
+        "h": 926,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-cockpit-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 13,
+      "14/600": 1,
+      "13/400": 11,
+      "12/600": 1,
+      "32/600": 1,
+      "13/500": 11,
+      "14/500": 10,
+      "28/600": 7,
+      "12/400": 1,
+      "16/600": 3,
+      "15/600": 1
+    },
+    "distinctCouples": 12,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 60
+    },
+    "tabular": {
+      "yes": 8,
+      "no": 12
+    },
+    "measured": 62,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-card-subtitle",
+          "text": "Contract ends (30 d), probation ends and amendment",
+          "over": 161
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 7
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 6
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Home",
+            "x": 1193,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Team",
+            "x": 1193,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & time",
+            "x": 1193,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Today",
+            "x": 1193,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Planning",
+            "x": 1193,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Time & clock-ins",
+            "x": 1193,
+            "y": 298,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Absences",
+            "x": 1193,
+            "y": 342,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 1193,
+            "y": 386,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Payroll preparation",
+            "x": 1193,
+            "y": 430,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Shipments",
+            "x": 1193,
+            "y": 474,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Settings",
+            "x": 1193,
+            "y": 518,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 839,
+          "y": 24,
+          "w": 304,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 1132,
+        "h": 919,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-platform-1440": {
+    "couples": {
+      "34/700": 2,
+      "12/600": 6,
+      "14/600": 1,
+      "14/400": 12,
+      "13/400": 17,
+      "14/500": 12,
+      "13/500": 5,
+      "32/600": 2,
+      "12/400": 3,
+      "13/700": 3,
+      "20/700": 1,
+      "36/600": 4,
+      "16/600": 1,
+      "32/700": 1,
+      "20/600": 4,
+      "11/400": 2,
+      "12/700": 1,
+      "15/700": 4
+    },
+    "distinctCouples": 18,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 79
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 21
+    },
+    "measured": 81,
+    "unknown": 0,
+    "onGradient": 11,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.app-kpi__label.text-truncate",
+          "text": "Invoiced this month (excl. tax)",
+          "over": 17
+        },
+        {
+          "kind": "truncated",
+          "el": "span.ch-cell__label.text-truncate",
+          "text": "Presence detection",
+          "over": 14
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "main KPI",
+        "expected": "36/600",
+        "measured": {
+          "36/600": 4
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 8
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/400": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Dashboard",
+            "x": 1193,
+            "y": 104,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Messaging",
+            "x": 1193,
+            "y": 148,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 1193,
+            "y": 192,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Companies",
+            "x": 1193,
+            "y": 278,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Communications",
+            "x": 1193,
+            "y": 322,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Billing",
+            "x": 1193,
+            "y": 408,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Catalog",
+            "x": 1193,
+            "y": 494,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Access Management",
+            "x": 1193,
+            "y": 580,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Operations",
+            "x": 1193,
+            "y": 624,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Settings",
+            "x": 1193,
+            "y": 668,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 6,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 1132,
+        "h": 1796,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-platform-table-1440": {
+    "couples": {
+      "34/700": 2,
+      "12/600": 6,
+      "14/400": 25,
+      "14/600": 1,
+      "13/400": 10,
+      "32/600": 1,
+      "14/500": 10,
+      "28/600": 5,
+      "13/500": 38,
+      "15/400": 1,
+      "15/500": 8
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 105
+    },
+    "tabular": {
+      "yes": 34,
+      "no": 1
+    },
+    "measured": 111,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 5
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Dashboard",
+            "x": 1193,
+            "y": 104,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Messaging",
+            "x": 1193,
+            "y": 148,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 1193,
+            "y": 192,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Companies",
+            "x": 1193,
+            "y": 278,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Communications",
+            "x": 1193,
+            "y": 322,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Billing",
+            "x": 1193,
+            "y": 408,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Catalog",
+            "x": 1193,
+            "y": 494,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Access Management",
+            "x": 1193,
+            "y": 580,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Operations",
+            "x": 1193,
+            "y": 624,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Settings",
+            "x": 1193,
+            "y": 668,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 6,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 1132,
+        "h": 1015,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-employee-1440": {
+    "couples": {
+      "34/700": 2,
+      "14/400": 4,
+      "14/600": 1,
+      "13/400": 5,
+      "12/600": 1,
+      "32/600": 1,
+      "14/500": 7,
+      "12/500": 1,
+      "16/600": 1,
+      "12/400": 5,
+      "28/600": 8,
+      "13/500": 8,
+      "15/600": 2
+    },
+    "distinctCouples": 13,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 44
+    },
+    "tabular": {
+      "yes": 6,
+      "no": 2
+    },
+    "measured": 46,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "34/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 8
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 7
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 1180,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Home",
+            "x": 1193,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Time & clock-ins",
+            "x": 1193,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "My space",
+            "x": 1193,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 839,
+          "y": 24,
+          "w": 304,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 24,
+        "y": 94,
+        "w": 1132,
+        "h": 1021,
+        "titleX": 1265
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-home-390": {
+    "couples": {
+      "13/500": 3,
+      "26/600": 2,
+      "15/400": 6,
+      "14/500": 2,
+      "16/600": 1,
+      "13/400": 2,
+      "16/500": 5,
+      "20/600": 1
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Inter": 22
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 4
+    },
+    "measured": 22,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 2
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [
+      "shipments_late",
+      "onboarding_incomplete",
+      "shipments_unassigned",
+      "payroll_to_control"
+    ],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 277,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 74,
+        "w": 358,
+        "h": 3148,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-modules-390": {
+    "couples": {
+      "13/500": 4,
+      "26/600": 3,
+      "15/400": 1,
+      "13/400": 2,
+      "16/600": 1,
+      "14/500": 2,
+      "16/400": 2,
+      "20/600": 1,
+      "14/400": 2,
+      "15/500": 1,
+      "12/400": 1,
+      "12/500": 1
+    },
+    "distinctCouples": 12,
+    "families": {
+      "Inter": 21
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 0
+    },
+    "measured": 21,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [
+      {
+        "text": "الانضباط",
+        "ratio": 1.4,
+        "min": 4.5,
+        "size": 16,
+        "color": "rgb(105, 103, 114)",
+        "gradient": false,
+        "opacity": 0.26
+      }
+    ],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "section title",
+        "expected": "20/600",
+        "measured": {
+          "20/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 2
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 277,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 2893,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-table-390": {
+    "couples": {
+      "26/600": 1,
+      "16/400": 1,
+      "14/500": 3,
+      "24/600": 3,
+      "13/500": 8,
+      "12/400": 3,
+      "12/700": 1,
+      "15/600": 2,
+      "13/400": 1
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Inter": 23
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 4
+    },
+    "measured": 27,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 3
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/700": 1
+        },
+        "match": false
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 277,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1532,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-form-390": {
+    "couples": {
+      "12/600": 1,
+      "26/600": 1,
+      "15/400": 1,
+      "14/500": 7,
+      "16/600": 2,
+      "13/400": 3,
+      "13/500": 3
+    },
+    "distinctCouples": 7,
+    "families": {
+      "Inter": 18
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 0
+    },
+    "measured": 19,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "text": "Company profile Essential",
+          "over": 24
+        },
+        {
+          "kind": "truncated",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "text": "Sites, departments & positions Essential",
+          "over": 29
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 2
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 277,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1916,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-planning-390": {
+    "couples": {
+      "12/600": 1,
+      "26/600": 1,
+      "14/500": 6,
+      "13/500": 1,
+      "15/500": 1,
+      "12/400": 8,
+      "16/600": 7,
+      "15/400": 3
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Inter": 28
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 11
+    },
+    "measured": 28,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 6
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/400": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 277,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 524,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-cockpit-390": {
+    "couples": {
+      "12/600": 1,
+      "26/600": 1,
+      "15/400": 2,
+      "13/500": 8,
+      "14/500": 3,
+      "24/600": 7,
+      "12/400": 1,
+      "16/600": 1,
+      "13/400": 2
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Inter": 26
+    },
+    "tabular": {
+      "yes": 8,
+      "no": 3
+    },
+    "measured": 26,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-card-subtitle",
+          "text": "0 people · workplace time (Paris)",
+          "over": 66
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 7
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 277,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1676,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-platform-390": {
+    "couples": {
+      "14/500": 9,
+      "13/500": 4,
+      "26/600": 2,
+      "15/400": 2,
+      "12/400": 1,
+      "13/700": 3,
+      "20/700": 1,
+      "13/400": 1,
+      "24/600": 2
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Inter": 25
+    },
+    "tabular": {
+      "yes": 2,
+      "no": 8
+    },
+    "measured": 25,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "compact KPI (banner step)",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 2
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 7
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/400": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 4,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 3900,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-platform-table-390": {
+    "couples": {
+      "12/600": 1,
+      "26/600": 1,
+      "15/400": 3,
+      "14/500": 3,
+      "24/600": 5,
+      "13/500": 10
+    },
+    "distinctCouples": 6,
+    "families": {
+      "Inter": 23
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 1
+    },
+    "measured": 24,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 5
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 4,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1561,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  },
+  "ar-employee-390": {
+    "couples": {
+      "12/600": 1,
+      "26/600": 1,
+      "15/400": 1,
+      "11/500": 5,
+      "14/500": 2,
+      "12/500": 1,
+      "16/600": 1,
+      "13/400": 2,
+      "12/400": 5,
+      "24/600": 4,
+      "13/500": 4
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Inter": 27
+    },
+    "tabular": {
+      "yes": 2,
+      "no": 1
+    },
+    "measured": 27,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Documents",
+          "over": 9
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 4
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 7
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "rtl",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 277,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1375,
+        "titleX": 486
+      },
+      "scrollX": 0
+    }
+  }
+}

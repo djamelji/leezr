@@ -1,0 +1,1036 @@
+{
+  "owner": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 12,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Équipe",
+            "x": 12,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 12,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 12,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 12,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 12,
+            "y": 298,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 12,
+            "y": 342,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 260,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 297,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 284,
+        "y": 82,
+        "w": 1132,
+        "h": 1947,
+        "titleX": 175
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:leezr .",
+      "rail:Épingler le menu",
+      "rail:Accueil",
+      "rail:Documents",
+      "rail:Préparation de la paie",
+      "rail:Expéditions",
+      "rail:Réglages",
+      "topbar:Ouvrir la recherche",
+      "topbar:Pointeuse : pointer ou voir mon pointage",
+      "topbar:Langue",
+      "topbar:Thème d'affichage",
+      "topbar:Raccourcis",
+      "topbar:Aide",
+      "topbar:Notifications",
+      "topbar:Menu du compte"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": false,
+      "accountEntries": "",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 74,
+        "w": 358,
+        "h": 3200,
+        "titleX": -96
+      },
+      "scrollX": 0
+    },
+    "sheet": "leezr . Accueil Équipe Planning & temps Documents Préparation de la paie Expéditions Réglages"
+  },
+  "manager": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 12,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Personnes",
+            "x": 12,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 12,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 12,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 260,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 297,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 284,
+        "y": 82,
+        "w": 1132,
+        "h": 616,
+        "titleX": 175
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:leezr .",
+      "rail:Épingler le menu",
+      "rail:Accueil",
+      "rail:Personnes",
+      "rail:Réglages",
+      "topbar:Ouvrir la recherche",
+      "topbar:Langue",
+      "topbar:Raccourcis",
+      "topbar:Aide",
+      "topbar:Notifications",
+      "topbar:Menu du compte",
+      "page:Préparer le planning",
+      "page:Actualiser",
+      "page:Personnaliser",
+      "page:Préparer le planning"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": false,
+      "accountEntries": "",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 74,
+        "w": 358,
+        "h": 870,
+        "titleX": -96
+      },
+      "scrollX": 0
+    },
+    "sheet": "leezr . Accueil Personnes Planning & temps Réglages"
+  },
+  "dispatcher": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 12,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Personnes",
+            "x": 12,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 12,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 12,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 12,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 260,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 297,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 8,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 284,
+        "y": 82,
+        "w": 1132,
+        "h": 1280,
+        "titleX": 175
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:leezr .",
+      "rail:Épingler le menu",
+      "rail:Accueil",
+      "rail:Personnes",
+      "rail:Documents",
+      "rail:Expéditions",
+      "rail:Réglages",
+      "topbar:Ouvrir la recherche",
+      "topbar:Pointeuse : pointer ou voir mon pointage",
+      "topbar:Langue",
+      "topbar:Thème d'affichage",
+      "topbar:Raccourcis",
+      "topbar:Aide",
+      "topbar:Notifications",
+      "topbar:Menu du compte"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": false,
+      "account": false,
+      "accountEntries": "",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 74,
+        "w": 358,
+        "h": 2342,
+        "titleX": -96
+      },
+      "scrollX": 0
+    },
+    "sheet": "leezr . Accueil Personnes Documents Expéditions Réglages"
+  },
+  "rh-nopay": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 12,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Équipe",
+            "x": 12,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 12,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 12,
+            "y": 210,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 12,
+            "y": 254,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 260,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 297,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 284,
+        "y": 82,
+        "w": 1132,
+        "h": 655,
+        "titleX": 175
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:leezr .",
+      "rail:Épingler le menu",
+      "rail:Accueil",
+      "rail:Documents",
+      "rail:Réglages",
+      "topbar:Ouvrir la recherche",
+      "topbar:Langue",
+      "topbar:Raccourcis",
+      "topbar:Aide",
+      "topbar:Notifications",
+      "topbar:Menu du compte",
+      "page:Terminer la mise en service 1",
+      "page:Ouvrir la Vue RH",
+      "page:0 Attendus sur 0",
+      "page:0 Présents"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": false,
+      "accountEntries": "",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 74,
+        "w": 358,
+        "h": 944,
+        "titleX": -96
+      },
+      "scrollX": 0
+    },
+    "sheet": "leezr . Accueil Équipe Planning & temps Documents Réglages"
+  },
+  "employee": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 12,
+            "y": 78,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 12,
+            "y": 122,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Mon espace",
+            "x": 12,
+            "y": 166,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 260,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 297,
+          "y": 24,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 284,
+        "y": 94,
+        "w": 1132,
+        "h": 1021,
+        "titleX": 175
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:leezr .",
+      "rail:Épingler le menu",
+      "rail:Accueil",
+      "rail:Temps & pointages",
+      "rail:Mon espace",
+      "topbar:Ouvrir la recherche",
+      "topbar:Pointeuse : pointer ou voir mon pointage",
+      "topbar:Langue",
+      "topbar:Raccourcis",
+      "topbar:Aide",
+      "topbar:Notifications",
+      "topbar:Menu du compte",
+      "page:Aujourd'hui",
+      "page:Commencer la journée",
+      "page:Actualiser"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": false,
+      "accountEntries": "",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": {
+          "x": 75,
+          "y": 24,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 1447,
+        "titleX": -96
+      },
+      "scrollX": 0
+    },
+    "sheet": "leezr . Accueil Temps & pointages Mon espace"
+  },
+  "platform": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 260,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "",
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 12,
+            "y": 104,
+            "w": 235,
+            "h": 38,
+            "font": "14/600",
+            "active": true
+          },
+          {
+            "text": "Messagerie",
+            "x": 12,
+            "y": 148,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 12,
+            "y": 192,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 12,
+            "y": 278,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Communications",
+            "x": 12,
+            "y": 322,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Facturation",
+            "x": 12,
+            "y": 408,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Catalogue",
+            "x": 12,
+            "y": 494,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Gestion des accès",
+            "x": 12,
+            "y": 580,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Opérations",
+            "x": 12,
+            "y": 624,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          },
+          {
+            "text": "Paramètres",
+            "x": 12,
+            "y": 668,
+            "w": 235,
+            "h": 38,
+            "font": "14/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 260,
+        "y": 16,
+        "w": 1180,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 6,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 284,
+        "y": 94,
+        "w": 1132,
+        "h": 1796,
+        "titleX": 175
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:leezr .",
+      "rail:Épingler le menu",
+      "rail:Tableau de bord",
+      "rail:Messagerie",
+      "rail:Live Cockpit",
+      "rail:Entreprises",
+      "rail:Communications",
+      "rail:Facturation",
+      "rail:Catalogue",
+      "rail:Gestion des accès",
+      "rail:Opérations",
+      "rail:Paramètres",
+      "topbar:Rechercher",
+      "topbar:Langue",
+      "topbar:Thème d'affichage"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": false,
+      "account": false,
+      "accountEntries": "",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 16,
+        "w": 390,
+        "h": 54,
+        "background": "rgba(0, 0, 0, 0)",
+        "trail": "",
+        "search": null,
+        "buttons": 4,
+        "account": false
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 16,
+        "y": 86,
+        "w": 358,
+        "h": 3982,
+        "titleX": -96
+      },
+      "scrollX": 0
+    },
+    "sheet": "leezr . COCKPIT Tableau de bord Messagerie Live Cockpit CLIENTS Entreprises Communications FINANCE Facturation GOUVERNANCE Catalogue SYSTÈME Gestion des accès Opérations Paramètres"
+  }
+}

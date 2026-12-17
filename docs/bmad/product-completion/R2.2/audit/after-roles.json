@@ -1,0 +1,1308 @@
+{
+  "owner": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Accueil",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 104,
+        "w": 1058,
+        "h": 1947,
+        "titleX": 374
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:Accueil Leezr",
+      "rail:Réduire le menu",
+      "rail:Accueil",
+      "rail:Documents",
+      "rail:Préparation de la paie",
+      "rail:Expéditions",
+      "rail:Réglages",
+      "topbar:Ouvrir la recherche",
+      "topbar:Pointeuse : pointer ou voir mon pointage",
+      "topbar:Plus d'outils",
+      "topbar:Notifications · 3 non lues",
+      "topbar:Menu du compte",
+      "page:Confirmer votre convention collective",
+      "page:Ajouter une personne",
+      "page:Expéditions en retard 1"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": true,
+      "accountEntries": "D Djamel Propriétaire Mon espace Mon compte",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsAccueil",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Équipe",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Documents",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 69,
+        "w": 358,
+        "h": 3200,
+        "titleX": 36
+      },
+      "scrollX": 0
+    },
+    "sheet": "LL Leezr Logistics Propriétaire Équipe Personnes Embauches Annonces Contrats Planning & temps Aujourd'hui Planning Temps & pointages Absences Préparation de la paie Expéditions Réglages",
+    "sheetFocusInside": true,
+    "sheetClosedByEscape": true,
+    "focusBackOnMore": true
+  },
+  "manager": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Manager equipe",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Personnes",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Accueil",
+        "search": {
+          "x": 889,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 104,
+        "w": 1058,
+        "h": 616,
+        "titleX": 374
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:Accueil Leezr",
+      "rail:Réduire le menu",
+      "rail:Accueil",
+      "rail:Personnes",
+      "rail:Réglages",
+      "topbar:Ouvrir la recherche",
+      "topbar:Plus d'outils",
+      "topbar:Notifications",
+      "topbar:Menu du compte",
+      "page:Préparer le planning",
+      "page:Actualiser",
+      "page:Personnaliser",
+      "page:Préparer le planning",
+      "page:Afficher les indicateurs",
+      "page:Feuilles de temps à valider Feuilles de "
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": true,
+      "accountEntries": "MM Marc Manager Manager Equipe Mon espace Mon compte Déconnexion",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsAccueil",
+        "search": {
+          "x": 200,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 93,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Personnes",
+            "x": 101,
+            "y": 778,
+            "w": 93,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 196,
+            "y": 778,
+            "w": 93,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 291,
+            "y": 778,
+            "w": 93,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 69,
+        "w": 358,
+        "h": 870,
+        "titleX": 36
+      },
+      "scrollX": 0
+    },
+    "sheet": "LL Leezr Logistics Manager equipe Planning & temps Aujourd'hui Planning Temps & pointages Absences Réglages",
+    "sheetFocusInside": true,
+    "sheetClosedByEscape": true,
+    "focusBackOnMore": true
+  },
+  "dispatcher": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Répartiteur",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Personnes",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Accueil",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 104,
+        "w": 1058,
+        "h": 1280,
+        "titleX": 374
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:Accueil Leezr",
+      "rail:Réduire le menu",
+      "rail:Accueil",
+      "rail:Personnes",
+      "rail:Documents",
+      "rail:Expéditions",
+      "rail:Réglages",
+      "topbar:Ouvrir la recherche",
+      "topbar:Pointeuse : pointer ou voir mon pointage",
+      "topbar:Plus d'outils",
+      "topbar:Notifications",
+      "topbar:Menu du compte",
+      "page:Expéditions en retard",
+      "page:Ajouter une personne",
+      "page:Expéditions en retard 1"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": true,
+      "accountEntries": "AM Alice Martin Répartiteur Mon espace Mon compte Déconnexion",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsAccueil",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 776,
+        "w": 390,
+        "h": 68,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 782,
+            "w": 74,
+            "h": 56,
+            "current": true
+          },
+          {
+            "text": "Personnes",
+            "x": 82,
+            "y": 782,
+            "w": 74,
+            "h": 56,
+            "current": false
+          },
+          {
+            "text": "Documents",
+            "x": 158,
+            "y": 782,
+            "w": 74,
+            "h": 56,
+            "current": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 234,
+            "y": 782,
+            "w": 74,
+            "h": 56,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 782,
+            "w": 74,
+            "h": 56,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 69,
+        "w": 358,
+        "h": 2342,
+        "titleX": 36
+      },
+      "scrollX": 0
+    },
+    "sheet": "LL Leezr Logistics Répartiteur Réglages",
+    "sheetFocusInside": true,
+    "sheetClosedByEscape": true,
+    "focusBackOnMore": true
+  },
+  "rh-nopay": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics RH (sans paie)",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Accueil",
+        "search": {
+          "x": 889,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 104,
+        "w": 1058,
+        "h": 655,
+        "titleX": 374
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:Accueil Leezr",
+      "rail:Réduire le menu",
+      "rail:Accueil",
+      "rail:Documents",
+      "rail:Réglages",
+      "topbar:Ouvrir la recherche",
+      "topbar:Plus d'outils",
+      "topbar:Notifications",
+      "topbar:Menu du compte",
+      "page:Terminer la mise en service 1",
+      "page:Ouvrir la Vue RH",
+      "page:0 Attendus sur 0",
+      "page:0 Présents",
+      "page:0 En retard",
+      "page:0 Absents"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": true,
+      "accountEntries": "RH Rita Humaines RH (Sans Paie) Mon espace Mon compte Déconnexion",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsAccueil",
+        "search": {
+          "x": 200,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Équipe",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Documents",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 69,
+        "w": 358,
+        "h": 944,
+        "titleX": 36
+      },
+      "scrollX": 0
+    },
+    "sheet": "LL Leezr Logistics RH (sans paie) Équipe Personnes Contrats Planning & temps Aujourd'hui Planning Temps & pointages Absences Réglages",
+    "sheetFocusInside": true,
+    "sheetClosedByEscape": true,
+    "focusBackOnMore": true
+  },
+  "employee": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Salarie",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Mon espace",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Mon espace",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 1021,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:Accueil Leezr",
+      "rail:Réduire le menu",
+      "rail:Accueil",
+      "rail:Temps & pointages",
+      "rail:Mon espace",
+      "topbar:Ouvrir la recherche",
+      "topbar:Pointeuse : pointer ou voir mon pointage",
+      "topbar:Plus d'outils",
+      "topbar:Notifications",
+      "topbar:Menu du compte",
+      "page:Aujourd'hui",
+      "page:Commencer la journée",
+      "page:Actualiser",
+      "page:Ma journée",
+      "page:Jour à consulter"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": true,
+      "accountEntries": "SA Sal Arie Salarie Mon compte Déconnexion",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsMon espace",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 776,
+        "w": 390,
+        "h": 68,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 782,
+            "w": 125,
+            "h": 56,
+            "current": false
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 133,
+            "y": 782,
+            "w": 125,
+            "h": 56,
+            "current": false
+          },
+          {
+            "text": "Mon espace",
+            "x": 259,
+            "y": 782,
+            "w": 125,
+            "h": 56,
+            "current": true
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 1447,
+        "titleX": 16
+      },
+      "scrollX": 0
+    }
+  },
+  "platform": {
+    "desktop": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "P Plateforme Espace opérateur",
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 21,
+            "y": 243,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Messagerie",
+            "x": 21,
+            "y": 302,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 21,
+            "y": 361,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 21,
+            "y": 469,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Communications",
+            "x": 21,
+            "y": 528,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Facturation",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Catalogue",
+            "x": 21,
+            "y": 744,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Gestion des accès",
+            "x": 21,
+            "y": 852,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Opérations",
+            "x": 21,
+            "y": 911,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Paramètres",
+            "x": 21,
+            "y": 970,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Plateforme Tableau de bord",
+        "search": null,
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 1796,
+        "titleX": 346
+      },
+      "scrollX": 0
+    },
+    "tabs": [
+      "other:Aller au contenu",
+      "rail:Accueil Leezr",
+      "rail:Réduire le menu",
+      "rail:Tableau de bord",
+      "rail:Messagerie",
+      "rail:Live Cockpit",
+      "rail:Entreprises",
+      "rail:Communications",
+      "rail:Facturation",
+      "rail:Catalogue",
+      "rail:Gestion des accès",
+      "rail:Opérations",
+      "rail:Paramètres",
+      "rail:DIV",
+      "topbar:Rechercher",
+      "topbar:Plus d'outils"
+    ],
+    "actions": {
+      "search": true,
+      "searchShortcut": true,
+      "notifications": true,
+      "account": true,
+      "accountEntries": "Djamel Ji Platform Admin Mon compte Déconnexion",
+      "contextSwitch": false
+    },
+    "phone": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "PlateformeTableau de bord",
+        "search": null,
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Messagerie",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 3982,
+        "titleX": 36
+      },
+      "scrollX": 0
+    },
+    "sheet": "P Plateforme Espace opérateur Clients Communications Finance Facturation Gouvernance Catalogue Système Gestion des accès Opérations Paramètres",
+    "sheetFocusInside": true,
+    "sheetClosedByEscape": true,
+    "focusBackOnMore": true
+  }
+}

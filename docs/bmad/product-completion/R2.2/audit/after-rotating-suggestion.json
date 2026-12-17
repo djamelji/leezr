@@ -1,0 +1,14 @@
+{
+  "light": {
+    "frames": 40,
+    "measured": 80,
+    "min": 4.98,
+    "fails": []
+  },
+  "dark": {
+    "frames": 40,
+    "measured": 80,
+    "min": 6.63,
+    "fails": []
+  }
+}

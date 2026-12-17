@@ -1,0 +1,8303 @@
+{
+  "home-2560": {
+    "shell": {
+      "viewport": {
+        "w": 2560,
+        "h": 1440
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1440,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 1367,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 2258,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Accueil",
+        "search": {
+          "x": 1967,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 104,
+        "w": 1600,
+        "h": 1947,
+        "titleX": 374
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "modules-2560": {
+    "shell": {
+      "viewport": {
+        "w": 2560,
+        "h": 1440
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1440,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 1367,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 2258,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics",
+        "search": {
+          "x": 1967,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1600,
+        "h": 1412,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "table-2560": {
+    "shell": {
+      "viewport": {
+        "w": 2560,
+        "h": 1440
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1440,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": false
+          },
+          {
+            "text": "Personnes",
+            "x": 21,
+            "y": 328,
+            "w": 259,
+            "h": 44,
+            "font": "17/500",
+            "active": true
+          },
+          {
+            "text": "Embauches",
+            "x": 21,
+            "y": 374,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Annonces",
+            "x": 21,
+            "y": 420,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Contrats",
+            "x": 21,
+            "y": 466,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 518,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 577,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 695,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 1367,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 2258,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Équipe Personnes",
+        "search": {
+          "x": 1967,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1600,
+        "h": 940,
+        "titleX": null
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "form-2560": {
+    "shell": {
+      "viewport": {
+        "w": 2560,
+        "h": 1440
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1440,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 1367,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 2258,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Réglages",
+        "search": {
+          "x": 1967,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1600,
+        "h": 1781,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "platform-2560": {
+    "shell": {
+      "viewport": {
+        "w": 2560,
+        "h": 1440
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1440,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "P Plateforme Espace opérateur",
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 21,
+            "y": 243,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Messagerie",
+            "x": 21,
+            "y": 302,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 21,
+            "y": 361,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 21,
+            "y": 469,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Communications",
+            "x": 21,
+            "y": 528,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Facturation",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Catalogue",
+            "x": 21,
+            "y": 744,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Gestion des accès",
+            "x": 21,
+            "y": 852,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Opérations",
+            "x": 21,
+            "y": 911,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Paramètres",
+            "x": 21,
+            "y": 970,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 2258,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Plateforme Tableau de bord",
+        "search": null,
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1600,
+        "h": 1796,
+        "titleX": 346
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "platform-table-2560": {
+    "shell": {
+      "viewport": {
+        "w": 2560,
+        "h": 1440
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1440,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "P Plateforme Espace opérateur",
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 21,
+            "y": 243,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Messagerie",
+            "x": 21,
+            "y": 302,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 21,
+            "y": 361,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 21,
+            "y": 469,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Communications",
+            "x": 21,
+            "y": 528,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Facturation",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Catalogue",
+            "x": 21,
+            "y": 744,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Gestion des accès",
+            "x": 21,
+            "y": 852,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Opérations",
+            "x": 21,
+            "y": 911,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Paramètres",
+            "x": 21,
+            "y": 970,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 2258,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Plateforme Entreprises",
+        "search": null,
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1600,
+        "h": 997,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "employee-2560": {
+    "shell": {
+      "viewport": {
+        "w": 2560,
+        "h": 1440
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1440,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Salarie",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Mon espace",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 2258,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Mon espace",
+        "search": {
+          "x": 1967,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1600,
+        "h": 1021,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "home-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1080,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 1007,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1618,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Accueil",
+        "search": {
+          "x": 1327,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 104,
+        "w": 1538,
+        "h": 1947,
+        "titleX": 374
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "modules-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1080,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 1007,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1618,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics",
+        "search": {
+          "x": 1327,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1538,
+        "h": 1412,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "table-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1080,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": false
+          },
+          {
+            "text": "Personnes",
+            "x": 21,
+            "y": 328,
+            "w": 259,
+            "h": 44,
+            "font": "17/500",
+            "active": true
+          },
+          {
+            "text": "Embauches",
+            "x": 21,
+            "y": 374,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Annonces",
+            "x": 21,
+            "y": 420,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Contrats",
+            "x": 21,
+            "y": 466,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 518,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 577,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 695,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 1007,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1618,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Équipe Personnes",
+        "search": {
+          "x": 1327,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1538,
+        "h": 940,
+        "titleX": null
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "form-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1080,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 1007,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1618,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Réglages",
+        "search": {
+          "x": 1327,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1538,
+        "h": 1781,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "platform-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1080,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "P Plateforme Espace opérateur",
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 21,
+            "y": 243,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Messagerie",
+            "x": 21,
+            "y": 302,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 21,
+            "y": 361,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 21,
+            "y": 469,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Communications",
+            "x": 21,
+            "y": 528,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Facturation",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Catalogue",
+            "x": 21,
+            "y": 744,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Gestion des accès",
+            "x": 21,
+            "y": 852,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Opérations",
+            "x": 21,
+            "y": 911,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Paramètres",
+            "x": 21,
+            "y": 970,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1618,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Plateforme Tableau de bord",
+        "search": null,
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1538,
+        "h": 1796,
+        "titleX": 346
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "platform-table-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1080,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "P Plateforme Espace opérateur",
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 21,
+            "y": 243,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Messagerie",
+            "x": 21,
+            "y": 302,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 21,
+            "y": 361,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 21,
+            "y": 469,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Communications",
+            "x": 21,
+            "y": 528,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Facturation",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Catalogue",
+            "x": 21,
+            "y": 744,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Gestion des accès",
+            "x": 21,
+            "y": 852,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Opérations",
+            "x": 21,
+            "y": 911,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Paramètres",
+            "x": 21,
+            "y": 970,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1618,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Plateforme Entreprises",
+        "search": null,
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1538,
+        "h": 997,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "employee-1920": {
+    "shell": {
+      "viewport": {
+        "w": 1920,
+        "h": 1080
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 1080,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Salarie",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Mon espace",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1618,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Mon espace",
+        "search": {
+          "x": 1327,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1538,
+        "h": 1021,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "home-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 1,
+      "21/500": 1,
+      "21/400": 6,
+      "19/400": 1,
+      "14/400": 7,
+      "13/400": 6,
+      "12/600": 1,
+      "13/500": 6,
+      "32/600": 2,
+      "14/500": 3,
+      "16/600": 1,
+      "16/500": 5,
+      "20/600": 2,
+      "15/500": 3
+    },
+    "distinctCouples": 16,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 47
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 6
+    },
+    "measured": 49,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Accueil",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 104,
+        "w": 1058,
+        "h": 1947,
+        "titleX": 374
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Confirmer votre convention col",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 10.91,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Ajouter une personne",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 8.23,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Expéditions en retard",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 16,
+          "pass": true
+        },
+        {
+          "text": "Documents à examiner",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "2",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 16,
+          "pass": true
+        },
+        {
+          "text": "Intégrations à compléter",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 16,
+          "pass": true
+        },
+        {
+          "text": "Expéditions à affecter",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 16,
+          "pass": true
+        },
+        {
+          "text": "Périodes de paie à contrôler",
+          "el": "div.v-list-item-title.text-body-1",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "span.text-h6.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 16,
+          "pass": true
+        },
+        {
+          "text": "Compléter le profil de l'entre",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Confirmer votre convention col",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Ajouter votre premier collabor",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Créer votre première expéditio",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Politiques d'absence à confirm",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Préparer le planning",
+          "el": "span.lz-action__label",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Demander un document",
+          "el": "span.lz-action__label",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Déposer un document",
+          "el": "span.lz-action__label",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Ouvrir la Vue RH",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.02,
+          "size": 14,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "a.lz-nav-head__brand.app-logo",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.68,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.lz-account",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.v-btn.v-theme--light",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "modules-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 3,
+      "21/400": 7,
+      "14/400": 7,
+      "13/400": 3,
+      "12/600": 1,
+      "13/500": 7,
+      "32/600": 3,
+      "16/600": 1,
+      "14/500": 9,
+      "20/600": 1,
+      "12/400": 2,
+      "12/500": 3
+    },
+    "distinctCouples": 14,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 49
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 1
+    },
+    "measured": 51,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "section title",
+        "expected": "20/600",
+        "measured": {
+          "20/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 5
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 1460,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Reprendre : Contrats de travai",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 6.98,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Absences et congés",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.25,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Configuré",
+          "el": "a.lz27-dot.text-decoration-none",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.21,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Configurer",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.08,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Contrats de travail",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.25,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "À configurer",
+          "el": "a.lz27-dot.text-decoration-none",
+          "color": "rgb(143, 89, 38)",
+          "ratio": 5.44,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Configurer",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 6.98,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Documents RH",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.25,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Configuré",
+          "el": "a.lz27-dot.text-decoration-none",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.21,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Contrats de travail",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Signature électronique",
+          "el": "button.lz27-rel__node",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Configurer",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.08,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Planning",
+          "el": "button.text-body-1.font-weight-medium",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.25,
+          "size": 14,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "a.lz-nav-head__brand.app-logo",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.71,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.16,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.79,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.16,
+          "pass": true
+        },
+        {
+          "el": "button.lz-account",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.v-btn.v-btn--elevated",
+          "indicator": "outline",
+          "ratio": 3.55,
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "table-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 2,
+      "21/400": 6,
+      "21/500": 1,
+      "17/500": 1,
+      "17/400": 3,
+      "19/400": 2,
+      "14/400": 9,
+      "13/400": 1,
+      "12/600": 1,
+      "32/600": 1,
+      "14/500": 10,
+      "28/600": 3,
+      "13/500": 17,
+      "12/400": 16,
+      "12/700": 7,
+      "14/600": 7
+    },
+    "distinctCouples": 18,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 89
+    },
+    "tabular": {
+      "yes": 19,
+      "no": 6
+    },
+    "measured": 95,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 3
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 10
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/700": 7,
+          "12/400": 13
+        },
+        "match": false
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": false
+          },
+          {
+            "text": "Personnes",
+            "x": 21,
+            "y": 328,
+            "w": 259,
+            "h": 44,
+            "font": "17/500",
+            "active": true
+          },
+          {
+            "text": "Embauches",
+            "x": 21,
+            "y": 374,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Annonces",
+            "x": 21,
+            "y": 420,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Contrats",
+            "x": 21,
+            "y": 466,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 518,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 577,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 695,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Équipe Personnes",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 982,
+        "titleX": null
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Personnes",
+          "el": "span.nav-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Embauches",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Annonces",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Contrats",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Configurer les champs",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Ajouter une personne",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 6.98,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "9",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.45,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Toute l'équipe",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "9 actives",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "9",
+          "el": "div.app-stat-strip__value.app-stat-strip__value--warning",
+          "color": "rgb(143, 89, 38)",
+          "ratio": 4.85,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "À traiter",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "une action vous attend",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "9",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.45,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Dossiers incomplets",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "informations à compléter",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Plus de filtres",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Alice Martin",
+          "el": "button.lz-name",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Compléter le dossier",
+          "el": "span.v-btn__content",
+          "color": "rgb(80, 69, 198)",
+          "ratio": 6.49,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Bob Dupont",
+          "el": "button.lz-name",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Compléter le dossier",
+          "el": "span.v-btn__content",
+          "color": "rgb(80, 69, 198)",
+          "ratio": 6.49,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Djamel",
+          "el": "button.lz-name",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Compléter le dossier",
+          "el": "span.v-btn__content",
+          "color": "rgb(80, 69, 198)",
+          "ratio": 6.49,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Marc Manager",
+          "el": "button.lz-name",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 14,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "input.v-field__input",
+          "indicator": "field",
+          "pass": true
+        },
+        {
+          "el": "input.",
+          "indicator": "field",
+          "pass": true
+        },
+        {
+          "el": "input.",
+          "indicator": "selection-control",
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-theme--light",
+          "indicator": "outline",
+          "ratio": 5.68,
+          "pass": true
+        },
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "a.lz-nav-head__brand.app-logo",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.68,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "form-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 1,
+      "21/400": 6,
+      "21/500": 1,
+      "19/400": 1,
+      "14/400": 2,
+      "13/400": 10,
+      "12/600": 2,
+      "32/600": 1,
+      "13/500": 10,
+      "16/600": 3,
+      "14/500": 6
+    },
+    "distinctCouples": 13,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 45
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 1
+    },
+    "measured": 48,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 391,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 450,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 509,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Réglages",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 1823,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Entreprise",
+          "el": "div.v-list-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Organisation & RH",
+          "el": "div.v-list-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Dossiers & documents",
+          "el": "div.v-list-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Accès & sécurité",
+          "el": "div.v-list-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Fonctionnalités",
+          "el": "div.v-list-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Abonnement",
+          "el": "div.v-list-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Avancé",
+          "el": "div.v-list-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Profil de l'entreprise Essenti",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Essentiel",
+          "el": "div.v-chip__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Nom, coordonnées, adresses et ",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(47, 43, 61, 0.7)",
+          "ratio": 5.24,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Complet",
+          "el": "div.v-chip__content",
+          "color": "rgb(23, 115, 64)",
+          "ratio": 5.89,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Données de l'entreprise",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Demander une extraction des do",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(47, 43, 61, 0.7)",
+          "ratio": 5.24,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Sites, services & postes Essen",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Essentiel",
+          "el": "div.v-chip__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Sites et lieux d'intervention,",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(47, 43, 61, 0.7)",
+          "ratio": 5.24,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Bibliothèque du planning",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Modèles de créneaux, semaines ",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(47, 43, 61, 0.7)",
+          "ratio": 5.24,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Paramètres RH",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Semaine, règles de temps, cont",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(47, 43, 61, 0.7)",
+          "ratio": 5.24,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Types d'absence",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Congés, RTT, maladie… et leurs",
+          "el": "div.v-list-item-subtitle.text-wrap",
+          "color": "rgba(47, 43, 61, 0.7)",
+          "ratio": 5.24,
+          "size": 13,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "a.lz-nav-head__brand.app-logo",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.68,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.18,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.lz-account",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "input.v-field__input",
+          "indicator": "field",
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "planning-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 1,
+      "21/400": 6,
+      "21/500": 1,
+      "17/400": 3,
+      "17/500": 1,
+      "19/400": 2,
+      "14/400": 2,
+      "13/400": 1,
+      "12/600": 9,
+      "32/600": 1,
+      "13/500": 8,
+      "14/500": 11,
+      "16/600": 1,
+      "28/600": 5,
+      "12/400": 7,
+      "16.8/700": 7,
+      "12/500": 7,
+      "11/700": 5,
+      "13.76/500": 6,
+      "14/600": 5
+    },
+    "distinctCouples": 22,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 91
+    },
+    "tabular": {
+      "yes": 35,
+      "no": 2
+    },
+    "measured": 94,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 5
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 11
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/400": 5
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": false
+          },
+          {
+            "text": "Aujourd'hui",
+            "x": 21,
+            "y": 387,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Planning",
+            "x": 21,
+            "y": 433,
+            "w": 259,
+            "h": 44,
+            "font": "17/500",
+            "active": true
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 21,
+            "y": 479,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Absences",
+            "x": 21,
+            "y": 525,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 577,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 695,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Planning & temps Planning",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 926,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Planning",
+          "el": "span.nav-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Temps & pointages",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Absences",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Nouveau créneau",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 6.98,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Préparer ma semaine",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.02,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Semaine",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 6.98,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Jour",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Postes",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Mois",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Regrouper : Équipe",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "7",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.74,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Collaborateurs",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1 sans contrat",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.16,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.74,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Planifiés",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.16,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0 min",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.16,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "6",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.74,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Sans créneau",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.16,
+          "size": 13,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "button.v-btn.v-theme--light",
+          "indicator": "outline",
+          "ratio": 5.13,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-theme--light",
+          "indicator": "outline",
+          "ratio": 5.13,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-theme--light",
+          "indicator": "outline",
+          "ratio": 5.13,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-theme--light",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-theme--light",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.71,
+          "pass": true
+        },
+        {
+          "el": "button.app-stat-strip__cell.app-stat-strip__cell--active",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.app-stat-strip__cell",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.app-stat-strip__cell",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.app-stat-strip__cell",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.app-stat-strip__cell",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "input.v-field__input",
+          "indicator": "field",
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "cockpit-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 1,
+      "21/400": 6,
+      "21/500": 1,
+      "17/500": 1,
+      "17/400": 3,
+      "19/400": 2,
+      "14/400": 3,
+      "13/400": 10,
+      "12/600": 2,
+      "32/600": 1,
+      "13/500": 11,
+      "14/500": 10,
+      "28/600": 7,
+      "12/400": 1,
+      "16/600": 3,
+      "15/600": 1
+    },
+    "distinctCouples": 18,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 65
+    },
+    "tabular": {
+      "yes": 8,
+      "no": 12
+    },
+    "measured": 67,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-card-subtitle",
+          "text": "Fins de contrat (30 j), fins de période d'essai et",
+          "over": 189
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 7
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 6
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Propriétaire",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Équipe",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": false
+          },
+          {
+            "text": "Aujourd'hui",
+            "x": 21,
+            "y": 387,
+            "w": 259,
+            "h": 44,
+            "font": "17/500",
+            "active": true
+          },
+          {
+            "text": "Planning",
+            "x": 21,
+            "y": 433,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 21,
+            "y": 479,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Absences",
+            "x": 21,
+            "y": 525,
+            "w": 259,
+            "h": 44,
+            "font": "17/400",
+            "active": false
+          },
+          {
+            "text": "Documents",
+            "x": 21,
+            "y": 577,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Préparation de la paie",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Expéditions",
+            "x": 21,
+            "y": 695,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Réglages",
+            "x": 21,
+            "y": 827,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Planning & temps Aujourd'hui",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 919,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.nav-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Planning",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Temps & pointages",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Absences",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 17,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Préparation de la paie",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Expéditions",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Réglages",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Planifier",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.02,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "À décider · 3",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 6.98,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.45,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Attendus",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "sur 7",
+          "el": "div.app-stat-strip__sub",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.45,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Présents",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.45,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "En retard",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.45,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Absence présumée",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.45,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Absents",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-stat-strip__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.45,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "Pointages à corriger",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "3",
+          "el": "div.app-stat-strip__value.app-stat-strip__value--primary",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 4.68,
+          "size": 28,
+          "pass": true
+        },
+        {
+          "text": "À décider",
+          "el": "span.app-stat-strip__text",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 4.64,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Ouvrir le planning",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "0 signature(s) en attente",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0 avenant(s) à signer",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "2 document(s) à examiner",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "0 bulletin(s) publié(s) ce moi",
+          "el": "div.v-list-item-title.text-body-2",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Tout voir",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Politiques d'absence à confirm",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.69,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Configurer vos absences : 6 ty",
+          "el": "div.v-list-item-subtitle",
+          "color": "rgba(47, 43, 61, 0.7)",
+          "ratio": 5.24,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Ouvrir",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Ouvrir",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 14,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "a.lz-nav-head__brand.app-logo",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.71,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "platform-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 1,
+      "12/600": 7,
+      "21/500": 1,
+      "21/400": 7,
+      "19/400": 1,
+      "14/400": 3,
+      "13/400": 17,
+      "14/500": 12,
+      "13/500": 5,
+      "32/600": 2,
+      "12/400": 3,
+      "13/700": 3,
+      "20/700": 1,
+      "36/600": 4,
+      "16/600": 1,
+      "32/700": 1,
+      "20/600": 4,
+      "11/400": 2,
+      "12/700": 1,
+      "15/700": 4
+    },
+    "distinctCouples": 22,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 82
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 23
+    },
+    "measured": 84,
+    "unknown": 0,
+    "onGradient": 11,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "2 Factures en retard de plus de 7 jours",
+          "over": 25
+        },
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "1 Paiements échoués (7 derniers jours)",
+          "over": 28
+        },
+        {
+          "kind": "truncated",
+          "el": "span.ch-cell__label.text-truncate",
+          "text": "Intelligence artificielle",
+          "over": 41
+        },
+        {
+          "kind": "truncated",
+          "el": "span.ch-cell__label.text-truncate",
+          "text": "Détection de présence",
+          "over": 46
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "main KPI",
+        "expected": "36/600",
+        "measured": {
+          "36/600": 4
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 8
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/400": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "P Plateforme Espace opérateur",
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 21,
+            "y": 243,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Messagerie",
+            "x": 21,
+            "y": 302,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 21,
+            "y": 361,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 21,
+            "y": 469,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Communications",
+            "x": 21,
+            "y": 528,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Facturation",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Catalogue",
+            "x": 21,
+            "y": 744,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Gestion des accès",
+            "x": 21,
+            "y": 852,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Opérations",
+            "x": 21,
+            "y": 911,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Paramètres",
+            "x": 21,
+            "y": 970,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Plateforme Tableau de bord",
+        "search": null,
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 1796,
+        "titleX": 346
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Tableau de bord",
+          "el": "span.nav-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Messagerie",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Live Cockpit",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Entreprises",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Communications",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Facturation",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Catalogue",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Gestion des accès",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Opérations",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Paramètres",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Vue d'ensemble",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.02,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Activité",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Parcours d'inscription",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Nouvelle société",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 6.98,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Facturation",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.02,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "2 Factures en retard de plus d",
+          "el": "div.text-body-2.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.5,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "2",
+          "el": "strong.",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.5,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1 Abonnements à valider",
+          "el": "div.text-body-2.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.5,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "strong.",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.5,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1 Paiements échoués (7 dernier",
+          "el": "div.text-body-2.font-weight-medium",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.5,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "1",
+          "el": "strong.",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.5,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Disposition recommandée",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.02,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Ajouter un widget",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.02,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Sociétés actives",
+          "el": "span.app-kpi__label.text-truncate",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.32,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "11",
+          "el": "div.app-kpi__value.lzr-kpi__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.11,
+          "size": 36,
+          "pass": true
+        },
+        {
+          "text": "+11 sur 30 jours · 0 suspendue",
+          "el": "span.app-kpi__muted.app-kpi__clamp",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.32,
+          "size": 13,
+          "pass": true
+        },
+        {
+          "text": "Inscriptions · 30 j",
+          "el": "span.app-kpi__label.text-truncate",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.32,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "0",
+          "el": "div.app-kpi__value.lzr-kpi__value",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 13.11,
+          "size": 36,
+          "pass": true
+        },
+        {
+          "text": "0 parcours commencés · convers",
+          "el": "span.app-kpi__muted.app-kpi__clamp",
+          "color": "rgb(105, 103, 114)",
+          "ratio": 5.32,
+          "size": 13,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "a.lz-nav-head__brand.app-logo",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.71,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "div.ps__thumb-y",
+          "indicator": "outline",
+          "ratio": 3.89,
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "platform-table-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 1,
+      "12/600": 7,
+      "21/400": 7,
+      "21/500": 1,
+      "19/400": 1,
+      "14/400": 13,
+      "13/400": 9,
+      "32/600": 1,
+      "14/500": 9,
+      "28/600": 5,
+      "13/500": 35,
+      "15/400": 1,
+      "15/500": 6
+    },
+    "distinctCouples": 15,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 98
+    },
+    "tabular": {
+      "yes": 29,
+      "no": 2
+    },
+    "measured": 104,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 5
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "P Plateforme Espace opérateur",
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 21,
+            "y": 243,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Messagerie",
+            "x": 21,
+            "y": 302,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 21,
+            "y": 361,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 21,
+            "y": 469,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          },
+          {
+            "text": "Communications",
+            "x": 21,
+            "y": 528,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Facturation",
+            "x": 21,
+            "y": 636,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Catalogue",
+            "x": 21,
+            "y": 744,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Gestion des accès",
+            "x": 21,
+            "y": 852,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Opérations",
+            "x": 21,
+            "y": 911,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Paramètres",
+            "x": 21,
+            "y": 970,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Plateforme Entreprises",
+        "search": null,
+        "buttons": 4,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 1069,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Tableau de bord",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Messagerie",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Live Cockpit",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Entreprises",
+          "el": "span.nav-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Communications",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Facturation",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Catalogue",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Gestion des accès",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Opérations",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Paramètres",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Nouvelle société",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 6.98,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Entreprises",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 5.59,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Extractions",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 9.88,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Sec Recette",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Beta Services",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "Transports Fictifs 59",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 15,
+          "pass": true
+        },
+        {
+          "text": "[RECETTE] Overdue Provisional",
+          "el": "a.font-weight-medium.text-link",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.2,
+          "size": 15,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "a.lz-nav-head__brand.app-logo",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.68,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "div.ps__thumb-y",
+          "indicator": "outline",
+          "ratio": 3.89,
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "employee-1440": {
+    "couples": {
+      "53/700": 2,
+      "19/600": 2,
+      "16/400": 1,
+      "21/400": 2,
+      "21/500": 1,
+      "19/400": 1,
+      "14/400": 2,
+      "13/400": 5,
+      "12/600": 1,
+      "32/600": 1,
+      "14/500": 7,
+      "12/500": 1,
+      "16/600": 1,
+      "12/400": 5,
+      "28/600": 8,
+      "13/500": 8,
+      "15/600": 2
+    },
+    "distinctCouples": 17,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 48
+    },
+    "tabular": {
+      "yes": 6,
+      "no": 2
+    },
+    "measured": 50,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "14px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "34/700",
+        "measured": {
+          "53/700": 2
+        },
+        "match": false
+      },
+      {
+        "role": "page title",
+        "expected": "32/600",
+        "measured": {
+          "32/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "28/600",
+        "measured": {
+          "28/600": 8
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "14/400",
+        "measured": {
+          "14/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 7
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": {
+        "x": 0,
+        "y": 0,
+        "w": 302,
+        "h": 900,
+        "background": "rgb(255, 255, 255)",
+        "header": "leezr .",
+        "context": "LL Leezr Logistics Salarie",
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 21,
+            "y": 214,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 21,
+            "y": 273,
+            "w": 259,
+            "h": 53,
+            "font": "21/400",
+            "active": false
+          },
+          {
+            "text": "Mon espace",
+            "x": 21,
+            "y": 332,
+            "w": 259,
+            "h": 53,
+            "font": "21/500",
+            "active": true
+          }
+        ]
+      },
+      "horizontal": null,
+      "topbar": {
+        "x": 302,
+        "y": 0,
+        "w": 1138,
+        "h": 84,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics Mon espace",
+        "search": {
+          "x": 847,
+          "y": 23,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": false,
+      "page": {
+        "x": 342,
+        "y": 116,
+        "w": 1058,
+        "h": 1021,
+        "titleX": 342
+      },
+      "scrollX": 0
+    },
+    "states": {
+      "hover": [
+        {
+          "text": "Accueil",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Temps & pointages",
+          "el": "span.nav-item-title",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 11.34,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Mon espace",
+          "el": "span.nav-item-title",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.08,
+          "size": 21,
+          "pass": true
+        },
+        {
+          "text": "Aujourd'hui",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.02,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Mes heures",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Mes absences",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Mes documents",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Mon profil",
+          "el": "span.v-btn__content",
+          "color": "rgb(47, 43, 61)",
+          "ratio": 12.29,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Commencer la journée",
+          "el": "span.v-btn__content",
+          "color": "rgb(255, 255, 255)",
+          "ratio": 7.32,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Ma journée",
+          "el": "span.v-btn__content",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 14,
+          "pass": true
+        },
+        {
+          "text": "Planning",
+          "el": "span.",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Congés",
+          "el": "span.",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Frais",
+          "el": "span.",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Documents",
+          "el": "span.",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 12,
+          "pass": true
+        },
+        {
+          "text": "Contrat",
+          "el": "span.",
+          "color": "rgb(93, 80, 230)",
+          "ratio": 5.59,
+          "size": 12,
+          "pass": true
+        }
+      ],
+      "hoverFails": [],
+      "focus": [
+        {
+          "el": "a.app-skip-link",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "a.lz-nav-head__brand.app-logo",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.71,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "a.router-link-active.router-link-exact-active",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.77,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 6.16,
+          "pass": true
+        },
+        {
+          "el": "button.lz-account",
+          "indicator": "outline",
+          "ratio": 5.59,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-tab-item--selected",
+          "indicator": "outline",
+          "ratio": 5.02,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--elevated",
+          "indicator": "outline",
+          "ratio": 4.11,
+          "pass": true
+        },
+        {
+          "el": "button.v-btn.v-btn--icon",
+          "indicator": "outline",
+          "ratio": 5.13,
+          "pass": true
+        }
+      ],
+      "focusFails": []
+    }
+  },
+  "home-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Accueil",
+        "search": {
+          "x": 443,
+          "y": 17,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 93,
+        "w": 968,
+        "h": 2485,
+        "titleX": 60
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "modules-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics",
+        "search": {
+          "x": 443,
+          "y": 17,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 105,
+        "w": 968,
+        "h": 1746,
+        "titleX": 28
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "table-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Personnes",
+        "search": {
+          "x": 443,
+          "y": 17,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 105,
+        "w": 968,
+        "h": 1135,
+        "titleX": null
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "form-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Réglages",
+        "search": {
+          "x": 443,
+          "y": 17,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 105,
+        "w": 968,
+        "h": 1823,
+        "titleX": 28
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "planning-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Planning",
+        "search": {
+          "x": 443,
+          "y": 17,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 105,
+        "w": 968,
+        "h": 948,
+        "titleX": 28
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "cockpit-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Aujourd'hui",
+        "search": {
+          "x": 443,
+          "y": 17,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 105,
+        "w": 968,
+        "h": 1199,
+        "titleX": 28
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "platform-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Tableau de bord",
+        "search": null,
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 105,
+        "w": 968,
+        "h": 3494,
+        "titleX": 32
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "platform-table-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Entreprises",
+        "search": null,
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 105,
+        "w": 968,
+        "h": 1069,
+        "titleX": 28
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "employee-1024": {
+    "shell": {
+      "viewport": {
+        "w": 1024,
+        "h": 768
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 1024,
+        "h": 73,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Mon espace",
+        "search": {
+          "x": 443,
+          "y": 17,
+          "w": 359,
+          "h": 38
+        },
+        "buttons": 7,
+        "account": true
+      },
+      "tabbar": null,
+      "hamburger": true,
+      "page": {
+        "x": 28,
+        "y": 105,
+        "w": 968,
+        "h": 1021,
+        "titleX": 28
+      },
+      "scrollX": 0
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    }
+  },
+  "home-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 2,
+      "13/500": 3,
+      "26/600": 2,
+      "15/400": 6,
+      "14/500": 2,
+      "16/600": 1,
+      "13/400": 2,
+      "16/500": 5,
+      "20/600": 1,
+      "12/500": 4
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 28
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 5
+    },
+    "measured": 30,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 2
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsAccueil",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Équipe",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Documents",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 69,
+        "w": 358,
+        "h": 3168,
+        "titleX": 36
+      },
+      "scrollX": 0
+    }
+  },
+  "modules-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 1,
+      "13/500": 4,
+      "26/600": 3,
+      "15/400": 1,
+      "13/400": 2,
+      "16/600": 1,
+      "14/500": 1,
+      "16/400": 2,
+      "20/600": 1,
+      "14/400": 2,
+      "15/500": 1,
+      "12/400": 1,
+      "12/500": 6
+    },
+    "distinctCouples": 14,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 26
+    },
+    "tabular": {
+      "yes": 3,
+      "no": 1
+    },
+    "measured": 28,
+    "unknown": 0,
+    "onGradient": 6,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "section title",
+        "expected": "20/600",
+        "measured": {
+          "20/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr Logistics",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Équipe",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Documents",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 3077,
+        "titleX": 16
+      },
+      "scrollX": 0
+    }
+  },
+  "table-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 2,
+      "26/600": 1,
+      "16/400": 1,
+      "14/500": 3,
+      "24/600": 3,
+      "13/500": 8,
+      "12/400": 3,
+      "12/700": 1,
+      "15/600": 1,
+      "13/400": 1,
+      "12/500": 4
+    },
+    "distinctCouples": 12,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 28
+    },
+    "tabular": {
+      "yes": 4,
+      "no": 5
+    },
+    "measured": 34,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 3
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/700": 1
+        },
+        "match": false
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsÉquipePersonnes",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Équipe",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Planning & temps",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Documents",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 1578,
+        "titleX": null
+      },
+      "scrollX": 0
+    }
+  },
+  "form-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 3,
+      "26/600": 1,
+      "15/400": 1,
+      "14/500": 6,
+      "16/600": 2,
+      "13/400": 5,
+      "13/500": 3,
+      "12/500": 4
+    },
+    "distinctCouples": 9,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 25
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 1
+    },
+    "measured": 28,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-list-item-title.font-weight-medium",
+          "text": "Profil de l'entreprise Essentiel",
+          "over": 41
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 2
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsRéglages",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Équipe",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Documents",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 2303,
+        "titleX": 16
+      },
+      "scrollX": 0
+    }
+  },
+  "planning-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 3,
+      "26/600": 1,
+      "14/500": 6,
+      "13/500": 1,
+      "15/500": 1,
+      "12/400": 8,
+      "16/600": 7,
+      "15/400": 3,
+      "12/500": 4
+    },
+    "distinctCouples": 10,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 34
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 12
+    },
+    "measured": 36,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 6
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/400": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsPlanning & tempsPlanning",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Équipe",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Documents",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 524,
+        "titleX": 16
+      },
+      "scrollX": 0
+    }
+  },
+  "cockpit-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 3,
+      "26/600": 1,
+      "15/400": 2,
+      "13/500": 8,
+      "14/500": 3,
+      "24/600": 7,
+      "12/400": 1,
+      "16/600": 1,
+      "13/400": 2,
+      "12/500": 4
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 32
+    },
+    "tabular": {
+      "yes": 8,
+      "no": 4
+    },
+    "measured": 34,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.v-card-subtitle",
+          "text": "0 personne(s) · heures du lieu de travail (Paris)",
+          "over": 143
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 7
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsPlanning & tempsAujourd'hui",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Équipe",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Planning & temps",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Documents",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 1744,
+        "titleX": 16
+      },
+      "scrollX": 0
+    }
+  },
+  "platform-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 2,
+      "12/500": 4,
+      "14/500": 7,
+      "13/500": 4,
+      "26/600": 2,
+      "15/400": 2,
+      "12/400": 1,
+      "13/700": 3,
+      "20/700": 1,
+      "13/400": 1
+    },
+    "distinctCouples": 11,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 27
+    },
+    "tabular": {
+      "yes": 0,
+      "no": 8
+    },
+    "measured": 29,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "2 Factures en retard de plus de 7 jours",
+          "over": 4
+        },
+        {
+          "kind": "truncated",
+          "el": "div.text-body-2.font-weight-medium",
+          "text": "1 Paiements échoués (7 derniers jours)",
+          "over": 7
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 7
+        },
+        "match": true
+      },
+      {
+        "role": "captions",
+        "expected": "12/400",
+        "measured": {
+          "12/400": 1
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "PlateformeTableau de bord",
+        "search": null,
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Messagerie",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 3982,
+        "titleX": 36
+      },
+      "scrollX": 0
+    }
+  },
+  "platform-table-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 3,
+      "12/500": 4,
+      "26/600": 1,
+      "15/400": 3,
+      "14/500": 3,
+      "24/600": 5,
+      "13/500": 10
+    },
+    "distinctCouples": 8,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 29
+    },
+    "tabular": {
+      "yes": 5,
+      "no": 2
+    },
+    "measured": 32,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": []
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 5
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 3
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "PlateformeEntreprises",
+        "search": null,
+        "buttons": 5,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 772,
+        "w": 390,
+        "h": 72,
+        "entries": [
+          {
+            "text": "Tableau de bord",
+            "x": 6,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Messagerie",
+            "x": 82,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Live Cockpit",
+            "x": 158,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          },
+          {
+            "text": "Entreprises",
+            "x": 234,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": true
+          },
+          {
+            "text": "Plus",
+            "x": 310,
+            "y": 778,
+            "w": 74,
+            "h": 60,
+            "current": false
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 1583,
+        "titleX": 16
+      },
+      "scrollX": 0
+    }
+  },
+  "employee-390": {
+    "couples": {
+      "26/700": 2,
+      "12/600": 2,
+      "26/600": 1,
+      "15/400": 1,
+      "11/500": 5,
+      "14/500": 2,
+      "12/500": 3,
+      "16/600": 1,
+      "13/400": 2,
+      "12/400": 5,
+      "24/600": 4,
+      "13/500": 4
+    },
+    "distinctCouples": 12,
+    "families": {
+      "Leezr Wordmark": 2,
+      "Inter": 30
+    },
+    "tabular": {
+      "yes": 2,
+      "no": 1
+    },
+    "measured": 32,
+    "unknown": 0,
+    "onGradient": 0,
+    "fails": [],
+    "body": {
+      "color": "rgb(47, 43, 61)",
+      "size": "15px",
+      "family": "Inter, sans-serif, -apple-system, blinkmacsystemfont, \"Segoe UI\", roboto, \"Helve",
+      "background": "rgb(243, 242, 247)"
+    },
+    "overflow": {
+      "pageScrollX": 0,
+      "items": [
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Aujourd'hui",
+          "over": 10
+        },
+        {
+          "kind": "truncated",
+          "el": "span.asn-mtab__label",
+          "text": "Documents",
+          "over": 9
+        }
+      ]
+    },
+    "scale": [
+      {
+        "role": "logo",
+        "expected": "26/700",
+        "measured": {
+          "26/700": 2
+        },
+        "match": true
+      },
+      {
+        "role": "page title",
+        "expected": "26/600",
+        "measured": {
+          "26/600": 1
+        },
+        "match": true
+      },
+      {
+        "role": "banner title",
+        "expected": "24/600",
+        "measured": {
+          "24/600": 4
+        },
+        "match": true
+      },
+      {
+        "role": "body",
+        "expected": "15/400",
+        "measured": {
+          "15/400": 1
+        },
+        "match": true
+      },
+      {
+        "role": "buttons",
+        "expected": "14/500",
+        "measured": {
+          "14/500": 7
+        },
+        "match": true
+      }
+    ],
+    "rawKeys": [],
+    "shell": {
+      "viewport": {
+        "w": 390,
+        "h": 844
+      },
+      "dir": "ltr",
+      "layout": [
+        "layout-nav-type-vertical",
+        "layout-content-width-fluid"
+      ],
+      "skin": [
+        "skin--default"
+      ],
+      "rail": null,
+      "horizontal": null,
+      "topbar": {
+        "x": 0,
+        "y": 0,
+        "w": 390,
+        "h": 61,
+        "background": "rgb(255, 255, 255)",
+        "trail": "Leezr LogisticsMon espace",
+        "search": {
+          "x": 162,
+          "y": 11,
+          "w": 38,
+          "h": 38
+        },
+        "buttons": 6,
+        "account": true
+      },
+      "tabbar": {
+        "x": 0,
+        "y": 776,
+        "w": 390,
+        "h": 68,
+        "entries": [
+          {
+            "text": "Accueil",
+            "x": 6,
+            "y": 782,
+            "w": 125,
+            "h": 56,
+            "current": false
+          },
+          {
+            "text": "Temps & pointages",
+            "x": 133,
+            "y": 782,
+            "w": 125,
+            "h": 56,
+            "current": false
+          },
+          {
+            "text": "Mon espace",
+            "x": 259,
+            "y": 782,
+            "w": 125,
+            "h": 56,
+            "current": true
+          }
+        ]
+      },
+      "hamburger": false,
+      "page": {
+        "x": 16,
+        "y": 81,
+        "w": 358,
+        "h": 1447,
+        "titleX": 16
+      },
+      "scrollX": 0
+    }
+  }
+}
