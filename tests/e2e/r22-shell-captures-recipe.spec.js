@@ -356,6 +356,43 @@ if (SET === 'roles') {
   })
 }
 
+// the shell's open states, one full-resolution (deviceScaleFactor 2) PNG each
+if (SET === 'states') {
+  test(`R2.2 open states ${TAG}`, async ({ browser }) => {
+    const open = async (page, locator, file) => {
+      await locator.first().click({ timeout: 8000 })
+      await page.waitForTimeout(700)
+      await shoot(page, file)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(500)
+    }
+
+    const spaces = [['owner@leezr.test', '/home', 'company'], ['salarie@leezr.test', '/company/my-space/today', 'employee'], ['platform', '/platform/dashboard/overview', 'platform']]
+    for (const [who, home, name] of spaces) {
+      for (const scheme of ['light', 'dark']) {
+        const desk = await signedIn(browser, who, { scheme, dpr: 2, width: 1440 })
+
+        await settle(desk, home)
+        await open(desk, desk.locator('[data-test="navbar-more"]'), `${TAG}-state-${name}-tools-1440-${scheme}@2x`)
+        await open(desk, desk.locator('#notification-btn'), `${TAG}-state-${name}-notifications-1440-${scheme}@2x`)
+        await open(desk, desk.locator('.layout-navbar [aria-label="Menu du compte"]'), `${TAG}-state-${name}-account-1440-${scheme}@2x`)
+        await desk.setViewportSize({ width: 1024, height: 768 })
+        await settle(desk, home)
+        await open(desk, desk.locator('#vertical-nav-toggle-btn'), `${TAG}-state-${name}-drawer-1024-${scheme}@2x`)
+        await desk.context().close()
+
+        const phone = await signedIn(browser, who, { scheme, dpr: 2, width: 390 })
+
+        await settle(phone, home)
+        if (await phone.locator('[data-test="shell-bottom-more"]').count())
+          await open(phone, phone.locator('[data-test="shell-bottom-more"]'), `${TAG}-state-${name}-sheet-390-${scheme}@2x`)
+        await phone.context().close()
+      }
+    }
+    expect(errors).toEqual([])
+  })
+}
+
 // quick look while iterating : a few screens, light, 1440 + 1024 + 390
 if (SET === 'probe') {
   test(`R2.2 probe ${TAG}`, async ({ browser }) => {
