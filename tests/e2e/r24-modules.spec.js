@@ -131,6 +131,9 @@ test('recommendation (Q5) : the banner names a real candidate — and is absent 
     expect(m.purchasable || m.is_included || m.display_state === 'included').toBe(true)
     await expect(page.locator('[data-test="r24-catalogue-banner-cta"]')).toBeEnabled()
     await expect(banner).not.toContainText(/\d+\s*(conducteurs|drivers|collaborateurs)/i)
+    // readable on the contrasted surface : the title takes the banner's own text colour (never a light-surface heading colour)
+    const [titleColor, bannerColor] = await banner.evaluate(b => [getComputedStyle(b.querySelector('h2')).color, getComputedStyle(b).color])
+    expect(titleColor).toBe(bannerColor)
     if (shots) await page.screenshot({ path: `${shots}/banner-present-${width}.png`, fullPage: true })
     await context.close()
   }

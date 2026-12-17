@@ -470,7 +470,7 @@ const onRow = m => emit('details', m)
 }
 .lz-cat__banner-text { min-inline-size: 0; }
 .lz-cat__eyebrow { margin: 0 0 .5rem; font-size: var(--lz-type-secondary-size); line-height: var(--lz-type-secondary-line); font-weight: 500; color: rgba(var(--v-theme-on-contrast), .72); color: color-mix(in srgb, rgb(var(--v-theme-primary)) 45%, rgb(var(--v-theme-on-contrast))); }
-.lz-cat__banner-title { margin: 0; font-size: var(--lz-type-banner-size); line-height: var(--lz-type-banner-line); font-weight: 600; letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
+.lz-cat__banner-title { margin: 0; font-size: var(--lz-type-banner-size); line-height: var(--lz-type-banner-line); font-weight: 600; color: inherit; /* the theme colours headings for a light surface ; this one sits on the contrasted banner */ letter-spacing: -.02em; text-wrap: balance; overflow-wrap: anywhere; }
 .lz-cat__banner-body { margin: .875rem 0 1.5rem; max-inline-size: 34rem; font-size: var(--lz-type-body-size); line-height: var(--lz-type-body-line); color: rgba(var(--v-theme-on-contrast), .78); overflow-wrap: anywhere; }
 .lz-cat__banner-cta { max-inline-size: 100%; background: rgb(var(--v-theme-surface)) !important; color: rgb(var(--v-theme-on-surface)) !important; }
 .lz-cat__hub { position: relative; block-size: 17rem; min-inline-size: 0; }
