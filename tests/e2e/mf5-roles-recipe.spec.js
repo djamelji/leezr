@@ -26,8 +26,13 @@ async function openRoles(page, id) {
 }
 
 async function theme(page, name) {
+  // R2.2 : the theme switcher sits in the top bar's tools menu (« Plus d'outils ») at every width
+  if (!(await page.getByRole('button', { name: 'Thème d\'affichage' }).first().isVisible()))
+    await page.locator('[data-test="navbar-more"]').first().click()
   await page.getByRole('button', { name: 'Thème d\'affichage' }).first().click()
   await page.getByRole('option', { name }).or(page.getByRole('listitem').filter({ hasText: new RegExp(`^${name}$`, 'i') })).first().click()
+  if (await page.locator('[data-test="navbar-more"][aria-expanded="true"]').count())
+    await page.keyboard.press('Escape')
   await page.waitForTimeout(700)
 }
 

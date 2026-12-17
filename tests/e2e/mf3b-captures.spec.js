@@ -87,8 +87,12 @@ test('platform dark', async ({ page }) => {
   await loginPlatform(page)
   await page.setViewportSize({ width: 1440, height: 900 })
   const setTheme = async name => {
+    if (!(await page.getByRole('button', { name: 'Thème d\'affichage' }).first().isVisible())) // R2.2 : tools menu
+      await page.locator('[data-test="navbar-more"]').first().click()
     await page.getByRole('button', { name: 'Thème d\'affichage' }).first().click()
     await page.getByRole('option', { name }).or(page.getByRole('listitem').filter({ hasText: new RegExp(`^${name}$`, 'i') })).first().click()
+    if (await page.locator('[data-test="navbar-more"][aria-expanded="true"]').count())
+      await page.keyboard.press('Escape')
     await page.waitForTimeout(700)
   }
   for (const [n, p] of [['dk-billing-dunning', '/platform/billing/dunning'], ['dk-billing-scheduled', '/platform/billing/scheduled-debits'], ['dk-invoice-detail', '/platform/billing/invoices/120'], ['dk-billing-recovery', '/platform/billing/recovery'], ['dk-billing-overview', '/platform/billing/overview']]) {
