@@ -41,6 +41,13 @@ class UpdateModuleConfigUseCase
             ]);
         }
 
+        // BILL-SEAT-01 (P12) — a module with ACTIVE add-on subscriptions cannot be moved to a pricing whose price cannot be
+        // determined (usage, tiered, a per-seat metric nobody counts) : its contracts would no longer be priceable
+        if (! empty($validated['addon_pricing']) && static::undeterminedModel($validated['addon_pricing'])
+            && \App\Core\Billing\CompanyAddonSubscription::withoutGlobalScopes()->where('module_key', $key)->active()->exists()) {
+            throw ValidationException::withMessages(['addon_pricing' => [__('modules.pricing_undetermined_with_subscriptions')]]);
+        }
+
         // ADR-821 — cohérence commerciale des dépendances : un module inclus dans une offre exige que ses
         // dépendances le soient aussi ; une dépendance premium ne devient jamais gratuite par accident. Seuls les
         // NOUVEAUX écarts créés par cette modification sont refusés (l'existant reste signalé, non bloquant).
@@ -61,6 +68,15 @@ class UpdateModuleConfigUseCase
         $module->update($validated);
 
         return $module;
+    }
+
+    /** BILL-SEAT-01 — a model the billing engine cannot price (never read as 0) */
+    private static function undeterminedModel(array $addonPricing): bool
+    {
+        $model = $addonPricing['pricing_model'] ?? 'flat';
+
+        return ! in_array($model, ['flat', 'plan_flat', 'per_seat'], true)
+            || ($model === 'per_seat' && \App\Core\Billing\Metrics\BusinessMetricRegistry::for($addonPricing['pricing_metric'] ?? null) === null);
     }
 
     /**

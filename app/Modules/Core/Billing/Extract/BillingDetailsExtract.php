@@ -28,7 +28,9 @@ final class BillingDetailsExtract
         'payments' => ['invoice_number', 'amount', 'currency', 'status', 'provider', 'created_at', 'updated_at'],
         'refunds' => ['invoice_number', 'credit_note_number', 'amount', 'currency', 'destination', 'origin', 'status', 'reason', 'processed_at', 'created_at'],
         'wallet' => ['currency', 'type', 'amount', 'balance_after', 'source_type', 'description', 'created_at'],
-        'addons' => ['module_key', 'interval', 'amount', 'currency', 'activated_at', 'deactivated_at', 'deactivation_reason', 'created_at'],
+        'addons' => ['module_key', 'interval', 'amount', 'currency', 'activated_at', 'deactivated_at', 'deactivation_reason', 'created_at',
+            // BILL-SEAT-01 — the per-seat contract terms (empty for a flat add-on or a historical row)
+            'pricing_model', 'pricing_metric', 'included_quantity', 'seat_unit_amount', 'billed_quantity', 'billed_period_start'],
         'payment_methods' => ['provider', 'method', 'label', 'brand', 'last4', 'expires', 'is_default', 'preferred_debit_day', 'created_at'],
         // P1c-4 (ADR-966.30) — what the historical invoices.csv / subscriptions.csv (format kept) do not carry, joined by their id
         'invoice_details' => ['invoice_id', 'number', 'annexe_suffix', 'parent_invoice_number', 'subscription_id', 'tax_rate', 'tax_exemption_reason', 'coupon', 'wallet_credit_applied',
@@ -55,7 +57,8 @@ final class BillingDetailsExtract
                 'currency' => 'currency', 'period_start,period_end' => 'date?', 'created_at' => 'datetime_utc?',
                 'updated_at,issued_at,activated_at' => 'datetime_utc', 'applied_at,processed_at,deactivated_at' => 'datetime_utc?',
                 'billing_snapshot' => 'json?', 'last4' => 'identifier?', 'expires' => 'month_year?', 'is_default' => 'boolean', 'preferred_debit_day' => 'integer?',
-                'invoice_id,subscription_id' => 'integer', 'invoice_details.csv#subscription_id' => 'integer?', 'invoice_details.csv#number' => 'identifier?', 'annexe_suffix,parent_invoice_number,coupon' => 'identifier?',
+                'invoice_id,subscription_id' => 'integer', 'pricing_model,pricing_metric' => 'code?', 'included_quantity,billed_quantity' => 'integer?',
+                'seat_unit_amount' => 'decimal_comma?', 'billed_period_start' => 'date?', 'invoice_details.csv#subscription_id' => 'integer?', 'invoice_details.csv#number' => 'identifier?', 'annexe_suffix,parent_invoice_number,coupon' => 'identifier?',
                 'tax_rate' => 'decimal?', 'tax_exemption_reason,notes' => 'text?', 'wallet_credit_applied' => 'decimal_comma', 'finalized_at,voided_at,trial_ends_at' => 'datetime_utc?',
                 'metadata' => 'json?', 'plan' => 'code', 'billing_anchor_day,coupon_months_remaining' => 'integer?', 'is_current' => 'boolean'],
             references: ['invoice_number' => 'billing/invoices.csv#number', 'credit_note_number' => 'billing/credit_notes.csv#number',
@@ -69,7 +72,8 @@ final class BillingDetailsExtract
                 'payment_refunds' => ['invoice_id', 'credit_note_id', 'amount', 'currency', 'destination', 'origin', 'status', 'reason_public', 'processed_at', 'created_at'],
                 'company_wallets' => ['currency'],
                 'company_wallet_transactions' => ['wallet_id', 'type', 'amount', 'balance_after', 'source_type', 'description', 'created_at'],
-                'company_addon_subscriptions' => ['module_key', 'interval', 'amount_cents', 'currency', 'activated_at', 'deactivated_at', 'deactivation_reason', 'created_at'],
+                'company_addon_subscriptions' => ['module_key', 'interval', 'amount_cents', 'currency', 'activated_at', 'deactivated_at', 'deactivation_reason', 'created_at',
+                    'pricing_model', 'pricing_metric', 'included_quantity', 'unit_amount_cents', 'billed_quantity', 'billed_period_start'],
                 'company_payment_profiles' => ['provider_key', 'method_key', 'label', 'metadata', 'is_default', 'preferred_debit_day', 'created_at'],
                 'invoices' => ['id', 'number', 'annexe_suffix', 'parent_invoice_id', 'subscription_id', 'tax_rate_bps', 'tax_exemption_reason', 'coupon_id', 'wallet_credit_applied',
                     'finalized_at', 'voided_at', 'notes', 'billing_snapshot', 'metadata', 'created_at', 'updated_at'],
@@ -152,7 +156,10 @@ final class BillingDetailsExtract
             'addons' => function () use ($id) {
                 foreach (DB::table('company_addon_subscriptions')->where('company_id', $id)->orderBy('activated_at')->orderBy('id')->cursor() as $a) {
                     yield ['module_key' => $a->module_key, 'interval' => $a->interval, 'amount' => self::money($a->amount_cents), 'currency' => $a->currency, 'activated_at' => $a->activated_at,
-                        'deactivated_at' => $a->deactivated_at, 'deactivation_reason' => $a->deactivation_reason, 'created_at' => $a->created_at];
+                        'deactivated_at' => $a->deactivated_at, 'deactivation_reason' => $a->deactivation_reason, 'created_at' => $a->created_at,
+                        'pricing_model' => $a->pricing_model, 'pricing_metric' => $a->pricing_metric, 'included_quantity' => $a->included_quantity,
+                        'seat_unit_amount' => $a->unit_amount_cents === null ? null : self::money($a->unit_amount_cents), 'billed_quantity' => $a->billed_quantity,
+                        'billed_period_start' => $a->billed_period_start];
                 }
             },
             'payment_methods' => function () use ($id) {

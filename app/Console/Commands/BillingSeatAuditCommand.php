@@ -18,8 +18,9 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * BILL-SEAT-01 (framing, phase 3) — READ-ONLY audit of paid modules, focused on `per_seat` pricing, which the Billing
- * engine computes as 0 today (ModuleQuoteCalculator::computeAmount `default => 0`).
+ * BILL-SEAT-01 — READ-ONLY audit of paid modules, focused on `per_seat` pricing (framing : it was computed as 0 ; since
+ * the implementation, ModuleQuoteCalculator::price is tri-state and a per-seat activation records a contract snapshot).
+ * Historical companies using a per-seat module without any add-on row are REPORTED only (Q12 : owner decision pending).
  *
  * N'ÉCRIT RIEN : no option to apply anything, no regularisation, no deactivation, no invoice (owner decisions).
  * Defence in depth : the whole run happens inside a transaction that is ALWAYS rolled back (as BillingRun::simulate), so
@@ -122,7 +123,9 @@ class BillingSeatAuditCommand extends Command
                     continue;
                 }
                 $model = $pm->addon_pricing['pricing_model'] ?? 'flat';
-                $computed = ModuleQuoteCalculator::computeAmount($pm, $plan);
+                // BILL-SEAT-01 — the price Billing now computes for this company (tri-state) : null = undetermined
+                $computedPrice = ModuleQuoteCalculator::price($pm, $plan, $company);
+                $computed = $computedPrice->monthlyCents;
                 $findings = [];
 
                 $seat = null;
@@ -136,7 +139,10 @@ class BillingSeatAuditCommand extends Command
                     $seat = ['metric' => $pm->addon_pricing['pricing_metric'] ?? null, 'workforce' => $population['workforce'],
                         'by_situation' => array_diff_key($population, ['workforce' => 1]), 'member_quota_used' => MemberQuota::used($company),
                         'included' => $included, 'unit_price' => $unit, 'theoretical_monthly_cents' => $theoretical];
-                    $findings[] = 'per_seat_computed_as_zero';
+                    $findings[] = 'per_seat_price_'.$computedPrice->status; // priced | zero | undetermined (BILL-SEAT-01)
+                    if (! $addon) {
+                        $findings[] = 'historical_per_seat_without_contract'; // Q12 : audit only, owner decision pending
+                    }
                     if ($included === null || $unit === null) {
                         $findings[] = 'per_seat_params_missing_for_plan';
                     } elseif ($theoretical > 0) {
@@ -146,7 +152,7 @@ class BillingSeatAuditCommand extends Command
                         $findings[] = 'metric_not_employees:'.($seat['metric'] ?? 'null');
                     }
                 } elseif (! in_array($model, ['flat', 'plan_flat'], true)) {
-                    $findings[] = 'unsupported_model_computed_as_zero';
+                    $findings[] = 'price_undetermined';
                 }
 
                 if (! $addon) {
@@ -155,7 +161,7 @@ class BillingSeatAuditCommand extends Command
                     $findings[] = 'addon_subscription_inactive_but_module_active';
                 } elseif ((int) $addon->amount_cents <= 0) {
                     $findings[] = 'addon_subscription_amount_zero';
-                } elseif ($computed > 0 && (int) $addon->amount_cents !== $computed) {
+                } elseif ($model !== 'per_seat' && $computed > 0 && (int) $addon->amount_cents !== $computed) {
                     $findings[] = 'contracted_amount_differs_from_catalogue'; // may be legitimate (acquired price) : to review, never to "fix"
                 }
                 if (! $sub) {

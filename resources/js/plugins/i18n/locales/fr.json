@@ -9678,6 +9678,7 @@
     "tasks": {
       "expireTrials": "Expiration automatique des essais gratuits",
       "renew": "Renouvellement automatique des abonnements",
+      "seatRecount": "Recomptage quotidien des salariés facturés par collaborateur",
       "processDunning": "Relance automatique des paiements échoués",
       "reconcile": "Réconciliation hebdomadaire des paiements",
       "recoverWebhooks": "Récupération des webhooks manqués",

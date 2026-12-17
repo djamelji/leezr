@@ -34,16 +34,32 @@ class SignupOffer
         if ($manifest->minPlan !== null && ! PlanRegistry::meetsRequirement($planKey, $manifest->minPlan)) {
             return 'plan_required';
         }
+        // BILL-SEAT-01 (P7) — a module whose activation would bring a price that cannot be determined (a metric nobody
+        // counts, parameters missing for the plan) is not offered at signup : never started free, never shown as 0 €
+        foreach (ModuleDependencyResolver::resolve([$key])['all'] as $k) {
+            if (self::monthlyAmount($planKey, $k) === null) {
+                return 'pricing_undetermined';
+            }
+        }
 
         return ModuleGate::isEnabledGlobally($key) ? null : 'not_available_globally';
     }
 
-    /** Monthly amount the activation of this module bills (cents) — AddonBillingListener's own computation. */
-    public static function monthlyAmount(string $planKey, string $key): int
+    /**
+     * Monthly amount the activation of this module bills (cents) — AddonBillingListener's own computation. BILL-SEAT-01 :
+     * null when it cannot be determined before the company exists (never read as 0).
+     */
+    public static function monthlyAmount(string $planKey, string $key): ?int
     {
         $pm = PlatformModule::where('key', $key)->first();
 
-        return $pm && $pm->addon_pricing !== null ? ModuleQuoteCalculator::computeAmount($pm, $planKey) : 0;
+        return $pm && $pm->addon_pricing !== null ? ModuleQuoteCalculator::priceForNewCompany($pm, $planKey)->monthlyCents : 0;
+    }
+
+    /** BILL-SEAT-01 — a per-seat module is a contract even at 0 € today : never « started free » with the company */
+    private static function perSeat(string $key): bool
+    {
+        return (PlatformModule::where('key', $key)->first()?->addon_pricing['pricing_model'] ?? null) === 'per_seat';
     }
 
     /**
@@ -59,8 +75,11 @@ class SignupOffer
         foreach (ModuleRegistry::forScope('company') as $key => $manifest) {
             // a module of the JobDomain is started with the company only when it costs nothing (ADR-821 : a PAID option
             // the trade recommends is not granted free — it stays an option, offered and consented like any other)
-            $amount = self::monthlyAmount($planKey, $key);
-            if ((in_array($key, $own, true) && $amount === 0) || self::blockReason($jobdomain->key, $planKey, $key) !== null) {
+            if (self::blockReason($jobdomain->key, $planKey, $key) !== null) {
+                continue;
+            }
+            $amount = (int) self::monthlyAmount($planKey, $key);
+            if (in_array($key, $own, true) && $amount === 0 && ! self::perSeat($key)) {
                 continue;
             }
             $offered[] = ['key' => $key, 'amount' => $amount, 'paid_requires' => self::paidRequires($planKey, $key)];
@@ -79,7 +98,7 @@ class SignupOffer
     {
         $added = array_keys(ModuleDependencyResolver::resolve([$key])['added']);
 
-        return array_values(array_filter($added, fn ($k) => self::monthlyAmount($planKey, $k) > 0));
+        return array_values(array_filter($added, fn ($k) => (self::monthlyAmount($planKey, $k) ?? 1) > 0)); // undetermined : never « included »
     }
 
     /**
@@ -125,7 +144,11 @@ class SignupOffer
     {
         $billed = [];
         foreach (ModuleDependencyResolver::resolve($keys)['all'] as $key) {
-            if (($amount = self::monthlyAmount($planKey, $key)) > 0) {
+            $amount = self::monthlyAmount($planKey, $key);
+            if ($amount === null) {
+                throw new \App\Core\Modules\Pricing\UndeterminedPriceException($key, 'signup'); // BILL-SEAT-01 : never quoted as 0
+            }
+            if ($amount > 0) {
                 $billed[$key] = $amount;
             }
         }

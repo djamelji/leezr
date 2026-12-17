@@ -9678,6 +9678,7 @@
     "tasks": {
       "expireTrials": "Auto-expire free trial subscriptions",
       "renew": "Auto-renew subscriptions",
+      "seatRecount": "Daily recount of per-employee billed seats",
       "processDunning": "Retry failed payments (dunning)",
       "reconcile": "Weekly payment reconciliation",
       "recoverWebhooks": "Recover missed webhooks",

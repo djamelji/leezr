@@ -65,9 +65,18 @@ class AddonBillingListener
         }
 
         $companyPlanKey = CompanyEntitlements::planKey($company);
-        $amount = ModuleQuoteCalculator::computeAmount($pm, $companyPlanKey);
+        // BILL-SEAT-01 — tri-state price : an undetermined price is never read as free (P5 : last-resort guard — the
+        // commercial authority refuses such an activation before the engine runs, so reaching this is an anomaly)
+        $price = ModuleQuoteCalculator::price($pm, $companyPlanKey, $company);
+        if (! $price->isDetermined()) {
+            \App\Core\Billing\SeatBilling::alertUndetermined($company, $moduleKey, (string) $price->reason, 'activation');
 
-        if ($amount <= 0) {
+            return;
+        }
+        $amount = (int) $price->monthlyCents;
+
+        // a flat price of 0 is a free module (unchanged) ; a per-seat contract is recorded even at a legitimate zero
+        if ($amount <= 0 && ! $price->isPerSeat()) {
             return;
         }
 
@@ -91,13 +100,13 @@ class AddonBillingListener
         }
 
         // Phase 1: Create/update addon subscription (inside transaction)
-        DB::transaction(function () use ($company, $moduleKey, $amount, $interval, $existingAddon) {
+        DB::transaction(function () use ($company, $moduleKey, $amount, $interval, $existingAddon, $price, $subscription) {
             $data = [
                 'amount_cents' => $amount,
                 'currency' => WalletLedger::ensureWallet($company)->currency,
                 'interval' => $interval,
                 'deactivated_at' => null,
-            ];
+            ] + \App\Core\Billing\SeatBilling::snapshot($price, $subscription); // BILL-SEAT-01 — contractual snapshot (Q9 : current tariff on a new activation)
 
             // ADR-341: Preserve original activated_at on reactivation
             if (! $existingAddon || $existingAddon->deactivated_at !== null) {
@@ -111,6 +120,11 @@ class AddonBillingListener
                 $data,
             );
         });
+
+        // BILL-SEAT-01 — a legitimate zero supplement : the contract is recorded, nothing is invoiced now
+        if ($amount <= 0) {
+            return;
+        }
 
         // ADR-328 S5: Trial guard — track addon but defer billing to first post-trial renewal
         if ($subscription && $subscription->isTrialing()) {
@@ -173,7 +187,8 @@ class AddonBillingListener
         // ADR-952 — Platform settings read here. Add-ons follow the subscription's due date (« aligné sur l'abonnement ») :
         // the activation invoice covers today → end of the CURRENT period (the renewal then bills the add-on with the plan,
         // no overlap any more) ; its amount is prorated by days, or full when Platform « Prorata = aucun ».
-        [$periodStart, $periodEnd, $amount] = self::alignedPeriod($subscription, $interval, $amount);
+        [$periodStart, $periodEnd, $unitAmount, $quantity, $metadata] = self::activationAmounts($subscription, $interval, $price);
+        $amount = $unitAmount * $quantity;
 
         $mainInvoice = $subscription
             ? Invoice::where('subscription_id', $subscription->id)
@@ -195,9 +210,10 @@ class AddonBillingListener
             $invoice,
             'addon',
             $desc->addon($moduleName),
-            $amount,
-            1,
+            $unitAmount,
+            $quantity,
             moduleKey: $moduleKey,
+            metadata: $metadata,
         );
 
         $invoice = InvoiceIssuer::finalize($invoice);
@@ -360,7 +376,9 @@ class AddonBillingListener
         if (! $pm || $pm->addon_pricing === null) {
             return null;
         }
-        $monthly = ModuleQuoteCalculator::computeAmount($pm, CompanyEntitlements::planKey($company));
+        // BILL-SEAT-01 (P4) — an undetermined price is refused (exception), never answered « nothing to invoice »
+        $price = ModuleQuoteCalculator::price($pm, CompanyEntitlements::planKey($company), $company);
+        $monthly = $price->monthlyOrFail($moduleKey);
         if ($monthly <= 0) {
             return null;
         }
@@ -369,13 +387,34 @@ class AddonBillingListener
         if (self::inGracePeriod($existing) || ! $subscription || $subscription->isTrialing() || self::invoicedThisPeriod($company, $moduleKey)) {
             return null;
         }
-        [$start, $end, $amount] = self::alignedPeriod($subscription, self::intervalFor($subscription), $monthly);
+        [$start, $end, $unit, $quantity, $metadata] = self::activationAmounts($subscription, self::intervalFor($subscription), $price);
+        $amount = $unit * $quantity;
         if ($amount <= 0) {
             return null;
         }
 
         return ['module_key' => $moduleKey, 'description' => InvoiceLineDescriptor::resolve($company->market?->locale ?? 'fr-FR')->addon($pm->display_name_override ?? $pm->name),
-            'amount' => $amount, 'monthly' => $monthly, 'period_start' => $start, 'period_end' => $end];
+            'amount' => $amount, 'monthly' => $monthly, 'period_start' => $start, 'period_end' => $end,
+            'unit_amount' => $unit, 'quantity' => $quantity, 'metadata' => $metadata, 'seat' => $price->seatTerms()];
+    }
+
+    /**
+     * The activation line's amounts : a flat price is one line of the aligned-period amount ; a per-seat price is the
+     * seats above the included units × the unit price of the period prorated to its end (rounded down per seat, the
+     * ADR-952 rule), with the count as the readable proof (aggregates only).
+     *
+     * @return array{0: string, 1: string, 2: int, 3: int, 4: ?array} start, end, unit amount, quantity, metadata
+     */
+    private static function activationAmounts(?Subscription $subscription, string $interval, \App\Core\Modules\Pricing\ModulePrice $price): array
+    {
+        if (! $price->isPerSeat()) {
+            [$start, $end, $amount] = self::alignedPeriod($subscription, $interval, (int) $price->monthlyCents);
+
+            return [$start, $end, $amount, 1, null];
+        }
+        [$start, $end, $unit] = self::alignedPeriod($subscription, $interval, (int) $price->unitCents);
+
+        return [$start, $end, $unit, $price->billableSeats(), \App\Core\Billing\SeatBilling::proof($price)];
     }
 
     private static function currentSubscription(Company $company): ?Subscription

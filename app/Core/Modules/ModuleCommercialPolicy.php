@@ -67,7 +67,22 @@ class ModuleCommercialPolicy
             return 'incompatible_jobdomain';
         }
 
+        // BILL-SEAT-01 (P9) — a price that cannot be determined (for this company : per seat needs an existing company and
+        // a registered metric) is not purchasable : one commercial authority for catalogue, signup and activation
+        if (! self::priceDetermined($company, $pm)) {
+            return 'pricing_undetermined';
+        }
+
         return null;
+    }
+
+    /** BILL-SEAT-01 — is the module's price determined for this company (never « free » when it is not) ? */
+    public static function priceDetermined(Company $company, PlatformModule $pm): bool
+    {
+        $plan = $company->exists ? \App\Core\Billing\CompanyEntitlements::planKey($company) : ($company->plan_key ?? 'starter');
+
+        // no count needed ; a company not created yet (signup probe) has a population of 0 by construction
+        return \App\Core\Modules\Pricing\ModuleQuoteCalculator::determinable($pm, $plan, $company->exists ? $company : null, newCompany: ! $company->exists);
     }
 
     /**

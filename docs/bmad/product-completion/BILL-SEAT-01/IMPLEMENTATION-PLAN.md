@@ -318,3 +318,35 @@ Les tests de caractérisation (`BillSeat01PerSeatCharacterisationTest`) décrive
 - Métrique Fleet (Q6).
 - Alignement de `EmployeeReadModel::countBySituation` (affichage) sur la règle Q4.
 - R3 latent : une liste `default_modules` Platform contenant un module payant est activée par `JobdomainGate::assignToCompany` sans facturation (pré-existant, aucun métier semé ne le fait aujourd'hui).
+
+---
+
+## 8. État de l'implémentation (phase 3)
+
+Implémenté avec les seuls mécanismes existants (Billing V1, `ModuleQuoteCalculator`, `ModuleSpendQuote`, `AddonBillingListener`, `InvoiceIssuer`, `ProrationCalculator`/`alignedPeriod`, `RenewalQuote::lines`, `BillingRenewCommand`, `DeferredPaymentPolicy::spendLock`, `DunningTransitioner`).
+
+| Élément | Fichiers |
+|---|---|
+| Registre de métriques (Core) | `app/Core/Billing/Metrics/{BusinessMetric,BusinessMetricRegistry,MetricCount}.php` |
+| Métrique `employees` (module Workforce) | `app/Modules/Workforce/Billing/EmployeesMetric.php`, enregistrée dans `AppServiceProvider` |
+| Prix à trois états | `app/Core/Modules/Pricing/{ModulePrice,UndeterminedPriceException}.php`, `ModuleQuoteCalculator::price/perSeat/determinable` ; `computeAmount` lève sur indéterminé (P1) |
+| Instantané contractuel | migration `2027_01_28_000100_…` (additive, sans rétro-remplissage), `CompanyAddonSubscription::isSeatContract` |
+| Activation / consentement | `AddonBillingListener` (P4, P5, ligne avec quantité et preuve), `ModuleSpendQuote::terms` (P3, `seats` dans le hash), `SpendIntentService` (quantité lisible) |
+| Recomptage quotidien | `app/Core/Billing/SeatBilling.php`, commande `billing:seat-recount` (01:30, après `billing:renew`) |
+| Renouvellement | `RenewalQuote::lines` + `BillingRenewCommand` (`quantity`, `metadata`, `SeatBilling::recordRenewal`) |
+| P2, P6, P7, P8, P9, P10, P11, P12 | `ModuleQuoteCalculator::quoteForCompany`, `ModuleLifecycle::prices`, `SignupOffer`, `PlatformCompanyCreationCatalog`, `ModuleCommercialPolicy` + `ModuleActivationEngine::enableRefusal`, `PlanChangeExecutor::syncAddonSubscriptions`, `PricingEngine::forPlanChange`, `UpdateModuleConfigUseCase` ; rendu 422 `pricing_undetermined` (`bootstrap/app.php`) |
+| Coupons (Q13) | `app/Core/Billing/CouponScope.php`, lu par `InvoiceIssuer::applyCoupon`, `RenewalQuote`, `PricingEngine`, `FirstPeriodSettlement` |
+| Accès personnel en suspension (Q11) | `app/Company/Security/BillingSuspensionPersonalAccess.php`, `SetCompanyContext`, `EnsureCompanyAccess` |
+| Export des données | `BillingDetailsExtract` : conditions per-seat dans `billing/addons.csv` |
+| Audit | `billing:seat-audit` : constats `per_seat_price_{priced,zero,undetermined}`, `historical_per_seat_without_contract` (lecture seule, Q12) |
+
+**Non fait dans ce lot** : P13 (libellés frontend « Sur devis » et affichage des conditions par salarié), P14 (aucun code : l'octroi gratuit reste un geste Platform explicite sans ligne add-on, comme aujourd'hui), ADR, revue contradictoire, recette MySQL/E2E. Les interprétations I-1 à I-4 et les conflits C-1, C-2 restent à confirmer.
+
+**Écart au plan, assumé et tracé (P7/P8)** : le plan prévoyait « `per_seat` sans société = indéterminé → non offert à l'inscription ». La suite complète a montré que cela retirait de l'inscription toute la famille Workforce (`workforce_leave`, `workforce_payroll` exigent `workforce`). Retenu à la place : une société **qui n'existe pas encore** a une population de 0 par construction (`ModuleQuoteCalculator::priceForNewCompany`) → zéro **déterminé**, jamais un octroi gratuit : l'activation enregistre le contrat par salarié (instantané), et un module par défaut du métier `per_seat` n'est plus « démarré gratuit » (`SignupOffer::offered`). Reste indéterminé (donc non offert) : une métrique non comptée (Fleet) ou des paramètres absents. Le test 24 a été réécrit en conséquence (docblock du test). **À confirmer** à la revue mi-parcours, avec P13 : le devis d'inscription ne montre pas encore les conditions par salarié (inclus, prix unitaire) et son empreinte ne les contient pas.
+
+**Tests existants réécrits délibérément** (ancien comportement explicitement remplacé par les décisions) :
+- `BillSeat01PerSeatCharacterisationTest` (5 tests, « was : » en commentaire) ;
+- `Adr807PermissionRationalizationTest::test_quote_covering_inactive_requirements_equals_what_activation_bills` et `MF3ACommercialAuthorityTest::test_a_paid_activation_without_or_with_another_quote_is_refused_and_bills_nothing` : l'activation de `workforce` crée désormais sa ligne add-on à 0 (« souscription créée même à supplément nul ») ;
+- `ModuleAutomationInventoryTest` : `billing:seat-recount` classé (inventaire des tâches planifiées).
+
+**Limites connues** : avoir de désactivation immédiate calculé sur `amount_cents` (montant du plafond de période), pas ligne par ligne ; pas de supplément pour une ligne en période de grâce ; le recomptage ne facture pas une société `past_due` ; la ligne de renouvellement à 0 place au-delà des inclus n'est pas écrite (la ligne add-on reste).

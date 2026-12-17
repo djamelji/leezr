@@ -24,6 +24,13 @@ class CompanyAddonSubscription extends Model
         'module_key',
         'interval',
         'amount_cents',
+        // BILL-SEAT-01 — per-seat contractual snapshot (null pricing_model = historical row, billed as before)
+        'pricing_model',
+        'pricing_metric',
+        'included_quantity',
+        'unit_amount_cents',
+        'billed_quantity',     // high-water mark already billed for the period starting billed_period_start
+        'billed_period_start',
         'currency',
         'activated_at',
         'deactivated_at',
@@ -34,9 +41,19 @@ class CompanyAddonSubscription extends Model
     {
         return [
             'amount_cents' => 'integer',
+            'included_quantity' => 'integer',
+            'unit_amount_cents' => 'integer',
+            'billed_quantity' => 'integer',
+            'billed_period_start' => 'date',
             'activated_at' => 'datetime',
             'deactivated_at' => 'datetime',
         ];
+    }
+
+    /** BILL-SEAT-01 — a per-seat contract with its snapshot (a historical row has none and is never recounted) */
+    public function isSeatContract(): bool
+    {
+        return $this->pricing_model === 'per_seat' && $this->included_quantity !== null && $this->unit_amount_cents !== null;
     }
 
     public function scopeActive(Builder $query): Builder

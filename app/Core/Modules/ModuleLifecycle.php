@@ -274,7 +274,12 @@ final class ModuleLifecycle
         if (ModuleGate::isActive($company, $key)) {
             return self::finish($intent, ModuleLifecycleIntent::EXECUTED);
         }
-        if (self::prices($company, $key) != ($intent->price_snapshot ?? [])) {
+        try {
+            $prices = self::prices($company, $key);
+        } catch (\App\Core\Modules\Pricing\UndeterminedPriceException) {
+            return self::finish($intent, ModuleLifecycleIntent::FAILED, 'pricing_undetermined'); // never activated at 0
+        }
+        if ($prices != ($intent->price_snapshot ?? [])) {
             return self::finish($intent, ModuleLifecycleIntent::FAILED, 'price_changed'); // never a consent to another price
         }
         $ttc = DeferredPaymentPolicy::moduleActivationExposure($company, $key);
@@ -288,7 +293,7 @@ final class ModuleLifecycle
             : self::finish($intent, ModuleLifecycleIntent::FAILED, $result['data']['reason'] ?? 'refused');
     }
 
-    /** @return array<string, int> the monthly price of the module and of its paid requirements not active yet */
+    /** @return array<string, int|string> the monthly price of the module and of its paid requirements not active yet (per seat : its terms) */
     private static function prices(Company $company, string $key): array
     {
         $plan = CompanyEntitlements::planKey($company);
@@ -296,7 +301,11 @@ final class ModuleLifecycle
         foreach ([$key, ...ModuleActivationEngine::collectTransitiveRequires($key)] as $k) {
             $pm = PlatformModule::where('key', $k)->first();
             if ($pm && $pm->addon_pricing !== null && ($k === $key || ! ModuleGate::isActive($company, $k))) {
-                $prices[$k] = ModuleQuoteCalculator::computeAmount($pm, $plan);
+                // BILL-SEAT-01 (P6) — undetermined : refused (UndeterminedPriceException), never scheduled at 0 ; a per-seat
+                // price is the TERMS (included units, unit price), the count being taken on the activation date
+                $price = ModuleQuoteCalculator::price($pm, $plan, $company);
+                $price->monthlyOrFail($k);
+                $prices[$k] = $price->isPerSeat() ? 'per_seat:'.$price->included.':'.$price->unitCents : (int) $price->monthlyCents;
             }
         }
         ksort($prices);

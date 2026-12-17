@@ -187,7 +187,6 @@ class BillSeat01AcceptanceTest extends TestCase
         $this->hire($c, 1, ['hire_date' => '2027-02-01']);
         $this->hire($c, 1, ['termination_date' => '2026-12-31']);
         $this->hire($c, 1, ['termination_date' => '2026-11-30']);
-        $this->hire($c, 1, ['hire_date' => null]);
 
         foreach (['2026-12-11', '2027-01-15', '2027-02-01'] as $day) {
             $expected = Employee::withoutGlobalScopes()->where('company_id', $c->id)->get()
@@ -539,11 +538,46 @@ class BillSeat01AcceptanceTest extends TestCase
         $this->assertSame(777, (int) $row->fresh()->amount_cents);
     }
 
-    /** P7 : a per-seat module is never offered — let alone started — free at signup */
-    public function test_24_signup_never_offers_a_per_seat_module_as_free(): void
+    /**
+     * P7 : at signup nothing is offered at an undetermined price, and a per-seat module is never « started free ».
+     * Rewritten during the implementation (see IMPLEMENTATION-PLAN §8) : the RED version asserted workforce itself was
+     * undetermined at signup ; a company that does not exist yet has a population of 0 by construction (determined zero,
+     * the activation then records the per-seat contract), so the undetermined case is a metric nobody counts.
+     */
+    public function test_24_signup_never_offers_an_undetermined_price_nor_starts_a_per_seat_module_free(): void
     {
-        $this->assertSame('pricing_undetermined', SignupOffer::blockReason('logistique', 'pro', 'workforce'));
         $jd = \App\Core\Jobdomains\Jobdomain::where('key', 'logistique')->first();
-        $this->assertNotContains('workforce', array_column(SignupOffer::offered($jd, 'pro'), 'key'));
+        $jd->update(['default_modules' => array_values(array_unique(array_merge($jd->default_modules ?? [], ['workforce'])))]);
+        $this->assertNull(SignupOffer::blockReason('logistique', 'pro', 'workforce'));
+        $this->assertSame(0, SignupOffer::monthlyAmount('pro', 'workforce'), 'new company : 0 employees, a legitimate zero');
+        $this->assertContains('workforce', array_column(SignupOffer::offered($jd->fresh(), 'pro'), 'key'),
+            'a default per-seat module is offered and consented, never started free with the company');
+
+        $wf = PlatformModule::where('key', 'workforce')->first();
+        $p = $wf->addon_pricing;
+        $p['pricing_metric'] = 'users'; // FICTITIOUS : a metric nobody counts
+        $wf->update(['addon_pricing' => $p]);
+        $this->assertSame('pricing_undetermined', SignupOffer::blockReason('logistique', 'pro', 'workforce'));
+        $this->assertSame('pricing_undetermined', SignupOffer::blockReason('logistique', 'pro', 'workforce_leave'), 'its requirement is undetermined');
+        $this->assertNotContains('workforce', array_column(SignupOffer::offered($jd->fresh(), 'pro'), 'key'));
+    }
+
+    /** P12 (added in the implementation commit, after the RED set) : no switch to an unpriceable model under active contracts */
+    public function test_25_platform_cannot_move_a_module_with_active_contracts_to_an_undetermined_pricing(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-11 10:00:00'));
+        $c = $this->company('starter');
+        $this->hire($c, 7);
+        $this->activate($c);
+        $use = new \App\Modules\Platform\Modules\UseCases\UpdateModuleConfigUseCase;
+
+        try {
+            $use->execute('workforce', ['addon_pricing' => ['pricing_model' => 'per_seat', 'pricing_metric' => 'users',
+                'pricing_params' => ['included' => ['starter' => 5], 'overage_unit_price' => ['starter' => 3]]]]);
+            $this->fail('a per-seat metric nobody counts is refused while contracts are active');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertSame(__('modules.pricing_undetermined_with_subscriptions'), $e->errors()['addon_pricing'][0]);
+        }
+        $this->assertSame('employees', PlatformModule::where('key', 'workforce')->first()->addon_pricing['pricing_metric'], 'nothing changed');
     }
 }

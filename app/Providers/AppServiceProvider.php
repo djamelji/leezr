@@ -123,6 +123,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Modules\Workforce\Employees\Listeners\PositionChangeRequests::register(); // ADR-818
         \App\Core\Documents\Satisfaction\DocumentProofRegistry::register(\App\Modules\Workforce\Documents\SignedContractProof::class); // ADR-819
         \App\Modules\Workforce\Documents\SignedContractProof::register(); // ADR-819
+        \App\Core\Billing\Metrics\BusinessMetricRegistry::register(\App\Modules\Workforce\Billing\EmployeesMetric::class); // BILL-SEAT-01
 
         Relation::enforceMorphMap([
             'user' => User::class,

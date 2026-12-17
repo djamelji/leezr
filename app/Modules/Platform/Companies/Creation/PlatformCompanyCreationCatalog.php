@@ -77,6 +77,8 @@ final class PlatformCompanyCreationCatalog
             $entitlement = EntitlementResolver::check($probe, $key, $pm);
             $class = match (true) {
                 ! ModuleGate::isEnabledGlobally($key), ! $sellable, $status === ModuleDependencyResolver::NOT_ON_SALE => 'unavailable', // ADR-962.42
+                // BILL-SEAT-01 (P8) — a price that cannot be determined (metric nobody counts, missing parameters) : not a 0 € option
+                $pm?->addon_pricing !== null && ! ModuleQuoteCalculator::determinable($pm, $planKey, null, newCompany: true) => 'unavailable',
                 $status === 'not_included' => 'plan_required',
                 $m->type === 'core' => 'base',
                 ! $entitlement['entitled'] => 'unavailable', // e.g. not offered to this activity outside its defaults
@@ -93,7 +95,7 @@ final class PlatformCompanyCreationCatalog
                 'recommended' => in_array($key, $defaults, true),
                 'requires' => array_values(ModuleDependencyResolver::requiresOf($key)),
                 'required_plan' => $class === 'plan_required' && $minPlan ? ['key' => $minPlan, 'name' => PlanRegistry::definitions()[$minPlan]['name'] ?? $minPlan] : null,
-                'price' => $class === 'option' && $pm ? ModuleQuoteCalculator::computeAmount($pm, $planKey) : 0,
+                'price' => $class === 'option' && $pm ? ModuleQuoteCalculator::priceForNewCompany($pm, $planKey)->monthlyCents : 0,
             ];
         }
         $names = array_column($out, 'name', 'key');
