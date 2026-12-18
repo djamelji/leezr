@@ -29,7 +29,10 @@ class ComputePayrollUseCase
 
         DB::transaction(function () use ($run, $actorId) {
             // Lock the PayrollRun row
-            $run = PayrollRun::withoutGlobalScopes()->lockForUpdate()->findOrFail($run->id);
+            $run = PayrollRun::withoutGlobalScopes()->where('company_id', $run->company_id)->lockForUpdate()->findOrFail($run->id);
+            if ($run->status !== PayrollRun::STATUS_DRAFT) {
+                throw new \DomainException(__('workforce_errors.cannot_compute_payrollrun_status_is_expected_draft', ['p1' => $run->status]));
+            }
 
             // Delete existing lines (for recompute scenario via draft)
             $run->lines()->delete();

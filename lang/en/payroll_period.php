@@ -4,6 +4,7 @@
 return [
     'end_before_start' => 'The period end must be after its start.',
     'already_exists' => 'A payroll period already exists for these dates (no. :id).',
+    'overlap' => 'These dates overlap period #:id from :from to :to. Open that period or choose non-overlapping dates.',
     'blocking_line_anomalies' => 'Cannot validate: :list. These decisions are taken where they live.',
     'blocking' => ['presence_to_qualify' => 'days to qualify', 'absence_authorization_undecided' => 'absences without an authorization decision'],
     'reopen_reason' => 'Give the reason for reopening (at least 5 characters).',

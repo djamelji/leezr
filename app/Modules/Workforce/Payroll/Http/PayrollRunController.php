@@ -93,7 +93,7 @@ class PayrollRunController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(PayrollConfidentiality::scrub($run->fresh(), PayrollConfidentiality::canRead($request)));
+        return response()->json(PayrollConfidentiality::scrub(PayrollRunReadModel::forDisplay($run->fresh()), PayrollConfidentiality::canRead($request)));
     }
 
     // ── Compute calculations (brut→net) ──────────────────────────────
@@ -109,7 +109,7 @@ class PayrollRunController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(PayrollConfidentiality::scrub($run->fresh(), PayrollConfidentiality::canRead($request)));
+        return response()->json(PayrollConfidentiality::scrub(PayrollRunReadModel::forDisplay($run->fresh()), PayrollConfidentiality::canRead($request)));
     }
 
     // ── Validate ─────────────────────────────────────────────────────
@@ -134,7 +134,7 @@ class PayrollRunController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(PayrollConfidentiality::scrub($run->fresh(), PayrollConfidentiality::canRead($request)));
+        return response()->json(PayrollConfidentiality::scrub(PayrollRunReadModel::forDisplay($run->fresh()), PayrollConfidentiality::canRead($request)));
     }
 
     // ── Export ────────────────────────────────────────────────────────
@@ -151,7 +151,7 @@ class PayrollRunController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(PayrollConfidentiality::scrub($run->fresh(), PayrollConfidentiality::canRead($request)));
+        return response()->json(PayrollConfidentiality::scrub(PayrollRunReadModel::forDisplay($run->fresh()), PayrollConfidentiality::canRead($request)));
     }
 
     // ── Recompute ────────────────────────────────────────────────────
@@ -167,7 +167,7 @@ class PayrollRunController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(PayrollConfidentiality::scrub($run->fresh(), PayrollConfidentiality::canRead($request)));
+        return response()->json(PayrollConfidentiality::scrub(PayrollRunReadModel::forDisplay($run->fresh()), PayrollConfidentiality::canRead($request)));
     }
 
     // ── Delete ───────────────────────────────────────────────────────

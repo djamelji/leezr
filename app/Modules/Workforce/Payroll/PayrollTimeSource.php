@@ -102,8 +102,10 @@ final class PayrollTimeSource
     {
         $lines = TimesheetLine::withoutGlobalScopes()->whereIn('timesheet_period_id', $locked->pluck('id'))
             ->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->orderBy('date')->get();
+        $pStart = CarbonImmutable::parse($periodStart)->toDateString();
         $pEnd = CarbonImmutable::parse($periodEnd)->toDateString();
         $t = ['worked' => 0, 'break' => 0, 'planned' => 0, 'overtime' => 0, 'leave' => 0, 'anomalies' => 0, 'days' => 0.0];
+        $clipped = false;
         $across = false;
         foreach ($locked as $s) {
             $inside = $s->period_start->toDateString() >= $from && $s->period_end->toDateString() <= $to;
@@ -114,9 +116,9 @@ final class PayrollTimeSource
 
                 continue;
             }
-            // a sheet across the payroll period : its days of the period, day by day ; its weekly overtime (total minus
-            // daily) belongs to the period where the sheet ends
-            $across = true;
+            // Hiring or leaving mid-period also clips a sheet, without crossing a payroll boundary.
+            $clipped = true;
+            $across = $across || $s->period_start->toDateString() < $pStart || $s->period_end->toDateString() > $pEnd;
             $own = $lines->where('timesheet_period_id', $s->id);
             $t['worked'] += (int) $own->sum('worked_minutes');
             $t['break'] += (int) $own->sum('break_minutes');
@@ -145,7 +147,7 @@ final class PayrollTimeSource
             'total_leave_days_hundredths' => $t['leave'],
             'anomaly_count' => $t['anomalies'],
             'counting' => $countings->count() === 1 ? $countings->first() : 'mixed',
-            'total_worked_days' => $locked->every(fn ($s) => $s->total_worked_days !== null) || $across ? round($t['days'], 2) : null,
+            'total_worked_days' => $locked->every(fn ($s) => $s->total_worked_days !== null) || $clipped ? round($t['days'], 2) : null,
             'locked_at' => $locked->max('locked_at'),
             'locked_by' => $first->locked_by,
         ];

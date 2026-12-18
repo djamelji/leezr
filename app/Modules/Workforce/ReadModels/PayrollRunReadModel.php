@@ -3,6 +3,8 @@
 namespace App\Modules\Workforce\ReadModels;
 
 use App\Core\Workforce\PayrollRun;
+use App\Modules\Workforce\Payroll\PayrollCalendar;
+use App\Modules\Workforce\Payroll\PayrollPopulation;
 use App\Modules\Workforce\Payroll\PayrollStaleness;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -29,14 +31,31 @@ class PayrollRunReadModel
 
         $page = $query->orderByDesc('period_start')->paginate($perPage);
         // ADR-912 (U5, UX-21) — the list says « à recalculer » instead of proposing to validate stale figures
-        $page->getCollection()->transform(self::forDisplay(...));
+        $page->getCollection()->transform(function (PayrollRun $run) {
+            $display = self::forDisplay($run);
+            if ($run->status === PayrollRun::STATUS_COMPUTED && ! $display->staleness['stale']) {
+                $population = PayrollPopulation::summary($run, includeCarryDetails: false);
+                $display->setAttribute('population_complete', $population['complete']);
+                $display->setAttribute('population_counts', $population['counts']);
+            }
+
+            return $display;
+        });
 
         return $page;
     }
 
-    private static function forDisplay(PayrollRun $run): PayrollRun
+    public static function forDisplay(PayrollRun $run): PayrollRun
     {
         $display = clone $run;
+        // The live, permission-scoped targets are returned by PayrollPopulationController only.
+        if ($run->anomalies) {
+            $display->anomalies = array_map(static function ($issue) {
+                unset($issue['pending']);
+
+                return $issue;
+            }, $run->anomalies);
+        }
         $state = PayrollStaleness::of($run);
         $display->setAttribute('staleness', $state);
         if ($state['stale'] || ($state['line_count'] ?? null) === 0) {
@@ -111,6 +130,7 @@ class PayrollRunReadModel
         }
 
         return [
+            'calendar' => PayrollCalendar::forCompany($companyId),
             'by_status' => $runs->map(fn ($r) => [
                 'count' => (int) $r->count,
                 'total_gross_cents' => $r->total_gross === null ? null : (int) $r->total_gross,

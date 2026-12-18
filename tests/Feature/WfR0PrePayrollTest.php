@@ -12,10 +12,13 @@ use App\Core\Workforce\EmploymentContract;
 use App\Core\Workforce\PayrollLine;
 use App\Core\Workforce\PayrollRun;
 use App\Core\Workforce\TimesheetPeriod;
+use App\Modules\Workforce\Payroll\PayrollCalendar;
 use App\Modules\Workforce\Payroll\PayrollPopulation;
 use App\Modules\Workforce\Payroll\PayrollTimeSource;
 use App\Modules\Workforce\UseCases\ComputePayrollUseCase;
+use App\Modules\Workforce\UseCases\CreatePayrollRunUseCase;
 use App\Modules\Workforce\UseCases\ExportPayrollUseCase;
+use App\Modules\Workforce\UseCases\RecomputePayrollUseCase;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -85,6 +88,81 @@ class WfR0PrePayrollTest extends TestCase
     {
         return app(ComputePayrollUseCase::class)->execute(PayrollRun::withoutGlobalScopes()->create(['company_id' => $this->company->id,
             'period_start' => '2026-06-01', 'period_end' => '2026-06-30', 'status' => PayrollRun::STATUS_DRAFT, 'currency' => 'EUR']), $this->user->id)->fresh();
+    }
+
+    public function test_calendar_finds_gaps_and_leap_months_without_writing_runs_or_guessing_a_mixed_frequency(): void
+    {
+        $this->travelTo(now()->parse('2028-04-17 10:00:00'));
+        $this->employee('Monthly');
+        $create = app(CreatePayrollRunUseCase::class);
+        $create->execute($this->company->id, '2028-01-01', '2028-01-31', $this->user->id);
+        $create->execute($this->company->id, '2028-03-01', '2028-03-31', $this->user->id);
+        $calendar = PayrollCalendar::forCompany($this->company->id);
+        $this->assertSame('monthly', $calendar['frequency']);
+        $this->assertNull($calendar['review']);
+        $this->assertSame(['2028-02-29', '2028-04-30', '2028-05-31'], array_column($calendar['periods'], 'period_end'));
+        $this->assertSame(2, PayrollRun::withoutGlobalScopes()->count());
+        $this->employee('Other');
+        CompensationPlan::withoutGlobalScopes()->latest('id')->first()->update(['pay_frequency' => 'weekly']);
+        $this->assertSame(['frequency' => 'mixed', 'periods' => [], 'review' => 'mixed'], PayrollCalendar::forCompany($this->company->id));
+    }
+
+    public function test_weekly_calendar_respects_company_week_and_fortnight_requires_an_anchor(): void
+    {
+        $this->travelTo(now()->parse('2026-12-18 12:00:00'));
+        $this->company->update(['week_start_day' => 0]);
+        $this->assertSame('missing', PayrollCalendar::forCompany($this->company->id)['review']);
+        $this->employee('Weekly');
+        $plan = CompensationPlan::withoutGlobalScopes()->firstOrFail();
+        $plan->update(['pay_frequency' => 'weekly']);
+        $this->assertSame(['period_start' => '2026-12-13', 'period_end' => '2026-12-19'], PayrollCalendar::forCompany($this->company->id)['periods'][0]);
+        $plan->update(['pay_frequency' => 'biweekly']);
+        $this->assertSame('anchor', PayrollCalendar::forCompany($this->company->id)['review']);
+        app(CreatePayrollRunUseCase::class)->execute($this->company->id, '2026-11-29', '2026-12-12', $this->user->id);
+        $this->assertSame(['period_start' => '2026-12-13', 'period_end' => '2026-12-26'], PayrollCalendar::forCompany($this->company->id)['periods'][0]);
+    }
+
+    public function test_failed_recompute_restores_the_previous_lines_and_a_stale_draft_cannot_compute_again(): void
+    {
+        $this->sheet($this->employee('Active'), '2026-06-01', '2026-06-30');
+        $run = $this->computeJune();
+        $before = $run->lines()->sole()->id;
+        $draft = clone $run;
+        $draft->status = PayrollRun::STATUS_DRAFT;
+        try {
+            app(ComputePayrollUseCase::class)->execute($draft, $this->user->id);
+            $this->fail('A concurrent compute must not replace lines.');
+        } catch (\DomainException) {
+            $this->assertSame($before, $run->lines()->sole()->id);
+        }
+        $this->mock(ComputePayrollUseCase::class)->shouldReceive('execute')->once()->andThrow(new \DomainException('interrupted'));
+        try {
+            app(RecomputePayrollUseCase::class)->execute($run, $this->user->id);
+            $this->fail('Expected interrupted recomputation.');
+        } catch (\DomainException $e) {
+            $this->assertSame('interrupted', $e->getMessage());
+        }
+        $this->assertSame(PayrollRun::STATUS_COMPUTED, $run->fresh()->status);
+        $this->assertSame($before, $run->lines()->sole()->id);
+    }
+
+    public function test_monthly_sheet_clipped_to_employment_is_not_a_cross_period_week(): void
+    {
+        $joiner = $this->employee('Joiner');
+        $joiner->forceFill(['hire_date' => '2026-06-16'])->save();
+        $leaver = $this->employee('Leaver', ['termination_date' => '2026-06-15']);
+        foreach ([$joiner, $leaver] as $employee) {
+            $this->sheet($employee, '2026-06-01', '2026-06-30', overtime: ['2026-06-15' => 17, '2026-06-16' => 27]);
+            $source = PayrollTimeSource::for($employee, '2026-06-01', '2026-06-30');
+            $this->assertFalse($source['across']);
+            $this->assertSame(11 * 420, $source['aggregate']->total_worked_minutes);
+            $this->assertSame($employee === $joiner ? 27 : 17, $source['aggregate']->total_overtime_minutes);
+        }
+        $lines = $this->computeJune()->lines()->get();
+        $this->assertCount(2, $lines);
+        foreach ($lines as $line) {
+            $this->assertNotContains('week_across_periods', array_column($line->anomalies ?? [], 'type'));
+        }
     }
 
     public function test_weekly_sheets_across_months_are_aggregated_day_by_day_and_a_gap_is_named(): void
@@ -211,11 +289,17 @@ class WfR0PrePayrollTest extends TestCase
             'reason' => \App\Core\Modules\CompanyModuleActivationReason::REASON_DIRECT]);
         $e = $this->employee('Bulk');
         $this->sheet($e, '2026-06-01', '2026-06-14', TimesheetPeriod::STATUS_APPROVED);
+        $excluded = $this->employee('Excluded');
+        $excludedSheet = $this->sheet($excluded, '2026-06-06', '2026-06-07', TimesheetPeriod::STATUS_APPROVED);
         $run = $this->computeJune();
         $prep = app(\App\Modules\Workforce\Payroll\PayrollPreparationService::class);
+        $run = $prep->exclude($run, $this->user, $excluded->id, 'other_payroll_circuit', 'Paid by a separate entity', 'OTHER-01');
+        $this->assertSame(0, $prep->generateMissing($run, $this->user, [$excluded->id]));
+        $this->assertSame(0, $prep->lockApproved($run, $this->user, [$excluded->id]));
         $this->assertSame(1, $prep->generateMissing($run, $this->user), 'one sheet for the uncovered range 15 → 30');
         $this->assertDatabaseHas('workforce_timesheet_periods', ['employee_id' => $e->id, 'period_start' => '2026-06-15 00:00:00', 'status' => 'draft']);
         $this->assertSame(1, $prep->lockApproved($run, $this->user), 'only the APPROVED sheet is locked ; the draft waits for its approval');
+        $this->assertSame('approved', $excludedSheet->fresh()->status);
         $this->assertSame('locked', TimesheetPeriod::withoutGlobalScopes()->where('employee_id', $e->id)->whereDate('period_start', '2026-06-01')->value('status'));
     }
 }

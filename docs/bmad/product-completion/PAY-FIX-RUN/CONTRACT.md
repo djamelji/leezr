@@ -29,3 +29,19 @@ Après accord, transaction sur le run 4 avec contrôle du manifeste, de l'acteur
 | 10 exclusions | Inchangées. La décision de paie n'est pas une exclusion de convenance. |
 
 Population incomplète, aucune validation, aucun document généré, aucun export. Le contrôle des permissions sur les feuilles appartient au serveur. La qualification Actionable by Design reste partielle jusqu'à recette des profils, des autorisations et des parcours de relais.
+
+## Relecture du 18 décembre après déploiement de 68aee24e6
+
+Le journal de reprise situe la suppression des onze lignes et de leurs calculs lors de la régénération des feuilles le 17 à 20 h 54 UTC. L’ancien en-tête était resté en place. Après reprise, le contrôle en lecture seule sur DEV retrouve 11 lignes cohérentes et 11 calculs financiers. Aucun ne suffit à autoriser un bulletin.
+
+| Point | Constat et action |
+|---|---|
+| Population | 23 attendus, 10 exclusions valides, 11 lignes bloquées, 2 personnes sans ligne. Les 10 exclusions figurent aussi dans les 12 anomalies historiques de préparation. Conserver la trace et distinguer les deux anomalies encore actives des onze décisions de ligne. |
+| Heures | 5 250 minutes de quantités non valorisées, dont des majorations pouvant se recouper avec des heures. Le valideur décide par salarié et justifie la transmission pour valorisation ou le report. Une décision sur 651 minutes ne couvre pas les 27 minutes actuelles. La requête de décision doit porter la quantité affichée. |
+| Feuille hors simulation | Une feuille en brouillon couvre la période. Ne pas en créer une autre. Faire contrôler, soumettre, approuver puis verrouiller la feuille par les personnes habilitées. Ne pas rétablir automatiquement l’exclusion retirée. |
+| Temps partiel | Feuille complète, contrat à 24 h par semaine, 238 minutes au-delà du contrat. La comparaison C4 est invérifiable (`reference_week_to_review`, `week_cut_by_period`, `weekly_hours_legal_to_review`). Aucun changement rétroactif de méthode autorisé par CountingSwitch. Demander à la direction produit et au référent paie un traitement conforme du cas historique. |
+| Brouillons | Recalculer après correction des sources, contrôler à nouveau les quantités et la complétude, puis faire valider. Seule une période validée avec calculs validés sans anomalie bloquante ouvre la génération. Téléchargement par la route documentaire authentifiée. |
+
+Les modifications de présentation et de contrôle des minutes postérieures à ce constat sont locales. Aucune décision, activation de règle ou validation n’a été enregistrée lors de cette relecture.
+
+Le [rapport ciblé du 18 décembre](AUDIT-PAIE-2026-12-18.md) détaille le faux signalement de la feuille 35, le calendrier, les actions selon les droits et les preuves de recette du correctif local.

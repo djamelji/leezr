@@ -231,9 +231,43 @@ class Adr912TimesheetBatchTest extends TestCase
         $pay = $this->user(['workforce.payroll_prepare']);
         $people = collect($this->actingAs($pay)->getJson($url, $headers)->assertOk()->json('people'))->keyBy('employee_id');
         $this->assertArrayNotHasKey('id', $people[$this->report->id]['pending_sheets'][0]);
+        $run->forceFill(['anomalies' => [['type' => 'missing_timesheet', 'employee_id' => $this->report->id, 'pending' => [['id' => $sheet->id]]]]])->save();
+        $this->getJson("/api/workforce/payroll/{$run->id}", $headers)->assertOk()->assertJsonMissingPath('run.anomalies.0.pending');
+        $this->getJson('/api/workforce/payroll', $headers)->assertOk()->assertJsonMissingPath('data.0.anomalies.0.pending')
+            ->assertJsonPath('data.0.population_complete', false);
+        $this->assertSame($sheet->id, $run->fresh()->anomalies[0]['pending'][0]['id']);
+        $this->postJson("/api/workforce/payroll/{$run->id}/prepare-timesheets", [], $headers)->assertForbidden();
+        $this->postJson("/api/workforce/payroll/{$run->id}/lock-timesheets", [], $headers)->assertForbidden();
+        $this->assertSame('approved', $sheet->fresh()->status);
     }
 
     /** ADR-913 (step 0) — a preview never runs the presence detection : no incident is created by reading. */
+    public function test_hours_require_the_validator_and_the_displayed_quantity_on_each_decision(): void
+    {
+        $sheet = $this->sheet($this->report);
+        $run = \App\Core\Workforce\PayrollRun::withoutGlobalScopes()->create([
+            'company_id' => $this->company->id, 'period_start' => self::START, 'period_end' => self::END,
+            'status' => 'computed', 'currency' => 'EUR', 'computed_at' => now(), 'employee_count' => 1, 'total_gross_cents' => 10000,
+        ]);
+        \App\Core\Workforce\PayrollLine::withoutGlobalScopes()->create([
+            'company_id' => $this->company->id, 'employee_id' => $this->report->id, 'payroll_run_id' => $run->id,
+            'timesheet_period_id' => $sheet->id, 'base_salary_cents' => 10000, 'gross_basis_cents' => 10000,
+            'gross_breakdown' => [], 'compensation_snapshot' => [], 'timesheet_snapshot' => [],
+            'anomalies' => [['type' => 'overtime_unqualified', 'minutes' => 27]],
+        ]);
+        $url = "/api/workforce/payroll/{$run->id}/hours-decisions";
+        $headers = ['X-Company-Id' => $this->company->id];
+        $input = ['employee_id' => $this->report->id, 'decision' => 'transmit_for_valuation', 'note' => 'Pour valorisation'];
+        $this->actingAs($this->user(['workforce.payroll_prepare']))->postJson($url, $input + ['minutes' => 27], $headers)->assertForbidden();
+        $this->actingAs($this->user(['workforce.payroll_prepare', 'workforce.payroll_validate']));
+        $this->postJson($url, $input, $headers)->assertJsonValidationErrors('minutes');
+        $this->postJson($url, $input + ['minutes' => 651], $headers)->assertUnprocessable();
+        $this->assertEmpty($run->fresh()->metadata['hours_decisions'] ?? []);
+        $this->postJson($url, $input + ['minutes' => 27], $headers)->assertOk()
+            ->assertJsonPath('hours_decisions', ['transmit_for_valuation', 'carry_over']);
+        $this->assertSame(27, $run->fresh()->metadata['hours_decisions'][$this->report->id]['minutes']);
+    }
+
     public function test_the_preview_never_runs_the_presence_detection(): void
     {
         $hr = $this->user(['workforce.view', 'workforce.timesheet_view', 'workforce.timesheet_approve']);

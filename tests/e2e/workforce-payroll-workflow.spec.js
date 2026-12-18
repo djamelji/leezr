@@ -39,6 +39,17 @@ test('create run → compute → refusals of an incomplete period → partial ex
   await loginCompany(page, 'owner@leezr.test')
   await page.goto('/company/workforce/payroll', { waitUntil: 'networkidle' })
   await page.waitForTimeout(1500)
+  const stats = await apiRequest(page, { method: 'GET', path: '/api/workforce/payroll/statistics' })
+  expect(stats.status).toBe(200)
+  const calendar = stats.json.calendar
+  expect(calendar.periods).toBeInstanceOf(Array)
+  if (calendar.periods.length) {
+    const first = calendar.periods[0].period_start
+    await page.locator(`[data-test="pr-period-${first}"]`).click()
+    await expect(page.locator('[data-test="pr-prefilled"]')).toBeVisible()
+    await page.locator('[data-test="pr-create-close"]').click()
+    await expect(page.locator('[data-test="pr-create-submit"]')).not.toBeInViewport()
+  }
 
   // ─── Create run ─────────────────────────────────────────────────────────────
   await page.locator('[data-test="pr-create-open"]').click()
@@ -78,9 +89,13 @@ test('create run → compute → refusals of an incomplete period → partial ex
   // ─── ADR-910 R0 (GA-01) — an incomplete period is NEVER validated, not even with a note ──────────
   // Only Bob is prepared ; the other expected people are missing : the button stays disabled, the API refuses.
   await expect(page.locator('[data-test="payroll-population"]')).toBeVisible({ timeout: 10000 })
+  await expect(page.locator('[data-test="counting-panel"]')).toHaveCount(1)
+  await expect(page.locator('[data-test="pr-drafts-require-validation"]')).toBeVisible()
   await expect(page.locator('[data-test="pr-validate-open"]')).toBeDisabled()
   const refused = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/validate`, body: { validation_note: 'ok' } })
   expect(refused.status, 'a note never validates an incomplete period').toBe(422)
+  const draft = await apiRequest(page, { method: 'POST', path: '/api/workforce/documents/payslip-drafts', body: { payroll_run_id: id } })
+  expect(draft.status, 'even a draft requires validation').toBe(422)
   // ─── ADR-910 R1.1 — the period cannot be emptied by exclusions ─────────────────────────────────
   // « no paid activity » is no longer a reason ; a declared circuit needs a reference AND another person's approval
   const pop = await apiRequest(page, { method: 'GET', path: `/api/workforce/payroll/${id}/population` })
@@ -94,6 +109,7 @@ test('create run → compute → refusals of an incomplete period → partial ex
   if (declared.status === 200) {
     // pending until ANOTHER person approves ; its author cannot
     expect(declared.json.people.find(x => x.employee_id === missing[0].employee_id).state).toBe('pending_exclusion')
+    expect(declared.json.people.find(x => x.employee_id === missing[0].employee_id).needs_other_approver).toBe(true)
     const self = await apiRequest(page, { method: 'POST', path: `/api/workforce/payroll/${id}/exclusions/${missing[0].employee_id}/approve` })
     expect(self.status, 'no self-approval').toBe(422)
   }
@@ -107,6 +123,14 @@ test('create run → compute → refusals of an incomplete period → partial ex
   await page.goto(`/company/workforce/payroll/${id}`, { waitUntil: 'networkidle' })
   await page.waitForTimeout(1200)
   await expect(page.locator('[data-test="pop-verdict"]')).not.toContainText(/est complète|is complete/)
+  if (declared.status === 200) {
+    await expect(page.locator(`[data-test="pop-approve-${missing[0].employee_id}"]`)).toHaveCount(0)
+    await page.locator(`[data-test="pop-handoff-${missing[0].employee_id}"]`).click()
+    const request = page.locator('[data-test="pop-request"]')
+    await expect(request.locator('textarea').first()).toHaveValue(new RegExp(missing[0].name))
+    await request.getByRole('button', { name: /Fermer|Close/i }).click()
+    await expect(request).toBeHidden()
+  }
   const download = page.waitForEvent('download', { timeout: 15000 })
   await clickAndExpectApi(page, { urlIncludes: `/payroll/${id}/partial-export`, method: 'POST' },
     () => page.locator('[data-test="pop-partial"]').click())

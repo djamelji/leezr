@@ -9,6 +9,7 @@ use App\Core\Workforce\PayrollRun;
 use App\Core\Workforce\TimesheetPeriod;
 use App\Modules\Workforce\UseCases\GenerateTimesheetUseCase;
 use App\Modules\Workforce\UseCases\LockTimesheetUseCase;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ADR-910 R0 — completing a payroll period without 220 manual operations, and never by a note :
@@ -95,7 +96,16 @@ final class PayrollPreparationService
      * quantity — transmitted to the payroll manager as a quantity to value, or carried to the next period as an
      * adjustment still to qualify. The amount of the line is then shown and exported as INCOMPLETE.
      */
-    public function decideHours(PayrollRun $run, User $actor, int $employeeId, string $decision, string $note): PayrollRun
+    public function decideHours(PayrollRun $run, User $actor, int $employeeId, string $decision, string $note, ?int $expectedMinutes = null): PayrollRun
+    {
+        return DB::transaction(function () use ($run, $actor, $employeeId, $decision, $note, $expectedMinutes) {
+            $current = PayrollRun::withoutGlobalScopes()->where('company_id', $run->company_id)->lockForUpdate()->findOrFail($run->id);
+
+            return $this->recordHours($current, $actor, $employeeId, $decision, $note, $expectedMinutes);
+        });
+    }
+
+    private function recordHours(PayrollRun $run, User $actor, int $employeeId, string $decision, string $note, ?int $expectedMinutes): PayrollRun
     {
         $this->assertOpen($run);
         if (PayrollStaleness::of($run)['stale']) {
@@ -104,10 +114,13 @@ final class PayrollPreparationService
         if (! in_array($decision, self::HOURS_DECISIONS, true) || mb_strlen(trim($note)) < 5) {
             throw new \DomainException(__('payroll_population.hours.invalid'));
         }
-        $line = $run->lines()->where('employee_id', $employeeId)->first(['id', 'anomalies']);
+        $line = $run->lines()->where('company_id', $run->company_id)->where('employee_id', $employeeId)->lockForUpdate()->first(['id', 'anomalies']);
         $minutes = $line ? PayrollPopulation::hoursToDecide((array) $line->anomalies) : 0;
         if ($minutes <= 0) {
             throw new \DomainException(__('payroll_population.hours.nothing'));
+        }
+        if ($expectedMinutes !== null && $expectedMinutes !== $minutes) {
+            throw new \DomainException(__('payroll_population.hours.changed'));
         }
         $meta = $run->metadata ?? [];
         $meta['hours_decisions'][$employeeId] = ['decision' => $decision, 'minutes' => $minutes, 'note' => trim($note), 'by' => $actor->id, 'at' => now()->toIso8601String()];
@@ -119,14 +132,11 @@ final class PayrollPreparationService
     }
 
     /** Draft timesheets for the uncovered days of the missing people ; returns the number generated. */
-    public function generateMissing(PayrollRun $run, User $actor): int
+    public function generateMissing(PayrollRun $run, User $actor, ?array $scope = null): int
     {
         $this->assertOpen($run);
         $n = 0;
-        foreach (PayrollPopulation::expected($run) as $e) {
-            if (! $e->isSalaried() && \App\Core\System\SchemaGate::ready('acts')) {
-                continue;
-            }
+        foreach ($this->timePopulation($run, $scope) as $e) {
             $src = PayrollTimeSource::for($e, $run->period_start->toDateString(), $run->period_end->toDateString());
             foreach ($src['free'] as $r) {
                 try {
@@ -143,11 +153,20 @@ final class PayrollPreparationService
         return $n;
     }
 
-    /** Lock, for payroll, the APPROVED sheets overlapping the period ; returns the number locked. */
-    public function lockApproved(PayrollRun $run, User $actor): int
+    private function timePopulation(PayrollRun $run, ?array $scope): \Illuminate\Support\Collection
+    {
+        $exclusions = PayrollPopulation::exclusions($run);
+        $acts = \App\Core\System\SchemaGate::ready('acts');
+
+        return PayrollPopulation::expected($run)->filter(fn ($e) =>
+            ! isset($exclusions[$e->id]) && (! $acts || $e->isSalaried()) && ($scope === null || in_array($e->id, $scope, true)));
+    }
+
+    /** Lock the approved sheets of the in-scope population, never a withdrawn payroll participant. */
+    public function lockApproved(PayrollRun $run, User $actor, ?array $scope = null): int
     {
         $this->assertOpen($run);
-        $ids = PayrollPopulation::expected($run)->pluck('id');
+        $ids = $this->timePopulation($run, $scope)->pluck('id');
         $n = 0;
         TimesheetPeriod::withoutGlobalScopes()->where('company_id', $run->company_id)->whereIn('employee_id', $ids)
             ->where('status', TimesheetPeriod::STATUS_APPROVED)

@@ -165,6 +165,30 @@ class WfR11PayrollSecuringTest extends TestCase
         $this->assertSame(['proposed', 'approved'], array_column($run->fresh()->metadata['exclusion_history'], 'event'));
     }
 
+    public function test_a_previous_quantity_is_not_a_decision_for_the_recomputed_line(): void
+    {
+        $employee = $this->employee('Simulation');
+        $this->sheet($employee, '2026-06-01', '2026-06-30', TimesheetPeriod::STATUS_LOCKED, ['2026-06-02' => 27]);
+        $run = $this->computeJune();
+        $metadata = $run->metadata ?? [];
+        $metadata['hours_decisions'][$employee->id] = ['decision' => 'transmit_for_valuation', 'minutes' => 651];
+        $run->forceFill(['metadata' => $metadata])->save();
+        $person = $this->state($run, $employee);
+        $this->assertSame('blocked', $person['state']);
+        $this->assertSame(['minutes' => 27, 'decision' => null, 'previous_minutes' => 651], $person['hours_not_valued']);
+        $service = app(PayrollPreparationService::class);
+        $choose = fn (int $minutes) => $service->decideHours($run, $this->user, $employee->id, 'transmit_for_valuation', 'Quantité à valoriser', $minutes);
+        $this->refused(fn () => $choose(651), __('payroll_population.hours.changed'));
+        $this->assertSame(651, PayrollPopulation::hoursDecisions($run->fresh())[$employee->id]['minutes']);
+        $fresh = $choose(27);
+        $person = $this->state($fresh, $employee);
+        $this->assertSame('calculated', $person['state']);
+        $this->assertSame('incomplete', $person['amount_status']);
+        $this->assertSame(27, $person['hours_not_valued']['decision']['minutes']);
+        $this->assertArrayNotHasKey('previous_minutes', $person['hours_not_valued']);
+        $this->assertSame(PayrollRun::STATUS_COMPUTED, $fresh->status);
+    }
+
     public function test_hours_not_valued_block_until_decided_and_are_exported_as_incomplete_then_carried(): void
     {
         $e = $this->employee('Karim');

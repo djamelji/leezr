@@ -6,6 +6,8 @@ use App\Core\Audit\AuditLogger;
 use App\Core\Models\Company;
 use App\Core\Modules\ModuleGate;
 use App\Core\Workforce\PayrollRun;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 class CreatePayrollRunUseCase
 {
@@ -17,27 +19,38 @@ class CreatePayrollRunUseCase
         }
 
         // Guard: period_start < period_end
-        $start = \Carbon\Carbon::parse($periodStart);
-        $end = \Carbon\Carbon::parse($periodEnd);
+        $start = CarbonImmutable::parse($periodStart)->startOfDay();
+        $end = CarbonImmutable::parse($periodEnd)->startOfDay();
 
         if ($start->gte($end)) {
             throw new \DomainException(__('payroll_period.end_before_start'));
         }
 
-        // Guard: idempotency — no existing PayrollRun for this period
+        return DB::transaction(function () use ($companyId, $start, $end, $actorId) {
+            // A company also serialises the first two requests, when there is no payroll row to lock yet.
+            Company::query()->lockForUpdate()->findOrFail($companyId);
+
+            return $this->create($companyId, $start, $end, $actorId);
+        });
+    }
+
+    private function create(int $companyId, CarbonImmutable $start, CarbonImmutable $end, int $actorId): PayrollRun
+    {
         $idempotencyKey = "payroll:{$companyId}:{$start->format('Y-m-d')}:{$end->format('Y-m-d')}";
 
         $existing = PayrollRun::withoutGlobalScopes()
             ->where('company_id', $companyId)
-            ->where('idempotency_key', $idempotencyKey)
+            ->whereDate('period_start', '<=', $end->toDateString())
+            ->whereDate('period_end', '>=', $start->toDateString())
+            ->lockForUpdate()
             ->first();
 
         if ($existing) {
-            throw new \DomainException(__('payroll_period.already_exists', ['id' => $existing->id]));
+            $exact = $existing->period_start->isSameDay($start) && $existing->period_end->isSameDay($end);
+            throw new \DomainException(__($exact ? 'payroll_period.already_exists' : 'payroll_period.overlap', [
+                'id' => $existing->id, 'from' => $existing->period_start->toDateString(), 'to' => $existing->period_end->toDateString(),
+            ]));
         }
-
-        // Resolve company currency
-        $company = Company::findOrFail($companyId);
 
         $run = PayrollRun::create([
             'company_id' => $companyId,

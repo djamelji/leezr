@@ -44,6 +44,7 @@ return [
         'out_of_employment_hint' => 'Outside the employment period: correct the hire or leaving date on the file; the person then leaves the population.',
     ],
     'hours' => [
+        'changed' => 'The quantity has changed. Refresh the period and review the hours before deciding.',
         'invalid' => 'Unknown decision, or note too short (at least 5 characters).',
         'nothing' => 'No hours left unvalued on this line.',
     ],

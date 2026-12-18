@@ -45,6 +45,7 @@ return [
         'out_of_employment_hint' => 'Hors période d\'emploi : corrigez la date d\'entrée ou de sortie dans la fiche ; la personne quittera d\'elle-même la population.',
     ],
     'hours' => [
+        'changed' => 'La quantité a changé. Actualisez la période et vérifiez les heures avant de décider.',
         'invalid' => 'Décision inconnue, ou précision trop courte (5 caractères au moins).',
         'nothing' => 'Aucune heure non valorisée sur cette ligne.',
     ],

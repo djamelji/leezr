@@ -2,8 +2,6 @@
 import PayrollRegularizations from './_PayrollRegularizations.vue'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import { useAppToast } from '@/composables/useAppToast'
-import { $api } from '@/utils/api'
-import { nextMonthlyPeriod } from '@/utils/dateFieldConfig'
 import { useCan } from '@/composables/useCan'
 import { usePayrollStore } from '@/modules/company/workforce/payroll.store'
 import StatusChip from '@/core/components/StatusChip.vue'
@@ -33,21 +31,25 @@ const syncTabPath = v => {
 watch(activeTab, syncTabPath)
 if (route.query.tab || (route.params.tab && route.params.tab !== activeTab.value)) syncTabPath(activeTab.value)
 
-// RBAC: amounts (gross/net) only for users with compensation_read (ADR C1).
-// NB: the API still returns amounts to any payroll_prepare holder — this is a
-// UI-level masking; full server-side masking is a documented follow-up (C2).
+// Server scrubs confidential amounts. Keep columns consistent with that permission.
 const canReadComp = computed(() => can('workforce.compensation_read'))
 
-// Period-centric guidance: next operational step derived from the run status.
-// Honest at list level (status only) — the run detail refines it.
-// ADR-912 (U5, UX-21) — a computed period whose sources changed after the computation : « À recalculer », never
-// « Vérifier & valider » on stale figures (PayrollStaleness, read at display time)
-const nextActionOf = item => (item.status === 'computed' && item.staleness?.stale
-  ? { label: t('payroll.nextAction.recompute'), icon: 'tabler-refresh', color: 'warning' }
-  : nextAction(item.status))
+const nextActionOf = item => {
+  if (item.status === 'computed' && item.staleness?.stale)
+    return { label: t('payroll.nextAction.recompute'), icon: 'tabler-refresh', color: 'warning' }
+  if (item.status === 'computed' && item.population_complete === false)
+    return { label: t('payroll.calendar.resolve'), icon: 'tabler-list-check', color: 'warning' }
+
+  return nextAction(item.status)
+}
+const unresolvedCount = item => {
+  const counts = item.population_counts
+
+  return counts ? counts.missing + counts.blocked + counts.pending_exclusion : item.anomaly_count
+}
 const nextAction = status => ({
   draft: { label: t('payroll.nextAction.compute'), icon: 'tabler-calculator', color: 'info' },
-  computed: { label: t('payroll.nextAction.validate'), icon: 'tabler-checks', color: 'warning' },
+  computed: { label: t('payroll.calendar.check'), icon: 'tabler-checks', color: 'warning' },
   validated: { label: t('payroll.nextAction.export'), icon: 'tabler-download', color: 'primary' },
   exported: { label: t('payroll.nextAction.closed'), icon: 'tabler-lock-check', color: 'success', done: true },
 }[status] ?? { label: '—', icon: 'tabler-help', color: 'secondary' })
@@ -94,11 +96,12 @@ const fetchData = async () => {
   }
 }
 
+const calendar = ref(null)
 const fetchStats = async () => {
   try {
-    await store.fetchStatistics()
+    calendar.value = (await store.fetchStatistics()).calendar ?? null
   } catch {
-    // Statistics are optional — ignore errors
+    calendar.value = null
   }
 }
 
@@ -136,8 +139,8 @@ const formatCents = cents => {
 }
 
 const formatPeriod = run => {
-  const start = new Date(run.period_start).toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
-  const end = new Date(run.period_end).toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
+  const start = new Date(`${run.period_start.slice(0, 10)}T12:00:00`).toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
+  const end = new Date(`${run.period_end.slice(0, 10)}T12:00:00`).toLocaleDateString(locale.value, { day: '2-digit', month: 'short', year: 'numeric' })
 
   return `${start} — ${end}`
 }
@@ -160,17 +163,15 @@ const resetForm = () => {
   prefilled.value = false
 }
 
-// C3.1-UX : the drawer proposes the month that follows the latest period (or the current month) — editable.
-watch(isDrawerOpen, async open => {
-  if (!open || formData.value.periodStart)
-    return
-  let lastEnd = null
-  try { lastEnd = (await $api('/workforce/payroll', { query: { per_page: 1, page: 1 } }))?.data?.[0]?.period_end ?? null }
-  catch { /* no proposal : the person fills both dates */ }
-  const p = nextMonthlyPeriod(lastEnd ? String(lastEnd).slice(0, 10) : null)
-  formData.value = { periodStart: p.start, periodEnd: p.end }
-  prefilled.value = true
-})
+// Dates come from the company calendar. Never overwrite a manual choice on a late HTTP response.
+const openPeriod = (period = calendar.value?.periods[0]) => {
+  resetForm()
+  if (period) {
+    formData.value = { periodStart: period.period_start, periodEnd: period.period_end }
+    prefilled.value = true
+  }
+  isDrawerOpen.value = true
+}
 const endAfterStart = v => !v || !formData.value.periodStart || v > formData.value.periodStart || t('payroll.periodEndAfterStart')
 
 const submitCreateRun = async () => {
@@ -237,7 +238,7 @@ const goToRun = id => {
           color="primary"
           data-test="pr-create-open"
           prepend-icon="tabler-calendar-plus"
-          @click="isDrawerOpen = true"
+          @click="openPeriod()"
         >
           {{ $t('payroll.newPeriod') }}
         </VBtn>
@@ -269,6 +270,35 @@ const goToRun = id => {
 
     <VWindow v-model="activeTab" :touch="false">
       <VWindowItem value="periods">
+        <VCard
+          v-if="calendar && !readOnly && (calendar.periods.length || calendar.review)"
+          class="mb-4"
+          data-test="pr-calendar"
+        >
+          <VCardText>
+            <h3 class="text-h6">{{ t('payroll.calendar.title') }}</h3>
+            <p v-if="calendar.review" class="mb-2 text-warning">
+              {{ t(`payroll.calendar.${calendar.review}`) }}
+            </p>
+            <template v-if="calendar.periods.length">
+              <p class="mb-2">{{ t(`payroll.calendar.${calendar.frequency}`) }} {{ t('payroll.calendar.hint') }}</p>
+              <div class="d-flex flex-wrap gap-2">
+                <VBtn
+                  v-for="period in calendar.periods"
+                  :key="period.period_start"
+                  v-can.write="'workforce.payroll_prepare'"
+                  variant="tonal"
+                  size="small"
+                  prepend-icon="tabler-calendar-plus"
+                  :data-test="`pr-period-${period.period_start}`"
+                  @click="openPeriod(period)"
+                >
+                  {{ formatPeriod(period) }}
+                </VBtn>
+              </div>
+            </template>
+          </VCardText>
+        </VCard>
 
     <!-- Stats — ADR-822 : bande compacte ; chaque période apparaît dans UN état (une période exportée
          n'était comptée nulle part). -->
@@ -370,6 +400,9 @@ const goToRun = id => {
           <VChip v-if="item.staleness?.stale" color="warning" size="small">
             {{ $t('payroll.nextAction.recompute') }}
           </VChip>
+          <VChip v-else-if="item.population_complete === false" color="warning" size="small">
+            {{ t('payrollPopulation.prepIncomplete') }}
+          </VChip>
           <StatusChip
             v-else
             :status="item.status"
@@ -399,7 +432,7 @@ const goToRun = id => {
         <!-- Anomalies -->
         <template #item.anomaly_count="{ item }">
           <VChip
-            v-if="item.anomaly_count > 0"
+            v-if="unresolvedCount(item) > 0"
             size="small"
             color="warning"
             variant="tonal"
@@ -409,7 +442,7 @@ const goToRun = id => {
               size="14"
               class="me-1"
             />
-            {{ item.anomaly_count }}
+            {{ unresolvedCount(item) }}
           </VChip>
           <span
             v-else
@@ -483,7 +516,7 @@ const goToRun = id => {
               v-can.write="'workforce.payroll_prepare'"
               color="primary"
               prepend-icon="tabler-receipt-2"
-              @click="isDrawerOpen = true"
+              @click="openPeriod()"
             >
               {{ $t('payroll.newPeriod') }}
             </VBtn>
@@ -517,6 +550,7 @@ const goToRun = id => {
         </h5>
         <VBtn
           :aria-label="$t('common.close')"
+          data-test="pr-create-close"
           icon
           variant="text"
           size="small"

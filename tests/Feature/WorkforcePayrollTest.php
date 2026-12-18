@@ -132,6 +132,17 @@ class WorkforcePayrollTest extends TestCase
         $this->apiDel("/api/workforce/payroll/{$run->id}")->assertStatus(422);
     }
 
+    public function test_even_one_overlapping_day_is_refused_but_the_next_period_is_allowed(): void
+    {
+        $create = fn ($from, $to) => $this->apiPost('/api/workforce/payroll', ['period_start' => $from, 'period_end' => $to]);
+        $create('2026-06-01', '2026-06-30')->assertStatus(201);
+        $create('2026-05-10', '2026-06-01')->assertStatus(422);
+        $create('2026-06-30', '2026-07-01')->assertStatus(422);
+        $create('2026-06-07', '2026-06-13')->assertStatus(422);
+        $create('2026-05-01', '2026-08-31')->assertStatus(422);
+        $create('2026-07-01', '2026-07-31')->assertStatus(201);
+    }
+
     public function test_idempotency_prevents_duplicate_run(): void
     {
         $this->apiPost('/api/workforce/payroll', [

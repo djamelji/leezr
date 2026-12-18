@@ -80,7 +80,7 @@ final class PayrollPopulation
     /**
      * @return array{counts: array<string, int>, people: list<array>, complete: bool}
      */
-    public static function summary(PayrollRun $run): array
+    public static function summary(PayrollRun $run, bool $includeCarryDetails = true): array
     {
         $lines = $run->lines()->get(['id', 'employee_id', 'anomalies'])->keyBy('employee_id');
         $runAnomalies = collect($run->anomalies ?? [])->groupBy('employee_id');
@@ -106,7 +106,12 @@ final class PayrollPopulation
                 $toDecide = self::hoursToDecide((array) $line->anomalies);
                 if ($toDecide > 0) {
                     // never a definitive amount while hours are not valued : the quantity, why, and the decision taken
-                    $row['hours_not_valued'] = ['minutes' => $toDecide, 'decision' => $hours[$e->id] ?? null];
+                    $decision = $hours[$e->id] ?? null;
+                    $changed = $decision && (int) $decision['minutes'] !== $toDecide;
+                    $row['hours_not_valued'] = ['minutes' => $toDecide, 'decision' => $changed ? null : $decision];
+                    if ($changed) {
+                        $row['hours_not_valued']['previous_minutes'] = (int) $decision['minutes'];
+                    }
                     $row['amount_status'] = 'incomplete';
                 }
             } elseif (isset($excl[$e->id])) {
@@ -121,13 +126,13 @@ final class PayrollPopulation
                 $row['exclusion'] = ['reason' => 'not_salaried', 'note' => __('payroll_population.not_salaried'), 'by' => null, 'at' => null];
             } else {
                 $row['state'] = 'missing';
-                $row['reasons'] = $own->map(fn ($a) => array_intersect_key($a, array_flip(['type', 'message', 'uncovered', 'pending', 'work_model'])))->values()->all()
+                $row['reasons'] = $own->map(fn ($a) => array_intersect_key($a, array_flip(['type', 'message', 'uncovered', 'pending', 'work_model', 'minutes_beyond_contract'])))->values()->all()
                     ?: [['type' => 'not_prepared', 'message' => __('payroll_population.not_prepared')]];
                 if ($e->status === Employee::STATUS_INACTIVE) { // ADR-959 : contract active, hiring file not finalised
                     array_unshift($row['reasons'], ['type' => 'hiring_not_finalized', 'message' => __('payroll_population.hiring_not_finalized')]);
                 }
                 // hours an earlier period carried forward stay visible even while the person has no line yet
-                if ($carried = PayrollCarriedHours::for((int) $run->company_id, (int) $e->id, $start)) {
+                if ($includeCarryDetails && ($carried = PayrollCarriedHours::for((int) $run->company_id, (int) $e->id, $start))) {
                     $row['reasons'][] = ['type' => 'overtime_carried', 'minutes' => $carried['minutes'],
                         'message' => __('time_policy.payroll_overtime_carried', ['hours' => round($carried['minutes'] / 60, 2), 'period' => $carried['period']])];
                 }

@@ -1,7 +1,8 @@
 <script setup>
 import { $api } from '@/utils/api'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
-import CountingPanel from './_CountingPanel.vue'
+import { needsHoursDecision, unresolvedRunAnomalies } from '@/modules/company/workforce/payrollReadiness'
+import { useWorkforceDocumentsStore } from '@/modules/company/workforce/workforce-documents.store'
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import StatusChip from '@/core/components/StatusChip.vue'
@@ -20,6 +21,8 @@ const { can, canWrite } = useCan()
 const route = useRoute()
 const router = useRouter()
 const store = usePayrollStore()
+const documents = useWorkforceDocumentsStore()
+const populationPanel = ref(null)
 
 // RBAC: amounts only for compensation_read holders (UI masking — see C1 ADR).
 const canReadComp = computed(() => can('workforce.compensation_read'))
@@ -59,6 +62,10 @@ const blockingCount = computed(() => calculationTotals.value?.blocking_anomalies
 // ADR-910 R0 (GA-01) — a note never waives an excluded person : the validation needs a COMPLETE period (server rule,
 // PayrollPopulation) ; the note is an optional comment
 const populationComplete = computed(() => population.value?.complete === true)
+const incompleteRun = computed(() => run.value?.status === 'computed' && population.value?.complete === false)
+const pendingDecisions = computed(() => population.value?.people?.filter(needsHoursDecision).length ?? 0)
+const canGenerate = computed(() => canWrite('workforce_documents.generate') && canWrite('workforce.payroll_prepare'))
+const openAnomalies = computed(() => stale.value ? [] : unresolvedRunAnomalies(run.value?.anomalies, population.value?.people))
 const noteRequired = computed(() => false)
 const canConfirmValidation = computed(() => populationComplete.value && hasCalculations.value && !blockingCount.value && canWrite('workforce.payroll_validate'))
 const preparation = computed(() => {
@@ -95,11 +102,11 @@ const runTotals = computed(() => [
     { key: 'net', icon: 'tabler-wallet', color: 'success', label: 'payroll.totals.netPayable', value: formatCents(calculationTotals.value?.net_payable_cents) },
     { key: 'cost', icon: 'tabler-building-bank', color: 'warning', label: 'payroll.totals.employerCost', value: formatCents(calculationTotals.value?.total_cost_employer_cents) },
   ] : []),
-  { key: 'anomalies', icon: 'tabler-alert-triangle', color: run.value?.anomaly_count > 0 ? 'error' : 'secondary', label: 'payroll.totals.anomalies', value: run.value?.anomaly_count ?? 0, textClass: run.value?.anomaly_count > 0 ? 'text-error' : '' },
+  { key: 'anomalies', icon: 'tabler-alert-triangle', color: openAnomalies.value.length ? 'error' : 'secondary', label: 'payrollPopulation.periodIssues', value: population.value && !stale.value ? openAnomalies.value.length : '—', textClass: openAnomalies.value.length ? 'text-error' : '' },
 ])
 const anomalyGroups = computed(() => {
   const groups = {}
-  for (const a of run.value?.anomalies || []) {
+  for (const a of openAnomalies.value) {
     groups[a.type] ??= { type: a.type, severity: a.severity, names: [] }
     if (a.severity === 'error')
       groups[a.type].severity = 'error'
@@ -227,6 +234,19 @@ async function handleDelete() {
   }
   catch (e) { toast((e?.data?.message || e?.response?._data?.message) || e.message, 'error') }
 }
+async function downloadPayslip(doc) {
+  if (!canReadComp.value || !can('workforce_documents.view')) return
+  try {
+    const blob = await documents.downloadDocument(doc.id)
+    const href = URL.createObjectURL(blob)
+    const link = Object.assign(document.createElement('a'), { href, download: `bulletin-${doc.id}.pdf` })
+
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(href), 1000)
+  }
+  catch (error) { toast(error?.data?.message || t('common.error'), 'error') }
+}
+
 async function handleGenerateDrafts() {
   try {
     await store.generatePayslipDrafts(run.value.id)
@@ -339,8 +359,10 @@ onBeforeUnmount(() => store.clearCurrentRun())
     >
       <template #meta>
         <VChip v-if="stale" color="warning">{{ $t('payroll.nextAction.recompute') }}</VChip>
+        <VChip v-else-if="incompleteRun" color="warning">{{ $t('payrollPopulation.prepIncomplete') }}</VChip>
         <StatusChip v-else domain="payrollRun" :status="run.status" />
-        <span class="text-body-2 text-medium-emphasis">{{ $t('payroll.employeeCount', { n: run.employee_count }, run.employee_count) }}</span>
+        <span v-if="run.status === 'computed' && !stale" class="text-body-2 text-medium-emphasis">{{ $t('payrollPopulation.preparedLines', { n: run.employee_count }) }}</span>
+        <span v-else-if="!stale" class="text-body-2 text-medium-emphasis">{{ $t('payroll.employeeCount', { n: run.employee_count }, run.employee_count) }}</span>
       </template>
       <template #actions>
         <VBtn v-if="run.status === 'draft'" v-can.write="'workforce.payroll_prepare'" color="info" :loading="store.loading" data-test="pr-compute" @click="handleCompute">
@@ -352,10 +374,10 @@ onBeforeUnmount(() => store.clearCurrentRun())
         <VBtn v-if="run.status === 'computed' && hasCalculations" v-can.write="'workforce.payroll_validate'" color="success" :loading="store.loading" :disabled="blockingCount > 0 || !populationComplete" data-test="pr-validate-open" @click="showValidateDialog = true">
           <VIcon start icon="tabler-check" />{{ $t('payroll.actions.validate') }}
         </VBtn>
-        <VBtn v-if="run.status === 'validated'" v-can.write="'workforce.payroll_prepare'" variant="outlined" :loading="store.loading" @click="handleGenerateDrafts">
+        <VBtn v-if="run.status === 'validated' && canGenerate" variant="outlined" :loading="store.loading" @click="handleGenerateDrafts">
           <VIcon start icon="tabler-file-text" />{{ $t('payroll.actions.generateDrafts') }}
         </VBtn>
-        <VBtn v-if="run.status === 'validated'" v-can.write="'workforce.payroll_prepare'" color="success" :loading="store.loading" :title="$t('payroll.actions.generateOfficialHint')" @click="handleGenerateOfficial">
+        <VBtn v-if="run.status === 'validated' && canGenerate" color="success" :loading="store.loading" :title="$t('payroll.actions.generateOfficialHint')" @click="handleGenerateOfficial">
           <VIcon start icon="tabler-file-certificate" />{{ $t('payroll.actions.generateOfficial') }}
         </VBtn>
         <VBtn v-if="run.status === 'validated'" v-can.write="'workforce.payroll_export'" color="primary" :loading="store.loading" data-test="pr-export" :title="$t('payroll.actions.exportHint')" @click="handleExport">
@@ -383,6 +405,7 @@ onBeforeUnmount(() => store.clearCurrentRun())
       {{ $t('payrollSteps.stale', { what: Object.entries(store.currentRunSummary.staleness.reasons || {}).map(([k, n]) => $t(`payrollSteps.staleReasons.${k}`, { n }, n)).join(', ') }) }}
     </VAlert>
     <PayrollPopulation
+      ref="populationPanel"
       :key="populationVersion"
       :run="run"
       @loaded="population = $event"
@@ -482,14 +505,8 @@ onBeforeUnmount(() => store.clearCurrentRun())
     </VCard>
 
     <!-- E. Anomaly banner — ADR-822 : regroupées par type (une ligne par personne noyait la page) -->
-    <!-- Lot 5 (C4) — which counting applies, comparative simulation of the run's period, dated switch -->
-    <CountingPanel
-      v-if="run?.period_start"
-      :from="String(run.period_start).slice(0, 10)"
-      :to="String(run.period_end).slice(0, 10)"
-    />
     <VAlert
-      v-if="!stale && run.anomaly_count > 0 && run.anomalies?.length"
+      v-if="openAnomalies.length"
       type="warning"
       variant="tonal"
       class="mb-6"
@@ -580,6 +597,22 @@ onBeforeUnmount(() => store.clearCurrentRun())
         <div class="text-center text-medium-emphasis py-6">
           <VIcon icon="tabler-file-off" size="48" class="mb-2" />
           <div class="text-body-1">{{ $t('payroll.documents.empty') }}</div>
+          <template v-if="run.status === 'computed' && !stale">
+            <p class="mt-2" data-test="pr-drafts-require-validation">{{ $t('payrollPopulation.draftGate') }}</p>
+            <template v-if="pendingDecisions">
+              <VBtn v-if="canWrite('workforce.payroll_validate')" variant="tonal" color="primary" data-test="pr-next-decision" @click="populationPanel?.decideNext()">
+                {{ $t('payrollPopulation.nextDecision', { n: pendingDecisions }) }}
+              </VBtn>
+              <p v-else>{{ $t('payrollPopulation.hoursHandoff') }}</p>
+            </template>
+            <p v-if="incompleteRun" class="mt-2">{{ preparation.hint }}</p>
+          </template>
+          <template v-else-if="run.status === 'validated'">
+            <VBtn v-if="canGenerate" class="mt-2" color="primary" :loading="store.loading" @click="handleGenerateDrafts">
+              {{ $t('payroll.actions.generateDrafts') }}
+            </VBtn>
+            <p v-else>{{ $t('payrollPopulation.draftHandoff') }}</p>
+          </template>
         </div>
       </VCardText>
       <VList v-else lines="two">
@@ -587,11 +620,14 @@ onBeforeUnmount(() => store.clearCurrentRun())
           <template #prepend>
             <VAvatar color="primary" variant="tonal" size="40"><VIcon icon="tabler-file-text" size="20" /></VAvatar>
           </template>
-          <VListItemTitle>{{ doc.name }}</VListItemTitle>
+          <VListItemTitle>{{ doc.name || doc.template?.name || doc.template_code }}</VListItemTitle>
           <VListItemSubtitle>
             <span class="text-medium-emphasis">{{ formatDate(doc.generated_at) }}</span>
           </VListItemSubtitle>
           <template #append>
+            <VBtn v-if="canReadComp && can('workforce_documents.view')" size="small" variant="text" :data-test="`pr-download-${doc.id}`" @click="downloadPayslip(doc)">
+              {{ $t('common.download') }}
+            </VBtn>
             <VChip v-if="doc.signature_status" size="small" :color="doc.signature_status === 'signed' ? 'success' : 'warning'" variant="tonal">
               {{ $t(`payroll.documents.signature.${doc.signature_status}`) }}
             </VChip>
