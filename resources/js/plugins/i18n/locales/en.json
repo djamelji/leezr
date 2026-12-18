@@ -19253,6 +19253,23 @@
     "companyPolicy": "per your agreement"
   },
   "payrollPopulation": {
+    "amountsIncomplete": "Provisional amounts. Hours still need to be valued for {n} employee(s).",
+    "refreshHint": "Check the timesheets, lock approved ones and recompute the period.",
+    "sheetAction": {
+      "draft": "Review and submit timesheet",
+      "submitted": "Review timesheet for approval",
+      "approved": "Lock approved timesheet",
+      "rejected": "Reopen rejected timesheet"
+    },
+    "sheetHandoff": {
+      "draft": "Ask the employee or time manager to submit the timesheet.",
+      "submitted": "Ask the team manager to review the submitted timesheet.",
+      "approved": "Ask an authorised manager to lock the approved timesheet for payroll.",
+      "rejected": "Ask the time manager to reopen and correct the rejected timesheet."
+    },
+    "hoursHandoff": "Ask the payroll validator to decide how to handle these unvalued hours.",
+    "countingHint": "Simulate time counting for this period in the panel above. Have missing rules qualified before recomputing.",
+    "reviewHint": "Send this reason, the period and the employee to the payroll manager. Recompute after correction.",
     "title": "People of the period",
     "subtitle": "Every expected employee must be calculated, or excluded on a demonstrable situation. A note never replaces that decision.",
     "expected": "{n} expected",
@@ -19270,7 +19287,7 @@
       "blocked": "Blocked",
       "pending_exclusion": "Exclusion to approve"
     },
-    "complete": "Complete period: it can be validated.",
+    "complete": "Everyone is accounted for. Validation still depends on the calculation checks.",
     "incomplete": "Incomplete period: complete the missing or blocked people (data, time, hours to decide), or exclude on a demonstrable situation, then recompute.",
     "generate": "Generate missing timesheets",
     "lock": "Lock approved timesheets",
@@ -19401,6 +19418,7 @@
     "more": "More actions",
     "stale": "The figures predate a change ({what}): recompute the period before validating it.",
     "staleReasons": {
+      "lines": "lines and totals do not match",
       "timesheets": "{n} timesheet | {n} timesheets",
       "contracts": "{n} contract | {n} contracts",
       "absences": "{n} absence | {n} absences"

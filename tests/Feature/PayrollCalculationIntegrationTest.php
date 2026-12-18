@@ -163,6 +163,32 @@ class PayrollCalculationIntegrationTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_stale_amounts_cannot_be_reused_even_when_the_caller_holds_the_old_run(): void
+    {
+        $this->run->forceFill(['computed_at' => now()])->save();
+        $compute = app(ComputePayrollCalculationsUseCase::class);
+        $compute->execute($this->run, $this->user->id);
+        $calculation = $this->line->calculation()->firstOrFail();
+        PayrollRun::withoutGlobalScopes()->whereKey($this->run->id)->update(['total_gross_cents' => 123]);
+
+        foreach ([
+            fn () => $compute->execute($this->run, $this->user->id),
+            fn () => app(ValidatePayrollUseCase::class)->execute($this->run, $this->user->id),
+            fn () => app(\App\Modules\Workforce\Payroll\PayrollPartialExport::class)->execute($this->run, $this->user, [$this->employee->id]),
+        ] as $attempt) {
+            try {
+                $attempt();
+                $this->fail('Stale payroll figures were accepted');
+            } catch (\DomainException $exception) {
+                $this->assertSame(__('payroll_population.recompute_required'), $exception->getMessage());
+            }
+        }
+
+        $this->assertSame(PayrollRun::STATUS_COMPUTED, $this->run->fresh()->status);
+        $this->assertSame(PayrollCalculation::STATUS_CALCULATED, $calculation->fresh()->status);
+        $this->assertEmpty($this->run->fresh()->metadata['partial_exports'] ?? []);
+    }
+
     // ── T17: ComputePayrollCalculations — happy path ──
 
     public function test_compute_calculations_happy_path(): void

@@ -5,6 +5,7 @@ namespace App\Modules\Workforce\Payroll;
 use App\Core\Audit\AuditLogger;
 use App\Core\Models\User;
 use App\Core\Workforce\PayrollRun;
+use Illuminate\Support\Facades\DB;
 
 /**
  * ADR-910 R1.1 — a PARTIAL export : only the people whose line is calculated, explicitly labelled as such (n of the
@@ -16,9 +17,19 @@ final class PayrollPartialExport
 {
     public function execute(PayrollRun $run, User $actor, array $employeeIds): array
     {
+        return DB::transaction(function () use ($run, $actor, $employeeIds) {
+            $current = PayrollRun::withoutGlobalScopes()->where('company_id', $run->company_id)->lockForUpdate()->findOrFail($run->id);
+
+            return $this->export($current, $actor, $employeeIds);
+        });
+    }
+
+    private function export(PayrollRun $run, User $actor, array $employeeIds): array
+    {
         if ($run->status !== PayrollRun::STATUS_COMPUTED) {
             throw new \DomainException(__('payroll_population.partial.status'));
         }
+        PayrollStaleness::assertUsable($run);
         $summary = PayrollPopulation::summary($run);
         $ready = collect($summary['people'])->where('state', 'calculated')->keyBy('employee_id');
         $ids = array_values(array_unique(array_map('intval', $employeeIds)));

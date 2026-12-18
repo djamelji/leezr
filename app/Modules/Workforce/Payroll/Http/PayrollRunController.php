@@ -10,6 +10,7 @@ use App\Modules\Workforce\ReadModels\PayrollCalculationReadModel;
 use App\Modules\Workforce\ReadModels\PayrollLineReadModel;
 use App\Modules\Workforce\ReadModels\PayrollRunReadModel;
 use App\Modules\Workforce\Security\PayrollConfidentiality;
+use App\Modules\Workforce\Payroll\PayrollStaleness;
 use App\Modules\Workforce\UseCases\ComputePayrollCalculationsUseCase;
 use App\Modules\Workforce\UseCases\ComputePayrollUseCase;
 use App\Modules\Workforce\UseCases\CreatePayrollRunUseCase;
@@ -51,13 +52,7 @@ class PayrollRunController extends Controller
             ->where('company_id', $companyId)
             ->findOrFail($id);
 
-        return response()->json(PayrollConfidentiality::scrub([
-            'run' => $run,
-            'lines_summary' => PayrollLineReadModel::summary($run->id),
-            'calculation_totals' => PayrollCalculationReadModel::runTotals($run->id),
-            'anomaly_work_models' => \App\Modules\Workforce\ReadModels\PayrollRunReadModel::anomalyWorkModels($run), // ADR-825 : diagnostic
-            'staleness' => \App\Modules\Workforce\Payroll\PayrollStaleness::of($run), // ADR-912 (U5)
-        ], PayrollConfidentiality::canRead($request)));
+        return response()->json(PayrollConfidentiality::scrub(PayrollRunReadModel::detail($run), PayrollConfidentiality::canRead($request)));
     }
 
     // ── Create ───────────────────────────────────────────────────────
@@ -195,39 +190,40 @@ class PayrollRunController extends Controller
     public function lines(Request $request, int $id): JsonResponse
     {
         $companyId = $request->attributes->get('company_id');
-        PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
+        $run = PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
 
         $lines = PayrollLineReadModel::forRun(
             payrollRunId: $id,
             perPage: (int) $request->input('per_page', 50),
         );
 
-        return response()->json(PayrollConfidentiality::scrub($lines, PayrollConfidentiality::canRead($request)));
+        return response()->json(PayrollConfidentiality::scrub($lines, PayrollConfidentiality::canRead($request) && !PayrollStaleness::of($run)['stale']));
     }
 
     // ── Line Detail ─────────────────────────────────────────────────
     public function showLine(Request $request, int $id, int $lineId): JsonResponse
     {
         $companyId = $request->attributes->get('company_id');
-        PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
+        $run = PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
 
         $detail = PayrollLineReadModel::detail($lineId, $companyId);
         if (! $detail || $detail['payroll_run']['id'] !== $id) {
             abort(404);
         }
 
-        return response()->json(PayrollConfidentiality::scrub($detail, PayrollConfidentiality::canRead($request)));
+        return response()->json(PayrollConfidentiality::scrub($detail, PayrollConfidentiality::canRead($request) && !PayrollStaleness::of($run)['stale']));
     }
 
     // ── Calculations ─────────────────────────────────────────────────
     public function calculations(Request $request, int $id): JsonResponse
     {
         $companyId = $request->attributes->get('company_id');
-        PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
+        $run = PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)->findOrFail($id);
+        $stale = PayrollStaleness::of($run)['stale'];
 
         return response()->json(PayrollConfidentiality::scrub([
-            'calculations' => PayrollCalculationReadModel::forRun($id),
-            'totals' => PayrollCalculationReadModel::runTotals($id),
+            'calculations' => $stale ? [] : PayrollCalculationReadModel::forRun($id),
+            'totals' => PayrollCalculationReadModel::runTotals($id, $stale),
         ], PayrollConfidentiality::canRead($request)));
     }
 

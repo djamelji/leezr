@@ -3,6 +3,7 @@
 namespace App\Modules\Workforce\ReadModels;
 
 use App\Core\Workforce\PayrollRun;
+use App\Modules\Workforce\Payroll\PayrollStaleness;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -28,9 +29,43 @@ class PayrollRunReadModel
 
         $page = $query->orderByDesc('period_start')->paginate($perPage);
         // ADR-912 (U5, UX-21) — the list says « à recalculer » instead of proposing to validate stale figures
-        $page->getCollection()->each(fn (PayrollRun $r) => $r->setAttribute('staleness', \App\Modules\Workforce\Payroll\PayrollStaleness::of($r)));
+        $page->getCollection()->transform(self::forDisplay(...));
 
         return $page;
+    }
+
+    private static function forDisplay(PayrollRun $run): PayrollRun
+    {
+        $display = clone $run;
+        $state = PayrollStaleness::of($run);
+        $display->setAttribute('staleness', $state);
+        if ($state['stale'] || ($state['line_count'] ?? null) === 0) {
+            $display->employee_count = $state['line_count'];
+            $display->total_gross_cents = null;
+            $display->total_worked_minutes = null;
+            $display->total_overtime_minutes = null;
+            $display->total_leave_days_hundredths = null;
+        }
+
+        return $display;
+    }
+
+    public static function detail(PayrollRun $run): array
+    {
+        $display = self::forDisplay($run);
+        $summary = PayrollLineReadModel::summary($run->id);
+        if ($display->staleness['stale'] || ! $summary['employee_count']) {
+            $summary['total_gross_basis_cents'] = null;
+            $summary['avg_gross_basis_cents'] = null;
+        }
+
+        return [
+            'run' => $display,
+            'lines_summary' => $summary,
+            'calculation_totals' => PayrollCalculationReadModel::runTotals($run->id, $display->staleness['stale']),
+            'anomaly_work_models' => self::anomalyWorkModels($run),
+            'staleness' => $display->staleness,
+        ];
     }
 
     public static function forPeriod(int $companyId, string $periodStart, string $periodEnd): ?PayrollRun
@@ -67,10 +102,18 @@ class PayrollRunReadModel
             ->get()
             ->keyBy('status');
 
+        $computed = PayrollRun::STATUS_COMPUTED;
+        if (isset($runs[$computed])) {
+            $periods = PayrollRun::withoutGlobalScopes()->where('company_id', $companyId)
+                ->where('status', $computed)->get()->map(self::forDisplay(...));
+            $runs[$computed]->total_gross = $periods->containsStrict('total_gross_cents', null) ? null : $periods->sum('total_gross_cents');
+            $runs[$computed]->total_employees = $periods->sum('employee_count');
+        }
+
         return [
             'by_status' => $runs->map(fn ($r) => [
                 'count' => (int) $r->count,
-                'total_gross_cents' => (int) ($r->total_gross ?? 0),
+                'total_gross_cents' => $r->total_gross === null ? null : (int) $r->total_gross,
                 'total_employees' => (int) ($r->total_employees ?? 0),
             ])->toArray(),
             'total_runs' => $runs->sum('count'),

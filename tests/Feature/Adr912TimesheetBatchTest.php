@@ -188,6 +188,51 @@ class Adr912TimesheetBatchTest extends TestCase
         $this->assertNotNull($sheet);
     }
 
+    public function test_a_run_with_a_residual_header_does_not_advertise_or_calculate_old_amounts(): void
+    {
+        $run = \App\Core\Workforce\PayrollRun::withoutGlobalScopes()->create([
+            'company_id' => $this->company->id, 'period_start' => '2026-11-01', 'period_end' => '2026-11-30',
+            'status' => 'computed', 'currency' => 'EUR', 'computed_at' => now(), 'employee_count' => 11, 'total_gross_cents' => 123456,
+        ]);
+        $user = $this->user(['workforce.payroll_prepare', 'workforce.compensation_read']);
+        $headers = ['X-Company-Id' => $this->company->id];
+        $url = "/api/workforce/payroll/{$run->id}";
+        $this->actingAs($user)->getJson($url, $headers)->assertOk()
+            ->assertJsonPath('staleness.reasons.lines', 1)
+            ->assertJsonPath('run.employee_count', 0)
+            ->assertJsonPath('run.total_gross_cents', null)
+            ->assertJsonPath('calculation_totals.net_payable_cents', null);
+        $this->getJson('/api/workforce/payroll', $headers)->assertOk()
+            ->assertJsonPath('data.0.employee_count', 0)->assertJsonPath('data.0.total_gross_cents', null);
+        $this->getJson($url.'/calculations', $headers)->assertOk()->assertJsonPath('totals.net_payable_cents', null);
+        $this->getJson('/api/workforce/payroll/statistics', $headers)->assertOk()
+            ->assertJsonPath('by_status.computed.total_employees', 0)->assertJsonPath('by_status.computed.total_gross_cents', null);
+        $this->postJson($url.'/compute-calculations', [], $headers)->assertUnprocessable();
+        $this->assertSame(11, $run->fresh()->employee_count);
+        $this->assertSame(123456, $run->fresh()->total_gross_cents);
+    }
+
+    public function test_current_pending_sheets_replace_old_navigation_targets_only_in_the_allowed_scope(): void
+    {
+        $run = \App\Core\Workforce\PayrollRun::withoutGlobalScopes()->create([
+            'company_id' => $this->company->id, 'period_start' => self::START, 'period_end' => self::END,
+            'status' => 'computed', 'currency' => 'EUR', 'computed_at' => now(),
+        ]);
+        $sheet = $this->sheet($this->report);
+        $sheet->forceFill(['status' => 'approved'])->save();
+        $this->sheet($this->stranger);
+        $url = "/api/workforce/payroll/{$run->id}/population";
+        $headers = ['X-Company-Id' => $this->company->id];
+        $manager = $this->user(['workforce.payroll_prepare', 'workforce.timesheet_view', 'workforce.timesheet_approve_team'], $this->manager);
+        $people = collect($this->actingAs($manager)->getJson($url, $headers)->assertOk()->json('people'))->keyBy('employee_id');
+        $this->assertSame($sheet->id, $people[$this->report->id]['pending_sheets'][0]['id']);
+        $this->assertSame('approved', $people[$this->report->id]['pending_sheets'][0]['status']);
+        $this->assertArrayNotHasKey('id', $people[$this->stranger->id]['pending_sheets'][0]);
+        $pay = $this->user(['workforce.payroll_prepare']);
+        $people = collect($this->actingAs($pay)->getJson($url, $headers)->assertOk()->json('people'))->keyBy('employee_id');
+        $this->assertArrayNotHasKey('id', $people[$this->report->id]['pending_sheets'][0]);
+    }
+
     /** ADR-913 (step 0) — a preview never runs the presence detection : no incident is created by reading. */
     public function test_the_preview_never_runs_the_presence_detection(): void
     {

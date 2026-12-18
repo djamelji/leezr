@@ -2,6 +2,7 @@
 
 // ADR-910 R0 — who a payroll period must cover, and why a person is not prepared. Shown to the person.
 return [
+    'recompute_required' => 'Aucune base de calcul à jour. Vérifiez les feuilles, verrouillez celles qui sont approuvées puis recalculez la période.',
     'not_salaried' => 'Indépendant : ses prestations sont réglées à part, jamais en ligne de paie.',
     'not_prepared' => 'Aucune donnée préparée pour cette personne : recalculez la période.',
     'hiring_not_finalized' => 'Contrat actif sur la période mais embauche non finalisée : finalisez le dossier d’embauche (ou excluez la personne sur une situation démontrable), puis recalculez.',

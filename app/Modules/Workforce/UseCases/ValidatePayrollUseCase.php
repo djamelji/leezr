@@ -5,6 +5,7 @@ namespace App\Modules\Workforce\UseCases;
 use App\Core\Audit\AuditLogger;
 use App\Core\Workforce\PayrollCalculation;
 use App\Core\Workforce\PayrollRun;
+use App\Modules\Workforce\Payroll\PayrollStaleness;
 use Illuminate\Support\Facades\DB;
 
 class ValidatePayrollUseCase
@@ -12,6 +13,45 @@ class ValidatePayrollUseCase
     public const BLOCKING_LINE_ANOMALIES = ['presence_to_qualify', 'absence_authorization_undecided'];
 
     public function execute(PayrollRun $run, int $actorId, ?string $validationNote = null): PayrollRun
+    {
+        $validationNote = $validationNote !== null && trim($validationNote) !== '' ? trim($validationNote) : null;
+        $run = DB::transaction(function () use ($run, $actorId, $validationNote) {
+            $current = PayrollRun::withoutGlobalScopes()->where('company_id', $run->company_id)->lockForUpdate()->findOrFail($run->id);
+            $this->assertReady($current);
+            PayrollStaleness::assertUsable($current);
+            $current->transitionTo(PayrollRun::STATUS_VALIDATED);
+            $current->validated_by = $actorId;
+            $current->validated_at = now();
+            $current->validation_note = $validationNote;
+            $current->save();
+
+            PayrollCalculation::withoutGlobalScopes()
+                ->whereIn('payroll_line_id', $current->lines()->pluck('id'))
+                ->update(['status' => PayrollCalculation::STATUS_VALIDATED]);
+
+            return $current;
+        });
+
+        app(AuditLogger::class)->logCompany(
+            companyId: $run->company_id,
+            action: 'payroll_run.validated',
+            targetType: 'payroll_run',
+            targetId: (string) $run->id,
+            options: [
+                'actorId' => $actorId,
+                'metadata' => [
+                    'category' => 'workforce.payroll',
+                    'has_validation_note' => ! empty($validationNote),
+                    'anomaly_count' => $run->anomaly_count,
+                    'employee_count' => $run->employee_count,
+                ],
+            ],
+        );
+
+        return $run;
+    }
+
+    private function assertReady(PayrollRun $run): void
     {
         // Guard: status must be computed
         if ($run->status !== PayrollRun::STATUS_COMPUTED) {
@@ -26,8 +66,6 @@ class ValidatePayrollUseCase
         // ADR-910 R0 (GA-01) — a note NEVER waives an excluded or blocked person : the period must be complete (every
         // expected person prepared without blocking anomaly, or excluded by a named decision with a reason). The note
         // stays an optional comment of the validation.
-        $validationNote = $validationNote !== null && trim($validationNote) !== '' ? trim($validationNote) : null;
-
         // C6 (ADR-909) — line decisions that BLOCK : a day still to qualify, an absence whose authorization is not decided.
         // They are decided where they live (presence / absence file), never waved through by a note.
         $blocking = [];
@@ -62,39 +100,5 @@ class ValidatePayrollUseCase
         if ($blockingCount > 0) {
             throw new \DomainException(__('workforce_errors.cannot_validate_calculation_s_have_blocking_anomalies', ['p1' => $blockingCount]));
         }
-
-        // Atomicité : le run passe à VALIDATED et ses calculations aussi, ensemble.
-        // Sinon un échec partiel laisse un run validé avec des calculations 'computed'
-        // → DSN inexportable (invariant aval). (harmonisation oct 2026)
-        DB::transaction(function () use ($run, $actorId, $validationNote) {
-            $run->transitionTo(PayrollRun::STATUS_VALIDATED);
-            $run->validated_by = $actorId;
-            $run->validated_at = now();
-            $run->validation_note = $validationNote;
-            $run->save();
-
-            // Mark all calculations as validated (Phase 3 — ADR-496)
-            PayrollCalculation::withoutGlobalScopes()
-                ->whereIn('payroll_line_id', $run->lines()->pluck('id'))
-                ->update(['status' => PayrollCalculation::STATUS_VALIDATED]);
-        });
-
-        app(AuditLogger::class)->logCompany(
-            companyId: $run->company_id,
-            action: 'payroll_run.validated',
-            targetType: 'payroll_run',
-            targetId: (string) $run->id,
-            options: [
-                'actorId' => $actorId,
-                'metadata' => [
-                    'category' => 'workforce.payroll',
-                    'has_validation_note' => ! empty($validationNote),
-                    'anomaly_count' => $run->anomaly_count,
-                    'employee_count' => $run->employee_count,
-                ],
-            ],
-        );
-
-        return $run;
     }
 }

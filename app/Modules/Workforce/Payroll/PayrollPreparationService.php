@@ -98,6 +98,9 @@ final class PayrollPreparationService
     public function decideHours(PayrollRun $run, User $actor, int $employeeId, string $decision, string $note): PayrollRun
     {
         $this->assertOpen($run);
+        if (PayrollStaleness::of($run)['stale']) {
+            throw new \DomainException(__('payroll_population.recompute_required'));
+        }
         if (! in_array($decision, self::HOURS_DECISIONS, true) || mb_strlen(trim($note)) < 5) {
             throw new \DomainException(__('payroll_population.hours.invalid'));
         }

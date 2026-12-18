@@ -3,10 +3,12 @@
 namespace App\Modules\Workforce\Payroll\Http;
 
 use App\Core\Workforce\PayrollRun;
+use App\Core\Workforce\TimesheetPeriod;
 use App\Modules\Workforce\Payroll\PayrollExclusionPolicy;
 use App\Modules\Workforce\Payroll\PayrollPartialExport;
 use App\Modules\Workforce\Payroll\PayrollPopulation;
 use App\Modules\Workforce\Payroll\PayrollPreparationService;
+use App\Modules\Workforce\Payroll\PayrollStaleness;
 use App\Modules\Workforce\Security\WorkforceAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,9 +22,40 @@ class PayrollPopulationController
     {
         $run = $this->run($request, $id);
 
-        return response()->json(PayrollPopulation::summary($run) + ['reasons' => PayrollExclusionPolicy::reasons(), 'verified_reasons' => PayrollExclusionPolicy::VERIFIED,
+        return response()->json($this->currentPopulation($request, $run) + ['reasons' => PayrollExclusionPolicy::reasons(), 'verified_reasons' => PayrollExclusionPolicy::VERIFIED,
             'hours_decisions' => PayrollPreparationService::HOURS_DECISIONS, 'history' => array_slice((array) (($run->metadata ?? [])['exclusion_history'] ?? []), -50),
             'partial_exports' => collect(($run->metadata ?? [])['partial_exports'] ?? [])->map(fn ($x) => array_diff_key($x, ['lines' => 1]) + ['employee_ids' => array_column($x['lines'] ?? [], 'employee_id')])->values()]);
+    }
+
+    private function currentPopulation(Request $request, PayrollRun $run): array
+    {
+        $summary = PayrollPopulation::summary($run);
+        $summary['staleness'] = PayrollStaleness::of($run);
+        if (! in_array($run->status, [PayrollRun::STATUS_COMPUTED, PayrollRun::STATUS_DRAFT], true)) {
+            return $summary;
+        }
+
+        $missing = collect($summary['people'])->where('state', 'missing')->pluck('employee_id');
+        $pending = TimesheetPeriod::withoutGlobalScopes()->where('company_id', $run->company_id)
+            ->whereIn('employee_id', $missing)->where('status', '!=', TimesheetPeriod::STATUS_LOCKED)
+            ->whereDate('period_start', '<=', $run->period_end->toDateString())
+            ->whereDate('period_end', '>=', $run->period_start->toDateString())
+            ->orderBy('period_start')->get(['id', 'employee_id', 'status', 'period_start', 'period_end'])->groupBy('employee_id');
+        $scope = WorkforceAccess::can($request, 'workforce.timesheet_view') ? WorkforceAccess::scopeIdsOrNull($request, 'time') : [];
+        foreach ($summary['people'] as $index => $person) {
+            $employeeId = $person['employee_id'];
+            $visible = $scope === null || in_array($employeeId, $scope, true);
+            foreach ($person['reasons'] as $position => $reason) {
+                unset($summary['people'][$index]['reasons'][$position]['pending']);
+            }
+            foreach ($pending->get($employeeId, []) as $sheet) {
+                $summary['people'][$index]['pending_sheets'][] = $visible
+                    ? ['id' => $sheet->id, 'status' => $sheet->status, 'from' => $sheet->period_start->toDateString(), 'to' => $sheet->period_end->toDateString()]
+                    : ['status' => $sheet->status];
+            }
+        }
+
+        return $summary;
     }
 
     public function exclude(Request $request, int $id): JsonResponse
@@ -82,6 +115,6 @@ class PayrollPopulationController
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json((is_array($out) ? $out : []) + PayrollPopulation::summary($this->run($request, $id)));
+        return response()->json((is_array($out) ? $out : []) + $this->currentPopulation($request, $this->run($request, $id)));
     }
 }

@@ -2,6 +2,7 @@
 
 // ADR-910 R0 — who a payroll period must cover, and why a person is not prepared.
 return [
+    'recompute_required' => 'There is no current payroll basis. Check the timesheets, lock approved ones and recompute the period.',
     'not_salaried' => 'Independent: services are settled separately, never as a payroll line.',
     'not_prepared' => 'Nothing prepared for this person: recompute the period.',
     'hiring_not_finalized' => 'Active contract over the period but the hiring is not finalised: finalise the hiring file (or exclude the person on a demonstrable situation), then recompute.',

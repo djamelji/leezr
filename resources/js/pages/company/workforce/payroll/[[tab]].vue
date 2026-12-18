@@ -367,7 +367,11 @@ const goToRun = id => {
 
         <!-- Status -->
         <template #item.status="{ item }">
+          <VChip v-if="item.staleness?.stale" color="warning" size="small">
+            {{ $t('payroll.nextAction.recompute') }}
+          </VChip>
           <StatusChip
+            v-else
             :status="item.status"
             domain="payrollRun"
           >

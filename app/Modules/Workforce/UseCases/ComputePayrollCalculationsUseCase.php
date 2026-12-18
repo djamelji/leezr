@@ -10,6 +10,7 @@ use App\Core\Workforce\PayrollLine;
 use App\Core\Workforce\PayrollRun;
 use App\Core\Workforce\PayrollYtdSnapshot;
 use App\Core\Workforce\Services\YtdCalculator;
+use App\Modules\Workforce\Payroll\PayrollStaleness;
 use Illuminate\Support\Facades\DB;
 
 class ComputePayrollCalculationsUseCase
@@ -31,6 +32,9 @@ class ComputePayrollCalculationsUseCase
         }
 
         DB::transaction(function () use ($run, $actorId) {
+            $run = PayrollRun::withoutGlobalScopes()->where('company_id', $run->company_id)->lockForUpdate()->findOrFail($run->id);
+            PayrollStaleness::assertUsable($run);
+
             // Delete existing calculations for idempotent recalculation
             PayrollCalculation::withoutGlobalScopes()
                 ->whereIn('payroll_line_id', $run->lines()->pluck('id'))

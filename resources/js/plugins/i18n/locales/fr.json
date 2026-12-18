@@ -19282,6 +19282,23 @@
     "companyPolicy": "selon votre accord"
   },
   "payrollPopulation": {
+    "amountsIncomplete": "Montants provisoires. Des heures restent à valoriser pour {n} salarié(s).",
+    "refreshHint": "Vérifiez les feuilles de la période, verrouillez celles qui sont approuvées puis recalculez la période.",
+    "sheetAction": {
+      "draft": "Vérifier et soumettre la feuille",
+      "submitted": "Examiner la feuille pour approbation",
+      "approved": "Verrouiller la feuille approuvée",
+      "rejected": "Reprendre la feuille refusée"
+    },
+    "sheetHandoff": {
+      "draft": "Demandez au salarié ou au gestionnaire du temps de soumettre sa feuille.",
+      "submitted": "Demandez au responsable de l’équipe d’examiner la feuille soumise.",
+      "approved": "Demandez au responsable habilité de verrouiller la feuille approuvée pour la paie.",
+      "rejected": "Demandez au gestionnaire du temps de rouvrir et de corriger la feuille refusée."
+    },
+    "hoursHandoff": "Demandez au valideur de paie de décider du traitement de ces heures non valorisées.",
+    "countingHint": "Simulez le décompte de cette période dans le panneau ci-dessus. Faites qualifier les règles manquantes avant de recalculer.",
+    "reviewHint": "Transmettez ce motif au gestionnaire de paie avec la période et le salarié concernés. Recalculez après correction.",
     "title": "Effectifs de la période",
     "subtitle": "Chaque salarié attendu doit être calculé, ou exclu sur une situation démontrable. Une note ne remplace jamais cette décision.",
     "expected": "{n} attendu(s)",
@@ -19299,7 +19316,7 @@
       "blocked": "Bloqué",
       "pending_exclusion": "Exclusion à approuver"
     },
-    "complete": "Période complète : elle peut être validée.",
+    "complete": "Effectif couvert. La validation reste soumise aux contrôles de calcul.",
     "incomplete": "Période incomplète : complétez les personnes manquantes ou bloquées (données, temps, heures à décider), ou excluez sur une situation démontrable, puis recalculez.",
     "generate": "Générer les feuilles manquantes",
     "lock": "Verrouiller les feuilles approuvées",
@@ -19430,6 +19447,7 @@
     "more": "Autres actions",
     "stale": "Les chiffres datent d'avant une modification ({what}) : recalculez la période avant de la valider.",
     "staleReasons": {
+      "lines": "écart entre les lignes et les totaux",
       "timesheets": "{n} feuille de temps | {n} feuilles de temps",
       "contracts": "{n} contrat | {n} contrats",
       "absences": "{n} absence | {n} absences"

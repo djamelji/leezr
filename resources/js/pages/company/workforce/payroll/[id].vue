@@ -16,7 +16,7 @@ definePage({ path: '/company/workforce/payroll/:id(\\d+)', meta: { module: 'work
 
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
-const { can } = useCan()
+const { can, canWrite } = useCan()
 const route = useRoute()
 const router = useRouter()
 const store = usePayrollStore()
@@ -33,8 +33,11 @@ const lineDetailLoading = ref(false)
 
 // ── Computed ─────────────────────────────────────────────────────
 const run = computed(() => store.currentRun)
+const population = ref(null)
+const populationVersion = ref(0)
 const calculationTotals = computed(() => store.currentRunTotals)
-const hasCalculations = computed(() => store.currentRunCalculations?.length > 0)
+const stale = computed(() => !!(store.currentRunSummary?.staleness?.stale || population.value?.staleness?.stale))
+const hasCalculations = computed(() => !stale.value && run.value?.employee_count > 0 && store.currentRunCalculations?.length === run.value.employee_count)
 // ADR-824 : la liste des lignes ne porte pas les montants calculés — lus dans les calculs déjà chargés (aucun recalcul)
 const calcByLine = computed(() => Object.fromEntries((store.currentRunCalculations || []).map(c => [c.payroll_line_id, c])))
 const lineDetail = computed(() => store.currentLineDetail)
@@ -52,19 +55,20 @@ const workflowSteps = computed(() => {
 })
 
 // ── Preparation guidance (honest, derived from status + calculations) ────────
-const errorAnomalies = computed(() => (run.value?.anomalies ?? []).filter(a => a.severity === 'error'))
 const blockingCount = computed(() => calculationTotals.value?.blocking_anomalies_count ?? 0)
-const excludedCount = computed(() => new Set(errorAnomalies.value.map(a => a.employee_id).filter(Boolean)).size)
 // ADR-910 R0 (GA-01) — a note never waives an excluded person : the validation needs a COMPLETE period (server rule,
 // PayrollPopulation) ; the note is an optional comment
-const population = ref(null)
 const populationComplete = computed(() => population.value?.complete === true)
 const noteRequired = computed(() => false)
-const canConfirmValidation = computed(() => populationComplete.value)
+const canConfirmValidation = computed(() => populationComplete.value && hasCalculations.value && !blockingCount.value && canWrite('workforce.payroll_validate'))
 const preparation = computed(() => {
   const status = run.value?.status
   if (status === 'draft')
     return { step: t('payroll.prep.draft'), hint: t('payroll.prep.draftHint'), color: 'info', icon: 'tabler-calculator' }
+  if (status === 'computed' && stale.value)
+    return { step: t('payroll.nextAction.recompute'), hint: t('payrollPopulation.refreshHint'), color: 'warning', icon: 'tabler-refresh' }
+  if (status === 'computed' && (!population.value || !run.value.employee_count))
+    return { step: t('payrollPopulation.prepIncomplete'), hint: t('payrollPopulation.incomplete'), color: 'warning', icon: 'tabler-users' }
   if (status === 'computed' && !hasCalculations.value)
     return { step: t('payroll.prep.computed'), hint: t('payroll.prep.computedHint'), color: 'info', icon: 'tabler-math-function' }
   // ADR-824 — trois cas, alignés sur la règle serveur (ValidatePayrollUseCase) :
@@ -86,7 +90,7 @@ const preparation = computed(() => {
 })
 
 const runTotals = computed(() => [
-  ...(canReadComp.value ? [
+  ...(canReadComp.value && !stale.value ? [
     { key: 'gross', icon: 'tabler-report-money', color: 'primary', label: 'payroll.totals.gross', value: formatCents(run.value?.total_gross_cents) },
     { key: 'net', icon: 'tabler-wallet', color: 'success', label: 'payroll.totals.netPayable', value: formatCents(calculationTotals.value?.net_payable_cents) },
     { key: 'cost', icon: 'tabler-building-bank', color: 'warning', label: 'payroll.totals.employerCost', value: formatCents(calculationTotals.value?.total_cost_employer_cents) },
@@ -111,12 +115,16 @@ const anomalyGroups = computed(() => {
 
 // Per-employee preparation state (derived from line anomalies + run status).
 function lineReadiness(line) {
+  if (stale.value)
+    return { label: t('payroll.nextAction.recompute'), color: 'warning', icon: 'tabler-refresh' }
+  if (population.value?.people.some(person => person.line_id === line.id && person.state === 'blocked'))
+    return { label: t('payrollPopulation.stateLabels.blocked'), color: 'error', icon: 'tabler-alert-circle' }
   const anomalies = line.anomalies ?? []
   if (anomalies.some(a => a.severity === 'error'))
     return { label: t('payroll.lineStatus.toFix'), color: 'error', icon: 'tabler-alert-circle' }
   if (anomalies.length)
     return { label: t('payroll.lineStatus.warning'), color: 'warning', icon: 'tabler-alert-triangle' }
-  if (run.value?.status === 'draft')
+  if (run.value?.status === 'draft' || (run.value?.status === 'computed' && !calcByLine.value[line.id]))
     return { label: t('payroll.lineStatus.toCompute'), color: 'info', icon: 'tabler-calculator' }
   return { label: t('payroll.lineStatus.ready'), color: 'success', icon: 'tabler-check' }
 }
@@ -137,7 +145,7 @@ const lineHeaders = computed(() => [
 
 // ── Helpers ──────────────────────────────────────────────────────
 function formatCents(cents) {
-  if (cents == null) return '\u2014'
+  if (stale.value || cents == null) return '\u2014'
   return new Intl.NumberFormat(locale.value, { style: 'currency', currency: 'EUR' }).format(cents / 100)
 }
 function formatHours(minutes) {
@@ -194,9 +202,14 @@ const confirmExport = async () => {
   showExportDialog.value = false
   await withToast(() => store.exportRun(run.value.id, 'json', population.value?.counts?.excluded ?? null), 'payroll.exported')
 }
-const handleRecompute = () => withToast(() => store.recomputeRun(run.value.id), 'payroll.recomputed')
+const handleRecompute = () => withToast(async () => {
+  await store.recomputeRun(run.value.id)
+  population.value = null
+  populationVersion.value++
+}, 'payroll.recomputed')
 
 async function handleValidate() {
+  if (!canConfirmValidation.value) return
   try {
     await store.validateRun(run.value.id, validationNote.value || null)
     toast(t('payroll.validated'), 'success')
@@ -233,7 +246,7 @@ async function handleGenerateOfficial() {
 
 // ── Employee preparation panel ───────────────────────────────────
 const openLineId = ref(null)
-const canRecompute = computed(() => run.value?.status === 'computed' && can('workforce.payroll_prepare'))
+const canRecompute = computed(() => run.value?.status === 'computed' && canWrite('workforce.payroll_prepare'))
 const panelEmployeeId = computed(() => lineDetail.value?.employee?.id ?? null)
 
 // ADR-826 (D-7) : ouvert DEPUIS LA LISTE, le panneau ajoute une entrée d'historique marquée (state natif de Vue
@@ -296,8 +309,8 @@ function goLeave() {
 }
 async function handlePanelRecompute() {
   if (!run.value) return
-  await withToast(() => store.recomputeRun(run.value.id), 'payroll.recomputed')
-  if (openLineId.value) await store.fetchLineDetail(route.params.id, openLineId.value)
+  closeLineDetail()
+  await handleRecompute()
 }
 
 // ── Lifecycle ────────────────────────────────────────────────────
@@ -325,14 +338,15 @@ onBeforeUnmount(() => store.clearCurrentRun())
       data-test="payroll-run-header"
     >
       <template #meta>
-        <StatusChip domain="payrollRun" :status="run.status" />
+        <VChip v-if="stale" color="warning">{{ $t('payroll.nextAction.recompute') }}</VChip>
+        <StatusChip v-else domain="payrollRun" :status="run.status" />
         <span class="text-body-2 text-medium-emphasis">{{ $t('payroll.employeeCount', { n: run.employee_count }, run.employee_count) }}</span>
       </template>
       <template #actions>
         <VBtn v-if="run.status === 'draft'" v-can.write="'workforce.payroll_prepare'" color="info" :loading="store.loading" data-test="pr-compute" @click="handleCompute">
           <VIcon start icon="tabler-calculator" />{{ $t('payroll.actions.compute') }}
         </VBtn>
-        <VBtn v-if="run.status === 'computed' && !hasCalculations" v-can.write="'workforce.payroll_prepare'" color="info" variant="outlined" :loading="store.loading" data-test="pr-compute-calc" @click="handleComputeCalculations">
+        <VBtn v-if="run.status === 'computed' && !stale && run.employee_count > 0 && !hasCalculations" v-can.write="'workforce.payroll_prepare'" color="info" variant="outlined" :loading="store.loading" data-test="pr-compute-calc" @click="handleComputeCalculations">
           <VIcon start icon="tabler-math-function" />{{ $t('payroll.actions.computeCalculations') }}
         </VBtn>
         <VBtn v-if="run.status === 'computed' && hasCalculations" v-can.write="'workforce.payroll_validate'" color="success" :loading="store.loading" :disabled="blockingCount > 0 || !populationComplete" data-test="pr-validate-open" @click="showValidateDialog = true">
@@ -369,14 +383,15 @@ onBeforeUnmount(() => store.clearCurrentRun())
       {{ $t('payrollSteps.stale', { what: Object.entries(store.currentRunSummary.staleness.reasons || {}).map(([k, n]) => $t(`payrollSteps.staleReasons.${k}`, { n }, n)).join(', ') }) }}
     </VAlert>
     <PayrollPopulation
+      :key="populationVersion"
       :run="run"
       @loaded="population = $event"
-      @changed="store.fetchRun(route.params.id)"
+      @changed="reload"
     />
     <PayrollDecisions
       v-if="run"
       :run="run"
-      @changed="store.fetchRun(route.params.id)"
+      @changed="reload"
     />
 
     <VCard
@@ -397,7 +412,7 @@ onBeforeUnmount(() => store.clearCurrentRun())
     </VCard>
 
     <!-- C. Workflow stepper -->
-    <VCard class="mb-6">
+    <VCard v-if="!stale" class="mb-6">
       <VCardText>
         <div class="d-flex align-center justify-space-between">
           <template v-for="(step, i) in workflowSteps" :key="step.key">
@@ -429,6 +444,9 @@ onBeforeUnmount(() => store.clearCurrentRun())
       class="mb-6"
       data-test="payroll-run-totals"
     >
+      <VAlert v-if="!stale && population?.counts.amount_incomplete" type="warning" variant="tonal">
+        {{ $t('payrollPopulation.amountsIncomplete', { n: population.counts.amount_incomplete }) }}
+      </VAlert>
       <div class="d-flex flex-wrap">
         <div
           v-for="(k, i) in runTotals"
@@ -471,7 +489,7 @@ onBeforeUnmount(() => store.clearCurrentRun())
       :to="String(run.period_end).slice(0, 10)"
     />
     <VAlert
-      v-if="run.anomaly_count > 0 && run.anomalies?.length"
+      v-if="!stale && run.anomaly_count > 0 && run.anomalies?.length"
       type="warning"
       variant="tonal"
       class="mb-6"
@@ -492,7 +510,7 @@ onBeforeUnmount(() => store.clearCurrentRun())
           class="me-1"
         />
         <strong>{{ $t(`payroll.anomalies.types.${g.type}`, g.type) }} ({{ g.names.length }})</strong>
-        <VChip size="x-small" label class="ms-1" :color="g.severity === 'error' ? 'warning' : 'info'" variant="tonal">{{ g.severity === 'error' ? $t('payroll.anomalies.excluded') : $t('payroll.anomalies.warning') }}</VChip>
+        <VChip size="x-small" label class="ms-1" :color="g.severity === 'error' ? 'warning' : 'info'" variant="tonal">{{ g.severity === 'error' ? $t('payroll.lineStatus.toFix') : $t('payroll.anomalies.warning') }}</VChip>
         <span class="text-medium-emphasis"> — {{ g.names.slice(0, 5).join(', ') }}<span v-if="g.names.length > 5">{{ $t('payroll.anomalies.andMore', { n: g.names.length - 5 }) }}</span></span>
       </div>
     </VAlert>

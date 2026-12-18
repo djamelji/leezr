@@ -6,6 +6,7 @@
 import { useAppToast } from '@/composables/useAppToast'
 import { useCan } from '@/composables/useCan'
 import { $api } from '@/utils/api'
+import CountingPanel from './_CountingPanel.vue'
 
 // ADR-912 (U5) — `section` : the part of the guided preparation shown at this step (people = ① Effectif,
 // time = ② Temps actions, export = ⑤ partial export) ; 'all' keeps the historical single block.
@@ -16,24 +17,34 @@ const router = useRouter()
 
 // ADR-912 (U5, UX-05) — each cause of a missing / blocked person leads to ITS correction (the target screen keeps its
 // own rights and rules) ; excluding is never the way out : it is the last entry of the row menu, with evidence.
-const TIME = ['missing_timesheet', 'not_prepared', 'timesheet_has_errors', 'zero_worked_minutes', 'zero_worked_days', 'presence_to_qualify', 'overtime_unqualified', 'counting_unverifiable', 'counting_unknown', 'counting_changed', 'week_across_periods', 'part_time_hours_beyond_contract', 'work_model_overtime_not_qualified']
+const TIME = ['timesheet_has_errors', 'zero_worked_minutes', 'zero_worked_days', 'presence_to_qualify', 'time_missing_to_qualify']
+const COUNTING = ['counting_unverifiable', 'counting_unknown', 'counting_changed', 'week_across_periods', 'part_time_hours_beyond_contract', 'work_model_overtime_not_qualified']
 const PAY = ['missing_compensation', 'compensation_gap', 'zero_base_salary', 'worker_status_to_confirm', 'not_salaried', 'acts_pending', 'acts_currency_mismatch']
 const CONTRACT = ['invalid_weekly_hours', 'work_model_unknown', 'work_model_tracking_unsupported', 'work_model_compensation_mismatch', 'regime_changed_in_period', 'no_contract']
 const ABSENCE = ['absence_document_missing', 'absence_authorization_undecided', 'presence_unjustified_absence']
 const fixOf = p => {
+  if (p.pending_sheets?.length || hasHoursToDecide(p)) return null
   const types = (p.reasons || []).map(r => r.type)
-  if (types.some(x => TIME.includes(x))) return { key: 'time', to: { name: 'company-workforce-time', params: { tab: 'timesheets' } } }
-  if (types.some(x => PAY.includes(x)) && can('workforce.view')) return { key: 'pay', to: { name: 'company-people-person-ref', params: { personRef: `employee-${p.employee_id}`, tab: 'profile' } } }
-  if (types.some(x => CONTRACT.includes(x)) && can('workforce.view')) return { key: 'contract', to: { name: 'company-people-person-ref', params: { personRef: `employee-${p.employee_id}`, tab: 'documents' } } }
-  if (types.some(x => ABSENCE.includes(x)) && (can('workforce.leave_manage') || can('workforce.leave_approve'))) return { key: 'absence', to: { name: 'company-workforce-leave', params: { tab: 'files' } } }
+  const person = tab => ({ name: 'company-people-person-ref', params: { personRef: `employee-${p.employee_id}`, tab } })
+  const target = (key, to) => canOpen(to) ? { key, to } : null
+  if (types.some(x => TIME.includes(x)) && canWrite('workforce.time_manage')) return target('time', { name: 'company-workforce-time', params: { tab: 'entries' }, query: { employee: p.employee_id, return: router.currentRoute.value.fullPath } })
+  if (types.some(x => PAY.includes(x)) && canWrite('workforce.compensation_manage')) return target('pay', person('profile'))
+  if (types.some(x => CONTRACT.includes(x)) && canWrite('workforce.manage')) return target('contract', person('documents'))
+  if (types.some(x => ABSENCE.includes(x)) && (canWrite('workforce.leave_manage') || canWrite('workforce.leave_approve'))) return target('absence', { name: 'company-workforce-leave', params: { tab: 'files' }, query: { employee_id: p.employee_id, return: router.currentRoute.value.fullPath } })
 
   return null
 }
 const runFix = f => router.push(f.to)
 const { t, locale } = useI18n()
 const { toast } = useAppToast()
-const { can, canWrite } = useCan()
+const { canOpen, canWrite } = useCan()
 const data = ref(null)
+const stale = computed(() => data.value?.staleness?.stale || props.run.staleness?.stale)
+const sheetRights = { draft: 'timesheet_submit', submitted: 'timesheet_approve', approved: 'time_approve', rejected: 'time_manage' }
+const sheetTarget = sheet => `/company/workforce/time/${sheet.id}`
+const canResolve = sheet => sheet.id && canWrite(`workforce.${sheetRights[sheet.status]}`) && canOpen(sheetTarget(sheet))
+const needsCounting = person => person.reasons?.some(reason => COUNTING.includes(reason.type))
+const showCounting = computed(() => open.value && !stale.value && show('people') && canWrite('workforce.payroll_prepare') && toFix.value.some(needsCounting))
 const busy = ref(false)
 const excl = ref({ open: false, person: null, reason: null, note: '', reference: '' })
 const hours = ref({ open: false, person: null, decision: null, note: '' })
@@ -42,7 +53,7 @@ const STATES = ['calculated', 'excluded', 'pending_exclusion', 'missing', 'block
 const COLORS = { calculated: 'success', excluded: 'secondary', pending_exclusion: 'info', missing: 'error', blocked: 'warning' }
 const toFix = computed(() => (data.value?.people || []).filter(p => p.state !== 'calculated' || p.amount_status === 'incomplete'))
 const ready = computed(() => (data.value?.people || []).filter(p => p.state === 'calculated'))
-const hasHoursToDecide = p => p.hours_not_valued && (!p.hours_not_valued.decision || p.state === 'blocked')
+const hasHoursToDecide = p => p.hours_not_valued && p.hours_not_valued.decision?.minutes !== p.hours_not_valued.minutes
 const h = m => `${Math.floor(m / 60)} h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`
 
 const load = async () => {
@@ -139,13 +150,13 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
       </div>
       <VAlert
         v-if="show('people')"
-        :type="data.complete ? 'success' : 'warning'"
+        :type="data.complete && !stale ? 'success' : 'warning'"
         variant="tonal"
         density="compact"
         class="mb-3"
         data-test="pop-verdict"
       >
-        {{ data.complete ? t('payrollPopulation.complete') : t('payrollPopulation.incomplete') }}
+        {{ stale ? t('payrollPopulation.refreshHint') : data.complete ? t('payrollPopulation.complete') : t('payrollPopulation.incomplete') }}
       </VAlert>
       <div
         v-if="open"
@@ -165,7 +176,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           />{{ t('payrollPopulation.generate') }}
         </VBtn>
         <VBtn
-          v-if="show('export') && run.status === 'computed' && ready.length && !data.complete && canWrite('workforce.payroll_export')"
+          v-if="show('export') && run.status === 'computed' && !stale && ready.length && !data.complete && canWrite('workforce.payroll_export')"
           size="small"
           variant="tonal"
           color="secondary"
@@ -180,7 +191,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           />{{ t('payrollPopulation.partial', { n: ready.length, expected: data.counts.expected }) }}
         </VBtn>
         <VBtn
-          v-if="show('time') && canWrite('workforce.time_approve')"
+          v-if="show('time') && canWrite('workforce.payroll_prepare') && canWrite('workforce.time_approve')"
           size="small"
           variant="tonal"
           :loading="busy"
@@ -206,6 +217,11 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           {{ t('payrollPopulation.consequencesHours', { hours: h(data.consequences.hours_not_valued_minutes) }) }}
         </span>
       </VAlert>
+      <CountingPanel
+        v-if="showCounting"
+        :from="run.period_start.slice(0, 10)"
+        :to="run.period_end.slice(0, 10)"
+      />
       <VList
         v-if="show('people') && toFix.length"
         density="compact"
@@ -238,11 +254,28 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
             </template>
             <template v-else>
               <div
-                v-for="(r, i) in p.reasons"
+                v-for="(r, i) in stale ? [] : p.reasons"
                 :key="i"
               >
                 {{ reasonText(r) }}
               </div>
+              <div v-for="(sheet, index) in p.pending_sheets" :key="sheet.id ?? index">
+                <VBtn
+                  v-if="canResolve(sheet)"
+                  size="small"
+                  variant="text"
+                  :to="sheetTarget(sheet)"
+                  :data-test="`pop-sheet-${sheet.id}`"
+                >
+                  {{ t(`payrollPopulation.sheetAction.${sheet.status}`) }} · {{ d(sheet.from) }} – {{ d(sheet.to) }}
+                </VBtn>
+                <span v-else>{{ t(`payrollPopulation.sheetHandoff.${sheet.status}`) }}</span>
+              </div>
+              <template v-if="open && !stale && !p.pending_sheets?.length && ['missing', 'blocked'].includes(p.state)">
+                <span v-if="hasHoursToDecide(p) && !canWrite('workforce.payroll_validate')">{{ t('payrollPopulation.hoursHandoff') }}</span>
+                <span v-else-if="needsCounting(p) && showCounting">{{ t('payrollPopulation.countingHint') }}</span>
+                <span v-else-if="!hasHoursToDecide(p) && !fixOf(p)">{{ t('payrollPopulation.reviewHint') }}</span>
+              </template>
             </template>
             <div
               v-if="p.hours_not_valued"
@@ -257,7 +290,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
           <template #append>
             <!-- ADR-912 (U5) — the correction of THIS cause first -->
             <VBtn
-              v-if="open && ['missing', 'blocked'].includes(p.state) && fixOf(p)"
+              v-if="open && !stale && ['missing', 'blocked'].includes(p.state) && fixOf(p)"
               size="small"
               variant="text"
               color="primary"
@@ -267,7 +300,7 @@ const reasonText = r => (r.uncovered?.length ? t('payrollPopulation.uncovered', 
               {{ t(`payrollPopulation.fix.${fixOf(p).key}`) }}
             </VBtn>
             <VBtn
-              v-if="open && hasHoursToDecide(p) && canWrite('workforce.payroll_validate')"
+              v-if="open && !stale && hasHoursToDecide(p) && canWrite('workforce.payroll_validate')"
               size="small"
               variant="text"
               :data-test="`pop-hours-decide-${p.employee_id}`"
